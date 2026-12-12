@@ -174,6 +174,8 @@ func _boot() -> void:
 		_autotest()
 	elif "--shots" in args:
 		_shots()
+	elif "--chilshots" in args:
+		_chil_shots()
 	else:
 		menus.show_main()
 		if updater.REPO != "":
@@ -227,7 +229,8 @@ func _env() -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.tonemap_exposure = 1.05
 	env.glow_enabled = true
 	env.glow_hdr_threshold = 1.2
 	env.fog_enabled = true
@@ -280,13 +283,18 @@ func _set_daylight(n: float) -> void:
 	var hor := Color(0.72, 0.8, 0.88).lerp(Color(0.7, 0.72, 0.75), bad)
 	sky_mat.sky_top_color = top.lerp(Color(0.01, 0.02, 0.07), n)
 	sky_mat.sky_horizon_color = hor.lerp(Color(0.08, 0.1, 0.2), n)
+	# tong pushti, kechqurun oltin (111-band)
+	var gc := Color(1.0, 0.62, 0.62) if dawn else Color(1.0, 0.6, 0.32)
+	var g := golden * (1.0 - bad) * (1.0 - n)
+	sky_mat.sky_horizon_color = sky_mat.sky_horizon_color.lerp(gc, g * 0.75)
+	sky_mat.sky_top_color = sky_mat.sky_top_color.lerp(Color(0.32, 0.4, 0.7), g * 0.4)
 	sky_mat.ground_horizon_color = sky_mat.sky_horizon_color
 	sky_mat.ground_bottom_color = Color(0.4, 0.38, 0.33).lerp(Color(0.02, 0.02, 0.04), n)
-	sun.light_energy = lerpf(lerpf(1.3, 0.55, bad), 0.1, n)
-	sun.light_color = Color(1.0, 0.95, 0.86).lerp(Color(0.55, 0.65, 1.0), n)
-	env.ambient_light_color = Color(0.62, 0.68, 0.76).lerp(Color(0.1, 0.13, 0.22), n)
-	env.ambient_light_energy = lerpf(0.9, 0.5, n)
-	env.fog_light_color = Color(0.75, 0.82, 0.9).lerp(Color(0.04, 0.06, 0.13), n)
+	sun.light_energy = lerpf(lerpf(1.3, 0.55, bad), 0.22, n)
+	sun.light_color = Color(1.0, 0.95, 0.86).lerp(gc, g * 0.85).lerp(Color(0.55, 0.65, 1.0), n)
+	env.ambient_light_color = Color(0.62, 0.68, 0.76).lerp(Color(0.22, 0.27, 0.42), n)
+	env.ambient_light_energy = lerpf(0.9, 1.3, n)
+	env.fog_light_color = Color(0.75, 0.82, 0.9).lerp(gc, g * 0.5).lerp(Color(0.04, 0.06, 0.13), n)
 	env.fog_density = 0.0015 + (0.012 if bad == 0.4 else bad * 0.004)
 	env.glow_intensity = lerpf(0.3, 0.7, n)
 	if car:
@@ -294,6 +302,10 @@ func _set_daylight(n: float) -> void:
 
 func _update_env(force := false) -> void:
 	var n: float = weather.night_factor(state.hour)
+	var hr: float = state.hour
+	dawn = hr < 12.0
+	var elev := sin((hr - 6.0) / 12.0 * PI)
+	golden = clampf(1.0 - absf(elev - 0.12) / 0.22, 0.0, 1.0) if hr > 4.0 and hr < 20.0 else 0.0
 	if force or absf(n - nt) > 0.004 or true:
 		_set_daylight(n)
 		city.set_night(n)
@@ -884,7 +896,13 @@ func _check_poi() -> void:
 		prompt = "F: " + Lang.t("Mashinaga o'tirish")
 	hud.set_prompt(prompt)
 
+var free_cam := false   # skrinshot rejimi: kamerani qo'lda boshqarish
+var golden := 0.0       # tong (manfiy emas) va kechqurun oltin nuri, 0..1
+var dawn := true
+
 func _camera(delta: float) -> void:
+	if free_cam:
+		return
 	# fizika 60 Hz da, ekran esa tezroq: interpolyatsiya qilingan holatdan foydalanamiz
 	if mode == "car":
 		var ct: Transform3D = car.get_global_transform_interpolated()
@@ -985,6 +1003,31 @@ func _shots() -> void:
 	_snap_camera()
 	await get_tree().create_timer(1.0).timeout
 	await _shot("/tmp/shot_night.png")
+	get_tree().quit()
+
+## Chilonzor skrinshotlari: --chilshots
+func _chil_shots() -> void:
+	start_game(3, true)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	free_cam = true
+	var views := [
+		["aerial", 13.0, Vector3(250, 70, -230), Vector3(370, 0, -380)],
+		["street", 11.0, Vector3(252, 1.7, -452), Vector3(330, 8, -470)],
+		["yard", 15.0, Vector3(345, 2.2, -335), Vector3(362, 3, -366)],
+		["garages", 7.0, Vector3(300, 3.5, -290), Vector3(330, 2, -275)],
+		["evening", 17.2, Vector3(470, 30, -470), Vector3(360, 10, -360)],
+		["night", 22.0, Vector3(300, 6, -300), Vector3(360, 4, -380)],
+	]
+	for v in views:
+		state.hour = v[1]
+		_update_env(true)
+		car.reset_to(Vector3(v[2].x, 0, v[2].z) + Vector3(0, 0, 0), 0.0)
+		cam.position = v[2]
+		cam.look_at(v[3], Vector3.UP)
+		cam.fov = 70.0
+		city.update_lamps(v[2], max_lights)
+		await get_tree().create_timer(1.2).timeout
+		await _shot("/tmp/chil_%s.png" % v[0])
 	get_tree().quit()
 
 func _autotest() -> void:
