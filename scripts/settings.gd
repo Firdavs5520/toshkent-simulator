@@ -32,6 +32,7 @@ var data := {
 	"hud_help": true,
 	"hud_fade": true,
 	"colorblind": false,
+	"crash_reports": true,
 	"show_fps": false,
 	"lang": "uz",
 	"keys": {},

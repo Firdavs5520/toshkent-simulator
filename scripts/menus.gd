@@ -400,6 +400,8 @@ func _settings() -> void:
 	_check(u, Lang.t("Tugmalar yordami"), st.data["hud_help"], func(on): st.set_value("hud_help", on))
 	_check(u, Lang.t("Harakatsiz turganda HUD xiralashishi"), st.data["hud_fade"], func(on): st.set_value("hud_fade", on))
 	_check(u, Lang.t("Rang ko'rmaydiganlar rejimi"), st.data["colorblind"], func(on): st.set_value("colorblind", on))
+	_check(u, Lang.t("Xato hisobotlarini yuborish (anonim)"), st.data["crash_reports"], func(on): st.set_value("crash_reports", on))
+	_text(u, "F3: FPS, kadr vaqti va xotira ko'rsatkichi (debug menyu).", 14, Color(0.6, 0.75, 0.85))
 	# Til
 	var t := _tab(tabs, Lang.t("Til"))
 	_row(t, "O'zbekcha" + (" ✓" if st.data["lang"] == "uz" else ""), func():
