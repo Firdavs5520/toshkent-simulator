@@ -21,6 +21,7 @@ const OnFoot = preload("res://scripts/on_foot.gd")
 const Life = preload("res://scripts/life.gd")
 const Economy = preload("res://scripts/economy.gd")
 const WorldLife = preload("res://scripts/world_life.gd")
+const Story = preload("res://scripts/story.gd")
 const CarFactory = preload("res://scripts/car_factory.gd")
 const UI = preload("res://scripts/ui_kit.gd")
 const Lang = preload("res://scripts/lang.gd")
@@ -43,6 +44,7 @@ var foot
 var life
 var econ
 var world
+var story
 var cam: Camera3D
 var sun: DirectionalLight3D
 var env: Environment
@@ -173,6 +175,10 @@ func _boot() -> void:
 	world.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(world)
 	world.setup(self)
+	story = Story.new()
+	story.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(story)
+	story.setup(self)
 	updater = Updater.new()
 	add_child(updater)
 	hud = Hud.new()
@@ -572,7 +578,7 @@ func _capture_mouse() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func ui_open() -> bool:
-	return menus.any_open() or hud.bigmap.visible
+	return menus.any_open() or hud.bigmap.visible or (story != null and story.dialog_open)
 
 func _snap_camera() -> void:
 	cam.reset_physics_interpolation()
@@ -841,7 +847,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		else:
 			_try_enter_car()
 	elif e.is_action_pressed("interact"):
-		if life.pay_gang() or econ.change_tire() or world.interact():
+		if life.pay_gang() or econ.change_tire() or world.interact() or story.interact():
 			return
 		if _poi_near != "":
 			menus.open_shop(_poi_near)
@@ -1011,7 +1017,10 @@ func _check_poi() -> void:
 	if in_prison > 0.0:
 		hud.set_prompt("")
 		return
+	prompt = story.prompt(pp)
 	for pz in City.POIS:
+		if prompt != "":
+			break
 		if pz["id"] == "prison":
 			continue
 		if p2.distance_to(pz["pos"]) < 9.0:
@@ -1227,7 +1236,21 @@ func _world_shots() -> void:
 	cam.look_at(Vector3(0, 0, 0), Vector3.UP)
 	await get_tree().create_timer(0.6).timeout
 	await _shot("/tmp/w_autumn.png")
-	print("WORLDSHOTS season=", world.season())
+	free_cam = false
+	state.day = 2
+	_update_env(true)
+	var gp: Vector3 = story._giver_pos()
+	car.reset_to(gp + Vector3(6, 0, 6), 0.0)
+	_exit_car()
+	foot.position = gp + Vector3(0, 0.3, -2.5)
+	cam_yaw = 0.0
+	_snap_camera()
+	await get_tree().create_timer(0.6).timeout
+	await _shot("/tmp/w_giver.png")
+	story.interact()
+	await get_tree().create_timer(0.5).timeout
+	await _shot("/tmp/w_dialog.png")
+	print("WORLDSHOTS season=", world.season(), " mission=", story.current().get("t", ""))
 	get_tree().quit()
 
 ## v0.5 tekshiruvi: radar, raqamlar, choyxona, bezorilar, charchoq.

@@ -12,7 +12,7 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [ ] 4. Yuzli 3D odam va animatsiyalar
 - [ ] 5. Qahramonni sozlash, kiyim do'koni
 - [x] 6. Ochlik, charchoq, ovqat, uyqu (v0.5)
-- [ ] 7. Aholi bilan gaplashish
+- [~] 7. Aholi bilan gaplashish (v0.6 qisman)
 - [ ] 8. Turtsangiz janjal qilish
 - [ ] 9. Har bir odamning o'z hayoti
 
@@ -32,7 +32,7 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [ ] 20. Qurolli militsiya
 - [x] 21. Radar va kameralar (v0.5)
 - [ ] 22. Ochilib-yopiladigan qamoqxona, qochish
-- [ ] 23. Militsiya va davlat ishiga kirish
+- [x] 23. Militsiya va davlat ishiga kirish (v0.6)
 
 ## Qurol va jang
 - [ ] 24. To'pponcha, qurol do'koni
@@ -47,8 +47,8 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [x] 31. Ariq, chinor, bozor, metro kirishlari (v0.4)
 
 ## O'yin jarayoni
-- [ ] 32. Syujet va 20+ missiya
-- [ ] 33. Ko'proq ishlar
+- [x] 32. Syujet va 20+ missiya (v0.6)
+- [x] 33. Ko'proq ishlar (v0.6)
 - [ ] 34. Yangi xarita
 - [ ] 35. To'liq telefon
 - [ ] 36. Har bir harakatga animatsiya
@@ -65,7 +65,7 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [ ] 43. Navro'z, Ramazon, Mustaqillik
 - [ ] 44. Mahalla: to'y, osh, hashar
 - [x] 45. Tirbandlik soatlari (v0.6)
-- [ ] 46. Yashirin missiyalar
+- [x] 46. Yashirin missiyalar (v0.6)
 - [ ] 47. Telefon va kompyuterda o'ynash
 - [ ] 48. Taksi ilovasi
 - [ ] 49. Metro poyezdlari
@@ -95,20 +95,20 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [ ] 69. Ko'nikmalar darajasi
 - [x] 70. Tasodifiy voqealar (v0.6)
 - [ ] 71. Har tumanning o'z xo'jayini
-- [ ] 72. Missiyada 2–3 xil yo'l
-- [ ] 73. Missiya bahosi
-- [ ] 74. Katta o'g'irlik missiyalari
-- [ ] 75. Tanlovli syujet
-- [ ] 76. Qahramonlar hikoyalari
-- [ ] 77. Ko'cha poygalari
-- [ ] 78. Drift musobaqalari
+- [x] 72. Missiyada 2–3 xil yo'l (v0.6)
+- [~] 73. Missiya bahosi (v0.6 qisman)
+- [~] 74. Katta o'g'irlik missiyalari (v0.6 qisman)
+- [x] 75. Tanlovli syujet (v0.6)
+- [x] 76. Qahramonlar hikoyalari (v0.6)
+- [x] 77. Ko'cha poygalari (v0.6)
+- [x] 78. Drift musobaqalari (v0.6)
 - [x] 79. Nitro va tezlik effektlari (v0.6)
 - [ ] 80. Kaskadyor sakrashlari
 - [~] 81. Benzin tugasa itarish yoki evakuator (oldin qisman)
 - [x] 82. 1 dan 5 gacha qidiruv yulduzlari (v0.5)
 - [ ] 83. Yashirinish usullari
 - [ ] 84. Pora o'yinda yo'q (urinish qo'shimcha jazo beradi)
-- [ ] 85. Militsiya bo'lib o'ynash
+- [x] 85. Militsiya bo'lib o'ynash (v0.6)
 - [~] 86. Ish jadvali (v0.5 qisman)
 - [x] 87. Kasallik va dorixona (v0.5)
 - [x] 88. Kommunal to'lovlar (v0.5)
@@ -194,8 +194,8 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [x] 164. Aylanadigan mashina ko'rinishi (v0.5)
 - [x] 165. Sinab ko'rish (v0.5)
 - [x] 166. Xususiyat chiziqlari (v0.5)
-- [ ] 167. Dialog oynasi
-- [ ] 168. Katta subtitrlar
+- [x] 167. Dialog oynasi (v0.6)
+- [x] 168. Katta subtitrlar (v0.6)
 - [ ] 169. Geympad va klaviatura belgilari
 - [x] 170. Rang ko'rmaydiganlar rejimi (v0.5)
 - [x] 171. Esc har doim "Orqaga" (oldin)
@@ -222,7 +222,7 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [ ] 190. Takrorlanmaslik
 - [x] 191. Har 5 daqiqada avto-saqlash (oldin (60 s))
 - [x] 192. Qulagandan keyin davom etish (v0.6)
-- [ ] 193. Missiyani joyida qayta boshlash
+- [x] 193. Missiyani joyida qayta boshlash (v0.6)
 - [x] 194. Pul to'g'ri saqlanishi (v0.6)
 - [ ] 195. Qamoqdan keyin narsalar
 - [ ] 196. Imlo xatosiz o'zbek va rus tili
@@ -256,9 +256,9 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 ## Syujet va dunyo
 - [ ] 219. Shahar yangiliklari: qilgan ishlaringiz TV va radioda
 - [ ] 220. Gazeta va ijtimoiy tarmoqda o'yinchi haqida postlar
-- [ ] 221. Tarixiy joylar haqida ma'lumot (Ko'kaldosh, Hazrati Imom)
-- [ ] 222. 100 ta yashirin kolleksiya buyumi
-- [ ] 223. Shahar afsonalari va sirli missiyalar
+- [x] 221. Tarixiy joylar haqida ma'lumot (v0.6)
+- [x] 222. 100 ta yashirin kolleksiya buyumi (v0.6)
+- [x] 223. Shahar afsonalari va sirli missiyalar (v0.6)
 - [ ] 224. Viloyatlarga safar: Samarqand, Chimyon (keyingi qo'shimcha)
 
 ## NPC aqli
@@ -275,11 +275,11 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [ ] 233. Avtobus va marshrutkada yo'lovchi bo'lish
 - [ ] 234. Tezyurar poyezd (o'z nomi bilan)
 - [ ] 235. Samolyot va aeroport (keyinroq)
-- [ ] 236. Yuk mashinalari va yuk tashish ishi
+- [x] 236. Yuk mashinalari va yuk tashish ishi (v0.6)
 
 ## Ijtimoiy
-- [ ] 237. Bilyard, nard, shaxmat
-- [ ] 238. Kafe va choyxonada suhbat
+- [x] 237. Bilyard, nard, shaxmat (v0.6)
+- [~] 238. Kafe va choyxonada suhbat (v0.6 qisman)
 - [ ] 239. Sport zal
 - [ ] 240. Futbol maydoni va mini-o'yin
 - [ ] 241. Kino va konsert zali
@@ -313,12 +313,12 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 
 ## Kasblar (mini-o'yinlar)
 - [ ] 261. Shifokor: bemorni kasalxonaga yetkazish
-- [ ] 262. O't o'chiruvchi
-- [ ] 263. Oshpaz: choyxonada osh damlash
+- [x] 262. O't o'chiruvchi (v0.6)
+- [x] 263. Oshpaz: choyxonada osh damlash (v0.6)
 - [ ] 264. Quruvchi: kran va ekskavator
-- [ ] 265. Mexanik: ta'mirlash mini-o'yini
-- [ ] 266. Jurnalist: voqea joyidan surat
-- [ ] 267. Sotuvchi: mijozlarga xizmat
+- [x] 265. Mexanik: ta'mirlash mini-o'yini (v0.6)
+- [x] 266. Jurnalist: voqea joyidan surat (v0.6)
+- [x] 267. Sotuvchi: mijozlarga xizmat (v0.6)
 - [ ] 268. Avtomaktab instruktori
 
 ## Qahramon tanasi
@@ -378,7 +378,7 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [x] 308. Kundalik kirish sovg'asi (v0.5)
 - [ ] 309. Mavsumiy tadbirlar va maxsus mashinalar
 - [x] 310. Unvonlar: "Chilonzor qiroli", "Eng tez taksist" (v0.5)
-- [ ] 311. Tumanni 100% tugatish mukofoti
+- [x] 311. Tumanni 100% tugatish mukofoti (v0.6)
 
 ## Haqiqiy Toshkent joylari
 - [ ] 312. Magic City va Anhor bo'yi sayr joylari
@@ -443,7 +443,7 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [~] 359. Kechasi itlar hurishi, ertalab xo'rozlar (v0.6 qisman)
 
 ## O'yinchi tanlovlari
-- [ ] 360. Halol odam yoki jinoyatchi yo'li
-- [ ] 361. Har yo'lning o'z oxiri va mukofotlari
-- [ ] 362. Ota-ona bilan munosabat
-- [ ] 363. Do'stlar yordam so'rab qo'ng'iroq qiladi
+- [x] 360. Halol odam yoki jinoyatchi yo'li (v0.6)
+- [x] 361. Har yo'lning o'z oxiri va mukofotlari (v0.6)
+- [x] 362. Ota-ona bilan munosabat (v0.6)
+- [~] 363. Do'stlar yordam so'rab qo'ng'iroq qiladi (v0.6 qisman)

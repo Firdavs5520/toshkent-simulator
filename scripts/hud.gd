@@ -270,7 +270,7 @@ func _process(delta: float) -> void:
 		if _hint_t <= 0.0:
 			hint_l.text = ""
 	if main and main.menus:
-		var dlg: bool = main.menus.any_open() or not main.running
+		var dlg: bool = main.menus.any_open() or not main.running or (main.story != null and main.story.dialog_open)
 		prison_l.visible = not dlg
 		toast_l.visible = not dlg
 		prompt_l.visible = not dlg

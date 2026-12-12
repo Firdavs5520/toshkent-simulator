@@ -99,6 +99,8 @@ func _show(nm: String, push := true) -> void:
 		"phone": _phone()
 		"save": _save_slots()
 		"changelog": _changelog()
+		"seq": _seq_ui()
+		"seller": _seller_ui()
 		_:
 			if nm.begins_with("shop_"):
 				_shop(nm.substr(5))
@@ -595,7 +597,16 @@ func _phone_body(body: Control) -> void:
 				_row(body, Lang.t("Ishni tugatish"), func():
 					main.jobs.stop(true)
 					_refresh())
-			for j in [["taxi", "Taksi (o'z mashinangizda)", "12 000+ so'm"], ["delivery", "Yetkazib berish (Pochtadan)", "20 000+ so'm, vaqtga"],
+			if main.jobs.last_kind != "" and not main.jobs.active():
+				var lk: String = main.jobs.last_kind
+				_row(body, "↻ Qayta urinish: " + main.jobs._title(lk), func():
+					main.jobs.start(lk)
+					if main.jobs.active():
+						_close())
+			for j in [["race", "Ko'cha poygasi (95 s)", "350 000 so'm"], ["drift", "Drift musobaqasi (60 s)", "ochko × 100 so'm"],
+					["fire", "O't o'chiruvchi", "250 000 so'm"], ["truck", "Yuk tashish (Chorsu → ombor)", "220 000 so'm"],
+					["patrol", "Militsiya patruli (guvohnoma kerak)", "180 000 so'm"], ["journalist", "Jurnalist: surat", "90 000 so'm"],
+					["taxi", "Taksi (o'z mashinangizda)", "12 000+ so'm"], ["delivery", "Yetkazib berish (Pochtadan)", "20 000+ so'm, vaqtga"],
 					["damoq", "Damoq yo'nalishi (4 bekat)", "60 000 so'm"], ["ambulance", "Tez yordam", "150 000 so'm + bonus"], ["wedding", "To'y korteji", "400 000 so'm, ehtiyot bo'ling"]]:
 				var k: String = j[0]
 				_row(body, "%s\n%s" % [j[1], j[2]], func():
@@ -906,6 +917,101 @@ func _shop(id: String) -> void:
 		"dealer":
 			_dealer()
 
+# ---------- mini-o'yinlar (237, 263, 265, 267) ----------
+
+## Bosqichlarni to'g'ri tartibda bosish. Xato bo'lsa qaytadan.
+var _seq: Array = []
+var _seq_i := 0
+var _seq_title := ""
+var _seq_reward := 0
+func _seq_game(title: String, steps: Array, reward: int) -> void:
+	_seq = steps
+	_seq_i = 0
+	_seq_title = title
+	_seq_reward = reward
+	_show("seq", false)
+
+func _seq_ui() -> void:
+	var vb := _dialog(_seq_title, 640, 560)
+	_text(vb, "To'g'ri tartibda bosing: %d/%d" % [_seq_i, _seq.size()], 17, UI.GOLD)
+	var shuffled := _seq.duplicate()
+	var r := RandomNumberGenerator.new()
+	r.seed = _seq.size() * 7 + 3
+	for i in range(shuffled.size() - 1, 0, -1):
+		var j := r.randi() % (i + 1)
+		var tmp = shuffled[i]
+		shuffled[i] = shuffled[j]
+		shuffled[j] = tmp
+	var grid := GridContainer.new()
+	grid.columns = 2
+	vb.add_child(grid)
+	for s in shuffled:
+		var step: String = s
+		var done: bool = _seq.find(step) < _seq_i
+		var b := UI.btn(("✓ " if done else "") + step, func():
+			if _seq[_seq_i] == step:
+				_seq_i += 1
+				if _seq_i >= _seq.size():
+					var rw: int = main.econ.wage(_seq_reward)
+					main.state.add_money(rw, _seq_title)
+					main.econ.event("job")
+					_toast("%s tayyor! +%s so'm" % [_seq_title, UI.fmt(rw)])
+					_close()
+					return
+			else:
+				_seq_i = 0
+				_toast("Tartib xato, qaytadan boshlang", Color(1, 0.6, 0.4))
+			_refresh(), 16)
+		b.custom_minimum_size = Vector2(290, 54)
+		b.disabled = done
+		grid.add_child(b)
+	_close_btn(vb)
+
+## Sotuvchi (267): mijoz so'raganini bering, 5 ta mijoz.
+var _cust := 0
+var _cust_want := ""
+var _cust_ok := 0
+func _seller_game() -> void:
+	_cust = 0
+	_cust_ok = 0
+	_show("seller", false)
+
+func _seller_ui() -> void:
+	var items := ["Somsa", "Non", "Ayron", "Choy", "Kofe", "Kompot"]
+	if _cust >= 5:
+		var rw: int = main.econ.wage(15000 * _cust_ok)
+		main.state.add_money(rw, "Sotuvchi ishi")
+		_toast("Ish tugadi: %d/5 mijoz rozi · +%s so'm" % [_cust_ok, UI.fmt(rw)])
+		_close()
+		return
+	_cust_want = items[randi() % items.size()]
+	var vb := _dialog("Sotuvchi: %d-mijoz" % (_cust + 1), 600, 420)
+	_text(vb, "Mijoz: \"%s bering, iltimos\"" % _cust_want, 22, Color.WHITE)
+	var g := GridContainer.new()
+	g.columns = 3
+	vb.add_child(g)
+	for it in items:
+		var x: String = it
+		g.add_child(UI.btn(x, func():
+			if x == _cust_want:
+				_cust_ok += 1
+			_cust += 1
+			_refresh(), 16))
+	_close_btn(vb)
+
+## Nard (237): pul tikilmaydi (218), faqat kayfiyat va obro'.
+func _nard() -> void:
+	var a := randi_range(1, 6) + randi_range(1, 6)
+	var b := randi_range(1, 6) + randi_range(1, 6)
+	if a > b:
+		main.state.energy = minf(100.0, float(main.state.energy) + 5.0)
+		main.state.rep = int(main.state.rep) + 1
+		_toast("Nard: siz %d, raqib %d. G'alaba! Kayfiyat yaxshi" % [a, b])
+	elif a < b:
+		_toast("Nard: siz %d, raqib %d. Keyingi safar omad!" % [a, b], UI.CYAN)
+	else:
+		_toast("Nard: durrang (%d)" % a, UI.CYAN)
+
 ## Ovqat menyusi (6, 87): ochlik va kuchni tiklaydi.
 const FOOD := {
 	"choyxona": [["Palov (osh), choy bilan", 35000, 60.0, 10.0], ["Lag'mon", 30000, 50.0, 5.0], ["Shashlik (3 six)", 45000, 55.0, 5.0],
@@ -917,6 +1023,13 @@ func _food(id: String) -> void:
 	var st = main.state
 	var vb := _dialog("Choyxona \"Chinor\"" if id == "choyxona" else "Tandir somsa", 640, 520)
 	_text(vb, "Ovqat: %d%%   ·   Kuch: %d%%   ·   Balans: %s so'm" % [int(st.hunger), int(st.energy), UI.fmt(st.money)], 17, UI.GOLD)
+	if id == "choyxona":
+		var mg := HBoxContainer.new()
+		mg.add_child(UI.btn("Oshpaz bo'lib ishlash", func(): _seq_game("Osh damlash", ["Yog'ni qizdirish", "Piyoz qovurish", "Go'sht solish", "Sabzi to'g'rash", "Zirvak qaynatish", "Guruch solish", "Damlash"], 60000), 15))
+		mg.add_child(UI.btn("Nard o'ynash", func(): _nard(), 15))
+		vb.add_child(mg)
+	else:
+		vb.add_child(UI.btn("Sotuvchi bo'lib ishlash", func(): _seller_game(), 15))
 	for f in FOOD[id]:
 		var it: Array = f
 		var extra := ""
@@ -1129,6 +1242,7 @@ func _tuning() -> void:
 			_toast("Yangi shina qo'yildi")
 			_refresh(), 15))
 	var t: Dictionary = st.tune(st.car)
+	hbs.add_child(UI.btn("Usta bo'lib ishlash", func(): _seq_game("Mashina ta'miri", ["Kapotni ochish", "Akkumulyatorni uzish", "Shamni almashtirish", "Filtrni tozalash", "Moy quyish", "Akkumulyatorni ulash", "O't oldirib sinash"], 70000), 15))
 	if not t.get("nitro", false):
 		hbs.add_child(UI.btn("Nitro (Shift): 1 500 000", func():
 			buy_tuning("nitro", true, 1500000)

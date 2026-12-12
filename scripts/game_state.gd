@@ -50,7 +50,12 @@ var flat := false
 var furniture: Array = []
 var pet := ""
 var impounded := false
-var tut := 0                    # o'rgatish bosqichi (173)
+var tut := 0
+var mission := 0                # syujet
+var life_path := ""             # "honest" / "street"
+var collected: Array = []
+var districts_done: Array = []
+var secret_done := false                    # o'rgatish bosqichi (173)
 
 func _init() -> void:
 	for i in CarFactory.SPECS.size():
@@ -94,7 +99,7 @@ func save(s := -1) -> void:
 		slot = s
 	var cf := ConfigFile.new()
 	saved_at = Time.get_datetime_string_from_system(false, true)
-	for k in ["money", "passport", "sim", "phone_number", "licence", "owned", "car", "fuel", "health", "tuning", "hour", "day", "messages", "bank_log", "stats", "car_pos", "car_heading", "player_pos", "saved_at", "promos", "fines", "hunger", "energy", "plate", "price_k", "usd", "loan", "bills", "unpaid", "tax_due", "tax_late", "fine_day", "licence_back", "strikes", "sick", "daily", "achievements", "rep", "last_login", "streak", "oil", "flat", "furniture", "pet", "impounded", "tut"]:
+	for k in ["money", "passport", "sim", "phone_number", "licence", "owned", "car", "fuel", "health", "tuning", "hour", "day", "messages", "bank_log", "stats", "car_pos", "car_heading", "player_pos", "saved_at", "promos", "fines", "hunger", "energy", "plate", "price_k", "usd", "loan", "bills", "unpaid", "tax_due", "tax_late", "fine_day", "licence_back", "strikes", "sick", "daily", "achievements", "rep", "last_login", "streak", "oil", "flat", "furniture", "pet", "impounded", "tut", "mission", "life_path", "collected", "districts_done", "secret_done"]:
 		cf.set_value("g", k, get(k))
 	cf.save(path(slot))
 
