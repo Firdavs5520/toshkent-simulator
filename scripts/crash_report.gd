@@ -6,7 +6,7 @@ extends Node
 ## Shaxsiy ma'lumot (ism, pochta, saqlangan o'yin) yuborilmaydi.
 
 ## Sentry loyihasining DSN'i (Project Settings → Client Keys).
-const DSN := ""
+const DSN := "https://1e2d94c73953aeacea555eadbe05ee9c@o4512589158875136.ingest.de.sentry.io/4512589260390480"
 const FLAG := "user://running.flag"
 const MAX_PER_RUN := 5
 
@@ -77,10 +77,21 @@ func _last_log() -> String:
 	var t := f.get_as_text()
 	return t.substr(maxi(0, t.length() - 6000))
 
+## Shaxsiy ma'lumotni olib tashlaydi: foydalanuvchi papkasi nomlari, user:// yo'li.
+func _scrub(t: String) -> String:
+	var re := RegEx.new()
+	re.compile("(?i)([A-Z]:[\\\\/]+Users[\\\\/]+)[^\\\\/\\s]+")
+	t = re.sub(t, "$1<user>", true)
+	re.compile("(/home/|/Users/)[^/\\s]+")
+	t = re.sub(t, "$1<user>", true)
+	return t.replace(OS.get_user_data_dir(), "user://")
+
 func _send(msg: String, log_tail: String) -> void:
 	if DSN == "" or _sent >= MAX_PER_RUN or not _enabled():
 		return
 	_sent += 1
+	msg = _scrub(msg)
+	log_tail = _scrub(log_tail)
 	# DSN: https://KEY@HOST/PROJECT
 	var rest := DSN.substr(DSN.find("://") + 3)
 	var key := rest.substr(0, rest.find("@"))

@@ -83,7 +83,7 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [ ] 59. Oylik sinovchilar
 - [ ] 60. Har versiya GitHub Release orqali
 - [ ] 61. PostHog analitikasi
-- [ ] 62. Avtomatik xato hisobotlari
+- [x] 62. Avtomatik xato hisobotlari
 - [ ] 63. Telegram va TikTok'da auditoriya
 - [ ] 64. Faqat kosmetik narsalar sotish
 - [ ] 65. Avval Steam yoki itch.io, keyin do'konlar
