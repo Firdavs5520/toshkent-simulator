@@ -86,7 +86,8 @@ func setup(m, city) -> void:
 	add_child(prison_l)
 	var help := UI.lbl("TAB: telefon   M: xarita   F: mashinaga o'tirish/tushish   E: harakat   V: kamera   Q: radio   Esc: menyu", 14, Color(0.85, 0.88, 0.9))
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	UI.anchor(help, 0, 1, 0, 1, 20, -64, 380, -12)
+	UI.anchor(help, 0, 1, 0, 1, 20, -96, 420, -14)
+	help.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	add_child(help)
 	bigmap = MiniMap.new()
 	bigmap.city = city
@@ -153,5 +154,10 @@ func _process(delta: float) -> void:
 		_hint_t -= delta
 		if _hint_t <= 0.0:
 			hint_l.text = ""
+	if main and main.menus:
+		var dlg: bool = main.menus.any_open() or not main.running
+		prison_l.visible = not dlg
+		toast_l.visible = not dlg
+		prompt_l.visible = not dlg
 	if main and main.running:
 		refresh()
