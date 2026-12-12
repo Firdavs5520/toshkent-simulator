@@ -62,6 +62,7 @@ const POIS := [
 	{"id": "dealer", "name": "Avtosalon", "pos": Vector2(-420, 35), "col": Color(0.3, 0.85, 0.95)},
 	{"id": "choyxona", "name": "Choyxona \"Chinor\"", "pos": Vector2(-60, 265), "col": Color(0.85, 0.55, 0.2)},
 	{"id": "somsa", "name": "Tandir somsa", "pos": Vector2(420, -35), "col": Color(0.95, 0.6, 0.25)},
+	{"id": "moyka", "name": "Avtomoyka \"Toza\"", "pos": Vector2(-60, -265), "col": Color(0.2, 0.7, 1.0)},
 	{"id": "prison", "name": "Qamoqxona", "pos": Vector2(-380, -352), "col": Color(0.5, 0.5, 0.55)},
 ]
 const PRISON := Vector2(-380, -400)
@@ -987,6 +988,15 @@ func _pois() -> void:
 				box(tp + Vector3(0, 0.75, 0), Vector3(1.1, 0.35, 0.8), wood, false)
 				box(tp + Vector3(0, 0.95, -aw * 1.25), Vector3(3.2, 0.8, 0.08), wood, false)
 			cyl(Vector3(p.x + 15.0, 0.9, p.y + aw * 15.0), 0.3, 0.35, 0.9, m(Color(0.75, 0.6, 0.3), 0.3, 0.8), null, 16)
+		if pz["id"] == "moyka":
+			# yuvish ramkasi: ikki ustun, tepa to'sin, aylanuvchi cho'tkalar
+			var steel := m(Color(0.78, 0.8, 0.83), 0.35, 0.8)
+			var brush := m(Color(0.15, 0.45, 0.95), 0.9)
+			for sx in [-3.2, 3.2]:
+				box(Vector3(p.x + sx, 2.4, p.y), Vector3(0.4, 4.8, 0.6), steel, true)
+				cyl(Vector3(p.x + sx * 0.62, 1.6, p.y), 0.55, 0.55, 2.8, brush, null, 12)
+			box(Vector3(p.x, 4.9, p.y), Vector3(7.0, 0.4, 0.8), steel, false)
+			box(Vector3(p.x, 5.4, p.y), Vector3(5.0, 0.7, 0.2), m(c, 0.4), false)
 		if pz["id"] == "somsa":
 			# tandir: loydan yasalgan o'choq
 			var clay := m(Color(0.72, 0.55, 0.38), 0.95)

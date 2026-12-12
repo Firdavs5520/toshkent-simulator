@@ -16,6 +16,7 @@ var health := {}                 # car -> 0..100
 var tuning := {}                 # car -> {color, rim, tint, low, neon, engine}
 var hour := 9.0                  # o'yin vaqti
 var day := 1
+signal message_added(from: String, text: String)
 var messages: Array = []         # [{from, text}]
 var bank_log: Array = []         # [{text, sum}]
 var stats := {"taxi": 0, "delivery": 0, "damoq": 0, "ambulance": 0, "wedding": 0, "fines": 0, "prison": 0}
@@ -56,6 +57,12 @@ var life_path := ""             # "honest" / "street"
 var collected: Array = []
 var districts_done: Array = []
 var secret_done := false                    # o'rgatish bosqichi (173)
+var battery := 100.0             # telefon quvvati, %
+var bat_warned := false
+var phone_wall := 0              # fon rasmi (162)
+var phone_case := 0              # g'ilof rangi
+var skills := {"drive": 0.0, "stamina": 0.0, "trade": 0.0}   # ko'nikma tajribasi (69)
+var dirt := {}                   # mashina iflosligi 0..1, mashina indeksi bo'yicha (118)
 
 func _init() -> void:
 	for i in CarFactory.SPECS.size():
@@ -87,6 +94,7 @@ func message(from: String, text: String) -> void:
 	messages.push_front({"from": from, "text": text})
 	if messages.size() > 40:
 		messages.pop_back()
+	message_added.emit(from, text)
 
 func tune(i: int) -> Dictionary:
 	return tuning.get(i, {})
@@ -99,7 +107,7 @@ func save(s := -1) -> void:
 		slot = s
 	var cf := ConfigFile.new()
 	saved_at = Time.get_datetime_string_from_system(false, true)
-	for k in ["money", "passport", "sim", "phone_number", "licence", "owned", "car", "fuel", "health", "tuning", "hour", "day", "messages", "bank_log", "stats", "car_pos", "car_heading", "player_pos", "saved_at", "promos", "fines", "hunger", "energy", "plate", "price_k", "usd", "loan", "bills", "unpaid", "tax_due", "tax_late", "fine_day", "licence_back", "strikes", "sick", "daily", "achievements", "rep", "last_login", "streak", "oil", "flat", "furniture", "pet", "impounded", "tut", "mission", "life_path", "collected", "districts_done", "secret_done"]:
+	for k in ["money", "passport", "sim", "phone_number", "licence", "owned", "car", "fuel", "health", "tuning", "hour", "day", "messages", "bank_log", "stats", "car_pos", "car_heading", "player_pos", "saved_at", "promos", "fines", "hunger", "energy", "plate", "price_k", "usd", "loan", "bills", "unpaid", "tax_due", "tax_late", "fine_day", "licence_back", "strikes", "sick", "daily", "achievements", "rep", "last_login", "streak", "oil", "flat", "furniture", "pet", "impounded", "tut", "mission", "life_path", "collected", "districts_done", "secret_done", "battery", "phone_wall", "phone_case", "skills", "dirt"]:
 		cf.set_value("g", k, get(k))
 	cf.save(path(slot))
 

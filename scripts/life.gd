@@ -143,7 +143,7 @@ func _needs(delta: float) -> void:
 	var run: bool = main.mode == "foot" and Input.is_action_pressed("run")
 	var k: float = main.diff()
 	st.hunger = maxf(0.0, float(st.hunger) - HUNGER_RATE * dh * k)
-	st.energy = maxf(0.0, float(st.energy) - (ENERGY_RATE + (RUN_ENERGY if run else 0.0)) * dh * k)
+	st.energy = maxf(0.0, float(st.energy) - (ENERGY_RATE + (RUN_ENERGY * main.acts.run_cost_k() if run else 0.0)) * dh * k)
 	if st.hunger < LOW and not _warn_h:
 		_warn_h = true
 		main.hud.toast("Qorningiz och! Choyxona yoki somsaxonaga boring", Color(1, 0.75, 0.3))
@@ -199,6 +199,8 @@ func eat(price: int, food: float, energy: float, name: String) -> bool:
 
 func slept() -> void:
 	main.state.energy = 100.0
+	if main.phone:
+		main.phone.charge()
 	main.state.hunger = maxf(10.0, float(main.state.hunger) - 15.0)
 	_last_h = -1.0
 

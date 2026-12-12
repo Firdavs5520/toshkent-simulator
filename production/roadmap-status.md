@@ -50,7 +50,7 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [x] 32. Syujet va 20+ missiya (v0.6)
 - [x] 33. Ko'proq ishlar (v0.6)
 - [ ] 34. Yangi xarita
-- [ ] 35. To'liq telefon
+- [x] 35. To'liq telefon
 - [ ] 36. Har bir harakatga animatsiya
 
 ## Onlayn
@@ -62,19 +62,19 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 
 ## Milliy ruh va o'yin ichi
 - [ ] 42. O'zbekcha ovozli dialoglar
-- [ ] 43. Navro'z, Ramazon, Mustaqillik
-- [ ] 44. Mahalla: to'y, osh, hashar
+- [x] 43. Navro'z, Ramazon, Mustaqillik
+- [x] 44. Mahalla: to'y, osh, hashar
 - [x] 45. Tirbandlik soatlari (v0.6)
 - [x] 46. Yashirin missiyalar (v0.6)
 - [ ] 47. Telefon va kompyuterda o'ynash
-- [ ] 48. Taksi ilovasi
+- [x] 48. Taksi ilovasi
 - [ ] 49. Metro poyezdlari
 - [~] 50. O'zgaruvchan bozor narxlari (v0.5 qisman)
 - [x] 51. Kredit, bank kartasi (v0.5)
 - [~] 52. Avtomaktab va texosmotr (oldin qisman)
 - [x] 53. Qish va muzli yo'llar (v0.6)
 - [x] 54. Tungi shahar chiroqlari (v0.6)
-- [ ] 55. Fotorejim
+- [x] 55. Fotorejim
 - [x] 56. Yutuqlar va kundalik vazifalar (v0.5)
 - [ ] 57. Sergeli mashina bozori
 - [x] 58. Ko'cha hayvonlari (v0.6)
@@ -89,10 +89,10 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [ ] 65. Avval Steam yoki itch.io, keyin do'konlar
 
 ## Gameplay
-- [ ] 66. Har 5–10 daqiqada yangi maqsad
+- [x] 66. Har 5–10 daqiqada yangi maqsad
 - [ ] 67. Pul doim biror narsaga kerak
 - [x] 68. Obro' tizimi (v0.5)
-- [ ] 69. Ko'nikmalar darajasi
+- [x] 69. Ko'nikmalar darajasi
 - [x] 70. Tasodifiy voqealar (v0.6)
 - [ ] 71. Har tumanning o'z xo'jayini
 - [x] 72. Missiyada 2–3 xil yo'l (v0.6)
@@ -106,8 +106,8 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [ ] 80. Kaskadyor sakrashlari
 - [~] 81. Benzin tugasa itarish yoki evakuator (oldin qisman)
 - [x] 82. 1 dan 5 gacha qidiruv yulduzlari (v0.5)
-- [ ] 83. Yashirinish usullari
-- [ ] 84. Pora o'yinda yo'q (urinish qo'shimcha jazo beradi)
+- [x] 83. Yashirinish usullari
+- [x] 84. Pora o'yinda yo'q (urinish qo'shimcha jazo beradi)
 - [x] 85. Militsiya bo'lib o'ynash (v0.6)
 - [~] 86. Ish jadvali (v0.5 qisman)
 - [x] 87. Kasallik va dorixona (v0.5)
@@ -143,7 +143,7 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [ ] 115. Chang, tutun, bug', fara nuri
 - [ ] 116. Har mashinaning xarakteri
 - [ ] 117. Metallik bo'yoq va chang
-- [ ] 118. Mashina moykasi
+- [x] 118. Mashina moykasi
 - [ ] 119. Tuning detallari
 - [ ] 120. Har xil odamlar
 - [ ] 121. Milliy kiyimlar
@@ -152,7 +152,7 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [ ] 124. Lotin va kirill shrifti
 - [~] 125. Bir xil uslubdagi menyular (v0.5 qisman)
 - [x] 126. Tugma animatsiyalari (v0.5)
-- [ ] 127. Haqiqiy telefon interfeysi
+- [x] 127. Haqiqiy telefon interfeysi
 - [ ] 128. Chiroyli xarita
 - [ ] 129. Jonli asosiy menyu foni
 - [ ] 130. Yuklanish ekrani rasmlari
@@ -173,24 +173,24 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [x] 143. Qidiruv yulduzlari (v0.5)
 - [x] 144. Spidometr (v0.5)
 - [x] 145. Missiya maqsadi (v0.5)
-- [ ] 146. Telefon bildirishnomalari
+- [x] 146. Telefon bildirishnomalari
 - [x] 147. HUD xiralashishi (v0.5)
 - [x] 148. HUD sozlamalari (v0.5)
 - [ ] 149. Asosiy menyu kamerasi va logotip
 - [ ] 150. Katta menyu tugmalari
 - [~] 151. Neon hover effekti (v0.5 qisman)
 - [x] 152. Versiya va yangilanish belgisi (v0.5)
-- [ ] 153. Pauza menyusi yorliqlari
+- [x] 153. Pauza menyusi yorliqlari
 - [x] 154. Statistika (v0.5)
 - [x] 155. Kattalashadigan xarita (v0.5)
 - [x] 156. Rangli tumanlar (v0.5)
 - [x] 157. Xarita belgilari va filtr (v0.5)
 - [x] 158. O'z belgisi va GPS chizig'i (v0.5)
 - [x] 159. Metro chiziqlari (v0.5)
-- [ ] 160. Smartfon ko'rinishi
-- [ ] 161. Telefon ilovalari
-- [ ] 162. Fon rasmi va g'ilof
-- [ ] 163. Qo'ng'iroq oynasi
+- [x] 160. Smartfon ko'rinishi
+- [x] 161. Telefon ilovalari
+- [x] 162. Fon rasmi va g'ilof
+- [x] 163. Qo'ng'iroq oynasi
 - [x] 164. Aylanadigan mashina ko'rinishi (v0.5)
 - [x] 165. Sinab ko'rish (v0.5)
 - [x] 166. Xususiyat chiziqlari (v0.5)

@@ -9,7 +9,7 @@ const ACTIONS := [
 	["handbrake", "Qo'l tormozi / sakrash", KEY_SPACE], ["run", "Yugurish", KEY_SHIFT], ["enter_car", "Mashinaga o'tirish / tushish", KEY_F],
 	["interact", "Harakat (do'kon, zapravka)", KEY_E], ["camera", "Kamera (salon)", KEY_V], ["map", "Katta xarita", KEY_M],
 	["phone", "Telefon", KEY_TAB], ["radio", "Radio stansiyasi", KEY_Q], ["horn", "Signal", KEY_H], ["reset", "Mashinani yo'lga qaytarish", KEY_R],
-	["menu", "Menyu / pauza", KEY_ESCAPE],
+	["photo", "Fotorejim", KEY_P], ["menu", "Menyu / pauza", KEY_ESCAPE],
 ]
 
 var data := {

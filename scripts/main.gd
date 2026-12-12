@@ -22,6 +22,8 @@ const Life = preload("res://scripts/life.gd")
 const Economy = preload("res://scripts/economy.gd")
 const WorldLife = preload("res://scripts/world_life.gd")
 const Story = preload("res://scripts/story.gd")
+const PhoneOS = preload("res://scripts/phone_os.gd")
+const Activities = preload("res://scripts/activities.gd")
 const CarFactory = preload("res://scripts/car_factory.gd")
 const UI = preload("res://scripts/ui_kit.gd")
 const Lang = preload("res://scripts/lang.gd")
@@ -45,6 +47,8 @@ var life
 var econ
 var world
 var story
+var phone
+var acts
 var cam: Camera3D
 var sun: DirectionalLight3D
 var env: Environment
@@ -84,7 +88,7 @@ var _poi_near := ""
 const POI_ACTIONS := {
 	"dxm": "Pasport va hujjatlar", "sim": "SIM karta", "school": "Avtomaktab", "tuning": "Tuning va ta'mir",
 	"fuel": "Yoqilg'i quyish", "gas": "Metan quyish", "hospital": "Kasalxona", "police": "Militsiya bo'limi",
-	"home": "Uy va garaj", "post": "Pochta", "dealer": "Avtosalon", "choyxona": "Choyxona: osh va choy", "somsa": "Somsa sotib olish",
+	"home": "Uy va garaj", "post": "Pochta", "dealer": "Avtosalon", "choyxona": "Choyxona: osh va choy", "somsa": "Somsa sotib olish", "moyka": "Avtomoyka",
 }
 
 func _ready() -> void:
@@ -179,6 +183,10 @@ func _boot() -> void:
 	story.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(story)
 	story.setup(self)
+	acts = Activities.new()
+	acts.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(acts)
+	acts.setup(self)
 	updater = Updater.new()
 	add_child(updater)
 	hud = Hud.new()
@@ -186,6 +194,9 @@ func _boot() -> void:
 	ui_root.move_child(hud, 0)
 	hud.setup(self, city)
 	hud.visible = false
+	phone = PhoneOS.new()
+	add_child(phone)
+	phone.setup(self)
 	settings.apply()
 	menus.show_loading(0.65, Lang.t("Grafika tayyorlanmoqda"))
 	await _warmup()
@@ -203,6 +214,8 @@ func _boot() -> void:
 		_life_shots()
 	elif "--worldshots" in args:
 		_world_shots()
+	elif "--v6shots" in args:
+		_v6_shots()
 	else:
 		menus.show_main()
 		if updater.REPO != "":
@@ -515,6 +528,7 @@ func start_game(slot: int, fresh: bool) -> void:
 		state.slot = slot
 	in_prison = 0.0
 	temp_vehicle = false
+	phone.bind_state()
 	jobs.stop(false)
 	police.clear()
 	waypoint = null
@@ -847,7 +861,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		else:
 			_try_enter_car()
 	elif e.is_action_pressed("interact"):
-		if life.pay_gang() or econ.change_tire() or world.interact() or story.interact():
+		if life.pay_gang() or econ.change_tire() or acts.interact() or world.interact() or story.interact():
 			return
 		if _poi_near != "":
 			menus.open_shop(_poi_near)
@@ -901,7 +915,7 @@ func _physics_process(delta: float) -> void:
 	var inp := _inp()
 	if mode == "car":
 		# yo'l holati (53, 99): yomg'irda va qorda sirpanchiq
-		car.grip = {"Yomg'ir": 0.75, "Qor": 0.5, "Tuman": 0.95}.get(weather.weather, 1.0)
+		car.grip = {"Yomg'ir": 0.75, "Qor": 0.5, "Tuman": 0.95}.get(weather.weather, 1.0) * acts.grip_bonus()
 		car.nitro_have = bool(state.tune(state.car).get("nitro", false)) and not temp_vehicle
 		var used: float = car.drive(delta, inp, cur_fuel(), cur_health()) * econ.fuel_mult()
 		if temp_vehicle:
@@ -1027,6 +1041,8 @@ func _check_poi() -> void:
 			_poi_near = pz["id"]
 			prompt = "E: " + POI_ACTIONS.get(pz["id"], pz["name"])
 			break
+	if prompt == "":
+		prompt = acts.prompt(pp)
 	if prompt == "":
 		prompt = world.prompt(pp)
 	if prompt == "" and mode == "foot" and world.near_cart(pp):
@@ -1251,6 +1267,76 @@ func _world_shots() -> void:
 	await get_tree().create_timer(0.5).timeout
 	await _shot("/tmp/w_dialog.png")
 	print("WORLDSHOTS season=", world.season(), " mission=", story.current().get("t", ""))
+	get_tree().quit()
+
+## v0.6 tekshiruvi: telefon, bildirishnoma, qo'ng'iroq, pauza, moyka, bayram, to'y, ifloslik.
+func _v6_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.sim = true
+	state.passport = true
+	state.phone_number = "+998 90 123 45 67"
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	state.hour = 12.0
+	_update_env(true)
+	await get_tree().create_timer(0.8).timeout
+	state.message("Sardor", "Oshna, kechqurun choyxonada uchrashamizmi?")
+	await get_tree().create_timer(0.9).timeout
+	await _shot("/tmp/v6_banner.png")
+	menus.toggle_phone()
+	await get_tree().create_timer(0.5).timeout
+	await _shot("/tmp/v6_phone.png")
+	menus._open_app("sozlama")
+	await get_tree().create_timer(0.3).timeout
+	await _shot("/tmp/v6_phone_settings.png")
+	menus.hide_all()
+	phone.incoming("Ona", [["Ona", "Bolam, ovqatlandingmi?"], ["Siz", "Ha, oyijon."]])
+	await get_tree().create_timer(0.5).timeout
+	await _shot("/tmp/v6_call.png")
+	phone._decline()
+	pause(true)
+	await get_tree().create_timer(0.4).timeout
+	var tabs: TabContainer = menus.panel_node.find_children("*", "TabContainer", true, false)[0]
+	tabs.current_tab = 2
+	await get_tree().create_timer(0.3).timeout
+	await _shot("/tmp/v6_pause.png")
+	pause(false)
+	# ifloslik
+	state.dirt[state.car] = 1.0
+	acts.apply_dirt()
+	var mp: Vector2 = Vector2(-60, -265)
+	for pz in City.POIS:
+		if pz["id"] == "moyka":
+			mp = pz["pos"]
+	car.reset_to(Vector3(mp.x, 0, mp.y + 8.0), 0.0)
+	_snap_camera()
+	await get_tree().create_timer(1.0).timeout
+	await _shot("/tmp/v6_dirty.png")
+	acts.wash(true)
+	await get_tree().create_timer(0.4).timeout
+	await _shot("/tmp/v6_clean.png")
+	# bayram va to'y (Navro'z emas: 3-hafta kuni to'y)
+	state.day = 22 + 1    # Mustaqillik kuni: (day-1)%40 == 22
+	state.hour = 20.5
+	acts._day = -1
+	await get_tree().create_timer(0.3).timeout
+	acts.event = "toy"
+	acts._build_event()
+	_update_env(true)
+	free_cam = true
+	var y: Vector3 = acts._yard()
+	cam.position = y + Vector3(14, 5, 14)
+	cam.look_at(y + Vector3(0, 1.5, 0), Vector3.UP)
+	await get_tree().create_timer(1.0).timeout
+	await _shot("/tmp/v6_toy.png")
+	cam.position = Vector3(232, 4, -205)
+	cam.look_at(Vector3(40, 80, 40), Vector3.UP)
+	for i in 6:
+		acts._fw_t = 0.0
+		acts._fireworks(0.1)
+	await get_tree().create_timer(0.9).timeout
+	await _shot("/tmp/v6_holiday.png")
+	print("V6SHOTS holiday=", acts.holiday, " event=", acts.event, " skills=", acts.skills_text())
 	get_tree().quit()
 
 ## v0.5 tekshiruvi: radar, raqamlar, choyxona, bezorilar, charchoq.

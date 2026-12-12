@@ -1,0 +1,355 @@
+extends Node
+## Telefon tizimi: bildirishnomalar (146), qo'ng'iroqlar (163), batareya,
+## fotorejim (55) va galereya, kontaktlar, fon rasmi va g'ilof (162).
+## Ko'rinishi menus.gd ichidagi _phone() da chiziladi; bu yerda mantiq va HUD ustidagi oynalar.
+
+const UI = preload("res://scripts/ui_kit.gd")
+
+const WALLS := [["Tun", Color(0.05, 0.08, 0.18), Color(0.25, 0.05, 0.35)], ["Neon", Color(0.0, 0.25, 0.22), Color(0.02, 0.05, 0.12)],
+	["Shom", Color(0.55, 0.2, 0.1), Color(0.12, 0.04, 0.15)], ["Osmon", Color(0.15, 0.45, 0.75), Color(0.02, 0.12, 0.3)],
+	["Grafit", Color(0.16, 0.17, 0.19), Color(0.04, 0.04, 0.05)]]
+const CASES := [["Qora", Color(0.08, 0.08, 0.09)], ["Kumush", Color(0.6, 0.62, 0.66)], ["Moviy", Color(0.1, 0.25, 0.55)],
+	["Qizil", Color(0.55, 0.06, 0.08)], ["Oltin", Color(0.72, 0.56, 0.25)]]
+const CONTACTS := [["Ona", "Onam"], ["Sardor", "Do'stim Sardor"], ["Mexanik", "Usta Rustam"], ["102", "Militsiya"], ["103", "Tez yordam"], ["104", "Gaz xizmati"]]
+const PHOTO_DIR := "user://photos"
+const CALL_GAP := 420.0          # tasodifiy qo'ng'iroqlar orasidagi o'rtacha vaqt (s)
+
+var main
+var unread := 0
+var banner: PanelContainer
+var _ban_from: Label
+var _ban_text: Label
+var _ban_t := 0.0
+var _queue: Array = []
+var call_box: PanelContainer
+var _call_l: Label
+var _call: Dictionary = {}
+var _call_t := 0.0
+var _next_call := 240.0
+var photo := false
+var _photo_ui: Control
+var _photo_l: Label
+var _p_yaw := 0.0
+var _p_pitch := -0.2
+var _p_dist := 6.0
+var _p_off := Vector3.ZERO
+var _p_fov := 70.0
+var _p_filter := 0
+var _flash: ColorRect
+var _hud_vis := true
+
+func setup(m) -> void:
+	main = m
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	var layer: Control = main.ui_root
+	banner = PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.06, 0.08, 0.11, 0.94)
+	sb.set_corner_radius_all(18)
+	sb.set_content_margin_all(14)
+	sb.border_color = Color(0.2, 0.9, 0.7, 0.5)
+	sb.set_border_width_all(1)
+	banner.add_theme_stylebox_override("panel", sb)
+	UI.anchor(banner, 0.5, 0, 0.5, 0, -260, -120, 260, -20)
+	var vb := VBoxContainer.new()
+	banner.add_child(vb)
+	_ban_from = UI.lbl("", 15, UI.CYAN, false)
+	_ban_text = UI.lbl("", 17, Color(0.92, 0.95, 0.97), false)
+	_ban_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vb.add_child(_ban_from)
+	vb.add_child(_ban_text)
+	banner.visible = false
+	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(banner)
+
+	call_box = PanelContainer.new()
+	var cs := sb.duplicate() as StyleBoxFlat
+	cs.border_color = Color(0.3, 1, 0.5, 0.7)
+	call_box.add_theme_stylebox_override("panel", cs)
+	UI.anchor(call_box, 1, 1, 1, 1, -380, -330, -30, -210)
+	_call_l = UI.lbl("", 18, Color.WHITE, false)
+	_call_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	call_box.add_child(_call_l)
+	call_box.visible = false
+	layer.add_child(call_box)
+
+	_photo_ui = Control.new()
+	_photo_ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_photo_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_photo_ui.visible = false
+	_photo_l = UI.lbl("", 15, Color(1, 1, 1, 0.85))
+	UI.anchor(_photo_l, 0, 1, 1, 1, 30, -70, -30, -20)
+	_photo_ui.add_child(_photo_l)
+	_flash = ColorRect.new()
+	_flash.color = Color(1, 1, 1, 0)
+	_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_photo_ui.add_child(_flash)
+	main.add_child.call_deferred(_wrap_layer(_photo_ui))
+
+func _wrap_layer(c: Control) -> CanvasLayer:
+	var cl := CanvasLayer.new()
+	cl.layer = 20
+	cl.process_mode = Node.PROCESS_MODE_ALWAYS
+	cl.add_child(c)
+	return cl
+
+# ---------- bildirishnomalar ----------
+
+## Yangi o'yin yoki saqlash yuklanganda chaqiriladi.
+func bind_state() -> void:
+	unread = 0
+	_queue.clear()
+	_call = {}
+	call_box.visible = false
+	if not main.state.message_added.is_connected(_on_message):
+		main.state.message_added.connect(_on_message)
+
+func _on_message(from: String, text: String) -> void:
+	unread += 1
+	_queue.append([from, text])
+
+func clear_unread() -> void:
+	unread = 0
+
+func notify(from: String, text: String) -> void:
+	_queue.append([from, text])
+
+# ---------- batareya ----------
+
+func battery() -> int:
+	var st = main.state
+	return clampi(int(float(st.battery)), 1, 100)
+
+func _drain(delta: float) -> void:
+	var st = main.state
+	# 1 o'yin soati = 60 s; to'liq zaryad ~30 o'yin soati yetadi
+	var k := 2.0 if main.menus.cur == "phone" else 1.0
+	st.battery = maxf(1.0, float(st.battery) - delta / 60.0 * 3.3 * k)
+	if int(st.battery) == 15 and not bool(st.bat_warned):
+		st.bat_warned = true
+		notify("Telefon", "Batareya 15%. Uyda uxlaganda zaryadlanadi yoki do'kondan powerbank oling.")
+
+func charge(full := true) -> void:
+	main.state.battery = 100.0 if full else minf(100.0, float(main.state.battery) + 50.0)
+	main.state.bat_warned = false
+
+# ---------- qo'ng'iroqlar ----------
+
+## Kiruvchi qo'ng'iroq: Y qabul, N rad etish. on_accept qabul qilinganda chaqiriladi.
+func incoming(from: String, lines: Array, on_accept := Callable()) -> void:
+	if not _call.is_empty() or photo:
+		return
+	_call = {"from": from, "lines": lines, "cb": on_accept}
+	_call_t = 18.0
+	call_box.visible = true
+
+func _call_text() -> String:
+	return "Qo'ng'iroq: %s\n[Y] qabul qilish    [N] rad etish   (%d)" % [_call["from"], int(_call_t)]
+
+func _accept() -> void:
+	var c := _call
+	_call = {}
+	call_box.visible = false
+	var cb: Callable = c["cb"]
+	main.story.say(c["lines"], func():
+		if cb.is_valid():
+			cb.call())
+	main.state.stats["calls"] = int(main.state.stats.get("calls", 0)) + 1
+
+func _decline() -> void:
+	_call = {}
+	call_box.visible = false
+
+func _random_call() -> void:
+	var st = main.state
+	if not st.sim or main.story.dialog_open or main.menus.any_open():
+		return
+	var h := float(st.hunger)
+	var r := randi() % 4
+	if r == 0 or h < 35.0:
+		var tip := "Ovqatlanishni unutma, choyxonada palov bor." if h < 50.0 else "Ishlaring yaxshimi? Dam olishni ham unutma."
+		incoming("Ona", [["Ona", "Assalomu alaykum, bolam! " + tip], ["Siz", "Va alaykum assalom, oyijon. Xavotir olmang."], ["Ona", "Barakalla. Ehtiyot bo'lib yur!"]], func():
+			st.rep = int(st.rep) + 1)
+	elif r == 1:
+		incoming("Sardor", [["Sardor", "Oshna, kechqurun Chilonzorda gaplashib o'tiramizmi?"], ["Siz", "Ko'ramiz, ishlar ko'p."], ["Sardor", "Mayli, bo'sh bo'lsang qo'ng'iroq qil."]])
+	elif r == 2 and not st.owned.is_empty():
+		incoming("Usta Rustam", [["Usta Rustam", "Mashinangiz moyini tekshirib turing, har 60 km da almashtirish kerak."], ["Siz", "Rahmat, usta."]])
+	else:
+		incoming("Bank", [["Bank", "Hurmatli mijoz, kartangizga yangi kredit taklifi bor. Telefon → Bank."], ["Siz", "Tushunarli."]])
+
+## Kontaktga qo'ng'iroq qilish (telefon ilovasidan).
+func dial(id: String) -> String:
+	var st = main.state
+	match id:
+		"103":
+			if float(main.cur_health()) < 100.0 or float(st.sick) > 0.0:
+				if int(st.money) < 120000:
+					return "Tez yordam: xizmat 120 000 so'm, pulingiz yetmaydi."
+				st.add_money(-120000, "Tez yordam chaqiruvi")
+				st.sick = 0
+				return "Tez yordam keldi: sog'ligingiz tiklandi (-120 000 so'm)."
+			return "Tez yordam: sizda shikoyat yo'qmi? Yaxshi, sog' bo'ling!"
+		"102":
+			return "Militsiya: navbatchi qisqa javob berdi: \"Rahmat, kuzatamiz\"."
+		"104":
+			return "Gaz xizmati: hududingizda nosozlik yo'q."
+		"Ona":
+			st.rep = int(st.rep) + 1
+			return "Onangiz xursand bo'ldi: \"Bolam, ovozingni eshitdim, rahmat!\" (+1 obro')"
+		"Sardor":
+			return "Sardor: \"Bugun bandman, ertaga choyxonada ko'rishamiz!\""
+		"Mexanik":
+			return "Usta Rustam: \"Ta'mirlash ustaxonasiga keling, mashinangizni ko'raman\"."
+	return ""
+
+# ---------- fotorejim ----------
+
+func toggle_photo() -> void:
+	photo = not photo
+	if photo:
+		_hud_vis = main.hud.visible
+		main.hud.visible = false
+		get_tree().paused = true
+		var p: Vector3 = main.player_pos()
+		_p_off = Vector3.ZERO
+		_p_yaw = main.cam_yaw
+		_p_pitch = -0.2
+		_p_dist = 7.0
+		_p_fov = main.cam.fov
+		_p_filter = 0
+		_photo_ui.visible = true
+		_place_cam(p)
+	else:
+		get_tree().paused = false
+		main.hud.visible = _hud_vis
+		_photo_ui.visible = false
+		main.cam.fov = _p_fov if _p_fov > 1.0 else 70.0
+		_apply_filter(0)
+	_photo_text()
+
+func _photo_text() -> void:
+	_photo_l.text = "FOTOREJIM   Sichqoncha: aylantirish · WASD: surish · G'ildirak: masofa · [ ]: FOV · F: filtr (%s) · Enter: suratga olish · P/Esc: chiqish" % ["Oddiy", "Qora-oq", "Iliq", "Sovuq", "Kino"][_p_filter]
+
+func _place_cam(p: Vector3) -> void:
+	var c: Camera3D = main.cam
+	var dir := Vector3(sin(_p_yaw) * cos(_p_pitch), -sin(_p_pitch), cos(_p_yaw) * cos(_p_pitch))
+	var focus := p + Vector3(0, 1.2, 0) + _p_off
+	c.global_position = focus + dir * _p_dist
+	c.look_at(focus, Vector3.UP)
+
+func _apply_filter(i: int) -> void:
+	var env: Environment = main.env
+	env.adjustment_enabled = i != 0
+	env.adjustment_brightness = 1.0
+	env.adjustment_contrast = [1.0, 1.15, 1.05, 1.05, 1.2][i]
+	env.adjustment_saturation = [1.0, 0.0, 1.25, 0.85, 0.8][i]
+
+func _take_photo() -> void:
+	DirAccess.make_dir_recursive_absolute(PHOTO_DIR)
+	_photo_ui.visible = false
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	if _p_filter == 2:
+		img.adjust_bcs(1.0, 1.0, 1.0)
+	var t := Time.get_datetime_dict_from_system()
+	var path := "%s/surat_%04d%02d%02d_%02d%02d%02d.png" % [PHOTO_DIR, t.year, t.month, t.day, t.hour, t.minute, t.second]
+	img.save_png(path)
+	_photo_ui.visible = true
+	_flash.color.a = 0.9
+	main.state.stats["photos"] = int(main.state.stats.get("photos", 0)) + 1
+	main.econ.event("photo")
+
+func photos() -> Array:
+	var d := DirAccess.open(PHOTO_DIR)
+	if d == null:
+		return []
+	var a := Array(d.get_files()).filter(func(n): return n.ends_with(".png"))
+	a.sort()
+	a.reverse()
+	return a
+
+func _input(e: InputEvent) -> void:
+	if not photo:
+		if not _call.is_empty() and e is InputEventKey and e.pressed and not e.echo:
+			if e.keycode == KEY_Y:
+				_accept()
+				get_viewport().set_input_as_handled()
+			elif e.keycode == KEY_N:
+				_decline()
+				get_viewport().set_input_as_handled()
+		elif e.is_action_pressed("photo") and main.running and not main.ui_open():
+			toggle_photo()
+			get_viewport().set_input_as_handled()
+		return
+	get_viewport().set_input_as_handled()
+	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		_p_yaw -= e.relative.x * 0.005
+		_p_pitch = clampf(_p_pitch - e.relative.y * 0.005, -1.4, 1.2)
+	elif e is InputEventMouseButton and e.pressed:
+		if e.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_p_dist = maxf(1.5, _p_dist - 0.6)
+		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_p_dist = minf(30.0, _p_dist + 0.6)
+	elif e is InputEventKey and e.pressed and not e.echo:
+		match e.keycode:
+			KEY_P, KEY_ESCAPE:
+				toggle_photo()
+			KEY_ENTER, KEY_KP_ENTER:
+				_take_photo()
+			KEY_F:
+				_p_filter = (_p_filter + 1) % 5
+				_apply_filter(_p_filter)
+				_photo_text()
+			KEY_BRACKETLEFT:
+				main.cam.fov = clampf(main.cam.fov - 5.0, 20.0, 110.0)
+			KEY_BRACKETRIGHT:
+				main.cam.fov = clampf(main.cam.fov + 5.0, 20.0, 110.0)
+
+func _process(delta: float) -> void:
+	if main == null or not main.booted:
+		return
+	if photo:
+		var mv := Vector3.ZERO
+		if Input.is_key_pressed(KEY_W): mv.z -= 1
+		if Input.is_key_pressed(KEY_S): mv.z += 1
+		if Input.is_key_pressed(KEY_A): mv.x -= 1
+		if Input.is_key_pressed(KEY_D): mv.x += 1
+		if mv != Vector3.ZERO:
+			_p_off += mv.normalized().rotated(Vector3.UP, _p_yaw) * delta * 8.0
+			_p_off = _p_off.limit_length(25.0)
+		_place_cam(main.player_pos())
+		_flash.color.a = maxf(0.0, _flash.color.a - delta * 3.0)
+		return
+	if not main.running:
+		return
+	_drain(delta)
+	# bildirishnoma navbati
+	if _ban_t > 0.0:
+		_ban_t -= delta
+		var k := clampf(minf(4.0 - _ban_t, _ban_t) * 4.0, 0.0, 1.0)
+		banner.offset_top = lerpf(-120.0, 20.0, k)
+		banner.offset_bottom = banner.offset_top + 100.0
+		if _ban_t <= 0.0:
+			banner.visible = false
+	elif not _queue.is_empty() and main.state.sim:
+		var m: Array = _queue.pop_front()
+		_ban_from.text = String(m[0])
+		_ban_text.text = String(m[1]).left(140)
+		banner.visible = true
+		_ban_t = 4.0
+	elif not _queue.is_empty():
+		_queue.clear()
+	# qo'ng'iroq
+	if not _call.is_empty():
+		_call_t -= delta
+		_call_l.text = _call_text()
+		if _call_t <= 0.0:
+			var who: String = _call["from"]
+			_decline()
+			main.state.message(who, "Javob berilmagan qo'ng'iroq")
+	else:
+		_next_call -= delta
+		if _next_call <= 0.0:
+			_next_call = CALL_GAP * randf_range(0.6, 1.4)
+			_random_call()

@@ -320,6 +320,9 @@ func _complete() -> void:
 	if k in ["delivery", "ambulance"] and timer > 0.0:
 		bonus = int(timer) * 500
 	var total: int = main.econ.wage(pay) + bonus
+	if k in ["delivery", "truck", "taxi"]:
+		main.acts.add_xp("trade", 1.0)
+		total = int(total * main.acts.trade_k())
 	main.econ.event(k)
 	main.state.rep = int(main.state.rep) + 1
 	main.state.add_money(total, _title(k))

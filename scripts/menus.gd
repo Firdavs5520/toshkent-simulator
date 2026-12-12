@@ -326,16 +326,41 @@ func show_settings() -> void:
 	_show("settings")
 
 func _pause() -> void:
-	var vb := _dialog("Pauza", 520, 520)
-	_row(vb, Lang.t("Davom etish"), func(): main.pause(false))
-	_row(vb, Lang.t("Saqlash"), func(): _show("save"))
-	_row(vb, Lang.t("Sozlamalar"), func(): _show("settings"))
-	_row(vb, Lang.t("Yangilanishni tekshirish"), func(): _show("update"))
-	_row(vb, "Bosh menyu", func(): main.to_main_menu())
-	_row(vb, "Xato haqida xabar berish", func(): OS.shell_open("https://github.com/" + main.updater.REPO + "/issues/new"))
-	_row(vb, Lang.t("Chiqish"), func():
+	var vb := _dialog("Pauza", 760, 620)
+	var tabs := TabContainer.new()
+	tabs.custom_minimum_size = Vector2(700, 480)
+	vb.add_child(tabs)
+	var g := _tab(tabs, "O'yin")
+	_row(g, Lang.t("Davom etish"), func(): main.pause(false))
+	_row(g, Lang.t("Saqlash"), func(): _show("save"))
+	_row(g, Lang.t("Sozlamalar"), func(): _show("settings"))
+	_row(g, Lang.t("Yangilanishni tekshirish"), func(): _show("update"))
+	_row(g, "Bosh menyu", func(): main.to_main_menu())
+	_row(g, "Xato haqida xabar berish", func(): OS.shell_open("https://github.com/" + main.updater.REPO + "/issues/new"))
+	_row(g, Lang.t("Chiqish"), func():
 		main.save_game()
 		get_tree().quit())
+	var st = main.state
+	var q := _tab(tabs, "Topshiriqlar")
+	_text(q, "Hikoya: %d / %d topshiriq" % [mini(int(st.mission), main.story.MISSIONS.size()), main.story.MISSIONS.size()], 18, UI.GOLD)
+	_text(q, "Keyingi maqsad: " + main.acts.next_goal(), 16, UI.CYAN)
+	if not st.daily.is_empty():
+		_text(q, "Kundalik vazifa: %s (%d/%d)" % [st.daily["text"], int(st.daily["have"]), int(st.daily["need"])], 16)
+	_text(q, "Anorlar: %d / 100" % st.collected.size(), 16)
+	if main.acts.holiday != "":
+		_text(q, "Bugun bayram: " + main.acts.holiday, 16, UI.NEON)
+	if main.acts.event != "":
+		_text(q, "Mahalla tadbiri (Chilonzor hovlisi): " + {"toy": "to'y", "osh": "osh", "hashar": "hashar", "sumalak": "sumalak"}[main.acts.event], 16, UI.NEON)
+	var k := _tab(tabs, "Ko'nikmalar")
+	_text(k, "Unvon: " + main.econ.title(), 18, UI.GOLD)
+	_text(k, "Obro': %d  ·  Pul: %s so'm" % [int(st.rep), UI.fmt(int(st.money))], 16)
+	for line in main.acts.skills_text():
+		_text(k, line, 16)
+	_text(k, "Haydash: tutilish ↑ · Chidamlilik: yugurish uzoqroq · Savdo: sotuvda ko'proq daromad", 14, Color(0.7, 0.75, 0.8))
+	var c := _tab(tabs, "Boshqaruv")
+	for act in main.settings.ACTIONS:
+		_text(c, "%s  —  %s" % [OS.get_keycode_string(int(main.settings.data["keys"].get(act[0], act[2]))), act[1]], 15)
+	_text(c, "Y / N — qo'ng'iroqni qabul qilish / rad etish · B — (qidiruvda) pora urinishi: jazo oshadi · F3 — ishlash ko'rsatkichlari", 14, Color(0.7, 0.75, 0.8))
 
 func _save_slots() -> void:
 	var vb := _dialog("Saqlash", 620, 420)
@@ -519,31 +544,83 @@ func toggle_phone() -> bool:
 	_show("phone", false)
 	return true
 
+const APPS := [["map", "Xarita", "X", Color(0.15, 0.6, 0.35)], ["jobs", "Ishlar", "I", Color(0.85, 0.55, 0.1)], ["bank", "Bank", "$", Color(0.1, 0.45, 0.85)],
+	["msg", "Xabarlar", "@", Color(0.2, 0.75, 0.3)], ["contacts", "Qo'ng'iroq", "T", Color(0.25, 0.8, 0.45)], ["taxi", "TezTaksi", "Tx", Color(0.95, 0.8, 0.1)],
+	["gallery", "Galereya", "G", Color(0.75, 0.3, 0.65)], ["docs", "Hujjatlar", "H", Color(0.45, 0.45, 0.5)], ["radio", "Radio", "R", Color(0.85, 0.25, 0.25)],
+	["weather", "Ob-havo", "O", Color(0.3, 0.6, 0.95)], ["tow", "Evakuator", "E", Color(0.9, 0.4, 0.15)], ["stats", "Statistika", "S", Color(0.35, 0.35, 0.75)],
+	["achv", "Yutuqlar", "Y", Color(0.85, 0.65, 0.2)], ["promo", "Promokod", "%", Color(0.6, 0.2, 0.8)], ["sozlama", "Sozlamalar", "*", Color(0.4, 0.42, 0.46)]]
+
+func _squircle(c: Color, r := 16) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = c
+	sb.set_corner_radius_all(r)
+	sb.corner_detail = 10
+	return sb
+
 func _phone() -> void:
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 	panel_node = root
-	var p := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.02, 0.03, 0.05, 0.97)
-	sb.set_corner_radius_all(32)
-	sb.set_content_margin_all(22)
-	sb.border_color = Color(0.25, 0.28, 0.32)
-	sb.set_border_width_all(6)
-	p.add_theme_stylebox_override("panel", sb)
-	UI.anchor(p, 1, 0.5, 1, 0.5, -420, -370, -40, 370)
-	root.add_child(p)
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 8)
-	p.add_child(vb)
 	var st = main.state
+	var ph = main.phone
+	var case_c: Color = ph.CASES[clampi(int(st.phone_case), 0, ph.CASES.size() - 1)][1]
+	var wall: Array = ph.WALLS[clampi(int(st.phone_wall), 0, ph.WALLS.size() - 1)]
+	# korpus (g'ilof)
+	var body_p := PanelContainer.new()
+	var csb := _squircle(case_c, 46)
+	csb.set_content_margin_all(10)
+	csb.shadow_color = Color(0, 0, 0, 0.5)
+	csb.shadow_size = 18
+	body_p.add_theme_stylebox_override("panel", csb)
+	UI.anchor(body_p, 1, 0.5, 1, 0.5, -440, -390, -50, 390)
+	root.add_child(body_p)
+	# ekran: gradient fon
+	var screen := Panel.new()
+	screen.add_theme_stylebox_override("panel", _squircle(Color.BLACK, 38))
+	screen.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
+	body_p.add_child(screen)
+	var g := Gradient.new()
+	g.set_color(0, wall[1])
+	g.set_color(1, wall[2])
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill_from = Vector2(0, 0)
+	gt.fill_to = Vector2(0.4, 1)
+	var bg := TextureRect.new()
+	bg.texture = gt
+	bg.stretch_mode = TextureRect.STRETCH_SCALE
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	screen.add_child(bg)
+	var vb := VBoxContainer.new()
+	vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	vb.offset_left = 16
+	vb.offset_right = -16
+	vb.offset_top = 10
+	vb.offset_bottom = -12
+	vb.add_theme_constant_override("separation", 8)
+	screen.add_child(vb)
+	# holat qatori: vaqt, kesim (notch), aloqa, batareya
+	var bar := HBoxContainer.new()
+	vb.add_child(bar)
 	var h := int(st.hour)
-	var top := UI.lbl("%02d:%02d   %s   %s" % [h, int((st.hour - h) * 60), (st.phone_number if st.sim else "SIM yo'q"), "📶" if st.sim else "✕"], 15, Color(0.8, 0.85, 0.9), false)
-	vb.add_child(top)
+	bar.add_child(UI.lbl("%02d:%02d" % [h, int((st.hour - h) * 60)], 15, Color.WHITE, false))
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_child(sp)
+	var notch := Panel.new()
+	notch.custom_minimum_size = Vector2(90, 22)
+	notch.add_theme_stylebox_override("panel", _squircle(Color.BLACK, 11))
+	bar.add_child(notch)
+	var sp2 := Control.new()
+	sp2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_child(sp2)
+	var bat: int = ph.battery()
+	bar.add_child(UI.lbl(("UZ-Mobile  " if st.sim else "SIM yo'q  ") + "%d%%" % bat, 14, Color(1, 0.4, 0.35) if bat <= 15 else Color.WHITE, false))
 	var sc := ScrollContainer.new()
-	sc.custom_minimum_size = Vector2(330, 600)
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	vb.add_child(sc)
 	var body := VBoxContainer.new()
@@ -551,27 +628,70 @@ func _phone() -> void:
 	body.add_theme_constant_override("separation", 8)
 	sc.add_child(body)
 	if _phone_app == "":
-		body.add_child(UI.lbl(Lang.t("Telefon"), 26, UI.NEON))
+		var clock := UI.lbl("%02d:%02d" % [h, int((st.hour - h) * 60)], 54, Color.WHITE)
+		clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		body.add_child(clock)
+		var dl := UI.lbl("%d-kun · %s · %s" % [st.day, Lang.t(main.weather.weather), main.world.season()], 15, Color(0.85, 0.9, 0.95), false)
+		dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		body.add_child(dl)
 		var grid := GridContainer.new()
-		grid.columns = 2
-		grid.add_theme_constant_override("h_separation", 8)
-		grid.add_theme_constant_override("v_separation", 8)
+		grid.columns = 4
+		grid.add_theme_constant_override("h_separation", 10)
+		grid.add_theme_constant_override("v_separation", 12)
 		body.add_child(grid)
-		for app in [["map", "" + Lang.t("Xarita")], ["jobs", "" + Lang.t("Ishlar")], ["bank", "" + Lang.t("Bank")], ["msg", "" + Lang.t("Xabarlar") + " (%d)" % st.messages.size()],
-				["docs", "" + Lang.t("Hujjatlar")], ["radio", "" + Lang.t("Radio")], ["weather", "" + Lang.t("Ob-havo")], ["taxi", "Taksi chaqirish"],
-				["tow", "Evakuator"], ["promo", "Promokod"], ["stats", "Statistika"], ["achv", "Yutuqlar"]]:
-			var id: String = app[0]
-			var b := UI.btn(app[1], func(): _open_app(id), 16)
-			b.custom_minimum_size = Vector2(160, 64)
-			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			grid.add_child(b)
+		for app in APPS:
+			grid.add_child(_app_icon(app, int(ph.unread) if app[0] == "msg" else 0))
 	else:
-		_phone_body(body)
-		body.add_child(HSeparator.new())
-		_row(body, "◀ " + Lang.t("Orqaga"), func():
+		var head := HBoxContainer.new()
+		body.add_child(head)
+		var bk := UI.btn("<", func():
 			_phone_app = ""
-			_refresh())
-	_row(vb, Lang.t("Yopish") + " (TAB)", func(): _close())
+			_refresh(), 18)
+		bk.custom_minimum_size = Vector2(44, 40)
+		head.add_child(bk)
+		_phone_body(body)
+	# pastki "uy" chizig'i
+	var home := Button.new()
+	home.flat = true
+	home.custom_minimum_size = Vector2(0, 22)
+	home.add_theme_stylebox_override("normal", _squircle(Color(1, 1, 1, 0.0)))
+	home.text = "———   " + Lang.t("Yopish") + " (TAB)   ———"
+	home.add_theme_font_size_override("font_size", 12)
+	home.pressed.connect(func():
+		if _phone_app != "":
+			_phone_app = ""
+			_refresh()
+		else:
+			_close())
+	vb.add_child(home)
+
+func _app_icon(app: Array, badge: int) -> Control:
+	var id: String = app[0]
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 3)
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(62, 62)
+	b.text = String(app[2])
+	b.add_theme_font_size_override("font_size", 24)
+	var c: Color = app[3]
+	b.add_theme_stylebox_override("normal", _squircle(c))
+	b.add_theme_stylebox_override("hover", _squircle(c.lightened(0.15)))
+	b.add_theme_stylebox_override("pressed", _squircle(c.darkened(0.2)))
+	b.add_theme_stylebox_override("focus", _squircle(c.lightened(0.25)))
+	b.add_theme_color_override("font_color", Color.WHITE)
+	b.pressed.connect(func(): _open_app(id))
+	box.add_child(b)
+	if badge > 0:
+		var bd := UI.lbl(str(badge), 12, Color.WHITE, false)
+		bd.add_theme_stylebox_override("normal", _squircle(Color(0.9, 0.15, 0.15), 9))
+		bd.position = Vector2(46, -4)
+		b.add_child(bd)
+	var l := UI.lbl(Lang.t(String(app[1])), 11, Color.WHITE, true)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.custom_minimum_size.x = 62
+	l.clip_text = true
+	box.add_child(l)
+	return box
 
 func _open_app(id: String) -> void:
 	if id == "map":
@@ -579,6 +699,8 @@ func _open_app(id: String) -> void:
 		main.hud.toggle_bigmap()
 		return
 	_phone_app = id
+	if id == "msg":
+		main.phone.clear_unread()
 	_refresh()
 
 func _need_sim(body: Control) -> bool:
@@ -678,6 +800,8 @@ func _phone_body(body: Control) -> void:
 			body.add_child(UI.lbl("Statistika", 24, UI.NEON))
 			_text(body, "Unvon: %s" % main.econ.title(), 18, UI.GOLD)
 			_text(body, "Obro': %d" % int(st.rep), 16)
+			for line in main.acts.skills_text():
+				_text(body, line, 14, UI.CYAN)
 			_text(body, "%d-kun · narxlar indeksi %.1f%%" % [st.day, float(st.price_k) * 100.0], 15)
 			for k in ["taxi", "delivery", "damoq", "ambulance", "wedding", "fines", "prison", "osh"]:
 				_text(body, "%s: %d" % [{"taxi": "Taksi", "delivery": "Yetkazish", "damoq": "Damoq", "ambulance": "Tez yordam", "wedding": "To'y korteji", "fines": "Jarimalar", "prison": "Qamoq", "osh": "Palov"}[k], int(st.stats.get(k, 0))], 15)
@@ -704,7 +828,7 @@ func _phone_body(body: Control) -> void:
 			_text(body, "%d-kun, soat %02d:%02d" % [st.day, int(st.hour), int((st.hour - int(st.hour)) * 60)])
 			_text(body, "1 o'yin soati = 1 real daqiqa. Yomg'irda yo'l sirpanchiq, tumanda ko'rinish past.", 14, Color(0.6, 0.7, 0.8))
 		"taxi":
-			body.add_child(UI.lbl("Taksi chaqirish", 24, UI.NEON))
+			body.add_child(UI.lbl("TezTaksi", 24, Color(0.95, 0.8, 0.1)))
 			if not _need_sim(body):
 				return
 			if main.mode != "foot":
@@ -715,14 +839,64 @@ func _phone_body(body: Control) -> void:
 				return
 			var pp: Vector3 = main.player_pos()
 			var wp: Vector2 = main.waypoint
-			var price := int(15000 + Vector2(pp.x, pp.z).distance_to(wp) * 40)
-			_row(body, "Belgilangan manzilga borish: %s so'm" % UI.fmt(price), func():
-				if _pay(price, "Taksi xizmati"):
-					main.foot.position = Vector3(wp.x + 11.0, 0.3, wp.y + 11.0)
-					main.waypoint = null
-					main._refresh_target()
-					_toast("Taksi sizni manzilga olib keldi")
-					_close())
+			var km: float = Vector2(pp.x, pp.z).distance_to(wp) / 1000.0 * 6.0
+			_text(body, "Masofa: %.1f km" % km, 15, UI.CYAN)
+			for tier in [["Ekonom", 1.0, 6], ["Komfort", 1.5, 4], ["Biznes", 2.6, 3]]:
+				var k: float = tier[1]
+				var price := int(main.econ.price(int((9000 + km * 2600) * k)))
+				var tn: String = tier[0]
+				_row(body, "%s · %s so'm · %d daqiqada keladi" % [tn, UI.fmt(price), tier[2]], func():
+					if _pay(price, "TezTaksi: " + tn):
+						main.foot.position = Vector3(wp.x + 11.0, 0.3, wp.y + 11.0)
+						main.state.hour = fmod(float(main.state.hour) + km / 30.0, 24.0)
+						main.waypoint = null
+						main._refresh_target()
+						main.state.stats["taxi_rides"] = int(main.state.stats.get("taxi_rides", 0)) + 1
+						_toast("%s taksi sizni manzilga olib keldi" % tn)
+						_close())
+			_text(body, "Narx masofa va inflyatsiyaga bog'liq. Yo'lda vaqt o'tadi.", 13, Color(0.7, 0.75, 0.8))
+		"contacts":
+			body.add_child(UI.lbl("Qo'ng'iroq", 24, UI.NEON))
+			if not _need_sim(body):
+				return
+			var res := _text(body, "", 15, UI.CYAN)
+			for c in main.phone.CONTACTS:
+				var cid: String = c[0]
+				_row(body, "%s  ·  %s" % [c[1], cid if cid.is_valid_int() else "+998 9%d" % (abs(hash(cid)) % 10)], func(): res.text = main.phone.dial(cid))
+			_text(body, "Kiruvchi qo'ng'iroq: Y qabul qilish, N rad etish.", 13, Color(0.7, 0.75, 0.8))
+		"gallery":
+			body.add_child(UI.lbl("Galereya", 24, UI.NEON))
+			var ph: Array = main.phone.photos()
+			_text(body, "%d ta surat. Fotorejim: P tugmasi." % ph.size(), 15)
+			var gg := GridContainer.new()
+			gg.columns = 2
+			body.add_child(gg)
+			for f in ph.slice(0, 8):
+				var img := Image.load_from_file(main.phone.PHOTO_DIR + "/" + String(f))
+				if img == null:
+					continue
+				img.resize(150, 84)
+				var tr := TextureRect.new()
+				tr.texture = ImageTexture.create_from_image(img)
+				gg.add_child(tr)
+			if not ph.is_empty():
+				_text(body, "Papka: " + ProjectSettings.globalize_path(main.phone.PHOTO_DIR), 12, Color(0.7, 0.75, 0.8))
+		"sozlama":
+			body.add_child(UI.lbl("Sozlamalar", 24, UI.NEON))
+			_text(body, "Fon rasmi", 16, UI.CYAN)
+			for i in main.phone.WALLS.size():
+				var wi: int = i
+				_row(body, String(main.phone.WALLS[i][0]) + (" ✓" if int(st.phone_wall) == i else ""), func():
+					st.phone_wall = wi
+					_refresh())
+			_text(body, "G'ilof (har biri 40 000 so'm)", 16, UI.CYAN)
+			for i in main.phone.CASES.size():
+				var ci: int = i
+				_row(body, String(main.phone.CASES[i][0]) + (" ✓" if int(st.phone_case) == i else ""), func():
+					if int(st.phone_case) == ci or _pay(40000, "Telefon g'ilofi"):
+						st.phone_case = ci
+						_refresh())
+			_text(body, "Batareya: %d%%. Uyda uxlaganda to'liq zaryadlanadi." % main.phone.battery(), 14)
 		"tow":
 			body.add_child(UI.lbl("Evakuator", 24, UI.NEON))
 			if not _need_sim(body):
@@ -791,7 +965,7 @@ func _shop(id: String) -> void:
 			_text(vb, "Haydovchilik guvohnomasi: Avtomaktabda nazariy va amaliy imtihondan keyin beriladi.", 15, Color(0.6, 0.75, 0.85))
 			_close_btn(vb)
 		"sim":
-			var vb := _dialog("Mobil aloqa do'koni", 620, 420)
+			var vb := _dialog("Mobil aloqa do'koni", 620, 480)
 			if st.sim:
 				_text(vb, "✓ Raqamingiz: " + st.phone_number, 18, Color(0.5, 1, 0.6))
 			elif not st.passport:
@@ -799,6 +973,11 @@ func _shop(id: String) -> void:
 			else:
 				_row(vb, "SIM karta olish (%s so'm)" % UI.fmt(PRICE_SIM), func():
 					buy_sim()
+					_refresh())
+			_text(vb, "Telefon batareyasi: %d%%" % main.phone.battery(), 16)
+			_row(vb, "Powerbank bilan zaryadlash +50%% (%s so'm)" % UI.fmt(main.econ.price(25000)), func():
+				if _pay(main.econ.price(25000), "Powerbank"):
+					main.phone.charge(false)
 					_refresh())
 			_close_btn(vb)
 		"school":
@@ -908,6 +1087,22 @@ func _shop(id: String) -> void:
 			_close_btn(vb)
 		"choyxona", "somsa":
 			_food(id)
+		"moyka":
+			var vb := _dialog("Avtomoyka \"Toza\"", 620, 440)
+			if main.mode != "car" or main.temp_vehicle:
+				_text(vb, "Moykaga o'z mashinangizda keling.", 17, Color(1, 0.6, 0.4))
+			else:
+				_text(vb, "Mashina iflosligi: %d%%" % int(main.acts.dirt() * 100.0), 18, UI.CYAN)
+				_row(vb, "Yuvish (%s so'm)" % UI.fmt(main.econ.price(main.acts.WASH_PRICE)), func():
+					if main.acts.wash(false):
+						_toast("Mashina yarqirab ketdi!")
+						_refresh())
+				_row(vb, "Yuvish + polirovka, doimiy yaltiroq (%s so'm)" % UI.fmt(main.econ.price(main.acts.WAX_PRICE)), func():
+					if main.acts.wash(true):
+						_toast("Yuvildi va polirovka qilindi!")
+						_refresh())
+				_text(vb, "Yomg'ir, qor va kuzda mashina tezroq ifloslanadi.", 14, Color(0.7, 0.75, 0.8))
+			_close_btn(vb)
 		"post":
 			var vb := _dialog("Pochta", 600, 360)
 			_text(vb, "Posilkani vaqtida yetkazsangiz, qolgan har soniya uchun 500 so'm bonus.")
@@ -981,7 +1176,8 @@ func _seller_game() -> void:
 func _seller_ui() -> void:
 	var items := ["Somsa", "Non", "Ayron", "Choy", "Kofe", "Kompot"]
 	if _cust >= 5:
-		var rw: int = main.econ.wage(15000 * _cust_ok)
+		var rw: int = int(main.econ.wage(15000 * _cust_ok) * main.acts.trade_k())
+		main.acts.add_xp("trade", float(_cust_ok))
 		main.state.add_money(rw, "Sotuvchi ishi")
 		_toast("Ish tugadi: %d/5 mijoz rozi · +%s so'm" % [_cust_ok, UI.fmt(rw)])
 		_close()
