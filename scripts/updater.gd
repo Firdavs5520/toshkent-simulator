@@ -1,19 +1,23 @@
 extends Node
-## Avtomatik yangilanish: GitHub Releases'dan yangi versiyani tekshiradi,
-## yuklab oladi va o'yinni o'zi almashtirib qayta ishga tushiradi.
-## Sozlash: REPO ga "foydalanuvchi/repo" yozing (masalan "Firdavs5520/toshkent-simulator").
-## Har bir yangi versiyada GitHub'da Release yarating, tag = versiya (masalan v0.3.0),
-## va unga ToshkentSimulator.exe faylini biriktiring.
+## Avtomatik yangilanish.
+## 1) Asosiy manba: repodagi "updates" shoxchasi. Unda latest.json (versiya va fayl manzili)
+##    va ToshkentSimulator.zip (ichida exe) turadi. Uni tools/publish_update.sh yangilaydi,
+##    shuning uchun qo'lda GitHub Release yaratish shart emas.
+## 2) Zaxira manba: GitHub Releases (tag vX.Y.Z, asset ToshkentSimulator.exe), agar bo'lsa.
+## Yuklab olingach o'yin o'zini almashtirib qayta ishga tushadi (Windows).
 
 const VERSION := "0.4.0"
 const REPO := "Firdavs5520/toshkent-simulator"
 const ASSET := "ToshkentSimulator.exe"
+const MANIFEST := "https://raw.githubusercontent.com/%s/updates/latest.json"
 
 var http: HTTPRequest
 var dl: HTTPRequest
 var status := ""
 var latest := ""
 var _url := ""
+var _zip := false          # yuklanadigan fayl zipmi (updates shoxchasi) yoki exe (Releases)
+var _stage := 0            # 0 = latest.json, 1 = Releases
 signal changed(text: String)
 
 func _ready() -> void:
@@ -33,7 +37,22 @@ func check() -> void:
 		_status("Yangilanish manzili hali sozlanmagan (GitHub kerak). Versiya: " + VERSION)
 		return
 	_status("Tekshirilmoqda...")
+	_stage = 0
+	http.cancel_request()
+	http.request(MANIFEST % REPO, ["User-Agent: ToshkentSimulator", "Cache-Control: no-cache"])
+
+func _check_releases() -> void:
+	_stage = 1
+	http.cancel_request()
 	http.request("https://api.github.com/repos/%s/releases/latest" % REPO, ["User-Agent: ToshkentSimulator", "Accept: application/vnd.github+json"])
+
+func _report() -> void:
+	if latest == "" or not _newer(latest, VERSION):
+		_status("Sizda eng yangi versiya: v" + VERSION)
+	elif _url == "":
+		_status("Yangi versiya %s bor, lekin fayl topilmadi" % latest)
+	else:
+		_status("Yangi versiya v%s bor. \"Yuklab olish va o'rnatish\" tugmasini bosing." % latest.trim_prefix("v"))
 
 func _ver(s: String) -> Array:
 	var out := []
@@ -52,27 +71,36 @@ func _newer(a: String, b: String) -> bool:
 	return false
 
 func _on_check(result: int, code: int, _h: PackedStringArray, body: PackedByteArray) -> void:
-	if result == HTTPRequest.RESULT_SUCCESS and code == 404:
+	var ok := result == HTTPRequest.RESULT_SUCCESS and code == 200
+	var j = JSON.parse_string(body.get_string_from_utf8()) if ok else null
+	if _stage == 0:
+		if ok and typeof(j) == TYPE_DICTIONARY and String(j.get("url", "")) != "":
+			latest = String(j.get("version", ""))
+			_url = String(j.get("url", ""))
+			_zip = _url.ends_with(".zip")
+			_report()
+			return
+		_check_releases()  # latest.json topilmadi: Releases'ni tekshiramiz
+		return
+	if result != HTTPRequest.RESULT_SUCCESS:
+		_status("Internetga ulanib bo'lmadi. Internetni tekshirib, qayta urinib ko'ring.")
+		return
+	if code == 404:
 		_status("Hali yangi versiya chiqarilmagan. Sizda eng so'nggisi: v" + VERSION)
 		return
-	if result != HTTPRequest.RESULT_SUCCESS or code != 200:
-		_status("Internet yoki GitHub bilan aloqa yo'q (kod %d)" % code)
+	if code == 403 or code == 429:
+		_status("GitHub vaqtincha cheklov qo'ydi. Bir necha daqiqadan keyin urinib ko'ring.")
 		return
-	var j = JSON.parse_string(body.get_string_from_utf8())
-	if typeof(j) != TYPE_DICTIONARY:
-		_status("Javob noto'g'ri")
+	if not ok or typeof(j) != TYPE_DICTIONARY:
+		_status("Yangilanish serveri javob bermadi (kod %d)" % code)
 		return
 	latest = String(j.get("tag_name", ""))
 	_url = ""
-	for a in j.get("assets", []):
-		if String(a.get("name", "")) == ASSET:
-			_url = String(a.get("browser_download_url", ""))
-	if not _newer(latest, VERSION):
-		_status("Sizda eng yangi versiya: " + VERSION)
-	elif _url == "":
-		_status("Yangi versiya %s bor, lekin fayl topilmadi" % latest)
-	else:
-		_status("Yangi versiya %s bor. \"Yangilash\" tugmasini bosing." % latest)
+	_zip = false
+	for a2 in j.get("assets", []):
+		if String(a2.get("name", "")) == ASSET:
+			_url = String(a2.get("browser_download_url", ""))
+	_report()
 
 func has_update() -> bool:
 	return _url != "" and _newer(latest, VERSION)
@@ -85,7 +113,7 @@ func install() -> void:
 		_status("Avtomatik o'rnatish faqat Windows'da ishlaydi")
 		return
 	_status("Yuklab olinmoqda...")
-	dl.download_file = OS.get_user_data_dir() + "/update.exe"
+	dl.download_file = OS.get_user_data_dir() + ("/update.zip" if _zip else "/update.exe")
 	dl.request(_url, ["User-Agent: ToshkentSimulator"])
 
 func progress() -> float:
@@ -100,6 +128,9 @@ func _on_download(result: int, code: int, _h: PackedStringArray, _b: PackedByteA
 		return
 	var exe := OS.get_executable_path()
 	var new_exe := OS.get_user_data_dir() + "/update.exe"
+	if _zip and not _unzip(OS.get_user_data_dir() + "/update.zip", new_exe):
+		_status("Yuklangan fayl buzilgan. Qayta urinib ko'ring.")
+		return
 	var bat := OS.get_user_data_dir() + "/update.bat"
 	var f := FileAccess.open(bat, FileAccess.WRITE)
 	f.store_string("@echo off\r\ntimeout /t 2 /nobreak >nul\r\nmove /y \"%s\" \"%s\"\r\nstart \"\" \"%s\"\r\n" % [new_exe.replace("/", "\\"), exe.replace("/", "\\"), exe.replace("/", "\\")])
@@ -107,3 +138,22 @@ func _on_download(result: int, code: int, _h: PackedStringArray, _b: PackedByteA
 	_status("O'rnatilmoqda, o'yin qayta ochiladi...")
 	OS.create_process("cmd.exe", ["/c", bat.replace("/", "\\")])
 	get_tree().quit()
+
+## Zip ichidan exe ni chiqarib oladi.
+func _unzip(zip_path: String, out_path: String) -> bool:
+	var z := ZIPReader.new()
+	if z.open(zip_path) != OK:
+		return false
+	for f in z.get_files():
+		if f.get_file() == ASSET:
+			var data := z.read_file(f)
+			z.close()
+			var o := FileAccess.open(out_path, FileAccess.WRITE)
+			if o == null or data.size() < 1000000:
+				return false
+			o.store_buffer(data)
+			o.close()
+			DirAccess.remove_absolute(zip_path)
+			return true
+	z.close()
+	return false
