@@ -495,7 +495,7 @@ func _phone() -> void:
 		body.add_child(grid)
 		for app in [["map", "" + Lang.t("Xarita")], ["jobs", "" + Lang.t("Ishlar")], ["bank", "" + Lang.t("Bank")], ["msg", "" + Lang.t("Xabarlar") + " (%d)" % st.messages.size()],
 				["docs", "" + Lang.t("Hujjatlar")], ["radio", "" + Lang.t("Radio")], ["weather", "" + Lang.t("Ob-havo")], ["taxi", "Taksi chaqirish"],
-				["tow", "Evakuator"], ["promo", "Promokod"]]:
+				["tow", "Evakuator"], ["promo", "Promokod"], ["stats", "Statistika"], ["achv", "Yutuqlar"]]:
 			var id: String = app[0]
 			var b := UI.btn(app[1], func(): _open_app(id), 16)
 			b.custom_minimum_size = Vector2(160, 64)
@@ -546,6 +546,45 @@ func _phone_body(body: Control) -> void:
 		"bank":
 			body.add_child(UI.lbl(Lang.t("Bank"), 24, UI.NEON))
 			body.add_child(UI.lbl(UI.fmt(st.money) + " so'm", 28, UI.GOLD))
+			_text(body, "Karta: 8600 %s · $%d" % [str(st.phone_number).right(9) if st.sim else "**** ****", int(st.usd)], 14, Color(0.7, 0.8, 0.9))
+			var econ = main.econ
+			var due := 0
+			for f in st.unpaid:
+				due += int(f["sum"])
+			if due > 0:
+				_row(body, "Jarimalar (%d): %s so'm" % [st.unpaid.size(), UI.fmt(due)], func():
+					econ.pay_all_fines()
+					_refresh())
+			var bsum := 0
+			for b in st.bills:
+				bsum += int(b["sum"])
+			if bsum > 0:
+				_row(body, "Kommunal: %s so'm" % UI.fmt(bsum), func():
+					econ.pay_bills()
+					_refresh())
+			if int(st.tax_due) > 0:
+				_row(body, "Soliq: %s so'm" % UI.fmt(int(st.tax_due)), func():
+					econ.pay_tax()
+					_refresh())
+			if st.loan.is_empty():
+				for i in econ.LOAN_SIZES.size():
+					var li: int = i
+					_row(body, "Kredit: %s so'm (%d%%, %d kun)" % [UI.fmt(econ.LOAN_SIZES[i]), int(econ.LOAN_RATE * 100), econ.LOAN_DAYS], func():
+						econ.take_loan(li)
+						_refresh())
+			else:
+				_row(body, "Kreditni to'lash: %s so'm (%d-kungacha)" % [UI.fmt(int(st.loan["left"])), int(st.loan["due"])], func():
+					econ.repay_loan()
+					_refresh())
+			_text(body, "Dollar kursi: %s so'm" % UI.fmt(int(econ.usd_rate())), 15, UI.CYAN)
+			var ex := HBoxContainer.new()
+			ex.add_child(UI.btn("$100 olish", func():
+				econ.exchange(true, 100)
+				_refresh(), 14))
+			ex.add_child(UI.btn("$100 sotish", func():
+				econ.exchange(false, 100)
+				_refresh(), 14))
+			body.add_child(ex)
 			for e in st.bank_log.slice(0, 14):
 				var s: int = e["sum"]
 				_text(body, "%s%s  ·  %s" % ["+" if s >= 0 else "", UI.fmt(s), e["text"]], 15, Color(0.5, 1, 0.6) if s >= 0 else Color(1, 0.6, 0.5))
@@ -562,6 +601,20 @@ func _phone_body(body: Control) -> void:
 			_text(body, "Mashinalar: " + ", ".join(st.owned.map(func(i): return String(CarFactory.SPECS[i]["name"]))), 16)
 			_text(body, "Jarimalar: %d marta · Qamoq: %d marta" % [int(st.stats.get("fines", 0)), int(st.stats.get("prison", 0))], 16)
 			_text(body, "Bajarilgan ishlar: taksi %d, yetkazish %d, Damoq %d, tez yordam %d, to'y %d" % [int(st.stats.get("taxi", 0)), int(st.stats.get("delivery", 0)), int(st.stats.get("damoq", 0)), int(st.stats.get("ambulance", 0)), int(st.stats.get("wedding", 0))], 15)
+		"stats":
+			body.add_child(UI.lbl("Statistika", 24, UI.NEON))
+			_text(body, "Unvon: %s" % main.econ.title(), 18, UI.GOLD)
+			_text(body, "Obro': %d" % int(st.rep), 16)
+			_text(body, "%d-kun · narxlar indeksi %.1f%%" % [st.day, float(st.price_k) * 100.0], 15)
+			for k in ["taxi", "delivery", "damoq", "ambulance", "wedding", "fines", "prison", "osh"]:
+				_text(body, "%s: %d" % [{"taxi": "Taksi", "delivery": "Yetkazish", "damoq": "Damoq", "ambulance": "Tez yordam", "wedding": "To'y korteji", "fines": "Jarimalar", "prison": "Qamoq", "osh": "Palov"}[k], int(st.stats.get(k, 0))], 15)
+			if not st.daily.is_empty():
+				_text(body, "Kundalik vazifa: %s (%d/%d)" % [st.daily["text"], int(st.daily["have"]), int(st.daily["need"])], 15, UI.CYAN)
+		"achv":
+			body.add_child(UI.lbl("Yutuqlar %d/%d" % [st.achievements.size(), main.econ.ACHIEVEMENTS.size()], 24, UI.NEON))
+			for a in main.econ.ACHIEVEMENTS:
+				var got: bool = a[0] in st.achievements
+				_text(body, ("✓ " if got else "· ") + "%s: %s" % [a[1], a[2]], 15, Color(0.5, 1, 0.6) if got else Color(0.6, 0.65, 0.7))
 		"radio":
 			body.add_child(UI.lbl(Lang.t("Radio"), 24, UI.NEON))
 			for i in main.radio.STATIONS.size():
@@ -683,15 +736,24 @@ func _shop(id: String) -> void:
 			var vb := _dialog("Zapravka (benzin)" if id == "fuel" else "Zapravka (metan)", 600, 420)
 			var tank: float = CarFactory.SPECS[st.car]["tank"]
 			var have: float = float(st.fuel.get(st.car, 0.0))
-			var price := PRICE_BENZIN if id == "fuel" else PRICE_METAN
+			var price: int = main.econ.price(PRICE_BENZIN if id == "fuel" else PRICE_METAN)
 			_text(vb, "%s: %d / %d L. Narx: %s so'm/L" % [CarFactory.SPECS[st.car]["name"], int(have), int(tank), UI.fmt(price)])
 			_row(vb, "To'liq quyish: %s so'm" % UI.fmt(int((tank - have) * price)), func():
 				refuel(id)
 				_refresh(), have < tank - 0.5 and not main.temp_vehicle)
 			_close_btn(vb)
 		"hospital":
-			var vb := _dialog("Kasalxona", 600, 380)
+			var vb := _dialog("Kasalxona", 600, 460)
 			_text(vb, "Tez yordam haydovchisi kerak! Bemorni vaqtida olib kelsangiz bonus olasiz.")
+			var dp: int = main.econ.price(40000)
+			if int(st.sick) > 0:
+				_text(vb, "Siz shamollagansiz (%d-daraja)." % int(st.sick), 16, Color(1, 0.7, 0.4))
+			_row(vb, "Dorixona: dori %s so'm" % UI.fmt(dp), func():
+				if _pay(dp, "Dorixona"):
+					st.sick = 0
+					st.energy = minf(100.0, float(st.energy) + 10.0)
+					_toast("Sog'aydingiz!")
+					_refresh(), int(st.sick) > 0)
 			_row(vb, "Tez yordam ishini boshlash", func():
 				hide_all()
 				main._capture_mouse()
@@ -709,6 +771,19 @@ func _shop(id: String) -> void:
 						_refresh())
 			else:
 				_text(vb, "Siz qidiruvda emassiz.", 18, Color(0.5, 1, 0.6))
+			if st.impounded:
+				var ip: int = main.econ.price(200000)
+				_row(vb, "Jarima maydonchasidan mashinani olish: %s so'm" % UI.fmt(ip), func():
+					if _pay(ip, "Jarima maydonchasi"):
+						st.impounded = false
+						_toast("Mashinangiz tayyor, maydonchada turibdi")
+						_refresh())
+			if not st.unpaid.is_empty():
+				_row(vb, "Kamera jarimalarini to'lash (%d ta)" % st.unpaid.size(), func():
+					main.econ.pay_all_fines()
+					_refresh())
+			if int(st.licence_back) > 0:
+				_text(vb, "Guvohnoma %d-kuni qaytariladi." % int(st.licence_back), 16, Color(1, 0.7, 0.4))
 			_text(vb, "Oxirgi jarimalar:", 16, UI.CYAN)
 			for f in st.fines.slice(0, 8):
 				_text(vb, "-%s so'm · %s" % [UI.fmt(int(f["sum"])), f["text"]], 15, Color(1, 0.7, 0.6))
@@ -726,6 +801,30 @@ func _shop(id: String) -> void:
 				main._update_env(true)
 				main.save_game()
 				_toast("Xayrli tong!"))
+			_text(vb, "Uy jihozlari (uyqu yaxshiroq, kommunal biroz oshadi)", 18, UI.CYAN)
+			var fl := HFlowContainer.new()
+			for f in [["Divan", 1500000], ["Televizor", 2500000], ["Konditsioner", 4000000], ["Kompyuter", 6000000]]:
+				var fn: String = f[0]
+				var fp: int = main.econ.price(int(f[1]))
+				var has: bool = fn in st.furniture
+				fl.add_child(UI.btn(fn + (" ✓" if has else ": " + UI.fmt(fp)), func():
+					if not has and _pay(fp, "Uy jihozi: " + fn):
+						st.furniture.append(fn)
+						_refresh(), 15))
+			vb.add_child(fl)
+			if st.pet == "":
+				var pl := HFlowContainer.new()
+				for pt in [["Mushuk", 300000], ["It", 600000]]:
+					var pn: String = pt[0]
+					var pp: int = main.econ.price(int(pt[1]))
+					pl.add_child(UI.btn("Uy hayvoni: %s %s" % [pn, UI.fmt(pp)], func():
+						if _pay(pp, "Uy hayvoni"):
+							st.pet = pn
+							st.message("Uy", "%s endi sizni uyda kutib oladi. Har uyg'onganda kayfiyat yaxshi!" % pn)
+							_refresh(), 15))
+				vb.add_child(pl)
+			else:
+				_text(vb, "Uy hayvoningiz: %s" % st.pet, 15, Color(0.6, 1, 0.7))
 			_text(vb, "Garaj: mashinani tanlang", 18, UI.CYAN)
 			for i in st.owned:
 				var idx: int = i
@@ -776,7 +875,7 @@ func _food(id: String) -> void:
 			extra += " · ovqat +%d" % int(it[2])
 		if float(it[3]) > 0.0:
 			extra += " · kuch +%d" % int(it[3])
-		_row(vb, "%s · %s so'm%s" % [it[0], UI.fmt(int(it[1])), extra], func():
+		_row(vb, "%s · %s so'm%s" % [it[0], UI.fmt(main.econ.price(int(it[1]))), extra], func():
 			if main.life.eat(int(it[1]), float(it[2]), float(it[3]), String(it[0])):
 				_refresh())
 	_close_btn(vb)
@@ -819,11 +918,12 @@ func refuel(id: String) -> void:
 		return
 	var tank: float = CarFactory.SPECS[st.car]["tank"]
 	var have: float = float(st.fuel.get(st.car, 0.0))
-	var cost := int((tank - have) * (PRICE_BENZIN if id == "fuel" else PRICE_METAN))
+	var cost := int((tank - have) * main.econ.price(PRICE_BENZIN if id == "fuel" else PRICE_METAN))
 	if cost <= 0:
 		return
 	if _pay(cost, "Zapravka"):
 		st.fuel[st.car] = tank
+		main.econ.event("fuel")
 		_toast("Bak to'ldi")
 
 # ---------- tuning ----------
@@ -848,7 +948,27 @@ func _tuning() -> void:
 			st.health[st.car] = 100.0
 			_toast("Mashina ta'mirlandi")
 			_refresh(), hp < 99.5)
+	var hbs := HFlowContainer.new()
+	var oil: float = float(st.oil.get(st.car, 0.0))
+	var oil_p: int = main.econ.price(250000)
+	hbs.add_child(UI.btn("Moy almashtirish (%d/%d km): %s" % [int(oil), int(main.econ.OIL_KM), UI.fmt(oil_p)], func():
+		if _pay(oil_p, "Servis: moy"):
+			st.oil[st.car] = 0.0
+			_toast("Moy almashtirildi")
+			_refresh(), 15))
+	var tire_p: int = main.econ.price(350000)
+	hbs.add_child(UI.btn("Shina almashtirish: %s" % UI.fmt(tire_p), func():
+		if _pay(tire_p, "Servis: shina"):
+			st.flat = false
+			main.car.flat = false
+			_toast("Yangi shina qo'yildi")
+			_refresh(), 15))
 	var t: Dictionary = st.tune(st.car)
+	if not t.get("antiradar", false):
+		hbs.add_child(UI.btn("Antiradar: 450 000", func():
+			buy_tuning("antiradar", true, 450000)
+			_refresh(), 15))
+	vb.add_child(hbs)
 	_tune_row(vb, "Rang (300 000)", COLORS, "color", 300000)
 	_tune_row(vb, "Disklar (400 000)", RIMS, "rim", 400000)
 	_tune_row(vb, "Neon chiroq (800 000)", NEONS, "neon", 800000)

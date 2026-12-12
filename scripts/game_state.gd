@@ -28,6 +28,28 @@ var fines: Array = []           # [{text, sum}]
 var hunger := 100.0             # 0..100, 0 = hushdan ketish
 var energy := 100.0             # 0..100
 var plate := ""                 # o'yinchi mashinasi raqami
+# iqtisod (economy.gd)
+var price_k := 1.0              # inflyatsiya koeffitsienti
+var usd := 0
+var loan := {}                  # {left, due}
+var bills: Array = []           # [{text, sum, due}]
+var unpaid: Array = []          # kamera jarimalari kvitansiyasi
+var tax_due := 0
+var tax_late := 0
+var fine_day := 0
+var licence_back := 0
+var strikes := 0
+var sick := 0
+var daily := {}
+var achievements: Array = []
+var rep := 0                    # obro'
+var last_login := ""
+var streak := 0
+var oil := {}                   # car -> km moy almashtirilgandan beri
+var flat := false
+var furniture: Array = []
+var pet := ""
+var impounded := false
 
 func _init() -> void:
 	for i in CarFactory.SPECS.size():
@@ -40,8 +62,17 @@ func _init() -> void:
 		{"from": "Do'stingiz", "text": "Guvohnomasiz haydash qonunga zid: militsiya ko'rsa jarima. Avtomaktabda imtihon topshiring."},
 	]
 
+const UNTAXED := ["Promokod", "Kredit", "Sovg'a", "Valyuta", "Jarima", "Sug'urta", "Sotildi"]
+
 func add_money(sum: int, text: String) -> void:
 	money += sum
+	if sum > 0:
+		var taxed := true
+		for u in UNTAXED:
+			if text.begins_with(u):
+				taxed = false
+		if taxed:
+			tax_due += int(sum * 0.12)
 	bank_log.push_front({"text": text, "sum": sum})
 	if bank_log.size() > 30:
 		bank_log.pop_back()
@@ -62,7 +93,7 @@ func save(s := -1) -> void:
 		slot = s
 	var cf := ConfigFile.new()
 	saved_at = Time.get_datetime_string_from_system(false, true)
-	for k in ["money", "passport", "sim", "phone_number", "licence", "owned", "car", "fuel", "health", "tuning", "hour", "day", "messages", "bank_log", "stats", "car_pos", "car_heading", "player_pos", "saved_at", "promos", "fines", "hunger", "energy", "plate"]:
+	for k in ["money", "passport", "sim", "phone_number", "licence", "owned", "car", "fuel", "health", "tuning", "hour", "day", "messages", "bank_log", "stats", "car_pos", "car_heading", "player_pos", "saved_at", "promos", "fines", "hunger", "energy", "plate", "price_k", "usd", "loan", "bills", "unpaid", "tax_due", "tax_late", "fine_day", "licence_back", "strikes", "sick", "daily", "achievements", "rep", "last_login", "streak", "oil", "flat", "furniture", "pet", "impounded"]:
 		cf.set_value("g", k, get(k))
 	cf.save(path(slot))
 

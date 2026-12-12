@@ -19,6 +19,7 @@ const Menus = preload("res://scripts/menus.gd")
 const PlayerCar = preload("res://scripts/player_car.gd")
 const OnFoot = preload("res://scripts/on_foot.gd")
 const Life = preload("res://scripts/life.gd")
+const Economy = preload("res://scripts/economy.gd")
 const CarFactory = preload("res://scripts/car_factory.gd")
 const UI = preload("res://scripts/ui_kit.gd")
 const Lang = preload("res://scripts/lang.gd")
@@ -39,6 +40,7 @@ var menus
 var car
 var foot
 var life
+var econ
 var cam: Camera3D
 var sun: DirectionalLight3D
 var env: Environment
@@ -162,6 +164,9 @@ func _boot() -> void:
 	life.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(life)
 	life.setup(self)
+	econ = Economy.new()
+	add_child(econ)
+	econ.setup(self)
 	updater = Updater.new()
 	add_child(updater)
 	hud = Hud.new()
@@ -511,6 +516,11 @@ func start_game(slot: int, fresh: bool) -> void:
 	_snap_camera()
 	_capture_mouse()
 	hud.toast("Xush kelibsiz, Toshkent! Saqlash joyi: %d" % slot)
+	econ.reset_day()
+	if not "--autotest" in OS.get_cmdline_user_args():
+		econ.login_gift()
+	if state.impounded:
+		car.reset_to(IMPOUND, 0.0)
 	if fresh:
 		save_game()
 
@@ -598,6 +608,11 @@ func _exit_car() -> void:
 
 func _try_enter_car() -> void:
 	if foot.position.distance_to(car.position) < 4.5:
+		if state.impounded:
+			hud.toast("Mashina jarima maydonchasida: Militsiya bo'limida to'lov qiling (E)", Color(1, 0.6, 0.3))
+			return
+		if not econ.engine_starts():
+			return
 		_enter_car_mode()
 		_snap_camera()
 	else:
@@ -634,7 +649,15 @@ func switch_car(idx: int) -> void:
 
 # ---------- qonun: jarima, militsiya, qamoq ----------
 
-func pay_fine(sum: int, reason: String) -> void:
+const IMPOUND := Vector3(-112, 0, 263)   # jarima maydonchasi (militsiya bo'limi yonida)
+
+func pay_fine(sum: int, reason: String, now := false) -> void:
+	if not now and ("amera" in reason or "radar" in reason):
+		econ.receipt(sum, reason)
+		state.stats["fines"] = int(state.stats.get("fines", 0)) + 1
+		state.fines.push_front({"text": reason, "sum": sum})
+		hud.toast("📷 Jarima kvitansiyasi: %s (%s so'm) · telefonga keldi" % [reason, fmt(sum)], Color(1, 0.55, 0.35))
+		return
 	state.add_money(-sum, "Jarima: " + reason)
 	state.stats["fines"] = int(state.stats.get("fines", 0)) + 1
 	state.fines.push_front({"text": reason, "sum": sum})
@@ -649,6 +672,8 @@ func _police_sees(r := 70.0) -> bool:
 func on_ped_hit() -> void:
 	state.health[state.car] = maxf(0.0, cur_health() - 5.0)
 	police.violation("Piyodani urib yubordi", 2, 1000000, true)
+	econ.strike("piyodani urish")
+	state.rep = int(state.rep) - 3
 	jobs.on_hit(10.0)
 
 func arrest(level: int) -> void:
@@ -658,9 +683,10 @@ func arrest(level: int) -> void:
 	state.stats["prison"] = int(state.stats.get("prison", 0)) + 1
 	state.message("Sud", "Siz %d yulduzli qidiruvdan keyin ushlandingiz. Jarima %s so'm va %d soniya qamoq." % [level, fmt(fine), 30 * level])
 	in_prison = 30.0 * level
-	# mashina jarima maydonchasiga emas, uy oldiga qo'yiladi
-	var home: Vector3 = city.poi_nodes["home"]
-	car.reset_to(home + Vector3(8, 0, 0), 0.0)
+	# mashina jarima maydonchasiga olib ketiladi (337)
+	state.impounded = not temp_vehicle
+	state.rep = int(state.rep) - 5
+	car.reset_to(IMPOUND, 0.0)
 	car.set_interior(false)
 	mode = "foot"
 	car.driving = false
@@ -675,7 +701,7 @@ func arrest(level: int) -> void:
 func _release() -> void:
 	in_prison = 0.0
 	foot.position = Vector3(City.PRISON.x, 0.3, City.PRISON.y + 44.0)
-	hud.toast("Ozodsiz! Mashinangiz uy oldida", UI.NEON)
+	hud.toast("Ozodsiz! Mashinangiz jarima maydonchasida (Militsiya bo'limi)", UI.NEON)
 	waypoint = Vector2(car.position.x, car.position.z)
 	_refresh_target()
 
@@ -704,6 +730,7 @@ func _check_laws(delta: float) -> void:
 			if jobs.kind != "ambulance":
 				if _police_sees(80.0):
 					police.violation("Qizil chiroqdan o'tish", 1, 0, true)
+					econ.strike("qizil chiroq")
 				elif police.cool("red_cam", 10.0):
 					pay_fine(300000, "Qizil chiroqdan o'tish (kamera)")
 	_in_cross = inside
@@ -764,7 +791,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		else:
 			_try_enter_car()
 	elif e.is_action_pressed("interact"):
-		if life.pay_gang():
+		if life.pay_gang() or econ.change_tire():
 			return
 		if _poi_near != "":
 			menus.open_shop(_poi_near)
@@ -817,7 +844,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var inp := _inp()
 	if mode == "car":
-		var used: float = car.drive(delta, inp, cur_fuel(), cur_health())
+		var used: float = car.drive(delta, inp, cur_fuel(), cur_health()) * econ.fuel_mult()
 		if temp_vehicle:
 			temp_fuel = maxf(0.0, temp_fuel - used)
 		else:
@@ -1119,6 +1146,19 @@ func _life_shots() -> void:
 	state.energy = 6.0
 	await get_tree().create_timer(0.5).timeout
 	await _shot("/tmp/life_tired.png")
+	state.energy = 70.0
+	econ.receipt(250000, "Tezlik 104 km/soat (radar)")
+	state.bills.append({"text": "Kommunal", "sum": 180000, "due": state.day + 5})
+	state.tax_due = 96000
+	menus.toggle_phone()
+	menus._phone_app = "bank"
+	menus._refresh()
+	await get_tree().create_timer(0.5).timeout
+	await _shot("/tmp/life_bank.png")
+	menus._phone_app = "stats"
+	menus._refresh()
+	await get_tree().create_timer(0.3).timeout
+	await _shot("/tmp/life_stats.png")
 	print("LIFESHOTS gang=", life.gang_state, " cams=", life.cams.size())
 	get_tree().quit()
 

@@ -139,7 +139,7 @@ func refresh() -> void:
 	var jt: String = main.jobs.task_text()
 	task_l.text = jt if jt != "" else main.free_task_text()
 	where_l.text = main.where_text()
-	stars_l.text = "★".repeat(main.police.wanted) + "☆".repeat(3 - main.police.wanted) if main.police.wanted > 0 else ""
+	stars_l.text = "★".repeat(main.police.wanted) + "☆".repeat(5 - main.police.wanted) if main.police.wanted > 0 else ""
 	var h := int(st.hour)
 	var mi := int((st.hour - h) * 60.0)
 	clock_l.text = "%d-kun  %02d:%02d  ·  %s  ·  Radio: %s" % [st.day, h, mi, Lang.t(main.weather.weather), main.radio.STATIONS[main.radio.station]]

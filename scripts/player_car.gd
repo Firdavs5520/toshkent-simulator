@@ -16,6 +16,7 @@ var shape: CollisionShape3D
 var head_light: SpotLight3D
 var smoke: GPUParticles3D
 var power := 1.0
+var flat := false        # shina yorilgan (342)
 var driving := false
 
 func _ready() -> void:
@@ -86,6 +87,8 @@ func drive(delta: float, inp: Dictionary, fuel: float, health: float) -> float:
 		mx = 3.0
 	elif health < 30.0:
 		mx *= 0.7
+	if flat:
+		mx *= 0.5
 	var can_go := fuel > 0.0
 	var used := 0.0
 	if inp["up"] and can_go:
@@ -106,6 +109,8 @@ func drive(delta: float, inp: Dictionary, fuel: float, health: float) -> float:
 	v = clampf(v, -9.0, mx)
 	used += delta * 0.0008  # salt ishlashi
 	var st := (1.0 if inp["left"] else 0.0) - (1.0 if inp["right"] else 0.0)
+	if flat:
+		st += 0.18 * minf(1.0, absf(v) / 8.0)   # yorilgan shina tortadi
 	steer = lerpf(steer, st, minf(1.0, delta * 8.0))
 	var sp := absf(v)
 	var turn := steer * 1.9 * minf(1.0, sp / 6.0) * (1.0 - 0.45 * minf(1.0, sp / mx)) * (1.5 if inp["hb"] else 1.0)

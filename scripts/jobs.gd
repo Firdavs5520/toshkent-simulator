@@ -190,7 +190,9 @@ func _complete() -> void:
 	var bonus := 0
 	if k in ["delivery", "ambulance"] and timer > 0.0:
 		bonus = int(timer) * 500
-	var total := pay + bonus
+	var total: int = main.econ.wage(pay) + bonus
+	main.econ.event(k)
+	main.state.rep = int(main.state.rep) + 1
 	main.state.add_money(total, _title(k))
 	main.state.stats[k] = int(main.state.stats.get(k, 0)) + 1
 	main.hud.toast("+%s so'm" % main.fmt(total), Color(0.4, 1, 0.5))

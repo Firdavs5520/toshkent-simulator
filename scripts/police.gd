@@ -26,7 +26,7 @@ func violation(kind: String, level: int, fine: int, seen: bool) -> void:
 		return
 	if seen:
 		var old := wanted
-		wanted = clampi(maxi(wanted, level), 0, 3)
+		wanted = clampi(maxi(wanted, level), 0, 5)
 		lost_t = 0.0
 		if wanted > old:
 			main.hud.toast("YPX: %s! To'xtang!" % kind, Color(1, 0.35, 0.3))
@@ -75,7 +75,7 @@ func _physics_process(delta: float) -> void:
 		(mats[1] as StandardMaterial3D).emission_energy_multiplier = 0.0 if on else 6.0
 	if wanted == 0:
 		return
-	while pursuers.size() < wanted:
+	while pursuers.size() < mini(wanted, 4):
 		_spawn_pursuer()
 	var pp: Vector3 = main.player_pos()
 	var nearest := 9999.0
@@ -99,7 +99,7 @@ func _physics_process(delta: float) -> void:
 			p["path"] = path
 		var want := atan2(target.x - body.position.x, target.z - body.position.z)
 		p["heading"] = lerp_angle(p["heading"], want, minf(1.0, delta * 2.5))
-		var top := 34.0 if dist > 20.0 else maxf(4.0, dist * 0.8)
+		var top := (34.0 + 3.0 * maxf(0.0, wanted - 3.0)) if dist > 20.0 else maxf(4.0, dist * 0.8)
 		p["v"] = move_toward(p["v"], top, 10.0 * delta)
 		var f := Vector3(sin(p["heading"]), 0, cos(p["heading"]))
 		body.velocity = f * p["v"]

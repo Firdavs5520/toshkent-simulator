@@ -183,7 +183,14 @@ func eat(price: int, food: float, energy: float, name: String) -> bool:
 	if st.money < price:
 		main.hud.toast("Pul yetmaydi", Color(1, 0.5, 0.35))
 		return false
+	price = main.econ.price(price)
+	if st.money < price:
+		main.hud.toast("Pul yetmaydi", Color(1, 0.5, 0.35))
+		return false
 	st.add_money(-price, name)
+	main.econ.event("eat")
+	if name.begins_with("Palov"):
+		main.econ.event("eat_osh")
 	st.hunger = minf(100.0, float(st.hunger) + food)
 	st.energy = minf(100.0, float(st.energy) + energy)
 	main.hud.toast("Yoqimli ishtaha! %s" % name, UI.NEON)
