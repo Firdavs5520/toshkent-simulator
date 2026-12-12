@@ -12,6 +12,7 @@ const SIZE := 240.0
 const PANEL_W := 3.6                 # bitta panel kengligi, m
 const FLOOR_H := 2.8                 # qavat balandligi, m
 
+var puddle_mat: StandardMaterial3D
 var c                                 # city.gd (yordamchi funksiyalar)
 var rng := RandomNumberGenerator.new()
 var facade_mats: Array[StandardMaterial3D] = []
@@ -502,7 +503,9 @@ func _disorder() -> void:
 		var pp := w(u, -rng.randf_range(-4, 4)) if on_x else w(rng.randf_range(-4, 4), u)
 		c.plane(pp + Vector3(0, 0.135, 0), Vector2(rng.randf_range(1.5, 4.0), rng.randf_range(1.0, 3.0)), patch, rng.randf() * PI)
 	var puddle := StandardMaterial3D.new()
-	puddle.albedo_color = Color(0.1, 0.11, 0.12)
+	puddle_mat = puddle
+	puddle.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	puddle.albedo_color = Color(0.1, 0.11, 0.12, 0.2)
 	puddle.roughness = 0.02
 	puddle.metallic_specular = 1.0
 	for i in 8:
@@ -579,7 +582,11 @@ func _glazed_tex() -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 ## Kechasi tom ustidagi neon yozuv yonadi.
+var outage := false   # svet o'chgan (world_life.gd)
+
 func set_night(n: float) -> void:
+	if outage:
+		n = 0.0
 	for ol in entrance_lights:
 		ol.light_energy = n * 1.6
 		ol.visible = n > 0.05

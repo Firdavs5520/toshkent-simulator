@@ -29,6 +29,10 @@ func setup(c, m, density: float) -> void:
 						extra = "police"
 						spec = CarFactory.SPECS[0].duplicate()
 						spec["col"] = Color(0.97, 0.97, 0.97)
+					elif n % 17 == 8:
+						extra = "wedding"
+						spec = CarFactory.SPECS[0].duplicate()
+						spec["col"] = Color(0.98, 0.98, 0.97)
 					elif n % 13 == 5:
 						extra = "ambulance"
 						spec = CarFactory.SPECS[3].duplicate()
@@ -52,7 +56,10 @@ func _spawn(spec: Dictionary, taxi: bool, extra: String, ax: bool, d: float, ln:
 	cs.position.y = 0.9
 	body.add_child(cs)
 	add_child(body)
-	cars.append({"node": body, "model": model, "axis_x": ax, "dir": d, "line": ln, "along": a, "cruise": cr, "spd": cr,
+	# haydovchi xarakteri (226): 0 ehtiyotkor, 1 oddiy, 2 shoshqaloq
+	var style := _rng.randi() % 3 if extra == "" else 1
+	cr *= [0.85, 1.0, 1.3][style]
+	cars.append({"node": body, "model": model, "axis_x": ax, "dir": d, "line": ln, "along": a, "cruise": cr, "spd": cr, "style": style,
 		"extra": extra, "wait": 0.0, "spec": spec, "van": spec["shape"] == "van", "pursuit": false})
 
 func pos_of(c: Dictionary) -> Vector3:
@@ -82,13 +89,13 @@ func _physics_process(delta: float) -> void:
 		arr.sort_custom(func(a, b): return a["along"] * a["dir"] < b["along"] * b["dir"])
 		for i in arr.size():
 			var c: Dictionary = arr[i]
-			var target: float = c["cruise"]
+			var target: float = c["cruise"] * main.world.rush_k()
 			var mypos := pos_of(c)
 			var f := fwd_of(c)
 			# oldidagi mashina
 			if i + 1 < arr.size():
 				var gap: float = (arr[i + 1]["along"] - c["along"]) * c["dir"]
-				if gap < 14.0:
+				if gap < (10.0 if c["style"] == 2 else 14.0):
 					target = 0.0
 				elif gap < 30.0:
 					target = minf(target, float(arr[i + 1]["spd"]))

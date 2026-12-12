@@ -64,7 +64,7 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [ ] 42. O'zbekcha ovozli dialoglar
 - [ ] 43. Navro'z, Ramazon, Mustaqillik
 - [ ] 44. Mahalla: to'y, osh, hashar
-- [ ] 45. Tirbandlik soatlari
+- [x] 45. Tirbandlik soatlari (v0.6)
 - [ ] 46. Yashirin missiyalar
 - [ ] 47. Telefon va kompyuterda o'ynash
 - [ ] 48. Taksi ilovasi
@@ -72,12 +72,12 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [~] 50. O'zgaruvchan bozor narxlari (v0.5 qisman)
 - [x] 51. Kredit, bank kartasi (v0.5)
 - [~] 52. Avtomaktab va texosmotr (oldin qisman)
-- [ ] 53. Qish va muzli yo'llar
-- [ ] 54. Tungi shahar chiroqlari
+- [x] 53. Qish va muzli yo'llar (v0.6)
+- [x] 54. Tungi shahar chiroqlari (v0.6)
 - [ ] 55. Fotorejim
 - [x] 56. Yutuqlar va kundalik vazifalar (v0.5)
 - [ ] 57. Sergeli mashina bozori
-- [ ] 58. Ko'cha hayvonlari
+- [x] 58. Ko'cha hayvonlari (v0.6)
 
 ## Rivojlanish jarayoni
 - [ ] 59. Oylik sinovchilar
@@ -93,7 +93,7 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [ ] 67. Pul doim biror narsaga kerak
 - [x] 68. Obro' tizimi (v0.5)
 - [ ] 69. Ko'nikmalar darajasi
-- [ ] 70. Tasodifiy voqealar
+- [x] 70. Tasodifiy voqealar (v0.6)
 - [ ] 71. Har tumanning o'z xo'jayini
 - [ ] 72. Missiyada 2–3 xil yo'l
 - [ ] 73. Missiya bahosi
@@ -102,7 +102,7 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [ ] 76. Qahramonlar hikoyalari
 - [ ] 77. Ko'cha poygalari
 - [ ] 78. Drift musobaqalari
-- [ ] 79. Nitro va tezlik effektlari
+- [x] 79. Nitro va tezlik effektlari (v0.6)
 - [ ] 80. Kaskadyor sakrashlari
 - [~] 81. Benzin tugasa itarish yoki evakuator (oldin qisman)
 - [x] 82. 1 dan 5 gacha qidiruv yulduzlari (v0.5)
@@ -119,10 +119,10 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [o] 93. Onlayn poyga reytingi
 - [o] 94. Haftalik tadbirlar
 - [o] 95. O'yinchilar savdosi
-- [ ] 96. Kamera tebranishi, sekin avariya
+- [x] 96. Kamera tebranishi, sekin avariya (v0.6)
 - [ ] 97. Har harakatga ovoz
 - [ ] 98. O'zbekcha va ruscha gaplar
-- [ ] 99. Ob-havo o'yinga ta'sir qiladi
+- [x] 99. Ob-havo o'yinga ta'sir qiladi (v0.6)
 - [ ] 100. Qiziqarli birinchi 10 daqiqa
 
 ## Dizayn
@@ -207,23 +207,23 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 ## Tuzatishlar
 - [x] 176. Avtomatik orqaga yurish (oldin)
 - [x] 177. Kamera devorga kirmasin (v0.5)
-- [ ] 178. Silliq kamera
+- [x] 178. Silliq kamera (v0.6)
 - [x] 179. Sichqoncha sezgirligi va teskari Y (v0.5)
-- [ ] 180. Trotuar tomonga tushish
+- [x] 180. Trotuar tomonga tushish (v0.6)
 - [x] 181. Ag'darilgan mashinani to'g'rilash (oldin)
 - [ ] 182. Ustun va daraxtlar sinishi
 - [ ] 183. Binodan o'tib ketmaslik
 - [ ] 184. Osmonga uchish xatolari
 - [ ] 185. Tez yurganda to'siqdan o'tmaslik
 - [ ] 186. Tiqilgan mashinalar aylanib o'tishi
-- [ ] 187. Odamlar mashinadan qochishi
+- [x] 187. Odamlar mashinadan qochishi (v0.6)
 - [ ] 188. Ko'z oldida paydo bo'lmaslik
 - [ ] 189. Svetoforda to'g'ri to'xtash
 - [ ] 190. Takrorlanmaslik
 - [x] 191. Har 5 daqiqada avto-saqlash (oldin (60 s))
-- [ ] 192. Qulagandan keyin davom etish
+- [x] 192. Qulagandan keyin davom etish (v0.6)
 - [ ] 193. Missiyani joyida qayta boshlash
-- [ ] 194. Pul to'g'ri saqlanishi
+- [x] 194. Pul to'g'ri saqlanishi (v0.6)
 - [ ] 195. Qamoqdan keyin narsalar
 - [ ] 196. Imlo xatosiz o'zbek va rus tili
 - [x] 197. Har xil ekran o'lchamlari (v0.5)
@@ -263,11 +263,11 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 
 ## NPC aqli
 - [ ] 225. NPC sizni eslab qoladi
-- [ ] 226. Har xil haydovchilar: shoshqaloq, ehtiyotkor, signalchi
+- [x] 226. Har xil haydovchilar: shoshqaloq, ehtiyotkor, signalchi (v0.6)
 - [ ] 227. Taksistlar yo'lovchi uchun bahslashadi
 - [ ] 228. Bozorda savdolashish
 - [ ] 229. Militsiya patrul yo'nalishlari
-- [ ] 230. Guvohlar militsiyaga qo'ng'iroq qiladi
+- [x] 230. Guvohlar militsiyaga qo'ng'iroq qiladi (v0.6)
 
 ## Transport
 - [ ] 231. Mototsikl va skuter
@@ -336,14 +336,14 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [ ] 278. Kayfiyat tizimi
 
 ## Shahar hayoti
-- [ ] 279. Yo'l ta'miri, vaqtincha yopiq ko'chalar
-- [ ] 280. Avariyadan keyin YPX va tez yordam keladi
-- [ ] 281. To'y kortejlari ko'chada
+- [x] 279. Yo'l ta'miri, vaqtincha yopiq ko'chalar (v0.6)
+- [x] 280. Avariyadan keyin YPX va tez yordam keladi (v0.6)
+- [x] 281. To'y kortejlari ko'chada (v0.6)
 - [ ] 282. Juma kuni masjid oldida odamlar
 - [ ] 283. Maktab vaqtida o'quvchilar
 - [ ] 284. Yozda favvorada bolalar, qishda Qorbobo
-- [ ] 285. Tumanda svet o'chishi
-- [ ] 286. Ko'cha musiqachilari va sotuvchilar
+- [~] 285. Tumanda svet o'chishi (v0.6 qisman)
+- [x] 286. Ko'cha musiqachilari va sotuvchilar (v0.6)
 
 ## Jinoyat dunyosi
 - [ ] 287. Yashirin to'dalar va hududlar
@@ -435,12 +435,12 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [ ] 353. Telefonda mini-o'yinlar
 
 ## Dunyo his-tuyg'usi
-- [ ] 354. Shamol: daraxt, axlat, bayroqlar
+- [~] 354. Shamol: daraxt, axlat, bayroqlar (v0.6 qisman)
 - [ ] 355. Yozda issiqdan havo titrashi
-- [ ] 356. Kuzda to'kilgan barglar
-- [ ] 357. Bahorda gullagan o'riklar
-- [ ] 358. Ko'lmaklar asta quriydi
-- [ ] 359. Kechasi itlar hurishi, ertalab xo'rozlar
+- [x] 356. Kuzda to'kilgan barglar (v0.6)
+- [x] 357. Bahorda gullagan o'riklar (v0.6)
+- [x] 358. Ko'lmaklar asta quriydi (v0.6)
+- [~] 359. Kechasi itlar hurishi, ertalab xo'rozlar (v0.6 qisman)
 
 ## O'yinchi tanlovlari
 - [ ] 360. Halol odam yoki jinoyatchi yo'li

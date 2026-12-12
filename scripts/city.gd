@@ -737,6 +737,7 @@ shader_type spatial;
 render_mode cull_back;
 uniform sampler2D leaf_noise : hint_normal;
 uniform float wind = 1.0;
+uniform vec3 season = vec3(1.0);
 varying vec3 wpos;
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -748,7 +749,7 @@ void vertex() {
 }
 void fragment() {
 	float n = texture(leaf_noise, wpos.xz * 0.35 + wpos.y * 0.2).r;
-	ALBEDO = COLOR.rgb * (0.82 + n * 0.3);
+	ALBEDO = mix(COLOR.rgb, COLOR.rgb * season, 0.85) * (0.82 + n * 0.3);
 	NORMAL_MAP = texture(leaf_noise, UV * 3.0).rgb;
 	NORMAL_MAP_DEPTH = 1.6;
 	ROUGHNESS = 0.85;
@@ -759,7 +760,14 @@ void fragment() {
 	var sm := ShaderMaterial.new()
 	sm.shader = sh
 	sm.set_shader_parameter("leaf_noise", noise_normal(0.25, 6.0, 256))
+	leaf_mats.append(sm)
 	return sm
+
+var leaf_mats: Array[ShaderMaterial] = []
+## Fasl rangi (356, 357): bahor gullari, yoz, kuz sariq-qizil, qish xira.
+func set_season(tint: Color) -> void:
+	for sm in leaf_mats:
+		sm.set_shader_parameter("season", Vector3(tint.r, tint.g, tint.b))
 
 func _balconies() -> void:
 	var mm := MultiMesh.new()
@@ -871,6 +879,9 @@ func set_wet(w: float) -> void:
 	for mt in road_mats:
 		mt.roughness = lerpf(0.82, 0.18, w)
 		mt.albedo_color = Color(1, 1, 1).lerp(Color(0.6, 0.6, 0.62), w)
+	# ko'lmaklar asta quriydi (358)
+	if chil and chil.puddle_mat:
+		chil.puddle_mat.albedo_color.a = clampf(0.15 + w, 0.0, 1.0)
 
 
 # ---------- 2-versiya: xizmat joylari, svetoforlar, bekatlar, metro ----------

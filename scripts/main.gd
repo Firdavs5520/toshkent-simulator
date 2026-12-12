@@ -20,6 +20,7 @@ const PlayerCar = preload("res://scripts/player_car.gd")
 const OnFoot = preload("res://scripts/on_foot.gd")
 const Life = preload("res://scripts/life.gd")
 const Economy = preload("res://scripts/economy.gd")
+const WorldLife = preload("res://scripts/world_life.gd")
 const CarFactory = preload("res://scripts/car_factory.gd")
 const UI = preload("res://scripts/ui_kit.gd")
 const Lang = preload("res://scripts/lang.gd")
@@ -41,6 +42,7 @@ var car
 var foot
 var life
 var econ
+var world
 var cam: Camera3D
 var sun: DirectionalLight3D
 var env: Environment
@@ -167,6 +169,10 @@ func _boot() -> void:
 	econ = Economy.new()
 	add_child(econ)
 	econ.setup(self)
+	world = WorldLife.new()
+	world.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(world)
+	world.setup(self)
 	updater = Updater.new()
 	add_child(updater)
 	hud = Hud.new()
@@ -189,6 +195,8 @@ func _boot() -> void:
 		_chil_shots()
 	elif "--lifeshots" in args:
 		_life_shots()
+	elif "--worldshots" in args:
+		_world_shots()
 	else:
 		menus.show_main()
 		if updater.REPO != "":
@@ -707,8 +715,10 @@ func _police_sees(r := 70.0) -> bool:
 
 func on_ped_hit() -> void:
 	state.health[state.car] = maxf(0.0, cur_health() - 5.0)
-	police.violation("Piyodani urib yubordi", 2, 1000000, true)
+	police.violation("Piyodani urib yubordi", 2, 1000000, _police_sees(70.0))
 	econ.strike("piyodani urish")
+	if not _police_sees(70.0):
+		world.witness()
 	state.rep = int(state.rep) - 3
 	jobs.on_hit(10.0)
 
@@ -831,7 +841,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		else:
 			_try_enter_car()
 	elif e.is_action_pressed("interact"):
-		if life.pay_gang() or econ.change_tire():
+		if life.pay_gang() or econ.change_tire() or world.interact():
 			return
 		if _poi_near != "":
 			menus.open_shop(_poi_near)
@@ -884,6 +894,9 @@ func _physics_process(delta: float) -> void:
 		return
 	var inp := _inp()
 	if mode == "car":
+		# yo'l holati (53, 99): yomg'irda va qorda sirpanchiq
+		car.grip = {"Yomg'ir": 0.75, "Qor": 0.5, "Tuman": 0.95}.get(weather.weather, 1.0)
+		car.nitro_have = bool(state.tune(state.car).get("nitro", false)) and not temp_vehicle
 		var used: float = car.drive(delta, inp, cur_fuel(), cur_health()) * econ.fuel_mult()
 		if temp_vehicle:
 			temp_fuel = maxf(0.0, temp_fuel - used)
@@ -899,6 +912,8 @@ func _physics_process(delta: float) -> void:
 				if h <= 0.0:
 					hud.toast("Mashina buzildi! Ta'mirga olib boring yoki evakuator chaqiring", Color(1, 0.4, 0.35))
 			jobs.on_hit(car.last_impact)
+			world.on_crash(car.last_impact)
+			_crash_fx(car.last_impact)
 	else:
 		car.idle(delta)
 		if in_prison > 0.0:
@@ -1003,6 +1018,11 @@ func _check_poi() -> void:
 			_poi_near = pz["id"]
 			prompt = "E: " + POI_ACTIONS.get(pz["id"], pz["name"])
 			break
+	if prompt == "":
+		prompt = world.prompt(pp)
+	if prompt == "" and mode == "foot" and world.near_cart(pp):
+		_poi_near = "somsa"
+		prompt = "E: somsa sotib olish"
 	if prompt == "" and mode == "foot" and foot.position.distance_to(car.position) < 4.5:
 		prompt = "F: " + Lang.t("Mashinaga o'tirish")
 	hud.set_prompt(prompt)
@@ -1032,8 +1052,16 @@ func _camera(delta: float) -> void:
 		var hgt := 3.6 if cam_mode == 0 else 6.5
 		var want: Vector3 = ct.origin - f * dist + Vector3.UP * hgt
 		want = _cam_clip(ct.origin + Vector3.UP * 1.6, want, car.get_rid())
-		cam.position = cam.position.lerp(want, minf(1.0, delta * 5.0))
-		cam.look_at(ct.origin + f * 5.0 + Vector3.UP * 1.4, Vector3.UP)
+		# silliq kamera (178): tezlikka qarab biroz orqada qoladi, oldinga qaraydi
+		var spd: float = absf(car.v)
+		cam.position = cam.position.lerp(want, minf(1.0, delta * (4.0 + spd * 0.05)))
+		var look: Vector3 = ct.origin + f * (5.0 + spd * 0.25) + Vector3.UP * 1.4
+		if _shake > 0.0:
+			_shake = maxf(0.0, _shake - delta * 2.5)
+			cam.position += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * _shake * 0.35
+		cam.look_at(look, Vector3.UP)
+		if car.nitro_on:
+			cam.fov = minf(cam.fov + 10.0, 90.0)
 	else:
 		cam.fov = 70.0
 		var pivot: Vector3 = foot.get_global_transform_interpolated().origin + Vector3.UP * 1.6
@@ -1043,6 +1071,14 @@ func _camera(delta: float) -> void:
 		want2 = _cam_clip(pivot, want2, foot.get_rid())
 		cam.position = cam.position.lerp(want2, minf(1.0, delta * 12.0))
 		cam.look_at(pivot, Vector3.UP)
+
+## Kuchli urilish (96): kamera tebranadi, vaqt bir zum sekinlashadi.
+var _shake := 0.0
+func _crash_fx(strength: float) -> void:
+	_shake = clampf(strength / 20.0, 0.2, 1.0)
+	if strength > 14.0 and Engine.time_scale >= 1.0:
+		Engine.time_scale = 0.35
+		get_tree().create_timer(0.35, true, false, true).timeout.connect(func(): Engine.time_scale = 1.0)
 
 ## Kamera devor yoki bino orqasiga o'tib ketmasin (177): nurdan to'siqgacha.
 func _cam_clip(from: Vector3, to: Vector3, ignore: RID) -> Vector3:
@@ -1160,6 +1196,38 @@ func _chil_shots() -> void:
 		city.update_lamps(v[2], max_lights)
 		await get_tree().create_timer(1.2).timeout
 		await _shot("/tmp/chil_%s.png" % v[0])
+	get_tree().quit()
+
+## v0.6 tekshiruvi: sotuvchi, hayvon, kuz, ta'mir.
+func _world_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	state.hour = 10.5
+	_update_env(true)
+	free_cam = true
+	var cp: Vector2 = world.carts[0]
+	cam.position = Vector3(cp.x - 5, 2.2, cp.y - 6)
+	cam.look_at(Vector3(cp.x, 1.2, cp.y), Vector3.UP)
+	await get_tree().create_timer(1.0).timeout
+	await _shot("/tmp/w_cart.png")
+	var a: Node3D = world.animals[0]["node"]
+	cam.position = a.position + Vector3(2.5, 1.4, 2.5)
+	cam.look_at(a.position + Vector3(0, 0.3, 0), Vector3.UP)
+	await get_tree().create_timer(0.3).timeout
+	await _shot("/tmp/w_dog.png")
+	var wk: Node3D = world.works[0]
+	cam.position = wk.position + Vector3(8, 4, 8)
+	cam.look_at(wk.position, Vector3.UP)
+	await get_tree().create_timer(0.3).timeout
+	await _shot("/tmp/w_works.png")
+	state.day = 25
+	await get_tree().create_timer(0.3).timeout
+	cam.position = Vector3(40, 40, -120)
+	cam.look_at(Vector3(0, 0, 0), Vector3.UP)
+	await get_tree().create_timer(0.6).timeout
+	await _shot("/tmp/w_autumn.png")
+	print("WORLDSHOTS season=", world.season())
 	get_tree().quit()
 
 ## v0.5 tekshiruvi: radar, raqamlar, choyxona, bezorilar, charchoq.

@@ -1129,6 +1129,10 @@ func _tuning() -> void:
 			_toast("Yangi shina qo'yildi")
 			_refresh(), 15))
 	var t: Dictionary = st.tune(st.car)
+	if not t.get("nitro", false):
+		hbs.add_child(UI.btn("Nitro (Shift): 1 500 000", func():
+			buy_tuning("nitro", true, 1500000)
+			_refresh(), 15))
 	if not t.get("antiradar", false):
 		hbs.add_child(UI.btn("Antiradar: 450 000", func():
 			buy_tuning("antiradar", true, 450000)

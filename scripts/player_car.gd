@@ -17,6 +17,10 @@ var head_light: SpotLight3D
 var smoke: GPUParticles3D
 var power := 1.0
 var flat := false        # shina yorilgan (342)
+var grip := 1.0          # yo'l ilashuvi: 1 quruq, 0.5 muz (53, 99)
+var nitro_have := false  # tuningda nitro (79)
+var nitro := 1.0         # 0..1 zaxira
+var nitro_on := false
 var driving := false
 
 func _ready() -> void:
@@ -89,6 +93,14 @@ func drive(delta: float, inp: Dictionary, fuel: float, health: float) -> float:
 		mx *= 0.7
 	if flat:
 		mx *= 0.5
+	# nitro: Shift bosilganda 4 soniyagacha
+	nitro_on = nitro_have and inp.get("run", false) and inp["up"] and nitro > 0.0 and v > 3.0
+	if nitro_on:
+		nitro = maxf(0.0, nitro - delta / 4.0)
+		mx *= 1.3
+		acc *= 1.8
+	else:
+		nitro = minf(1.0, nitro + delta / 20.0)
 	var can_go := fuel > 0.0
 	var used := 0.0
 	if inp["up"] and can_go:
@@ -96,7 +108,7 @@ func drive(delta: float, inp: Dictionary, fuel: float, health: float) -> float:
 		used = delta * 0.012 * (1.0 + absf(v) / 15.0)
 	elif inp["down"]:
 		if v > 0.0:
-			v -= 16.0 * delta
+			v -= 16.0 * grip * delta
 		elif can_go:
 			v -= 5.0 * delta
 			used = delta * 0.006
@@ -111,7 +123,7 @@ func drive(delta: float, inp: Dictionary, fuel: float, health: float) -> float:
 	var st := (1.0 if inp["left"] else 0.0) - (1.0 if inp["right"] else 0.0)
 	if flat:
 		st += 0.18 * minf(1.0, absf(v) / 8.0)   # yorilgan shina tortadi
-	steer = lerpf(steer, st, minf(1.0, delta * 8.0))
+	steer = lerpf(steer, st, minf(1.0, delta * 8.0 * lerpf(0.45, 1.0, grip)))
 	var sp := absf(v)
 	var turn := steer * 1.9 * minf(1.0, sp / 6.0) * (1.0 - 0.45 * minf(1.0, sp / mx)) * (1.5 if inp["hb"] else 1.0)
 	heading += turn * delta * signf(v)
