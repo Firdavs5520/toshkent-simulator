@@ -52,6 +52,9 @@ func _newer(a: String, b: String) -> bool:
 	return false
 
 func _on_check(result: int, code: int, _h: PackedStringArray, body: PackedByteArray) -> void:
+	if result == HTTPRequest.RESULT_SUCCESS and code == 404:
+		_status("Hali yangi versiya chiqarilmagan. Sizda eng so'nggisi: v" + VERSION)
+		return
 	if result != HTTPRequest.RESULT_SUCCESS or code != 200:
 		_status("Internet yoki GitHub bilan aloqa yo'q (kod %d)" % code)
 		return

@@ -63,7 +63,8 @@ func _gui_input(e: InputEvent) -> void:
 
 func _draw() -> void:
 	var k := _scale()
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.55, 0.52, 0.42))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.36, 0.47, 0.3))
+	draw_rect(rw(Rect2(-500, -500, 1000, 1000)), Color(0.55, 0.52, 0.42))
 	for bx in [-480.0, -240.0, 0.0, 240.0]:
 		for bz in [-480.0, -240.0, 0.0, 240.0]:
 			draw_rect(rw(Rect2(bx + 14, bz + 14, 212, 212)), Color(0.5, 0.6, 0.38))
