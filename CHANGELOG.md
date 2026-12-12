@@ -1,5 +1,23 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.6.0 — Hikoya, telefon va turmush
+- 20 ta hikoya topshirig'i, ikki xil yakun (halol yoki ko'cha yo'li), 100 ta yashirin anor
+- Fasllar, ko'cha itlari va mushuklari, somsa aravachalari, yo'l ta'miri, tasodifiy voqealar
+- Yangi telefon: smartfon ko'rinishi, bildirishnomalar, qo'ng'iroqlar (Y qabul, N rad), batareya
+- Ilovalar: TezTaksi, Galereya, Mulk va biznes, InstaToshkent blogi, Yetkazib berish, Sonni top, fon va g'ilof
+- Fotorejim (P): erkin kamera, filtrlar, Enter bilan surat
+- Ko'nikmalar: haydash, chidamlilik, savdo
+- Mashina ifloslanadi: Avtomoyka "Toza", polirovka
+- Bayramlar: Navro'z (sumalak), hayitlar, Mustaqillik kuni (mushakbozlik), Yangi yil archasi
+- Mahalla: to'y, osh, hashar Chilonzor hovlisida
+- Kayfiyat, vazn va sport zal, sartaroshxona, kiyim do'koni (do'ppi, chapon)
+- Uyda qozon osish, tozalash, kir yuvish, mehmon chaqirish, TV yangiliklari
+- Kvartira olib ijaraga berish, biznes sotib olish va kengaytirish
+- Glushitel va fara rangi tuningi, signalizatsiya, zaxira kalit
+- Qidiruvda garaj yoki hovlida yashirinish; pora taklif qilish jazoni oshiradi
+- Pauza menyusida yorliqlar: topshiriqlar, ko'nikmalar, boshqaruv
+- F3: ishlash ko'rsatkichlari; o'yin qulasa xato hisoboti yuboriladi (shaxsiy ma'lumotsiz, sozlamada o'chirish mumkin)
+
 ## v0.5.0 — Hayot, iqtisod va yangi interfeys
 - Ochlik va kuch: vaqt o'tishi bilan kamayadi, 0 bo'lsa hushdan ketib kasalxonaga tushasiz
 - Choyxona "Chinor" (osh, lag'mon, shashlik, choy) va Tandir somsa

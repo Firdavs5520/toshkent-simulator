@@ -447,3 +447,17 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [x] 361. Har yo'lning o'z oxiri va mukofotlari (v0.6)
 - [x] 362. Ota-ona bilan munosabat (v0.6)
 - [x] 363. Do'stlar yordam so'rab qo'ng'iroq qiladi (v0.6 qisman)
+
+## Holat: 2026-12-12 15:25 (pauza, egasi "davom et" deguncha)
+- Tayyor [x]: 176 / 363 · qisman [~]: 22 · onlayn, keyinga [o]: 21 · qolgan [ ]: 144
+- Kod: `claude/v0.5-hayot` (PR #4), VERSION 0.6.0, CHANGELOG yozildi, exe eksport qilindi.
+- `updates` branchiga v0.6.0 hali chiqarilmadi (pauza vaqtida avtomatik rejim to'xtatdi). Avto-yangilanish hozir 0.5.0 ni beradi.
+
+### Keyingi qadamlar
+1. v0.6.0 ni chiqarish: `bash tools/publish_update.sh`, zipni /mnt/project-files/toshkent-simulator/ ga.
+2. PR #4 ni merge qilish uchun egasidan bir marta so'rash.
+3. Transport: mototsikl/skuter (231), velosiped/samokat (232), avtobusda yo'lovchi (233), metro (49).
+4. Shahar joylari: Magic City/Anhor (312), Chorsu ichi (316), stadion (318), vokzallar (320), ko'priklar (323), osh markazi (324), shashlik/fast-fud (326, 327, 328).
+5. Jinoyat yo'li: to'dalar hududlari (287), mashina o'g'irlash buyurtmalari (288), qarz undirish (289), agent (291), tungi yig'ilishlar (292).
+6. Tuzatishlar: 182-190, 195, 198, 203-205, 208; menyu (149, 150, 169, 175).
+7. 3D model kerak (yuzlar, pachoqlanish, eshik animatsiyasi): 4, 10, 12, 13.
