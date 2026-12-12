@@ -1,0 +1,140 @@
+extends Node
+## Sozlamalar: grafika, FPS, ovoz, boshqaruv, til. user://settings.cfg ga saqlanadi.
+
+const Lang = preload("res://scripts/lang.gd")
+const PATH := "user://settings.cfg"
+
+const ACTIONS := [
+	["gas", "Gaz", KEY_W], ["brake", "Tormoz / orqaga", KEY_S], ["left", "Chapga", KEY_A], ["right", "O'ngga", KEY_D],
+	["handbrake", "Qo'l tormozi / sakrash", KEY_SPACE], ["run", "Yugurish", KEY_SHIFT], ["enter_car", "Mashinaga o'tirish / tushish", KEY_F],
+	["interact", "Harakat (do'kon, zapravka)", KEY_E], ["camera", "Kamera (salon)", KEY_V], ["map", "Katta xarita", KEY_M],
+	["phone", "Telefon", KEY_TAB], ["radio", "Radio stansiyasi", KEY_Q], ["horn", "Signal", KEY_H], ["reset", "Mashinani yo'lga qaytarish", KEY_R],
+	["menu", "Menyu / pauza", KEY_ESCAPE],
+]
+
+var data := {
+	"quality": 2,          # 0 past, 1 o'rta, 2 yuqori, 3 ultra
+	"fps_limit": 0,        # 0 = cheksiz
+	"vsync": true,
+	"fullscreen": true,
+	"render_scale": 1.0,
+	"view_distance": 700.0,
+	"traffic": 1.0,
+	"volume": 0.8,
+	"music": 0.6,
+	"mouse": 0.25,
+	"lang": "uz",
+	"keys": {},
+}
+var main  # o'yin skripti (grafika sozlamalarini qo'llash uchun)
+
+func _ready() -> void:
+	load_cfg()
+	_setup_actions()
+
+func _setup_actions() -> void:
+	for a in ACTIONS:
+		var act: String = a[0]
+		if not InputMap.has_action(act):
+			InputMap.add_action(act, 0.2)
+		var key: int = int(data["keys"].get(act, a[2]))
+		_set_key(act, key)
+	# geympad
+	_joy_axis("gas", JOY_AXIS_TRIGGER_RIGHT, 1.0)
+	_joy_axis("brake", JOY_AXIS_TRIGGER_LEFT, 1.0)
+	_joy_axis("left", JOY_AXIS_LEFT_X, -1.0)
+	_joy_axis("right", JOY_AXIS_LEFT_X, 1.0)
+	_joy_btn("handbrake", JOY_BUTTON_A)
+	_joy_btn("enter_car", JOY_BUTTON_Y)
+	_joy_btn("interact", JOY_BUTTON_X)
+	_joy_btn("camera", JOY_BUTTON_RIGHT_SHOULDER)
+	_joy_btn("map", JOY_BUTTON_BACK)
+	_joy_btn("menu", JOY_BUTTON_START)
+	_joy_btn("phone", JOY_BUTTON_DPAD_UP)
+	_joy_btn("radio", JOY_BUTTON_DPAD_RIGHT)
+	# qo'shimcha: strelkalar ham ishlaydi
+	for pair in [["gas", KEY_UP], ["brake", KEY_DOWN], ["left", KEY_LEFT], ["right", KEY_RIGHT]]:
+		var ev := InputEventKey.new()
+		ev.physical_keycode = pair[1]
+		InputMap.action_add_event(pair[0], ev)
+
+func _set_key(act: String, key: int) -> void:
+	for ev in InputMap.action_get_events(act):
+		if ev is InputEventKey:
+			InputMap.action_erase_event(act, ev)
+	var e := InputEventKey.new()
+	e.physical_keycode = key
+	InputMap.action_add_event(act, e)
+
+func rebind(act: String, key: int) -> void:
+	data["keys"][act] = key
+	_set_key(act, key)
+	if act in ["gas", "brake", "left", "right"]:
+		var arrows := {"gas": KEY_UP, "brake": KEY_DOWN, "left": KEY_LEFT, "right": KEY_RIGHT}
+		var ev := InputEventKey.new()
+		ev.physical_keycode = arrows[act]
+		InputMap.action_add_event(act, ev)
+	save_cfg()
+
+func key_name(act: String) -> String:
+	for ev in InputMap.action_get_events(act):
+		if ev is InputEventKey:
+			return OS.get_keycode_string((ev as InputEventKey).physical_keycode)
+	return "-"
+
+func _joy_axis(action: String, axis: int, value: float) -> void:
+	var ev := InputEventJoypadMotion.new()
+	ev.axis = axis
+	ev.axis_value = value
+	InputMap.action_add_event(action, ev)
+
+func _joy_btn(action: String, button: int) -> void:
+	var ev := InputEventJoypadButton.new()
+	ev.button_index = button
+	InputMap.action_add_event(action, ev)
+
+func load_cfg() -> void:
+	var cf := ConfigFile.new()
+	if cf.load(PATH) == OK:
+		for k in data.keys():
+			data[k] = cf.get_value("s", k, data[k])
+	Lang.lang = data["lang"]
+
+func save_cfg() -> void:
+	var cf := ConfigFile.new()
+	for k in data.keys():
+		cf.set_value("s", k, data[k])
+	cf.save(PATH)
+
+func set_value(k: String, v) -> void:
+	data[k] = v
+	if k == "lang":
+		Lang.lang = v
+	save_cfg()
+	apply()
+
+## Hamma sozlamani o'yinga qo'llaydi.
+func apply() -> void:
+	Engine.max_fps = int(data["fps_limit"])
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if data["vsync"] else DisplayServer.VSYNC_DISABLED)
+	var fs: bool = data["fullscreen"]
+	var cur := DisplayServer.window_get_mode()
+	if fs and cur != DisplayServer.WINDOW_MODE_FULLSCREEN and not _headless():
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	elif not fs and cur == DisplayServer.WINDOW_MODE_FULLSCREEN:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	var vp := get_viewport()
+	var rs: float = data["render_scale"]
+	vp.scaling_3d_scale = rs
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if rs >= 0.99 else Viewport.SCALING_3D_MODE_FSR
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.0001, float(data["volume"]))))
+	var q: int = data["quality"]
+	vp.use_taa = q >= 2
+	vp.msaa_3d = Viewport.MSAA_2X if q >= 3 else Viewport.MSAA_DISABLED
+	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q == 1 else Viewport.SCREEN_SPACE_AA_DISABLED
+	RenderingServer.directional_shadow_atlas_set_size([2048, 2048, 4096, 8192][q], true)
+	if main and main.has_method("apply_quality"):
+		main.apply_quality(q, float(data["view_distance"]))
+
+func _headless() -> bool:
+	return DisplayServer.get_name() == "headless"

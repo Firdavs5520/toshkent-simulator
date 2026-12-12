@@ -1,0 +1,294 @@
+extends RefCounted
+## Mashina modellari.
+## Kuzov yon profildan yasaladi (yuqori qismi torayadi, haqiqiy mashinadek).
+## Meshlar va materiallar keshlanadi: 50 ta mashina ham kompyuterni qiynamaydi.
+## Haqiqiy 3D model qo'shish: assets/cars/ papkasiga kobra.glb, neksus.glb ... faylini qo'ying.
+## Nomlar o'yin uchun o'ylab topilgan: asl brend nomlari va logotiplari ishlatilmaydi.
+
+const SPECS := [
+	{"name": "Kobra", "kind": "oilaviy sedan", "col": Color(0.95, 0.95, 0.94), "L": 4.5, "W": 1.75, "max": 33.0, "acc": 9.0, "shape": "sedan", "price": 0, "tank": 45.0},
+	{"name": "Neksus", "kind": "klassik sedan", "col": Color(0.55, 0.59, 0.62), "L": 4.4, "W": 1.7, "max": 30.0, "acc": 8.0, "shape": "sedan", "price": 60000000, "tank": 48.0},
+	{"name": "Uchqun", "kind": "kichik xetchbek", "col": Color(0.82, 0.21, 0.18), "L": 3.6, "W": 1.6, "max": 28.0, "acc": 8.5, "shape": "hatch", "price": 45000000, "tank": 35.0},
+	{"name": "Damoq", "kind": "mikroavtobus", "col": Color(0.95, 0.95, 0.93), "L": 3.7, "W": 1.45, "max": 24.0, "acc": 6.5, "shape": "van", "price": 50000000, "tank": 38.0},
+	{"name": "Matis", "kind": "juda kichik mashina", "col": Color(0.44, 0.69, 0.29), "L": 3.5, "W": 1.5, "max": 26.0, "acc": 8.0, "shape": "hatch", "price": 30000000, "tank": 35.0},
+]
+
+# Yon profil (z, y), metrda.
+const PROFILES := {
+	"sedan": {"ref": 4.5, "roof": 1.46,
+		"body": [[2.2, 0.32], [2.25, 0.68], [2.1, 0.9], [1.25, 1.02], [0.55, 1.45], [-0.75, 1.42], [-1.35, 1.03], [-2.1, 0.98], [-2.25, 0.78], [-2.25, 0.32]],
+		"glass": [[1.28, 1.0], [0.57, 1.44], [-0.77, 1.435], [-1.37, 1.0]]},
+	"hatch": {"ref": 3.6, "roof": 1.48,
+		"body": [[1.75, 0.32], [1.8, 0.65], [1.7, 0.88], [0.85, 1.0], [0.2, 1.48], [-1.7, 1.42], [-1.8, 1.0], [-1.8, 0.32]],
+		"glass": [[0.9, 1.0], [0.22, 1.47], [-1.72, 1.43], [-1.82, 1.05]]},
+	"van": {"ref": 3.7, "roof": 2.0,
+		"body": [[1.85, 0.32], [1.85, 1.0], [1.75, 1.55], [1.45, 2.0], [-1.75, 2.0], [-1.85, 1.95], [-1.85, 0.32]],
+		"glass": [[1.88, 1.25], [1.78, 1.52], [1.46, 1.96], [-1.87, 1.82], [-1.87, 1.25]]},
+}
+
+static var _mesh_cache := {}
+static var _mat_cache := {}
+
+static func mat(c: Color, rough := 0.5, metal := 0.0, key := "") -> StandardMaterial3D:
+	var k := key + str(c) + str(rough) + str(metal)
+	if _mat_cache.has(k):
+		return _mat_cache[k]
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = rough
+	m.metallic = metal
+	_mat_cache[k] = m
+	return m
+
+static func paint(c: Color) -> StandardMaterial3D:
+	var k := "paint" + str(c)
+	if _mat_cache.has(k):
+		return _mat_cache[k]
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.metallic = 0.45
+	m.roughness = 0.2
+	m.clearcoat_enabled = true
+	m.clearcoat = 1.0
+	m.clearcoat_roughness = 0.05
+	_mat_cache[k] = m
+	return m
+
+static func glow(c: Color, energy: float, shared := true) -> StandardMaterial3D:
+	var k := "glow" + str(c) + str(energy)
+	if shared and _mat_cache.has(k):
+		return _mat_cache[k]
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.emission_enabled = true
+	m.emission = c
+	m.emission_energy_multiplier = energy
+	if shared:
+		_mat_cache[k] = m
+	return m
+
+static func box_mesh(size: Vector3) -> BoxMesh:
+	var k := "box" + str(size)
+	if _mesh_cache.has(k):
+		return _mesh_cache[k]
+	var bm := BoxMesh.new()
+	bm.size = size
+	_mesh_cache[k] = bm
+	return bm
+
+static func _box(parent: Node3D, pos: Vector3, size: Vector3, m: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = box_mesh(size)
+	mi.material_override = m
+	mi.position = pos
+	parent.add_child(mi)
+	return mi
+
+static func _hw(y: float, width: float, taper: float) -> float:
+	return width / 2.0 * (1.0 - taper * clampf((y - 0.95) / 0.55, 0.0, 1.0))
+
+## Yon profildan kuzov: tepasi toraygan, shunda haqiqiy mashinadek ko'rinadi.
+static func extrude(pts: Array, scale_z: float, width: float, taper := 0.13) -> ArrayMesh:
+	var k := "ex2" + str(pts) + str(scale_z) + str(width)
+	if _mesh_cache.has(k):
+		return _mesh_cache[k]
+	var poly := PackedVector2Array()
+	for p in pts:
+		poly.append(Vector2(p[0] * scale_z, p[1]))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tris := Geometry2D.triangulate_polygon(poly)
+	for side in [1.0, -1.0]:
+		for i in range(0, tris.size(), 3):
+			var idx := [tris[i], tris[i + 1], tris[i + 2]]
+			if side < 0:
+				idx.reverse()
+			for j in idx:
+				var p: Vector2 = poly[j]
+				st.add_vertex(Vector3(side * _hw(p.y, width, taper), p.y, p.x))
+	var n := poly.size()
+	for i in n:
+		var a: Vector2 = poly[i]
+		var b: Vector2 = poly[(i + 1) % n]
+		var a1 := Vector3(_hw(a.y, width, taper), a.y, a.x)
+		var a2 := Vector3(-_hw(a.y, width, taper), a.y, a.x)
+		var b1 := Vector3(_hw(b.y, width, taper), b.y, b.x)
+		var b2 := Vector3(-_hw(b.y, width, taper), b.y, b.x)
+		for v in [a1, b2, b1, a1, a2, b2]:
+			st.add_vertex(v)
+	st.generate_normals()
+	var mesh := st.commit()
+	_mesh_cache[k] = mesh
+	return mesh
+
+static func _wheel_meshes() -> Array:
+	if _mesh_cache.has("wheel"):
+		return _mesh_cache["wheel"]
+	var tm := CylinderMesh.new()
+	tm.top_radius = 0.33
+	tm.bottom_radius = 0.33
+	tm.height = 0.22
+	tm.radial_segments = 20
+	var rm := CylinderMesh.new()
+	rm.top_radius = 0.21
+	rm.bottom_radius = 0.21
+	rm.height = 0.235
+	rm.radial_segments = 10
+	_mesh_cache["wheel"] = [tm, rm]
+	return [tm, rm]
+
+static func _wheel(parent: Node3D, pos: Vector3, front: bool, wheels: Array, rim: Material) -> void:
+	var meshes := _wheel_meshes()
+	var piv := Node3D.new()
+	piv.position = pos
+	var spin := Node3D.new()
+	var t := MeshInstance3D.new()
+	t.mesh = meshes[0]
+	t.material_override = mat(Color(0.04, 0.04, 0.04), 0.85)
+	t.rotation.z = PI / 2.0
+	spin.add_child(t)
+	var r := MeshInstance3D.new()
+	r.mesh = meshes[1]
+	r.material_override = rim
+	r.rotation.z = PI / 2.0
+	spin.add_child(r)
+	piv.add_child(spin)
+	parent.add_child(piv)
+	wheels.append([piv, spin, front])
+
+static func roof_height(spec: Dictionary) -> float:
+	return float(PROFILES[spec["shape"]]["roof"])
+
+## tuning: {"color": Color, "rim": Color, "tint": 0..1, "low": metr, "neon": Color}
+## extra: "" | "police" | "ambulance" | "wedding"
+static func build(spec: Dictionary, taxi := false, extra := "", tuning := {}) -> Node3D:
+	var root := Node3D.new()
+	var L: float = spec["L"]
+	var W: float = spec["W"]
+	var kind: String = spec["shape"]
+	var prof: Dictionary = PROFILES[kind]
+	var sz: float = L / float(prof["ref"])
+	var wheels := []
+	var body_root := Node3D.new()
+	body_root.name = "Body"
+	root.add_child(body_root)
+	var glb := "res://assets/cars/" + String(spec["name"]).to_lower() + ".glb"
+	if extra == "" and ResourceLoader.exists(glb):
+		var scene: PackedScene = load(glb)
+		body_root.add_child(scene.instantiate())
+		root.set_meta("wheels", wheels)
+		return root
+	var low: float = tuning.get("low", 0.0)
+	body_root.position.y = -low
+	var col: Color = tuning.get("color", spec["col"])
+	var body := MeshInstance3D.new()
+	body.mesh = extrude(prof["body"], sz, W)
+	body.material_override = paint(col)
+	body_root.add_child(body)
+	var glass := MeshInstance3D.new()
+	glass.mesh = extrude(prof["glass"], sz, W + 0.03)
+	var tint: float = tuning.get("tint", 0.0)
+	glass.material_override = mat(Color(0.05, 0.08, 0.11).lerp(Color(0.01, 0.01, 0.01), tint), 0.03, 0.8, "glass")
+	body_root.add_child(glass)
+	var plastic := mat(Color(0.06, 0.06, 0.07), 0.6)
+	_box(body_root, Vector3(0, 0.42, L / 2.0 - 0.02), Vector3(W + 0.02, 0.22, 0.12), plastic)
+	_box(body_root, Vector3(0, 0.42, -L / 2.0 + 0.02), Vector3(W + 0.02, 0.22, 0.12), plastic)
+	_box(body_root, Vector3(0, 0.3, 0), Vector3(W - 0.1, 0.12, L - 0.4), plastic)
+	var hl := glow(Color(1.0, 0.96, 0.85), 3.0)
+	var tl := glow(Color(0.9, 0.05, 0.05), 2.0)
+	var front_y: float = 0.72 if kind != "van" else 0.9
+	for s in [-1.0, 1.0]:
+		_box(body_root, Vector3(s * W * 0.34, front_y, L / 2.0 + 0.005), Vector3(0.38, 0.12, 0.05), hl)
+		_box(body_root, Vector3(s * W * 0.36, front_y + 0.1, -L / 2.0 - 0.005), Vector3(0.32, 0.14, 0.05), tl)
+	_box(body_root, Vector3(0, front_y - 0.02, L / 2.0 + 0.01), Vector3(W * 0.4, 0.14, 0.04), plastic)
+	_box(body_root, Vector3(0, 0.5, -L / 2.0 - 0.02), Vector3(0.52, 0.11, 0.02), mat(Color(0.95, 0.95, 0.95), 0.4))
+	if kind != "van":
+		for s in [-1.0, 1.0]:
+			_box(body_root, Vector3(s * (W / 2.0 + 0.06), 1.02, 1.1 * sz), Vector3(0.14, 0.1, 0.18), paint(col))
+	var rim_col: Color = tuning.get("rim", Color(0.75, 0.76, 0.78))
+	var rim := mat(rim_col, 0.25, 0.9)
+	var wz := L * 0.32
+	for sx in [-1.0, 1.0]:
+		for fz in [-1.0, 1.0]:
+			_wheel(root, Vector3(sx * (W / 2.0 - 0.06), 0.33, fz * wz), fz > 0, wheels, rim)
+	root.set_meta("wheels", wheels)
+	var neon = tuning.get("neon", null)
+	if neon != null:
+		var nl := OmniLight3D.new()
+		nl.light_color = neon
+		nl.light_energy = 1.5
+		nl.omni_range = 3.5
+		nl.position = Vector3(0, 0.15, 0)
+		root.add_child(nl)
+		_box(body_root, Vector3(0, 0.22, 0), Vector3(W - 0.2, 0.03, L - 0.6), glow(neon, 4.0))
+	var roof_y := float(prof["roof"])
+	if taxi:
+		_box(body_root, Vector3(0, roof_y + 0.12, -0.2 * sz), Vector3(0.7, 0.22, 0.3), glow(Color(1.0, 0.8, 0.1), 0.8))
+	if extra == "police" or extra == "ambulance":
+		var stripe := Color(0.1, 0.3, 0.75) if extra == "police" else Color(0.85, 0.1, 0.1)
+		_box(body_root, Vector3(0, 0.62 if extra == "police" else 0.75, 0), Vector3(W + 0.015, 0.16, L * 0.86), mat(stripe, 0.3))
+		var red := glow(Color(1, 0.1, 0.1), 0.0, false)
+		var blue := glow(Color(0.15, 0.35, 1), 0.0, false)
+		var z := -0.1 if extra == "police" else 1.0
+		_box(body_root, Vector3(-0.3, roof_y + 0.08, z), Vector3(0.5, 0.14, 0.26), red)
+		_box(body_root, Vector3(0.3, roof_y + 0.08, z), Vector3(0.5, 0.14, 0.26), blue)
+		root.set_meta("siren", [red, blue])
+	elif extra == "wedding":
+		var cols := [Color(1, 1, 1), Color(0.95, 0.3, 0.45), Color(0.95, 0.85, 0.3)]
+		for i in 5:
+			var b := MeshInstance3D.new()
+			var sm := SphereMesh.new()
+			sm.radius = 0.18
+			sm.height = 0.36
+			b.mesh = sm
+			b.material_override = mat(cols[i % 3], 0.3)
+			b.position = Vector3(-0.6 + i * 0.3, front_y + 0.25, L / 2.0 - 0.3)
+			body_root.add_child(b)
+		_box(body_root, Vector3(0, roof_y + 0.05, 0), Vector3(0.08, 0.04, 1.6), mat(Color(0.95, 0.3, 0.45), 0.4))
+	return root
+
+## Salon: rul chap tomonda (O'zbekistondagidek).
+static func build_interior(spec: Dictionary) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Interior"
+	var W: float = spec["W"]
+	var L: float = spec["L"]
+	var roof := roof_height(spec)
+	var dark := mat(Color(0.08, 0.08, 0.09), 0.7)
+	var trim := mat(Color(0.22, 0.2, 0.18), 0.8)
+	var seat := mat(Color(0.18, 0.15, 0.13), 0.9)
+	var dash_z := 0.75 if spec["shape"] != "van" else 1.2
+	_box(root, Vector3(0, 0.95, dash_z), Vector3(W - 0.15, 0.32, 0.55), dark)
+	_box(root, Vector3(0, 1.13, dash_z - 0.15), Vector3(W - 0.2, 0.04, 0.4), trim)
+	_box(root, Vector3(0, roof - 0.06, -0.1), Vector3(W - 0.1, 0.05, L * 0.55), trim)
+	for s in [-1.0, 1.0]:
+		var pil := _box(root, Vector3(s * (W / 2.0 - 0.12), (roof + 1.0) / 2.0, dash_z + 0.25), Vector3(0.09, roof - 1.0, 0.09), trim)
+		pil.rotation.x = 0.45
+		_box(root, Vector3(s * (W / 2.0 - 0.08), 0.85, -0.2), Vector3(0.06, 0.45, 2.0), trim)
+		_box(root, Vector3(s * 0.38, 0.7, -0.3), Vector3(0.5, 0.18, 0.55), seat)
+		_box(root, Vector3(s * 0.38, 1.05, -0.58), Vector3(0.5, 0.65, 0.12), seat)
+	_box(root, Vector3(0, 0.8, -0.1), Vector3(0.22, 0.2, 0.8), dark)
+	var steer := Node3D.new()
+	steer.name = "Steer"
+	steer.position = Vector3(0.38, 1.08, dash_z - 0.35)
+	steer.rotation.x = -0.45
+	var tor := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.15
+	tm.outer_radius = 0.19
+	tor.mesh = tm
+	tor.material_override = dark
+	tor.rotation.x = PI / 2.0
+	steer.add_child(tor)
+	_box(steer, Vector3(0, 0, 0), Vector3(0.3, 0.04, 0.04), dark)
+	root.add_child(steer)
+	var sp := Label3D.new()
+	sp.name = "Speedo"
+	sp.text = "0"
+	sp.font_size = 64
+	sp.pixel_size = 0.0012
+	sp.modulate = Color(0.4, 1.0, 0.6)
+	sp.position = Vector3(0.0, 1.16, dash_z - 0.2)
+	sp.rotation = Vector3(-0.35, PI, 0)
+	root.add_child(sp)
+	return root

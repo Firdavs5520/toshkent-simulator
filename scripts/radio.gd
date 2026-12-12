@@ -1,0 +1,160 @@
+extends Node
+## Radio: kod bilan yaratilgan musiqa (mualliflik huquqi muammosi yo'q)
+## va o'yin papkasidagi "radio" papkasidan o'zingizning .mp3/.ogg fayllaringiz.
+## Shuningdek dvigatel ovozi, signal va sirena.
+
+var main
+var player: AudioStreamPlayer
+var pb: AudioStreamGeneratorPlayback
+var file_player: AudioStreamPlayer
+var engine: AudioStreamPlayer
+var epb: AudioStreamGeneratorPlayback
+const RATE := 22050.0
+const STATIONS := ["O'chiq", "Toshkent FM (doira)", "Retro FM", "Mening musiqam"]
+var station := 0
+var volume := 0.6
+var _files: Array[String] = []
+var _file_i := 0
+var _t := 0.0       # musiqa vaqti (namunalar)
+var _seed := 1
+# dvigatel
+var engine_freq := 40.0
+var engine_vol := 0.0
+var _ephase := 0.0
+var _elp := 0.0
+var _ev := 0.0
+var horn_on := false
+var _siren := false
+var _hphase := 0.0
+
+func setup(m) -> void:
+	main = m
+	player = _gen_player()
+	pb = player.get_stream_playback()
+	engine = _gen_player()
+	epb = engine.get_stream_playback()
+	file_player = AudioStreamPlayer.new()
+	add_child(file_player)
+	file_player.finished.connect(_next_file)
+	_scan()
+
+func _gen_player() -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
+	var gen := AudioStreamGenerator.new()
+	gen.mix_rate = RATE
+	gen.buffer_length = 0.12
+	p.stream = gen
+	add_child(p)
+	p.play()
+	return p
+
+func _scan() -> void:
+	_files.clear()
+	var dir := OS.get_executable_path().get_base_dir() + "/radio"
+	var d := DirAccess.open(dir)
+	if d == null:
+		return
+	for f in d.get_files():
+		if f.get_extension().to_lower() in ["mp3", "ogg"]:
+			_files.append(dir + "/" + f)
+
+func next_station() -> String:
+	station = (station + 1) % STATIONS.size()
+	file_player.stop()
+	if station == 3:
+		_scan()
+		if _files.is_empty():
+			main.hud.toast("radio papkasiga .mp3 fayl qo'ying", Color.WHITE)
+		else:
+			_file_i = -1
+			_next_file()
+	_seed = station * 17 + 3
+	return STATIONS[station]
+
+func _next_file() -> void:
+	if station != 3 or _files.is_empty():
+		return
+	_file_i = (_file_i + 1) % _files.size()
+	var path := _files[_file_i]
+	var stream: AudioStream
+	if path.get_extension().to_lower() == "mp3":
+		var s := AudioStreamMP3.new()
+		s.data = FileAccess.get_file_as_bytes(path)
+		stream = s
+	else:
+		stream = AudioStreamOggVorbis.load_from_file(path)
+	file_player.stream = stream
+	file_player.volume_db = linear_to_db(maxf(0.001, volume))
+	file_player.play()
+
+func siren(on: bool) -> void:
+	_siren = on
+
+# --- oddiy sintezator ---
+const SCALE_A := [0, 2, 3, 5, 7, 8, 11, 12]     # sharqona garmonik minor
+const SCALE_B := [0, 2, 4, 7, 9, 12, 14, 16]     # pentatonika
+
+func _note_freq(base: float, semis: int) -> float:
+	return base * pow(2.0, semis / 12.0)
+
+func _sample_music() -> float:
+	var sec := _t / RATE
+	var bpm := 104.0 if station == 1 else 118.0
+	var beat := sec * bpm / 60.0
+	var step := int(beat * 2.0)           # 8-lik notalar
+	var frac := beat * 2.0 - floorf(beat * 2.0)
+	var bar := int(beat / 4.0)
+	var s := 0.0
+	# doira / baraban
+	var pat := [1, 0, 0, 1, 0, 0, 1, 0] if station == 1 else [1, 0, 1, 0, 1, 0, 1, 1]
+	var hit: int = pat[step % 8]
+	if hit == 1:
+		var env := exp(-frac * 18.0)
+		s += sin(TAU * (70.0 + 60.0 * exp(-frac * 30.0)) * sec) * env * 0.5
+	if step % 2 == 1:
+		s += (randf() * 2.0 - 1.0) * exp(-frac * 40.0) * 0.12
+	# bas
+	var prog := [0, 0, 5, 7] if station == 1 else [0, 9, 5, 7]
+	var root: int = prog[bar % 4]
+	var bf := _note_freq(55.0, root)
+	s += (1.0 if fmod(sec * bf, 1.0) < 0.5 else -1.0) * 0.07
+	# kuy
+	var sc: Array = SCALE_A if station == 1 else SCALE_B
+	var h := (step * 7 + bar * 13 + _seed) % 16
+	if h < 11:
+		var semis: int = sc[(h * 3 + bar) % sc.size()] + root
+		var mf := _note_freq(440.0 if station == 1 else 330.0, semis)
+		var env2 := exp(-frac * (4.0 if station == 1 else 7.0))
+		var ph := fmod(sec * mf, 1.0)
+		s += (sin(ph * TAU) + 0.3 * sin(ph * TAU * 2.0)) * env2 * 0.16
+	return s
+
+func _process(_d: float) -> void:
+	var gen_on := station in [1, 2]
+	if pb:
+		var n := pb.get_frames_available()
+		for i in n:
+			var v := 0.0
+			if gen_on:
+				v = _sample_music() * volume
+				_t += 1.0
+			pb.push_frame(Vector2(v, v))
+	if epb:
+		var n2 := epb.get_frames_available()
+		for i in n2:
+			_ephase = fmod(_ephase + engine_freq / RATE, 1.0)
+			var e := (_ephase * 2.0 - 1.0) + 0.5 * sin(_ephase * TAU * 2.0)
+			_elp += (e - _elp) * 0.12
+			_ev += (engine_vol - _ev) * 0.002
+			var out := _elp * _ev
+			if horn_on:
+				_hphase = fmod(_hphase + 415.0 / RATE, 1.0)
+				out += (1.0 if _hphase < 0.5 else -1.0) * 0.08
+			if _siren:
+				var sec := Time.get_ticks_msec() / 1000.0
+				var sf := 700.0 + 250.0 * sin(sec * 5.0)
+				_hphase = fmod(_hphase + sf / RATE, 1.0)
+				out += sin(_hphase * TAU) * 0.05
+			epb.push_frame(Vector2(out, out))
+	if file_player.playing:
+		file_player.volume_db = linear_to_db(maxf(0.001, volume))
