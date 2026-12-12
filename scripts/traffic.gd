@@ -118,12 +118,17 @@ func _physics_process(delta: float) -> void:
 							c["last_stop"] = bi
 			c["spd"] = move_toward(c["spd"], target, (14.0 if target < c["spd"] else 6.0) * delta)
 			c["along"] += c["dir"] * c["spd"] * delta
+			var wrapped := false
 			if c["along"] > 495.0:
 				c["along"] = -495.0
+				wrapped = true
 			elif c["along"] < -495.0:
 				c["along"] = 495.0
+				wrapped = true
 			var node: AnimatableBody3D = c["node"]
 			node.position = pos_of(c)
+			if wrapped:
+				node.reset_physics_interpolation()
 			node.rotation.y = (PI / 2.0 * c["dir"]) if c["axis_x"] else (0.0 if c["dir"] > 0.0 else PI)
 			var far := node.position.distance_squared_to(pp) > 250.0 * 250.0
 			node.visible = node.position.distance_squared_to(pp) < main.view_distance * main.view_distance

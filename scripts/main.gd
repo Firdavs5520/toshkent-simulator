@@ -106,6 +106,7 @@ func _boot() -> void:
 	menus.show_loading(0.08, Lang.t("Shahar qurilmoqda"))
 	await _frames(1)
 	city = City.new()
+	city.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(city)
 	city.build()
 	menus.show_loading(0.45, Lang.t("Shahar qurilmoqda"))
@@ -131,6 +132,8 @@ func _boot() -> void:
 	cam.far = 1500.0
 	add_child(cam)
 	cam.current = true
+	# kamera va _process da siljiydigan narsalar interpolyatsiyasiz
+	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_marker()
 	menus.show_loading(0.55, "Transport va odamlar")
 	await _frames(1)
@@ -144,6 +147,7 @@ func _boot() -> void:
 	add_child(police)
 	police.setup(self)
 	weather = Weather.new()
+	weather.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(weather)
 	weather.setup(self)
 	radio = Radio.new()
@@ -259,10 +263,10 @@ func apply_quality(q: int, vd: float) -> void:
 	env.volumetric_fog_enabled = q >= 3
 	env.sdfgi_enabled = false
 	env.glow_enabled = q >= 1
-	sun.shadow_enabled = true
+	sun.shadow_enabled = q >= 1
 	sun.directional_shadow_max_distance = [90.0, 140.0, 200.0, 300.0][q]
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if q <= 1 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	max_lights = [8, 14, 24, 32][q]
+	max_lights = [4, 12, 24, 32][q]
 	RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_LOW if q <= 2 else RenderingServer.ENV_SSAO_QUALITY_HIGH, true, 0.5, 2, 50, 300)
 	if car and car.head_light:
 		car.head_light.shadow_enabled = q >= 2
@@ -299,6 +303,7 @@ func _update_env(force := false) -> void:
 
 func _marker() -> void:
 	marker = Node3D.new()
+	marker.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	marker.visible = false
 	add_child(marker)
 	marker_mat = StandardMaterial3D.new()
@@ -528,6 +533,7 @@ func ui_open() -> bool:
 	return menus.any_open() or hud.bigmap.visible
 
 func _snap_camera() -> void:
+	cam.reset_physics_interpolation()
 	if mode == "car":
 		var f: Vector3 = car.forward()
 		cam.position = car.position - f * 9.0 + Vector3.UP * 3.6
@@ -765,9 +771,22 @@ func _inp() -> Dictionary:
 
 # ---------- asosiy sikl ----------
 
+var _last_car := Vector3.ZERO
+var _last_foot := Vector3.ZERO
+
+## Teleport bo'lsa (ko'chirish, qamoq, evakuator) interpolyatsiyani tozalaymiz, aks holda "sirpanib" uchadi.
+func _fix_teleports() -> void:
+	if car.position.distance_to(_last_car) > 6.0:
+		car.reset_physics_interpolation()
+	if foot.position.distance_to(_last_foot) > 6.0:
+		foot.reset_physics_interpolation()
+	_last_car = car.position
+	_last_foot = foot.position
+
 func _physics_process(delta: float) -> void:
 	if not booted:
 		return
+	_fix_teleports()
 	if not running:
 		car.idle(delta)
 		return
@@ -866,27 +885,28 @@ func _check_poi() -> void:
 	hud.set_prompt(prompt)
 
 func _camera(delta: float) -> void:
+	# fizika 60 Hz da, ekran esa tezroq: interpolyatsiya qilingan holatdan foydalanamiz
 	if mode == "car":
+		var ct: Transform3D = car.get_global_transform_interpolated()
 		if cam_mode == 2:
-			var b: Basis = car.global_transform.basis
 			var seat := Vector3(0.38, 1.2, -0.3)
 			if car.spec["shape"] == "van":
 				seat = Vector3(0.36, 1.45, 0.3)
-			cam.global_position = car.global_transform * seat
-			var look: Vector3 = car.global_transform * (seat + Vector3(0, -0.6, 10.0))
-			cam.look_at(look, b.y)
+			cam.global_position = ct * seat
+			var look: Vector3 = ct * (seat + Vector3(0, -0.6, 10.0))
+			cam.look_at(look, ct.basis.y)
 			cam.fov = 75.0
 			return
 		cam.fov = 68.0 + clampf(absf(car.v) / 30.0, 0.0, 1.0) * 8.0
-		var f: Vector3 = car.forward()
+		var f: Vector3 = ct.basis.z.normalized()
 		var dist := 9.0 if cam_mode == 0 else 15.0
 		var hgt := 3.6 if cam_mode == 0 else 6.5
-		var want: Vector3 = car.position - f * dist + Vector3.UP * hgt
+		var want: Vector3 = ct.origin - f * dist + Vector3.UP * hgt
 		cam.position = cam.position.lerp(want, minf(1.0, delta * 5.0))
-		cam.look_at(car.position + f * 5.0 + Vector3.UP * 1.4, Vector3.UP)
+		cam.look_at(ct.origin + f * 5.0 + Vector3.UP * 1.4, Vector3.UP)
 	else:
 		cam.fov = 70.0
-		var pivot: Vector3 = foot.position + Vector3.UP * 1.6
+		var pivot: Vector3 = foot.get_global_transform_interpolated().origin + Vector3.UP * 1.6
 		var off := Vector3(-sin(cam_yaw) * cos(cam_pitch), -sin(cam_pitch), -cos(cam_yaw) * cos(cam_pitch)) * 4.2
 		var want2 := pivot + off
 		want2.y = maxf(want2.y, 0.4)
@@ -973,6 +993,7 @@ func _autotest() -> void:
 	Input.action_press("gas")
 	await get_tree().create_timer(2.0).timeout
 	Input.action_release("gas")
+	print("AUTOTEST perf process_ms=", Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, " physics_ms=", Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, " objects=", Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
 	print("AUTOTEST drove pos=", car.position, " v=", car.v, " fuel=", cur_fuel())
 	# piyoda
 	car.v = 0.0

@@ -54,6 +54,7 @@ func _spawn_pursuer() -> void:
 	var id: int = main.nav.nearest(Vector2(pp.x + back.x, pp.z + back.z))
 	var np: Vector2 = main.nav.pos[id]
 	body.position = Vector3(np.x, 0, np.y)
+	body.reset_physics_interpolation()
 	pursuers.append({"body": body, "model": model, "v": 0.0, "heading": 0.0, "stuck": 0.0, "path": PackedVector2Array(), "repath": 0.0})
 
 func clear() -> void:
