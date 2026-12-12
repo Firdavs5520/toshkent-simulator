@@ -4,6 +4,7 @@ extends Node3D
 ## Yo'nalishlar: shimol = +Z, sharq = -X.
 ## Keyingi bosqichda bu xarita OpenStreetMap ma'lumotlaridan Blender orqali yasaladi.
 
+const Chilonzor = preload("res://scripts/chilonzor.gd")
 const GL := [-480.0, -240.0, 240.0, 480.0]      # to'liq ko'chalar
 const BX := [-480.0, -240.0, 0.0, 240.0]        # kvartallar boshi
 # [x, z, radius]: bu joylarga oddiy binolar qo'yilmaydi
@@ -22,6 +23,9 @@ var window_mats: Array[StandardMaterial3D] = []
 var footprints: Array[Rect2] = []
 var road_lines: Array = []
 var tree_points: Array[Vector2] = []
+var poplar_points: Array[Vector2] = []   # teraklar (baland, ingichka)
+var pine_points: Array[Vector2] = []     # archalar
+var chil
 var roof_mat: StandardMaterial3D
 var beacon_mat: StandardMaterial3D
 var _t := 0.0
@@ -75,6 +79,8 @@ func build() -> void:
 	_ground()
 	_roads()
 	_blocks()
+	chil = Chilonzor.new(self)
+	chil.build()
 	_amir_temur()
 	_hotel()
 	_mustaqillik()
@@ -430,6 +436,8 @@ func _blocks() -> void:
 	for bx in BX:
 		for bz in BX:
 			plane(Vector3(bx + 120, 0.04, bz + 120), Vector2(212, 212), lawn)
+			if Vector2(bx, bz) == Chilonzor.ORIGIN:
+				continue  # bu kvartalni chilonzor.gd quradi
 			for e in 4:
 				var t0 := 17.0 if e < 2 else 39.0
 				var t1 := 223.0 if e < 2 else 201.0
@@ -650,45 +658,106 @@ func _road_trees() -> void:
 							tree_points.append(p)
 		b += rng.randf_range(10, 14)
 
+## Daraxtlar: chinor (keng, bir necha shox to'pi), terak (baland, ingichka), archa (konus).
+## Barglar shamolda tebranadi (shader), hammasi MultiMesh: minglab daraxt ham FPS ni tushirmaydi.
 func _trees() -> void:
-	var n := tree_points.size()
-	var trunk_mm := MultiMesh.new()
-	trunk_mm.transform_format = MultiMesh.TRANSFORM_3D
+	var trunk_x: Array[Transform3D] = []
+	var crown_x: Array[Transform3D] = []
+	var crown_c: Array[Color] = []
+	var pop_x: Array[Transform3D] = []
+	var pop_c: Array[Color] = []
+	var pine_x: Array[Transform3D] = []
+	var pine_c: Array[Color] = []
+	for p in tree_points:
+		var s := rng.randf_range(0.8, 1.35)
+		trunk_x.append(Transform3D(Basis().scaled(Vector3(s, s * 1.15, s)), Vector3(p.x, 1.7 * s, p.y)))
+		var base := Color(0.27, 0.45, 0.2).lerp(Color(0.43, 0.56, 0.24), rng.randf())
+		for k in 3:  # uchta shox to'pi: dumaloq emas, tabiiy shakl
+			var off := Vector3(rng.randf_range(-1.6, 1.6), rng.randf_range(-0.6, 0.9), rng.randf_range(-1.6, 1.6)) * s
+			var cs := s * rng.randf_range(0.7, 1.0)
+			var cb := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(cs, cs * rng.randf_range(0.75, 1.0), cs))
+			crown_x.append(Transform3D(cb, Vector3(p.x, 5.0 * s, p.y) + off))
+			crown_c.append(base.lerp(Color(0.5, 0.6, 0.28), rng.randf() * 0.3).darkened(rng.randf() * 0.12))
+	for p in poplar_points:
+		var s := rng.randf_range(0.9, 1.2)
+		trunk_x.append(Transform3D(Basis().scaled(Vector3(s * 0.7, s * 2.2, s * 0.7)), Vector3(p.x, 3.3 * s, p.y)))
+		pop_x.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(0.45 * s, 2.3 * s, 0.45 * s)), Vector3(p.x, 9.5 * s, p.y)))
+		pop_c.append(Color(0.3, 0.46, 0.2).lerp(Color(0.42, 0.52, 0.22), rng.randf()))
+	for p in pine_points:
+		var s := rng.randf_range(0.7, 1.2)
+		trunk_x.append(Transform3D(Basis().scaled(Vector3(s * 0.5, s * 0.6, s * 0.5)), Vector3(p.x, 0.9 * s, p.y)))
+		for k in 2:
+			pine_x.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s * (1.0 - k * 0.35), s, s * (1.0 - k * 0.35))), Vector3(p.x, (3.2 + k * 2.4) * s, p.y)))
+			pine_c.append(Color(0.14, 0.3, 0.17).lerp(Color(0.2, 0.36, 0.2), rng.randf()))
 	var tm := CylinderMesh.new()
-	tm.top_radius = 0.3
-	tm.bottom_radius = 0.45
-	tm.height = 3.0
-	tm.radial_segments = 6
-	trunk_mm.mesh = tm
-	trunk_mm.instance_count = n
-	var crown_mm := MultiMesh.new()
-	crown_mm.transform_format = MultiMesh.TRANSFORM_3D
-	crown_mm.use_colors = true
+	tm.top_radius = 0.22
+	tm.bottom_radius = 0.42
+	tm.height = 3.4
+	tm.radial_segments = 7
+	_tree_mm(trunk_x, [], tm, m(Color(0.4, 0.33, 0.26), 0.95))
 	var sm := SphereMesh.new()
-	sm.radius = 3.4
-	sm.height = 6.0
-	sm.radial_segments = 7
-	sm.rings = 4
-	crown_mm.mesh = sm
-	crown_mm.instance_count = n
-	for i in n:
-		var p := tree_points[i]
-		var s := rng.randf_range(0.8, 1.3)
-		trunk_mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(s, s, s)), Vector3(p.x, 1.5 * s, p.y)))
-		var cb := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.9, 1.2), s))
-		crown_mm.set_instance_transform(i, Transform3D(cb, Vector3(p.x, 4.8 * s, p.y)))
-		crown_mm.set_instance_color(i, Color(0.3, 0.48, 0.22).lerp(Color(0.45, 0.58, 0.25), rng.randf()))
-	var t1 := MultiMeshInstance3D.new()
-	t1.multimesh = trunk_mm
-	t1.material_override = m(Color(0.42, 0.31, 0.21))
-	add_child(t1)
-	var t2 := MultiMeshInstance3D.new()
-	t2.multimesh = crown_mm
-	var cm := m(Color.WHITE, 0.9)
-	cm.vertex_color_use_as_albedo = true
-	t2.material_override = cm
-	add_child(t2)
+	sm.radius = 2.6
+	sm.height = 4.6
+	sm.radial_segments = 9
+	sm.rings = 5
+	var leaf := _leaf_mat()
+	_tree_mm(crown_x, crown_c, sm, leaf)
+	_tree_mm(pop_x, pop_c, sm, leaf)
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.0
+	cone.bottom_radius = 2.2
+	cone.height = 4.0
+	cone.radial_segments = 9
+	_tree_mm(pine_x, pine_c, cone, leaf)
 
+func _tree_mm(xf: Array[Transform3D], cols: Array[Color], mesh: Mesh, mt: Material) -> void:
+	if xf.is_empty():
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = not cols.is_empty()
+	mm.mesh = mesh
+	mm.instance_count = xf.size()
+	for i in xf.size():
+		mm.set_instance_transform(i, xf[i])
+		if not cols.is_empty():
+			mm.set_instance_color(i, cols[i])
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.material_override = mt
+	add_child(mi)
+
+## Barg materiali: rang MultiMesh'dan, shamolda yengil tebranish, g'adir-budur yuza.
+func _leaf_mat() -> ShaderMaterial:
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode cull_back;
+uniform sampler2D leaf_noise : hint_normal;
+uniform float wind = 1.0;
+varying vec3 wpos;
+void vertex() {
+	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float h = clamp(VERTEX.y * 0.4 + 0.5, 0.0, 1.0);
+	float t = TIME * 1.3 + w.x * 0.07 + w.z * 0.05;
+	VERTEX.x += sin(t) * 0.12 * h * wind;
+	VERTEX.z += cos(t * 0.8) * 0.09 * h * wind;
+	wpos = w;
+}
+void fragment() {
+	float n = texture(leaf_noise, wpos.xz * 0.35 + wpos.y * 0.2).r;
+	ALBEDO = COLOR.rgb * (0.82 + n * 0.3);
+	NORMAL_MAP = texture(leaf_noise, UV * 3.0).rgb;
+	NORMAL_MAP_DEPTH = 1.6;
+	ROUGHNESS = 0.85;
+	SPECULAR = 0.25;
+	BACKLIGHT = COLOR.rgb * 0.35;
+}
+"""
+	var sm := ShaderMaterial.new()
+	sm.shader = sh
+	sm.set_shader_parameter("leaf_noise", noise_normal(0.25, 6.0, 256))
+	return sm
 
 func _balconies() -> void:
 	var mm := MultiMesh.new()
@@ -772,6 +841,8 @@ func set_night(nt: float) -> void:
 	for mt in window_mats:
 		mt.emission_energy_multiplier = nt * 1.2
 	lamp_mat.emission_energy_multiplier = nt * 4.0
+	if chil:
+		chil.set_night(nt)
 	for l in lamps:
 		l.light_energy = nt * 1.4
 

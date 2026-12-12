@@ -1,4 +1,4 @@
-# Toshkent Simulator v0.3
+# Toshkent Simulator v0.4
 
 Toshkentda bo'lib o'tadigan ochiq dunyo shahar o'yini. Godot 4.7 dvijokida (Jolt fizikasi) yozilgan.
 
@@ -76,3 +76,12 @@ Geympad ham ishlaydi.
 2. Godot: Project > Export > Windows Desktop > `ToshkentSimulator.exe`.
 3. GitHub > Releases > New release: teg `v0.3.0`, faylni `ToshkentSimulator.exe` nomi bilan biriktiring.
 4. O'yinchilar menyudagi tugma orqali yangilanadi.
+
+## v0.4.0: Chilonzor (birinchi sayqallangan tuman)
+- 9 qavatli panel uylar: har xil derazalar va pardalar, choklar, yomg'ir izlari, yon devorlarda moviy mozaika
+- Balkonlar (ochiq va oynalangan), konditsionerlar, antennalar, podyezdlar va ularning chiroqlari
+- Hovli: bolalar maydonchasi, domino stoli, kir simlari, temir garajlar, turgan mashinalar
+- Ariqlar, chinor, terak va archa daraxtlari (shamolda tebranadi)
+- Shahar ideal emas: axlat, devor yozuvlari, yamoqli asfalt, ko'lmaklar, singan chiroqlar
+- Tong pushti va kechqurun oltin nur, AgX rang tizimi, tunda yorug'roq muhit
+- Skrinshot rejimi: `--chilshots`

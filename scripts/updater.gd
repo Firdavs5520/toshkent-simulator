@@ -5,7 +5,7 @@ extends Node
 ## Har bir yangi versiyada GitHub'da Release yarating, tag = versiya (masalan v0.3.0),
 ## va unga ToshkentSimulator.exe faylini biriktiring.
 
-const VERSION := "0.3.0"
+const VERSION := "0.4.0"
 const REPO := "Firdavs5520/toshkent-simulator"
 const ASSET := "ToshkentSimulator.exe"
 
