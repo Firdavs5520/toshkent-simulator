@@ -25,6 +25,9 @@ var player_pos := Vector3(60, 0, -262)
 var saved_at := ""
 var promos: Array = []          # ishlatilgan promokodlar
 var fines: Array = []           # [{text, sum}]
+var hunger := 100.0             # 0..100, 0 = hushdan ketish
+var energy := 100.0             # 0..100
+var plate := ""                 # o'yinchi mashinasi raqami
 
 func _init() -> void:
 	for i in CarFactory.SPECS.size():
@@ -59,7 +62,7 @@ func save(s := -1) -> void:
 		slot = s
 	var cf := ConfigFile.new()
 	saved_at = Time.get_datetime_string_from_system(false, true)
-	for k in ["money", "passport", "sim", "phone_number", "licence", "owned", "car", "fuel", "health", "tuning", "hour", "day", "messages", "bank_log", "stats", "car_pos", "car_heading", "player_pos", "saved_at", "promos", "fines"]:
+	for k in ["money", "passport", "sim", "phone_number", "licence", "owned", "car", "fuel", "health", "tuning", "hour", "day", "messages", "bank_log", "stats", "car_pos", "car_heading", "player_pos", "saved_at", "promos", "fines", "hunger", "energy", "plate"]:
 		cf.set_value("g", k, get(k))
 	cf.save(path(slot))
 

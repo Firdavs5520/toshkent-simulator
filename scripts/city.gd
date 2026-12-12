@@ -60,6 +60,8 @@ const POIS := [
 	{"id": "home", "name": "Uy va garaj", "pos": Vector2(60, -265), "col": Color(0.3, 0.8, 0.5)},
 	{"id": "post", "name": "Pochta", "pos": Vector2(60, 265), "col": Color(0.95, 0.75, 0.2)},
 	{"id": "dealer", "name": "Avtosalon", "pos": Vector2(-420, 35), "col": Color(0.3, 0.85, 0.95)},
+	{"id": "choyxona", "name": "Choyxona \"Chinor\"", "pos": Vector2(-60, 265), "col": Color(0.85, 0.55, 0.2)},
+	{"id": "somsa", "name": "Tandir somsa", "pos": Vector2(420, -35), "col": Color(0.95, 0.6, 0.25)},
 	{"id": "prison", "name": "Qamoqxona", "pos": Vector2(-380, -352), "col": Color(0.5, 0.5, 0.55)},
 ]
 const PRISON := Vector2(-380, -400)
@@ -960,6 +962,26 @@ func _pois() -> void:
 		if pz["id"] == "hospital":
 			box(bpos + Vector3(0, h + 2.0, 0), Vector3(1.2, 4.0, 1.2), m(Color(0.9, 0.1, 0.1)), false)
 			box(bpos + Vector3(0, h + 2.0, 0), Vector3(4.0, 1.2, 1.2), m(Color(0.9, 0.1, 0.1)), false)
+		if pz["id"] == "choyxona":
+			# so'ri (tapchan), gilam, xontaxta va samovar
+			var wood := m(Color(0.42, 0.26, 0.14), 0.8)
+			var rug := m(Color(0.62, 0.1, 0.12), 0.95)
+			for i in 3:
+				var tp := Vector3(p.x - 11.0 + i * 11.0, 0, p.y + aw * 13.5)
+				box(tp + Vector3(0, 0.45, 0), Vector3(3.2, 0.12, 2.6), wood, true)
+				for cx in [-1.4, 1.4]:
+					for cz in [-1.1, 1.1]:
+						box(tp + Vector3(cx, 0.2, cz), Vector3(0.12, 0.4, 0.12), wood, false)
+				box(tp + Vector3(0, 0.53, 0), Vector3(2.9, 0.04, 2.3), rug, false)
+				box(tp + Vector3(0, 0.75, 0), Vector3(1.1, 0.35, 0.8), wood, false)
+				box(tp + Vector3(0, 0.95, -aw * 1.25), Vector3(3.2, 0.8, 0.08), wood, false)
+			cyl(Vector3(p.x + 15.0, 0.9, p.y + aw * 15.0), 0.3, 0.35, 0.9, m(Color(0.75, 0.6, 0.3), 0.3, 0.8), null, 16)
+		if pz["id"] == "somsa":
+			# tandir: loydan yasalgan o'choq
+			var clay := m(Color(0.72, 0.55, 0.38), 0.95)
+			cyl(Vector3(p.x + 10.0, 0.75, p.y + aw * 14.0), 0.55, 0.85, 1.5, clay, null, 18)
+			cyl(Vector3(p.x + 10.0, 1.52, p.y + aw * 14.0), 0.42, 0.42, 0.04, m(Color(0.08, 0.05, 0.04), 0.9), null, 18)
+			box(Vector3(p.x + 4.0, 0.5, p.y + aw * 13.0), Vector3(2.4, 1.0, 0.8), m(Color(0.85, 0.82, 0.75), 0.6), true)
 		if pz["id"] == "school":
 			# avtomaktab maydonchasi: konuslar
 			for i in 8:

@@ -18,6 +18,7 @@ const Hud = preload("res://scripts/hud.gd")
 const Menus = preload("res://scripts/menus.gd")
 const PlayerCar = preload("res://scripts/player_car.gd")
 const OnFoot = preload("res://scripts/on_foot.gd")
+const Life = preload("res://scripts/life.gd")
 const CarFactory = preload("res://scripts/car_factory.gd")
 const UI = preload("res://scripts/ui_kit.gd")
 const Lang = preload("res://scripts/lang.gd")
@@ -37,6 +38,7 @@ var hud
 var menus
 var car
 var foot
+var life
 var cam: Camera3D
 var sun: DirectionalLight3D
 var env: Environment
@@ -76,7 +78,7 @@ var _poi_near := ""
 const POI_ACTIONS := {
 	"dxm": "Pasport va hujjatlar", "sim": "SIM karta", "school": "Avtomaktab", "tuning": "Tuning va ta'mir",
 	"fuel": "Yoqilg'i quyish", "gas": "Metan quyish", "hospital": "Kasalxona", "police": "Militsiya bo'limi",
-	"home": "Uy va garaj", "post": "Pochta", "dealer": "Avtosalon",
+	"home": "Uy va garaj", "post": "Pochta", "dealer": "Avtosalon", "choyxona": "Choyxona: osh va choy", "somsa": "Somsa sotib olish",
 }
 
 func _ready() -> void:
@@ -156,6 +158,10 @@ func _boot() -> void:
 	jobs = Jobs.new()
 	add_child(jobs)
 	jobs.setup(self)
+	life = Life.new()
+	life.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(life)
+	life.setup(self)
 	updater = Updater.new()
 	add_child(updater)
 	hud = Hud.new()
@@ -176,6 +182,8 @@ func _boot() -> void:
 		_shots()
 	elif "--chilshots" in args:
 		_chil_shots()
+	elif "--lifeshots" in args:
+		_life_shots()
 	else:
 		menus.show_main()
 		if updater.REPO != "":
@@ -507,7 +515,11 @@ func start_game(slot: int, fresh: bool) -> void:
 		save_game()
 
 func _apply_car() -> void:
-	car.set_spec(state.car, state.tune(state.car))
+	if state.plate == "":
+		state.plate = CarFactory.plate_text()
+	var tn: Dictionary = state.tune(state.car).duplicate()
+	tn["plate"] = state.plate
+	car.set_spec(state.car, tn)
 	car.head_light.light_energy = nt * 8.0
 
 func save_game() -> void:
@@ -678,11 +690,9 @@ func _check_laws(delta: float) -> void:
 		police.violation("Guvohnomasiz haydash", 1, 0, true)
 	# tezlik: shaharda 80 km/soat
 	if sp > 22.3 and jobs.kind != "ambulance":
+		# kamera jarimalari endi radar ustunlarida (life.gd)
 		if _police_sees(60.0):
 			police.violation("Tezlikni oshirish", 1, 0, true)
-		elif _viol_t <= 0.0 and _near_intersection(Vector2(pp.x, pp.z), 20.0):
-			_viol_t = 20.0
-			pay_fine(250000, "Tezlikni oshirish (kamera)")
 	# qizil chiroq
 	var p2 := Vector2(pp.x, pp.z)
 	var inside := _near_intersection(p2, 10.0)
@@ -712,7 +722,8 @@ func _input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var s: float = float(settings.data["mouse"]) * 0.01
 		cam_yaw -= e.relative.x * s
-		cam_pitch = clampf(cam_pitch - e.relative.y * s, -1.2, 0.5)
+		var iy := -1.0 if settings.data.get("invert_y", false) else 1.0
+		cam_pitch = clampf(cam_pitch - e.relative.y * s * iy, -1.2, 0.5)
 
 func _unhandled_input(e: InputEvent) -> void:
 	if not booted:
@@ -753,6 +764,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		else:
 			_try_enter_car()
 	elif e.is_action_pressed("interact"):
+		if life.pay_gang():
+			return
 		if _poi_near != "":
 			menus.open_shop(_poi_near)
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -920,6 +933,7 @@ func _camera(delta: float) -> void:
 		var dist := 9.0 if cam_mode == 0 else 15.0
 		var hgt := 3.6 if cam_mode == 0 else 6.5
 		var want: Vector3 = ct.origin - f * dist + Vector3.UP * hgt
+		want = _cam_clip(ct.origin + Vector3.UP * 1.6, want, car.get_rid())
 		cam.position = cam.position.lerp(want, minf(1.0, delta * 5.0))
 		cam.look_at(ct.origin + f * 5.0 + Vector3.UP * 1.4, Vector3.UP)
 	else:
@@ -928,8 +942,28 @@ func _camera(delta: float) -> void:
 		var off := Vector3(-sin(cam_yaw) * cos(cam_pitch), -sin(cam_pitch), -cos(cam_yaw) * cos(cam_pitch)) * 4.2
 		var want2 := pivot + off
 		want2.y = maxf(want2.y, 0.4)
+		want2 = _cam_clip(pivot, want2, foot.get_rid())
 		cam.position = cam.position.lerp(want2, minf(1.0, delta * 12.0))
 		cam.look_at(pivot, Vector3.UP)
+
+## Kamera devor yoki bino orqasiga o'tib ketmasin (177): nurdan to'siqgacha.
+func _cam_clip(from: Vector3, to: Vector3, ignore: RID) -> Vector3:
+	var q := PhysicsRayQueryParameters3D.create(from, to)
+	q.exclude = [ignore]
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return to
+	var hp: Vector3 = hit["position"]
+	return hp + (from - hp).normalized() * 0.35
+
+func _notification(what: int) -> void:
+	# oyna fokusni yo'qotsa: pauza va ovoz o'chadi (202, 207)
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		AudioServer.set_bus_mute(0, true)
+		if booted and running and DisplayServer.get_name() != "headless":
+			pause(true)
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		AudioServer.set_bus_mute(0, false)
 
 var _menu_a := 0.0
 func _menu_camera(delta: float) -> void:
@@ -1028,6 +1062,64 @@ func _chil_shots() -> void:
 		city.update_lamps(v[2], max_lights)
 		await get_tree().create_timer(1.2).timeout
 		await _shot("/tmp/chil_%s.png" % v[0])
+	get_tree().quit()
+
+## v0.5 tekshiruvi: radar, raqamlar, choyxona, bezorilar, charchoq.
+func _life_shots() -> void:
+	start_game(3, true)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	state.hour = 11.0
+	_update_env(true)
+	state.hunger = 64.0
+	state.energy = 38.0
+	car.reset_to(Vector3(244, 0, 96), 0.0)
+	_snap_camera()
+	await get_tree().create_timer(1.5).timeout
+	await _shot("/tmp/life_hud.png")
+	free_cam = true
+	cam.position = car.position + Vector3(-1.2, 1.1, -3.2)
+	cam.look_at(car.position + Vector3(0, 0.5, 0), Vector3.UP)
+	await get_tree().create_timer(0.6).timeout
+	await _shot("/tmp/life_plate.png")
+	cam.position = Vector3(244, 2.0, 108)
+	cam.look_at(Vector3(249.5, 4.0, 120), Vector3.UP)
+	await get_tree().create_timer(0.6).timeout
+	await _shot("/tmp/life_radar.png")
+	var ch: Vector3 = city.poi_nodes["choyxona"]
+	cam.position = ch + Vector3(-14, 4, -8)
+	cam.look_at(ch + Vector3(0, 4, 24), Vector3.UP)
+	await get_tree().create_timer(0.6).timeout
+	await _shot("/tmp/life_choyxona.png")
+	free_cam = false
+	menus.open_shop("choyxona")
+	await get_tree().create_timer(0.6).timeout
+	await _shot("/tmp/life_menu.png")
+	menus.hide_all()
+	# kechasi Chilonzor hovlisi: bezorilar
+	state.hour = 22.5
+	_update_env(true)
+	car.reset_to(Vector3(330, 0, -300), 0.0)
+	_exit_car()
+	foot.position = Vector3(362, 0.3, -366)
+	cam_yaw = PI
+	_snap_camera()
+	life._gang_cool = 0.0
+	await get_tree().create_timer(7.0).timeout
+	free_cam = true
+	var gl: Vector3 = foot.position
+	if not life.gang.is_empty():
+		gl = (life.gang[0]["node"] as Node3D).position
+	var mid: Vector3 = (foot.position + gl) * 0.5
+	var sd: Vector3 = (gl - foot.position).cross(Vector3.UP).normalized()
+	cam.position = mid + sd * 6.0 + Vector3.UP * 3.0
+	cam.look_at(mid + Vector3.UP * 1.0, Vector3.UP)
+	await get_tree().create_timer(0.3).timeout
+	await _shot("/tmp/life_gang.png")
+	free_cam = false
+	state.energy = 6.0
+	await get_tree().create_timer(0.5).timeout
+	await _shot("/tmp/life_tired.png")
+	print("LIFESHOTS gang=", life.gang_state, " cams=", life.cams.size())
 	get_tree().quit()
 
 func _autotest() -> void:

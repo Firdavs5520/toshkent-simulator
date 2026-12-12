@@ -201,7 +201,11 @@ static func build(spec: Dictionary, taxi := false, extra := "", tuning := {}) ->
 		_box(body_root, Vector3(s * W * 0.34, front_y, L / 2.0 + 0.005), Vector3(0.38, 0.12, 0.05), hl)
 		_box(body_root, Vector3(s * W * 0.36, front_y + 0.1, -L / 2.0 - 0.005), Vector3(0.32, 0.14, 0.05), tl)
 	_box(body_root, Vector3(0, front_y - 0.02, L / 2.0 + 0.01), Vector3(W * 0.4, 0.14, 0.04), plastic)
-	_box(body_root, Vector3(0, 0.5, -L / 2.0 - 0.02), Vector3(0.52, 0.11, 0.02), mat(Color(0.95, 0.95, 0.95), 0.4))
+	# davlat raqamlari (15): oldi va orqasi
+	var ptxt: String = tuning.get("plate", "") if tuning.get("plate", "") != "" else plate_text(extra)
+	_plate(body_root, Vector3(0, 0.44, -L / 2.0 - 0.055), PI, ptxt, extra)
+	_plate(body_root, Vector3(0, 0.42, L / 2.0 + 0.055), 0.0, ptxt, extra)
+	root.set_meta("plate", ptxt)
 	if kind != "van":
 		for s in [-1.0, 1.0]:
 			_box(body_root, Vector3(s * (W / 2.0 + 0.06), 1.02, 1.1 * sz), Vector3(0.14, 0.1, 0.18), paint(col))
@@ -246,6 +250,38 @@ static func build(spec: Dictionary, taxi := false, extra := "", tuning := {}) ->
 			body_root.add_child(b)
 		_box(body_root, Vector3(0, roof_y + 0.05, 0), Vector3(0.08, 0.04, 1.6), mat(Color(0.95, 0.3, 0.45), 0.4))
 	return root
+
+static var _plate_rng := RandomNumberGenerator.new()
+const PLATE_LETTERS := "ABCDEHKMOPTXY"
+const REGIONS := ["01", "01", "01", "10", "20", "25", "30", "40", "50", "60", "70", "75", "80", "90", "95"]
+
+## O'zbekiston formati: "01 A 123 BC" (shaxsiy). Militsiya: "01 1234 M"-ga o'xshash, alohida.
+static func plate_text(extra := "") -> String:
+	var r := _plate_rng
+	var L := PLATE_LETTERS
+	if extra == "police":
+		return "01 %04d M" % r.randi_range(1, 9999)
+	return "%s %s %03d %s%s" % [REGIONS[r.randi() % REGIONS.size()], L[r.randi() % L.length()], r.randi_range(1, 999),
+		L[r.randi() % L.length()], L[r.randi() % L.length()]]
+
+static func _plate(parent: Node3D, pos: Vector3, rot_y: float, txt: String, extra: String) -> void:
+	var back := Color(0.95, 0.95, 0.93) if extra != "police" else Color(0.15, 0.3, 0.75)
+	var b := _box(parent, pos, Vector3(0.52, 0.12, 0.02), mat(back, 0.4))
+	b.visibility_range_end = 60.0
+	var flag := _box(parent, pos + Vector3(0.22 * (1.0 if rot_y == 0.0 else -1.0), 0, 0.012 * (1.0 if rot_y == 0.0 else -1.0)), Vector3(0.06, 0.1, 0.005), mat(Color(0.1, 0.55, 0.8), 0.5))
+	flag.visibility_range_end = 40.0
+	var l := Label3D.new()
+	l.text = txt
+	l.font_size = 40
+	l.pixel_size = 0.0016
+	l.outline_size = 0
+	l.modulate = Color(0.05, 0.05, 0.05) if extra != "police" else Color(1, 1, 1)
+	l.position = pos + Vector3(-0.035 * (1.0 if rot_y == 0.0 else -1.0), 0, 0.013 * (1.0 if rot_y == 0.0 else -1.0))
+	l.rotation.y = rot_y
+	l.visibility_range_end = 35.0
+	l.no_depth_test = false
+	l.shaded = true
+	parent.add_child(l)
 
 ## Salon: rul chap tomonda (O'zbekistondagidek).
 static func build_interior(spec: Dictionary) -> Node3D:

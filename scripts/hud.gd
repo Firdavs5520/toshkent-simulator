@@ -19,6 +19,10 @@ var clock_l: Label
 var toast_l: Label
 var prompt_l: Label
 var prison_l: Label
+var needs_l: Label
+var hunger_bar: ProgressBar
+var energy_bar: ProgressBar
+var fps_l: Label
 var map: Control
 var bigmap: Control
 var toast_t := 0.0
@@ -40,8 +44,19 @@ func setup(m, city) -> void:
 	task_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	nav_l = UI.lbl("", 22, UI.CYAN)
 	where_l = UI.lbl("", 15, Color(0.7, 0.85, 0.95))
-	for l in [money_l, task_l, nav_l, where_l]:
+	needs_l = UI.lbl("", 15, Color(0.85, 0.9, 0.95))
+	var nb := HBoxContainer.new()
+	nb.add_theme_constant_override("separation", 10)
+	hunger_bar = _need_bar(Color(0.95, 0.65, 0.2))
+	energy_bar = _need_bar(Color(0.35, 0.8, 1.0))
+	nb.add_child(hunger_bar)
+	nb.add_child(energy_bar)
+	for l in [money_l, needs_l, nb, task_l, nav_l, where_l]:
 		vb.add_child(l)
+	fps_l = UI.lbl("", 14, Color(0.6, 1.0, 0.6))
+	UI.anchor(fps_l, 0.5, 0, 0.5, 0, -60, 6, 60, 26)
+	fps_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(fps_l)
 	map = MiniMap.new()
 	map.city = city
 	map.main = m
@@ -141,10 +156,33 @@ func refresh() -> void:
 		car_l.text = "Piyoda"
 		gauges_l.text = ""
 	nav_l.text = main.nav_text()
+	var hu: float = float(st.hunger)
+	var en: float = float(st.energy)
+	needs_l.text = "%s %d%%          %s %d%%" % [Lang.t("Ovqat"), int(hu), Lang.t("Kuch"), int(en)]
+	hunger_bar.value = hu
+	energy_bar.value = en
+	needs_l.add_theme_color_override("font_color", Color(1, 0.55, 0.35) if minf(hu, en) < 20.0 else Color(0.85, 0.9, 0.95))
+	fps_l.text = ("%d FPS" % Engine.get_frames_per_second()) if main.settings.data.get("show_fps", false) else ""
 	if main.in_prison > 0.0:
 		prison_l.text = "%s: %d s" % [Lang.t("Qamoqxonada"), int(main.in_prison)]
 	else:
 		prison_l.text = ""
+
+func _need_bar(c: Color) -> ProgressBar:
+	var b := ProgressBar.new()
+	b.custom_minimum_size = Vector2(150, 8)
+	b.show_percentage = false
+	b.max_value = 100.0
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(1, 1, 1, 0.12)
+	bg.set_corner_radius_all(4)
+	var fg := StyleBoxFlat.new()
+	fg.bg_color = c
+	fg.set_corner_radius_all(4)
+	b.add_theme_stylebox_override("background", bg)
+	b.add_theme_stylebox_override("fill", fg)
+	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return b
 
 func _process(delta: float) -> void:
 	if toast_t > 0.0:

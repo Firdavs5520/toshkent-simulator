@@ -23,6 +23,8 @@ var data := {
 	"volume": 0.8,
 	"music": 0.6,
 	"mouse": 0.25,
+	"invert_y": false,
+	"show_fps": false,
 	"lang": "uz",
 	"keys": {},
 }

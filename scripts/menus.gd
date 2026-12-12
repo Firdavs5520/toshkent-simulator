@@ -312,6 +312,7 @@ func _settings() -> void:
 	_option(g, Lang.t("FPS chegarasi"), fps_names, maxi(0, fps_vals.find(int(st.data["fps_limit"]))), func(i): st.set_value("fps_limit", fps_vals[i]))
 	_check(g, Lang.t("Vertikal sinxronlash (VSync)"), st.data["vsync"], func(on): st.set_value("vsync", on))
 	_check(g, Lang.t("To'liq ekran"), st.data["fullscreen"], func(on): st.set_value("fullscreen", on))
+	_check(g, Lang.t("FPS hisoblagichini ko'rsatish"), st.data["show_fps"], func(on): st.set_value("show_fps", on))
 	_slider(g, Lang.t("Ekran aniqligi") + " (FSR)", 0.5, 1.0, 0.05, float(st.data["render_scale"]), func(v): st.set_value("render_scale", v), "%")
 	_slider(g, Lang.t("Ko'rish masofasi"), 300.0, 1000.0, 50.0, float(st.data["view_distance"]), func(v): st.set_value("view_distance", v), "m")
 	_slider(g, Lang.t("Transport zichligi") + " (qayta ishga tushirganda)", 0.3, 1.5, 0.1, float(st.data["traffic"]), func(v): st.set_value("traffic", v), "x")
@@ -324,6 +325,7 @@ func _settings() -> void:
 	# Boshqaruv
 	var k := _tab(tabs, Lang.t("Boshqaruv"))
 	_slider(k, Lang.t("Sichqoncha sezgirligi"), 0.05, 1.0, 0.05, float(st.data["mouse"]), func(v): st.set_value("mouse", v), "")
+	_check(k, Lang.t("Sichqonchani teskari (Y o'qi)"), st.data["invert_y"], func(on): st.set_value("invert_y", on))
 	for act in st.ACTIONS:
 		var hb := HBoxContainer.new()
 		var l := UI.lbl(Lang.t(act[1]), 16, Color.WHITE, false)
@@ -720,6 +722,7 @@ func _shop(id: String) -> void:
 				if st.hour > 8.0:
 					st.day += 1
 				st.hour = 8.0
+				main.life.slept()
 				main._update_env(true)
 				main.save_game()
 				_toast("Xayrli tong!"))
@@ -731,6 +734,8 @@ func _shop(id: String) -> void:
 					main.switch_car(idx)
 					_close(), not main.temp_vehicle)
 			_close_btn(vb)
+		"choyxona", "somsa":
+			_food(id)
 		"post":
 			var vb := _dialog("Pochta", 600, 360)
 			_text(vb, "Posilkani vaqtida yetkazsangiz, qolgan har soniya uchun 500 so'm bonus.")
@@ -752,6 +757,29 @@ func _shop(id: String) -> void:
 					buy_car(idx)
 					_refresh(), not owned)
 			_close_btn(vb)
+
+## Ovqat menyusi (6, 87): ochlik va kuchni tiklaydi.
+const FOOD := {
+	"choyxona": [["Palov (osh), choy bilan", 35000, 60.0, 10.0], ["Lag'mon", 30000, 50.0, 5.0], ["Shashlik (3 six)", 45000, 55.0, 5.0],
+		["Ko'k choy, non", 9000, 12.0, 25.0], ["Qora choy, novvot", 7000, 5.0, 30.0]],
+	"somsa": [["Tandir somsa", 8000, 20.0, 0.0], ["Somsa x3 va ayron", 25000, 55.0, 5.0], ["Issiq non", 4000, 12.0, 0.0], ["Kofe", 12000, 0.0, 35.0]],
+}
+
+func _food(id: String) -> void:
+	var st = main.state
+	var vb := _dialog("Choyxona \"Chinor\"" if id == "choyxona" else "Tandir somsa", 640, 520)
+	_text(vb, "Ovqat: %d%%   ·   Kuch: %d%%   ·   Balans: %s so'm" % [int(st.hunger), int(st.energy), UI.fmt(st.money)], 17, UI.GOLD)
+	for f in FOOD[id]:
+		var it: Array = f
+		var extra := ""
+		if float(it[2]) > 0.0:
+			extra += " · ovqat +%d" % int(it[2])
+		if float(it[3]) > 0.0:
+			extra += " · kuch +%d" % int(it[3])
+		_row(vb, "%s · %s so'm%s" % [it[0], UI.fmt(int(it[1])), extra], func():
+			if main.life.eat(int(it[1]), float(it[2]), float(it[3]), String(it[0])):
+				_refresh())
+	_close_btn(vb)
 
 func buy_passport() -> void:
 	var st = main.state
