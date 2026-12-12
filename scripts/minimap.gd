@@ -11,6 +11,26 @@ var span := 420.0           # kichik xaritada ko'rinadigan masofa (m)
 var zoom := 1.0
 var pan := Vector2.ZERO
 var _drag := false
+var show_poi := true        # filtrlar (157): 1 joylar, 2 metro, 3 tumanlar
+var show_metro := true
+var show_districts := true
+const DISTRICTS := [["Yunusobod", Vector2(-360, 360), Color(0.35, 0.6, 1.0)], ["Chilonzor", Vector2(360, -360), Color(1.0, 0.55, 0.25)],
+	["Mirobod", Vector2(-360, -120), Color(0.75, 0.45, 1.0)], ["Shayxontohur", Vector2(120, 120), Color(0.3, 0.9, 0.6)],
+	["Olmazor", Vector2(360, 300), Color(1.0, 0.85, 0.3)]]
+const METRO_LINES := [[["Chilonzor", "Mustaqillik maydoni", "Amir Temur xiyoboni", "Yunus Rajabiy"], Color(0.9, 0.2, 0.2)],
+	[["Chorsu", "Paxtakor", "Amir Temur xiyoboni", "Kosmonavtlar"], Color(0.2, 0.45, 0.95)],
+	[["Bodomzor", "Amir Temur xiyoboni"], Color(0.2, 0.7, 0.35)]]
+
+func _unhandled_key_input(e: InputEvent) -> void:
+	if not big or not is_visible_in_tree() or not e.is_pressed():
+		return
+	var k := (e as InputEventKey).physical_keycode
+	if k == KEY_1:
+		show_poi = not show_poi
+	elif k == KEY_2:
+		show_metro = not show_metro
+	elif k == KEY_3:
+		show_districts = not show_districts
 
 func _process(_d: float) -> void:
 	if is_visible_in_tree():
@@ -82,29 +102,48 @@ func _draw() -> void:
 		if absf(r.get_center().x) < 500.0 and absf(r.get_center().y) < 500.0:
 			draw_rect(rw(r), Color(0.88, 0.85, 0.78))
 	draw_circle(mp(360, 360), 32.0 * k, Color(0.12, 0.53, 0.75))
+	var font := ThemeDB.fallback_font
+	# tumanlar (156)
+	if big and show_districts:
+		for d in DISTRICTS:
+			var dc: Color = d[2]
+			draw_circle(mp(d[1].x, d[1].y), 150.0 * k, Color(dc.r, dc.g, dc.b, 0.16))
+	# metro chiziqlari (159)
+	if show_metro:
+		var st_pos := {}
+		for ms in city.metro:
+			st_pos[ms[0]] = ms[1]
+		for ln in METRO_LINES:
+			var lp := PackedVector2Array()
+			for nm in ln[0]:
+				if st_pos.has(nm):
+					lp.append(mp(st_pos[nm].x, st_pos[nm].y))
+			if lp.size() >= 2:
+				draw_polyline(lp, Color(ln[1].r, ln[1].g, ln[1].b, 0.75 if big else 0.45), 4.0 if big else 2.0, true)
 	# navigator yo'li
 	var path: PackedVector2Array = main.route
 	if path.size() >= 2:
 		var pts := PackedVector2Array()
 		for p in path:
 			pts.append(mp(p.x, p.y))
-		draw_polyline(pts, Color(0.15, 0.55, 1.0), maxf(3.0, 7.0 * k), true)
+		var rc := Color(1.0, 0.85, 0.1) if main.settings.data.get("colorblind", false) else Color(0.15, 0.55, 1.0)
+		draw_polyline(pts, Color(0, 0, 0, 0.5), maxf(5.0, 9.0 * k), true)
+		draw_polyline(pts, rc, maxf(3.0, 7.0 * k), true)
 	# xizmat joylari
-	var font := ThemeDB.fallback_font
-	for pz in city.POIS:
+	for pz in (city.POIS if show_poi else []):
 		var p: Vector2 = pz["pos"]
 		var s := mp(p.x, p.y)
 		draw_circle(s, 6.0 if not big else 8.0, pz["col"])
 		draw_arc(s, 6.0 if not big else 8.0, 0, TAU, 16, Color.WHITE, 1.5)
 		if big:
 			draw_string(font, s + Vector2(10, 5), pz["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
-	for mt in city.metro:
+	for mt in (city.metro if show_metro else []):
 		var s2 := mp(mt[1].x, mt[1].y)
 		draw_rect(Rect2(s2 - Vector2(6, 6), Vector2(12, 12)), Color(0.1, 0.35, 0.85))
 		draw_string(font, s2 - Vector2(4, -5), "M", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
 		if big and zoom > 1.4:
 			draw_string(font, s2 + Vector2(9, 4), mt[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.75, 0.85, 1.0))
-	if big:
+	if big and show_districts:
 		for lb in city.labels:
 			var s3 := mp(lb[1].x, lb[1].y)
 			draw_string(font, s3 - Vector2(60, 0), lb[0], HORIZONTAL_ALIGNMENT_CENTER, 120, 16, Color(1, 1, 1, 0.95))
@@ -132,6 +171,6 @@ func _draw() -> void:
 	pts2.append(pts2[0])
 	draw_polyline(pts2, Color.BLACK, 1.5)
 	draw_string(font, Vector2(size.x / 2.0 - 8.0, 18.0), "Sh", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.35, 1, 0.45, 0.6), false, 2.0)
 	if big:
-		draw_string(font, Vector2(16, size.y - 16), "Chap tugma: manzil belgilash · G'ildirak: kattalashtirish · O'ng tugma: surish · M: yopish", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.35, 1, 0.45, 0.6), false, 2.0)
+		draw_string(font, Vector2(16, size.y - 16), "Chap tugma: manzil · G'ildirak: kattalashtirish · O'ng tugma: surish · 1 joylar, 2 metro, 3 tumanlar · M: yopish", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)

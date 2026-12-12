@@ -51,6 +51,7 @@ func setup() -> void:
 	_build_loading()
 
 func _process(_d: float) -> void:
+	_process_preview(_d)
 	if _upd_bar and is_instance_valid(_upd_bar) and main.updater:
 		_upd_bar.value = main.updater.progress() * 100.0
 
@@ -97,6 +98,7 @@ func _show(nm: String, push := true) -> void:
 		"update": _update()
 		"phone": _phone()
 		"save": _save_slots()
+		"changelog": _changelog()
 		_:
 			if nm.begins_with("shop_"):
 				_shop(nm.substr(5))
@@ -114,6 +116,15 @@ func _dialog(title: String, w := 640.0, h := 600.0) -> VBoxContainer:
 	root.add_child(dim)
 	var vb := UI.center_panel(root, w, h)
 	vb.add_child(UI.lbl(Lang.t(title), 30, UI.NEON))
+	# silliq ochilish (140): 0.2 s
+	if not _no_anim:
+		root.modulate.a = 0.0
+		var pn: Control = vb.get_parent() as Control
+		if pn:
+			pn.pivot_offset = Vector2(w, h) / 2.0
+			pn.scale = Vector2(0.96, 0.96)
+			create_tween().tween_property(pn, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		create_tween().tween_property(root, "modulate:a", 1.0, 0.2)
 	return vb
 
 func _row(vb: Control, text: String, cb: Callable, enabled := true) -> Button:
@@ -140,8 +151,12 @@ func _close() -> void:
 	elif can_back():
 		back()
 
+var _no_anim := false
+
 func _refresh() -> void:
+	_no_anim = true
 	_show(cur, false)
+	_no_anim = false
 
 func _toast(t: String, c := UI.NEON) -> void:
 	if main.hud:
@@ -155,6 +170,20 @@ func _pay(sum: int, text: String) -> bool:
 	return true
 
 # ---------- yuklanish ----------
+
+## Yuklanishda Toshkent haqida faktlar va maslahatlar (172).
+const FACTS := [
+	"Toshkent metrosi 1977-yilda ochilgan va Markaziy Osiyodagi birinchi metro.",
+	"Toshkent teleminorasi 375 metr: Markaziy Osiyodagi eng baland inshootlardan biri.",
+	"Chorsu bozori gumbazi diametri 80 metrdan oshadi.",
+	"Amir Temur xiyobonidagi chinorlar shaharning eng qadimiy daraxtlaridan.",
+	"Maslahat: och qolsangiz choyxonada osh yeng, charchasangiz uyda uxlang.",
+	"Maslahat: radar ustunlari oldida 80 km/soatdan oshmang, kvitansiya telefonga keladi.",
+	"Maslahat: kvitansiyani 3 kun ichida to'lamasangiz jarima ikki baravar bo'ladi.",
+	"Maslahat: kechasi Chilonzor hovlilarida ehtiyot bo'ling, militsiya yaqinida yuring.",
+	"Maslahat: Sozlamalar → Interfeys bo'limida HUD va qiyinlikni o'zgartirish mumkin.",
+	"Maslahat: telefondagi Bank ilovasida kredit, valyuta va to'lovlar bor.",
+]
 
 func _build_loading() -> void:
 	loading = Control.new()
@@ -186,7 +215,7 @@ func _build_loading() -> void:
 	load_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UI.anchor(load_l, 0.5, 1, 0.5, 1, -420, -90, 420, -60)
 	loading.add_child(load_l)
-	var tip := UI.lbl("Maslahat: grafikani F10 emas, Sozlamalar → Grafika bo'limida o'zgartiring. Birinchi yuklanishda shaderlar tayyorlanadi, keyin o'yin silliq ishlaydi.", 15, Color(0.6, 0.7, 0.8))
+	var tip := UI.lbl(FACTS[randi() % FACTS.size()], 16, Color(0.7, 0.8, 0.9))
 	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	UI.anchor(tip, 0.5, 1, 0.5, 1, -500, -55, 500, -10)
@@ -234,6 +263,7 @@ func _main_menu() -> void:
 	_row(vb, Lang.t("Yuklash"), func(): _show("slots_load"))
 	_row(vb, Lang.t("Sozlamalar"), func(): _show("settings"))
 	_row(vb, Lang.t("Yangilanishni tekshirish"), func(): _show("update"))
+	_row(vb, "Nima yangi", func(): _show("changelog"))
 	_row(vb, Lang.t("Chiqish"), func(): get_tree().quit())
 	var ver := UI.lbl("v" + main.updater.VERSION, 14, Color(0.6, 0.7, 0.8))
 	UI.anchor(ver, 0, 1, 0, 1, 20, -34, 300, -10)
@@ -242,6 +272,25 @@ func _main_menu() -> void:
 		var nb := UI.btn("Yangi versiya bor: " + main.updater.latest, func(): _show("update"))
 		UI.anchor(nb, 1, 0, 1, 0, -420, 20, -20, 70)
 		root.add_child(nb)
+
+## O'zgarishlar ro'yxati (211)
+func _changelog() -> void:
+	var vb := _dialog("Nima yangi", 760, 640)
+	var sc := ScrollContainer.new()
+	sc.custom_minimum_size = Vector2(700, 470)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vb.add_child(sc)
+	var inner := VBoxContainer.new()
+	inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(inner)
+	var f := FileAccess.open("res://CHANGELOG.md", FileAccess.READ)
+	var txt := f.get_as_text() if f else "Ro'yxat topilmadi."
+	for line in txt.split("\n"):
+		if line.begins_with("## "):
+			_text(inner, line.substr(3), 20, UI.NEON)
+		elif line.strip_edges() != "" and not line.begins_with("# "):
+			_text(inner, line.replace("- ", "• "), 15)
+	_row(vb, Lang.t("Orqaga"), func(): back())
 
 func _last_slot() -> int:
 	var best := 0
@@ -281,6 +330,7 @@ func _pause() -> void:
 	_row(vb, Lang.t("Sozlamalar"), func(): _show("settings"))
 	_row(vb, Lang.t("Yangilanishni tekshirish"), func(): _show("update"))
 	_row(vb, "Bosh menyu", func(): main.to_main_menu())
+	_row(vb, "Xato haqida xabar berish", func(): OS.shell_open("https://github.com/" + main.updater.REPO + "/issues/new"))
 	_row(vb, Lang.t("Chiqish"), func():
 		main.save_game()
 		get_tree().quit())
@@ -321,6 +371,7 @@ func _settings() -> void:
 	var a := _tab(tabs, Lang.t("Ovoz"))
 	_slider(a, Lang.t("Umumiy ovoz"), 0.0, 1.0, 0.05, float(st.data["volume"]), func(v): st.set_value("volume", v), "%")
 	_slider(a, Lang.t("Musiqa (radio)"), 0.0, 1.0, 0.05, float(st.data["music"]), func(v): st.set_value("music", v), "%")
+	_slider(a, Lang.t("Effektlar (dvigatel, signal)"), 0.0, 1.0, 0.05, float(st.data["sfx"]), func(v): st.set_value("sfx", v), "%")
 	_text(a, "O'z musiqangiz: o'yin papkasida \"radio\" papkasini yarating va .mp3/.ogg fayllarni qo'ying. Radio → \"Mening musiqam\".", 14, Color(0.6, 0.75, 0.85))
 	# Boshqaruv
 	var k := _tab(tabs, Lang.t("Boshqaruv"))
@@ -338,6 +389,15 @@ func _settings() -> void:
 		b.custom_minimum_size.x = 180
 		hb.add_child(b)
 		k.add_child(hb)
+	# Interfeys va o'yin (148, 170, 248, 250)
+	var u := _tab(tabs, Lang.t("Interfeys"))
+	_option(u, Lang.t("Qiyinlik"), [Lang.t("Oson"), Lang.t("Oddiy"), Lang.t("Qiyin")], int(st.data["difficulty"]), func(i): st.set_value("difficulty", i))
+	_slider(u, Lang.t("Interfeys kattaligi"), 0.8, 1.4, 0.05, float(st.data["ui_scale"]), func(v): st.set_value("ui_scale", v), "x")
+	_check(u, Lang.t("Mini-xarita"), st.data["hud_map"], func(on): st.set_value("hud_map", on))
+	_check(u, Lang.t("Spidometr"), st.data["hud_speedo"], func(on): st.set_value("hud_speedo", on))
+	_check(u, Lang.t("Tugmalar yordami"), st.data["hud_help"], func(on): st.set_value("hud_help", on))
+	_check(u, Lang.t("Harakatsiz turganda HUD xiralashishi"), st.data["hud_fade"], func(on): st.set_value("hud_fade", on))
+	_check(u, Lang.t("Rang ko'rmaydiganlar rejimi"), st.data["colorblind"], func(on): st.set_value("colorblind", on))
 	# Til
 	var t := _tab(tabs, Lang.t("Til"))
 	_row(t, "O'zbekcha" + (" ✓" if st.data["lang"] == "uz" else ""), func():
@@ -844,18 +904,7 @@ func _shop(id: String) -> void:
 				main.jobs.start("delivery"))
 			_close_btn(vb)
 		"dealer":
-			var vb := _dialog("Avtosalon", 680, 600)
-			_text(vb, "Balans: %s so'm" % UI.fmt(st.money), 18, UI.GOLD)
-			for i in CarFactory.SPECS.size():
-				if i == 0:
-					continue
-				var idx: int = i
-				var sp: Dictionary = CarFactory.SPECS[i]
-				var owned: bool = i in st.owned
-				_row(vb, "%s · %s · %d km/soat · %s" % [sp["name"], sp["kind"], int(float(sp["max"]) * 3.6), "sizda bor" if owned else UI.fmt(int(sp["price"])) + " so'm"], func():
-					buy_car(idx)
-					_refresh(), not owned)
-			_close_btn(vb)
+			_dealer()
 
 ## Ovqat menyusi (6, 87): ochlik va kuchni tiklaydi.
 const FOOD := {
@@ -879,6 +928,122 @@ func _food(id: String) -> void:
 			if main.life.eat(int(it[1]), float(it[2]), float(it[3]), String(it[0])):
 				_refresh())
 	_close_btn(vb)
+
+## Avtosalon (164-166): aylanadigan 3D ko'rinish, xususiyat chiziqlari, sinab ko'rish.
+var _dealer_sel := 1
+var _preview_pivot: Node3D
+
+func _dealer() -> void:
+	var st = main.state
+	var vb := _dialog("Avtosalon", 980, 640)
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 16)
+	vb.add_child(hb)
+	var left := VBoxContainer.new()
+	left.custom_minimum_size.x = 300
+	hb.add_child(left)
+	_text(left, "Balans: %s so'm" % UI.fmt(st.money), 18, UI.GOLD)
+	for i in CarFactory.SPECS.size():
+		if i == 0:
+			continue
+		var idx: int = i
+		var sp: Dictionary = CarFactory.SPECS[i]
+		var b := _row(left, ("▶ " if i == _dealer_sel else "") + String(sp["name"]) + ("  (sizda bor)" if i in st.owned else ""), func():
+			_dealer_sel = idx
+			_refresh())
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var right := VBoxContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hb.add_child(right)
+	var sel: Dictionary = CarFactory.SPECS[_dealer_sel]
+	# 3D ko'rinish
+	var svc := SubViewportContainer.new()
+	svc.custom_minimum_size = Vector2(600, 300)
+	svc.stretch = true
+	right.add_child(svc)
+	var sv := SubViewport.new()
+	sv.own_world_3d = true
+	sv.transparent_bg = true
+	sv.msaa_3d = Viewport.MSAA_4X
+	svc.add_child(sv)
+	var wenv := WorldEnvironment.new()
+	var en := Environment.new()
+	en.background_mode = Environment.BG_COLOR
+	en.background_color = Color(0, 0, 0, 0)
+	en.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	en.ambient_light_color = Color(0.55, 0.6, 0.7)
+	en.ambient_light_energy = 0.9
+	en.tonemap_mode = Environment.TONE_MAPPER_AGX
+	wenv.environment = en
+	sv.add_child(wenv)
+	var lt := DirectionalLight3D.new()
+	lt.rotation = Vector3(-0.8, 0.6, 0)
+	lt.light_energy = 1.6
+	sv.add_child(lt)
+	var cam := Camera3D.new()
+	cam.position = Vector3(0, 1.8, -6.4)
+	cam.fov = 40.0
+	sv.add_child(cam)
+	cam.look_at(Vector3(0, 0.6, 0), Vector3.UP)
+	_preview_pivot = Node3D.new()
+	sv.add_child(_preview_pivot)
+	_preview_pivot.add_child(CarFactory.build(sel))
+	var floor_m := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 3.4
+	cyl.bottom_radius = 3.4
+	cyl.height = 0.05
+	floor_m.mesh = cyl
+	var fm := StandardMaterial3D.new()
+	fm.albedo_color = Color(0.12, 0.14, 0.17)
+	fm.metallic = 0.6
+	fm.roughness = 0.25
+	floor_m.material_override = fm
+	floor_m.position.y = -0.03
+	sv.add_child(floor_m)
+	_text(right, "%s · %s · %s so'm" % [sel["name"], sel["kind"], UI.fmt(int(sel["price"]))], 20, Color.WHITE)
+	# xususiyat chiziqlari (166)
+	for row in [["Tezlik", float(sel["max"]) / 36.0, "%d km/soat" % int(float(sel["max"]) * 3.6)], ["Tezlanish", float(sel["acc"]) / 10.0, ""],
+			["Bak", float(sel["tank"]) / 50.0, "%d L" % int(sel["tank"])], ["Hajmi", float(sel["L"]) / 4.6, "%.1f m" % float(sel["L"])]]:
+		var rh := HBoxContainer.new()
+		var nl := UI.lbl(row[0], 15, Color(0.8, 0.85, 0.9), false)
+		nl.custom_minimum_size.x = 100
+		rh.add_child(nl)
+		var pb := ProgressBar.new()
+		pb.show_percentage = false
+		pb.max_value = 1.0
+		pb.value = clampf(row[1], 0.05, 1.0)
+		pb.custom_minimum_size = Vector2(360, 10)
+		pb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var f1 := StyleBoxFlat.new()
+		f1.bg_color = UI.NEON
+		f1.set_corner_radius_all(4)
+		var b1 := StyleBoxFlat.new()
+		b1.bg_color = Color(1, 1, 1, 0.1)
+		b1.set_corner_radius_all(4)
+		pb.add_theme_stylebox_override("fill", f1)
+		pb.add_theme_stylebox_override("background", b1)
+		rh.add_child(pb)
+		rh.add_child(UI.lbl("  " + row[2], 14, Color(0.7, 0.8, 0.9), false))
+		right.add_child(rh)
+	var bh := HBoxContainer.new()
+	right.add_child(bh)
+	var owned: bool = _dealer_sel in st.owned
+	var idx2 := _dealer_sel
+	var bb := UI.btn("Sotib olish" if not owned else "Sizda bor", func():
+		buy_car(idx2)
+		_refresh())
+	bb.disabled = owned
+	bh.add_child(bb)
+	bh.add_child(UI.btn("Sinab ko'rish (60 s)", func():
+		hide_all()
+		main._capture_mouse()
+		main.start_test_drive(idx2)))
+	_close_btn(vb)
+
+func _process_preview(delta: float) -> void:
+	if _preview_pivot and is_instance_valid(_preview_pivot) and _preview_pivot.is_inside_tree():
+		_preview_pivot.rotation.y += delta * 0.6
 
 func buy_passport() -> void:
 	var st = main.state

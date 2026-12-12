@@ -148,10 +148,10 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [ ] 120. Har xil odamlar
 - [ ] 121. Milliy kiyimlar
 - [ ] 122. Guruh bo'lib turgan odamlar
-- [ ] 123. Kam narsali HUD
+- [x] 123. Kam narsali HUD (v0.5)
 - [ ] 124. Lotin va kirill shrifti
-- [ ] 125. Bir xil uslubdagi menyular
-- [ ] 126. Tugma animatsiyalari
+- [~] 125. Bir xil uslubdagi menyular (v0.5 qisman)
+- [x] 126. Tugma animatsiyalari (v0.5)
 - [ ] 127. Haqiqiy telefon interfeysi
 - [ ] 128. Chiroyli xarita
 - [ ] 129. Jonli asosiy menyu foni
@@ -163,44 +163,44 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [ ] 135. Trailer uchun joylar
 
 ## Interfeys
-- [ ] 136. Rang palitrasi
+- [~] 136. Rang palitrasi (v0.5 qisman)
 - [ ] 137. Shriftlar va o'zbek harflari
-- [ ] 138. Bir xil burchak va oraliqlar
-- [ ] 139. Shishasimon panellar
-- [ ] 140. Silliq oyna animatsiyasi
-- [~] 141. Doira mini-xarita, sog'liq va ochlik (v0.5 qisman)
-- [ ] 142. Pul, soat, ob-havo
+- [~] 138. Bir xil burchak va oraliqlar (v0.5 qisman)
+- [~] 139. Shishasimon panellar (v0.5 qisman)
+- [x] 140. Silliq oyna animatsiyasi (v0.5)
+- [x] 141. Doira mini-xarita, sog'liq va ochlik (v0.5)
+- [x] 142. Pul, soat, ob-havo (v0.5)
 - [x] 143. Qidiruv yulduzlari (v0.5)
-- [ ] 144. Spidometr
-- [ ] 145. Missiya maqsadi
+- [x] 144. Spidometr (v0.5)
+- [x] 145. Missiya maqsadi (v0.5)
 - [ ] 146. Telefon bildirishnomalari
-- [ ] 147. HUD xiralashishi
-- [ ] 148. HUD sozlamalari
+- [x] 147. HUD xiralashishi (v0.5)
+- [x] 148. HUD sozlamalari (v0.5)
 - [ ] 149. Asosiy menyu kamerasi va logotip
 - [ ] 150. Katta menyu tugmalari
-- [ ] 151. Neon hover effekti
-- [ ] 152. Versiya va yangilanish belgisi
+- [~] 151. Neon hover effekti (v0.5 qisman)
+- [x] 152. Versiya va yangilanish belgisi (v0.5)
 - [ ] 153. Pauza menyusi yorliqlari
 - [x] 154. Statistika (v0.5)
-- [ ] 155. Kattalashadigan xarita
-- [ ] 156. Rangli tumanlar
-- [ ] 157. Xarita belgilari va filtr
-- [ ] 158. O'z belgisi va GPS chizig'i
-- [ ] 159. Metro chiziqlari
+- [x] 155. Kattalashadigan xarita (v0.5)
+- [x] 156. Rangli tumanlar (v0.5)
+- [x] 157. Xarita belgilari va filtr (v0.5)
+- [x] 158. O'z belgisi va GPS chizig'i (v0.5)
+- [x] 159. Metro chiziqlari (v0.5)
 - [ ] 160. Smartfon ko'rinishi
 - [ ] 161. Telefon ilovalari
 - [ ] 162. Fon rasmi va g'ilof
 - [ ] 163. Qo'ng'iroq oynasi
-- [ ] 164. Aylanadigan mashina ko'rinishi
-- [ ] 165. Sinab ko'rish
-- [ ] 166. Xususiyat chiziqlari
+- [x] 164. Aylanadigan mashina ko'rinishi (v0.5)
+- [x] 165. Sinab ko'rish (v0.5)
+- [x] 166. Xususiyat chiziqlari (v0.5)
 - [ ] 167. Dialog oynasi
 - [ ] 168. Katta subtitrlar
 - [ ] 169. Geympad va klaviatura belgilari
-- [ ] 170. Rang ko'rmaydiganlar rejimi
+- [x] 170. Rang ko'rmaydiganlar rejimi (v0.5)
 - [x] 171. Esc har doim "Orqaga" (oldin)
-- [ ] 172. Yuklanishda faktlar
-- [ ] 173. Birinchi kirishda o'rgatish
+- [x] 172. Yuklanishda faktlar (v0.5)
+- [x] 173. Birinchi kirishda o'rgatish (v0.5)
 - [o] 174. Onlayn panellar
 - [ ] 175. Telefonga mos katta tugmalar
 
@@ -226,21 +226,21 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [ ] 194. Pul to'g'ri saqlanishi
 - [ ] 195. Qamoqdan keyin narsalar
 - [ ] 196. Imlo xatosiz o'zbek va rus tili
-- [ ] 197. Har xil ekran o'lchamlari
+- [x] 197. Har xil ekran o'lchamlari (v0.5)
 - [ ] 198. Oynalar ustma-ust chiqmasligi
 - [ ] 199. Chiroyli raqamlar (200 000 so'm, 1,2 mln so'm)
-- [ ] 200. Tugma vazifalari ekranda
+- [x] 200. Tugma vazifalari ekranda (v0.5)
 - [x] 201. FPS hisoblagichi (v0.5)
 - [x] 202. Kichraytirilganda to'xtash (v0.5)
 - [ ] 203. 15 soniyadan tez yuklanish
 - [ ] 204. Xotira tekshiruvi
 - [ ] 205. Zaryadsiz noutbukda yengil rejim
-- [ ] 206. Alohida ovoz balandliklari
+- [x] 206. Alohida ovoz balandliklari (v0.5)
 - [x] 207. Pauzada ovoz to'xtashi (v0.5)
 - [ ] 208. Uzoq ovozlar pastroq
 - [ ] 209. Har versiyadan oldin sinov ro'yxati
-- [ ] 210. "Xato haqida xabar berish" tugmasi
-- [ ] 211. O'zgarishlar ro'yxati
+- [x] 210. "Xato haqida xabar berish" tugmasi (v0.5)
+- [x] 211. O'zgarishlar ro'yxati (v0.5)
 
 ## Yangi
 - [x] 212. Bezorilar (kechasi to'planadi, janjal qiladi, narsa tortib oladi; urishish, qochish yoki militsiya chaqirish), buzilgan chiroqlar, devor yozuvlari va axlat (v0.5)
@@ -293,9 +293,9 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [ ] 247. Kichik yangilanishlar (butun o'yinni qayta yuklamasdan)
 
 ## Qulaylik
-- [ ] 248. Qiyinlik darajalari
+- [x] 248. Qiyinlik darajalari (v0.5)
 - [ ] 249. Avtomatik nishonga olish
-- [ ] 250. Shrift va interfeys kattaligi
+- [x] 250. Shrift va interfeys kattaligi (v0.5)
 - [ ] 251. Bir qo'lda o'ynash (telefonda)
 - [ ] 252. Bolalar uchun yumshoq rejim
 

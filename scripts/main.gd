@@ -632,6 +632,37 @@ func set_temp_vehicle(idx: int, extra: String) -> void:
 		_enter_car_mode()
 	car.set_interior(cam_mode == 2)
 
+## Avtosalondan sinab ko'rish (165): 60 soniya, keyin salonga qaytariladi.
+var test_drive_t := 0.0
+func start_test_drive(idx: int) -> void:
+	if jobs.active():
+		hud.toast("Avval ishni tugating", Color(1, 0.6, 0.4))
+		return
+	var d: Vector3 = city.poi_nodes["dealer"]
+	foot.position = d + Vector3(0, 0.3, 0)
+	set_temp_vehicle(idx, "")
+	car.reset_to(d, 0.0)
+	_snap_camera()
+	test_drive_t = 60.0
+	hud.toast("Sinov haydovi: 60 soniya", UI.CYAN)
+
+func _test_drive(delta: float) -> void:
+	if test_drive_t <= 0.0:
+		return
+	test_drive_t -= delta
+	hud.set_hint("Sinov: %d s" % int(test_drive_t))
+	if test_drive_t <= 0.0 or not temp_vehicle:
+		test_drive_t = 0.0
+		var d: Vector3 = city.poi_nodes["dealer"]
+		car.v = 0.0
+		if mode == "car":
+			_exit_car()
+		restore_vehicle()
+		car.reset_to(state.car_pos, state.car_heading)
+		foot.position = d + Vector3(3, 0.3, 0)
+		_snap_camera()
+		hud.toast("Sinov tugadi. Yoqdimi? Avtosalonda sotib oling", UI.CYAN)
+
 func restore_vehicle() -> void:
 	if not temp_vehicle:
 		return
@@ -651,7 +682,12 @@ func switch_car(idx: int) -> void:
 
 const IMPOUND := Vector3(-112, 0, 263)   # jarima maydonchasi (militsiya bo'limi yonida)
 
+## Qiyinlik koeffitsienti (248): jarimalar, ochlik tezligi.
+func diff() -> float:
+	return [0.6, 1.0, 1.4][clampi(int(settings.data.get("difficulty", 1)), 0, 2)]
+
 func pay_fine(sum: int, reason: String, now := false) -> void:
+	sum = int(sum * diff())
 	if not now and ("amera" in reason or "radar" in reason):
 		econ.receipt(sum, reason)
 		state.stats["fines"] = int(state.stats.get("fines", 0)) + 1
@@ -774,11 +810,15 @@ func _unhandled_input(e: InputEvent) -> void:
 	if not running:
 		return
 	if e.is_action_pressed("map"):
+		if state.tut == 1:
+			state.tut = 2
 		if hud.toggle_bigmap():
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		else:
 			_capture_mouse()
 	elif e.is_action_pressed("phone"):
+		if state.tut == 2:
+			state.tut = 3
 		if menus.toggle_phone():
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		else:
@@ -886,6 +926,7 @@ func _process(delta: float) -> void:
 		radio.engine_vol = 0.0
 		radio.horn_on = false
 	radio.volume = float(settings.data["music"])
+	radio.sfx = float(settings.data["sfx"])
 	# qamoq
 	if in_prison > 0.0:
 		in_prison -= delta
@@ -911,11 +952,41 @@ func _process(delta: float) -> void:
 		marker.get_node("Arrow").position.y = 9.0 + sin(Time.get_ticks_msec() / 300.0) * 0.8
 	_check_laws(delta)
 	_check_poi()
+	_tutorial()
+	_test_drive(delta)
 	# avtomatik saqlash
 	_save_t -= delta
 	if _save_t <= 0.0:
 		_save_t = 60.0
 		save_game()
+
+## Birinchi kirishda o'rgatish (173): har bosqich bajarilganda keyingisi.
+var _tut_start := Vector3.ZERO
+func _tutorial() -> void:
+	var t: int = state.tut
+	if t >= 5 or ui_open():
+		return
+	var k := func(a: String) -> String: return settings.key_name(a)
+	match t:
+		0:
+			if _tut_start == Vector3.ZERO:
+				_tut_start = car.position
+			hud.set_hint("O'rgatish 1/5: %s %s %s %s bilan haydang" % [k.call("gas"), k.call("left"), k.call("brake"), k.call("right")])
+			if car.position.distance_to(_tut_start) > 40.0:
+				state.tut = 1
+		1:
+			hud.set_hint("O'rgatish 2/5: %s bilan katta xaritani oching, manzilni belgilang" % k.call("map"))
+		2:
+			hud.set_hint("O'rgatish 3/5: %s bilan telefonni oching (ish, bank, xabarlar)" % k.call("phone"))
+		3:
+			hud.set_hint("O'rgatish 4/5: %s bilan mashinadan tushing" % k.call("enter_car"))
+			if mode == "foot":
+				state.tut = 4
+		4:
+			hud.set_hint("O'rgatish 5/5: ko'k belgiga boring va %s bosing: pasport oling" % k.call("interact"))
+			if _poi_near != "" or state.passport:
+				state.tut = 5
+				hud.toast("O'rgatish tugadi. Omad, Toshkent sizniki!", UI.NEON)
 
 func _check_poi() -> void:
 	var pp := player_pos()
@@ -1159,6 +1230,11 @@ func _life_shots() -> void:
 	menus._refresh()
 	await get_tree().create_timer(0.3).timeout
 	await _shot("/tmp/life_stats.png")
+	menus.hide_all()
+	menus.open_shop("dealer")
+	await get_tree().create_timer(0.8).timeout
+	await _shot("/tmp/life_dealer.png")
+	menus.hide_all()
 	print("LIFESHOTS gang=", life.gang_state, " cams=", life.cams.size())
 	get_tree().quit()
 

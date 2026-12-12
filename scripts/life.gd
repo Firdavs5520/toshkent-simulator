@@ -141,8 +141,9 @@ func _needs(delta: float) -> void:
 	if dh <= 0.0 or main.in_prison > 0.0:
 		return
 	var run: bool = main.mode == "foot" and Input.is_action_pressed("run")
-	st.hunger = maxf(0.0, float(st.hunger) - HUNGER_RATE * dh)
-	st.energy = maxf(0.0, float(st.energy) - (ENERGY_RATE + (RUN_ENERGY if run else 0.0)) * dh)
+	var k: float = main.diff()
+	st.hunger = maxf(0.0, float(st.hunger) - HUNGER_RATE * dh * k)
+	st.energy = maxf(0.0, float(st.energy) - (ENERGY_RATE + (RUN_ENERGY if run else 0.0)) * dh * k)
 	if st.hunger < LOW and not _warn_h:
 		_warn_h = true
 		main.hud.toast("Qorningiz och! Choyxona yoki somsaxonaga boring", Color(1, 0.75, 0.3))

@@ -13,6 +13,7 @@ const RATE := 22050.0
 const STATIONS := ["O'chiq", "Toshkent FM (doira)", "Retro FM", "Mening musiqam"]
 var station := 0
 var volume := 0.6
+var sfx := 0.8          # effektlar balandligi (206)
 var _files: Array[String] = []
 var _file_i := 0
 var _t := 0.0       # musiqa vaqti (namunalar)
@@ -146,7 +147,7 @@ func _process(_d: float) -> void:
 			var e := (_ephase * 2.0 - 1.0) + 0.5 * sin(_ephase * TAU * 2.0)
 			_elp += (e - _elp) * 0.12
 			_ev += (engine_vol - _ev) * 0.002
-			var out := _elp * _ev
+			var out := _elp * _ev * sfx
 			if horn_on:
 				_hphase = fmod(_hphase + 415.0 / RATE, 1.0)
 				out += (1.0 if _hphase < 0.5 else -1.0) * 0.08

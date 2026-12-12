@@ -24,6 +24,14 @@ var data := {
 	"music": 0.6,
 	"mouse": 0.25,
 	"invert_y": false,
+	"sfx": 0.8,
+	"difficulty": 1,       # 0 oson, 1 oddiy, 2 qiyin
+	"ui_scale": 1.0,
+	"hud_map": true,
+	"hud_speedo": true,
+	"hud_help": true,
+	"hud_fade": true,
+	"colorblind": false,
 	"show_fps": false,
 	"lang": "uz",
 	"keys": {},
@@ -154,6 +162,8 @@ func apply() -> void:
 	vp.msaa_3d = Viewport.MSAA_2X if q >= 3 else Viewport.MSAA_DISABLED
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q == 1 else Viewport.SCREEN_SPACE_AA_DISABLED
 	RenderingServer.directional_shadow_atlas_set_size([2048, 2048, 4096, 8192][q], true)
+	if not _headless():
+		get_tree().root.content_scale_factor = float(data["ui_scale"])
 	if main and main.has_method("apply_quality"):
 		main.apply_quality(q, float(data["view_distance"]))
 
