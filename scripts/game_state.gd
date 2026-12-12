@@ -63,6 +63,18 @@ var phone_wall := 0              # fon rasmi (162)
 var phone_case := 0              # g'ilof rangi
 var skills := {"drive": 0.0, "stamina": 0.0, "trade": 0.0}   # ko'nikma tajribasi (69)
 var dirt := {}                   # mashina iflosligi 0..1, mashina indeksi bo'yicha (118)
+var mood := 65.0                 # kayfiyat 0..100 (278)
+var weight := 75.0               # vazn, kg (269)
+var hair_days := 0               # soch o'sishi (270)
+var beard_days := 0
+var clothes_dirt := 0.0          # kiyim iflosligi (272)
+var home_clean := 0.8            # uy tozaligi (277)
+var look := {}                   # kiyim: shirt, pants, hat
+var properties: Array = []       # kvartiralar (215)
+var business := {}               # biznes: id -> daraja (216)
+var followers := 0               # blog obunachilari (348)
+var key_lost := false            # (346)
+var alarm := false               # (347)
 
 func _init() -> void:
 	for i in CarFactory.SPECS.size():
@@ -107,7 +119,7 @@ func save(s := -1) -> void:
 		slot = s
 	var cf := ConfigFile.new()
 	saved_at = Time.get_datetime_string_from_system(false, true)
-	for k in ["money", "passport", "sim", "phone_number", "licence", "owned", "car", "fuel", "health", "tuning", "hour", "day", "messages", "bank_log", "stats", "car_pos", "car_heading", "player_pos", "saved_at", "promos", "fines", "hunger", "energy", "plate", "price_k", "usd", "loan", "bills", "unpaid", "tax_due", "tax_late", "fine_day", "licence_back", "strikes", "sick", "daily", "achievements", "rep", "last_login", "streak", "oil", "flat", "furniture", "pet", "impounded", "tut", "mission", "life_path", "collected", "districts_done", "secret_done", "battery", "phone_wall", "phone_case", "skills", "dirt"]:
+	for k in ["money", "passport", "sim", "phone_number", "licence", "owned", "car", "fuel", "health", "tuning", "hour", "day", "messages", "bank_log", "stats", "car_pos", "car_heading", "player_pos", "saved_at", "promos", "fines", "hunger", "energy", "plate", "price_k", "usd", "loan", "bills", "unpaid", "tax_due", "tax_late", "fine_day", "licence_back", "strikes", "sick", "daily", "achievements", "rep", "last_login", "streak", "oil", "flat", "furniture", "pet", "impounded", "tut", "mission", "life_path", "collected", "districts_done", "secret_done", "battery", "phone_wall", "phone_case", "skills", "dirt", "mood", "weight", "hair_days", "beard_days", "clothes_dirt", "home_clean", "look", "properties", "business", "followers", "key_lost", "alarm"]:
 		cf.set_value("g", k, get(k))
 	cf.save(path(slot))
 

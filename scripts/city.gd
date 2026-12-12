@@ -62,6 +62,9 @@ const POIS := [
 	{"id": "dealer", "name": "Avtosalon", "pos": Vector2(-420, 35), "col": Color(0.3, 0.85, 0.95)},
 	{"id": "choyxona", "name": "Choyxona \"Chinor\"", "pos": Vector2(-60, 265), "col": Color(0.85, 0.55, 0.2)},
 	{"id": "somsa", "name": "Tandir somsa", "pos": Vector2(420, -35), "col": Color(0.95, 0.6, 0.25)},
+	{"id": "sport", "name": "Sport zal \"Polvon\"", "pos": Vector2(300, 265), "col": Color(0.95, 0.3, 0.3)},
+	{"id": "sartarosh", "name": "Sartaroshxona", "pos": Vector2(-420, -35), "col": Color(0.85, 0.85, 0.95)},
+	{"id": "kiyim", "name": "Kiyim do'koni", "pos": Vector2(420, 35), "col": Color(0.95, 0.5, 0.75)},
 	{"id": "moyka", "name": "Avtomoyka \"Toza\"", "pos": Vector2(-60, -265), "col": Color(0.2, 0.7, 1.0)},
 	{"id": "prison", "name": "Qamoqxona", "pos": Vector2(-380, -352), "col": Color(0.5, 0.5, 0.55)},
 ]

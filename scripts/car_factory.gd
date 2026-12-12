@@ -194,7 +194,7 @@ static func build(spec: Dictionary, taxi := false, extra := "", tuning := {}) ->
 	_box(body_root, Vector3(0, 0.42, L / 2.0 - 0.02), Vector3(W + 0.02, 0.22, 0.12), plastic)
 	_box(body_root, Vector3(0, 0.42, -L / 2.0 + 0.02), Vector3(W + 0.02, 0.22, 0.12), plastic)
 	_box(body_root, Vector3(0, 0.3, 0), Vector3(W - 0.1, 0.12, L - 0.4), plastic)
-	var hl := glow(Color(1.0, 0.96, 0.85), 3.0)
+	var hl := glow(tuning.get("lamp", Color(1.0, 0.96, 0.85)), 3.0)
 	var tl := glow(Color(0.9, 0.05, 0.05), 2.0)
 	var front_y: float = 0.72 if kind != "van" else 0.9
 	for s in [-1.0, 1.0]:

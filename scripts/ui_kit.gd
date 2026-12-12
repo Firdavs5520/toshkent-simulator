@@ -95,6 +95,16 @@ static func center_panel(parent: Control, w: float, h: float) -> VBoxContainer:
 	sc.add_child(vb)
 	return vb
 
+## Katta summalar: 1 250 000 -> "1,25 mln so'm", 2 000 000 000 -> "2 mlrd so'm" (199).
+static func short(n: int) -> String:
+	var a := absi(n)
+	var sg := "-" if n < 0 else ""
+	if a >= 1000000000:
+		return sg + ("%.2f" % (a / 1e9)).rstrip("0").rstrip(".").replace(".", ",") + " mlrd so'm"
+	if a >= 1000000:
+		return sg + ("%.2f" % (a / 1e6)).rstrip("0").rstrip(".").replace(".", ",") + " mln so'm"
+	return fmt(n) + " so'm"
+
 static func fmt(n: int) -> String:
 	var s := str(absi(n))
 	var out := ""

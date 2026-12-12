@@ -10,7 +10,7 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 
 ## Qahramon va odamlar
 - [ ] 4. Yuzli 3D odam va animatsiyalar
-- [ ] 5. Qahramonni sozlash, kiyim do'koni
+- [x] 5. Qahramonni sozlash, kiyim do'koni
 - [x] 6. Ochlik, charchoq, ovqat, uyqu (v0.5)
 - [~] 7. Aholi bilan gaplashish (v0.6 qisman)
 - [ ] 8. Turtsangiz janjal qilish
@@ -146,7 +146,7 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [x] 118. Mashina moykasi
 - [ ] 119. Tuning detallari
 - [ ] 120. Har xil odamlar
-- [ ] 121. Milliy kiyimlar
+- [~] 121. Milliy kiyimlar
 - [ ] 122. Guruh bo'lib turgan odamlar
 - [x] 123. Kam narsali HUD (v0.5)
 - [ ] 124. Lotin va kirill shrifti
@@ -228,7 +228,7 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [ ] 196. Imlo xatosiz o'zbek va rus tili
 - [x] 197. Har xil ekran o'lchamlari (v0.5)
 - [ ] 198. Oynalar ustma-ust chiqmasligi
-- [ ] 199. Chiroyli raqamlar (200 000 so'm, 1,2 mln so'm)
+- [x] 199. Chiroyli raqamlar (200 000 so'm, 1,2 mln so'm)
 - [x] 200. Tugma vazifalari ekranda (v0.5)
 - [x] 201. FPS hisoblagichi (v0.5)
 - [x] 202. Kichraytirilganda to'xtash (v0.5)
@@ -248,14 +248,14 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 ## Iqtisod
 - [x] 213. Inflyatsiya: narxlar va maosh sekin oshadi (v0.5)
 - [x] 214. So'm va dollar kursi, valyuta ayirboshlash (v0.5)
-- [ ] 215. Ko'chmas mulk: kvartira olib ijaraga berish
-- [ ] 216. Biznes: choyxona, avtomoyka, do'kon, taksi parki
+- [x] 215. Ko'chmas mulk: kvartira olib ijaraga berish
+- [x] 216. Biznes: choyxona, avtomoyka, do'kon, taksi parki
 - [x] 217. Soliq to'lash, to'lamasangiz tekshiruv (v0.5)
 - [ ] 218. Lotereya va qimor yo'q, o'rniga mahoratga asoslangan musobaqalar
 
 ## Syujet va dunyo
-- [ ] 219. Shahar yangiliklari: qilgan ishlaringiz TV va radioda
-- [ ] 220. Gazeta va ijtimoiy tarmoqda o'yinchi haqida postlar
+- [x] 219. Shahar yangiliklari: qilgan ishlaringiz TV va radioda
+- [x] 220. Gazeta va ijtimoiy tarmoqda o'yinchi haqida postlar
 - [x] 221. Tarixiy joylar haqida ma'lumot (v0.6)
 - [x] 222. 100 ta yashirin kolleksiya buyumi (v0.6)
 - [x] 223. Shahar afsonalari va sirli missiyalar (v0.6)
@@ -280,7 +280,7 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 ## Ijtimoiy
 - [x] 237. Bilyard, nard, shaxmat (v0.6)
 - [~] 238. Kafe va choyxonada suhbat (v0.6 qisman)
-- [ ] 239. Sport zal
+- [x] 239. Sport zal
 - [ ] 240. Futbol maydoni va mini-o'yin
 - [ ] 241. Kino va konsert zali
 
@@ -322,18 +322,18 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [ ] 268. Avtomaktab instruktori
 
 ## Qahramon tanasi
-- [ ] 269. Sport bilan ozish, ko'p yesa semirish
-- [ ] 270. Soch va soqol o'sadi, sartaroshxona
+- [x] 269. Sport bilan ozish, ko'p yesa semirish
+- [x] 270. Soch va soqol o'sadi, sartaroshxona
 - [ ] 271. Tatuirovka va aksessuarlar
-- [ ] 272. Kiyim iflos va yirtiq bo'ladi, kir yuvish
+- [x] 272. Kiyim iflos va yirtiq bo'ladi, kir yuvish
 - [ ] 273. Vaqtincha jarohat izlari
 
 ## Uy hayoti
-- [ ] 274. Ovqat tayyorlash
-- [ ] 275. Televizor va kompyuter
-- [ ] 276. Mehmon chaqirish
-- [ ] 277. Uy tozaligi va kayfiyat
-- [ ] 278. Kayfiyat tizimi
+- [x] 274. Ovqat tayyorlash
+- [x] 275. Televizor va kompyuter
+- [x] 276. Mehmon chaqirish
+- [x] 277. Uy tozaligi va kayfiyat
+- [x] 278. Kayfiyat tizimi
 
 ## Shahar hayoti
 - [x] 279. Yo'l ta'miri, vaqtincha yopiq ko'chalar (v0.6)
@@ -349,7 +349,7 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [ ] 287. Yashirin to'dalar va hududlar
 - [ ] 288. Mashina o'g'irlash buyurtmalari
 - [ ] 289. Qarz undirish (urishsiz, gaplashib)
-- [ ] 290. Halol biznes orqali boyish yo'li
+- [x] 290. Halol biznes orqali boyish yo'li
 - [ ] 291. Militsiya agenti bo'lib to'daga kirish
 
 ## Mashina madaniyati
@@ -357,8 +357,8 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [ ] 293. Avtoshou va ko'rgazmalar
 - [ ] 294. Mashina kolleksiyasi va garaj
 - [ ] 295. Retro mashinalar (o'z nomi bilan)
-- [ ] 296. Glushitel tuningi
-- [ ] 297. Fara va gabarit ranglari
+- [x] 296. Glushitel tuningi
+- [x] 297. Fara va gabarit ranglari
 
 ## Onlayn qo'shimcha
 - [o] 298. Onlayn militsiya
@@ -400,15 +400,15 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [ ] 326. Shashlik va kabob joylari
 - [ ] 327. Fast-fud kafelari
 - [ ] 328. Har taomning o'z ta'siri
-- [ ] 329. Uyda qozon osish
+- [x] 329. Uyda qozon osish
 
 ## Bayramlar va tadbirlar
-- [ ] 330. Yangi yil: archa va salyut
-- [ ] 331. Navro'z: sumalak va ko'pkari mini-o'yini
+- [x] 330. Yangi yil: archa va salyut
+- [~] 331. Navro'z: sumalak va ko'pkari mini-o'yini
 - [ ] 332. Ramazonda iftor vaqtida bo'sh ko'chalar
-- [ ] 333. Mustaqillik kuni konserti
+- [~] 333. Mustaqillik kuni konserti
 - [ ] 334. Futbol kuni stadion atrofida tirbandlik
-- [ ] 335. Gap-gashtak va tug'ilgan kunlar
+- [x] 335. Gap-gashtak va tug'ilgan kunlar
 
 ## Militsiya chuqurroq
 - [x] 336. Jarima kvitansiyasi va to'lash muddati (v0.5)
@@ -423,16 +423,16 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [x] 343. Moy almashtirish va servis (v0.5)
 - [x] 344. Akkumulyator, qishda o't olmaslik (v0.5)
 - [x] 345. Konditsioner benzin ko'proq yeydi (v0.5)
-- [ ] 346. Kalit yo'qolishi va zaxira kalit
-- [ ] 347. Signalizatsiya
+- [x] 346. Kalit yo'qolishi va zaxira kalit
+- [x] 347. Signalizatsiya
 
 ## Telefon ichida
-- [ ] 348. Ijtimoiy tarmoq: postlar, layklar
-- [ ] 349. Bloger bo'lib pul topish
-- [ ] 350. Onlayn buyurtma va kuryer
-- [ ] 351. Bank o'tkazmalari
+- [x] 348. Ijtimoiy tarmoq: postlar, layklar
+- [x] 349. Bloger bo'lib pul topish
+- [x] 350. Onlayn buyurtma va kuryer
+- [x] 351. Bank o'tkazmalari
 - [ ] 352. Navigatorda tirbandlik
-- [ ] 353. Telefonda mini-o'yinlar
+- [x] 353. Telefonda mini-o'yinlar
 
 ## Dunyo his-tuyg'usi
 - [~] 354. Shamol: daraxt, axlat, bayroqlar (v0.6 qisman)
@@ -446,4 +446,4 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [x] 360. Halol odam yoki jinoyatchi yo'li (v0.6)
 - [x] 361. Har yo'lning o'z oxiri va mukofotlari (v0.6)
 - [x] 362. Ota-ona bilan munosabat (v0.6)
-- [~] 363. Do'stlar yordam so'rab qo'ng'iroq qiladi (v0.6 qisman)
+- [x] 363. Do'stlar yordam so'rab qo'ng'iroq qiladi (v0.6 qisman)

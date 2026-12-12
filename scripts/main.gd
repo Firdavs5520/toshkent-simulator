@@ -24,6 +24,7 @@ const WorldLife = preload("res://scripts/world_life.gd")
 const Story = preload("res://scripts/story.gd")
 const PhoneOS = preload("res://scripts/phone_os.gd")
 const Activities = preload("res://scripts/activities.gd")
+const Lifestyle = preload("res://scripts/lifestyle.gd")
 const CarFactory = preload("res://scripts/car_factory.gd")
 const UI = preload("res://scripts/ui_kit.gd")
 const Lang = preload("res://scripts/lang.gd")
@@ -49,6 +50,7 @@ var world
 var story
 var phone
 var acts
+var style
 var cam: Camera3D
 var sun: DirectionalLight3D
 var env: Environment
@@ -89,6 +91,7 @@ const POI_ACTIONS := {
 	"dxm": "Pasport va hujjatlar", "sim": "SIM karta", "school": "Avtomaktab", "tuning": "Tuning va ta'mir",
 	"fuel": "Yoqilg'i quyish", "gas": "Metan quyish", "hospital": "Kasalxona", "police": "Militsiya bo'limi",
 	"home": "Uy va garaj", "post": "Pochta", "dealer": "Avtosalon", "choyxona": "Choyxona: osh va choy", "somsa": "Somsa sotib olish", "moyka": "Avtomoyka",
+	"sport": "Sport zal", "sartarosh": "Sartaroshxona", "kiyim": "Kiyim do'koni",
 }
 
 func _ready() -> void:
@@ -187,6 +190,9 @@ func _boot() -> void:
 	acts.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(acts)
 	acts.setup(self)
+	style = Lifestyle.new()
+	add_child(style)
+	style.setup(self)
 	updater = Updater.new()
 	add_child(updater)
 	hud = Hud.new()
@@ -216,6 +222,8 @@ func _boot() -> void:
 		_world_shots()
 	elif "--v6shots" in args:
 		_v6_shots()
+	elif "--v7shots" in args:
+		_v7_shots()
 	else:
 		menus.show_main()
 		if updater.REPO != "":
@@ -553,6 +561,7 @@ func start_game(slot: int, fresh: bool) -> void:
 		save_game()
 
 func _apply_car() -> void:
+	radio.exhaust = int(state.tune(state.car).get("exhaust", 0))
 	if state.plate == "":
 		state.plate = CarFactory.plate_text()
 	var tn: Dictionary = state.tune(state.car).duplicate()
@@ -638,6 +647,8 @@ func _try_enter_car() -> void:
 	if foot.position.distance_to(car.position) < 4.5:
 		if state.impounded:
 			hud.toast("Mashina jarima maydonchasida: Militsiya bo'limida to'lov qiling (E)", Color(1, 0.6, 0.3))
+			return
+		if not style.can_enter_car():
 			return
 		if not econ.engine_starts():
 			return
@@ -954,7 +965,7 @@ func _process(delta: float) -> void:
 	_camera(delta)
 	# tovush
 	if mode == "car":
-		radio.engine_freq = 32.0 + absf(car.v) * 3.2 + (8.0 if Input.is_action_pressed("gas") else 0.0)
+		radio.engine_freq = (32.0 + absf(car.v) * 3.2 + (8.0 if Input.is_action_pressed("gas") else 0.0)) * float([1.0, 0.85, 0.74][radio.exhaust])
 		radio.engine_vol = 0.22 if cur_fuel() > 0.0 else 0.0
 		radio.horn_on = Input.is_action_pressed("horn") and not ui_open()
 	else:
@@ -1267,6 +1278,49 @@ func _world_shots() -> void:
 	await get_tree().create_timer(0.5).timeout
 	await _shot("/tmp/w_dialog.png")
 	print("WORLDSHOTS season=", world.season(), " mission=", story.current().get("t", ""))
+	get_tree().quit()
+
+## v0.6b tekshiruvi: turmush tarzi (kiyim, uy, mulk, blog).
+func _v7_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.sim = true
+	state.passport = true
+	state.money = 300000000
+	state.furniture = ["Televizor", "Kompyuter"]
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	state.hour = 11.0
+	_update_env(true)
+	await get_tree().create_timer(0.5).timeout
+	state.look = {"shirt": Color(0.35, 0.12, 0.35), "pants": Color(0.07, 0.07, 0.08), "hat": "doppi"}
+	state.beard_days = 6
+	state.weight = 92.0
+	_exit_car()
+	style.apply_look()
+	cam_yaw = PI
+	_snap_camera()
+	await get_tree().create_timer(0.8).timeout
+	await _shot("/tmp/v7_look.png")
+	menus.open_shop("home")
+	await get_tree().create_timer(0.4).timeout
+	await _shot("/tmp/v7_home.png")
+	menus.hide_all()
+	menus.open_shop("kiyim")
+	await get_tree().create_timer(0.4).timeout
+	await _shot("/tmp/v7_kiyim.png")
+	menus.hide_all()
+	print("FLAT: ", style.buy_flat(0), " BIZ: ", style.buy_biz(1))
+	menus.toggle_phone()
+	menus._open_app("mulk")
+	await get_tree().create_timer(0.4).timeout
+	await _shot("/tmp/v7_mulk.png")
+	menus._open_app("blog")
+	await get_tree().create_timer(0.4).timeout
+	await _shot("/tmp/v7_blog.png")
+	menus.hide_all()
+	state.day += 1
+	await get_tree().create_timer(0.5).timeout
+	print("V7SHOTS money=", state.money, " mood=", style.mood_name(), " short=", UI.short(1250000), " ", UI.short(2000000000))
 	get_tree().quit()
 
 ## v0.6 tekshiruvi: telefon, bildirishnoma, qo'ng'iroq, pauza, moyka, bayram, to'y, ifloslik.

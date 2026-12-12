@@ -194,6 +194,7 @@ func eat(price: int, food: float, energy: float, name: String) -> bool:
 		main.econ.event("eat_osh")
 	st.hunger = minf(100.0, float(st.hunger) + food)
 	st.energy = minf(100.0, float(st.energy) + energy)
+	main.style.on_eat(food)
 	main.hud.toast("Yoqimli ishtaha! %s" % name, UI.NEON)
 	return true
 

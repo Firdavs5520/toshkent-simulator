@@ -73,6 +73,7 @@ func set_spec(i: int, tuning: Dictionary, extra := "") -> void:
 	interior.visible = false
 	add_child(interior)
 	power = 1.0 + 0.08 * float(tuning.get("engine", 0))
+	head_light.light_color = tuning.get("lamp", Color(1.0, 0.97, 0.9))
 	(shape.shape as BoxShape3D).size = Vector3(spec["W"], 1.2, spec["L"])
 	shape.position = Vector3(0, 0.9, 0)
 

@@ -20,6 +20,7 @@ var _t := 0.0       # musiqa vaqti (namunalar)
 var _seed := 1
 # dvigatel
 var engine_freq := 40.0
+var exhaust := 0           # glushitel: 0 standart, 1 sport, 2 to'g'ri oqim (296)
 var engine_vol := 0.0
 var _ephase := 0.0
 var _elp := 0.0
@@ -145,9 +146,11 @@ func _process(_d: float) -> void:
 		for i in n2:
 			_ephase = fmod(_ephase + engine_freq / RATE, 1.0)
 			var e := (_ephase * 2.0 - 1.0) + 0.5 * sin(_ephase * TAU * 2.0)
-			_elp += (e - _elp) * 0.12
+			var lp_k: float = [0.12, 0.07, 0.05][exhaust]
+			_elp += (e - _elp) * lp_k * (1.0 if exhaust < 2 or randf() > 0.002 else 6.0)
 			_ev += (engine_vol - _ev) * 0.002
-			var out := _elp * _ev * sfx
+			var ex_k: float = [1.0, 1.35, 1.6][exhaust]
+			var out: float = _elp * _ev * sfx * ex_k
 			if horn_on:
 				_hphase = fmod(_hphase + 415.0 / RATE, 1.0)
 				out += (1.0 if _hphase < 0.5 else -1.0) * 0.08
