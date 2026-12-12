@@ -18,7 +18,7 @@ Each agent owns a specific domain, enforcing separation of concerns and quality.
 
 ## Technology Stack
 
-- **Engine**: Godot 4.3 (Forward+)
+- **Engine**: Godot 4.7 (Forward+, Jolt Physics, physics interpolation at 60 Hz)
 - **Language**: GDScript
 - **Version Control**: Git with trunk-based development
 - **Build System**: Godot export preset "Windows Desktop" (single exe, embed_pck)

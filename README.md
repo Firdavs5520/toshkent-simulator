@@ -1,6 +1,6 @@
-# Toshkent Simulator v0.2
+# Toshkent Simulator v0.3
 
-Toshkentda bo'lib o'tadigan ochiq dunyo shahar o'yini. Godot 4.3 dvijokida yozilgan.
+Toshkentda bo'lib o'tadigan ochiq dunyo shahar o'yini. Godot 4.7 dvijokida (Jolt fizikasi) yozilgan.
 
 ## O'ynash (tayyor .exe)
 
@@ -44,7 +44,7 @@ Geympad ham ishlaydi.
 
 ## Loyihani ochish va o'zgartirish
 
-1. https://godotengine.org/download dan Godot 4.3 ("Standard") ni yuklab oling.
+1. https://godotengine.org/download dan Godot 4.7 ("Standard") ni yuklab oling.
 2. Godot > Import > shu papkadagi `project.godot`.
 3. F5 bosib o'yinni ishga tushiring.
 

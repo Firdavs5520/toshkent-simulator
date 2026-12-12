@@ -98,7 +98,26 @@ func load_cfg() -> void:
 	if cf.load(PATH) == OK:
 		for k in data.keys():
 			data[k] = cf.get_value("s", k, data[k])
+	else:
+		_auto_detect()
 	Lang.lang = data["lang"]
+
+## Birinchi ishga tushishda: ichki (integratsiyalashgan) videokarta bo'lsa yengil sozlamalar.
+func _auto_detect() -> void:
+	var gpu := RenderingServer.get_video_adapter_name().to_lower()
+	var weak := false
+	for w in ["intel", "uhd", "iris", "radeon(tm) graphics", "radeon graphics", "vega", "mx1", "mx2", "mx3"]:
+		if w in gpu:
+			weak = true
+	if RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU:
+		weak = true
+	if weak:
+		data["quality"] = 0
+		data["render_scale"] = 0.75
+		data["view_distance"] = 450.0
+		data["traffic"] = 0.6
+	print("GPU: ", gpu, " kuchsiz=", weak)
+	save_cfg()
 
 func save_cfg() -> void:
 	var cf := ConfigFile.new()
