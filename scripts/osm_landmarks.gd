@@ -1,0 +1,615 @@
+## Toshkentning mashhur binolari: haqiqiy OSM izi (o'rni, burchagi, o'lchami) ustida qo'lda chizilgan
+## ko'rinish. Minor masjidi, Hazrati Imom, Ko'kaldosh madrasasi, Navoiy teatri, Ezgulik ravog'i,
+## Hilton (Toshkent Siti), Xalqlar do'stligi saroyi, Bunyodkor stadioni.
+## osm_city.build() ichida, plitkalardan OLDIN chaqiriladi: OSM dagi oddiy quti binolar yashiriladi.
+extends RefCounted
+
+## [kalit, lat, lon, nomi xaritada]
+const LIST := [
+	["minor", 41.33542, 69.27515, "Minor masjidi"],
+	["hazrati_imom", 41.33747, 69.24121, "Hazrati Imom majmuasi"],
+	["kokaldosh", 41.32335, 69.23628, "Ko'kaldosh madrasasi"],
+	["navoi", 41.30927, 69.27130, "Alisher Navoiy teatri"],
+	["ezgulik", 41.31578, 69.26905, "Ezgulik ravog'i"],
+	["hilton", 41.31401, 69.24907, "Hilton (Toshkent Siti)"],
+	["dostlik", 41.30831, 69.24129, "Xalqlar do'stligi saroyi"],
+	["bunyodkor", 41.27984, 69.21260, "Bunyodkor stadioni"],
+]
+
+const DATA_PATH := "res://assets/city/landmarks.city"
+
+var city
+var _body: StaticBody3D      # har bino o'z jismida (umumiy static_body kattalashmasin)
+var obbs := {}          # kalit -> OBB (map_tour kadrlari uchun)
+var mats := {}
+var meshes := {}       # material kaliti -> _Mesh
+var stats := {}
+
+
+func build(c) -> void:
+	city = c
+	_materials()
+	var t0 := Time.get_ticks_msec()
+	var made := 0
+	var js = JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH))
+	var data: Dictionary = js.get("landmarks", {}) if js is Dictionary else {}
+	for it in LIST:
+		var key := String(it[0])
+		if not data.has(key):
+			continue
+		var poly := PackedVector2Array()
+		for q in data[key]["pts"]:
+			poly.append(Vector2(float(q[0]), float(q[1])))
+		if poly.size() < 3:
+			continue
+		var o := obb_of(poly)
+		_hide_inside(o, 8.0 if key in ["minor", "hazrati_imom", "kokaldosh"] else 3.0)
+		_body = StaticBody3D.new()
+		_body.name = "LandmarkBody_" + key
+		city.add_child(_body)
+		var fn := Callable(self, "_lm_" + key)
+		fn.call(poly, o, float(data[key]["h"]))
+		city.labels.append([String(it[3]), Vector2(float(o[0]), float(o[1]))])
+		city.footprints.append(city._inner_rect(o))
+		city.footprint_obb.append([float(o[0]), float(o[1]), float(o[2]), float(o[3]) / 2.0, float(o[4]) / 2.0])
+		obbs[key] = o
+		made += 1
+	for k in meshes:
+		var am: ArrayMesh = meshes[k].commit()
+		if am == null:
+			continue
+		var mi := MeshInstance3D.new()
+		mi.name = "Landmark_" + String(k)
+		mi.mesh = am
+		mi.material_override = mats[k]
+		mi.visibility_range_end = 4500.0
+		city.add_child(mi)
+	stats = {"made": made, "ms": Time.get_ticks_msec() - t0}
+
+
+## Eng kichik yuzali burilgan to'rtburchak (tomonlar yo'nalishlari bo'yicha): [cx, cz, burchak, L, W], L >= W.
+static func obb_of(poly: PackedVector2Array) -> Array:
+	var best: Array = []
+	var ba := INF
+	for i in poly.size():
+		var d := poly[(i + 1) % poly.size()] - poly[i]
+		if d.length() < 0.5:
+			continue
+		var ax := d.normalized()
+		var ay := Vector2(-ax.y, ax.x)
+		var x0 := INF; var x1 := -INF; var y0 := INF; var y1 := -INF
+		for p in poly:
+			x0 = minf(x0, p.dot(ax)); x1 = maxf(x1, p.dot(ax))
+			y0 = minf(y0, p.dot(ay)); y1 = maxf(y1, p.dot(ay))
+		var area := (x1 - x0) * (y1 - y0)
+		if area < ba:
+			ba = area
+			var cc := ax * (x0 + x1) * 0.5 + ay * (y0 + y1) * 0.5
+			var L := x1 - x0; var W := y1 - y0
+			var ang := atan2(ax.y, ax.x)
+			if W > L:
+				ang += PI / 2.0
+				var t := L; L = W; W = t
+			best = [cc.x, cc.y, ang, L, W]
+	return best
+
+
+# ------------------------------------------------------------ yordamchilar
+
+func _m(k: String) -> Object:
+	if not meshes.has(k):
+		meshes[k] = city.new_mesh()
+	return meshes[k]
+
+
+## Landmark izi ichidagi barcha OSM binolari (qismlar, ichki hovli binolari) yashiriladi.
+func _hide_inside(o: Array, margin: float) -> void:
+	var c := Vector2(float(o[0]), float(o[1]))
+	var ax := Vector2(cos(float(o[2])), sin(float(o[2])))
+	var ay := Vector2(-ax.y, ax.x)
+	var blds: Array = city.doc["buildings"]
+	for i in blds.size():
+		var q: Array = blds[i][6]
+		var d := Vector2(float(q[0]), float(q[1])) - c
+		if d.length() > float(o[3]) + margin + 5.0:
+			continue
+		if absf(d.dot(ax)) <= float(o[3]) * 0.5 + margin and absf(d.dot(ay)) <= float(o[4]) * 0.5 + margin:
+			city._hidden_b[i] = true
+
+
+## OBB tomonlaridan qaysi biri ko'chaga qaraydi: [old yo'nalish (birlik), shu tomonning uzunligi, chuqurlik]
+func _front(o: Array) -> Array:
+	var c := Vector2(float(o[0]), float(o[1]))
+	var ax := Vector2(cos(float(o[2])), sin(float(o[2])))
+	var ay := Vector2(-ax.y, ax.x)
+	var L := float(o[3]); var W := float(o[4])
+	var best: Array = [ay, L, W]
+	var bd := INF
+	for s in [[ay, L, W], [-ay, L, W], [ax, W, L], [-ax, W, L]]:
+		var dir: Vector2 = s[0]
+		var probe: Vector2 = c + dir * (float(s[2]) * 0.5 + 12.0)
+		var r: Dictionary = city.graph.nearest_road(probe, 120.0, 1)
+		var d := 999.0 if r.is_empty() else sqrt(float(r["d2"]))
+		# uzun tomon biroz afzal (portal odatda uzun fasadda)
+		d -= 4.0 if float(s[1]) >= float(s[2]) else 0.0
+		if d < bd:
+			bd = d
+			best = s
+	return best
+
+
+func _col_box(c: Vector2, ang: float, L: float, W: float, y0: float, y1: float) -> void:
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = Vector3(L, y1 - y0, W)
+	cs.shape = sh
+	cs.position = Vector3(c.x, (y0 + y1) * 0.5, c.y)
+	cs.rotation.y = -ang
+	_body.add_child(cs)
+
+
+func _col_poly(poly: PackedVector2Array, h: float) -> void:
+	var faces := PackedVector3Array()
+	var n := poly.size()
+	for i in n:
+		var a := poly[i]; var b := poly[(i + 1) % n]
+		var A := Vector3(a.x, 0, a.y); var B := Vector3(b.x, 0, b.y)
+		var U := Vector3(0, h, 0)
+		faces.append_array([A, B, B + U, A, B + U, A + U])
+	var sh := ConcavePolygonShape3D.new()
+	sh.backface_collision = true
+	sh.set_faces(faces)
+	var cs := CollisionShape3D.new()
+	cs.shape = sh
+	_body.add_child(cs)
+
+
+## Silindr (minora, baraban, ustun): yon devor + ustki qopqoq. Normal tashqariga.
+func _cyl(k: String, c: Vector2, r0: float, r1: float, y0: float, y1: float, col: Color, seg := 16, top := true) -> void:
+	var m = _m(k)
+	for i in seg:
+		var a0 := TAU * i / seg; var a1 := TAU * (i + 1) / seg
+		var d0 := Vector3(cos(a0), 0, sin(a0)); var d1 := Vector3(cos(a1), 0, sin(a1))
+		var C0 := Vector3(c.x, y0, c.y); var C1 := Vector3(c.x, y1, c.y)
+		var p00 := C0 + d0 * r0; var p10 := C0 + d1 * r0
+		var p01 := C1 + d0 * r1; var p11 := C1 + d1 * r1
+		for q in [[p00, d0], [p11, d1], [p10, d1], [p00, d0], [p01, d0], [p11, d1]]:
+			m._push(q[0], q[1], Vector2(q[0].x + q[0].z, q[0].y), col)
+		if top:
+			for q in [C1, p11, p01]:
+				m._push(q, Vector3.UP, Vector2(q.x, q.z), col)
+
+
+## Gumbaz (piyoz shaklida bo'lishi mumkin): bo'yi r * tall.
+func _dome(k: String, c: Vector2, y: float, r: float, col: Color, tall := 1.15, bulb := 0.0, seg := 20) -> void:
+	var m = _m(k)
+	var rings := 8
+	var B := Vector3(c.x, y, c.y)
+	for i in seg:
+		var a0 := TAU * i / seg; var a1 := TAU * (i + 1) / seg
+		var d0 := Vector3(cos(a0), 0, sin(a0)); var d1 := Vector3(cos(a1), 0, sin(a1))
+		for j in rings:
+			var e0 := PI / 2.0 * j / rings; var e1 := PI / 2.0 * (j + 1) / rings
+			# bulb > 0: pastki qismi biroz bo'rtib chiqadi (Toshkent firuza gumbazlari)
+			var s0 := cos(e0) * (1.0 + bulb * sin(e0 * 2.0)); var s1 := cos(e1) * (1.0 + bulb * sin(e1 * 2.0))
+			var q00 := B + d0 * s0 * r + Vector3.UP * sin(e0) * r * tall
+			var q10 := B + d1 * s0 * r + Vector3.UP * sin(e0) * r * tall
+			var q01 := B + d0 * s1 * r + Vector3.UP * sin(e1) * r * tall
+			var q11 := B + d1 * s1 * r + Vector3.UP * sin(e1) * r * tall
+			for q in [q00, q11, q10, q00, q01, q11]:
+				var nrm: Vector3 = ((q - B) * Vector3(1, 1.0 / tall, 1)).normalized()
+				m._push(q, nrm, Vector2(q.x + q.z, q.y), col)
+
+
+## Fasad tekisligidagi ko'pburchak: o nuqta, U gorizontal o'q (birlik), N normal; pts (u, v) metrda.
+func _vpoly(k: String, pts: PackedVector2Array, o: Vector3, U: Vector3, N: Vector3, col: Color) -> void:
+	var m = _m(k)
+	var idx := Geometry2D.triangulate_polygon(pts)
+	for i in idx:
+		var p := pts[i]
+		var w := o + U * p.x + Vector3.UP * p.y
+		m._push(w, N, Vector2(w.x + w.z, w.y), col)
+
+
+## Uchli ravoq (o'zbek peshtoqi va ravoqlar shakli): eni w, to'g'ri qismi hs, cho'qqisi ha.
+static func arch_pts(w: float, hs: float, ha: float) -> PackedVector2Array:
+	var pts := PackedVector2Array([Vector2(-w / 2, 0), Vector2(w / 2, 0), Vector2(w / 2, hs)])
+	var n := 7
+	for i in range(1, n):
+		var t := float(i) / n
+		var a := Vector2(w / 2, hs); var cc := Vector2(w / 2, hs + (ha - hs) * 0.62); var b := Vector2(0, ha)
+		pts.append(a.lerp(cc, t).lerp(cc.lerp(b, t), t))
+	pts.append(Vector2(0, ha))
+	for i in range(n - 1, 0, -1):
+		var t := float(i) / n
+		var a := Vector2(-w / 2, hs); var cc := Vector2(-w / 2, hs + (ha - hs) * 0.62); var b := Vector2(0, ha)
+		pts.append(a.lerp(cc, t).lerp(cc.lerp(b, t), t))
+	pts.append(Vector2(-w / 2, hs))
+	return pts
+
+
+## Peshtoq: fasaddan chiqib turgan baland ramka + ichida firuza ravoq va qorong'i chuqurlik.
+## f = fasad markazi (yer sathida), dir = old yo'nalish, w eni, h bo'yi, d chiqishi.
+func _portal(f: Vector2, dir: Vector2, w: float, h: float, d: float, frame_k: String, frame_c: Color) -> void:
+	var ang := atan2(dir.y, dir.x) + PI / 2.0
+	var c := f + dir * (d * 0.5)
+	var m = _m(frame_k)
+	m.box_prism(c, ang, w, d, 0.0, h, frame_c)
+	# yuqori bezak hoshiyasi (koshin)
+	_m("tile").box_prism(c + dir * 0.05, ang, w + 0.3, d + 0.1, h - 1.4, h - 0.5, Color(1, 1, 1))
+	var N := Vector3(dir.x, 0, dir.y)
+	var U := Vector3(-dir.y, 0, dir.x)
+	var face := Vector3(f.x, 0, f.y) + N * (d + 0.04)
+	var aw := w * 0.62
+	_vpoly("tile", arch_pts(aw + 1.2, h * 0.5, h * 0.78), face, U, N, Color(1, 1, 1))
+	_vpoly("shade", arch_pts(aw, h * 0.47, h * 0.74), face + N * 0.03, U, N, Color(0.16, 0.2, 0.26))
+	# ravoq ichidagi eshik va panjarali deraza
+	_vpoly("wood", PackedVector2Array([Vector2(-aw * 0.2, 0), Vector2(aw * 0.2, 0), Vector2(aw * 0.2, h * 0.24), Vector2(-aw * 0.2, h * 0.24)]), face + N * 0.06, U, N, Color(1, 1, 1))
+	_vpoly("tile", arch_pts(aw * 0.5, h * 0.32, h * 0.44), face + N * 0.05 + Vector3.UP * (h * 0.0), U, N, Color(0.55, 0.75, 0.95))
+
+
+## Fasad bo'ylab ravoqli tokchalar qatori (hujralar, galereya).
+func _arcade(a: Vector2, b: Vector2, out: Vector2, y0: float, hgt: float, step: float, col_shade: Color) -> void:
+	var L := a.distance_to(b)
+	var n := maxi(1, floori(L / step))
+	var U3 := Vector3((b - a).x, 0, (b - a).y) / maxf(L, 0.01)
+	var N := Vector3(out.x, 0, out.y)
+	for i in n:
+		var t := (float(i) + 0.5) / n
+		var p := a.lerp(b, t)
+		var o := Vector3(p.x, y0, p.y) + N * 0.05
+		_vpoly("shade", arch_pts(step * 0.62, hgt * 0.62, hgt * 0.92), o, U3, N, col_shade)
+
+
+## Minora: pastdan torayadigan tana, koshin kamarlari, sharafa (ayvoncha), fonus va kichik gumbaz.
+func _minaret(c: Vector2, r: float, h: float, body_k: String, body_c: Color) -> void:
+	_cyl(body_k, c, r * 1.35, r * 1.35, 0.0, 3.0, body_c, 12)
+	_cyl(body_k, c, r * 1.1, r * 0.8, 3.0, h * 0.82, body_c, 16, false)
+	for t: float in [0.3, 0.5, 0.68]:
+		var y := h * t
+		var rr := lerpf(r * 1.1, r * 0.8, (y - 3.0) / (h * 0.82 - 3.0))
+		_cyl("tile", c, rr + 0.05, rr + 0.05, y, y + 1.1, Color(1, 1, 1), 16, false)
+	# sharafa: kengayib chiqqan ayvon
+	_cyl(body_k, c, r * 1.25, r * 0.8, h * 0.80, h * 0.83, body_c, 16)
+	_cyl("tile", c, r * 1.25, r * 1.25, h * 0.83, h * 0.87, Color(1, 1, 1), 16)
+	_cyl("shade", c, r * 0.72, r * 0.72, h * 0.87, h * 0.95, Color(0.2, 0.22, 0.26), 16)
+	_cyl(body_k, c, r * 0.95, r * 0.95, h * 0.95, h * 0.97, body_c, 16)
+	_dome("tile", c, h * 0.97, r * 0.85, Color(1, 1, 1), 1.3, 0.12, 12)
+	_cyl("gold", c, 0.08, 0.12, h * 0.97 + r * 1.1, h * 0.97 + r * 1.1 + 2.2, Color(1, 1, 1), 6)
+	_col_box(c, 0.0, r * 2.4, r * 2.4, 0.0, h * 0.9)
+
+
+# ------------------------------------------------------------ materiallar
+
+func _materials() -> void:
+	var mk := func(albedo: Color, rough: float, metal := 0.0, tex: Texture2D = null, scale := 1.0) -> StandardMaterial3D:
+		var s := StandardMaterial3D.new()
+		s.albedo_color = albedo
+		s.roughness = rough
+		s.metallic = metal
+		s.vertex_color_use_as_albedo = true
+		s.cull_mode = BaseMaterial3D.CULL_DISABLED
+		if tex:
+			s.albedo_texture = tex
+			s.uv1_triplanar = true
+			s.uv1_world_triplanar = true
+			s.uv1_scale = Vector3.ONE * scale
+			s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		return s
+	mats["brick"] = mk.call(Color(1, 1, 1), 0.92, 0.0, _brick_tex(), 0.5)
+	mats["white"] = mk.call(Color(0.95, 0.94, 0.91), 0.45, 0.0, _marble_tex(), 0.12)
+	mats["tile"] = mk.call(Color(1, 1, 1), 0.3, 0.05, _tile_tex(), 0.45)
+	mats["shade"] = mk.call(Color(1, 1, 1), 0.8)
+	mats["wood"] = mk.call(Color(0.42, 0.27, 0.15), 0.7)
+	mats["gold"] = mk.call(Color(0.9, 0.7, 0.25), 0.25, 0.9)
+	mats["glass"] = mk.call(Color(1, 1, 1), 0.08, 0.55, _glass_tex(), 0.25)
+	mats["stone"] = mk.call(Color(0.86, 0.82, 0.74), 0.85, 0.0, _marble_tex(), 0.08)
+	mats["fin"] = mk.call(Color(0.36, 0.27, 0.2), 0.6)
+	mats["grass"] = mk.call(Color(0.28, 0.5, 0.2), 0.95)
+
+
+func _img_tex(img: Image) -> ImageTexture:
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
+## Pishiq g'isht: 128 px = 2 m, g'isht 25 x 8 sm, ohak choki.
+func _brick_tex() -> Texture2D:
+	var img := Image.create(128, 128, false, Image.FORMAT_RGB8)
+	var r := RandomNumberGenerator.new()
+	r.seed = 77
+	for y in 128:
+		var row := y / 5
+		var off := 8 if row % 2 == 0 else 0
+		for x in 128:
+			var mortar := (y % 5 == 4) or ((x + off) % 16 == 15)
+			var cid := row * 13 + (x + off) / 16
+			var v := float(hash(cid) % 100) / 100.0
+			var c := Color(0.80, 0.66, 0.47).lerp(Color(0.70, 0.55, 0.38), v * 0.7)
+			if mortar:
+				c = Color(0.86, 0.80, 0.70)
+			c = c.darkened(r.randf() * 0.05)
+			img.set_pixel(x, y, c)
+	return _img_tex(img)
+
+
+## Koshin: firuza fon, to'q ko'k panjara (girih) va oq yulduzchalar. 128 px = ~2.2 m.
+func _tile_tex() -> Texture2D:
+	var img := Image.create(128, 128, false, Image.FORMAT_RGB8)
+	for y in 128:
+		for x in 128:
+			var u := float(x % 32) - 16.0; var v := float(y % 32) - 16.0
+			var dia := absf(u) + absf(v)
+			var c := Color(0.07, 0.56, 0.68)
+			if absf(dia - 13.0) < 1.6 or absf(u) < 0.8 or absf(v) < 0.8:
+				c = Color(0.06, 0.18, 0.45)
+			elif dia < 4.5:
+				c = Color(0.93, 0.9, 0.8)
+			elif dia < 6.5:
+				c = Color(0.95, 0.75, 0.25)
+			img.set_pixel(x, y, c)
+	return _img_tex(img)
+
+
+func _marble_tex() -> Texture2D:
+	var img := Image.create(64, 64, false, Image.FORMAT_RGB8)
+	var nz := FastNoiseLite.new()
+	nz.frequency = 0.08
+	for y in 64:
+		for x in 64:
+			var n := nz.get_noise_2d(x, y) * 0.5 + 0.5
+			var joint := x % 32 == 0 or y % 16 == 0
+			var c := Color(0.97, 0.96, 0.93).darkened(n * 0.08)
+			if joint:
+				c = c.darkened(0.12)
+			img.set_pixel(x, y, c)
+	return _img_tex(img)
+
+
+## Shisha fasad: qavat chiziqlari va vertikal ustunchalar (128 px = 8 m: 2 qavat, 4 panel).
+func _glass_tex() -> Texture2D:
+	var img := Image.create(128, 128, false, Image.FORMAT_RGB8)
+	for y in 128:
+		for x in 128:
+			var c := Color(0.28, 0.42, 0.55).lerp(Color(0.55, 0.7, 0.82), float(y % 64) / 64.0 * 0.5)
+			if y % 64 < 5:
+				c = Color(0.75, 0.78, 0.8)
+			elif x % 32 < 2:
+				c = Color(0.62, 0.66, 0.7)
+			img.set_pixel(x, y, c)
+	return _img_tex(img)
+
+
+# ------------------------------------------------------------ binolar
+
+## Minor masjidi: oppoq marmar, katta firuza gumbaz, old tomonda peshtoq, ikki baland minora.
+func _lm_minor(poly: PackedVector2Array, o: Array, _h: float) -> void:
+	var c := Vector2(float(o[0]), float(o[1]))
+	var fr := _front(o)
+	var dir: Vector2 = fr[0]; var fw: float = fr[1]; var dep: float = fr[2]
+	var side := Vector2(-dir.y, dir.x)
+	var body_h := 13.0
+	_m("white").prism(poly, 0.0, body_h, Color(1, 1, 1), 4.0, 4.0, true)
+	_m("tile").prism(_shrink(poly, c, 1.003), body_h - 1.2, body_h - 0.3, Color(1, 1, 1), 4.0, 4.0, false)
+	_arcade(c + dir * dep * 0.5 - side * fw * 0.45, c + dir * dep * 0.5 + side * fw * 0.45, dir, 1.0, 6.0, 4.0, Color(0.2, 0.24, 0.3))
+	var dr := minf(fw, dep) * 0.3
+	_cyl("white", c, dr * 1.02, dr * 1.02, body_h, body_h + dr * 0.55, Color(1, 1, 1), 24)
+	_arcade_ring(c, dr * 1.03, body_h + dr * 0.1, dr * 0.35, 12)
+	_dome("tile", c, body_h + dr * 0.55, dr, Color(1, 1, 1), 1.25, 0.1, 28)
+	_cyl("gold", c, 0.12, 0.2, body_h + dr * 0.55 + dr * 1.25, body_h + dr * 0.55 + dr * 1.25 + 3.0, Color(1, 1, 1), 8)
+	# burchak gumbazchalari
+	for s: float in [-1.0, 1.0]:
+		for t: float in [-1.0, 1.0]:
+			var q := c + side * fw * 0.36 * s + dir * dep * 0.36 * t
+			_cyl("white", q, 2.2, 2.2, body_h, body_h + 1.5, Color(1, 1, 1), 12)
+			_dome("tile", q, body_h + 1.5, 2.2, Color(1, 1, 1), 1.2, 0.08, 12)
+	_portal(c + dir * dep * 0.5, dir, fw * 0.34, body_h + 9.0, 3.0, "white", Color(1, 1, 1))
+	for s: float in [-1.0, 1.0]:
+		_minaret(c + dir * (dep * 0.5 + 2.0) + side * (fw * 0.5 + 1.0) * s, 2.3, 52.0, "white", Color(1, 1, 1))
+	_col_poly(poly, body_h)
+
+
+func _arcade_ring(c: Vector2, r: float, y0: float, hgt: float, n: int) -> void:
+	for i in n:
+		var a := TAU * (float(i) + 0.5) / n
+		var d := Vector2(cos(a), sin(a))
+		var o := Vector3(c.x + d.x * r, y0, c.y + d.y * r)
+		_vpoly("shade", arch_pts(TAU * r / n * 0.45, hgt * 0.6, hgt), o, Vector3(-d.y, 0, d.x), Vector3(d.x, 0, d.y), Color(0.18, 0.22, 0.3))
+
+
+func _shrink(poly: PackedVector2Array, c: Vector2, s: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for p in poly:
+		out.append(c + (p - c) * s)
+	return out
+
+
+## Hazrati Imom (Hastimom) jome masjidi: pishiq g'isht, keng peshtoq, ikki 54 m minora,
+## ikki firuza gumbaz, old tomonda yog'och ustunli ayvon.
+func _lm_hazrati_imom(poly: PackedVector2Array, o: Array, _h: float) -> void:
+	var c := Vector2(float(o[0]), float(o[1]))
+	var fr := _front(o)
+	var dir: Vector2 = fr[0]; var fw: float = fr[1]; var dep: float = fr[2]
+	var side := Vector2(-dir.y, dir.x)
+	var body_h := 12.0
+	_m("brick").prism(poly, 0.0, body_h, Color(1, 1, 1), 4.0, 4.0, true)
+	_m("tile").prism(_shrink(poly, c, 1.004), body_h - 1.0, body_h - 0.2, Color(1, 1, 1), 4.0, 4.0, false)
+	# yog'och ustunli ayvon (old tomonda, peshtoqning ikki yonida)
+	var ang := atan2(dir.y, dir.x) + PI / 2.0
+	for s: float in [-1.0, 1.0]:
+		var a0 := c + dir * dep * 0.5 + side * fw * 0.2 * s
+		var a1 := c + dir * dep * 0.5 + side * fw * 0.48 * s
+		var n := maxi(2, floori(a0.distance_to(a1) / 4.0))
+		for i in n + 1:
+			var q := a0.lerp(a1, float(i) / n) + dir * 5.0
+			_cyl("wood", q, 0.22, 0.28, 0.0, 7.0, Color(1, 1, 1), 8, false)
+			_cyl("wood", q, 0.45, 0.32, 6.6, 7.0, Color(1, 1, 1), 8)
+		_m("wood").box_prism(a0.lerp(a1, 0.5) + dir * 2.6, ang, a0.distance_to(a1) + 1.0, 6.0, 7.0, 7.8, Color(0.9, 0.85, 0.8))
+	_arcade(c + dir * dep * 0.5 - side * fw * 0.47, c + dir * dep * 0.5 + side * fw * 0.47, dir, 0.6, 5.5, 3.6, Color(0.22, 0.2, 0.18))
+	# ikki gumbaz
+	for s: float in [-1.0, 1.0]:
+		var q := c + side * fw * 0.22 * s - dir * dep * 0.05
+		var dr := minf(fw * 0.16, dep * 0.3)
+		_cyl("brick", q, dr, dr, body_h, body_h + dr * 0.6, Color(1, 1, 1), 20)
+		_arcade_ring(q, dr * 1.01, body_h + dr * 0.08, dr * 0.42, 10)
+		_dome("tile", q, body_h + dr * 0.6, dr, Color(1, 1, 1), 1.3, 0.14, 24)
+		_cyl("gold", q, 0.1, 0.18, body_h + dr * 0.6 + dr * 1.3, body_h + dr * 0.6 + dr * 1.3 + 2.5, Color(1, 1, 1), 8)
+	var pw := fw * 0.3
+	_portal(c + dir * dep * 0.5, dir, pw, body_h + 10.0, 3.5, "brick", Color(1, 1, 1))
+	for s: float in [-1.0, 1.0]:
+		_minaret(c + dir * (dep * 0.5 + 2.4) + side * (pw * 0.5 + 3.2) * s, 2.6, 54.0, "brick", Color(1, 1, 1))
+	_col_poly(poly, body_h)
+
+
+## Ko'kaldosh madrasasi (XVI asr): baland peshtoq, burchaklarida guldasta minorachalar,
+## fasad bo'ylab ikki qavat hujra tokchalari, orqada kichik gumbazlar.
+func _lm_kokaldosh(poly: PackedVector2Array, o: Array, _h: float) -> void:
+	var c := Vector2(float(o[0]), float(o[1]))
+	var fr := _front(o)
+	var dir: Vector2 = fr[0]; var fw: float = fr[1]; var dep: float = fr[2]
+	var side := Vector2(-dir.y, dir.x)
+	var body_h := 10.0
+	_m("brick").prism(poly, 0.0, body_h, Color(1, 1, 1), 4.0, 4.0, true)
+	var f0 := c + dir * dep * 0.5
+	for row in 2:
+		_arcade(f0 - side * fw * 0.47, f0 + side * fw * 0.47, dir, 0.5 + row * 4.6, 4.2, 3.2, Color(0.24, 0.2, 0.17))
+	_m("tile").prism(_shrink(poly, c, 1.004), body_h - 0.9, body_h - 0.2, Color(1, 1, 1), 4.0, 4.0, false)
+	_portal(f0, dir, fw * 0.36, 21.0, 4.0, "brick", Color(1, 1, 1))
+	for s: float in [-1.0, 1.0]:
+		for t: float in [-1.0, 1.0]:
+			var q := c + side * (fw * 0.5) * s + dir * (dep * 0.5) * t
+			_cyl("brick", q, 2.0, 1.7, 0.0, 15.0, Color(1, 1, 1), 12, false)
+			_cyl("tile", q, 1.75, 1.75, 12.5, 13.5, Color(1, 1, 1), 12, false)
+			_cyl("shade", q, 1.6, 1.6, 15.0, 16.5, Color(0.25, 0.22, 0.2), 12, false)
+			_dome("tile", q, 16.5, 1.7, Color(1, 1, 1), 1.2, 0.1, 12)
+	for s: float in [-1.0, 0.0, 1.0]:
+		var q := c + side * fw * 0.25 * s - dir * dep * 0.2
+		_dome("brick", q, body_h, 3.2, Color(1, 1, 1), 0.8, 0.0, 14)
+	_col_poly(poly, body_h)
+
+
+## Alisher Navoiy teatri: sarg'ish g'isht, old tomonda ikki qavat ravoqli lodjiya, o'rtada baland sahna bloki.
+func _lm_navoi(poly: PackedVector2Array, o: Array, _h: float) -> void:
+	var c := Vector2(float(o[0]), float(o[1]))
+	var fr := _front(o)
+	var dir: Vector2 = fr[0]; var fw: float = fr[1]; var dep: float = fr[2]
+	var side := Vector2(-dir.y, dir.x)
+	var ang := atan2(dir.y, dir.x) + PI / 2.0
+	var body_h := 19.0
+	var tint := Color(1.0, 0.92, 0.82)
+	_m("brick").prism(poly, 0.0, body_h, tint, 4.0, 4.0, true)
+	_m("stone").box_prism(c, ang, fw + 0.8, dep + 0.8, body_h - 1.6, body_h, Color(1, 1, 1))     # karniz
+	_m("brick").box_prism(c - dir * dep * 0.1, ang, fw * 0.45, dep * 0.5, body_h, body_h + 9.0, tint)    # sahna bloki
+	_m("stone").box_prism(c - dir * dep * 0.1, ang, fw * 0.45 + 0.6, dep * 0.5 + 0.6, body_h + 8.2, body_h + 9.0, Color(1, 1, 1))
+	# old lodjiya: ustunlar + ikki qator ravoq
+	var f0 := c + dir * (dep * 0.5)
+	for row in 2:
+		_arcade(f0 - side * fw * 0.42, f0 + side * fw * 0.42, dir, 1.2 + row * 7.6, 7.0, 4.2, Color(0.2, 0.18, 0.16))
+	_m("stone").box_prism(f0 + dir * 1.5, ang, fw * 0.86, 3.0, 0.0, 0.7, Color(1, 1, 1))     # zinapoya
+	_m("stone").box_prism(f0 + dir * 2.6, ang, fw * 0.8, 1.2, 0.0, 0.35, Color(1, 1, 1))
+	_col_poly(poly, body_h)
+
+
+## Ezgulik ravog'i: oq ustunlar qatori, ustida keng to'sin va laylaklar. Ustunlar orasidan o'tish mumkin.
+func _lm_ezgulik(_poly: PackedVector2Array, o: Array, _h: float) -> void:
+	var c := Vector2(float(o[0]), float(o[1]))
+	var ang := float(o[2])
+	var ax := Vector2(cos(ang), sin(ang))
+	var L := maxf(float(o[3]), 40.0)
+	var W := clampf(float(o[4]), 3.0, 8.0)
+	var n := maxi(4, roundi(L / 9.0))
+	for i in n + 1:
+		var q := c + ax * (float(i) / n - 0.5) * (L - 2.0)
+		_m("white").box_prism(q, ang, 1.6, W * 0.7, 0.0, 0.6, Color(1, 1, 1))
+		_m("white").box_prism(q, ang, 1.2, W * 0.5, 0.6, 15.0, Color(1, 1, 1))
+		_m("white").box_prism(q, ang, 1.8, W * 0.6, 14.4, 15.2, Color(1, 1, 1))
+		_col_box(q, ang, 1.4, W * 0.55, 0.0, 15.0)
+	_m("white").box_prism(c, ang, L + 1.0, W, 15.2, 17.6, Color(1, 1, 1))
+	_m("tile").box_prism(c, ang, L + 1.05, W + 0.05, 16.0, 16.8, Color(1, 1, 1))
+	_m("gold").box_prism(c, ang, L + 1.1, W * 0.4, 17.6, 17.8, Color(1, 1, 1))
+	# laylaklar: tana, bo'yin, bosh, tumshuq, qanotlar
+	var ay := Vector2(-ax.y, ax.x)
+	var sn := maxi(3, roundi(L / 14.0))
+	for i in sn:
+		var q := c + ax * ((float(i) + 0.5) / sn - 0.5) * L * 0.9
+		var fa := ang + (0.4 if i % 2 == 0 else -0.4)
+		var fd := Vector2(cos(fa), sin(fa))
+		_m("white").box_prism(q, fa, 1.6, 0.6, 18.0, 18.7, Color(1, 1, 1))
+		_m("white").box_prism(q + fd * 0.6, fa, 0.18, 0.18, 18.6, 19.8, Color(1, 1, 1))
+		_m("white").box_prism(q + fd * 0.75, fa, 0.45, 0.25, 19.7, 20.0, Color(1, 1, 1))
+		_m("gold").box_prism(q + fd * 1.1, fa, 0.5, 0.08, 19.8, 19.9, Color(1, 1, 1))
+		for s: float in [-1.0, 1.0]:
+			var wq := q + Vector2(-fd.y, fd.x) * 0.9 * s
+			_m("white").box_prism(wq, fa, 1.4, 1.2, 18.55, 18.65, Color(1, 1, 1))
+		_m("white").box_prism(q - fd * 0.2 + ay * 0.15, fa, 0.08, 0.08, 17.8, 18.1, Color(1, 1, 1))
+
+
+## Hilton (Toshkent Siti): shisha minora, yuqorida toraygan toj va tunda yonadigan chiziq.
+func _lm_hilton(poly: PackedVector2Array, o: Array, h: float) -> void:
+	var c := Vector2(float(o[0]), float(o[1]))
+	var hh := maxf(h, 90.0)
+	_m("glass").prism(poly, 0.0, hh, Color(1, 1, 1), 4.0, 4.0, true)
+	_m("stone").prism(_shrink(poly, c, 1.01), 0.0, 6.0, Color(0.9, 0.9, 0.9), 4.0, 4.0, true)
+	_m("stone").prism(_shrink(poly, c, 1.005), hh - 1.0, hh + 0.4, Color(0.95, 0.95, 0.95), 4.0, 4.0, true)
+	_m("glass").prism(_shrink(poly, c, 0.7), hh, hh + 8.0, Color(0.85, 0.9, 1.0), 4.0, 4.0, true)
+	_m("gold").prism(_shrink(poly, c, 0.72), hh + 8.0, hh + 8.4, Color(1, 1, 1), 4.0, 4.0, true)
+	_col_poly(poly, minf(hh, 30.0))
+
+
+## Xalqlar do'stligi saroyi: keng to'rtburchak hajm, jigarrang vertikal qovurg'alar, chiqib turgan tom, keng zinapoya.
+func _lm_dostlik(poly: PackedVector2Array, o: Array, _h: float) -> void:
+	var c := Vector2(float(o[0]), float(o[1]))
+	var fr := _front(o)
+	var dir: Vector2 = fr[0]; var fw: float = fr[1]; var dep: float = fr[2]
+	var body_h := 24.0
+	_m("stone").prism(poly, 0.0, 3.0, Color(0.85, 0.82, 0.76), 4.0, 4.0, true)
+	_m("shade").prism(_shrink(poly, c, 0.97), 3.0, body_h, Color(0.32, 0.3, 0.3), 4.0, 4.0, false)
+	# vertikal qovurg'alar (perimetr bo'ylab har 2.4 m)
+	var n := poly.size()
+	for i in n:
+		var a := poly[i]; var b := poly[(i + 1) % n]
+		var L := a.distance_to(b)
+		var dd := (b - a) / maxf(L, 0.01)
+		var fa := atan2(dd.y, dd.x)
+		var cnt := floori(L / 2.4)
+		for k in cnt:
+			var q := a + dd * (float(k) + 0.5) * (L / maxf(cnt, 1))
+			_m("fin").box_prism(q, fa, 0.5, 1.6, 3.0, body_h, Color(1, 1, 1))
+	_m("stone").prism(_shrink(poly, c, 1.06), body_h, body_h + 2.0, Color(0.9, 0.88, 0.84), 4.0, 4.0, true)
+	var fang := atan2(dir.y, dir.x) + PI / 2.0
+	for s in 4:
+		_m("stone").box_prism(c + dir * (dep * 0.5 + 2.0 + s * 1.2), fang, fw * 0.7, 1.2, 0.0, 1.6 - s * 0.4, Color(1, 1, 1))
+	_col_poly(poly, body_h)
+
+
+## Bunyodkor (Milliy) stadioni: oq tashqi panjara-devor, ichida qiya tribuna, yashil maydon, aylana soyabon.
+func _lm_bunyodkor(poly: PackedVector2Array, o: Array, h: float) -> void:
+	var c := Vector2(float(o[0]), float(o[1]))
+	var hh := maxf(h, 24.0)
+	_m("white").prism(poly, 0.0, hh, Color(1, 1, 1), 4.0, 4.0, false)
+	_m("glass").prism(_shrink(poly, c, 0.995), hh * 0.25, hh * 0.85, Color(0.7, 0.75, 0.8), 4.0, 4.0, false)
+	# tribuna: tashqi chetdan ichkariga pasayuvchi halqa
+	var outer := _shrink(poly, c, 0.97)
+	var inner := _shrink(poly, c, 0.62)
+	var m = _m("stone")
+	var cnt := outer.size()
+	for i in cnt:
+		var a0 := Vector3(outer[i].x, hh - 2.0, outer[i].y); var a1 := Vector3(outer[(i + 1) % cnt].x, hh - 2.0, outer[(i + 1) % cnt].y)
+		var b0 := Vector3(inner[i].x, 1.0, inner[i].y); var b1 := Vector3(inner[(i + 1) % cnt].x, 1.0, inner[(i + 1) % cnt].y)
+		var nrm := (a1 - a0).cross(b0 - a0).normalized()
+		if nrm.y < 0.0:
+			nrm = -nrm
+		for q in [a0, a1, b1, a0, b1, b0]:
+			m._push(q, nrm, Vector2(q.x + q.z, q.y), Color(0.75, 0.2, 0.18) if i % 2 == 0 else Color(0.18, 0.35, 0.7))
+	# soyabon halqasi
+	var rim := _shrink(poly, c, 1.01)
+	var rim_in := _shrink(poly, c, 0.8)
+	var mw = _m("white")
+	for i in cnt:
+		var a0 := Vector3(rim[i].x, hh + 0.5, rim[i].y); var a1 := Vector3(rim[(i + 1) % cnt].x, hh + 0.5, rim[(i + 1) % cnt].y)
+		var b0 := Vector3(rim_in[i].x, hh + 2.5, rim_in[i].y); var b1 := Vector3(rim_in[(i + 1) % cnt].x, hh + 2.5, rim_in[(i + 1) % cnt].y)
+		for q in [a0, a1, b1, a0, b1, b0]:
+			mw._push(q, Vector3.UP, Vector2(q.x, q.z), Color(1, 1, 1))
+	# maydon
+	_m("grass").cap(_shrink(poly, c, 0.6), 1.05, Color(1, 1, 1))
+	_col_poly(poly, hh)

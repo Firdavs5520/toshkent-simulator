@@ -70,3 +70,6 @@ Ovozlar (assets/audio), hammasi CC0:
 - Qushlar: "Ambient bird sounds" — isaiah658 (opengameart.org)
 - Qadamlar: "Impact Sounds", tugmalar: "UI Audio" — Kenney (kenney.nl)
 - Telefon, pul, missiya ovozlari: o'yin uchun kod bilan yaratilgan
+
+Hovli jihozlari (assets/props/courtyard) va yer teksturalari (assets/textures/ground_*): Toshkent Simulator jamoasi o'zi yasagan (CC0).
+Mashhur binolar izlari (assets/city/landmarks.city): © OpenStreetMap contributors (ODbL).

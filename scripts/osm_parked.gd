@@ -7,7 +7,7 @@ const RoadGraph = preload("res://scripts/road_graph.gd")
 ## kuzov rangi MultiMesh instance rangi bilan -> jami ~25 chizish chaqiruvi. Yaqindagilariga to'qnashuv qutisi.
 
 const MODELS := [["veh_kiri10", 4.3], ["veh_sigil07", 4.4], ["veh_urban10", 4.3], ["veh_compact07", 3.9], ["veh_milano95", 3.9]]
-const RING := 150.0       # uzoq halqa: past poligonli qutisimon mashina, soyasiz
+const RING := 220.0       # uzoq halqa: o'sha haqiqiy model, soddalashtirilgan LOD (~15% uchburchak)
 const NEAR := 60.0        # yaqin halqa: haqiqiy model
 const REBUILD := 25.0
 const COL_R := 60.0
@@ -21,7 +21,7 @@ var _models: Array = []        # [{mesh, L, W}]
 var _mmi: Array[MultiMeshInstance3D] = []
 var _slots := {}               # katak (64 m) -> Array[[pos Vector2, yaw, model, color]] (talab bo'yicha hisoblanadi)
 var _park_cells := {}          # katak -> [maydon indekslari]
-var _far_mmi: MultiMeshInstance3D
+var _far_mmi: Array[MultiMeshInstance3D] = []
 var _center := Vector2(1e9, 1e9)
 var _body: StaticBody3D
 var _shapes: Array[CollisionShape3D] = []
@@ -48,14 +48,16 @@ func setup(c: Node3D) -> void:
 		_mmi.append(mi)
 	_body = StaticBody3D.new()
 	add_child(_body)
-	var fm := MultiMesh.new()
-	fm.transform_format = MultiMesh.TRANSFORM_3D
-	fm.use_colors = true
-	fm.mesh = _proxy_mesh()
-	_far_mmi = MultiMeshInstance3D.new()
-	_far_mmi.multimesh = fm
-	_far_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_far_mmi)
+	for i in _models.size():
+		var fm := MultiMesh.new()
+		fm.transform_format = MultiMesh.TRANSFORM_3D
+		fm.use_colors = true
+		fm.mesh = _lod_mesh(_models[i]["mesh"], 0.15)
+		var fmi := MultiMeshInstance3D.new()
+		fmi.multimesh = fm
+		fmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		add_child(fmi)
+		_far_mmi.append(fmi)
 	_index_parkings()
 
 
@@ -124,35 +126,25 @@ func _bake(file: String, L: float) -> Dictionary:
 	return {"mesh": am, "L": L, "W": minf(ab.size.x, ab.size.z), "H": ab.size.y}
 
 
-## Uzoqdagi mashina: ikki quti (kuzov + salon), ~30 uchburchak.
-func _proxy_mesh() -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_box(st, Vector3(0, 0.62, 0), Vector3(1.72, 0.7, 4.2), Color(1, 1, 1))
-	_box(st, Vector3(0, 1.2, -0.2), Vector3(1.5, 0.5, 2.1), Color(0.18, 0.2, 0.22))
-	_box(st, Vector3(0, 0.3, 0), Vector3(1.6, 0.36, 3.6), Color(0.05, 0.05, 0.05))
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.roughness = 0.4
-	m.metallic = 0.25
-	st.set_material(m)
-	return st.commit()
-
-
-func _box(st: SurfaceTool, c: Vector3, s: Vector3, col: Color) -> void:
-	var h := s / 2.0
-	var P := [c + Vector3(-h.x, -h.y, -h.z), c + Vector3(h.x, -h.y, -h.z), c + Vector3(h.x, h.y, -h.z), c + Vector3(-h.x, h.y, -h.z),
-		c + Vector3(-h.x, -h.y, h.z), c + Vector3(h.x, -h.y, h.z), c + Vector3(h.x, h.y, h.z), c + Vector3(-h.x, h.y, h.z)]
-	var N := [Vector3.BACK * -1.0, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT, Vector3.UP]
-	var F := [[0, 3, 2, 1], [4, 5, 6, 7], [0, 4, 7, 3], [1, 2, 6, 5], [3, 7, 6, 2]]
-	for fi in F.size():
-		var f: Array = F[fi]
-		# ikkala aylanish tartibi: biri orqa tomon sifatida tashlanadi, ko'ringani to'g'ri normal bilan
-		for order in [[0, 1, 2, 0, 2, 3], [0, 2, 1, 0, 3, 2]]:
-			for i in order:
-				st.set_color(col)
-				st.set_normal(N[fi])
-				st.add_vertex(P[f[i]])
+## Haqiqiy modelning soddalashtirilgan nusxasi (meshoptimizer LOD): uzoqda ham o'sha mashina, quti emas.
+func _lod_mesh(am: ArrayMesh, keep: float) -> ArrayMesh:
+	var im := ImporterMesh.new()
+	for si in am.get_surface_count():
+		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, am.surface_get_arrays(si), [], {}, am.surface_get_material(si))
+	im.generate_lods(25.0, 60.0, [])
+	var out := ArrayMesh.new()
+	for si in im.get_surface_count():
+		var arr: Array = im.get_surface_arrays(si)
+		var full: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		var best := full
+		for li in im.get_surface_lod_count(si):
+			var ix: PackedInt32Array = im.get_surface_lod_indices(si, li)
+			if ix.size() >= 36 and ix.size() >= int(full.size() * keep):
+				best = ix
+		arr[Mesh.ARRAY_INDEX] = best
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		out.surface_set_material(out.get_surface_count() - 1, im.get_surface_material(si))
+	return out
 
 
 ## Avtoturargoh maydonlarini kataklarga yozib qo'yadi (joylar keyin, kerak bo'lganda hisoblanadi).
@@ -275,14 +267,20 @@ func update(focus: Vector3) -> void:
 					far.append(s)
 				if dd < COL_R:
 					near.append(s)
-	var fmm := _far_mmi.multimesh
-	fmm.instance_count = far.size()
-	for j in far.size():
-		var s: Array = far[j]
-		var p: Vector2 = s[0]
-		var sc: float = float(_models[s[2]]["L"]) / 4.2
-		fmm.set_instance_transform(j, Transform3D(Basis(Vector3.UP, s[1]).scaled(Vector3(1, 1, sc)), Vector3(p.x, 0.0, p.y)))
-		fmm.set_instance_color(j, s[3])
+	var fper: Array = []
+	for i in _models.size():
+		fper.append([])
+	for s in far:
+		fper[s[2]].append(s)
+	for i in _models.size():
+		var fmm := _far_mmi[i].multimesh
+		var fl: Array = fper[i]
+		fmm.instance_count = fl.size()
+		for j in fl.size():
+			var s: Array = fl[j]
+			var p: Vector2 = s[0]
+			fmm.set_instance_transform(j, Transform3D(Basis(Vector3.UP, s[1]), Vector3(p.x, 0.0, p.y)))
+			fmm.set_instance_color(j, s[3])
 	var total := 0
 	for i in _models.size():
 		var mm := _mmi[i].multimesh
