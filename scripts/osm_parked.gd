@@ -7,8 +7,9 @@ const RoadGraph = preload("res://scripts/road_graph.gd")
 ## kuzov rangi MultiMesh instance rangi bilan -> jami ~25 chizish chaqiruvi. Yaqindagilariga to'qnashuv qutisi.
 
 const MODELS := [["veh_kiri10", 4.3], ["veh_sigil07", 4.4], ["veh_urban10", 4.3], ["veh_compact07", 3.9], ["veh_milano95", 3.9]]
-const RING := 220.0       # uzoq halqa: o'sha haqiqiy model, soddalashtirilgan LOD (~15% uchburchak)
-const NEAR := 60.0        # yaqin halqa: haqiqiy model
+const RING := 170.0       # uzoq halqa: o'sha haqiqiy model, soddalashtirilgan LOD (~15% uchburchak)
+const NEAR := 35.0        # yaqin halqa: haqiqiy model (to'liq detal faqat yaqinda, RTX 3050 da uchburchaklar 3 mln edi)
+const FAR_TRIS := 900     # uzoq halqa LOD: bir mashinaga taxminan shuncha uchburchak
 const REBUILD := 25.0
 const COL_R := 60.0
 const CELL := 64.0
@@ -22,6 +23,7 @@ var _mmi: Array[MultiMeshInstance3D] = []
 var _slots := {}               # katak (64 m) -> Array[[pos Vector2, yaw, model, color]] (talab bo'yicha hisoblanadi)
 var _park_cells := {}          # katak -> [maydon indekslari]
 var _far_mmi: Array[MultiMeshInstance3D] = []
+var _shadow_mmi: Array[MultiMeshInstance3D] = []   # yaqin mashinalar soyasi: LOD nusxadan
 var _center := Vector2(1e9, 1e9)
 var _body: StaticBody3D
 var _shapes: Array[CollisionShape3D] = []
@@ -43,7 +45,7 @@ func setup(c: Node3D) -> void:
 		mm.instance_count = 0
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF     # soyani yengil nusxa beradi (_shadow_mmi)
 		add_child(mi)
 		_mmi.append(mi)
 	_body = StaticBody3D.new()
@@ -52,12 +54,30 @@ func setup(c: Node3D) -> void:
 		var fm := MultiMesh.new()
 		fm.transform_format = MultiMesh.TRANSFORM_3D
 		fm.use_colors = true
-		fm.mesh = _lod_mesh(_models[i]["mesh"], 0.15)
+		var full_t := _tris(_models[i]["mesh"])
+		var lm: ArrayMesh = _models[i]["mesh"]
+		for it in 5:     # meshoptimizer bir urinishda ~30% gacha kamaytiradi: bir necha marta takrorlaymiz
+			var nx := _lod_mesh(lm, 0.005)
+			if _tris(nx) >= _tris(lm) * 0.95:
+				break
+			lm = nx
+			if _tris(lm) <= FAR_TRIS:
+				break
+		fm.mesh = lm
+		print("[parked] ", MODELS[i][0], " tris ", full_t, " -> far ", _tris(lm))
 		var fmi := MultiMeshInstance3D.new()
 		fmi.multimesh = fm
-		fmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		fmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # uzoqdagi soyalar ko'rinmaydi, lekin soya kaskadlarida qayta chiziladi
 		add_child(fmi)
 		_far_mmi.append(fmi)
+		var sm := MultiMesh.new()
+		sm.transform_format = MultiMesh.TRANSFORM_3D
+		sm.mesh = lm
+		var smi := MultiMeshInstance3D.new()
+		smi.multimesh = sm
+		smi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		add_child(smi)
+		_shadow_mmi.append(smi)
 	_index_parkings()
 
 
@@ -139,7 +159,7 @@ func _lod_mesh(am: ArrayMesh, keep: float) -> ArrayMesh:
 		var best := full
 		for li in im.get_surface_lod_count(si):
 			var ix: PackedInt32Array = im.get_surface_lod_indices(si, li)
-			if ix.size() >= 36 and ix.size() >= int(full.size() * keep):
+			if ix.size() >= 36 and ix.size() >= int(full.size() * keep) and ix.size() < best.size():
 				best = ix
 		arr[Mesh.ARRAY_INDEX] = best
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
@@ -286,11 +306,14 @@ func update(focus: Vector3) -> void:
 		var mm := _mmi[i].multimesh
 		var list: Array = per[i]
 		mm.instance_count = list.size()
+		var smm := _shadow_mmi[i].multimesh
+		smm.instance_count = list.size()
 		for j in list.size():
 			var s: Array = list[j]
 			var p: Vector2 = s[0]
 			mm.set_instance_transform(j, Transform3D(Basis(Vector3.UP, s[1]), Vector3(p.x, 0.0, p.y)))
 			mm.set_instance_color(j, s[3])
+			smm.set_instance_transform(j, Transform3D(Basis(Vector3.UP, s[1]), Vector3(p.x, 0.0, p.y)))
 		total += list.size()
 	stats["cars"] = total
 	stats["far"] = far.size()
@@ -311,3 +334,11 @@ func update(focus: Vector3) -> void:
 		var p: Vector2 = s[0]
 		cs.transform = Transform3D(Basis(Vector3.UP, s[1]), Vector3(p.x, 0.75, p.y))
 		cs.disabled = false
+
+
+static func _tris(m: Mesh) -> int:
+	var n := 0
+	for si in m.get_surface_count():
+		var a: Array = m.surface_get_arrays(si)
+		n += (a[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3 if a[Mesh.ARRAY_INDEX] != null else (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+	return n

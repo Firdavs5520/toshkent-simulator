@@ -138,6 +138,13 @@ func run(m) -> void:
 				print("[tour] ba ", kind, " ", T2, " d=", best[kind][0])
 			var gT: Vector3 = P + R * (float(g.carriage_width(e)) * 0.5 + 25.0)
 			views.append(["yer", _clear_cam(gT, d, 18.0, 1.7), gT + Vector3(0, 0.3, 0)])
+		if "--tourperf" in OS.get_cmdline_user_args():     # kim qancha uchburchak: guruhlarni birma-bir o'chirib o'lchaydi
+			cam.global_position = Vector3(p.x, 1.8, p.y)
+			cam.look_at(Vector3(p.x + 1.0, 60.0, p.y), Vector3.UP)
+			await _perf_round("osmon", main)
+			cam.look_at(Vector3(p.x + 50.0, 1.5, p.y + 20.0), Vector3.UP)
+			await _perf_round("ko'cha", main)
+			views = []
 		if "--toursig" in OS.get_cmdline_user_args():     # svetofor: haydovchi ko'zidan 90/45/20 m oldin
 			views = []
 			var bn := -1
@@ -241,3 +248,46 @@ func _clear_cam(T: Vector3, a: Vector2, dist: float, h: float) -> Vector3:
 		if hit.is_empty() and (down.is_empty() or float(down["position"].y) < 0.6):
 			return c
 	return best
+
+
+func _tri() -> Vector2i:
+	for f in 3:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	return Vector2i(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+
+
+func _perf_round(tag: String, main: Node) -> void:
+	var base: Vector2i = await _tri()
+	print("[perf] ", tag, " jami tri=", base.x, " draws=", base.y)
+	var groups := {}
+	var stack: Array[Node] = [main]
+	while not stack.is_empty():
+		var nd: Node = stack.pop_back()
+		for ch in nd.get_children():
+			stack.append(ch)
+		if nd is GeometryInstance3D and (nd as GeometryInstance3D).visible:
+			var gi := nd as GeometryInstance3D
+			var key := ""
+			if gi is MultiMeshInstance3D and (gi as MultiMeshInstance3D).multimesh != null and (gi as MultiMeshInstance3D).multimesh.mesh != null:
+				key = "MM:" + str((gi as MultiMeshInstance3D).multimesh.mesh.resource_name) + ":" + str(gi.material_override.resource_name if gi.material_override else "")
+				key = "MM " + String(gi.get_parent().name).substr(0, 5) + " " + str((gi as MultiMeshInstance3D).multimesh.mesh.get_class()) + " n=" + str(int((gi as MultiMeshInstance3D).multimesh.instance_count / 100) * 100)
+			else:
+				key = String(gi.get_parent().name).substr(0, 8) + "/" + gi.get_class()
+			if gi.get_parent().name.begins_with("tile_"):
+				key = "tile/" + gi.get_class() + ("/shadow" if gi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF else "")
+			if not groups.has(key):
+				groups[key] = []
+			groups[key].append(gi)
+	var res := []
+	for k in groups:
+		for gi in groups[k]:
+			(gi as GeometryInstance3D).visible = false
+		var t: Vector2i = await _tri()
+		for gi in groups[k]:
+			(gi as GeometryInstance3D).visible = true
+		res.append([base.x - t.x, base.y - t.y, k, (groups[k] as Array).size()])
+	res.sort_custom(func(a, b): return a[0] > b[0])
+	for r in res.slice(0, 25):
+		print("[perf] ", tag, " -", r[0], " tri  -", r[1], " draws  ", r[2], " x", r[3])
