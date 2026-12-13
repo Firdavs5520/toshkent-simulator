@@ -55,7 +55,10 @@ void fragment() {
 	NORMAL_MAP = textureGrad(normal_tex, auv, dx, dy).rgb;
 	AO = orm.r;
 	AO_LIGHT_AFFECT = 0.3;
-	ROUGHNESS = orm.g;
+	// uzoqda normal va yaltirashni yumshatish (g'isht choklarida "uchqun" bo'lmasin)
+	float vd = length(VERTEX);
+	NORMAL_MAP_DEPTH = mix(1.0, 0.25, smoothstep(8.0, 60.0, vd));
+	ROUGHNESS = mix(orm.g, max(orm.g, 0.75), (1.0 - metal) * smoothstep(5.0, 40.0, vd));
 	METALLIC = orm.b;
 	SPECULAR = 0.5;
 	vec3 wn = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;

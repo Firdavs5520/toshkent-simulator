@@ -671,6 +671,30 @@ def plaza(name, x0, z0, x1, z1, mat, base, cut=None, y=0.05):
             col = edge if border else tones[(i * 7 + j * 3 + (i // 3) * (j // 2)) % 3]
             p.hpoly([(a, b), (c, b), (c, d), (a, d)], y, mat, col)
     X1, Z1 = x0 + nx * T, z0 + nz * T
+    # lawn beds in the corners (kerbed, slightly raised), benches and lamps along the edges
+    bw, bd = min(16.0, (X1 - x0) * 0.22), min(12.0, (Z1 - z0) * 0.22)
+    for (a, b) in [(x0 + 3.0, z0 + 3.0), (X1 - 3.0 - bw, z0 + 3.0), (x0 + 3.0, Z1 - 3.0 - bd), (X1 - 3.0 - bw, Z1 - 3.0 - bd)]:
+        if cut and not (a + bw < cut[0] or a > cut[2] or b + bd < cut[1] or b > cut[3]):
+            continue
+        p.prism(rect2(a - 0.25, b - 0.25, a + bw + 0.25, b + bd + 0.25), 0.0, y + 0.22, "limestone", edge)
+        p.hpoly(rect2(a, b, a + bw, b + bd), y + 0.24, "plaster", srgb(78, 128, 58))
+        for k in range(3):        # low clipped shrubs inside the bed
+            cx, cz = a + bw * (k + 0.5) / 3, b + bd * 0.5
+            p.prism(oct_(cx, cz, 0.9, 8), y + 0.24, y + 1.0, "plaster", srgb(60, 104, 44))
+    for xx in [x0 + 6.0 + i * 12.0 for i in range(int((X1 - x0 - 6.0) // 12.0))]:
+        for zz in (z0 + 1.6, Z1 - 1.6):
+            if cut and cut[0] - 1 <= xx <= cut[2] + 1 and cut[1] - 1 <= zz <= cut[3] + 1:
+                continue
+            p.column(xx, zz, y, y + 5.5, 0.09, "door_steel", srgb(40, 44, 48), seg=6, base=False)
+            p.box(xx - 0.35, y + 5.5, zz - 0.35, xx + 0.35, y + 5.8, zz + 0.35, "door_steel", srgb(40, 44, 48))
+            p.box(xx - 0.28, y + 5.38, zz - 0.28, xx + 0.28, y + 5.5, zz + 0.28, "plastic_white", srgb(255, 240, 210))
+            bx = xx + 6.0
+            if bx < X1 - 2.0:
+                p.box(bx - 1.0, y + 0.42, zz - 0.25, bx + 1.0, y + 0.5, zz + 0.25, "wood_boards", srgb(150, 96, 56))
+                bz0 = zz - 0.25 if zz < (z0 + Z1) / 2 else zz + 0.2      # backrest on the outer side
+                p.box(bx - 1.0, y + 0.5, bz0, bx + 1.0, y + 0.95, bz0 + 0.05, "wood_boards", srgb(150, 96, 56))
+                for ex in (bx - 0.85, bx + 0.85):
+                    p.box(ex - 0.05, y, zz - 0.22, ex + 0.05, y + 0.42, zz + 0.22, "door_steel", srgb(40, 44, 48))
     for (a, b, c, d) in [(x0 - 0.3, z0 - 0.3, X1 + 0.3, z0), (x0 - 0.3, Z1, X1 + 0.3, Z1 + 0.3), (x0 - 0.3, z0, x0, Z1), (X1, z0, X1 + 0.3, Z1)]:
         p.prism(rect2(a, b, c, d), 0.0, y + 0.12, mat, edge)
     return p
