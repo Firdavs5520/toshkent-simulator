@@ -1,5 +1,10 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.8 (2026-12-13)
+- Panel uylar orqasida hovlilar: bolalar maydonchalari, garaj qatorlari, axlat joylari.
+- Panel uylarda balkonlar va podyezd kirishlari, past binolar to'g'ri turdagi uy bo'lib chiqadi.
+- Asfaltda ko'proq yamoqlar.
+
 ## v0.9.7 (2026-12-13)
 - Mahallalar: hovli devorlari va darvozalar, maktab va kasalxona panjaralari.
 - Eski asfalt: yamoqlar, yoriqlar, chekka changlari.
