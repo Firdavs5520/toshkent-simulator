@@ -24,6 +24,8 @@ REGION = {n: i for i, n in enumerate([
     "steps", "bitumen", "brick", "plaster", "rubber", "plastic_white", "wood_boards", "enamel"])}
 PAD = 0.03   # metres kept clear at region edges (mip bleed)
 
+SIMPLE = False   # True while building the light "_lo" variants (seen from LO_D = 90 m to 230 m)
+
 GLASS_WIN, GLASS_BALC, GLASS_STAIR, GLASS_LAMP, GLASS_SHOP = 0.0, 0.25, 0.5, 0.75, 1.0
 
 
@@ -133,6 +135,20 @@ def window(m, x0, y0, x1, y1, style, kind=GLASS_WIN, depth=0.16):
     style: 'wood' (old double frame with fortochka), 'wood_brown', 'pvc' (white plastic), 'alu'."""
     m.reveal(x0, y0, x1, y1, depth)
     fz = -depth + 0.08          # frame front
+    if SIMPLE:
+        # far variant: outer frame, mullion and transom as flat strips over one pane (same silhouette)
+        mat = {"wood": "paint_white", "wood_brown": "paint_brown", "pvc": "plastic_white"}.get(style, "aluminium")
+        fw = 0.07
+        frame_rect(m, x0, y0, x1, y1, fz, fw, 0.07, mat)
+        m.glass(x0 + fw, y0 + fw, x1 - fw, y1 - fw, fz - 0.035, kind)
+        xm = (x0 + x1) / 2 if style != "pvc" or (x1 - x0) < 1.2 else x0 + (x1 - x0) * 0.62
+        if style != "alu":
+            m.quad((xm - 0.04, y0 + fw, fz - 0.02), (xm + 0.04, y0 + fw, fz - 0.02), (xm + 0.04, y1 - fw, fz - 0.02), (xm - 0.04, y1 - fw, fz - 0.02), mat)
+        if style in ("wood", "wood_brown"):
+            ytr = y1 - 0.48
+            m.quad((x0 + fw, ytr - 0.035, fz - 0.02), (x1 - fw, ytr - 0.035, fz - 0.02), (x1 - fw, ytr + 0.035, fz - 0.02), (x0 + fw, ytr + 0.035, fz - 0.02), mat)
+        m.quad((x0 - 0.04, y0, -0.06), (x1 + 0.04, y0, -0.06), (x1 + 0.04, y0 - 0.035, 0.06), (x0 - 0.04, y0 - 0.035, 0.06), "aluminium")
+        return
     if style in ("wood", "wood_brown"):
         mat = "paint_white" if style == "wood" else "paint_brown"
         fw = 0.065
@@ -169,6 +185,14 @@ def bars(m, x0, y0, x1, y1, z=0.05):
     """Ground-floor window grille (very common in Tashkent): a sunburst-free simple steel grid with a frame."""
     col = (1, 1, 1, 0)
     r = 0.012
+    if SIMPLE:   # flat front strips only
+        n = max(3, int((x1 - x0) / 0.13))
+        for i in range(0, n + 1):
+            x = x0 + (x1 - x0) * i / n
+            m.quad((x - 0.015, y0, z), (x + 0.015, y0, z), (x + 0.015, y1, z), (x - 0.015, y1, z), "rail_steel", col)
+        for yy in (y0, y0 + (y1 - y0) * 0.33, y0 + (y1 - y0) * 0.66, y1):
+            m.quad((x0, yy - 0.015, z + 0.002), (x1, yy - 0.015, z + 0.002), (x1, yy + 0.015, z + 0.002), (x0, yy + 0.015, z + 0.002), "rail_steel", col)
+        return
     m.box(x0 - 0.03, y0 - 0.03, z - 0.02, x1 + 0.03, y0, z + 0.02, "rail_steel", col)
     m.box(x0 - 0.03, y1, z - 0.02, x1 + 0.03, y1 + 0.03, z + 0.02, "rail_steel", col)
     m.box(x0 - 0.03, y0, z - 0.02, x0, y1, z + 0.02, "rail_steel", col)
@@ -276,7 +300,7 @@ def m_balcony(st, kind, top=False):
         for s in (-1, 1):
             m.box(s * W2 - 0.025, 0.0, D - 0.07, s * W2 + 0.025, hh + 0.04, D - 0.01, "rail_steel")
         # washing line between the side walls
-        for k in range(3):
+        for k in range(0 if SIMPLE else 3):
             m.hcyl(-W2 + 0.05, W2 - 0.05, 2.1, 0.3 + k * 0.25, 0.004, "rubber", seg=4)
     else:
         # lower parapet
@@ -325,12 +349,12 @@ def m_entrance(st, canopy="slab"):
     m.box(0.12, dy + 1.0, fz - 0.02, 0.15, dy + 1.2, fz + 0.02, "aluminium")                    # handle
     m.box(-0.3, dy + 1.45, fz - 0.02, -0.02, dy + 1.85, fz - 0.01, "rubber", (1.3, 1.3, 1.3, 0))  # vision panel
     # horizontal stiffener ribs on the door (pressed steel look)
-    for yy in (dy + 0.35, dy + 0.75, dy + 1.25):
+    for yy in (() if SIMPLE else (dy + 0.35, dy + 0.75, dy + 1.25)):
         m.box(door[0] + 0.1, yy, fz - 0.02, 0.12, yy + 0.04, fz - 0.005, "door_steel", (0.85, 0.85, 0.85, 0))
     # intercom panel right of the door
     ix = dw / 2 + 0.22
     m.box(ix - 0.08, dy + 1.25, 0.0, ix + 0.08, dy + 1.55, 0.03, "aluminium")
-    for r in range(4):
+    for r in range(0 if SIMPLE else 4):
         for c in range(3):
             m.box(ix - 0.05 + c * 0.04, dy + 1.3 + r * 0.04, 0.03, ix - 0.03 + c * 0.04, dy + 1.32 + r * 0.04, 0.036, "rubber")
     m.box(ix - 0.06, dy + 1.48, 0.03, ix + 0.06, dy + 1.53, 0.035, "rubber", (2.0, 2.4, 2.6, 0))   # display
@@ -517,6 +541,8 @@ def screen(m, x0, y0, x1, y1, z, d, cell=0.2, bar=0.06):
     """Perforated concrete sun screen (panjara): a slab with a grid of square openings, the Tashkent answer to
     the summer sun. Bars as boxes so light really falls through."""
     col = (0.97, 0.96, 0.93, 1)
+    if SIMPLE:
+        cell *= 1.6
     nx = max(2, int(round((x1 - x0) / cell)))
     ny = max(2, int(round((y1 - y0) / cell)))
     for i in range(nx + 1):
@@ -554,7 +580,7 @@ def m_loggia(st, kind, top=False):
     if kind == "open":
         screen(m, -W2, 0.0, W2, hs, 0.0, 0.12)
         m.box(-W2, hs, -0.12, W2, hs + 0.06, 0.02, "panel", (0.95, 0.94, 0.91, 1))
-        for k in range(3):
+        for k in range(0 if SIMPLE else 3):
             m.hcyl(-W2 + 0.05, W2 - 0.05, 2.15, -0.3 - k * 0.3, 0.004, "rubber", seg=4)
     else:
         screen(m, -W2, 0.0, W2, hs, 0.0, 0.12) if kind == "alu" else m.box(-W2, 0.0, -0.06, W2, hs, 0.0, "wood_boards", skip=("back",))
@@ -571,6 +597,192 @@ def m_loggia(st, kind, top=False):
             xb = -W2 + 2 * W2 * (i + 1) / n - 0.025
             m.glass(xa, hs + 0.06, xb, ytop - 0.05, -0.06 - (0.02 if i % 2 else 0.0), GLASS_BALC)
     return m
+
+
+
+# ------------------------------------------------------------------ end-wall mosaics (own designs)
+
+def srgb(r, g, b):
+    """sRGB 0..255 -> linear vertex colour (a = 0: no building tint)."""
+    f = lambda c: (c / 255.0) ** 2.2
+    return (f(r), f(g), f(b), 0)
+
+
+PAL = {"blue": srgb(28, 64, 138), "navy": srgb(18, 36, 86), "turq": srgb(22, 150, 160), "white": srgb(240, 238, 230),
+       "gold": srgb(226, 170, 52), "orange": srgb(222, 110, 40), "red": srgb(176, 40, 36), "cream": srgb(236, 222, 186),
+       "green": srgb(52, 128, 64), "brown": srgb(96, 58, 34), "terra": srgb(186, 82, 46)}
+
+
+def reg(cx, cy, r, n, rot=0.0, sy=1.0):
+    return [(cx + r * math.cos(rot + 2 * math.pi * i / n), cy + r * sy * math.sin(rot + 2 * math.pi * i / n)) for i in range(n)]
+
+
+class Mos:
+    """Flat coloured shapes on the mosaic (tile texture), each new layer 8 mm in front of the last."""
+
+    def __init__(self, m, z0):
+        self.m, self.z = m, z0
+
+    def layer(self):
+        self.z += 0.008
+
+    def poly(self, pts, col):
+        a = sum(pts[i][0] * pts[(i + 1) % len(pts)][1] - pts[(i + 1) % len(pts)][0] * pts[i][1] for i in range(len(pts)))
+        if a < 0:
+            pts = pts[::-1]
+        self.m.poly([(x, y, self.z) for x, y in pts], "steps", PAL[col] if isinstance(col, str) else col)
+
+    def rect(self, x0, y0, x1, y1, col):
+        self.poly([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], col)
+
+    def star8(self, cx, cy, R, c_pts, c_mid, rot=0.0):
+        outer = reg(cx, cy, R, 8, rot)
+        inner = reg(cx, cy, R * 0.54, 8, rot + math.pi / 8)
+        for i in range(8):
+            self.poly([inner[i - 1], outer[i], inner[i]], c_pts)
+        self.poly(inner, c_mid)
+
+    def frame(self, x0, y0, x1, y1, w, col):
+        self.rect(x0, y0, x1, y0 + w, col); self.rect(x0, y1 - w, x1, y1, col)
+        self.rect(x0, y0 + w, x0 + w, y1 - w, col); self.rect(x1 - w, y0 + w, x1, y1 - w, col)
+
+
+def m_mosaic(st, idx):
+    """Big ceramic mosaic panel on an end wall, 3 bays x 3 storeys, designed here from Uzbek motifs:
+    0 girih star medallion, 1 ikat diamonds, 2 cotton boll (paxta), 3 sun with rays.
+    Set in a raised concrete frame so it reads as a real inlaid panel."""
+    m = Mod("mos%d" % idx)
+    W, H = 3 * st.BW - 0.6, 3 * st.FH - 0.5
+    x0, x1, y0, y1 = -W / 2, W / 2, 0.0, H
+    # raised concrete frame
+    fz = 0.07
+    for (a, b, c, d) in [(x0 - 0.2, y0 - 0.2, x1 + 0.2, y0), (x0 - 0.2, y1, x1 + 0.2, y1 + 0.2), (x0 - 0.2, y0, x0, y1), (x1, y0, x1 + 0.2, y1)]:
+        m.box(a, b, 0.0, c, d, fz, "panel", (0.96, 0.95, 0.93, 1), skip=("back",))
+    g = Mos(m, 0.012)
+    cx, cy = 0.0, H / 2
+    bg = ["blue", "cream", "turq", "navy"][idx]
+    g.rect(x0, y0, x1, y1, bg)
+    g.layer()
+    if idx == 0:
+        g.frame(x0, y0, x1, y1, 0.32, "turq"); g.layer()
+        g.frame(x0 + 0.32, y0 + 0.32, x1 - 0.32, y1 - 0.32, 0.06, "white")
+        for (sx, sy) in [(-1, -1), (1, -1), (1, 1), (-1, 1)]:        # corner fans
+            ox, oy = sx * (W / 2 - 0.38), cy + sy * (H / 2 - 0.38)
+            for k in range(6):
+                a0 = math.atan2(-sy, -sx) - math.pi / 4 + k * math.pi / 12
+                a1 = a0 + math.pi / 12
+                g.poly([(ox, oy), (ox + 1.4 * math.cos(a0), oy + 1.4 * math.sin(a0)), (ox + 1.4 * math.cos(a1), oy + 1.4 * math.sin(a1))][::(1 if sx * sy > 0 else -1)],
+                       "white" if k % 2 == 0 else "turq")
+        R = min(W, H) * 0.4
+        g.layer(); g.star8(cx, cy, R, "white", "gold")
+        g.layer(); g.star8(cx, cy, R * 0.5, "turq", "navy", math.pi / 8)
+        g.layer(); g.poly(reg(cx, cy, R * 0.14, 8), "white")
+        for k in range(8):                                             # small stars around the medallion
+            a = 2 * math.pi * k / 8 + math.pi / 8
+            px, py = cx + R * 1.02 * math.cos(a), cy + R * 1.02 * math.sin(a)
+            if abs(px) < W / 2 - 0.8 and 0.8 < py < H - 0.8:
+                g.poly(reg(px, py, 0.32, 4, math.pi / 4), "gold")
+    elif idx == 1:
+        g.frame(x0, y0, x1, y1, 0.28, "red"); g.layer()
+        cols = ["red", "gold", "blue", "gold", "red"]
+        n = 5
+        cw = (W - 0.56) / n
+        for i in range(n):
+            xc = x0 + 0.28 + cw * (i + 0.5)
+            c1 = cols[i]
+            c2 = "white" if c1 != "gold" else "red"
+            hd = 1.6
+            k = 0
+            y = y0 + 0.28 + hd / 2 + (0.0 if i % 2 == 0 else hd / 2)
+            while y + hd / 2 <= y1 - 0.28 + 0.01:
+                g.poly([(xc, y - hd / 2), (xc + cw * 0.46, y), (xc, y + hd / 2), (xc - cw * 0.46, y)], c1)
+                # ikat "blur" teeth at the side corners
+                for sgn in (-1, 1):
+                    for t in range(3):
+                        yy = y + (t - 1) * 0.16
+                        g.poly([(xc + sgn * cw * 0.46, yy - 0.05), (xc + sgn * cw * 0.5, yy), (xc + sgn * cw * 0.46, yy + 0.05)][::sgn], c1)
+                k += 1
+                y += hd
+        g.layer()
+        for i in range(n):
+            xc = x0 + 0.28 + cw * (i + 0.5)
+            c2 = "white" if cols[i] != "gold" else "red"
+            hd = 1.6
+            y = y0 + 0.28 + hd / 2 + (0.0 if i % 2 == 0 else hd / 2)
+            while y + hd / 2 <= y1 - 0.28 + 0.01:
+                g.poly([(xc, y - hd * 0.24), (xc + cw * 0.2, y), (xc, y + hd * 0.24), (xc - cw * 0.2, y)], c2)
+                y += hd
+    elif idx == 2:
+        g.frame(x0, y0, x1, y1, 0.3, "white"); g.layer()
+        g.frame(x0 + 0.3, y0 + 0.3, x1 - 0.3, y1 - 0.3, 0.1, "gold")
+        def boll(bx, by, r):
+            g.layer()
+            # calyx (dark star behind the lobes) and leaves
+            out = reg(bx, by, r * 1.55, 5, math.pi / 2 + math.pi / 5)
+            inn = reg(bx, by, r * 0.6, 5, math.pi / 2)
+            for i in range(5):
+                g.poly([inn[i], out[i], inn[(i + 1) % 5]], "brown")
+            g.layer()
+            for i in range(5):
+                a = math.pi / 2 + 2 * math.pi * i / 5
+                g.poly(reg(bx + r * 0.62 * math.cos(a), by + r * 0.62 * math.sin(a), r * 0.55, 10), "white")
+            g.poly(reg(bx, by, r * 0.45, 10), "white")
+        # stem and leaves
+        g.layer()
+        g.rect(-0.07, y0 + 0.5, 0.07, cy, "green")
+        for (lx, ly, ang) in [(-1.0, cy - 1.6, 2.5), (1.0, cy - 1.2, 0.6), (-0.9, cy - 2.6, 2.7), (0.9, cy - 2.9, 0.4)]:
+            L = 1.3
+            ca, sa = math.cos(ang), math.sin(ang)
+            pts = [(-L / 2, 0), (-L * 0.1, -0.32), (L / 2, 0), (-L * 0.1, 0.32)]
+            g.poly([(lx + px * ca - py * sa, ly + px * sa + py * ca) for px, py in pts], "green")
+        boll(0.0, cy + 0.6, 1.0)
+        boll(-W / 2 + 1.5, cy + 1.4, 0.55)
+        boll(W / 2 - 1.5, cy + 1.4, 0.55)
+    else:
+        g.frame(x0, y0, x1, y1, 0.3, "terra"); g.layer()
+        R0, R1 = 1.05, min(W, H) * 0.46
+        n = 16
+        for k in range(n):
+            a0 = 2 * math.pi * k / n
+            a1 = a0 + 2 * math.pi / n
+            am = (a0 + a1) / 2
+            r1 = R1 if k % 2 == 0 else R1 * 0.72
+            g.poly([(cx + R0 * math.cos(a0), cy + R0 * math.sin(a0)), (cx + r1 * math.cos(am), cy + r1 * math.sin(am)),
+                    (cx + R0 * math.cos(a1), cy + R0 * math.sin(a1))], "gold" if k % 2 == 0 else "orange")
+        g.layer(); g.poly(reg(cx, cy, R0 * 1.02, 16), "gold")
+        g.layer(); g.poly(reg(cx, cy, R0 * 0.7, 16), "white")
+        g.layer(); g.star8(cx, cy, R0 * 0.55, "orange", "gold")
+        for (sx, sy) in [(-1, -1), (1, -1), (1, 1), (-1, 1)]:
+            g.star8(sx * (W / 2 - 0.9), cy + sy * (H / 2 - 0.9), 0.5, "white", "turq")
+    return m
+
+
+def shadow_proxies(st, names, p9):
+    """Shadow-only stand-ins (a few boxes) for the parts that stick out of the wall. The real modules cast
+    no shadows; the wall itself is shadowed by the LOD prism. Keeps the shadow pass ~50x cheaper."""
+    out = []
+    W2 = st.BW / 2 - 0.12
+    for n in names:
+        m = Mod(n + "_sh")
+        if n.startswith("balc_") and not p9:
+            hh = 1.0 if n == "balc_open" else st.FH - 0.16
+            m.box(-W2, -0.16, 0.0, W2, hh, 1.05, "panel", skip=("back",))
+            if n.endswith("_top"):
+                m.box(-W2 - 0.1, st.FH - 0.3, 0.0, W2 + 0.1, st.FH + 0.05, 1.2, "panel", skip=("back",))
+        elif n == "entrance":
+            cy = 0.45 + 2.4
+            m.box(-1.35, cy + 0.32, 0.0, 1.35, cy + 0.52, 1.55, "panel", skip=("back",))
+            m.box(-1.25, 0.0, 0.0, 1.25, 0.45, 2.2, "panel", skip=("back",))
+        elif n.startswith("shop"):
+            cy = st.PL + 2.65
+            m.box(-1.6, cy, 0.0, 1.6, cy + 0.95, 1.35, "panel", skip=("back",))
+            m.box(-1.55, 0.0, 0.0, 1.55, st.PL, 1.25, "panel", skip=("back",))
+        elif n == "roofbox":
+            m.box(-1.4, 0.0, -1.1, 1.4, 1.9, 1.1, "panel")
+        else:
+            continue
+        out.append(m)
+    return out
 
 
 def build_p9():
@@ -597,6 +809,7 @@ def build_p9():
         mods.append(m_shop(st, i))
     mods.append(m_parapet(st))
     mods.extend([m_ac(), m_dish(), m_pipe(st), m_roofbox(st)])
+    mods.extend(m_mosaic(st, i) for i in range(4))
     return st, mods
 
 
@@ -624,6 +837,7 @@ def build_p5():
         mods.append(m_shop(st, i))
     mods.append(m_parapet(st))
     mods.extend([m_ac(), m_dish(), m_pipe(st), m_roofbox(st)])
+    mods.extend(m_mosaic(st, i) for i in range(4))
     return st, mods
 
 
@@ -826,7 +1040,18 @@ def main():
     kit = argv[0] if argv else "p5"
     out = argv[1] if len(argv) > 1 else "assets/bldkit/%s.glb" % kit
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    st, mods = {"p5": build_p5, "p9": build_p9}[kit]()
+    global SIMPLE
+    build = {"p5": build_p5, "p9": build_p9}[kit]
+    st, mods = build()
+    SIMPLE = True
+    _, lo = build()
+    SIMPLE = False
+    mods.extend(shadow_proxies(st, [m.name for m in mods], kit == "p9"))
+    LO = ("win_", "balc_", "entrance", "stair")
+    for m in lo:
+        if m.name.startswith(LO):
+            m.name += "_lo"
+            mods.append(m)
     mats = make_mats()
     tris = 0
     objs = {}

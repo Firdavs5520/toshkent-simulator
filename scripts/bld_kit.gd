@@ -8,6 +8,8 @@ extends RefCounted
 
 const NEAR := 230.0           # modullar shu masofagacha ko'rinadi, undan nari prizma
 const SMALL := 110.0          # konditsioner, antenna, quvur
+const LO_D := 90.0            # shu masofadan nari modullarning yengil (_lo) varianti
+const CELL := 64.0            # MultiMesh bo'laklari: ko'rinish masofasi va kesish bino guruhi bo'yicha ishlashi uchun
 const KITS := ["p5", "p9"]
 
 var meshes := {}              # "p5/win_wood" -> Mesh
@@ -15,6 +17,7 @@ var dims := {}                # "p5" -> {BW, FH, PL, PAR}
 var atlas_mat: ShaderMaterial
 var glass_mat: ShaderMaterial
 var lod_mats := {}            # kit -> ShaderMaterial
+var roof_mat: StandardMaterial3D
 var ok := false
 
 
@@ -27,6 +30,12 @@ func load_kits() -> void:
 	atlas_mat.set_shader_parameter("albedo_tex", alb)
 	atlas_mat.set_shader_parameter("normal_tex", load("res://assets/bldkit/atlas_normal.png"))
 	atlas_mat.set_shader_parameter("orm_tex", load("res://assets/bldkit/atlas_orm.png"))
+	roof_mat = StandardMaterial3D.new()
+	roof_mat.albedo_texture = load("res://assets/bldkit/roof_albedo.png")
+	roof_mat.normal_enabled = true
+	roof_mat.normal_texture = load("res://assets/bldkit/roof_normal.png")
+	roof_mat.roughness = 0.93
+	roof_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	glass_mat = ShaderMaterial.new()
 	glass_mat.shader = load("res://scripts/shaders/bldkit_glass.gdshader")
 	for kit in KITS:
@@ -69,14 +78,14 @@ func load_kits() -> void:
 				if nm.begins_with("atlas"):
 					is_glass = false
 				am.surface_set_material(si, glass_mat if is_glass else atlas_mat)
-				if mi.name == "win_wood":
-					print("[kit] surface ", si, " mat=", nm, " glass=", is_glass)
 			meshes["%s/%s" % [kit, mi.name]] = am
 		root.free()
 	ok = not meshes.is_empty()
 
 
 func set_night(nt: float) -> void:
+	if atlas_mat:
+		atlas_mat.set_shader_parameter("bounce", 0.09 * (1.0 - nt))
 	if glass_mat:
 		glass_mat.set_shader_parameter("night", nt)
 		for k in lod_mats:
@@ -88,9 +97,32 @@ class Batch:
 	var xf := {}       # mesh kaliti -> Array[Transform3D]
 	var cu := {}       # mesh kaliti -> Array[Color] (INSTANCE_CUSTOM)
 
-	var lod := {}      # kit -> [tepalar, normal, UV (bay, balandlik), UV2 (paket), rang]: uzoq LOD prizma
+	var lod := {}      # kit@bo'lak -> [tepalar, normal, UV (bay, balandlik), UV2 (paket), rang]: uzoq LOD prizma
+	var cell := "0,0"  # joriy bino qaysi bo'lakda (set_cell)
+	var roof := {}     # bo'lak -> [tepalar, UV]: tekis tom (o'z bitum teksturasi bilan)
 
-	func lod_quad(kit: String, a: Vector2, b: Vector2, out: Vector2, y1: float, u1: float, pk: Vector2, col: Color) -> void:
+	func roof_cap(poly: PackedVector2Array, y: float) -> void:
+		var idx := Geometry2D.triangulate_polygon(poly)
+		if idx.is_empty():
+			return
+		if not roof.has(cell):
+			roof[cell] = [PackedVector3Array(), PackedVector2Array()]
+		var R: Array = roof[cell]
+		var vs: PackedVector3Array = R[0]; var us: PackedVector2Array = R[1]
+		for i in range(0, idx.size(), 3):
+			var p0 := poly[idx[i]]; var p1 := poly[idx[i + 1]]; var p2 := poly[idx[i + 2]]
+			var tri := [p0, p2, p1] if (p1 - p0).cross(p2 - p0) < 0.0 else [p0, p1, p2]   # yuqoriga qarasin
+			for p in tri:
+				vs.append(Vector3(p.x, y, p.y)); us.append(p / 4.0)
+		roof[cell] = [vs, us]
+	var lo := {}       # yengil varianti bor kalitlar (bld_kit.meshes dan)
+	var sh := {}       # soya qutisi (_sh) bor kalitlar
+
+	func set_cell(p: Vector2) -> void:
+		cell = "%d,%d" % [floori(p.x / CELL), floori(p.y / CELL)]
+
+	func lod_quad(kit_in: String, a: Vector2, b: Vector2, out: Vector2, y1: float, u1: float, pk: Vector2, col: Color) -> void:
+		var kit := kit_in + "@" + cell
 		if not lod.has(kit):
 			lod[kit] = [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedVector2Array(), PackedColorArray()]
 		var L: Array = lod[kit]
@@ -103,12 +135,30 @@ class Batch:
 			vs.append(q[0]); ns.append(N); us.append(q[1]); u2.append(pk); cs.append(col)
 		lod[kit] = [vs, ns, us, u2, cs]
 
-	func put(key: String, t: Transform3D, c: Color) -> void:
+	func put(key_in: String, t: Transform3D, c: Color) -> void:
+		if lo.has(key_in):
+			_put(key_in + "_lo@" + cell, t, c)
+		if sh.has(key_in):
+			_put(key_in + "_sh@" + cell, t, c)
+		_put(key_in + "@" + cell, t, c)
+
+	func _put(key: String, t: Transform3D, c: Color) -> void:
 		if not xf.has(key):
 			xf[key] = []
 			cu[key] = []
 		xf[key].append(t)
 		cu[key].append(c)
+
+
+## Yangi yig'uvchi (qaysi modullarning yengil varianti borligini biladi).
+func new_batch() -> Batch:
+	var b := Batch.new()
+	for k in meshes:
+		if k.ends_with("_lo"):
+			b.lo[k.trim_suffix("_lo")] = true
+		elif k.ends_with("_sh"):
+			b.sh[k.trim_suffix("_sh")] = true
+	return b
 
 
 ## 32-bit butun hash: bldkit_lod.gdshader dagi h32 bilan bit-ma-bit bir xil (uzoq LOD xuddi shu derazalarni tanlaydi).
@@ -135,6 +185,10 @@ func add_panel(batch: Batch, kit: String, poly_in: PackedVector2Array, lv: int, 
 	var area := 0.0
 	for i in n:
 		area += poly[i].x * poly[(i + 1) % n].y - poly[(i + 1) % n].x * poly[i].y
+	var cen := Vector2.ZERO
+	for q in poly:
+		cen += q
+	batch.set_cell(cen / maxf(1.0, float(n)))
 	if area > 0.0:      # modul +Z = (-d.y, d.x) tashqariga qarashi uchun
 		poly = poly.duplicate()
 		poly.reverse()
@@ -171,7 +225,7 @@ func add_panel(batch: Batch, kit: String, poly_in: PackedVector2Array, lv: int, 
 	var shops_ok: bool = road_e >= 0 and road_e != ent_e and road_best < 28.0 and hf(seed_v, 11) < 0.55
 	var stride := 2 + h32(seed_v, 3) % 2
 	var phase := h32(seed_v, 4) % stride
-	var orn := hf(seed_v, 5) < 0.4
+	var orn := hf(seed_v, 5) < 0.4 and not (lv >= 4 and hf(seed_v, 14) < 0.7)
 	var gf_bars := hf(seed_v, 6)
 	for ei in edges.size():
 		var e: Dictionary = edges[ei]
@@ -201,7 +255,7 @@ func add_panel(batch: Batch, kit: String, poly_in: PackedVector2Array, lv: int, 
 			var p := a + d * u
 			var col_key := h32(seed_v, e["i"], c)
 			var two := not blank_edge and hf(col_key, 1) < 0.3
-			var balc_col := not blank_edge and ei != ent_e and not ents.has(c) and (c + phase) % stride == 0 and c > 0 and c < cnt - 1
+			var balc_col := not blank_edge and not ents.has(c) and (c + phase) % stride == 0 and c > 0 and c < cnt - 1
 			if blank_edge or nobalc:
 				balc_col = false
 			for f in lv:
@@ -246,6 +300,13 @@ func add_panel(batch: Batch, kit: String, poly_in: PackedVector2Array, lv: int, 
 						batch.put(kit + "/dish", Transform3D(Basis(ax2, Vector3.UP, Vector3(out.x, 0, out.y)), t.origin + ax2 * 1.1 + Vector3.UP * 2.2), cust)
 			# parapet
 			batch.put(kit + "/parapet", Transform3D(basis, Vector3(p.x, top, p.y)), Color(tint.r, tint.g, tint.b, 0.5))
+		# yon devordagi katta mozaika panno (girih, ikat, paxta, quyosh): ko'p Toshkent uylarida bor
+		if blank_edge and lv >= 4 and L >= 3.0 * BW - 0.2 and hf(seed_v, 14) < 0.7:
+			var mi := h32(seed_v, 15) % 4
+			var f0 := (lv - 4) if lv > 6 else maxi(1, (lv - 3) / 2)
+			var pm := a + d * (L * 0.5)
+			batch.put(kit + "/mos%d" % mi, Transform3D(Basis(Vector3(d.x, 0, d.y), Vector3.UP, Vector3(out.x, 0, out.y)),
+				Vector3(pm.x, PL + f0 * FH + 0.25, pm.y)), Color.WHITE)
 		# tarnov quvuri qirra boshida
 		if L > 9.0:
 			var pp := a + d * 0.35
@@ -280,8 +341,9 @@ func add_roof(batch: Batch, kit: String, obb: Array, roof_y: float, seed_v: int)
 
 ## Yig'ilgan modullardan MultiMeshInstance3D tugunlari va uzoq LOD prizmasi.
 func emit(batch: Batch, node: Node3D, far_end: float) -> void:
-	for kit in batch.lod:
-		var L: Array = batch.lod[kit]
+	for kc in batch.lod:
+		var kit: String = kc.get_slice("@", 0)
+		var L: Array = batch.lod[kc]
 		var arrs := []
 		arrs.resize(Mesh.ARRAY_MAX)
 		arrs[Mesh.ARRAY_VERTEX] = L[0]
@@ -300,12 +362,36 @@ func emit(batch: Batch, node: Node3D, far_end: float) -> void:
 		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		mi.name = "kit_lod_" + kit
 		node.add_child(mi)
-	for key in batch.xf:
+		# yaqinda devor soyasini shu prizma tashlaydi (modullar derazalari soya tashlamaydi)
+		var sh := MeshInstance3D.new()
+		sh.mesh = am
+		sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		sh.visibility_range_end = NEAR
+		sh.name = "kit_shadow_" + kit
+		node.add_child(sh)
+	for cell in batch.roof:
+		var R: Array = batch.roof[cell]
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var vs: PackedVector3Array = R[0]; var us: PackedVector2Array = R[1]
+		for i in vs.size():
+			st.set_normal(Vector3.UP)
+			st.set_uv(us[i])
+			st.add_vertex(vs[i])
+		st.generate_tangents()
+		var rm := MeshInstance3D.new()
+		rm.mesh = st.commit()
+		rm.material_override = roof_mat
+		rm.visibility_range_end = far_end
+		rm.name = "kit_roof_" + cell.replace(",", "_")
+		node.add_child(rm)
+	for kc in batch.xf:
+		var key: String = kc.get_slice("@", 0)
 		var mesh: Mesh = meshes.get(key)
 		if mesh == null:
 			continue
-		var xs: Array = batch.xf[key]
-		var cs: Array = batch.cu[key]
+		var xs: Array = batch.xf[kc]
+		var cs: Array = batch.cu[kc]
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_custom_data = true
@@ -317,10 +403,21 @@ func emit(batch: Batch, node: Node3D, far_end: float) -> void:
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
 		var small: bool = key.ends_with("/ac") or key.ends_with("/dish") or key.ends_with("/pipe")
-		mmi.visibility_range_end = SMALL if small else NEAR
+		var is_lo := key.ends_with("_lo")
+		var full_lo := batch.lo.has(key)    # yengil varianti bor to'liq modul: faqat LO_D gacha
+		mmi.visibility_range_end = SMALL if small else (LO_D if full_lo else NEAR)
+		if key.contains("/mos"):
+			mmi.visibility_range_end = far_end * 0.6
 		mmi.visibility_range_end_margin = 10.0
+		if is_lo:
+			mmi.visibility_range_begin = LO_D
+			mmi.visibility_range_begin_margin = 10.0
 		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-		if small:
+		# soyani faqat _sh qutilari tashlaydi (balkon, podyezd, do'kon, tomdagi quti); devor soyasi LOD prizmadan
+		if key.ends_with("_sh"):
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			mmi.visibility_range_end = NEAR
+		else:
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mmi.name = "kit_" + key.replace("/", "_")
+		mmi.name = "kit_" + kc.replace("/", "_").replace("@", "_").replace(",", "_")
 		node.add_child(mmi)

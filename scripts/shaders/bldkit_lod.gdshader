@@ -74,7 +74,7 @@ void fragment() {
 	float gf_bars = hf(seed, 6, 0);
 	int col_key = h32(seed, edge_i, c);
 	bool two = !blank && hf(col_key, 1, 0) < 0.3;
-	bool balc = !blank && !ent_edge && !ent && (c + phase) % stride == 0 && c > 0 && c < cnt - 1 && !nobalc;
+	bool balc = !blank && !ent && (c + phase) % stride == 0 && c > 0 && c < cnt - 1 && !nobalc;
 	int r = h32(col_key, f, 7);
 	int st = style_of(hf(r, 3, 0));
 	float row; float rh; int cell; float vloc;

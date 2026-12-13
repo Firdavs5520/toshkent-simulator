@@ -157,12 +157,25 @@ def corrugated():
 
 @region(8, "steps")
 def steps():
-    """Worn concrete steps / porch slab, terrazzo chips."""
-    chips = (rng.random((R, R)) < 0.03).astype(np.float32) * rng.random((R, R))
-    v = 0.75 + 0.12 * noise(1.2, 0.004, 0.3) + chips * 0.15
-    alb = tint(C(160, 156, 150), v)
-    h = 0.5 + 0.3 * noise(0.6, 0.05, 0.5)
-    return alb, h, np.full_like(h, 0.85), np.zeros_like(h), 2.0
+    """Small ceramic tiles, 5 x 5 cm with grey grout: tiled porches, loggia floors and the big mosaic
+    panels on Tashkent end walls (vertex colour gives each ornament shape its colour). Each tile has its own
+    slight shade and tilt, so a flat colour area reads as a real hand-laid mosaic."""
+    n = 80                                   # tiles per 4 m region -> 5 cm, tiles exactly
+    t = R / n
+    tx = np.floor(XX / t); ty = np.floor(YY / t)
+    rnd = np.sin(tx * 12.9898 + ty * 78.233) * 43758.5453
+    rnd = rnd - np.floor(rnd)
+    rnd2 = np.sin(tx * 39.346 + ty * 11.135) * 24634.6345
+    rnd2 = rnd2 - np.floor(rnd2)
+    gx = (XX % t); gy = (YY % t)
+    grout = ((gx < 1.0) | (gy < 1.0)).astype(np.float32)
+    v = 0.86 + 0.12 * rnd + 0.03 * noise(1.0, 0.02, 0.3)
+    alb = tint(C(250, 250, 248), v)
+    alb = mix(alb, C(196, 192, 184)[None, None, :] * np.ones((R, R, 1)), grout * 0.45)
+    # each tile slightly tilted (height ramp), grout recessed
+    h = 0.6 + 0.08 * ((gx / t - 0.5) * (rnd - 0.5) + (gy / t - 0.5) * (rnd2 - 0.5)) - grout * 0.35
+    rough = 0.35 + 0.2 * rnd2 + grout * 0.5
+    return alb, h, rough, np.zeros_like(h), 2.5
 
 
 @region(9, "bitumen")
@@ -240,6 +253,24 @@ def enamel_blue():
     return alb, np.full_like(v, 0.5), np.full_like(v, 0.3), np.zeros_like(v), 0.2
 
 
+def roof():
+    """Flat roof of a panel block, 4 x 4 m tile: rolled bitumen felt in 1 m strips with overlapping seams,
+    grey gravel dust, darker patched repairs and pale dried puddle rings."""
+    strip = 1.0 * M
+    seam = ((YY % strip) < 0.05 * M).astype(np.float32)
+    sid = np.floor(YY / strip)
+    rnd = np.sin(sid * 17.3) * 43758.5
+    rnd = rnd - np.floor(rnd)
+    v = 0.62 + 0.1 * rnd + 0.18 * noise(0.4, 0.1, 0.5) + 0.12 * noise(1.6, 0.003, 0.08)
+    patch = (noise(1.8, 0.004, 0.06) > 0.72).astype(np.float32)
+    ring = noise(2.2, 0.002, 0.04)
+    puddle = np.clip(1.0 - np.abs(ring - 0.62) * 25.0, 0, 1) * 0.5
+    v = v * (1 - 0.35 * patch) + puddle * 0.25 - seam * 0.1
+    alb = tint(C(92, 90, 88), v)
+    h = 0.5 + 0.25 * noise(0.3, 0.15, 0.5) + seam * 0.3 + patch * 0.08
+    return alb, h, np.full_like(h, 0.93), np.zeros_like(h), 2.0
+
+
 def normal_from(h, strength):
     dx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * strength
     dy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * strength
@@ -266,6 +297,9 @@ def main(out):
     Image.fromarray((A * 255 + 0.5).astype(np.uint8)).save(os.path.join(out, "atlas_albedo.png"))
     Image.fromarray((N * 255 + 0.5).astype(np.uint8)).save(os.path.join(out, "atlas_normal.png"))
     Image.fromarray((O * 255 + 0.5).astype(np.uint8)).save(os.path.join(out, "atlas_orm.png"))
+    alb, h, rough, metal, ns = roof()
+    Image.fromarray((np.clip(alb, 0, 1) * 255 + 0.5).astype(np.uint8)).save(os.path.join(out, "roof_albedo.png"))
+    Image.fromarray((normal_from(h, ns) * 255 + 0.5).astype(np.uint8)).save(os.path.join(out, "roof_normal.png"))
 
 
 if __name__ == "__main__":

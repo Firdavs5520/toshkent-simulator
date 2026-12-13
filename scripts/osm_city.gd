@@ -1394,7 +1394,14 @@ func _kit_building(kb, roofs: _Mesh, faces: PackedVector3Array, kind: int, lv: i
 		return sqrt(float(r["d2"])) if not r.is_empty() else 999.0
 	var hh: Vector2 = kit.add_panel(kb, kname, poly, lv, seed_v, col, rd)
 	kit.add_roof(kb, kname, obb, hh.y, seed_v)
-	roofs.cap(poly, hh.y, Color(0.62, 0.61, 0.6))
+	var rp := poly
+	if Geometry2D.triangulate_polygon(rp).is_empty():   # buzuq iz (o'zini kesadi): tomni OBB to'rtburchagi bilan yopamiz
+		var ax := Vector2(cos(float(obb[2])), sin(float(obb[2])))
+		var ay := Vector2(-ax.y, ax.x)
+		var oc := Vector2(float(obb[0]), float(obb[1]))
+		var hl := float(obb[3]) / 2.0; var hw := float(obb[4]) / 2.0
+		rp = PackedVector2Array([oc - ax * hl - ay * hw, oc + ax * hl - ay * hw, oc + ax * hl + ay * hw, oc - ax * hl + ay * hw])
+	kb.roof_cap(rp, hh.y)
 	var n := poly.size()
 	for i in n:
 		var a := poly[i]
@@ -1414,7 +1421,7 @@ func _tile_buildings(node: Node3D, list: Array) -> void:
 	var domes := _Mesh.new()
 	var balc := _Mesh.new()
 	var faces := PackedVector3Array()
-	var kb = kit.Batch.new() if kit.ok else null
+	var kb = kit.new_batch() if kit.ok else null
 	var mx := {}          # model indeksi -> [Transform3D]
 	var blds: Array = doc["buildings"]
 	for bi in list:

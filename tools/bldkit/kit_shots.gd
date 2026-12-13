@@ -76,10 +76,14 @@ func run(m) -> void:
 			["upA", C3 + AY * (W / 2 + 4.5) + Vector3(0, 1.6, 0), C3 + AY * (W / 2) + AX * 6.0 + Vector3(0, hgt * 0.75, 0)],
 			["upB", C3 - AY * (W / 2 + 4.5) + Vector3(0, 1.6, 0), C3 - AY * (W / 2) + AX * 6.0 + Vector3(0, hgt * 0.75, 0)],
 			["corner", C3 + AY * (W / 2 + 26.0) + AX * (L / 2 + 22.0) + Vector3(0, 7.0, 0), C3 + Vector3(0, hgt * 0.4, 0)],
+			["end", C3 + AX * (L / 2 + 28.0) + AY * 6.0 + Vector3(0, 1.7, 0), C3 + AX * (L / 2) + Vector3(0, hgt * 0.45, 0)],
 			["air", C3 + AY * (W / 2 + 45.0) - AX * (L / 2 + 30.0) + Vector3(0, 40.0, 0), C3],
 			["far", C3 + AY * (W / 2 + 260.0) + AX * 60.0 + Vector3(0, 30.0, 0), C3 + Vector3(0, 8, 0)],
 		]
+		var only := OS.get_environment("KITVIEWS")
 		for v in views:
+			if only != "" and not String(v[0]) in only.split(","):
+				continue
 			cam.global_position = v[1]
 			cam.look_at(v[2], Vector3.UP)
 			for f in 6:
@@ -88,7 +92,7 @@ func run(m) -> void:
 			var tri := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 			var dc := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
 			print("[kit] %s %d %s tri=%d draws=%d" % [tag, done, v[0], tri, dc])
-		if done == 0:
+		if done == 0 and (only == "" or "night" in only):
 			main.state.hour = 21.5
 			main._update_env(true)
 			for f in 20:

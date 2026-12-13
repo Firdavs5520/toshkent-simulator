@@ -7,6 +7,7 @@ uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, r
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D orm_tex : hint_default_white, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float wet = 0.0;
+uniform float bounce = 0.09;   // quyoshli kunda yerdan (qum, asfalt) qaytgan iliq yorug'lik: soya tomon ko'kimtir bo'lib qolmasin
 
 varying vec3 tint;
 varying float wy;
@@ -33,4 +34,7 @@ void fragment() {
 	ROUGHNESS = mix(orm.g, orm.g * 0.35, wet);
 	METALLIC = orm.b;
 	SPECULAR = 0.45;
+	// pastga va yon tomonga qaragan sirtlar yerdan iliq yorug'lik oladi
+	vec3 wn = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+	EMISSION = a * vec3(1.0, 0.86, 0.66) * bounce * (1.0 - 0.7 * clamp(wn.y, 0.0, 1.0)) * orm.r;
 }
