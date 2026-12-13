@@ -92,7 +92,7 @@ func run(m) -> void:
 		]
 		if look.x != INF:
 			var L3 := Vector3(look.x, 0, look.y)
-			views.append(["look", L3 + Vector3(7, 5, 5), L3])
+			views.append(["look", L3 + Vector3(9, 4, 7), L3])
 			views.append(["lookfar", L3 + Vector3(0.1, 30, 8), L3])
 		for v in views:
 			cam.global_position = v[1]

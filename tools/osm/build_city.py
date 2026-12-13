@@ -362,6 +362,9 @@ def classify_building(b, poly):
         kind = "mahalla"
     else:
         kind = "low"
+    # Toshkentda 5+ qavatli "building=yes" binolarning aksariyati turar-joy (panel/g'isht ko'p qavatli uylar)
+    if kind == "low" and bt in ("yes", None) and levels is not None and levels >= 5 and W >= 9:
+        kind = "panel"
     if levels is None and height is None:
         if kind == "panel":
             # Chilonzor: 4-5 qavatli "xrushchyovka", 9 qavatli, kam hollarda 12-16
