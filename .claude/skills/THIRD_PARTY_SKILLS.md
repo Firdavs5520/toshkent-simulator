@@ -76,7 +76,7 @@ Notes:
 | `godot-input` | [EL4CTEO/godot-skills](https://github.com/EL4CTEO/godot-skills) | MIT |
 | `godot-narrative` | [EL4CTEO/godot-skills](https://github.com/EL4CTEO/godot-skills) | MIT |
 | `godot-navigation-ai` | [EL4CTEO/godot-skills](https://github.com/EL4CTEO/godot-skills) | MIT |
-| `godot-open-world` | [thedivergentai/gd-agentic-skills](https://github.com/thedivergentai/gd-agentic-skills) | ? |
+| `godot-open-world` | [thedivergentai/gd-agentic-skills](https://github.com/thedivergentai/gd-agentic-skills) | MIT |
 | `godot-performance` | [EL4CTEO/godot-skills](https://github.com/EL4CTEO/godot-skills) | MIT |
 | `godot-physics` | [EL4CTEO/godot-skills](https://github.com/EL4CTEO/godot-skills) | MIT |
 | `godot-procedural` | [EL4CTEO/godot-skills](https://github.com/EL4CTEO/godot-skills) | MIT |
