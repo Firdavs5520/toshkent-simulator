@@ -104,6 +104,55 @@ func run(m) -> void:
 			var sz: float = pts[pi][2]
 			views = [["lmnear", T3 + away * (sz * 0.6 + 30.0) + Vector3(0, 4, 0), T3 + Vector3(0, 12, 0)],
 				["lmfar", T3 + away.rotated(Vector3.UP, 0.7) * (sz * 1.2 + 70.0) + Vector3(0, 40, 0), T3 + Vector3(0, 8, 0)]]
+		if "--tourba" in OS.get_cmdline_user_args():     # oldin/keyin: eng yaqin maydoncha, garaj, axlat joyi, turargoh
+			views = []
+			var best := {}
+			for cell in city._yard_pts:
+				for q in city._yard_pts[cell]:
+					if q.size() < 4:
+						continue
+					var kind: String = "maydoncha" if int(q[2]) <= 1 else ("garaj" if int(q[2]) == 2 else "axlat")
+					var dd: float = (q[0] as Vector2).distance_to(p)
+					if not best.has(kind) or dd < best[kind][0]:
+						best[kind] = [dd, q[0], q[3]]
+			var cp: Vector2i = Vector2i(floori(p.x / city.parked.CELL), floori(p.y / city.parked.CELL))
+			var pbest := []
+			for dx in range(-3, 4):
+				for dy in range(-3, 4):
+					for sl in city.parked._cell_slots(cp + Vector2i(dx, dy)):
+						var dd2: float = (sl[0] as Vector2).distance_to(p)
+						if pbest.is_empty() or dd2 < pbest[0]:
+							pbest = [dd2, sl[0], Vector2(cos(float(sl[1])), sin(float(sl[1])))]
+			if not pbest.is_empty():
+				best["turargoh"] = pbest
+			for kind in best:
+				var T2: Vector2 = best[kind][1]
+				var a2: Vector2 = best[kind][2]
+				var T3b := Vector3(T2.x, 0, T2.y)
+				var near_v := _clear_cam(T3b, a2, 14.0, 4.5)
+				var far_v := _clear_cam(T3b, a2, 34.0, 22.0)
+				views.append([kind, near_v, T3b + Vector3(0, 0.8, 0)])
+				views.append([kind + "_uzoq", far_v, T3b])
+				print("[tour] ba ", kind, " ", T2, " d=", best[kind][0])
+			var gT: Vector3 = P + R * (float(g.carriage_width(e)) * 0.5 + 25.0)
+			views.append(["yer", _clear_cam(gT, d, 18.0, 1.7), gT + Vector3(0, 0.3, 0)])
+		if look.x != INF and "--tourwho" in OS.get_cmdline_user_args():
+			var sp := get_viewport().world_3d.direct_space_state
+			for i in 12:
+				var dv := Vector3(cos(i * TAU / 12.0), 0, sin(i * TAU / 12.0))
+				var o := Vector3(look.x, 3.0, look.y)
+				var hh := sp.intersect_ray(PhysicsRayQueryParameters3D.create(o, o + dv * 80.0))
+				if not hh.is_empty():
+					print("[who] ", i, " ", hh["position"], " ", (hh["collider"] as Node).get_path(), " ", (hh["collider"] as Node).get_class())
+			var stack: Array[Node] = [get_tree().root]
+			while not stack.is_empty():
+				var nd: Node = stack.pop_back()
+				for ch in nd.get_children():
+					stack.append(ch)
+				if nd is MeshInstance3D and (nd as MeshInstance3D).mesh != null:
+					var ab: AABB = (nd as MeshInstance3D).global_transform * (nd as MeshInstance3D).get_aabb()
+					if ab.size.x < 200 and ab.size.z < 200 and ab.grow(5).has_point(Vector3(look.x, 2.0, look.y)):
+						print("[whomesh] ", nd.get_path(), " ", ab)
 		if look.x != INF:
 			var L3 := Vector3(look.x, 0, look.y)
 			views.append(["look", L3 + Vector3(9, 4, 7), L3])
@@ -122,3 +171,20 @@ func run(m) -> void:
 		print("[tour] ", pi, " ", nm)
 	idx.close()
 	get_tree().quit()
+
+
+## Kamera nuqtasi: nishondan 16 yo'nalishdan birini tanlaydi, nur binoga urilmasin.
+func _clear_cam(T: Vector3, a: Vector2, dist: float, h: float) -> Vector3:
+	var space := get_viewport().world_3d.direct_space_state
+	var base := atan2(a.y, a.x) + 0.9
+	var best := T + Vector3(0, h + dist, 0)
+	for i in 16:
+		var ang := base + float(i) * TAU / 16.0
+		var c := T + Vector3(cos(ang) * dist, h, sin(ang) * dist)
+		var q := PhysicsRayQueryParameters3D.create(T + Vector3(0, 1.2, 0), c)
+		var q2 := PhysicsRayQueryParameters3D.create(c, c + Vector3(0, -h - 1.0, 0))
+		var hit := space.intersect_ray(q)
+		var down := space.intersect_ray(q2)
+		if hit.is_empty() and (down.is_empty() or float(down["position"].y) < 0.6):
+			return c
+	return best
