@@ -52,9 +52,11 @@ func _ready() -> void:
 	# [nomi, kamera joyi, qarash nuqtasi]
 	shots = [
 		["chilonzor_street", Vector3(s.x + 6, 2.2, s.y + 6), Vector3(s.x - 60, 1.5, s.y - 40)],
+		["chilonzor_yard", Vector3(s.x + 60, 14, s.y + 90), Vector3(s.x - 40, 0, s.y - 60)],
 		["chilonzor_air", Vector3(s.x + 160, 120, s.y + 160), Vector3(s.x, 0, s.y)],
 		["center_air", Vector3(260, 260, -320), Vector3(0, 0, 0)],
 		["amir_temur", Vector3(40, 3, -110), Vector3(0, 6, 0)],
+		["roundabout", Vector3(1307 + 70, 45, -1032 + 70), Vector3(1307, 0, -1032)],
 	]
 	_run()
 
@@ -67,5 +69,5 @@ func _run() -> void:
 			await get_tree().process_frame
 		var img := get_viewport().get_texture().get_image()
 		img.save_png(out_dir + "/" + sh[0] + ".png")
-		print("[preview] saved ", sh[0], " tiles=", city.tiles.size())
+		print("[preview] saved ", sh[0], " tiles=", city.tiles.size(), " draws=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " objs=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME), " prims=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 	get_tree().quit()

@@ -250,37 +250,39 @@ func route(from: Vector2, to: Vector2) -> PackedVector2Array:
 	var start_nodes := [e_b[s["edge"]], e_a[s["edge"]]]
 	var goal_edge: int = g["edge"]
 	var goal := {e_a[goal_edge]: true, e_b[goal_edge]: true}
-	var open := {}
 	var gs := {}
 	var came := {}
+	var closed := {}
+	# ikkilik uyum (binary heap): [f, node] juftlari
+	var hk := PackedFloat32Array()
+	var hv := PackedInt32Array()
 	for n in start_nodes:
 		gs[n] = node_pos[n].distance_to(from)
-		open[n] = gs[n] + node_pos[n].distance_to(to)
 		came[n] = -1
+		_hpush(hk, hv, gs[n] + node_pos[n].distance_to(to), n)
 	var reached := -1
 	var guard := 0
-	while not open.is_empty() and guard < 60000:
+	while hv.size() > 0 and guard < 80000:
 		guard += 1
-		var cur := -1
-		var cf := INF
-		for k in open:
-			if open[k] < cf:
-				cf = open[k]
-				cur = k
-		open.erase(cur)
+		var cur := _hpop(hk, hv)
+		if closed.has(cur):
+			continue
+		closed[cur] = true
 		if goal.has(cur):
 			reached = cur
 			break
 		for ex in exits(cur):
 			var e: int = ex[0]
 			var nb: int = e_b[e] if ex[1] else e_a[e]
+			if closed.has(nb):
+				continue
 			# katta ko'chalar biroz afzal (haqiqiy haydovchidek)
 			var w := e_len[e] * (1.0 + 0.12 * (4 - mini(e_rank[e], 4)))
 			var ng: float = gs[cur] + w
 			if not gs.has(nb) or ng < gs[nb]:
 				gs[nb] = ng
 				came[nb] = [cur, e]
-				open[nb] = ng + node_pos[nb].distance_to(to)
+				_hpush(hk, hv, ng + node_pos[nb].distance_to(to), nb)
 	var out := PackedVector2Array()
 	if reached < 0:
 		return PackedVector2Array([from, to])
@@ -300,6 +302,44 @@ func route(from: Vector2, to: Vector2) -> PackedVector2Array:
 	out.append(g["point"])
 	out.append(to)
 	return out
+
+
+static func _hpush(hk: PackedFloat32Array, hv: PackedInt32Array, k: float, v: int) -> void:
+	hk.append(k)
+	hv.append(v)
+	var i := hk.size() - 1
+	while i > 0:
+		var pi := (i - 1) >> 1
+		if hk[pi] <= hk[i]:
+			break
+		var tk := hk[pi]; hk[pi] = hk[i]; hk[i] = tk
+		var tv := hv[pi]; hv[pi] = hv[i]; hv[i] = tv
+		i = pi
+
+
+static func _hpop(hk: PackedFloat32Array, hv: PackedInt32Array) -> int:
+	var top := hv[0]
+	var last := hk.size() - 1
+	hk[0] = hk[last]
+	hv[0] = hv[last]
+	hk.resize(last)
+	hv.resize(last)
+	var i := 0
+	var n := last
+	while true:
+		var l := i * 2 + 1
+		var r := l + 1
+		var m := i
+		if l < n and hk[l] < hk[m]:
+			m = l
+		if r < n and hk[r] < hk[m]:
+			m = r
+		if m == i:
+			break
+		var tk := hk[m]; hk[m] = hk[i]; hk[i] = tk
+		var tv := hv[m]; hv[m] = hv[i]; hv[i] = tv
+		i = m
+	return top
 
 
 ## Minimap uchun: [[a, b, en]] segmentlar.

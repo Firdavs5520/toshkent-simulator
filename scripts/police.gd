@@ -96,6 +96,10 @@ func _physics_process(delta: float) -> void:
 				path.remove_at(0)
 			if path.size() > 1:
 				target = Vector3(path[1].x, 0, path[1].y)
+				if main.real_map:
+					# haqiqiy xaritada: o'ng qatordan yuradi (markaz chizig'idan 1.8 m o'ngda)
+					var dd: Vector2 = (path[1] - path[0]).normalized()
+					target += Vector3(-dd.y, 0, dd.x) * 1.8
 			p["path"] = path
 		var want := atan2(target.x - body.position.x, target.z - body.position.z)
 		p["heading"] = lerp_angle(p["heading"], want, minf(1.0, delta * 2.5))

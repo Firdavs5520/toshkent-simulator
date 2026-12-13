@@ -8,6 +8,8 @@ const OsmCity = preload("res://scripts/osm_city.gd")   # haqiqiy Toshkent (OpenS
 const Nav = preload("res://scripts/nav.gd")
 const Traffic = preload("res://scripts/traffic.gd")
 const Peds = preload("res://scripts/pedestrians.gd")
+const OsmTraffic = preload("res://scripts/osm_traffic.gd")
+const OsmPeds = preload("res://scripts/osm_peds.gd")
 const Police = preload("res://scripts/police.gd")
 const Weather = preload("res://scripts/weather.gd")
 const Radio = preload("res://scripts/radio.gd")
@@ -190,10 +192,10 @@ func _boot() -> void:
 	_marker()
 	menus.show_loading(0.55, "Transport va odamlar")
 	await _frames(1)
-	traffic = Traffic.new()
+	traffic = OsmTraffic.new() if real_map else Traffic.new()
 	add_child(traffic)
 	traffic.setup(city, self, float(settings.data["traffic"]))
-	peds = Peds.new()
+	peds = OsmPeds.new() if real_map else Peds.new()
 	add_child(peds)
 	peds.setup(city, self, int(140 * float(settings.data["traffic"])))
 	police = Police.new()
@@ -514,6 +516,22 @@ func _osm_shots() -> void:
 	await _shot("/tmp/osm_game_0.png")
 	free_cam = true
 	var s: Vector2 = city.spawn
+	# ko'cha darajasida: transport va piyodalar (12 soniya yurgandan keyin)
+	await get_tree().create_timer(12.0).timeout
+	var cp: Vector3 = car.position
+	var fw: Vector3 = car.forward()
+	cam.global_position = cp - fw * 14.0 + Vector3(0, 4.5, 0) + Vector3(-fw.z, 0, fw.x) * 6.0
+	cam.look_at(cp + fw * 30.0, Vector3.UP)
+	await get_tree().create_timer(1.0).timeout
+	await _shot("/tmp/osm_game_traffic.png")
+	var moving := 0
+	var turning := 0
+	for c in traffic.cars:
+		if float(c["spd"]) > 1.0:
+			moving += 1
+		if not (c["turn"] as PackedVector2Array).is_empty():
+			turning += 1
+	print("[osmshots] cars=", traffic.cars.size(), " moving=", moving, " turning=", turning, " peds=", peds.peds.size(), " tiles=", city.tiles.size(), " fps=", Engine.get_frames_per_second())
 	var views := [[Vector3(s.x + 120, 90, s.y + 120), Vector3(s.x, 0, s.y)], [Vector3(30, 4, -120), Vector3(0, 8, 0)]]
 	var k := 1
 	for v in views:
@@ -1222,7 +1240,8 @@ func _check_laws(delta: float) -> void:
 	if inside and not _in_cross and sp > 4.0:
 		var f: Vector3 = car.forward()
 		var axis := "x" if absf(f.x) > absf(f.z) else "z"
-		if city.light_state(axis) == "red":
+		var light: String = city.light_state_at(p2, Vector2(f.x, f.z)) if real_map else city.light_state(axis)
+		if light == "red":
 			jobs.on_red_light()
 			if jobs.kind != "ambulance":
 				if _police_sees(80.0):

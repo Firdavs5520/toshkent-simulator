@@ -29,12 +29,12 @@ func setup(c, m, count: int) -> void:
 		var lk: Array = Humanoid.random_look(_rng)
 		var model := Humanoid.build(lk[0], lk[1], lk[2], lk[3], lk[4])
 		add_child(model)
-		var g: float = city.GL[_rng.randi() % city.GL.size()]
 		var old := int(lk[4]["age"]) == 2
-		var p := {"node": model, "axis_x": _rng.randf() < 0.5, "line": g, "side": 1.0 if _rng.randf() < 0.5 else -1.0,
-			"along": _rng.randf_range(-470, 470), "dir": 1.0 if _rng.randf() < 0.5 else -1.0,
+		var p := {"node": model, "axis_x": true, "line": 0.0, "side": 1.0 if _rng.randf() < 0.5 else -1.0,
+			"along": 0.0, "dir": 1.0 if _rng.randf() < 0.5 else -1.0,
 			"spd": _rng.randf_range(1.0, 1.6) * (0.75 if old else 1.0),
 			"dodge": 0.0, "st": "walk", "t": _rng.randf_range(4.0, 30.0), "pair": -1, "carry": "", "cool": 0.0}
+		_init_pos(p)
 		# ba'zilar qo'lida nimadir ko'tarib yuradi
 		var r := _rng.randf()
 		if r < 0.12 and not old:
@@ -49,6 +49,12 @@ func setup(c, m, count: int) -> void:
 		if p["carry"] != "":
 			Humanoid.prop(model, p["carry"], true)
 		peds.append(p)
+
+## Boshlang'ich joy (eski to'r shahri). osm_peds.gd buni haqiqiy trotuarlar bilan almashtiradi.
+func _init_pos(p: Dictionary) -> void:
+	p["axis_x"] = _rng.randf() < 0.5
+	p["line"] = city.GL[_rng.randi() % city.GL.size()]
+	p["along"] = _rng.randf_range(-470, 470)
 
 func ped_pos(p: Dictionary) -> Vector3:
 	var off: float = p["line"] + p["side"] * (11.8 + p["dodge"] + float(p.get("pass", 0.0)))
@@ -168,14 +174,7 @@ func _physics_process(delta: float) -> void:
 					_go(p, "act", a[0], _rng.randf_range(5.0, 12.0), a[1])
 					st = "act"
 		if p["st"] == "walk":
-			var nxt: float = p["along"] + p["dir"] * p["spd"] * delta
-			for s in [-480.0, -240.0, 0.0, 240.0, 480.0]:
-				if absf(nxt - s) < 15.0 and absf(p["along"] - s) >= 15.0:
-					p["dir"] = -p["dir"]
-					nxt = p["along"]
-			if absf(nxt) > 470.0:
-				p["dir"] = -p["dir"]
-			p["along"] = nxt
+			_advance(p, delta, pp)
 			node.rotation.y = _face(p, p["dir"])
 		elif p["st"] in ["greet", "chat"] and int(p["pair"]) >= 0:
 			var q: Dictionary = peds[int(p["pair"])]
@@ -186,6 +185,17 @@ func _physics_process(delta: float) -> void:
 		Humanoid.set_active(node, vis and near)
 		if vis and near and p["st"] == "walk":
 			Humanoid.play(node, "Walk", p["spd"] / 1.3)
+
+## Yurish qadami (eski to'r): chorrahaga yetganda orqaga buriladi.
+func _advance(p: Dictionary, delta: float, _pp: Vector3) -> void:
+	var nxt: float = p["along"] + p["dir"] * p["spd"] * delta
+	for s in [-480.0, -240.0, 0.0, 240.0, 480.0]:
+		if absf(nxt - s) < 15.0 and absf(p["along"] - s) >= 15.0:
+			p["dir"] = -p["dir"]
+			nxt = p["along"]
+	if absf(nxt) > 470.0:
+		p["dir"] = -p["dir"]
+	p["along"] = nxt
 
 ## Bir-biriga qarab kelayotgan ikki piyoda ba'zan to'xtab salomlashadi va gaplashadi.
 func _find_pairs(pp: Vector3) -> void:
