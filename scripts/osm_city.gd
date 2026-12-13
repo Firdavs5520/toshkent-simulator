@@ -510,6 +510,10 @@ func _osm_ground() -> void:
 	g.normal_texture = noise_normal(0.05, 2.0)
 	g.roughness = 1.0
 	plane(Vector3(c.x, 0, c.y), sz, g)
+	# butun xarita ostida tekis yer (plitka hali qurilmagan joyda ham yiqilib ketmaslik uchun)
+	var cs := CollisionShape3D.new()
+	cs.shape = WorldBoundaryShape3D.new()
+	static_body.add_child(cs)
 
 
 ## Hamma maydonlar (park, maydon, suv, qabriston...) 512 m li guruhlarda, bir marta.
@@ -700,23 +704,92 @@ func _update_tiles(all_now: bool) -> void:
 		if tile_center(k).distance_to(f) > UNLOAD_R:
 			tiles[k].queue_free()
 			tiles.erase(k)
-	var budget := 1 if not all_now else 999
-	var t0 := Time.get_ticks_usec()
-	while not _queue.is_empty() and budget > 0:
+	_collect_done()
+	if all_now:
+		while not _queue.is_empty():
+			var k: String = _queue.pop_front()
+			if tiles.has(k) or _pending.has(k):
+				continue
+			var node := Node3D.new()
+			node.name = "tile_" + k
+			_fill_tile(node, k)
+			_merge_tile(node)
+			add_child(node)
+			tiles[k] = node
+		return
+	# fon oqimlarida qurish: ko'pi bilan 2 ta plitka bir vaqtda, sahnaga faqat asosiy oqimda qo'shiladi
+	while not _queue.is_empty() and _pending.size() < MAX_PENDING:
 		var k: String = _queue.pop_front()
-		if tiles.has(k) or tile_center(k).distance_to(f) > LOAD_R + 60.0:
+		if tiles.has(k) or _pending.has(k) or tile_center(k).distance_to(f) > LOAD_R + 60.0:
 			continue
-		_build_tile(k)
-		budget -= 1
-		if not all_now and Time.get_ticks_usec() - t0 > 6000:
-			break
+		var node := Node3D.new()
+		node.name = "tile_" + k
+		_pending[k] = [WorkerThreadPool.add_task(_tile_job.bind(node, k), false, "osm_tile"), node]
 
 
-func _build_tile(k: String) -> void:
-	var node := Node3D.new()
-	node.name = "tile_" + k
-	add_child(node)
-	tiles[k] = node
+const MAX_PENDING := 2
+var _pending := {}            # k -> [task id, Node3D]
+var _done: Array = []         # tayyor plitkalar kalitlari
+var _done_mx := Mutex.new()
+
+
+func _tile_job(node: Node3D, k: String) -> void:
+	_fill_tile(node, k)
+	_done_mx.lock()
+	_done.append(k)
+	_done_mx.unlock()
+
+
+## Tayyor plitkalarni sahnaga qo'shish: bir kadrda bittadan (add_child arzon, lekin GPU yuklash bo'linadi).
+func _collect_done() -> void:
+	_done_mx.lock()
+	var ready := _done.duplicate()
+	_done.clear()
+	_done_mx.unlock()
+	var f := Vector2(focus.x, focus.z)
+	for k in ready:
+		var pd: Array = _pending[k]
+		WorkerThreadPool.wait_for_task_completion(pd[0])
+		_pending.erase(k)
+		var node: Node3D = pd[1]
+		if tiles.has(k) or tile_center(k).distance_to(f) > UNLOAD_R:
+			node.free()
+			continue
+		var t0 := Time.get_ticks_usec()
+		_merge_tile(node)
+		add_child(node)
+		tiles[k] = node
+		stats["main_tile_us_max"] = maxi(int(stats.get("main_tile_us_max", 0)), Time.get_ticks_usec() - t0)
+
+
+## Plitkaning chiroq va daraxt nuqtalarini umumiy ro'yxatlarga qo'shish (faqat asosiy oqimda).
+func _merge_tile(node: Node3D) -> void:
+	_lamp_pts.append_array(node.get_meta("lamps", []))
+	tree_points.append_array(node.get_meta("trees", []))
+	var faces: PackedVector3Array = node.get_meta("faces", PackedVector3Array())
+	if not faces.is_empty():
+		var body := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var sh := ConcavePolygonShape3D.new()
+		sh.backface_collision = true
+		sh.set_faces(faces)
+		cs.shape = sh
+		body.add_child(cs)
+		node.add_child(body)
+	for m in ["faces", "trees", "lamps"]:
+		if node.has_meta(m):
+			node.remove_meta(m)
+
+
+func _exit_tree() -> void:
+	for k in _pending:
+		WorkerThreadPool.wait_for_task_completion(_pending[k][0])
+		(_pending[k][1] as Node).free()
+	_pending.clear()
+
+
+## Plitka tarkibini (sahnadan tashqarida) qurish: fon oqimida ham ishlaydi.
+func _fill_tile(node: Node3D, k: String) -> void:
 	var td: Dictionary = doc["tiles"].get(k, {})
 	if td.is_empty():
 		return
@@ -735,6 +808,7 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 	var med := _Mesh.new()
 	var poles: Array[Transform3D] = []
 	var heads: Array[Transform3D] = []
+	var lamps_out: Array[Vector3] = []
 	var sig_x := {}               # material kaliti -> [Transform3D]
 	for ei in edges:
 		var e: int = ei
@@ -814,7 +888,7 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 						poles.append(Transform3D(Basis(), Vector3(at.x, 4.25, at.y)))
 						var hb := Basis(Vector3.UP, atan2(face.x, face.y))
 						heads.append(Transform3D(hb, Vector3(at.x, 8.5, at.y) + Vector3(face.x, 0, face.y) * 0.5))
-						_lamp_pts.append(Vector3(at.x, 0, at.y))
+						lamps_out.append(Vector3(at.x, 0, at.y))
 					d += 32.0
 	# chorrahalar
 	var jm := _Mesh.new()
@@ -839,6 +913,7 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 		var mi := _add_mesh(node, (p[0] as _Mesh).commit(), p[1], false)
 		if mi:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.set_meta("lamps", lamps_out)
 	_mm(node, poles, pole_mesh, pole_mat)
 	_mm(node, heads, head_mesh, lamp_mat)
 	var sbox := BoxMesh.new()
@@ -1039,15 +1114,8 @@ func _tile_buildings(node: Node3D, list: Array) -> void:
 	_add_mesh(node, roofs.commit(), roof_flat, true)
 	_add_mesh(node, tins.commit(), roof_tin, true)
 	_add_mesh(node, domes.commit(), dome_mat, true)
-	if not faces.is_empty():
-		var body := StaticBody3D.new()
-		var cs := CollisionShape3D.new()
-		var sh := ConcavePolygonShape3D.new()
-		sh.backface_collision = true
-		sh.set_faces(faces)
-		cs.shape = sh
-		body.add_child(cs)
-		node.add_child(body)
+	# to'qnashuv jismi asosiy oqimda yaratiladi (_merge_tile)
+	node.set_meta("faces", faces)
 
 
 # ============================================================ daraxtlar
@@ -1128,6 +1196,7 @@ func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 		return
 	# binolar ichidagi daraxtlarni olib tashlash (OSM daraxtlari bundan mustasno emas)
 	var trunk_x: Array = []
+	var trees_out: Array[Vector2] = []
 	var crowns := [[], [], []]
 	var ccols := [[], [], []]
 	for i in pts.size():
@@ -1148,10 +1217,13 @@ func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 				var cs := s * r.randf_range(0.75, 1.05)
 				crowns[kd].append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3(cs, cs * r.randf_range(0.8, 1.0), cs)), Vector3(p.x, 5.4 * s, p.y) + off))
 				ccols[kd].append(base.darkened(r.randf() * 0.12))
-		tree_points.append(p)
+		trees_out.append(p)
+	node.set_meta("trees", trees_out)
 	_mm(node, trunk_x, trunk_mesh, trunk_mat, true)
-	var tmi := node.get_child(node.get_child_count() - 1) as GeometryInstance3D
-	if tmi and not trunk_x.is_empty():
+	var tmi: GeometryInstance3D = null
+	if not trunk_x.is_empty():
+		tmi = node.get_child(node.get_child_count() - 1) as GeometryInstance3D
+	if tmi:
 		tmi.visibility_range_end = TREE_FAR
 		tmi.visibility_range_end_margin = 40.0
 		tmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF

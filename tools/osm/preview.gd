@@ -70,8 +70,19 @@ func _run() -> void:
 		cam.position = sh[1]
 		cam.look_at(sh[2])
 		city.set_focus(Vector3(sh[1].x, 0, sh[1].z))
+		var tw := Time.get_ticks_msec()
+		var worst := 0
+		var last := Time.get_ticks_usec()
 		for i in 40:
 			await get_tree().process_frame
+		while not city._queue.is_empty() or not city._pending.is_empty():
+			await get_tree().process_frame
+			var now := Time.get_ticks_usec()
+			worst = maxi(worst, now - last)
+			last = now
+		for i in 5:
+			await get_tree().process_frame
+		print("[preview] stream ms ", Time.get_ticks_msec() - tw, " main-thread max per tile us ", city.stats.get("main_tile_us_max", 0))
 		var img := get_viewport().get_texture().get_image()
 		img.save_png(out_dir + "/" + sh[0] + ".png")
 		print("[preview] saved ", sh[0], " tiles=", city.tiles.size(), " draws=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " objs=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME), " prims=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
