@@ -3,7 +3,8 @@ extends RefCounted
 ## eshik va uzatma almashish ovozlari. Hammasi kod bilan yaratiladi (fayl kerak emas).
 ## 4 silindrli 4 taktli dvigatel: bir aylanishda 2 ta yonish -> asosiy chastota = RPM/60*2.
 
-const RATE := 22050.0
+## 11025 Hz: dvigatel ovozi past chastotali, yarim tezlikda hisoblash RTX 3050 noutbukda kadrga ~3-4 ms tejaydi
+const RATE := 11025.0
 const IDLE := 850.0
 const REDLINE := 6300.0
 ## uzatma: shu uzatmada REDLINE dagi tezlik (m/s) ulushi

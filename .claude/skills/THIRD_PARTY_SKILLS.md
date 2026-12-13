@@ -1,4 +1,4 @@
-# Third-party skills (162)
+# Third-party skills (252) + project-written skills (27)
 
 Added 2026-12-13 after review (no hooks, no status lines, no prompt-injection text; network calls only to the
 services each skill is about: OpenStreetMap, ElevenLabs, Poly Haven, Wikimedia Commons, GitHub raw for Godot docs/models).
@@ -11,6 +11,8 @@ Notes:
 - `audiogen` and `elevenlabs-*` need an `ELEVENLABS_API_KEY` (paid credits). `audiogen` pre-approves running its own script only.
 - `scenario-godot-*` (Godot 4.7, very detailed) mention the Scenario MCP for sibling skills; they work without it. `scenario-godot-expert/scripts/gd_live.py` can write a project-local `.mcp.json` for a Godot editor MCP only when called explicitly.
 - `steam-publish` and `sfxmint` come via sickn33/agentic-awesome-skills; `sfxmint` calls a keyless CC0 sound API. `allowed-tools` lines were removed from the AlterLab skills.
+- Map round (2026-12-13): OSM/GIS skills (`open-map-stack`, `geomaster`, `geopandas`, `geospatial-*`, `city2graph`, `spatial-sql`) call public OSM/Overpass and GIS services only when their scripts are run; `city2graph` text comes via sickn33 from c2g-dev/city2graph. `allowed-tools` lines removed.
+- Audio and opening round (2026-12-13): `om-*` = omer-metin/skills-for-antigravity (Apache-2.0), `al-*` = AlterLab GameForge, `gds-*` = gamedev-skills/awesome-gamedev-agent-skills. `midi-synth` and `audio-to-midi` pip-install their Python packages on first run; `voxcpm-local-voice` installs VoxCPM from PyPI. `allowed-tools` lines removed.
 - `city-3d` asks for photos in its loop; for this project skip that step (owner wants no manual work).
 
 | Skill | Source | Licence |
@@ -177,3 +179,134 @@ Notes:
 | `vl-godot-inventory-economy` | [vl4dt/godot-skills](https://github.com/vl4dt/godot-skills) | MIT |
 | `vl-godot-save-systems` | [vl4dt/godot-skills](https://github.com/vl4dt/godot-skills) | MIT |
 | `vl-godot-state-management` | [vl4dt/godot-skills](https://github.com/vl4dt/godot-skills) | MIT |
+| `blender-environment-artist` | [arjun988/blender-skills](https://github.com/arjun988/blender-skills) | MIT |
+| `blender-geometry-nodes` | [EL4CTEO/blender-skills](https://github.com/EL4CTEO/blender-skills) | MIT |
+| `blender-procedural-modeling` | [arjun988/blender-skills](https://github.com/arjun988/blender-skills) | MIT |
+| `blender-time-of-day` | [EL4CTEO/blender-skills](https://github.com/EL4CTEO/blender-skills) | MIT |
+| `city2graph` | [sickn33/agentic-awesome-skills](https://github.com/sickn33/agentic-awesome-skills) | MIT |
+| `district-from-road-layout` | [MengTo/skills](https://github.com/MengTo/skills) | MIT |
+| `game-map-editor` | [MengTo/skills](https://github.com/MengTo/skills) | MIT |
+| `geomaster` | [k-dense-ai/scientific-agent-skills](https://github.com/k-dense-ai/scientific-agent-skills) | MIT |
+| `geopandas` | [k-dense-ai/scientific-agent-skills](https://github.com/k-dense-ai/scientific-agent-skills) | MIT |
+| `geospatial-data-discovery` | [jaakla/openmapstack-skills](https://github.com/jaakla/openmapstack-skills) | MIT |
+| `geospatial-data-pipeline` | [curiositech/some_claude_skills](https://github.com/curiositech/some_claude_skills) | MIT |
+| `geospatial-python` | [sickn33/agentic-awesome-skills](https://github.com/sickn33/agentic-awesome-skills) | MIT |
+| `gp-ai-navigation` | [jame581/GodotPrompter](https://github.com/jame581/GodotPrompter) | MIT |
+| `gp-procedural-generation` | [jame581/GodotPrompter](https://github.com/jame581/GodotPrompter) | MIT |
+| `open-map-stack` | [jaakla/openmapstack-skills](https://github.com/jaakla/openmapstack-skills) | MIT |
+| `scenario-blender-geometry-nodes` | [scenario-labs/skills](https://github.com/scenario-labs/skills) | MIT |
+| `spatial-sql` | [jaakla/openmapstack-skills](https://github.com/jaakla/openmapstack-skills) | MIT |
+| `al-game-audio-director` | [AlterLab-IEU/AlterLab_GameForge](https://github.com/AlterLab-IEU/AlterLab_GameForge) | MIT |
+| `al-game-design-review` | [AlterLab-IEU/AlterLab_GameForge](https://github.com/AlterLab-IEU/AlterLab_GameForge) | MIT |
+| `al-game-designer` | [AlterLab-IEU/AlterLab_GameForge](https://github.com/AlterLab-IEU/AlterLab_GameForge) | MIT |
+| `al-game-narrative-director` | [AlterLab-IEU/AlterLab_GameForge](https://github.com/AlterLab-IEU/AlterLab_GameForge) | MIT |
+| `al-game-playtest` | [AlterLab-IEU/AlterLab_GameForge](https://github.com/AlterLab-IEU/AlterLab_GameForge) | MIT |
+| `app-onboarding-optimization` | [appeeky/aso-skills](https://github.com/appeeky/aso-skills) | MIT |
+| `app-retention-optimization` | [appeeky/aso-skills](https://github.com/appeeky/aso-skills) | MIT |
+| `audio-to-midi` | [maystudios/claude-skills](https://github.com/maystudios/claude-skills) | MIT |
+| `character-design-narrative` | [fcsouza/agent-skills](https://github.com/fcsouza/agent-skills) | MIT |
+| `code-soundtrack` | [sickn33/agentic-awesome-skills](https://github.com/sickn33/agentic-awesome-skills) | MIT |
+| `elevenlabs-voice-isolator` | [elevenlabs/skills](https://github.com/elevenlabs/skills) | MIT |
+| `game-design-fundamentals` | [fcsouza/agent-skills](https://github.com/fcsouza/agent-skills) | MIT |
+| `game-quest` | [fcsouza/agent-skills](https://github.com/fcsouza/agent-skills) | MIT |
+| `gds-audio-design` | [gamedev-skills/awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) | Apache-2.0 |
+| `gds-dialogue-systems` | [gamedev-skills/awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) | Apache-2.0 |
+| `meta-unlock-engine` | [gdfsdjj145/awesome-game-skill](https://github.com/gdfsdjj145/awesome-game-skill) | CC0 |
+| `midi-synth` | [maystudios/claude-skills](https://github.com/maystudios/claude-skills) | MIT |
+| `om-ai-audio-production` | [omer-metin/skills-for-antigravity](https://github.com/omer-metin/skills-for-antigravity) | Apache-2.0 |
+| `om-ai-music-audio` | [omer-metin/skills-for-antigravity](https://github.com/omer-metin/skills-for-antigravity) | Apache-2.0 |
+| `om-character-design` | [omer-metin/skills-for-antigravity](https://github.com/omer-metin/skills-for-antigravity) | Apache-2.0 |
+| `om-easter-egg-design` | [omer-metin/skills-for-antigravity](https://github.com/omer-metin/skills-for-antigravity) | Apache-2.0 |
+| `om-game-ai-behavior` | [omer-metin/skills-for-antigravity](https://github.com/omer-metin/skills-for-antigravity) | Apache-2.0 |
+| `om-game-audio` | [omer-metin/skills-for-antigravity](https://github.com/omer-metin/skills-for-antigravity) | Apache-2.0 |
+| `om-game-design-core` | [omer-metin/skills-for-antigravity](https://github.com/omer-metin/skills-for-antigravity) | Apache-2.0 |
+| `om-game-design` | [omer-metin/skills-for-antigravity](https://github.com/omer-metin/skills-for-antigravity) | Apache-2.0 |
+| `om-game-ui-design` | [omer-metin/skills-for-antigravity](https://github.com/omer-metin/skills-for-antigravity) | Apache-2.0 |
+| `om-level-design` | [omer-metin/skills-for-antigravity](https://github.com/omer-metin/skills-for-antigravity) | Apache-2.0 |
+| `om-mobile-game-dev` | [omer-metin/skills-for-antigravity](https://github.com/omer-metin/skills-for-antigravity) | Apache-2.0 |
+| `om-narrative-design` | [omer-metin/skills-for-antigravity](https://github.com/omer-metin/skills-for-antigravity) | Apache-2.0 |
+| `om-player-onboarding` | [omer-metin/skills-for-antigravity](https://github.com/omer-metin/skills-for-antigravity) | Apache-2.0 |
+| `om-progression-systems` | [omer-metin/skills-for-antigravity](https://github.com/omer-metin/skills-for-antigravity) | Apache-2.0 |
+| `om-puzzle-design` | [omer-metin/skills-for-antigravity](https://github.com/omer-metin/skills-for-antigravity) | Apache-2.0 |
+| `om-voiceover` | [omer-metin/skills-for-antigravity](https://github.com/omer-metin/skills-for-antigravity) | Apache-2.0 |
+| `om-worldbuilding` | [omer-metin/skills-for-antigravity](https://github.com/omer-metin/skills-for-antigravity) | Apache-2.0 |
+| `quest-mission-design` | [fcsouza/agent-skills](https://github.com/fcsouza/agent-skills) | MIT |
+| `quest-narrative-coherence` | [fcsouza/agent-skills](https://github.com/fcsouza/agent-skills) | MIT |
+| `skill-progression-trees` | [fcsouza/agent-skills](https://github.com/fcsouza/agent-skills) | MIT |
+| `sound-engineer` | [curiositech/some_claude_skills](https://github.com/curiositech/some_claude_skills) | MIT |
+| `story-bible-continuity` | [sickn33/agentic-awesome-skills](https://github.com/sickn33/agentic-awesome-skills) | MIT |
+| `story-structure-game` | [fcsouza/agent-skills](https://github.com/fcsouza/agent-skills) | MIT |
+| `voice-audio-engineer` | [curiositech/some_claude_skills](https://github.com/curiositech/some_claude_skills) | MIT |
+| `voiceover-lufs-mastering` | [sickn33/agentic-awesome-skills](https://github.com/sickn33/agentic-awesome-skills) | MIT |
+| `voxcpm-local-voice` | [sickn33/agentic-awesome-skills](https://github.com/sickn33/agentic-awesome-skills) | MIT |
+
+## Round 5 (2026-12-13): game improvement list 1-25
+
+Third-party (30). `gk-` = gamedev-skills/awesome-gamedev-agent-skills (renamed to avoid clashes). `gdpr-dsgvo-expert` example scripts/assets were removed; `.claude-plugin` manifests removed.
+
+| Skill | Source | Licence |
+|---|---|---|
+| camera-systems | gamedev-skills/awesome-gamedev-agent-skills | Apache-2.0 |
+| physics-tuning | gamedev-skills/awesome-gamedev-agent-skills | Apache-2.0 |
+| game-ai | gamedev-skills/awesome-gamedev-agent-skills | Apache-2.0 |
+| ai-behavior-trees-utility-ai | gamedev-skills/awesome-gamedev-agent-skills | Apache-2.0 |
+| input-systems | gamedev-skills/awesome-gamedev-agent-skills | Apache-2.0 |
+| gk-game-feel | gamedev-skills/awesome-gamedev-agent-skills | Apache-2.0 |
+| gk-performance-optimization | gamedev-skills/awesome-gamedev-agent-skills | Apache-2.0 |
+| gk-save-systems | gamedev-skills/awesome-gamedev-agent-skills | Apache-2.0 |
+| gk-shooter-design | gamedev-skills/awesome-gamedev-agent-skills | Apache-2.0 |
+| gk-shader-programming | gamedev-skills/awesome-gamedev-agent-skills | Apache-2.0 |
+| gk-audio-design | gamedev-skills/awesome-gamedev-agent-skills | Apache-2.0 |
+| gk-game-ui-ux | gamedev-skills/awesome-gamedev-agent-skills | Apache-2.0 |
+| touch-input-handling | bullish0x/GameStudio | MIT |
+| mobile-performance | bullish0x/GameStudio | MIT |
+| battery-optimization | bullish0x/GameStudio | MIT |
+| health-combat-system | bullish0x/GameStudio | MIT |
+| spawn-system | bullish0x/GameStudio | MIT |
+| ci-cd-game | fcsouza/agent-skills | MIT |
+| game-balance | fcsouza/agent-skills | MIT |
+| game-review | fcsouza/agent-skills | MIT |
+| github-actions-pipeline-builder | curiositech/some_claude_skills | MIT |
+| github-actions-debugger | sickn33/agentic-awesome-skills | MIT |
+| gha-security-review | popey/claude-code-skills | MIT |
+| privacy-by-design | popey/claude-code-skills | MIT |
+| gdpr-dsgvo-expert | davila7/claude-code-templates | MIT |
+| legal-advisor | popey/claude-code-skills | MIT |
+| dependency-management | curiositech/some_claude_skills | MIT |
+| bot-developer | curiositech/some_claude_skills | MIT |
+| discord-bot-architect | davila7/claude-code-templates | MIT |
+| telegram-bot-builder | davila7/claude-code-templates | MIT |
+
+### Project-written skills (`ts-`)
+
+No good public skill existed for these, so they were written for this project from Godot docs, papers and talks (each SKILL.md lists its sources). Godot 4.7 class names and properties were checked headless with ClassDB. Same licence as the project.
+
+| Skill | List item |
+|---|---|
+| ts-vehicle-physics | 1 |
+| ts-police-wanted | 2 |
+| ts-combat-feel | 3 |
+| ts-ragdoll | 4 |
+| ts-chase-camera | 5 |
+| ts-crowd-simulation | 6 |
+| ts-traffic-ai | 7 |
+| ts-weather-daynight | 8 |
+| ts-cinematic-look | 9 |
+| ts-water | 10 |
+| ts-facial-lipsync | 11 |
+| ts-cloth-hair | 12 |
+| ts-photo-mode | 13 |
+| ts-uzbek-writing | 14 |
+| ts-voice-direction | 15 |
+| ts-mobile-touch | 16 |
+| ts-gamepad | 17 |
+| ts-godot-ci | 18 |
+| ts-large-assets | 19 |
+| ts-windows-installer | 20 |
+| ts-save-updater-security | 21 |
+| ts-legal-ip | 22 |
+| ts-age-rating-store | 23 |
+| ts-crash-privacy | 24 |
+| ts-community-feedback | 25 |
+| ts-open-world-streaming | extra |
+| ts-ingame-radio | extra |

@@ -106,8 +106,7 @@ func _setup_osm() -> void:
 						benches += 1
 					elif r < 0.62:
 						_kiosk(true, 0.0, 1.0, 0.0)
-					elif r < 0.85:
-						_tree(true, 0.0, 1.0, 0.0)
+					# daraxtlar haqiqiy xaritada osm_city ko'cha qatorlaridan (eman modeli qora va past poligonli ko'rinardi)
 					placed += 1
 					a += _rng.randf_range(40.0, 80.0)
 				if placed > 700:

@@ -42,7 +42,7 @@ func setup(m) -> void:
 	player = _gen_player()
 	player.bus = "Music"
 	pb = player.get_stream_playback()
-	engine = _gen_player()
+	engine = _gen_player(EngineAudio.RATE)
 	engine.bus = "SFX"
 	epb = engine.get_stream_playback()
 	file_player = AudioStreamPlayer.new()
@@ -51,10 +51,10 @@ func setup(m) -> void:
 	file_player.finished.connect(_next_file)
 	_scan()
 
-func _gen_player() -> AudioStreamPlayer:
+func _gen_player(rate := RATE) -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new()
 	var gen := AudioStreamGenerator.new()
-	gen.mix_rate = RATE
+	gen.mix_rate = rate
 	gen.buffer_length = 0.12
 	p.stream = gen
 	add_child(p)
@@ -290,12 +290,12 @@ func _sl_process(_d: float) -> void:
 					var out := 0.0
 					if horn_on:
 						# ikki tonli signal (420 va 504 Hz), yumshatilgan
-						_hphase = fmod(_hphase + 420.0 / RATE, 1.0)
-						_h2 = fmod(_h2 + 504.0 / RATE, 1.0)
+						_hphase = fmod(_hphase + 420.0 / EngineAudio.RATE, 1.0)
+						_h2 = fmod(_h2 + 504.0 / EngineAudio.RATE, 1.0)
 						out += ((1.0 if _hphase < 0.5 else -1.0) * 0.5 + sin(_h2 * TAU) * 0.5 + (1.0 if _h2 < 0.5 else -1.0) * 0.3) * 0.06 * sfx
 					if _siren:
 						var sf := 700.0 + 250.0 * sin(sec * 5.0)
-						_sphase = fmod(_sphase + sf / RATE, 1.0)
+						_sphase = fmod(_sphase + sf / EngineAudio.RATE, 1.0)
 						out += sin(_sphase * TAU) * 0.05
 					buf[i] += Vector2(out, out)
 			epb.push_buffer(buf)

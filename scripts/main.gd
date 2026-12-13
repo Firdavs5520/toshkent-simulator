@@ -368,6 +368,10 @@ func _boot() -> void:
 		_sit_shots()
 	elif "--osmshots" in args:
 		_osm_shots()
+	elif "--maptour" in args:
+		var mt: Node = load("res://tools/osm/map_tour.gd").new()
+		add_child(mt)
+		mt.run(self)
 	elif "--cleanshots" in args:
 		_clean_shots()
 	elif "--hudshots" in args:
@@ -452,6 +456,36 @@ func random_road_spot(rng: RandomNumberGenerator, r: float, where := "sidewalk",
 	return [on_road(c0), Vector2.RIGHT, Vector2.UP]
 
 ## Joyni bo'shatish: haqiqiy xaritada shu doiradagi OSM binolari olib tashlanadi (qo'lda qurilgan joy uchun).
+## Haqiqiy xaritada katta joy (vokzal, stadion, park) yo'l ustiga tushmasligi uchun eng yaqin bo'sh nuqta.
+## rects: joy markaziga nisbatan Rect2 lar (bino, maydon, platforma). Eski xaritada p o'zgarmaydi.
+func free_spot(p: Vector2, rects: Array, max_r := 320.0) -> Vector2:
+	if not real_map:
+		return p
+	var step := 16.0
+	var r := 0.0
+	while r <= max_r:
+		var n := maxi(1, int(TAU * r / step))
+		for i in n:
+			var a := TAU * i / n
+			var q := p + Vector2(cos(a), sin(a)) * r
+			if _rects_free(q, rects):
+				return q
+		r += step
+	return p
+
+func _rects_free(q: Vector2, rects: Array) -> bool:
+	for rc in rects:
+		var R: Rect2 = rc
+		var x := R.position.x
+		while x <= R.end.x:
+			var z := R.position.y
+			while z <= R.end.y:
+				if city._tree_on_road(q + Vector2(x, z), true):
+					return false
+				z += 8.0
+			x += 8.0
+	return true
+
 func clear_area(p: Vector2, r: float) -> void:
 	if not real_map:
 		return
@@ -2420,6 +2454,12 @@ func _spike_test() -> void:
 	_update_env(true)
 	var sl: Node = get_node("SpikeLog")
 	await get_tree().create_timer(3.0).timeout
+	if "--noanim" in OS.get_cmdline_user_args():
+		var n := 0
+		for ap in find_children("*", "AnimationPlayer", true, false):
+			(ap as AnimationPlayer).active = false
+			n += 1
+		print("SPIKETEST noanim ", n)
 	for ph in [["stand", 30.0, ""], ["drive", 60.0, "gas"], ["walk", 30.0, "gas"]]:
 		if ph[0] == "walk":
 			Input.action_release("gas")
@@ -2432,7 +2472,12 @@ func _spike_test() -> void:
 			Input.action_press(ph[2])
 		var el := 0.0
 		while el < float(ph[1]):
-			await get_tree().create_timer(2.0).timeout
+			var lp: Vector3 = car.position
+			for q in 120:
+				await get_tree().physics_frame
+				if car.position.distance_to(lp) > 25.0:
+					print("SPIKETEST_JUMP ", lp, " -> ", car.position, " mode=", mode)
+				lp = car.position
 			el += 2.0
 			if ph[0] == "drive" and int(el) % 8 == 0:
 				Input.action_press("left" if int(el) % 16 == 0 else "right")

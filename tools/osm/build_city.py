@@ -420,6 +420,65 @@ def build_buildings(h):
     return out
 
 
+def clean_buildings(h, edges, blds):
+    """Yo'l ustidagi va bir-birining ustidagi binolarni olib tashlaydi (xarita aylanishi topgan nuqsonlar).
+    Qatnov qismi = bo'laklar + o'rta ajratgich (trotuarsiz). Bino maydonining 25% (yoki 30 m2) dan ko'pi
+    qatnov qismida bo'lsa olib tashlanadi; boshqa binoning 60% idan ko'pi ustiga tushgani ham."""
+    from shapely.strtree import STRtree
+    roads = []
+    for e in edges:
+        if e["rank"] < 1:
+            continue
+        hw = (e["f"] + e["bk"]) * e["lw"] / 2.0 + e["med"] / 2.0
+        try:
+            roads.append(LineString(e["pts"]).buffer(hw, cap_style=2))
+        except Exception:
+            pass
+    rt = STRtree(roads)
+    polys = [Polygon(b["pts"]) for b in blds]
+    keep = [True] * len(blds)
+    on_road = 0
+    for i, pg in enumerate(polys):
+        if not pg.is_valid or pg.area <= 0:
+            keep[i] = False
+            continue
+        lim = max(0.25 * pg.area, 30.0) if blds[i].get("gen") is None else 0.05 * pg.area
+        inter = 0.0
+        for j in rt.query(pg):
+            inter += pg.intersection(roads[j]).area
+            if inter > lim:
+                break
+        if inter > lim:
+            keep[i] = False
+            on_road += 1
+    bt = STRtree(polys)
+    dup = 0
+    order = sorted(range(len(blds)), key=lambda i: -polys[i].area)
+    for i in order:
+        if not keep[i]:
+            continue
+        pg = polys[i]
+        for j in bt.query(pg):
+            if j == i or not keep[j] or polys[j].area > pg.area:
+                continue
+            if polys[j].area == pg.area and j < i:
+                continue
+            if pg.intersection(polys[j]).area > 0.6 * polys[j].area:
+                keep[j] = False
+                dup += 1
+    trees = []
+    tt = 0
+    for p in h.trees:
+        pt = Point(p)
+        if any(roads[j].contains(pt) for j in rt.query(pt)):
+            tt += 1
+            continue
+        trees.append(p)
+    h.trees = trees
+    print(f"tozalash: yo'ldagi bino {on_road}, ustma-ust {dup}, yo'ldagi daraxt {tt}", file=sys.stderr)
+    return [b for b, k in zip(blds, keep) if k]
+
+
 def fill_gaps(h, edges, blds):
     """OSM'da chizilmagan bo'sh turar-joy kvartallarini to'ldirish: panel uylar yoki mahalla hovlilari.
     Faqat landuse=residential ichida, yo'llar, binolar, parklar va suvdan uzoqda."""
@@ -624,6 +683,7 @@ def main(src, dst):
     juncs = junction_setbacks(edges, nodes)
     blds = build_buildings(h)
     blds += fill_gaps(h, edges, blds)
+    blds = clean_buildings(h, edges, blds)
     blob = Blob()
     tiles = defaultdict(lambda: {"b": [], "e": [], "j": [], "a": [], "l": []})
 

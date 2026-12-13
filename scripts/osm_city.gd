@@ -230,7 +230,7 @@ func _materials() -> void:
 	dry.albedo_color = Color(1.1, 1.0, 0.75)
 	var sport := m(Color(0.25, 0.47, 0.26), 0.9)
 	var yard := StandardMaterial3D.new()
-	yard.albedo_texture = noise_color(0.03, Color(0.4, 0.39, 0.3), Color(0.38, 0.47, 0.27), 512)
+	yard.albedo_texture = noise_color(0.03, Color(0.37, 0.38, 0.27), Color(0.33, 0.46, 0.24), 512)
 	yard.uv1_triplanar = true
 	yard.uv1_world_triplanar = true
 	yard.uv1_scale = Vector3(0.03, 0.03, 0.03)
@@ -300,12 +300,25 @@ func _materials() -> void:
 	crown_far = [_crown_mesh(11, 12, Vector3(2.9, 2.3, 2.9), false), _crown_mesh(14, 12, Vector3(3.4, 2.7, 3.4), false),
 		_crown_mesh(12, 10, Vector3(1.4, 4.8, 1.4), false)]
 	var tm := CylinderMesh.new()
-	tm.top_radius = 0.2
-	tm.bottom_radius = 0.38
+	tm.top_radius = 0.13
+	tm.bottom_radius = 0.24
 	tm.height = 4.0
 	tm.radial_segments = 6
 	trunk_mesh = tm
-	trunk_mat = m(Color(0.4, 0.33, 0.26), 0.95)
+	stop_mat = StandardMaterial3D.new()
+	stop_mat.vertex_color_use_as_albedo = true
+	stop_mat.roughness = 0.6
+	stop_glass = StandardMaterial3D.new()
+	stop_glass.vertex_color_use_as_albedo = true
+	stop_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	stop_glass.albedo_color = Color(1, 1, 1, 0.35)
+	stop_glass.roughness = 0.1
+	stop_glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+	trunk_mat = m(Color(0.5, 0.4, 0.3), 0.95)
+	# soyali tomoni qop-qora ko'rinmasin (xarita aylanishi: tanalar qora ustunga o'xshardi)
+	trunk_mat.emission_enabled = true
+	trunk_mat.emission = Color(0.5, 0.4, 0.3)
+	trunk_mat.emission_energy_multiplier = 0.22
 	var pm := CylinderMesh.new()
 	pm.top_radius = 0.08
 	pm.bottom_radius = 0.13
@@ -503,7 +516,7 @@ func _osm_ground() -> void:
 	var c := Vector2((ext[0] + ext[2]) * 0.5, (ext[1] + ext[3]) * 0.5)
 	var sz := Vector2(ext[2] - ext[0], ext[3] - ext[1]) + Vector2(3000, 3000)
 	var g := StandardMaterial3D.new()
-	g.albedo_texture = noise_color(0.02, Color(0.34, 0.33, 0.27), Color(0.46, 0.44, 0.36))
+	g.albedo_texture = noise_color(0.02, Color(0.31, 0.35, 0.22), Color(0.43, 0.42, 0.31))
 	g.uv1_triplanar = true
 	g.uv1_world_triplanar = true
 	g.uv1_scale = Vector3(0.02, 0.02, 0.02)
@@ -798,6 +811,7 @@ func _fill_tile(node: Node3D, k: String) -> void:
 	_tile_roads(node, k, td.get("e", []), td.get("j", []))
 	_tile_buildings(node, td.get("b", []))
 	_tile_trees(node, k, td)
+	_tile_stops(node, k)
 
 
 ## Yo'llar: har qirra qatnov qismlari (o'rtada bo'lak bo'lsa ikkita), trotuarlar, bordyurlar,
@@ -887,6 +901,8 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 					for s in spots:
 						var at: Vector2 = s[0]
 						var face: Vector2 = s[1]
+						if _tree_on_road(at, false, e):
+							continue    # ikki qismli ko'chaning qo'shni qatnov qismiga tushdi
 						poles.append(Transform3D(Basis(), Vector3(at.x, 4.25, at.y)))
 						var hb := Basis(Vector3.UP, atan2(face.x, face.y))
 						heads.append(Transform3D(hb, Vector3(at.x, 8.5, at.y) + Vector3(face.x, 0, face.y) * 0.5))
@@ -1041,14 +1057,22 @@ func _mm(parent: Node, xf: Array, mesh: Mesh, mt: Material, shadows := false) ->
 
 # ============================================================ binolar
 
-func _tint(kind: int, seed_v: int) -> Color:
+const PANEL_PAINT := [Color(1.0, 1.0, 1.0), Color(1.0, 0.95, 0.8), Color(1.0, 0.88, 0.84), Color(0.86, 0.93, 1.0),
+	Color(0.9, 0.98, 0.88), Color(0.98, 0.92, 0.82), Color(1.0, 1.0, 1.0), Color(0.95, 0.95, 0.93)]
+
+func _tint(kind: int, seed_v: int, cell := Vector2i(-99999, -99999)) -> Color:
 	var r := (seed_v % 997) / 997.0
 	var r2 := ((seed_v / 7) % 991) / 991.0
 	match kind:
 		KIND_MAHALLA:
 			return Color(1, 1, 1).lerp(Color(0.93, 0.9, 0.84), r)
 		KIND_PANEL:
-			return Color(1, 1, 1).darkened(r * 0.12).lerp(Color(0.95, 0.97, 1.0), r2 * 0.5)
+			# Toshkent panel uylari: oq, sariq, pushti, och ko'k, och yashil, qum rang (188).
+			# Bir mikrorayon (350 m) uylari ko'pincha bir xil bo'yalgan.
+			var pi := seed_v % PANEL_PAINT.size()
+			if cell != Vector2i(-99999, -99999) and r2 < 0.65:
+				pi = absi(hash(cell)) % PANEL_PAINT.size()
+			return (PANEL_PAINT[pi] as Color).darkened(r * 0.08)
 		KIND_INDUSTRIAL:
 			return Color(1, 1, 1).darkened(r * 0.25)
 		_:
@@ -1119,13 +1143,14 @@ func _load_models() -> void:
 						ns[i] = (nb * ns[i]).normalized()
 					arr[Mesh.ARRAY_NORMAL] = ns
 				arr[Mesh.ARRAY_TANGENT] = null
-				for k in [Mesh.ARRAY_BONES, Mesh.ARRAY_WEIGHTS]:
+				for k in [Mesh.ARRAY_BONES, Mesh.ARRAY_WEIGHTS, Mesh.ARRAY_CUSTOM0, Mesh.ARRAY_CUSTOM1, Mesh.ARRAY_CUSTOM2, Mesh.ARRAY_CUSTOM3]:
 					arr[k] = null
+				if vs.is_empty():
+					continue
+				var before := am.get_surface_count()
 				am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-				var mat := mesh.surface_get_material(si)
-				if mat == null and mesh is ArrayMesh:
-					mat = null
-				am.surface_set_material(am.get_surface_count() - 1, mat)
+				if am.get_surface_count() > before:
+					am.surface_set_material(am.get_surface_count() - 1, mesh.surface_get_material(si))
 		var sz := aabb.size if aabb.size.x >= aabb.size.z else Vector3(aabb.size.z, aabb.size.y, aabb.size.x)
 		models.append({"mesh": am, "size": sz, "kind": d[1], "lv0": d[2], "lv1": d[3]})
 		root.free()
@@ -1229,7 +1254,7 @@ func _tile_buildings(node: Node3D, list: Array) -> void:
 		if not walls.has(mt):
 			walls[mt] = _Mesh.new()
 		var cell: Vector2 = mt.get_meta("cell")
-		var col := _tint(kind, seed_v)
+		var col := _tint(kind, seed_v, Vector2i(floori(float(obb[0]) / 350.0), floori(float(obb[1]) / 350.0)))
 		var wm: _Mesh = walls[mt]
 		wm.prism(poly, 0.0, h, col, cell.x * 4.0, cell.y * 4.0, false)
 		# to'qnashuv: devorlar
@@ -1243,8 +1268,8 @@ func _tile_buildings(node: Node3D, list: Array) -> void:
 			var Bh := Vector3(c.x, minf(h, 12.0), c.y)
 			faces.append_array([A, B, Bh, A, Bh, Ah])
 		var roof := String(b[4])
-		if kind == KIND_MAHALLA and roof != "flat":
-			var rc: Color = [Color8(150, 156, 160), Color8(86, 128, 100), Color8(150, 72, 52), Color8(70, 104, 150), Color8(180, 180, 176)][seed_v % 5]
+		if kind == KIND_MAHALLA and roof != "flat" and _rectness(poly, obb) > 0.86:
+			var rc: Color = [Color8(152, 156, 158), Color8(104, 126, 106), Color8(128, 76, 62), Color8(112, 120, 128), Color8(172, 172, 168)][seed_v % 5]
 			tins.hip_roof(obb, h, rc)
 			roofs.cap(poly, h, Color(0.6, 0.6, 0.6))
 		else:
@@ -1290,6 +1315,7 @@ func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 	r.seed = hash(k)
 	var pts: Array[Vector2] = []
 	var kinds: Array[int] = []
+	var bushes: Array[Vector2] = []
 	# OSM dagi daraxtlar
 	var tr := P(doc["trees"])
 	var c := tile_center(k)
@@ -1308,7 +1334,7 @@ func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 		var cw: float = graph.carriage_width(e)
 		var sw: float = graph.e_sw[e]
 		var md: float = graph.e_med[e]
-		var step := 9.0 if rank <= 2 else 11.0
+		var step := 7.5 if rank <= 3 else 10.0
 		var d := cut.x + 6.0 + r.randf() * 4.0
 		var poplar := (e % 5) == 0 and rank >= 3
 		while d < L - cut.y - 6.0:
@@ -1319,9 +1345,18 @@ func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 				var rt := Vector2(-dir.y, dir.x)
 				var off := cw / 2.0 + maxf(sw, 2.0) + 1.2
 				for side in [-1.0, 1.0]:
-					if r.randf() < 0.82:
-						pts.append(q + rt * off * side + dir * r.randf_range(-1.5, 1.5))
+					if r.randf() < 0.92:
+						pts.append(q + rt * off * side + dir * r.randf_range(-1.0, 1.0))
 						kinds.append(2 if poplar else (r.randi() % 2))
+					# katta ko'chalarda ikkinchi qator chinorlar (Toshkent ko'chalari soyali xiyobon)
+					if rank <= 2 and r.randf() < 0.7:
+						pts.append(q + rt * (off + 5.5) * side + dir * (step * 0.5 + r.randf_range(-1.0, 1.0)))
+						kinds.append(r.randi() % 2)
+					# trotuar bo'yidagi butalar (qirqilgan to'siq)
+					if rank <= 4:
+						for bq in 3:
+							if r.randf() < 0.8:
+								bushes.append(q + rt * (cw / 2.0 + sw + 0.9) * side + dir * (bq * step / 3.0 + r.randf_range(-0.5, 0.5)))
 				if md >= 3.0 and r.randf() < 0.7:
 					pts.append(q); kinds.append(2 if rank >= 4 and (e % 3 == 0) else 1)
 			d += step + r.randf_range(-2.0, 3.0)
@@ -1357,6 +1392,7 @@ func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 			if not nr.is_empty() and absf(float(nr["off"])) < graph.carriage_width(nr["edge"]) / 2.0 + graph.e_sw[nr["edge"]] + 2.5:
 				continue
 			pts.append(p); kinds.append(r.randi() % 3 if r.randf() < 0.85 else 2)
+	_tile_bushes(node, bushes, rects, r)
 	if pts.is_empty():
 		return
 	# binolar ichidagi daraxtlarni olib tashlash (OSM daraxtlari bundan mustasno emas)
@@ -1368,7 +1404,7 @@ func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 		var p := pts[i]
 		var s := r.randf_range(0.8, 1.3)
 		var kd := kinds[i]
-		if _tree_blocked(p):
+		if _tree_blocked(p) or _tree_on_road(p) or _in_obbs(p, rects, 1.5):
 			continue
 		if kd == 2:
 			trunk_x.append(Transform3D(Basis().scaled(Vector3(s * 0.7, s * 1.6, s * 0.7)), Vector3(p.x, 3.2 * s, p.y)))
@@ -1420,6 +1456,99 @@ func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 			node.add_child(mi)
 
 
+var stop_mat: StandardMaterial3D
+var stop_glass: StandardMaterial3D
+## Avtobus bekati soyabonlari va metro kirish pavilyonlari (OSM bus_stop / subway_entrance nuqtalari) (8, 9).
+func _tile_stops(node: Node3D, k: String) -> void:
+	if stop_mat == null:
+		return
+	var frame := _Mesh.new()
+	var glass := _Mesh.new()
+	for st in doc["stations"]:
+		var kind: String = st["kind"]
+		if kind != "bus" and kind != "metro_entrance":
+			continue
+		var p := Vector2(st["p"][0], st["p"][1])
+		if tile_key(p) != k:
+			continue
+		var nr: Dictionary = graph.nearest_road(p, 30.0, 1)
+		if nr.is_empty():
+			continue
+		var e: int = nr["edge"]
+		var d: Vector2 = nr["dir"]
+		var side := 1.0 if float(nr["off"]) >= 0.0 else -1.0
+		var rt := Vector2(-d.y, d.x) * side
+		var cw: float = graph.carriage_width(e)
+		var sw: float = graph.e_sw[e]
+		var ang := atan2(d.y, d.x)
+		if kind == "bus":
+			var c: Vector2 = nr["point"] + rt * (cw / 2.0 + maxf(sw, 2.5) * 0.65 + 0.4)
+			if _tree_on_road(c, false, e):
+				continue
+			var back := c + rt * 0.75
+			var steel := Color(0.32, 0.36, 0.4)
+			for sx in [-1.0, 1.0]:
+				for sy in [-1.0, 1.0]:
+					frame.box_prism(c + d * sx * 2.6 + rt * sy * 0.7, ang, 0.1, 0.1, 0.0, 2.5, steel)
+			frame.box_prism(c, ang, 5.6, 1.9, 2.5, 2.62, Color(0.16, 0.36, 0.62))      # tom
+			frame.box_prism(c + rt * 0.2, ang, 3.6, 0.42, 0.45, 0.52, Color(0.55, 0.42, 0.3))   # o'rindiq
+			frame.box_prism(c + d * 3.3 + rt * 0.9, ang, 0.08, 0.08, 0.0, 2.9, steel)        # belgi ustuni
+			frame.box_prism(c + d * 3.3 + rt * 0.9 + Vector2(0, 0), ang, 0.06, 0.6, 2.3, 2.9, Color(0.1, 0.45, 0.85))
+			glass.box_prism(back, ang, 5.2, 0.04, 0.3, 2.4, Color(0.75, 0.85, 0.9))
+			glass.box_prism(c + d * 2.6, ang, 0.04, 1.3, 0.3, 2.4, Color(0.75, 0.85, 0.9))
+		else:
+			var c: Vector2 = nr["point"] + rt * (cw / 2.0 + maxf(sw, 3.0) + 3.5)
+			frame.box_prism(c, ang, 5.0, 4.0, 0.0, 3.0, Color(0.82, 0.8, 0.76))
+			frame.box_prism(c, ang, 5.6, 4.6, 3.0, 3.35, Color(0.18, 0.3, 0.55))
+			glass.box_prism(c - rt * 2.02, ang, 2.6, 0.06, 0.1, 2.5, Color(0.5, 0.6, 0.7))
+			var lb := Label3D.new()
+			lb.text = "M"
+			lb.font_size = 160
+			lb.pixel_size = 0.01
+			lb.modulate = Color(0.1, 0.5, 0.95)
+			lb.outline_size = 0
+			lb.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+			lb.position = Vector3(c.x, 4.3, c.y)
+			lb.visibility_range_end = 250.0
+			node.add_child(lb)
+	var mi := _add_mesh(node, frame.commit(), stop_mat, true)
+	if mi:
+		mi.visibility_range_end = 400.0
+	var gi := _add_mesh(node, glass.commit(), stop_glass, false)
+	if gi:
+		gi.visibility_range_end = 250.0
+
+
+## Trotuar bo'yidagi past butalar: barg kartalari, kichik masshtab, soyasiz, 220 m gacha.
+func _tile_bushes(node: Node3D, bushes: Array[Vector2], rects: Array, r: RandomNumberGenerator) -> void:
+	var xs: Array = []
+	var cols: Array = []
+	for p in bushes:
+		if _tree_blocked(p) or _tree_on_road(p) or _in_obbs(p, rects, 1.0):
+			continue
+		var s := r.randf_range(0.3, 0.4)
+		xs.append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3(s, s * 0.8, s)), Vector3(p.x, 0.95, p.y)))
+		cols.append(Color(0.2, 0.36, 0.15).lerp(Color(0.3, 0.44, 0.18), r.randf()))
+	if xs.is_empty():
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = crown_far[1]
+	mm.instance_count = xs.size()
+	for i in xs.size():
+		mm.set_instance_transform(i, xs[i])
+		mm.set_instance_color(i, cols[i])
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.material_override = leaf_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 220.0
+	mi.visibility_range_end_margin = 20.0
+	mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	node.add_child(mi)
+
+
 ## Maydonlar (Amir Temur haykali atrofi) va qo'lda quriladigan joylarda daraxt o'smaydi.
 var _tree_clear: Array = []
 func _tree_blocked(p: Vector2) -> bool:
@@ -1432,6 +1561,37 @@ func _tree_blocked(p: Vector2) -> bool:
 	for c in _tree_clear:
 		if p.distance_to(c[0]) < c[1]:
 			return true
+	return false
+
+
+## To'g'ri to'rtburchakka yaqinlik: maydon / OBB maydoni.
+func _rectness(poly: PackedVector2Array, obb: Array) -> float:
+	var a := 0.0
+	for i in poly.size():
+		var p0 := poly[i]
+		var p1 := poly[(i + 1) % poly.size()]
+		a += p0.x * p1.y - p1.x * p0.y
+	return absf(a) * 0.5 / maxf(float(obb[3]) * float(obb[4]), 1.0)
+
+
+## Daraxt qatnov qismi yoki trotuar ustida emasmi (ikki qismli ko'chalarda qo'shni qism ham tekshiriladi).
+func _tree_on_road(p: Vector2, walk := true, skip := -1) -> bool:
+	for e in graph.edges_near(p, 25.0):
+		if e == skip:
+			continue
+		var lim: float = graph.carriage_width(e) / 2.0 + (graph.e_sw[e] + 0.4 if walk else 0.3)
+		var med: float = graph.e_med[e]
+		var line: PackedVector2Array = graph.e_pts[e]
+		for k in line.size() - 1:
+			var a := line[k]
+			var ab := line[k + 1] - a
+			var L2 := ab.length_squared()
+			if L2 < 0.0001:
+				continue
+			var t := clampf((p - a).dot(ab) / L2, 0.0, 1.0)
+			var d := p.distance_to(a + ab * t)
+			if d < lim and not (med >= 3.0 and d < med / 2.0 - 0.6):
+				return true
 	return false
 
 
@@ -1586,10 +1746,24 @@ func _map_data_osm() -> void:
 		if _hidden_b.has(bi):
 			continue
 		var o: Array = blds[bi][6]
-		var L := float(o[3]); var W := float(o[4])
-		footprints.append(Rect2(float(o[0]) - L / 2.0, float(o[1]) - W / 2.0, L, W))
-		footprint_obb.append([float(o[0]), float(o[1]), float(o[2]), L / 2.0, W / 2.0])
+		footprints.append(_inner_rect(o))
+		footprint_obb.append([float(o[0]), float(o[1]), float(o[2]), float(o[3]) / 2.0, float(o[4]) / 2.0])
 	_spawn_and_pois()
+
+
+## Burilgan bino (OBB) ichiga to'liq sig'adigan o'qlarga parallel to'rtburchak. Ilgari burchak hisobga
+## olinmay L x W to'rtburchak olinardi: qiya binolar "izi" ko'chaga chiqib, safety mashinani boshqa joyga
+## ko'chirardi (xarita aylanishida takrorlandi).
+static func _inner_rect(o: Array) -> Rect2:
+	var hl := float(o[3]) * 0.5
+	var hw := float(o[4]) * 0.5
+	var ca := absf(cos(float(o[2])))
+	var sa := absf(sin(float(o[2])))
+	var X := hl * ca + hw * sa
+	var Z := hl * sa + hw * ca
+	var s := minf(hl / maxf(X * ca + Z * sa, 0.001), hw / maxf(X * sa + Z * ca, 0.001))
+	s = minf(s, 1.0)
+	return Rect2(float(o[0]) - X * s, float(o[1]) - Z * s, 2.0 * X * s, 2.0 * Z * s)
 
 
 ## O'yin boshlanadigan joy: Chilonzor metro bekati yonidagi ko'cha; xizmat joylari eng yaqin haqiqiy joylarga.

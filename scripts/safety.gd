@@ -201,7 +201,10 @@ func _fp_index() -> void:
 	var obbs: Array = main.city.footprint_obb
 	for i in range(from, fps.size()):   # yangi qo'shilganlarnigina (plitkalar asta-sekin keladi)
 		var rr: Rect2 = fps[i]
-		if rr.size.x <= 6.0 or rr.size.y <= 6.0:
+		if i < obbs.size():
+			if float(obbs[i][3]) <= 3.0 or float(obbs[i][4]) <= 3.0:
+				continue
+		elif rr.size.x <= 6.0 or rr.size.y <= 6.0:
 			continue
 		var item
 		var g: Rect2
@@ -286,6 +289,27 @@ func _to_road(n: Node3D) -> void:
 		var fp := free_point(p)
 		if fp != p:
 			n.position = Vector3(fp.x, 0.3, fp.y)
+			n.reset_physics_interpolation()
+			return
+	# haqiqiy xaritada: eng yaqin ko'cha nuqtasiga, o'ng bo'lakka (chorrahaga emas: u yuzlab metr narida bo'lishi mumkin)
+	if main.real_map:
+		var nr: Dictionary = main.city.graph.nearest_road(p, 300.0, 1)
+		if not nr.is_empty():
+			var g = main.city.graph
+			var e: int = nr["edge"]
+			var d: Vector2 = nr["dir"]
+			if int(g.e_f[e]) == 0:
+				d = -d
+			var rt := Vector2(-d.y, d.x)
+			var q: Vector2 = nr["point"]
+			if n == main.foot:
+				q += rt * (g.carriage_width(e) * 0.5 + g.e_sw[e] * 0.5)
+				n.position = Vector3(q.x, 0.3, q.y)
+			else:
+				q += rt * (float(g.e_med[e]) * 0.5 + float(g.e_lw[e]) * 0.5)
+				n.position = Vector3(q.x, 0.0, q.y)
+				main.car.heading = atan2(d.x, d.y)
+				main.car.v = 0.0
 			n.reset_physics_interpolation()
 			return
 	var id: int = main.nav.nearest(p)
