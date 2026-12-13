@@ -34,6 +34,7 @@ func _ready() -> void:
 	if f:
 		f.store_string(Time.get_datetime_string_from_system())
 	_resend_pending()
+	_send_spikes()
 	_logger = ErrLogger.new()
 	_logger.owner_node = self
 	OS.add_logger(_logger)
@@ -115,6 +116,27 @@ func _send(msg: String, log_tail: String) -> void:
 	var body := JSON.stringify({"event_id": eid, "dsn": DSN}) + "\n" + JSON.stringify({"type": "event"}) + "\n" + JSON.stringify(ev) + "\n"
 	_post(url, ["Content-Type: application/x-sentry-envelope",
 		"X-Sentry-Auth: Sentry sentry_version=7, sentry_key=%s, sentry_client=toshkent/%s" % [key, ver]], body)
+
+## Oldingi o'yindagi qotishlar (user://spikes.log) xulosasi: faqat vaqt, ms va tizim nomlari, shaxsiy ma'lumot yo'q.
+func _send_spikes() -> void:
+	var f := FileAccess.open("user://spikes.log", FileAccess.READ)
+	if f == null:
+		return
+	var lines := f.get_as_text().split("\n", false)
+	f = null
+	var cf := ConfigFile.new()
+	cf.load("user://spikes_sent.cfg")
+	var last := String(cf.get_value("s", "last", ""))
+	var start := 0
+	for i in lines.size():
+		if lines[i] == last:
+			start = i + 1
+	var fresh := lines.slice(start)
+	if fresh.size() < 15:
+		return
+	cf.set_value("s", "last", lines[lines.size() - 1])
+	cf.save("user://spikes_sent.cfg")
+	_send("Qotishlar hisoboti: %d ta kadr 33 ms dan uzun" % fresh.size(), "\n".join(fresh.slice(maxi(0, fresh.size() - 80))))
 
 const PENDING := "user://pending_reports.json"
 
