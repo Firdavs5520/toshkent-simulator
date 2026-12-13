@@ -203,7 +203,7 @@ func _materials() -> void:
 	yard.normal_enabled = true
 	yard.normal_texture = grass.normal_texture
 	area_mats = {"residential": yard, "park": grass, "plaza": plaza, "parking": parking, "cemetery": dry, "sport": sport,
-		"campus": dry, "industrial": gravel_mat, "water": water_mat}
+		"campus": dry, "industrial": gravel_mat, "water": water_mat, "island": grass}
 	# binolar
 	bmats.resize(8)
 	bmats[KIND_PANEL] = [_wall_mat(Color8(214, 205, 186), 3.6, 2.8, 0), _wall_mat(Color8(196, 192, 182), 3.6, 2.8, 0),
@@ -498,6 +498,8 @@ func _areas_global() -> void:
 			y = Y_AREA - 0.02
 		if a["k"] == "plaza" or a["k"] == "parking":
 			y += 0.015
+		if a["k"] == "island":
+			y = Y_ROAD + 0.04
 		var arr: PackedVector3Array = groups[gk][0]
 		for i in idx:
 			arr.append(Vector3(poly[i].x, y, poly[i].y))
@@ -1045,10 +1047,10 @@ func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 	# parklar: zichroq
 	for ai in td.get("a", []):
 		var a: Dictionary = doc["areas"][ai]
-		if a["k"] != "park" and a["k"] != "cemetery" and a["k"] != "campus":
+		if a["k"] != "park" and a["k"] != "cemetery" and a["k"] != "campus" and a["k"] != "island":
 			continue
 		var poly := P(a["pts"])
-		var dens := 1.0 / (90.0 if a["k"] == "park" else 220.0)
+		var dens := 1.0 / (90.0 if a["k"] == "park" else (70.0 if a["k"] == "island" else 220.0))
 		var n := int(TILE * TILE * dens)
 		for i in n:
 			var p := c + Vector2(r.randf_range(-TILE / 2.0, TILE / 2.0), r.randf_range(-TILE / 2.0, TILE / 2.0))
@@ -1370,7 +1372,7 @@ class _MapDrawer extends Node2D:
 	func _draw() -> void:
 		var R: float = city.MAP_RES
 		draw_rect(Rect2(Vector2.ZERO, Vector2(city._map_vp.size)), Color(0.53, 0.51, 0.43))
-		var cols := {"park": Color(0.36, 0.55, 0.28), "cemetery": Color(0.45, 0.52, 0.36), "sport": Color(0.33, 0.58, 0.33),
+		var cols := {"island": Color(0.36, 0.55, 0.28), "park": Color(0.36, 0.55, 0.28), "cemetery": Color(0.45, 0.52, 0.36), "sport": Color(0.33, 0.58, 0.33),
 			"water": Color(0.25, 0.5, 0.75), "plaza": Color(0.78, 0.74, 0.66), "parking": Color(0.42, 0.42, 0.44),
 			"campus": Color(0.55, 0.56, 0.44), "industrial": Color(0.5, 0.47, 0.45)}
 		for a in city.doc["areas"]:

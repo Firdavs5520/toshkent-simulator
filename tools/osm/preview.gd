@@ -56,6 +56,7 @@ func _ready() -> void:
 		["chilonzor_air", Vector3(s.x + 160, 120, s.y + 160), Vector3(s.x, 0, s.y)],
 		["center_air", Vector3(260, 260, -320), Vector3(0, 0, 0)],
 		["amir_temur", Vector3(40, 3, -110), Vector3(0, 6, 0)],
+		["roundabout", Vector3(1307 + 70, 45, -1032 + 70), Vector3(1307, 0, -1032)],
 	]
 	_run()
 

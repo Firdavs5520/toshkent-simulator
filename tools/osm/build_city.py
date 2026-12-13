@@ -432,6 +432,30 @@ class Blob:
         return [s, len(pts)]
 
 
+def add_islands(h, edges):
+    """Aylanma chorrahalar (junction=roundabout) o'rtasidagi orolcha: yashil maydon."""
+    from shapely.ops import polygonize, unary_union
+    rings = [e for e in edges if e["ring"]]
+    if not rings:
+        return
+    lines = unary_union([LineString(e["pts"]) for e in rings])
+    n = 0
+    for pg in polygonize(lines):
+        if pg.area < 40 or pg.area > 60000:
+            continue
+        # yo'l qatnov qismining yarmi + bordyur ichkariga
+        near = [e for e in rings if LineString(e["pts"]).distance(pg.exterior) < 1.0]
+        half = max((e["lw"] * (e["f"] + e["bk"]) for e in near), default=7.0) / 2.0 + 0.6
+        isl = pg.buffer(-half)
+        for g in (list(isl.geoms) if isl.geom_type == "MultiPolygon" else [isl]):
+            if g.is_empty or g.area < 12:
+                continue
+            g = g.simplify(0.5)
+            h.areas.append({"kind": "island", "pts": list(g.exterior.coords)[:-1], "name": ""})
+            n += 1
+    print(f"aylanma orolchalar: {n}", file=sys.stderr)
+
+
 def tile_of(p):
     return f"{int(math.floor(p[0] / TILE))},{int(math.floor(p[1] / TILE))}"
 
@@ -442,6 +466,7 @@ def main(src, dst):
     print(f"yo'l {len(h.roads)}, bino {len(h.buildings)}, maydon {len(h.areas)}, chiziq {len(h.lines)}, "
           f"svetofor {len(h.signals)}, bekat {len(h.stations)}", file=sys.stderr)
     edges, nodes = build_roads(h)
+    add_islands(h, edges)
     juncs = junction_setbacks(edges, nodes)
     blds = build_buildings(h)
     blob = Blob()
