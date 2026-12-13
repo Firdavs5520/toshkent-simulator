@@ -1,5 +1,5 @@
 extends Node
-## Xarita sayohati: `godot --path . -- --maptour [--tourn=N]`
+## Xarita sayohati: `godot --path . -- --maptour [--tourn=N | --tourat=x,z]`
 ## Har nuqtada mashinani yo'lga qo'yadi, plitkalar qurilishini kutadi va 4 xil kadr oladi:
 ## mashina orqasidan, piyoda ko'zi balandligidan, binolarga yon tomondan, 45 m balanddan.
 ## Kadrlar /tmp/tour/ ga, ro'yxat /tmp/tour/index.txt ga yoziladi.
@@ -34,6 +34,10 @@ func run(m) -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--tourn="):
 			only = int(a.substr(8))
+		if a.begins_with("--tourat="):     # --tourat=x,z : bitta ixtiyoriy nuqta
+			var xz := a.substr(9).split(",")
+			pts = [["at", Vector2(float(xz[0]), float(xz[1]))]]
+			only = 0
 	var idx := FileAccess.open("/tmp/tour/index.txt", FileAccess.WRITE)
 	main.hud.visible = false
 	for pi in pts.size():
@@ -84,6 +88,9 @@ func run(m) -> void:
 			for f in 4:
 				await get_tree().process_frame
 			await main._shot("/tmp/tour/%02d_%s_%s.png" % [pi, nm, v[0]])
+			var tri := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+			var dc := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+			print("[tour] render %02d %s tri=%d draws=%d" % [pi, v[0], tri, dc])
 		idx.store_line("%02d %s p=%s edge=%d %s lanes=%d+%d tiles=%d yo'ldagi_daraxt=%d" % [pi, nm, p, e, g.e_name[e], g.e_f[e], g.e_bk[e], city.tiles.size(), bad])
 		idx.flush()
 		print("[tour] ", pi, " ", nm)

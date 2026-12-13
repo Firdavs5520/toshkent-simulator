@@ -18,6 +18,11 @@ var spikes := 0
 var worst_ms := 0.0
 var _obj_prev := 0.0
 var _pipe_prev := 0.0
+## --spikeavg: har 600 kadrda bo'limlarning o'rtacha ms i (qotish emas, doimiy yuk qayerda)
+var _avg_on := OS.get_cmdline_user_args().has("--spikeavg")
+var _tot := {}
+var _tot_ms := 0.0
+var _tot_n := 0
 
 func _pipes() -> float:
 	return Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_MESH) + Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE) + Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW) + Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SPECIALIZATION)
@@ -81,6 +86,19 @@ func _process(delta: float) -> void:
 		_dirty_t = 2.0
 	_obj_prev = obj
 	_pipe_prev = pipes
+	if _avg_on:
+		for k in _sections:
+			_tot[k] = float(_tot.get(k, 0.0)) + float(_sections[k])
+		_tot_ms += ms
+		_tot_n += 1
+		if _tot_n >= 600:
+			var keys := _tot.keys()
+			keys.sort_custom(func(a, b): return float(_tot[a]) > float(_tot[b]))
+			var parts: Array = []
+			for k in keys.slice(0, 12):
+				parts.append("%s=%.2f" % [k, float(_tot[k]) / _tot_n])
+			print("SPIKEAVG frame=%.2fms proc=%.2f | %s" % [_tot_ms / _tot_n, Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, " ".join(parts)])
+			_tot.clear(); _tot_ms = 0.0; _tot_n = 0
 	_sections.clear()
 	_stack.clear()
 	if _dirty_t > 0.0:

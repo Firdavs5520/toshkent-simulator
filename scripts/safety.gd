@@ -245,6 +245,27 @@ func _foot_inside(delta: float) -> void:
 
 func _to_road(n: Node3D) -> void:
 	var p := Vector2(n.position.x, n.position.z)
+	# haqiqiy xaritada: eng yaqin ko'cha nuqtasiga, o'ng bo'lakka (chorrahaga emas: u yuzlab metr narida bo'lishi mumkin)
+	if main.real_map:
+		var nr: Dictionary = main.city.graph.nearest_road(p, 300.0, 1)
+		if not nr.is_empty():
+			var g = main.city.graph
+			var e: int = nr["edge"]
+			var d: Vector2 = nr["dir"]
+			if int(g.e_f[e]) == 0:
+				d = -d
+			var rt := Vector2(-d.y, d.x)
+			var q: Vector2 = nr["point"]
+			if n == main.foot:
+				q += rt * (g.carriage_width(e) * 0.5 + g.e_sw[e] * 0.5)
+				n.position = Vector3(q.x, 0.3, q.y)
+			else:
+				q += rt * (float(g.e_med[e]) * 0.5 + float(g.e_lw[e]) * 0.5)
+				n.position = Vector3(q.x, 0.0, q.y)
+				main.car.heading = atan2(d.x, d.y)
+				main.car.v = 0.0
+			n.reset_physics_interpolation()
+			return
 	var id: int = main.nav.nearest(p)
 	var q: Vector2 = main.nav.pos[id]
 	n.position = Vector3(q.x + 6.0, 0.3 if n == main.foot else 0.0, q.y + 6.0)

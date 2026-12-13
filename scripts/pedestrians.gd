@@ -197,6 +197,8 @@ func _sl_physics_process(delta: float) -> void:
 		var vis := dist < minf(150.0, main.view_distance)
 		node.visible = vis
 		Humanoid.set_active(node, vis and near)
+		if vis and near:
+			Humanoid.anim_lod(node, dist > 40.0, delta)
 		if vis and near and p["st"] == "walk":
 			Humanoid.play(node, "Walk", p["spd"] / 1.3)
 

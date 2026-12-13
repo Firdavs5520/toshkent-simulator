@@ -2343,6 +2343,12 @@ func _spike_test() -> void:
 	_update_env(true)
 	var sl: Node = get_node("SpikeLog")
 	await get_tree().create_timer(3.0).timeout
+	if "--noanim" in OS.get_cmdline_user_args():
+		var n := 0
+		for ap in find_children("*", "AnimationPlayer", true, false):
+			(ap as AnimationPlayer).active = false
+			n += 1
+		print("SPIKETEST noanim ", n)
 	for ph in [["stand", 30.0, ""], ["drive", 60.0, "gas"], ["walk", 30.0, "gas"]]:
 		if ph[0] == "walk":
 			Input.action_release("gas")
@@ -2355,7 +2361,12 @@ func _spike_test() -> void:
 			Input.action_press(ph[2])
 		var el := 0.0
 		while el < float(ph[1]):
-			await get_tree().create_timer(2.0).timeout
+			var lp: Vector3 = car.position
+			for q in 120:
+				await get_tree().physics_frame
+				if car.position.distance_to(lp) > 25.0:
+					print("SPIKETEST_JUMP ", lp, " -> ", car.position, " mode=", mode)
+				lp = car.position
 			el += 2.0
 			if ph[0] == "drive" and int(el) % 8 == 0:
 				Input.action_press("left" if int(el) % 16 == 0 else "right")

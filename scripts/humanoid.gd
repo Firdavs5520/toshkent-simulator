@@ -469,6 +469,18 @@ static func locomote(model: Node3D, speed: float, air := false) -> void:
 		play(model, "Sprint", clampf(speed / 6.0, 0.8, 1.4))
 
 ## Uzoqdagi odamlarning animatsiyasini to'xtatib, protsessorni tejash.
+## Animatsiya LOD: uzoqda (far=true) AnimationPlayer har kadr o'zi yangilanmaydi, chaqiruvchi
+## yig'ilgan vaqt bilan kamroq yangilaydi (8 GB / RTX 3050 noutbukda protsessor yukini kamaytiradi).
+static func anim_lod(model: Node3D, far: bool, dt: float) -> void:
+	var ap: AnimationPlayer = model.get_meta("ap", null)
+	if ap == null or not ap.active:
+		return
+	var mode := AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL if far else AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+	if ap.callback_mode_process != mode:
+		ap.callback_mode_process = mode
+	if far:
+		ap.advance(dt)
+
 static func set_active(model: Node3D, on: bool) -> void:
 	var ap: AnimationPlayer = model.get_meta("ap", null)
 	if ap and ap.active != on:
