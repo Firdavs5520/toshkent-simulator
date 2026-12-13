@@ -101,6 +101,7 @@ func build() -> void:
 	_areas_global()
 	_water_global()
 	_lamps_init()
+	_load_models()
 	build_map_texture()
 	t0 = Time.get_ticks_msec()
 	_far_lod()
@@ -1054,12 +1055,147 @@ func _tint(kind: int, seed_v: int) -> Color:
 			return Color(1, 1, 1).darkened(r * 0.1)
 
 
+
+# ============================================================ haqiqiy 3D bino modellari (CC BY, CREDITS.txt)
+
+## [yo'l, turi, qavatlar min..max, eni/uzunligi shakli]: "slab" = uzun panel uy (bo'limlab qatorga qo'yiladi),
+## "tower" = kvadratga yaqin baland uy, "mosque" = masjid.
+const MODEL_DEFS := [
+	["res://assets/buildings/bld_5storey.glb", "slab", 2, 6],
+	["res://assets/buildings/bld_9floor.glb", "slab", 7, 16],
+	["res://assets/buildings/bld_121_60_25.glb", "tower", 9, 14],
+	["res://assets/buildings/bld_vagharshyan_246_tower_tiny_yerevan.glb", "tower", 15, 40],
+	["res://assets/buildings/bld_stylized_mosque.glb", "mosque", 0, 99],
+]
+var models: Array = []        # {mesh, size: Vector3 (X uzunlik, Y balandlik, Z en), kind, lv0, lv1}
+
+
+func _load_models() -> void:
+	for d in MODEL_DEFS:
+		if not ResourceLoader.exists(d[0]):
+			continue
+		var ps := load(d[0]) as PackedScene
+		if ps == null:
+			continue
+		var root: Node3D = ps.instantiate()
+		var am := ArrayMesh.new()
+		var aabb := AABB()
+		var first := true
+		var parts: Array = []
+		for mi in root.find_children("*", "MeshInstance3D", true, false):
+			var m: MeshInstance3D = mi
+			if m.mesh == null:
+				continue
+			var t: Transform3D = Transform3D.IDENTITY
+			var nd: Node = m
+			while nd != null and nd != root:
+				if nd is Node3D:
+					t = (nd as Node3D).transform * t
+				nd = nd.get_parent()
+			parts.append([m.mesh, t])
+			var bb: AABB = t * m.mesh.get_aabb()
+			aabb = bb if first else aabb.merge(bb)
+			first = false
+		if first:
+			root.free()
+			continue
+		# uzun tomoni X o'qiga, markazi (0,0), pastki qismi y=0
+		var rot := Basis() if aabb.size.x >= aabb.size.z else Basis(Vector3.UP, PI / 2.0)
+		var c := aabb.get_center()
+		var fix := Transform3D(rot, Vector3.ZERO) * Transform3D(Basis(), -Vector3(c.x, aabb.position.y, c.z))
+		for pr in parts:
+			var mesh: Mesh = pr[0]
+			var t: Transform3D = fix * (pr[1] as Transform3D)
+			var nb := t.basis.inverse().transposed()
+			for si in mesh.get_surface_count():
+				var arr: Array = mesh.surface_get_arrays(si)
+				var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+				for i in vs.size():
+					vs[i] = t * vs[i]
+				arr[Mesh.ARRAY_VERTEX] = vs
+				if arr[Mesh.ARRAY_NORMAL] != null:
+					var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+					for i in ns.size():
+						ns[i] = (nb * ns[i]).normalized()
+					arr[Mesh.ARRAY_NORMAL] = ns
+				arr[Mesh.ARRAY_TANGENT] = null
+				for k in [Mesh.ARRAY_BONES, Mesh.ARRAY_WEIGHTS]:
+					arr[k] = null
+				am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+				var mat := mesh.surface_get_material(si)
+				if mat == null and mesh is ArrayMesh:
+					mat = null
+				am.surface_set_material(am.get_surface_count() - 1, mat)
+		var sz := aabb.size if aabb.size.x >= aabb.size.z else Vector3(aabb.size.z, aabb.size.y, aabb.size.x)
+		models.append({"mesh": am, "size": sz, "kind": d[1], "lv0": d[2], "lv1": d[3]})
+		root.free()
+	stats["models"] = models.size()
+
+
+## OSM binosi uchun model joylari: [[model indeksi, Transform3D], ...] yoki bo'sh (oddiy prizma qoladi).
+func _model_fit(kind: int, levels: int, h: float, poly: PackedVector2Array, obb: Array, seed_v: int) -> Array:
+	if models.is_empty():
+		return []
+	var L := float(obb[3]); var W := float(obb[4])
+	if L < 6.0 or W < 5.0:
+		return []
+	# to'rtburchakka yaqinmi? (izi yuzasi / OBB yuzasi)
+	var area := 0.0
+	var n := poly.size()
+	for i in n:
+		area += poly[i].x * poly[(i + 1) % n].y - poly[(i + 1) % n].x * poly[i].y
+	if absf(area) * 0.5 < L * W * 0.82:
+		return []
+	var want := ""
+	if kind == KIND_RELIGIOUS:
+		want = "mosque"
+	elif kind == KIND_PANEL or kind == KIND_TOWER:
+		want = "tower" if L / W < 1.5 and levels >= 9 else "slab"
+	else:
+		return []
+	var cand: Array = []
+	for mi in models.size():
+		var md: Dictionary = models[mi]
+		if md["kind"] == want and (want == "mosque" or (levels >= int(md["lv0"]) and levels <= int(md["lv1"]))):
+			cand.append(mi)
+	if cand.is_empty():
+		return []
+	var mi: int = cand[seed_v % cand.size()]
+	var sz: Vector3 = models[mi]["size"]
+	var ang := float(obb[2])
+	var ax := Vector2(cos(ang), sin(ang))
+	var ctr := Vector2(float(obb[0]), float(obb[1]))
+	var out: Array = []
+	if want == "slab":
+		var sw := W / sz.z
+		if sw < 0.55 or sw > 1.6:
+			return []
+		var cnt := maxi(1, roundi(L / sz.x))
+		var sx := L / cnt / sz.x
+		if sx < 0.7 or sx > 1.45:
+			return []
+		var sy := clampf(h / sz.y, 0.75, 1.6)
+		for k in cnt:
+			var off := (-L / 2.0 + (k + 0.5) * L / cnt)
+			var p := ctr + ax * off
+			out.append([mi, Transform3D(Basis(Vector3.UP, -ang) * Basis.from_scale(Vector3(sx, sy, sw)), Vector3(p.x, 0, p.y))])
+	else:
+		var sx := L / sz.x
+		var sw := W / sz.z
+		if want != "mosque" and (sx < 0.6 or sx > 1.6 or sw < 0.6 or sw > 1.6):
+			return []
+		var sy := clampf(h / sz.y, 0.7, 1.4) if want != "mosque" else (sx + sw) * 0.5
+		out.append([mi, Transform3D(Basis(Vector3.UP, -ang) * Basis.from_scale(Vector3(sx, sy, sw)), Vector3(ctr.x, 0, ctr.y))])
+	return out
+
+
 func _tile_buildings(node: Node3D, list: Array) -> void:
 	var walls := {}       # material -> _Mesh
 	var roofs := _Mesh.new()
 	var tins := _Mesh.new()
 	var domes := _Mesh.new()
 	var faces := PackedVector3Array()
+	var mx := {}          # model indeksi -> [Transform3D]
 	var blds: Array = doc["buildings"]
 	for bi in list:
 		if _hidden_b.has(int(bi)):
@@ -1072,6 +1208,22 @@ func _tile_buildings(node: Node3D, list: Array) -> void:
 		var h := float(b[2])
 		var seed_v := int(b[5])
 		var obb: Array = b[6]
+		var fit := _model_fit(kind, int(b[3]), h, poly, obb, seed_v)
+		if not fit.is_empty():
+			for f in fit:
+				if not mx.has(f[0]):
+					mx[f[0]] = []
+				mx[f[0]].append(f[1])
+			var nn := poly.size()
+			for i in nn:
+				var a := poly[i]
+				var c := poly[(i + 1) % nn]
+				var A := Vector3(a.x, 0, a.y)
+				var B := Vector3(c.x, 0, c.y)
+				var Ah := Vector3(a.x, minf(h, 12.0), a.y)
+				var Bh := Vector3(c.x, minf(h, 12.0), c.y)
+				faces.append_array([A, B, Bh, A, Bh, Ah])
+			continue
 		var variants: Array = bmats[kind]
 		var mt: StandardMaterial3D = variants[seed_v % variants.size()]
 		if not walls.has(mt):
@@ -1108,6 +1260,18 @@ func _tile_buildings(node: Node3D, list: Array) -> void:
 			elif kind == KIND_RELIGIOUS or roof == "dome":
 				var dr := clampf(float(obb[4]) * 0.32, 2.5, 14.0)
 				domes.dome(Vector2(float(obb[0]), float(obb[1])), h, dr)
+	for mk in mx:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = models[mk]["mesh"]
+		var xs: Array = mx[mk]
+		mm.instance_count = xs.size()
+		for i in xs.size():
+			mm.set_instance_transform(i, xs[i])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.visibility_range_end = LOAD_R + 300.0
+		node.add_child(mmi)
 	for mt in walls:
 		var mi := _add_mesh(node, (walls[mt] as _Mesh).commit(), mt, true)
 		if mi:
