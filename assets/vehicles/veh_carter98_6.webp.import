@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/veh_carter98_6.webp-9b7db5714837926b6a0bb4592
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

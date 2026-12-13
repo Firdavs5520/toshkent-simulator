@@ -1,0 +1,221 @@
+extends Node3D
+## Ko'cha jihozlari va "qo'lda qo'yilgandek" detallar: skameykalar (ba'zilarida odamlar o'tirib
+## gaplashadi, kuladi, choy ichadi), axlat qutilari, zanglagan kiosklar hazilli nomlar bilan,
+## o'rik va chinor daraxtlari. Hammasi notekis: oraliqlar, burilish, qiyshayish tasodifiy.
+
+const Humanoid = preload("res://scripts/humanoid.gd")
+
+var city
+var main
+var _rng := RandomNumberGenerator.new()
+var _scenes := {}
+var sitters: Array = []   # {node, anim}
+var _t := 0.0
+
+## Kiosk nomlari: mahalliy hazil, real brendlar yo'q
+const KIOSKS := [
+	["SOMSA BOBO", "Issiq somsa · tandirdan hozir chiqdi"],
+	["GAZETA-JURNAL", "Kecha gazetasi yarim narxda"],
+	["TELEFON TA'MIRI", "5 daqiqada! (aslida ertaga keling)"],
+	["CHOYXONA \"DO'STLAR\"", "Choy bepul, gap pullik"],
+	["KALIT YASASH", "Har qanday eshik · so'ramang qaysi"],
+	["MUZQAYMOQ", "Plombir · 1990 yilgidek"],
+	["SIM KARTA", "Raqam tanlang: 777 tugaydi"],
+	["GUL DO'KONI", "Kechirim so'rash uchun ham"],
+	["SHAURMA \"KATTA\"", "Kichigi yo'q"],
+	["NON", "Patir non · Samarqanddan emas, lekin yaxshi"],
+]
+
+## Skameykadagilar gapi (o'yinchi yaqinlashganda tepada chiqadi)
+const BENCH_LINES := [
+	"Bizning zamonda non besh tiyin edi...", "Kecha \"Paxtakor\" yutdi-ku, ko'rdingmi?", "Kelin topdingmi, bolam?",
+	"Bu yo'lni uch marta asfalt qilishdi, uchalasida ham yomg'ir yog'di.", "Narxlar osmonda, biz yerda.",
+	"Nevaram telefonda o'ynaydi, men skameykada.", "Qovun bu yil shirin, ammo qimmat.", "Hozirgi yoshlar shoshqaloq. Biz ham shunaqa edik.",
+	"Avtobus keldimi? Yo'q? Bo'pti, gaplashib turamiz.", "Ana u mashinaga qara, ovozi traktorga o'xshaydi!",
+]
+
+func setup(c, m) -> void:
+	city = c
+	main = m
+	_rng.seed = 4242
+	var grid := [-480.0, -240.0, 0.0, 240.0, 480.0]
+	var benches := 0
+	for g in city.GL:
+		for ax in [true, false]:
+			for side in [1.0, -1.0]:
+				var a := -460.0 + _rng.randf_range(0.0, 40.0)
+				while a < 460.0:
+					var near_x := false
+					for s in grid:
+						if absf(a - s) < 26.0:
+							near_x = true
+					if not near_x:
+						var r := _rng.randf()
+						if r < 0.55:
+							_bench(ax, g, side, a)
+							benches += 1
+						elif r < 0.68:
+							_kiosk(ax, g, side, a)
+						elif r < 0.85:
+							_tree(ax, g, side, a)
+					a += _rng.randf_range(38.0, 75.0)
+	print("DECOR benches=", benches, " sitters=", sitters.size())
+
+## Ko'cha chizig'idan (g) chetga (side) off metr, along bo'ylab: dunyo nuqtasi
+func _pt(ax: bool, g: float, side: float, along: float, off: float) -> Vector3:
+	if ax:
+		return Vector3(along, 0, g + side * off)
+	return Vector3(g + side * off, 0, along)
+
+## Yo'lga qarab turadigan burchak
+func _face_road(ax: bool, side: float) -> float:
+	if ax:
+		return 0.0 if side < 0.0 else PI
+	return PI / 2.0 if side < 0.0 else -PI / 2.0
+
+func _inst(name: String) -> Node3D:
+	var path := "res://assets/decor/" + name + ".glb"
+	if not _scenes.has(path):
+		if not ResourceLoader.exists(path):
+			return null
+		_scenes[path] = load(path)
+	var n: Node3D = (_scenes[path] as PackedScene).instantiate()
+	_far(n, 130.0)
+	return n
+
+func _far(n: Node, d: float) -> void:
+	if n is GeometryInstance3D:
+		var gi: GeometryInstance3D = n
+		gi.visibility_range_end = d
+		gi.visibility_range_end_margin = 10.0
+		gi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	for c in n.get_children():
+		_far(c, d)
+
+func _bench(ax: bool, g: float, side: float, a: float) -> void:
+	var b := _inst("prop_bench")
+	if b == null:
+		return
+	var root := Node3D.new()
+	add_child(root)
+	root.position = _pt(ax, g, side, a, 13.9 + _rng.randf_range(-0.15, 0.2))
+	root.rotation.y = _face_road(ax, side) + _rng.randf_range(-0.06, 0.06)
+	b.scale = Vector3.ONE * (1.8 / 205.0)
+	b.position.y = 0.465 * 1.8 / 205.0 * 0.0
+	root.add_child(b)
+	# yonida axlat qutisi (ba'zan ag'darilgan yoki to'lib ketgan)
+	if _rng.randf() < 0.6:
+		var t := _inst("prop_trashcan")
+		if t:
+			t.scale = Vector3.ONE * (0.9 / 2.58)
+			t.position = Vector3(1.35 * (1.0 if _rng.randf() < 0.5 else -1.0), 0.661 * 0.9 / 2.58, 0.1)
+			t.rotation.y = _rng.randf() * TAU
+			if _rng.randf() < 0.15:
+				t.rotation.z = PI / 2.0
+				t.position.y = 0.3
+			root.add_child(t)
+	# o'tirganlar: suhbat, kulgi, choy, telefon
+	if sitters.size() < 34 and _rng.randf() < 0.45:
+		var n := 1 if _rng.randf() < 0.55 else 2
+		for k in n:
+			var lk: Array = Humanoid.random_look(_rng)
+			var p := Humanoid.build(lk[0], lk[1], lk[2], lk[3], lk[4])
+			root.add_child(p)
+			var x := (-0.45 + k * 0.9) if n == 2 else _rng.randf_range(-0.4, 0.4)
+			p.position = Vector3(x, 0.0, 0.18)
+			p.rotation.y = 0.0 + _rng.randf_range(-0.15, 0.15) + (0.35 * (1.0 if k == 0 else -1.0) if n == 2 else 0.0)
+			var anims := ["M_SitTalk", "M_SitLaugh", "M_Sit"] if n == 2 else ["M_Sit", "M_SitDrink", "M_Sit", "M_SitAngry"]
+			var an: String = anims[_rng.randi() % anims.size()]
+			Humanoid.play(p, an)
+			if an == "M_SitDrink":
+				Humanoid.prop(p, "cup", true)
+			sitters.append({"node": p, "anim": an, "said": 0.0, "cool": _rng.randf_range(0.0, 6.0), "bubble": null})
+
+func _kiosk(ax: bool, g: float, side: float, a: float) -> void:
+	var k := _inst("prop_rusty_kiosk")
+	if k == null:
+		return
+	var root := Node3D.new()
+	add_child(root)
+	root.position = _pt(ax, g, side, a, 14.7 + _rng.randf_range(0.0, 0.4))
+	root.rotation.y = _face_road(ax, side) + _rng.randf_range(-0.12, 0.12)
+	k.rotation.y = 0.0
+	root.add_child(k)
+	var info: Array = KIOSKS[_rng.randi() % KIOSKS.size()]
+	var sign := Label3D.new()
+	sign.text = info[0]
+	sign.font_size = 72
+	sign.pixel_size = 0.0055
+	sign.modulate = [Color(1.0, 0.85, 0.3), Color(0.35, 0.95, 0.85), Color(1.0, 0.45, 0.35)][_rng.randi() % 3]
+	sign.outline_size = 10
+	sign.outline_modulate = Color(0.05, 0.05, 0.05)
+	sign.position = Vector3(0, 3.65, 1.7)
+	sign.rotation.z = _rng.randf_range(-0.04, 0.04)   # biroz qiyshiq osilgan
+	root.add_child(sign)
+	var sub := Label3D.new()
+	sub.text = info[1]
+	sub.font_size = 40
+	sub.pixel_size = 0.004
+	sub.modulate = Color(0.95, 0.95, 0.9)
+	sub.outline_size = 6
+	sub.outline_modulate = Color(0.05, 0.05, 0.05)
+	sub.position = Vector3(0, 3.25, 1.72)
+	root.add_child(sub)
+	for lb in [sign, sub]:
+		(lb as Label3D).visibility_range_end = 70.0
+
+func _tree(ax: bool, g: float, side: float, a: float) -> void:
+	var pick := _rng.randf()
+	var name := "tree_cherry" if pick < 0.5 else "tree_oak"
+	var t := _inst(name)
+	if t == null:
+		return
+	var h := _rng.randf_range(4.0, 6.0) if name == "tree_cherry" else _rng.randf_range(7.0, 10.0)
+	var src_h := 3.76 if name == "tree_cherry" else 0.94
+	t.scale = Vector3.ONE * (h / src_h)
+	if name == "tree_oak":
+		t.position.y = 0.444 * h / src_h
+	t.position += _pt(ax, g, side, a, 15.0 + _rng.randf_range(0.0, 2.5))
+	t.rotation.y = _rng.randf() * TAU
+	add_child(t)
+	_far(t, 220.0)
+
+## Uzoqdagi o'tirganlarning animatsiyasi to'xtatiladi va yashiriladi.
+func _process(delta: float) -> void:
+	if main == null or not main.running:
+		return
+	_t -= delta
+	if _t > 0.0:
+		return
+	_t = 0.5
+	var pp: Vector3 = main.player_pos()
+	for s in sitters:
+		var n: Node3D = s["node"]
+		var d := n.global_position.distance_to(pp)
+		n.visible = d < 90.0
+		Humanoid.set_active(n, d < 60.0)
+		if d < 60.0:
+			Humanoid.play(n, s["anim"])
+		# gap: yaqinda bo'lsa vaqti-vaqti bilan
+		s["cool"] = float(s["cool"]) - 0.5
+		var b: Label3D = s["bubble"]
+		if b and b.visible:
+			s["said"] = float(s["said"]) - 0.5
+			b.modulate.a = clampf(float(s["said"]) / 1.0, 0.0, 1.0)
+			b.visible = s["said"] > 0.0
+		if d < 11.0 and s["cool"] <= 0.0:
+			if b == null:
+				b = Label3D.new()
+				b.font_size = 42
+				b.pixel_size = 0.004
+				b.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+				b.outline_size = 12
+				b.outline_modulate = Color(0.05, 0.05, 0.08)
+				b.position = Vector3(0, 1.75, 0)
+				n.add_child(b)
+				s["bubble"] = b
+			b.text = BENCH_LINES[_rng.randi() % BENCH_LINES.size()]
+			b.visible = true
+			b.modulate.a = 1.0
+			s["said"] = 4.0
+			s["cool"] = _rng.randf_range(9.0, 16.0)

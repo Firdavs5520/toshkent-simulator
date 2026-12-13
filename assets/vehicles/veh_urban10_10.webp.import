@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/veh_urban10_10.webp-2a52928ff4256d2d8d495fd26
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

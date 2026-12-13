@@ -1,5 +1,17 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.8.0 — Tirik ko'chalar va Chorsu
+- Piyodalar endi shunchaki yurmaydi: to'xtab telefonda gaplashadi, yozishma qiladi, chekadi, suv ichadi; tanishlari bilan salomlashib, qo'l berib, kulib suhbatlashadi
+- Ba'zilar xarid sumkasi yoki quti ko'tarib yuradi; mashina tez o'tsa qo'rqadi yoki mushtini silkitib so'kinadi; signal chalsangiz o'girilib qaraydi
+- Urib yuborilgan odam yiqiladi, keyin o'rnidan turib ketadi
+- 141 ta yangi harakat animatsiyasi (jang, ijtimoiy, buyumlar, o'tirish, raqs)
+- Yo'lda 20 ta yangi mashina: taksi, POLITSIYA, TEZ YORDAM 103, yo'nalish tablosi bilan avtobus (51 · CHORSU ...), pikap, evakuator, shahar mashinalari
+- Ko'chalarda skameykalar: odamlar o'tirib gaplashadi, yaqinlashsangiz gaplari eshitiladi ("Bizning zamonda non besh tiyin edi...")
+- Hazilli kiosklar: "Telefon ta'miri: 5 daqiqada! (aslida ertaga keling)", "Shaurma Katta: kichigi yo'q" va boshqalar
+- Chorsu bozori qo'lda bezatildi: tosh maydon, qovun-tarvuz-anor-non uyumlari, qo'lda yozilgan narx taxtachalari, chaqiradigan sotuvchilar, savdolashadigan xaridorlar
+- Barcha missiya dialoglari qayta yozildi: Jasur, Botir aka, Qora Sardor va boshqalarning o'z ovozi, hazil va ko'cha tili
+- Yangilanish: bir necha versiya orqada bo'lsangiz ham bitta yuklashda eng oxirgisiga o'tadi
+
 ## v0.7.2 — Ochilishda qotish tuzatildi
 - Yuklash paytida kadrlar 30 bilan cheklanadi, shaderlarni tayyorlash yengillashtirildi: kompyuter qotmaydi
 - O'yin protsessorning hamma yadrosini band qilmaydi (4 ta ishchi oqim), tizim javob berib turadi

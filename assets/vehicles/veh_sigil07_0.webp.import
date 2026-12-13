@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/veh_sigil07_0.webp-b78d48006cd127ca7cef0a822e
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

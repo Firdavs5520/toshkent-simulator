@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/veh_tow_truck_11.webp-8047bf8cfedda49d63944d6
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

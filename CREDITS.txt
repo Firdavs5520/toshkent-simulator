@@ -17,3 +17,36 @@ Quaternius: Universal Animation Library va Ultimate Modular Characters (CC0), qu
 
 ## Shriftlar (SIL Open Font License 1.1)
 Unbounded (NaN), Manrope (Mikhail Sharanda)
+
+## Yo'l harakati, ko'cha jihozlari va daraxtlar (Sketchfab)
+O'yinda qayta ishlangan (siqilgan, raqam va belgilar olib tashlangan, ranglari o'zgartirilgan).
+"Low-Poly Game-Ready Oak Tree", muallif Stuffin3D.com (noobozkurt), CC0, sketchfab.com/3d-models/low-poly-game-ready-oak-tree-c507398ff00a4a5fb7a2bf5164aac536
+"POPLAR TREE - HIGHT TEXTURE LOW-POLY MODEL", muallif T_i_a_D (evseevdaniil0011), CC BY 4.0, sketchfab.com/3d-models/poplar-tree-hight-texture-low-poly-model-ec7c1d301bbc43dca5fe5f0650148d13
+"Cherry tree", muallif matousekfoto, CC BY 4.0, sketchfab.com/3d-models/cherry-tree-232e1f60165342afb09a40230f7a469d
+"Park Bench", muallif RBG_illustrations, CC BY 4.0, sketchfab.com/3d-models/park-bench-2ee2bc87756d4bf0932d83ab860ddb8f
+"Rusty Kiosk 01", muallif randombug, CC BY 4.0, sketchfab.com/3d-models/rusty-kiosk-01-882bfc1b677f48eb82d6dc9f7516c299
+"Trash can", muallif bazz4r, CC BY 4.0, sketchfab.com/3d-models/trash-can-3836ff67877248c2a820e6a969984aac
+"Club '90", muallif Daniel Zhabotinsky, CC BY 4.0, sketchfab.com/3d-models/5c3f4d1c558746808711eb84ec4b5731
+"Tozzo '98", muallif Daniel Zhabotinsky, CC BY 4.0, sketchfab.com/3d-models/d43bb748da364af2b3f0a9348365f0fb
+"Ace '11", muallif Daniel Zhabotinsky, CC BY 4.0, sketchfab.com/3d-models/055ff8a21b8d4d279debca089e2fafcd
+"Illinois '90 Police cruiser", muallif Daniel Zhabotinsky, CC BY 4.0, sketchfab.com/3d-models/dc81625478a744649b210c7f248b0b6a
+"Urban '10", muallif Daniel Zhabotinsky, CC BY 4.0, sketchfab.com/3d-models/2866efdfa943484391ef8313768e074d
+"Trinity '03", muallif Daniel Zhabotinsky, CC BY 4.0, sketchfab.com/3d-models/32ac065960334899afc8ff6fbb2d79ee
+"Lightbody '90 MD Tow Truck", muallif Daniel Zhabotinsky, CC BY 4.0, sketchfab.com/3d-models/5cba208001c64e8ea164f89e4dde91e7
+"Carter '98", muallif Daniel Zhabotinsky, CC BY 4.0, sketchfab.com/3d-models/3af773617c7f481da2ba5d307412ce35
+"Compact '07", muallif Daniel Zhabotinsky, CC BY 4.0, sketchfab.com/3d-models/25c6874d173a4f6ca63e150bbd505686
+"Lolita '91", muallif Daniel Zhabotinsky, CC BY 4.0, sketchfab.com/3d-models/128691a403ec4dd5af28c2e7c9037a3a
+"Conquer '89 Pickup", muallif Daniel Zhabotinsky, CC BY 4.0, sketchfab.com/3d-models/6c48c94be8974dc7a5932f697c0ba68f
+"Shvan '92 Ambulance", muallif Daniel Zhabotinsky, CC BY 4.0, sketchfab.com/3d-models/2856dd3c61f940909dced9a5c0379484
+"Motorcycle", muallif animanyarty, CC BY 4.0, sketchfab.com/3d-models/38404e2077ca4b209cd2f1db30541b94
+"Urban '10 Cop Enforcer", muallif Daniel Zhabotinsky, CC BY 4.0, sketchfab.com/3d-models/745830362bb342128ef6509345606ffe
+"Illinois '90", muallif Daniel Zhabotinsky, CC BY 4.0, sketchfab.com/3d-models/d604871eee5b4181bb298163b0b675b7
+"Illinois '90 Taxi #1", muallif Daniel Zhabotinsky, CC BY 4.0, sketchfab.com/3d-models/72d91f4bce814818b3cd1f2de60f8ef2
+"Milano '95", muallif Daniel Zhabotinsky, CC BY 4.0, sketchfab.com/3d-models/122a22d210234596ad23623588d0d166
+"Generic Town Bus", muallif own.guest, CC BY 4.0, sketchfab.com/3d-models/14fe03d792914d51b6c6250b393c44fd
+"Kiri '10", muallif Daniel Zhabotinsky, CC BY 4.0, sketchfab.com/3d-models/7fd6e15785fa4aa9bfd6e31eb7c97ba6
+"Sigil '07", muallif Daniel Zhabotinsky, CC BY 4.0, sketchfab.com/3d-models/22abe5284d4c4b55920b8462eb24a8c1
+Litsenziya: creativecommons.org/licenses/by/4.0 (CC0 modellar uchun mualliflik ko'rsatish shart emas, lekin minnatdorchilik bilan yozildi)
+
+## Animatsiyalar
+Mixamo (Adobe) animatsiyalari, Adobe shartlari asosida o'yinga qayta ishlangan holda kiritilgan.

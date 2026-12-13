@@ -33,6 +33,10 @@ const Cinema = preload("res://scripts/cinema.gd")
 const CarSeq = preload("res://scripts/car_seq.gd")
 const Humanoid = preload("res://scripts/humanoid.gd")
 const CarFactory = preload("res://scripts/car_factory.gd")
+const Decor = preload("res://scripts/decor.gd")
+const Bazaar = preload("res://scripts/chorsu_bazaar.gd")
+var decor
+var bazaar
 const UI = preload("res://scripts/ui_kit.gd")
 const Lang = preload("res://scripts/lang.gd")
 
@@ -227,6 +231,12 @@ func _boot() -> void:
 	places.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(places)
 	places.setup(self)
+	decor = Decor.new()
+	add_child(decor)
+	decor.setup(city, self)
+	bazaar = Bazaar.new()
+	add_child(bazaar)
+	bazaar.setup(self)
 	crime = Crime.new()
 	crime.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(crime)
@@ -301,6 +311,10 @@ func _boot() -> void:
 		_ped_shots()
 	elif "--vehshots" in args:
 		_veh_shots()
+	elif "--decorshots" in args:
+		_decor_shots()
+	elif "--bazaarshots" in args:
+		_bazaar_shots()
 	else:
 		menus.show_main()
 		if updater.REPO != "":
@@ -1673,6 +1687,62 @@ func _veh_shots() -> void:
 		cam.look_at(mp + Vector3(0, 0.8, 0), Vector3.UP)
 		await get_tree().create_timer(0.25).timeout
 		await _shot("/tmp/vf_%02d.png" % m.get_index())
+	get_tree().quit()
+
+## Chorsu bozori: rastalar va odamlar.
+func _bazaar_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 10.0
+	_update_env(true)
+	_exit_car()
+	free_cam = true
+	var c := Vector3(360, 0, 360)
+	var views := [[Vector3(0, 2.0, 66), Vector3(0, 1.2, 50)], [Vector3(40, 1.7, 40), Vector3(33, 1.0, 33)], [Vector3(-46, 1.7, 30), Vector3(-42, 1.1, 20)], [Vector3(0, 30, 110), Vector3(0, 6, 30)]]
+	var k := 0
+	for v in views:
+		foot.position = c + Vector3(v[0].x, 0, v[0].z) * 0.75
+		await get_tree().create_timer(1.5).timeout
+		foot.position = c + Vector3(v[1].x, 0, v[1].z) + Vector3(0, 0, -9)
+		cam.global_position = c + v[0]
+		cam.look_at(c + v[1], Vector3.UP)
+		await get_tree().create_timer(0.5).timeout
+		await _shot("/tmp/bazaar_%d.png" % k)
+		k += 1
+	get_tree().quit()
+
+## Ko'cha jihozlari: skameykada o'tirganlar, kiosklar, daraxtlar.
+func _decor_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 17.0
+	_update_env(true)
+	_exit_car()
+	free_cam = true
+	var k := 0
+	var kiosks := []
+	for n in decor.get_children():
+		for c in n.get_children():
+			if c is Label3D:
+				kiosks.append(n)
+				break
+	var targets := []
+	for i in [0, 3, 7]:
+		if i < decor.sitters.size():
+			targets.append((decor.sitters[i]["node"] as Node3D).get_parent())
+	for i in [0, 2]:
+		if i < kiosks.size():
+			targets.append(kiosks[i])
+	for t in targets:
+		var tn: Node3D = t
+		var fwd: Vector3 = tn.global_transform.basis.z
+		foot.position = tn.global_position + fwd * 6.0 + Vector3(3, 0, 3)
+		await get_tree().create_timer(1.2).timeout
+		cam.global_position = tn.global_position + fwd * 4.2 + tn.global_transform.basis.x * 1.6 + Vector3(0, 1.7, 0)
+		cam.look_at(tn.global_position + Vector3(0, 0.9 if k < 3 else 2.2, 0), Vector3.UP)
+		await get_tree().create_timer(0.4).timeout
+		await _shot("/tmp/decor_%d.png" % k)
+		k += 1
 	get_tree().quit()
 
 ## Piyodalar hayoti: suhbat, telefon, sumka, quti, yiqilish (skrinshotlar).

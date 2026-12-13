@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/veh_police_suv_7.webp-2d85e95841ece87f5fc1964
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

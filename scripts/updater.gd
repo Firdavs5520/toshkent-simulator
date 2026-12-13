@@ -6,7 +6,7 @@ extends Node
 ## 2) Zaxira manba: GitHub Releases (tag vX.Y.Z, asset ToshkentSimulator.exe), agar bo'lsa.
 ## Yuklab olingach o'yin o'zini almashtirib qayta ishga tushadi (Windows).
 
-const VERSION := "0.7.2"
+const VERSION := "0.8.0"
 const REPO := "Firdavs5520/toshkent-simulator"
 const ASSET := "ToshkentSimulator.exe"
 const MANIFEST := "https://raw.githubusercontent.com/%s/updates/latest.json"
@@ -79,6 +79,14 @@ func _on_check(result: int, code: int, _h: PackedStringArray, body: PackedByteAr
 			latest = String(j.get("version", ""))
 			_url = String(j.get("url", ""))
 			_zip = _url.ends_with(".zip")
+			# katta versiyalar bo'laklarga bo'linadi (GitHub fayl chegarasi): ketma-ket yuklab, birlashtiramiz
+			_parts = []
+			for u in j.get("parts", []):
+				_parts.append(String(u))
+			if not _parts.is_empty():
+				_zip = true
+				if _url == "":
+					_url = _parts[0]
 			_report()
 			return
 		_check_releases()  # latest.json topilmadi: Releases'ni tekshiramiz
@@ -106,6 +114,10 @@ func _on_check(result: int, code: int, _h: PackedStringArray, body: PackedByteAr
 func has_update() -> bool:
 	return _url != "" and _newer(latest, VERSION)
 
+var _parts: Array = []
+var _part_i := 0
+var _part_done := 0
+
 func install() -> void:
 	if not has_update():
 		check()
@@ -114,19 +126,50 @@ func install() -> void:
 		_status("Avtomatik o'rnatish faqat Windows'da ishlaydi")
 		return
 	_status("Yuklab olinmoqda...")
+	if not _parts.is_empty():
+		_part_i = 0
+		_part_done = 0
+		var z := FileAccess.open(OS.get_user_data_dir() + "/update.zip", FileAccess.WRITE)
+		if z:
+			z.close()
+		_next_part()
+		return
 	dl.download_file = OS.get_user_data_dir() + ("/update.zip" if _zip else "/update.exe")
 	dl.request(_url, ["User-Agent: ToshkentSimulator"])
+
+func _next_part() -> void:
+	_status("Yuklab olinmoqda... (%d / %d qism)" % [_part_i + 1, _parts.size()])
+	dl.download_file = OS.get_user_data_dir() + "/update.part"
+	dl.request(_parts[_part_i], ["User-Agent: ToshkentSimulator"])
 
 func progress() -> float:
 	var total := dl.get_body_size()
 	if total <= 0:
 		return 0.0
-	return float(dl.get_downloaded_bytes()) / float(total)
+	var cur := float(dl.get_downloaded_bytes()) / float(total)
+	if _parts.size() > 1:
+		return (float(_part_i) + cur) / float(_parts.size())
+	return cur
 
 func _on_download(result: int, code: int, _h: PackedStringArray, _b: PackedByteArray) -> void:
 	if result != HTTPRequest.RESULT_SUCCESS or code != 200:
 		_status("Yuklab bo'lmadi (kod %d)" % code)
 		return
+	if not _parts.is_empty():
+		# qismni umumiy zip oxiriga qo'shamiz
+		var part := FileAccess.get_file_as_bytes(OS.get_user_data_dir() + "/update.part")
+		var z := FileAccess.open(OS.get_user_data_dir() + "/update.zip", FileAccess.READ_WRITE)
+		if z == null or part.is_empty():
+			_status("Yuklangan qism buzilgan. Qayta urinib ko'ring.")
+			return
+		z.seek_end()
+		z.store_buffer(part)
+		z.close()
+		DirAccess.remove_absolute(OS.get_user_data_dir() + "/update.part")
+		_part_i += 1
+		if _part_i < _parts.size():
+			_next_part()
+			return
 	var exe := OS.get_executable_path()
 	var new_exe := OS.get_user_data_dir() + "/update.exe"
 	if _zip and not _unzip(OS.get_user_data_dir() + "/update.zip", new_exe):

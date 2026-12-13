@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/veh_kiri10_7.webp-bef75f72561ea93cd706754ae5f
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

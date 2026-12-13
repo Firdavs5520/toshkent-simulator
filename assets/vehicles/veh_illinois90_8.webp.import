@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/veh_illinois90_8.webp-313d37f3486692edd556320
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

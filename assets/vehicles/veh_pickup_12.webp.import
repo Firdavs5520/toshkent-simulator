@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/veh_pickup_12.webp-06867eb7144e6dbf52b64825c1
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

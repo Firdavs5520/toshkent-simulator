@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/veh_compact07_11.webp-80b64f2bd400a0515301835
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/veh_taxi_7.webp-b0e96c98f4a4cceee91180c73a1c4
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

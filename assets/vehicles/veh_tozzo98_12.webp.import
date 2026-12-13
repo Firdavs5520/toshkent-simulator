@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/veh_tozzo98_12.webp-3ea29fb3da3188b4ced0344b3
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

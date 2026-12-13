@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/veh_trinity03_12.webp-877672729f0044691454819
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

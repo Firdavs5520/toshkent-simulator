@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/veh_lolita91_4.webp-421572bb48101689a688b8f12
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

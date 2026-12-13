@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/veh_ambulance_9.webp-9cd44ba5ca9afb5fccae7d12
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
