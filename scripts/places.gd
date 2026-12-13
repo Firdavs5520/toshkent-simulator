@@ -26,14 +26,14 @@ var _pens := {}
 func setup(m) -> void:
 	main = m
 	c = m.city
-	STADIUM = m.remap(STADIUM)
+	STADIUM = m.real_xy(STADIUM)
 	var st0 := STATION
-	STATION = m.remap(STATION)
-	PARK = m.remap(PARK)
+	STATION = m.real_xy(STATION)
+	PARK = m.real_xy(PARK)
 	RAIL_Z = STATION.y - 57.0
 	RAIL_DX = STATION.x - st0.x
-	m.clear_area(STADIUM, 85.0)
-	m.clear_area(STATION + Vector2(0, -20), 130.0)
+	m.clear_area(STADIUM, 75.0)
+	m.clear_area(STATION + Vector2(0, 5), 150.0)
 	m.clear_area(PARK, 70.0)
 	_stadium()
 	_station()

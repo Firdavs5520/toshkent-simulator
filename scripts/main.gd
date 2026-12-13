@@ -327,6 +327,8 @@ func _boot() -> void:
 		_decor_shots()
 	elif "--bazaarshots" in args:
 		_bazaar_shots()
+	elif "--placeshots" in args:
+		_place_shots()
 	elif "--osmshots" in args:
 		_osm_shots()
 	else:
@@ -343,7 +345,7 @@ const REAL_PLACES := {"stadium": [Vector2(-350, 140), 41.3178, 69.2602], "statio
 
 ## Eski shahardagi joy -> haqiqiy xaritadagi joy. Eng yaqin tayanch nuqta (mashhur joy, xizmat joyi,
 ## tuman) topiladi va undan bir xil siljish bilan qo'yiladi. Eski xaritada o'zgarishsiz qaytadi.
-func remap(p: Vector2) -> Vector2:
+func real_xy(p: Vector2) -> Vector2:
 	if not real_map:
 		return p
 	if _anchors.is_empty():
@@ -357,8 +359,8 @@ func remap(p: Vector2) -> Vector2:
 			best = a
 	return (best[1] as Vector2) + (p - (best[0] as Vector2))
 
-func remap3(v: Vector3) -> Vector3:
-	var q := remap(Vector2(v.x, v.z))
+func real_xy3(v: Vector3) -> Vector3:
+	var q := real_xy(Vector2(v.x, v.z))
 	return Vector3(q.x, v.y, q.y)
 
 ## Eng yaqin yo'l ustidagi nuqta (haqiqiy xaritada); eski xaritada o'zi.
@@ -410,7 +412,13 @@ func random_road_spot(rng: RandomNumberGenerator, r: float, where := "sidewalk",
 func clear_area(p: Vector2, r: float) -> void:
 	if not real_map:
 		return
-	city._hide_buildings_near(p, r)
+	# bino markazi emas, uning chetlari ham hisobga olinadi (katta binolar ham olinadi)
+	var blds: Array = city.doc["buildings"]
+	for i in blds.size():
+		var o: Array = blds[i][6]
+		var half := maxf(float(o[3]), float(o[4])) * 0.5
+		if Vector2(o[0], o[1]).distance_to(p) < r + half * 0.8:
+			city._hidden_b[i] = true
 	# allaqachon qurilgan plitkalar qayta quriladi
 	for k in city.tiles.keys():
 		if city.tile_center(k).distance_to(p) < r + city.TILE:
@@ -467,6 +475,36 @@ func _osm_fix_car_pos() -> void:
 	state.car_heading = h
 
 ## Haqiqiy xarita sinovi: o'yin ichidan kadrlar (ko'cha, mashina ichidan, havodan, minimap).
+## Haqiqiy xaritadagi qo'lda qurilgan joylar: bozor, vokzal, stadion, bog', skameykalar.
+func _place_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 11.0
+	_update_env(true)
+	free_cam = true
+	var bz: Vector3 = bazaar.C
+	var st: Vector2 = places.STATION
+	var sd: Vector2 = places.STADIUM
+	var pk: Vector2 = places.PARK
+	var bench: Vector3 = Vector3.ZERO
+	for c in decor.get_children():
+		if c is Node3D and c.get_child_count() > 1:
+			bench = (c as Node3D).global_position
+			break
+	var views := [["bazaar", bz + Vector3(-70, 35, -70), bz], ["station", Vector3(st.x, 30, st.y + 90), Vector3(st.x, 5, st.y)],
+		["stadium", Vector3(sd.x + 80, 50, sd.y + 80), Vector3(sd.x, 0, sd.y)], ["park", Vector3(pk.x + 60, 30, pk.y + 60), Vector3(pk.x, 0, pk.y)],
+		["bench", bench + Vector3(6, 2.5, 6), bench + Vector3(0, 1, 0)], ["gang", Vector3(crime.MEET.x + 40, 25, crime.MEET.y + 40), Vector3(crime.MEET.x, 0, crime.MEET.y)]]
+	for v in views:
+		cam.global_position = v[1]
+		cam.look_at(v[2], Vector3.UP)
+		city.set_focus(Vector3(v[2].x, 0, v[2].z))
+		for i in 30:
+			await get_tree().process_frame
+		await get_tree().create_timer(1.5).timeout
+		await _shot("/tmp/place_%s.png" % v[0])
+	print("PLACES ok bazaar=", bz, " station=", st, " stadium=", sd, " park=", pk, " bench=", bench)
+	get_tree().quit()
+
 func _osm_shots() -> void:
 	start_game(3, true)
 	state.tut = 5
@@ -1087,7 +1125,7 @@ const IMPOUND := Vector3(-112, 0, 263)   # jarima maydonchasi (militsiya bo'limi
 func impound_pos() -> Vector3:
 	if not real_map:
 		return IMPOUND
-	var q := on_road(remap(Vector2(IMPOUND.x, IMPOUND.z)))
+	var q := on_road(real_xy(Vector2(IMPOUND.x, IMPOUND.z)))
 	return Vector3(q.x, 0, q.y)
 
 ## Qiyinlik koeffitsienti (248): jarimalar, ochlik tezligi.

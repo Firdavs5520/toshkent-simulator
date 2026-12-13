@@ -36,7 +36,7 @@ const BUYER_LINES := [
 
 func setup(m) -> void:
 	main = m
-	C = main.remap3(Vector3(360, 0, 360))
+	C = main.real_xy3(Vector3(360, 0, 360))
 	main.clear_area(Vector2(C.x, C.z), 80.0)
 	_rng.seed = 1953
 	# bozor maydoni: eski tosh plitka (o'tdan emas)

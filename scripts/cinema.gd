@@ -26,7 +26,7 @@ var _hint: Label
 func menu_shots() -> Array:
 	var out := []
 	for sh in MENU_SHOTS:
-		var off: Vector3 = main.remap3(sh[2]) - (sh[2] as Vector3)
+		var off: Vector3 = main.real_xy3(sh[2]) - (sh[2] as Vector3)
 		out.append([sh[0] + off, sh[1] + off, sh[2] + off, sh[3] + off, sh[4]])
 	return out
 
@@ -206,7 +206,7 @@ func _st(v: Vector3) -> Vector3:
 ## Yangi o'yin boshida: poyezd keladi, qahramon vokzaldan chiqadi, Jasur kutib oladi, shahar ko'rinishi.
 ## Tugagach `done` chaqiriladi. Enter yoki Esc bilan o'tkazib yuborish mumkin.
 func play_intro(done: Callable) -> void:
-	ST = main.remap3(ST0)
+	ST = main.real_xy3(ST0)
 	intro = true
 	_hint.visible = true
 	letterbox(true, 0.01)
@@ -264,7 +264,7 @@ func play_intro(done: Callable) -> void:
 		# 5. Qahramonning javobi
 		[ST + Vector3(2.6, 1.62, 28.6), ST + Vector3(2.4, 1.6, 28.0), ST + Vector3(0.1, 1.5, 23.6), ST + Vector3(0.1, 1.5, 23.6), 4.5, _beat5],
 		# 6. Shahar panoramasi va o'yin nomi
-		[ST + Vector3(4, 2.5, 30), ST + Vector3(30, 70, 70), ST + Vector3(0, 1.5, 24), main.remap3(Vector3(60, 10, -200)), 8.0, _beat6],
+		[ST + Vector3(4, 2.5, 30), ST + Vector3(30, 70, 70), ST + Vector3(0, 1.5, 24), main.real_xy3(Vector3(60, 10, -200)), 8.0, _beat6],
 	]
 	_skip_cb = done
 	play_shots(shots, false, func(): _end_intro(done))

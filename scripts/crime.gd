@@ -33,11 +33,11 @@ func setup(m) -> void:
 	# haqiqiy xaritada: guruhlar o'z tumanida, maydon Siti yonida, garaj uy yonida
 	if main.real_map:
 		for g in GANGS:
-			g[3] = main.remap(g[3])
-		MEET = main.remap(MEET)
-		SHOW = main.remap(SHOW)
-		BUYER = main.on_road(main.remap(BUYER))
-		GARAGE = main.remap3(GARAGE)
+			g[3] = main.real_xy(g[3])
+		MEET = main.real_xy(MEET)
+		SHOW = main.real_xy(SHOW)
+		BUYER = main.on_road(main.real_xy(BUYER))
+		GARAGE = main.real_xy3(GARAGE)
 		main.clear_area((MEET + SHOW) / 2.0, 50.0)
 		main.clear_area(Vector2(GARAGE.x, GARAGE.z), 20.0)
 	_lot()

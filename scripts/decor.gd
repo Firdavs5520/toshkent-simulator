@@ -74,7 +74,7 @@ func _setup_osm() -> void:
 	var g = city.graph
 	var benches := 0
 	var placed := 0
-	var centers := [city.spawn, main.remap(Vector2(360, 360)), Vector2.ZERO]
+	var centers := [city.spawn, main.real_xy(Vector2(360, 360)), Vector2.ZERO]
 	var seen := {}
 	for ci in centers.size():
 		var cpos: Vector2 = centers[ci]

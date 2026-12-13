@@ -124,7 +124,7 @@ func setup(m) -> void:
 	main = m
 	if main.real_map:
 		for pq in PLAQUES:
-			pq[1] = main.remap(pq[1])
+			pq[1] = main.real_xy(pq[1])
 	_build_ui()
 	_build_anors()
 	_build_plaques()
@@ -347,7 +347,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func _pos(p) -> Vector2:
 	if p is Vector2:
-		return main.remap(p)
+		return main.real_xy(p)
 	var s := String(p)
 	if s.begins_with("poi:"):
 		var v: Vector3 = main.city.poi_nodes[s.substr(4)]
@@ -587,7 +587,7 @@ func _secret() -> void:
 	var st = main.state
 	if st.collected.size() < 25 or st.secret_done:
 		return
-	if (st.hour >= 23.5 or st.hour < 1.0) and Vector2(main.player_pos().x, main.player_pos().z).distance_to(main.remap(Vector2(120, 345))) < 10.0:
+	if (st.hour >= 23.5 or st.hour < 1.0) and Vector2(main.player_pos().x, main.player_pos().z).distance_to(main.real_xy(Vector2(120, 345))) < 10.0:
 		st.secret_done = true
 		say([["Sirli chol", "Anorlarni yig'ayotgan sen ekansan..."], ["Sirli chol", "Bu shaharning eng eski chinori tagida xazina bor, deyishadi. Mana, bu sening ulushing."]], func():
 			st.add_money(main.econ.price(5000000), "Afsona: chinor xazinasi")
