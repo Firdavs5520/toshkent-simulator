@@ -26,7 +26,14 @@ func _ready() -> void:
 	add_child(model)
 
 ## Tashqi ko'rinish: kiyim ranglari, bosh kiyim ("doppi", "kepka" yoki ""), soch uzunligi 0..1, soqol.
+var _look := [Color(0.1, 0.12, 0.14), Color(0.18, 0.22, 0.35), "", 0.5, false]
+## O'yinchining aynan o'zi kabi kiyingan nusxa (mashinaga o'tirish sahnasi, haydovchi).
+func clone_model() -> Node3D:
+	return Humanoid.build(_look[0], _look[1], Color(0.8, 0.6, 0.46), Color(0.06, 0.045, 0.04),
+		{"hair_len": maxf(float(_look[3]), 0.3), "beard": 0.85 if _look[4] else 0.15, "long_sleeve": true, "hat": _look[2]})
+
 func set_look(shirt: Color, pants: Color, hat: String, hair: float, beard: bool) -> void:
+	_look = [shirt, pants, hat, hair, beard]
 	var sc := model.scale if model else Vector3.ONE
 	var rot := model.rotation.y if model else 0.0
 	if model:

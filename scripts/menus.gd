@@ -379,42 +379,270 @@ func show_pause() -> void:
 func show_settings() -> void:
 	_show("settings")
 
+## Pauza ekrani: chapda katta sarlavha va menyu, o'ngda o'yinchi va missiya kartalari.
+## O'yin orqada xira ko'rinib turadi. Menyu bandiga kursor kelsa o'ng tomondagi ma'lumot almashadi.
+var _pause_info: VBoxContainer
 func _pause() -> void:
-	var vb := _dialog("Pauza", 760, 620)
-	var tabs := TabContainer.new()
-	tabs.custom_minimum_size = Vector2(700, 480)
-	vb.add_child(tabs)
-	var g := _tab(tabs, "O'yin")
-	_row(g, Lang.t("Davom etish"), func(): main.pause(false))
-	_row(g, Lang.t("Saqlash"), func(): _show("save"))
-	_row(g, Lang.t("Sozlamalar"), func(): _show("settings"))
-	_row(g, Lang.t("Yangilanishni tekshirish"), func(): _show("update"))
-	_row(g, "Bosh menyu", func(): main.to_main_menu())
-	_row(g, "Xato haqida xabar berish", func(): OS.shell_open("https://github.com/" + main.updater.REPO + "/issues/new"))
-	_row(g, Lang.t("Chiqish"), func():
-		main.save_game()
-		get_tree().quit())
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(root)
+	panel_node = root
+	# fon: chapda quyuq, o'ngga qarab ochiladi; pastda ikat tasma
+	var bg := TextureRect.new()
+	var gt := GradientTexture2D.new()
+	var gr := Gradient.new()
+	gr.set_color(0, Color(0.02, 0.03, 0.07, 0.94))
+	gr.set_color(1, Color(0.02, 0.03, 0.07, 0.55))
+	gr.add_point(0.42, Color(0.02, 0.03, 0.07, 0.86))
+	gt.gradient = gr
+	gt.fill_to = Vector2(1, 0)
+	bg.texture = gt
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.stretch_mode = TextureRect.STRETCH_SCALE
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(bg)
+	var strip := UI.ikat_strip(10)
+	UI.anchor(strip, 0, 1, 1, 1, 0, -10, 0, 0)
+	root.add_child(strip)
 	var st = main.state
-	var q := _tab(tabs, "Topshiriqlar")
-	_text(q, "Hikoya: %d / %d topshiriq" % [mini(int(st.mission), main.story.MISSIONS.size()), main.story.MISSIONS.size()], 18, UI.GOLD)
-	_text(q, "Keyingi maqsad: " + main.acts.next_goal(), 16, UI.CYAN)
-	if not st.daily.is_empty():
-		_text(q, "Kundalik vazifa: %s (%d/%d)" % [st.daily["text"], int(st.daily["have"]), int(st.daily["need"])], 16)
-	_text(q, "Anorlar: %d / 100" % st.collected.size(), 16)
-	if main.acts.holiday != "":
-		_text(q, "Bugun bayram: " + main.acts.holiday, 16, UI.NEON)
-	if main.acts.event != "":
-		_text(q, "Mahalla tadbiri (Chilonzor hovlisi): " + {"toy": "to'y", "osh": "osh", "hashar": "hashar", "sumalak": "sumalak"}[main.acts.event], 16, UI.NEON)
-	var k := _tab(tabs, "Ko'nikmalar")
-	_text(k, "Unvon: " + main.econ.title(), 18, UI.GOLD)
-	_text(k, "Obro': %d  ·  Pul: %s so'm" % [int(st.rep), UI.fmt(int(st.money))], 16)
-	for line in main.acts.skills_text():
-		_text(k, line, 16)
-	_text(k, "Haydash: tutilish ↑ · Chidamlilik: yugurish uzoqroq · Savdo: sotuvda ko'proq daromad", 14, Color(0.7, 0.75, 0.8))
-	var c := _tab(tabs, "Boshqaruv")
-	for act in main.settings.ACTIONS:
-		_text(c, "%s  —  %s" % [OS.get_keycode_string(int(main.settings.data["keys"].get(act[0], act[2]))), act[1]], 15)
-	_text(c, "Y / N — qo'ng'iroqni qabul qilish / rad etish · B — (qidiruvda) pora urinishi: jazo oshadi · F3 — ishlash ko'rsatkichlari", 14, Color(0.7, 0.75, 0.8))
+	# chap ustun
+	var left := VBoxContainer.new()
+	UI.anchor(left, 0, 0, 0, 1, 90, 80, 560, -60)
+	left.add_theme_constant_override("separation", 6)
+	root.add_child(left)
+	var kick := UI.lbl("TOSHKENT  SIMULATOR", 15, UI.GOLD, false)
+	kick.add_theme_constant_override("outline_size", 0)
+	left.add_child(kick)
+	var ttl := UI.title("PAUZA", 72, Color.WHITE)
+	left.add_child(ttl)
+	var ik := UI.ikat_strip(8)
+	ik.custom_minimum_size = Vector2(260, 8)
+	ik.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	left.add_child(ik)
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 26
+	left.add_child(gap)
+	var items := [
+		["Davom etish", func(): main.pause(false), "summary"],
+		["Topshiriqlar", Callable(), "quests"],
+		["Ko'nikmalar", Callable(), "skills"],
+		["Xarita", _pause_map, "summary"],
+		["Saqlash", func(): _show("save"), "summary"],
+		["Sozlamalar", func(): _show("settings"), "summary"],
+		["Boshqaruv", Callable(), "keys"],
+		["Yangilanishni tekshirish", func(): _show("update"), "summary"],
+		["Bosh menyu", func(): main.to_main_menu(), "summary"],
+		["Chiqish", _pause_quit, "summary"],
+	]
+	var first: Button
+	for it in items:
+		var b := _pause_item(String(it[0]), it[1], String(it[2]))
+		left.add_child(b)
+		if first == null:
+			first = b
+	var hint := UI.lbl("Esc  davom etish     ↑ ↓  tanlash     Enter  ochish", 14, Color(0.6, 0.66, 0.72), false)
+	UI.anchor(hint, 0, 1, 0, 1, 92, -48, 700, -22)
+	root.add_child(hint)
+	# o'ng ustun: kartalar
+	var right := VBoxContainer.new()
+	UI.anchor(right, 0.5, 0, 1, 1, 40, 96, -90, -70)
+	right.add_theme_constant_override("separation", 16)
+	root.add_child(right)
+	right.add_child(_player_card(st))
+	_pause_info = VBoxContainer.new()
+	_pause_info.add_theme_constant_override("separation", 12)
+	right.add_child(_pause_info)
+	_pause_panel("summary")
+	if first:
+		first.call_deferred("grab_focus")
+	if not _no_anim:
+		root.modulate.a = 0.0
+		left.position.x -= 40
+		create_tween().tween_property(root, "modulate:a", 1.0, 0.22)
+		create_tween().tween_property(left, "position:x", left.position.x + 40, 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+func _pause_map() -> void:
+	main.pause(false)
+	main.hud.bigmap.visible = true
+
+func _pause_quit() -> void:
+	main.save_game()
+	get_tree().quit()
+
+func _pause_item(text: String, cb: Callable, info: String) -> Button:
+	var b := Button.new()
+	b.text = Lang.t(text)
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.custom_minimum_size = Vector2(380, 48)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	b.add_theme_font_override("font", UI.title_font(600))
+	b.add_theme_font_size_override("font_size", 22)
+	b.add_theme_color_override("font_color", Color(0.78, 0.83, 0.88))
+	b.add_theme_color_override("font_hover_color", Color.WHITE)
+	b.add_theme_color_override("font_focus_color", Color.WHITE)
+	b.add_theme_color_override("font_pressed_color", UI.NEON)
+	var n := StyleBoxFlat.new()
+	n.bg_color = Color(0, 0, 0, 0)
+	n.content_margin_left = 22
+	var h := StyleBoxFlat.new()
+	h.bg_color = Color(UI.NEON.r, UI.NEON.g, UI.NEON.b, 0.1)
+	h.border_width_left = 5
+	h.border_color = UI.NEON
+	h.content_margin_left = 22
+	h.corner_radius_top_right = 10
+	h.corner_radius_bottom_right = 10
+	for k in ["normal", "disabled"]:
+		b.add_theme_stylebox_override(k, n)
+	for k in ["hover", "focus", "pressed", "hover_pressed"]:
+		b.add_theme_stylebox_override(k, h)
+	b.mouse_entered.connect(func(): b.grab_focus())
+	b.focus_entered.connect(func(): _pause_panel(info))
+	if cb.is_valid():
+		b.pressed.connect(cb)
+	else:
+		b.pressed.connect(func(): _pause_panel(info))
+	return b
+
+func _card(title_t: String, accent := UI.NEON) -> VBoxContainer:
+	var pc := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.05, 0.07, 0.13, 0.82)
+	sb.border_width_top = 3
+	sb.border_color = accent
+	sb.corner_radius_bottom_left = 14
+	sb.corner_radius_bottom_right = 14
+	sb.corner_radius_top_left = 4
+	sb.corner_radius_top_right = 4
+	sb.content_margin_left = 22
+	sb.content_margin_right = 22
+	sb.content_margin_top = 16
+	sb.content_margin_bottom = 18
+	pc.add_theme_stylebox_override("panel", sb)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 6)
+	pc.add_child(vb)
+	if title_t != "":
+		var t := UI.lbl(title_t, 13, accent, false)
+		t.add_theme_font_override("font", UI.body_font(800))
+		vb.add_child(t)
+	vb.set_meta("pc", pc)
+	return vb
+
+func _player_card(st) -> Control:
+	var vb := _card("", UI.GOLD)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	vb.add_child(row)
+	# initsial doirasi
+	var av := Panel.new()
+	av.custom_minimum_size = Vector2(64, 64)
+	var asb := StyleBoxFlat.new()
+	asb.bg_color = UI.NEON.darkened(0.35)
+	asb.set_corner_radius_all(32)
+	asb.border_color = UI.GOLD
+	asb.set_border_width_all(3)
+	av.add_theme_stylebox_override("panel", asb)
+	var al := UI.title("S", 30, Color.WHITE)
+	al.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	al.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	al.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	av.add_child(al)
+	row.add_child(av)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(col)
+	col.add_child(UI.title(main.econ.title(), 24, Color.WHITE))
+	var h := int(st.hour)
+	var mi := int((float(st.hour) - h) * 60.0)
+	var where: String = main.story.district(Vector2(main.player_pos().x, main.player_pos().z))
+	col.add_child(UI.lbl("%d-kun  %02d:%02d  ·  %s  ·  %s" % [int(st.day), h, mi, where, Lang.t(main.weather.weather)], 15, Color(0.7, 0.76, 0.82), false))
+	var money := VBoxContainer.new()
+	row.add_child(money)
+	var m := UI.title(UI.fmt(int(st.money)) + " so'm", 26, UI.GOLD)
+	m.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	money.add_child(m)
+	var r := UI.lbl("Obro': %d" % int(st.rep), 15, UI.NEON, false)
+	r.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	money.add_child(r)
+	return vb.get_meta("pc")
+
+func _bar(vb: Control, label: String, v: float, mx: float, c: Color) -> void:
+	var hb := HBoxContainer.new()
+	vb.add_child(hb)
+	var l := UI.lbl(label, 15, Color(0.82, 0.86, 0.9), false)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hb.add_child(l)
+	hb.add_child(UI.lbl("%d / %d" % [int(v), int(mx)], 15, c, false))
+	var pb := ProgressBar.new()
+	pb.max_value = mx
+	pb.value = v
+	pb.show_percentage = false
+	pb.custom_minimum_size.y = 8
+	var bgs := StyleBoxFlat.new()
+	bgs.bg_color = Color(1, 1, 1, 0.08)
+	bgs.set_corner_radius_all(4)
+	var fg := StyleBoxFlat.new()
+	fg.bg_color = c
+	fg.set_corner_radius_all(4)
+	pb.add_theme_stylebox_override("background", bgs)
+	pb.add_theme_stylebox_override("fill", fg)
+	vb.add_child(pb)
+
+func _pause_panel(kind: String) -> void:
+	if _pause_info == null or not is_instance_valid(_pause_info):
+		return
+	for c in _pause_info.get_children():
+		c.queue_free()
+	var st = main.state
+	match kind:
+		"summary", "quests":
+			var mc := _card("HOZIRGI MISSIYA", UI.NEON)
+			var cur_m: Dictionary = main.story.current()
+			if main.jobs.active():
+				var stg: Dictionary = main.jobs.stages[main.jobs.cur] if main.jobs.cur < main.jobs.stages.size() else {}
+				mc.add_child(UI.title(String(cur_m.get("t", main.jobs._title(main.jobs.kind))) if main.jobs.kind == "story" else main.jobs._title(main.jobs.kind), 24, Color.WHITE))
+				_text(mc, String(stg.get("text", "")), 16, Color(0.8, 0.86, 0.9))
+			elif not cur_m.is_empty():
+				mc.add_child(UI.title(String(cur_m["t"]), 24, Color.WHITE))
+				_text(mc, "%s sizni kutyapti (xaritada sariq belgi)" % String(cur_m["giver"]), 16, Color(0.8, 0.86, 0.9))
+			else:
+				mc.add_child(UI.title("Erkin o'yin", 24, Color.WHITE))
+			_pause_info.add_child(mc.get_meta("pc"))
+			var pc2 := _card("O'SISH", UI.GOLD)
+			_bar(pc2, "Hikoya", mini(int(st.mission), main.story.MISSIONS.size()), main.story.MISSIONS.size(), UI.NEON)
+			_bar(pc2, "Anorlar", st.collected.size(), 100, UI.ANOR)
+			if not st.daily.is_empty():
+				_bar(pc2, "Kundalik: " + String(st.daily["text"]), int(st.daily["have"]), maxi(1, int(st.daily["need"])), UI.GOLD)
+			_pause_info.add_child(pc2.get_meta("pc"))
+			if kind == "quests":
+				var q := _card("MASLAHAT", UI.CYAN)
+				_text(q, "Keyingi maqsad: " + main.acts.next_goal(), 16, UI.CYAN)
+				if main.acts.holiday != "":
+					_text(q, "Bugun bayram: " + main.acts.holiday, 16, UI.NEON)
+				if main.acts.event != "":
+					_text(q, "Mahalla tadbiri (Chilonzor hovlisi): " + {"toy": "to'y", "osh": "osh", "hashar": "hashar", "sumalak": "sumalak"}[main.acts.event], 16, UI.NEON)
+				_pause_info.add_child(q.get_meta("pc"))
+		"skills":
+			var k := _card("KO'NIKMALAR", UI.GOLD)
+			for line in main.acts.skills_text():
+				_text(k, line, 16)
+			_text(k, "Haydash: tutilish ↑ · Chidamlilik: yugurish uzoqroq · Savdo: sotuvda ko'proq daromad", 14, Color(0.65, 0.7, 0.76))
+			_pause_info.add_child(k.get_meta("pc"))
+		"keys":
+			var c := _card("BOSHQARUV", UI.CYAN)
+			var grid := GridContainer.new()
+			grid.columns = 2
+			grid.add_theme_constant_override("h_separation", 18)
+			grid.add_theme_constant_override("v_separation", 4)
+			c.add_child(grid)
+			for act in main.settings.ACTIONS:
+				var key := UI.lbl(OS.get_keycode_string(int(main.settings.data["keys"].get(act[0], act[2]))), 15, UI.GOLD, false)
+				key.add_theme_font_override("font", UI.body_font(800))
+				grid.add_child(key)
+				grid.add_child(UI.lbl(String(act[1]), 15, Color(0.85, 0.88, 0.92), false))
+			_text(c, "Y / N — qo'ng'iroq · F3 — ishlash ko'rsatkichlari · Salonda sichqoncha bilan atrofga qarash", 13, Color(0.65, 0.7, 0.76))
+			_pause_info.add_child(c.get_meta("pc"))
 
 func _save_slots() -> void:
 	var vb := _dialog("Saqlash", 620, 420)

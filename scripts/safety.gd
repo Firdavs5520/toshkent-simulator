@@ -117,7 +117,7 @@ func _break(o: Dictionary, dir: Vector3) -> void:
 		axis = Vector3.RIGHT
 	var fall := Transform3D(Basis(axis, -1.35), base) * Transform3D(Basis(), -base)
 	for pair in _insts(o):
-		var mm: MultiMesh = pair[0]
+		var mm = pair[0]
 		var idx: int = pair[1]
 		var key := [mm.get_instance_id(), idx]
 		if not _orig.has(key):
@@ -168,7 +168,7 @@ func _repair(delta: float) -> void:
 			o["broken"] = false
 			broken_count -= 1
 			for pair in _insts(o):
-				var mm: MultiMesh = pair[0]
+				var mm = pair[0]
 				var key := [mm.get_instance_id(), pair[1]]
 				if _orig.has(key):
 					mm.set_instance_transform(int(pair[1]), _orig[key])

@@ -30,6 +30,7 @@ const Places = preload("res://scripts/places.gd")
 const Crime = preload("res://scripts/crime.gd")
 const Safety = preload("res://scripts/safety.gd")
 const Cinema = preload("res://scripts/cinema.gd")
+const CarSeq = preload("res://scripts/car_seq.gd")
 const Humanoid = preload("res://scripts/humanoid.gd")
 const CarFactory = preload("res://scripts/car_factory.gd")
 const UI = preload("res://scripts/ui_kit.gd")
@@ -62,6 +63,7 @@ var places
 var crime
 var safety
 var cinema
+var seq
 var cam: Camera3D
 var sun: DirectionalLight3D
 var env: Environment
@@ -114,6 +116,9 @@ func _ready() -> void:
 	_post_fx()
 	cinema = Cinema.new()
 	add_child(cinema)
+	seq = CarSeq.new()
+	seq.main = self
+	add_child(seq)
 	cinema.setup(self)
 	ThemeDB.fallback_font = UI.body_font(700)   # Label3D lar ham yangi shriftda
 	var layer := CanvasLayer.new()
@@ -278,6 +283,12 @@ func _boot() -> void:
 		_car_shots()
 	elif "--talkshots" in args:
 		_talk_shots()
+	elif "--cabinshots" in args:
+		_cabin_shots()
+	elif "--seqshots" in args:
+		_seq_shots()
+	elif "--playtest" in args:
+		_playtest()
 	else:
 		menus.show_main()
 		if updater.REPO != "":
@@ -394,11 +405,13 @@ func apply_quality(q: int, vd: float) -> void:
 	if cam:
 		cam.far = vd + 300.0
 	env.ssao_enabled = q >= 1
-	env.ssr_enabled = q >= 2
-	env.ssil_enabled = q >= 2
+	# RTX 3050 (yuqori) da 60+ FPS: qimmat effektlar faqat ultra'da (v0.7 da SDFGI+SSIL FPS ni 70 dan 35 ga tushirgan)
+	env.ssr_enabled = q >= 3
+	env.ssil_enabled = q >= 3
 	env.volumetric_fog_enabled = q >= 3
-	# global yoritish (112): yuqori va ultra sifatda, RTX 3050 da ham 60 FPS atrofida
-	env.sdfgi_enabled = q >= 2
+	env.sdfgi_enabled = q >= 3
+	get_viewport().msaa_3d = Viewport.MSAA_2X if q >= 3 else Viewport.MSAA_DISABLED
+	get_viewport().use_taa = q >= 1
 	env.glow_enabled = q >= 1
 	sun.shadow_enabled = q >= 1
 	sun.directional_shadow_max_distance = [90.0, 140.0, 200.0, 300.0][q]
@@ -617,6 +630,7 @@ func nav_text() -> String:
 
 ## slot: 1..3. fresh = yangi o'yin
 func start_game(slot: int, fresh: bool) -> void:
+	in_game = true
 	state = GameState.new()
 	if fresh or not state.load_slot(slot):
 		state = GameState.new()
@@ -699,8 +713,10 @@ func pause(on: bool) -> void:
 		running = true
 		_capture_mouse()
 
+var in_game := false   # o'yin boshlangan (pauza bo'lsa ham); bosh menyuda false
 func to_main_menu() -> void:
 	save_game()
+	in_game = false
 	running = false
 	hud.visible = false
 	jobs.stop(false)
@@ -731,7 +747,24 @@ func _enter_car_mode() -> void:
 	foot.process_mode = Node.PROCESS_MODE_DISABLED
 	foot.position = Vector3(0, -50, 0)
 	car.driving = true
+	car.set_driver_model(foot.clone_model())
 	car.set_interior(cam_mode == 2)
+
+## Tushish sahnasi bilan (o'yinchi F bosganda). Skriptlar uchun _exit_car() darhol tushiradi.
+func _exit_car_animated() -> void:
+	if absf(car.v) > 3.0 or (jobs.active() and jobs.kind != "delivery") or car.cabin.is_empty() or car.is_two():
+		_exit_car()
+		return
+	car.v = 0.0
+	radio.engine_vol = 0.0
+	seq.exit(func(p: Vector3) -> void:
+		_exit_car()
+		if p != Vector3.ZERO:
+			foot.position = p + Vector3(0, 0.2, 0)
+			foot.facing = car.heading + PI / 2.0
+			foot.model.rotation.y = foot.facing
+			cam_yaw = foot.facing - 0.6
+		_snap_camera())
 
 func _exit_car() -> void:
 	if absf(car.v) > 3.0:
@@ -754,7 +787,7 @@ func _exit_car() -> void:
 	cam_pitch = -0.2
 	radio.engine_vol = 0.0
 
-func _try_enter_car() -> void:
+func _try_enter_car(animated := false) -> void:
 	if foot.position.distance_to(car.position) < 4.5:
 		if state.impounded:
 			hud.toast("Mashina jarima maydonchasida: Militsiya bo'limida to'lov qiling (E)", Color(1, 0.6, 0.3))
@@ -762,6 +795,13 @@ func _try_enter_car() -> void:
 		if not style.can_enter_car():
 			return
 		if not econ.engine_starts():
+			return
+		if animated and not car.cabin.is_empty() and not car.is_two():
+			car.v = 0.0
+			seq.enter(func(_p: Vector3) -> void:
+				_enter_car_mode()
+				radio.play_sfx("start")
+				_snap_camera())
 			return
 		_enter_car_mode()
 		_snap_camera()
@@ -941,6 +981,9 @@ func _input(e: InputEvent) -> void:
 		cam_yaw -= e.relative.x * s
 		var iy := -1.0 if settings.data.get("invert_y", false) else 1.0
 		cam_pitch = clampf(cam_pitch - e.relative.y * s * iy, -1.2, 0.5)
+		if mode == "car" and cam_mode == 2:
+			_in_yaw = clampf(_in_yaw - e.relative.x * s, -1.3, 1.3)
+			_in_pitch = clampf(_in_pitch - e.relative.y * s * iy, -0.4, 0.3)
 
 func _unhandled_input(e: InputEvent) -> void:
 	if not booted:
@@ -989,10 +1032,12 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif ui_open():
 		return
 	elif e.is_action_pressed("enter_car") and in_prison <= 0.0:
-		if mode == "car":
-			_exit_car()
+		if seq.busy():
+			seq.skip()
+		elif mode == "car":
+			_exit_car_animated()
 		else:
-			_try_enter_car()
+			_try_enter_car(true)
 	elif e.is_action_pressed("interact"):
 		if life.pay_gang() or econ.change_tire() or acts.interact() or transport.interact() or places.interact() or crime.interact() or world.interact() or story.interact():
 			return
@@ -1057,6 +1102,9 @@ func _physics_process(delta: float) -> void:
 		car.idle(delta)
 		return
 	var inp := _inp()
+	if seq.busy():
+		car.idle(delta)
+		return
 	if mode == "car":
 		# yo'l holati (53, 99): yomg'irda va qorda sirpanchiq
 		car.grip = {"Yomg'ir": 0.75, "Qor": 0.5, "Tuman": 0.95}.get(weather.weather, 1.0) * acts.grip_bonus()
@@ -1085,13 +1133,17 @@ func _process(delta: float) -> void:
 	if not booted:
 		return
 	if not running:
-		_menu_camera(delta)
+		# pauzada kamera joyida qoladi (avval bosh menyu kamerasi uchib ketardi: "mashina osmonda" xatosi)
+		if not in_game:
+			_menu_camera(delta)
 		radio.engine_vol = 0.0
 		return
 	_camera(delta)
 	# tovush
 	if mode == "car":
-		radio.engine_freq = (32.0 + absf(car.v) * 3.2 + (8.0 if Input.is_action_pressed("gas") else 0.0)) * float([1.0, 0.85, 0.74][radio.exhaust])
+		radio.eng.top_speed = float(car.spec["max"])
+		radio.eng.small = car.is_two()
+		radio.eng.update(get_process_delta_time(), car.v, Input.is_action_pressed("gas") and not ui_open(), Input.is_action_pressed("brake"), Input.is_action_pressed("handbrake"), car.steer, car.grip)
 		radio.engine_vol = (0.0 if car.spec.get("rent", false) else (0.16 if car.is_two() else 0.22)) if cur_fuel() > 0.0 else 0.0
 		radio.horn_on = Input.is_action_pressed("horn") and not ui_open()
 	else:
@@ -1199,8 +1251,10 @@ var free_cam := false   # skrinshot rejimi: kamerani qo'lda boshqarish
 var golden := 0.0       # tong (manfiy emas) va kechqurun oltin nuri, 0..1
 var dawn := true
 
+var _in_yaw := 0.0
+var _in_pitch := 0.0
 func _camera(delta: float) -> void:
-	if free_cam:
+	if free_cam or seq.busy():
 		return
 	# fizika 60 Hz da, ekran esa tezroq: interpolyatsiya qilingan holatdan foydalanamiz
 	if mode == "car":
@@ -1209,10 +1263,17 @@ func _camera(delta: float) -> void:
 			var seat := Vector3(0.38, 1.2, -0.3)
 			if car.spec["shape"] == "van":
 				seat = Vector3(0.36, 1.45, 0.3)
+			if not car.cabin.is_empty():
+				seat = car.cabin["eye"]
+			if absf(car.v) > 6.0:
+				_in_yaw = lerpf(_in_yaw, 0.0, minf(1.0, delta * 1.2))
+				_in_pitch = lerpf(_in_pitch, 0.0, minf(1.0, delta * 1.2))
+			# boshni sichqoncha bilan biroz burish mumkin (oynadan qarash)
+			var mdir := Vector3(sin(_in_yaw), -0.1 + _in_pitch, cos(_in_yaw))
 			cam.global_position = ct * seat
-			var look: Vector3 = ct * (seat + Vector3(0, -0.6, 10.0))
+			var look: Vector3 = ct * (seat + mdir * 10.0)
 			cam.look_at(look, ct.basis.y)
-			cam.fov = 75.0
+			cam.fov = 72.0
 			return
 		# past, yaqin quvish kamerasi: tezlik oshsa orqaga tortiladi, burilishda biroz og'adi
 		var spd: float = absf(car.v)
@@ -1547,6 +1608,211 @@ func _car_shots() -> void:
 		cam.look_at(Vector3(x, 0.7, -150), Vector3.UP)
 		await _shot("/tmp/car_%d_r.png" % i)
 	print("CARS ok")
+	get_tree().quit()
+
+## O'yinni avtomatik o'ynab ko'rish: piyodalar, mashinaga o'tirish, tezlikda haydash (3 kamera),
+## burilish va qo'l tormozi, missiya nuqtasi (piyoda shart), pauza. Raqamlar konsolga, rasmlar /tmp/pt_*.png.
+func _pt_stats(tag: String) -> void:
+	print("PT %s fps=%d draws=%d prims=%d objs=%d car_y=%.2f cam_y=%.2f v=%.1f gear=%d rpm=%d scr=%.2f mode=%s" % [tag,
+		Engine.get_frames_per_second(), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
+		car.position.y, cam.global_position.y, car.v, radio.eng.gear, int(radio.eng.rpm), radio.eng.screech, mode])
+
+func _playtest() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 10.0
+	_update_env(true)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	await get_tree().create_timer(1.5).timeout
+	_pt_stats("spawn")
+	await _shot("/tmp/pt_spawn.png")
+	if "--breakdown" in OS.get_cmdline_user_args():
+		for grp in [["peds", peds], ["traffic", traffic], ["city", city], ["places", places], ["life", life], ["world", world], ["acts", acts]]:
+			var n: Node3D = grp[1] as Node3D
+			if n == null:
+				continue
+			n.visible = false
+			await get_tree().create_timer(0.3).timeout
+			print("PT without %s prims=%d draws=%d" % [grp[0], Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
+			n.visible = true
+		sun.shadow_enabled = false
+		await get_tree().create_timer(0.3).timeout
+		print("PT without shadows prims=%d" % Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
+		# shahar ichidagi eng og'ir qismlar (uchburchak x nusxa)
+		var tally := {}
+		for n in city.find_children("*", "GeometryInstance3D", true, false):
+			var mesh: Mesh = null
+			var cnt := 1
+			if n is MeshInstance3D:
+				mesh = (n as MeshInstance3D).mesh
+			elif n is MultiMeshInstance3D and (n as MultiMeshInstance3D).multimesh:
+				mesh = (n as MultiMeshInstance3D).multimesh.mesh
+				cnt = (n as MultiMeshInstance3D).multimesh.instance_count
+			if mesh == null:
+				continue
+			var tri := 0
+			for si in mesh.get_surface_count():
+				var a: Array = mesh.surface_get_arrays(si)
+				var idx = a[Mesh.ARRAY_INDEX]
+				tri += (idx as PackedInt32Array).size() / 3 if idx != null and (idx as PackedInt32Array).size() > 0 else (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+			var key := "%s:%s" % [n.get_class(), str(n.name).rstrip("0123456789@")]
+			tally[key] = int(tally.get(key, 0)) + tri * cnt
+		var keys := tally.keys()
+		keys.sort_custom(func(x, y): return tally[x] > tally[y])
+		for kk in keys.slice(0, 14):
+			print("PT heavy %s tris=%d" % [kk, tally[kk]])
+		sun.shadow_enabled = true
+		get_tree().quit()
+		return
+	# piyodalar yaqindan
+	_exit_car()
+	var ped: Node3D = peds.peds[0]["node"]
+	var best := 1e9
+	for p in peds.peds:
+		var d: float = (p["node"] as Node3D).global_position.distance_to(foot.global_position)
+		if d < best:
+			best = d
+			ped = p["node"]
+	free_cam = true
+	var pp: Vector3 = ped.global_position
+	for k in 3:
+		cam.global_position = pp + Vector3(4.5 - k * 0.5, 1.7, 4.5)
+		cam.look_at(pp + Vector3(0, 1.0, 0), Vector3.UP)
+		await get_tree().create_timer(0.5).timeout
+		await _shot("/tmp/pt_peds_%d.png" % k)
+		pp = ped.global_position
+	free_cam = false
+	# mashinaga o'tirish
+	foot.position = car.position + car.global_transform.basis.x.normalized() * 2.6 + Vector3(0, 0.2, 0)
+	await get_tree().create_timer(0.3).timeout
+	_try_enter_car(true)
+	await get_tree().create_timer(4.6).timeout
+	_pt_stats("entered")
+	# haydash
+	Input.action_press("gas")
+	for k in 8:
+		await get_tree().create_timer(1.0).timeout
+		_pt_stats("drive%d" % k)
+		if k == 3:
+			await _shot("/tmp/pt_drive_cam0.png")
+		if k == 5:
+			cam_mode = 1
+			car.set_interior(false)
+		if k == 6:
+			await _shot("/tmp/pt_drive_cam1.png")
+			cam_mode = 2
+			car.set_interior(true)
+		if k == 7:
+			await _shot("/tmp/pt_drive_cam2.png")
+	cam_mode = 0
+	car.set_interior(false)
+	Input.action_press("left")
+	Input.action_press("handbrake")
+	await get_tree().create_timer(0.6).timeout
+	_pt_stats("handbrake_turn")
+	await _shot("/tmp/pt_turn.png")
+	Input.action_release("handbrake")
+	Input.action_release("left")
+	Input.action_release("gas")
+	Input.action_press("brake")
+	await get_tree().create_timer(2.5).timeout
+	Input.action_release("brake")
+	_pt_stats("stopped")
+	# missiya nuqtasi: mashinada yetib kelish -> piyoda shart
+	if jobs.active():
+		var stg: Dictionary = jobs.stages[jobs.cur]
+		var sp: Vector2 = stg["pos"]
+		car.reset_to(Vector3(sp.x + 3, 0, sp.y + 3), car.heading)
+		await get_tree().create_timer(2.5).timeout
+		print("PT mission stage=%d foot=%s hint=%s" % [jobs.cur, stg.get("foot", false), hud.hint_l.text])
+		await _shot("/tmp/pt_mission_car.png")
+		_exit_car()
+		foot.position = Vector3(sp.x + 1, 0.3, sp.y + 1)
+		await get_tree().create_timer(3.0).timeout
+		print("PT mission after foot: active=%s mission=%d" % [jobs.active(), int(state.mission)])
+	# pauza
+	pause(true)
+	await get_tree().create_timer(0.6).timeout
+	await _shot("/tmp/pt_pause.png")
+	menus._pause_panel("keys")
+	await get_tree().create_timer(0.3).timeout
+	await _shot("/tmp/pt_pause_keys.png")
+	pause(false)
+	print("PT done")
+	get_tree().quit()
+
+## Mashinaga o'tirish va tushish sahnasi.
+func _seq_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 15.0
+	_update_env(true)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_exit_car()
+	var side: Vector3 = car.global_transform.basis.x.normalized()
+	foot.position = car.position + side * 3.2 + car.forward() * 1.5 + Vector3(0, 0.2, 0)
+	await get_tree().create_timer(0.6).timeout
+	_try_enter_car(true)
+	for i in 7:
+		await get_tree().create_timer(0.6).timeout
+		await _shot("/tmp/seq_in_%d.png" % i)
+	await get_tree().create_timer(1.0).timeout
+	print("SEQ after enter mode=%s busy=%s" % [mode, seq.busy()])
+	await _shot("/tmp/seq_in_end.png")
+	cam_mode = 2
+	car.set_interior(true)
+	await get_tree().create_timer(0.4).timeout
+	await _shot("/tmp/seq_cabin.png")
+	cam_mode = 0
+	car.set_interior(false)
+	await get_tree().create_timer(0.5).timeout
+	await _shot("/tmp/seq_chase.png")
+	_exit_car_animated()
+	for i in 6:
+		await get_tree().create_timer(0.6).timeout
+		await _shot("/tmp/seq_out_%d.png" % i)
+	await get_tree().create_timer(1.0).timeout
+	print("SEQ after exit mode=%s busy=%s foot=%s car=%s" % [mode, seq.busy(), foot.position, car.position])
+	await _shot("/tmp/seq_out_end.png")
+	get_tree().quit()
+
+## Salon: har mashinada haydovchi o'rindig'i, ko'z nuqtasi va rul (nur bilan topilgan) tekshiriladi.
+func _cabin_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 13.0
+	_update_env(true)
+	free_cam = true
+	for i in 5:
+		var spec: Dictionary = CarFactory.SPECS[i]
+		var m: Node3D = CarFactory.build(spec)
+		add_child(m)
+		var p := Vector3(-60 + i * 7.0, 0, -150)
+		m.position = p
+		var cab: Dictionary = m.get_node("Body").get_child(0).get_meta("cabin", {})
+		m.add_child(CarFactory.build_real_interior(cab))
+		print("CABIN %s %s" % [spec["name"], cab])
+		var d := Humanoid.build(Color(0.8, 0.2, 0.2), Color(0.1, 0.1, 0.3))
+		m.add_child(d)
+		d.position = Vector3(cab["hip"]) - Vector3(0, 0.58, -0.04)
+		Humanoid.play(d, "M_Driving")
+	await get_tree().create_timer(1.0).timeout
+	for i in 5:
+		var x := -60 + i * 7.0
+		var m2: Node3D = get_child(get_child_count() - 5 + i) as Node3D
+		var cab: Dictionary = m2.get_node("Body").get_child(0).get_meta("cabin", {})
+		cam.fov = 72.0
+		cam.position = Vector3(x, 0, -150) + Vector3(cab["eye"]) + Vector3(0, 0, 0.0)
+		cam.look_at(cam.position + Vector3(0, -0.55, 1), Vector3.UP)
+		(m2.get_child(m2.get_child_count() - 1) as Node3D).visible = false
+		await _shot("/tmp/cab_%d_eye.png" % i)
+		(m2.get_child(m2.get_child_count() - 1) as Node3D).visible = true
+		cam.fov = 50.0
+		cam.position = Vector3(x + 3.2, 1.25, -150 + 0.2)
+		cam.look_at(Vector3(x, 1.0, -150) + Vector3(cab["hip"]) * Vector3(1, 0, 1), Vector3.UP)
+		await _shot("/tmp/cab_%d_side.png" % i)
+	print("CABIN ok")
 	get_tree().quit()
 
 ## Missiya suhbat sahnasi: E bosiladi, sahna o'ynaydi, keyin missiya boshlanadi.

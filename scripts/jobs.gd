@@ -285,6 +285,10 @@ func _process(delta: float) -> void:
 	if d > radius:
 		_wait = 0.0
 		return
+	if s.get("foot", false) and main.mode == "car":
+		main.hud.set_hint("Mashinadan tushing (F) va piyoda kiring")
+		_wait = 0.0
+		return
 	if s["stop"] and absf(main.player_speed()) > 3.0:
 		main.hud.set_hint("To'xtang")
 		return

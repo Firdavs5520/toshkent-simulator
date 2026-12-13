@@ -204,13 +204,29 @@ func play_intro(done: Callable) -> void:
 		Color(0.8, 0.6, 0.46), Color(0.06, 0.045, 0.04), {"hair_len": 0.5, "beard": 0.2, "long_sleeve": true})
 	var jasur: Node3D = Humanoid.build(Color(0.12, 0.42, 0.5), Color(0.1, 0.1, 0.12), Color(0.76, 0.56, 0.42),
 		Color(0.05, 0.04, 0.03), {"hair_len": 0.35, "beard": 0.6, "pattern": 1})
-	var bag := MeshInstance3D.new()
+	# sumka o'ng qo'lda: qo'l suyagiga bog'langan, osilib turadi (havoda suzmaydi)
+	var bag := Node3D.new()
+	var bb := MeshInstance3D.new()
 	var bm := BoxMesh.new()
-	bm.size = Vector3(0.42, 0.3, 0.2)
-	bag.mesh = bm
-	bag.material_override = CarFactory.mat(Color(0.35, 0.22, 0.12), 0.7)
-	bag.position = Vector3(0.28, 0.62, 0.02)
-	hero.add_child(bag)
+	bm.size = Vector3(0.14, 0.3, 0.42)
+	bb.mesh = bm
+	bb.position = Vector3(0, -0.2, 0)
+	bb.material_override = CarFactory.mat(Color(0.35, 0.22, 0.12), 0.7)
+	bag.add_child(bb)
+	var hd := MeshInstance3D.new()
+	var hm := BoxMesh.new()
+	hm.size = Vector3(0.03, 0.05, 0.14)
+	hd.mesh = hm
+	hd.position = Vector3(0, -0.03, 0)
+	hd.material_override = CarFactory.mat(Color(0.1, 0.07, 0.05), 0.6)
+	bag.add_child(hd)
+	var att := BoneAttachment3D.new()
+	att.bone_name = "hand_r"
+	(hero.get_node("Armature/Skeleton3D") as Skeleton3D).add_child(att)
+	bag.top_level = true
+	att.add_child(bag)
+	_bag = bag
+	_bag_hand = att
 	for a in [hero, jasur]:
 		main.add_child(a)
 		_actors.append(a)
@@ -422,7 +438,12 @@ func _clear_actors() -> void:
 			a.queue_free()
 	_actors.clear()
 
+var _bag: Node3D
+var _bag_hand: Node3D
 func _process(delta: float) -> void:
+	if is_instance_valid(_bag) and is_instance_valid(_bag_hand) and is_instance_valid(_hero):
+		_bag.global_position = _bag_hand.global_position + Vector3(0, -0.04, 0)
+		_bag.global_rotation = Vector3(0, _hero.global_rotation.y, 0)
 	if not active or _shots.is_empty():
 		return
 	var sh: Array = _shots[_i]

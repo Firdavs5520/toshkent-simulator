@@ -190,7 +190,7 @@ func _build_carts() -> void:
 		lbl.position = base + Vector3(0, 2.7, 0)
 		lbl.visibility_range_end = 80.0
 		c.add_child(lbl)
-		var seller := Humanoid.build(Color(0.95, 0.95, 0.95), Color(0.2, 0.2, 0.25))
+		var seller := Humanoid.random_person(Color(0.95, 0.95, 0.95))
 		add_child(seller)
 		seller.position = base + Vector3(0, 0, -0.9)
 
@@ -267,7 +267,7 @@ func _spawn_event() -> void:
 		var car := CarFactory.build(sp)
 		car.rotation.y = 0.3
 		event_node.add_child(car)
-		var drv := Humanoid.build(Color(0.3, 0.35, 0.5), Color(0.15, 0.15, 0.2))
+		var drv := Humanoid.random_person()
 		drv.position = Vector3(1.6, 0, 1.4)
 		event_node.add_child(drv)
 		main.hud.toast("Yaqinda mashina buzilib qolgan: haydovchi yordam so'rayapti", UI.CYAN)

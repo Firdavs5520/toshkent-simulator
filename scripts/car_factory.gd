@@ -253,11 +253,11 @@ static func build_two(spec: Dictionary, tuning := {}) -> Node3D:
 ## extra: "" | "police" | "ambulance" | "wedding"
 ## Haqiqiy model sozlamalari: burilish (old tomon +z bo'lishi uchun), logotip/nishon mesh nomlari.
 const MODEL_FIX := {
-	"kobra": {"yaw": PI, "own_wheels": 0.305, "badges": [0.54, 0.8], "plates": [0.4, 0.62]},
-	"neksus": {"yaw": 0.0, "badges": [0.62, 0.9], "plates": [0.4, 0.56]},
-	"uchqun": {"yaw": PI, "badges": [0.49, 1.06], "plates": [0.36, 0.88]},
-	"damoq": {"yaw": PI, "badges": [0.8, 1.0], "plates": [0.55, 0.84]},
-	"matis": {"yaw": PI, "badges": [0.6, 0.86], "plates": [0.4, 0.55]},
+	"kobra": {"yaw": PI, "own_wheels": 0.305, "cabin": {"hip": Vector3(0.37, 0.4, -0.22), "eye": Vector3(0.37, 1.1, -0.1)}, "wheel_a": 0.6, "badges": [0.54, 0.8], "plates": [0.4, 0.62]},
+	"neksus": {"yaw": 0.0, "cabin": {"hip": Vector3(0.36, 0.48, -0.25)}, "badges": [0.62, 0.9], "plates": [0.4, 0.56]},
+	"uchqun": {"yaw": PI, "cabin": {"hip": Vector3(0.34, 0.52, -0.1)}, "badges": [0.49, 1.06], "plates": [0.36, 0.88]},
+	"damoq": {"yaw": PI, "cabin": {"hip": Vector3(0.32, 0.85, 0.95)}, "wheel_a": 0.0, "badges": [0.8, 1.0], "plates": [0.55, 0.84]},
+	"matis": {"yaw": PI, "cabin": {"hip": Vector3(0.32, 0.55, -0.05)}, "wheel_a": 0.99, "badges": [0.6, 0.86], "plates": [0.4, 0.55]},
 }
 const LOGO_WORDS := ["logo", "badge", "emblem", "chevrolet", "daewoo", "chevy", "znachok", "emblema"]
 static var _models := {}
@@ -323,6 +323,19 @@ static func real_model(path: String, spec: Dictionary) -> Node3D:
 		var thin := minf(b3.size.x, minf(b3.size.y, b3.size.z))
 		if absf(cc.x) < Wm * 0.18 and absf(cc.z) > L * 0.36 and mx < 0.62 and thin < 0.08 and cc.y < 1.3:
 			mi.visible = false
+			continue
+		# salon ichidagi qismlar (o'rindiq, panel, rul): faqat yaqindan chiziladi (FPS uchun)
+		var nm2 := String(mi.name).to_lower()
+		var inner := false
+		for w in ["interior", "bancos", "banco", "painel", "steering", "seat", "dash", "volante", "salon"]:
+			if nm2.contains(w):
+				inner = true
+		if not inner and b3.size.x < Wm * 0.8 and b3.size.z < L * 0.55 and b3.position.y > 0.2 and b3.end.y < aabb.size.y * k * 0.85 and absf(cc.x) < Wm * 0.36 and absf(cc.z) < L * 0.3:
+			inner = true
+		if inner:
+			mi.visibility_range_end = 28.0
+			mi.visibility_range_end_margin = 4.0
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	holder.set_meta("len", L)
 	holder.set_meta("roof", aabb.size.y * k)
 	holder.set_meta("wheels", [])
@@ -347,7 +360,71 @@ static func real_model(path: String, spec: Dictionary) -> Node3D:
 	var pz: Array = _badge_z(key + "_p", meshes, holder, pys)
 	if pz.size() == 2:
 		holder.set_meta("plates", [Vector3(0, float(pys[0]), float(pz[0]) + 0.02), Vector3(0, float(pys[1]), float(pz[1]) - 0.02)])
+	holder.set_meta("cabin", _cabin(key, meshes, holder, spec))
 	return holder
+
+## Salon o'lchamlari nur bilan topiladi: haydovchi o'rindig'i (yostiq balandligi, suyanchiq),
+## ko'z nuqtasi (tom ostidan pastroq) va rul. Natija keshda.
+static var _cab_cache := {}
+static func _ray_all(meshes: Array[MeshInstance3D], top: Node3D, from: Vector3, dir: Vector3, max_d: float) -> float:
+	var best := max_d
+	for mi in meshes:
+		if not mi.visible or mi.mesh == null:
+			continue
+		var t := _rel_xform(mi, top)
+		var inv := t.affine_inverse()
+		var tm: TriangleMesh = _tri(mi)
+		if tm == null:
+			continue
+		var hit: Dictionary = tm.intersect_ray(inv * from, (inv.basis * dir).normalized())
+		if hit.is_empty():
+			continue
+		var d: float = from.distance_to(t * Vector3(hit["position"]))
+		if d < best:
+			best = d
+	return best
+
+static var _tri_cache := {}
+static func _tri(mi: MeshInstance3D) -> TriangleMesh:
+	var id := mi.mesh.get_instance_id()
+	if not _tri_cache.has(id):
+		_tri_cache[id] = mi.mesh.generate_triangle_mesh()
+	return _tri_cache[id]
+
+static func _cabin(key: String, meshes: Array[MeshInstance3D], top: Node3D, spec: Dictionary) -> Dictionary:
+	var fix: Dictionary = MODEL_FIX.get(key, {})
+	var W: float = spec["W"]
+	var hip: Vector3 = fix.get("cabin", {}).get("hip", Vector3(W * 0.21, 0.5, -0.2))
+	# ko'z: tosdan 0.64 m yuqori, biroz oldinda; rul: ko'zdan pastda va oldinda
+	var c := {"hip": hip, "eye": hip + Vector3(0, 0.64, 0.1), "wheel": hip + Vector3(0, 0.3, 0.52)}
+	for k in fix.get("cabin", {}):
+		c[k] = fix["cabin"][k]
+	# rul markazi: ko'zdan oldinga-pastga nurlar; yaqin (0.85 m gacha) urilgan burchaklar oralig'ining o'rtasi
+	var eye: Vector3 = c["eye"]
+	if fix.has("wheel_a"):
+		var wa: float = fix["wheel_a"]
+		if wa <= 0.0:
+			c["no_emblem"] = true
+			return c
+		var wdir := Vector3(0, -wa, 1).normalized()
+		var wd := _ray_all(meshes, top, eye, wdir, 1.6)
+		if wd < 1.6:
+			c["wheel"] = eye + wdir * (wd - 0.012)
+			c["wheel_tilt"] = -atan(wa)
+		return c
+	var hits := []
+	for i in 40:
+		var a := 0.15 + i * 0.02
+		var dir := Vector3(0, -a, 1).normalized()
+		var d := _ray_all(meshes, top, eye, dir, 0.9)
+		if d < 0.88 and d > 0.25:
+			hits.append([a, d])
+	if hits.size() >= 3:
+		var mid: Array = hits[hits.size() / 2]
+		var dir2 := Vector3(0, -float(mid[0]), 1).normalized()
+		c["wheel"] = eye + dir2 * (float(mid[1]) - 0.012)
+		c["wheel_tilt"] = -atan2(float(mid[0]), 1.0) + 0.0
+	return c
 
 static var _bz_cache := {}
 
@@ -385,7 +462,7 @@ static func _badge_z(key: String, meshes: Array[MeshInstance3D], top: Node3D, ys
 	return res
 
 ## O'yinning o'z belgisi: xrom oval ichida firuza "T" shakli (hech bir real brendga o'xshamaydi).
-static func _emblem(parent: Node3D, pos: Vector3, front: bool) -> void:
+static func _emblem(parent: Node3D, pos: Vector3, front: bool) -> Node3D:
 	var e := Node3D.new()
 	e.position = pos
 	e.rotation.y = 0.0 if front else PI
@@ -416,6 +493,7 @@ static func _emblem(parent: Node3D, pos: Vector3, front: bool) -> void:
 	var mark := glow(Color(0.2, 0.88, 0.78), 0.6)
 	_box(e, Vector3(0, 0.025, 0.014), Vector3(0.12, 0.022, 0.01), mark)
 	_box(e, Vector3(0, -0.01, 0.014), Vector3(0.024, 0.07, 0.01), mark)
+	return e
 
 static func _collect(n: Node, out: Array[MeshInstance3D]) -> void:
 	if n is MeshInstance3D:
@@ -565,6 +643,27 @@ static func _plate(parent: Node3D, pos: Vector3, rot_y: float, txt: String, extr
 	parent.add_child(l)
 
 ## Salon: rul chap tomonda (O'zbekistondagidek).
+## Haqiqiy model saloni: asl salon ko'rinadi, faqat rul o'rtasidagi brend belgisi o'yin belgisi bilan yopiladi.
+static func build_real_interior(cab: Dictionary) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Interior"
+	var s := Node3D.new()
+	s.name = "Steer"
+	root.add_child(s)
+	var l := Label3D.new()
+	l.name = "Speedo"
+	l.visible = false
+	root.add_child(l)
+	if not cab.get("no_emblem", false):
+		var e := _emblem(root, Vector3(cab["wheel"]), false)
+		e.rotation.x = float(cab.get("wheel_tilt", -0.4))
+		e.scale = Vector3.ONE * 0.72
+		# rul markazidagi asl belgi ustiga chiqishi uchun haydovchi tomonga suramiz
+		if cab.has("eye"):
+			var to_eye: Vector3 = (Vector3(cab["eye"]) - e.position).normalized()
+			e.position += to_eye * 0.045
+	return root
+
 static func build_interior(spec: Dictionary) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Interior"

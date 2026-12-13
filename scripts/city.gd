@@ -114,6 +114,29 @@ func build() -> void:
 	_traffic_lights()
 	_bus_stops()
 	_metro()
+	_chunk_multimeshes()
+
+## Barcha katta MultiMesh larni bo'laklarga bo'lish (FPS: faqat ko'rinadigan qism chiziladi).
+const ChunkedMM = preload("res://scripts/chunked_mm.gd")
+func _chunk_multimeshes() -> void:
+	var swap := {}
+	for n in find_children("*", "MultiMeshInstance3D", true, false):
+		var mmi := n as MultiMeshInstance3D
+		if mmi.multimesh == null or mmi.multimesh.instance_count < 40 or mmi.multimesh.transform_format != MultiMesh.TRANSFORM_3D:
+			continue
+		var old: MultiMesh = mmi.multimesh
+		var tris := 0
+		if old.mesh:
+			tris = old.mesh.get_faces().size() / 3
+		# mayda narsalar (ustun, chiroq) yaqinroqda o'chadi; daraxtlar uzoqroqda
+		var far := 420.0 if tris > 60 else 260.0
+		swap[old] = ChunkedMM.split(mmi, far)
+	for k in tree_mm:
+		if swap.has(tree_mm[k]):
+			tree_mm[k] = swap[tree_mm[k]]
+	for i in lamp_mm.size():
+		if swap.has(lamp_mm[i]):
+			lamp_mm[i] = swap[lamp_mm[i]]
 
 func _process(delta: float) -> void:
 	_t += delta
@@ -762,7 +785,7 @@ func _trees() -> void:
 	cone.radial_segments = 9
 	tree_mm["pine"] = _tree_mm(pine_x, pine_c, _crown_mesh(13, 34, Vector3(2.2, 2.2, 2.2), true), leaf)
 
-func _tree_mm(xf: Array[Transform3D], cols: Array[Color], mesh: Mesh, mt: Material) -> MultiMesh:
+func _tree_mm(xf: Array[Transform3D], cols: Array[Color], mesh: Mesh, mt: Material) -> Variant:
 	if xf.is_empty():
 		return null
 	var mm := MultiMesh.new()

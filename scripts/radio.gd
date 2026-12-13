@@ -26,8 +26,15 @@ var _ephase := 0.0
 var _elp := 0.0
 var _ev := 0.0
 var horn_on := false
+const EngineAudio = preload("res://scripts/engine_audio.gd")
+var eng := EngineAudio.new()
+## Bir martalik effekt: "door_open", "door_close", "start", "shift".
+func play_sfx(kind: String) -> void:
+	eng.shot(kind)
 var _siren := false
 var _hphase := 0.0
+var _h2 := 0.0
+var _sphase := 0.0
 
 func setup(m) -> void:
 	main = m
@@ -256,22 +263,25 @@ func _process(_d: float) -> void:
 			pb.push_frame(Vector2(v, v))
 	if epb:
 		var n2 := epb.get_frames_available()
-		for i in n2:
-			_ephase = fmod(_ephase + engine_freq / RATE, 1.0)
-			var e := (_ephase * 2.0 - 1.0) + 0.5 * sin(_ephase * TAU * 2.0)
-			var lp_k: float = [0.12, 0.07, 0.05][exhaust]
-			_elp += (e - _elp) * lp_k * (1.0 if exhaust < 2 or randf() > 0.002 else 6.0)
-			_ev += (engine_vol - _ev) * 0.002
-			var ex_k: float = [1.0, 1.35, 1.6][exhaust]
-			var out: float = _elp * _ev * sfx * ex_k
-			if horn_on:
-				_hphase = fmod(_hphase + 415.0 / RATE, 1.0)
-				out += (1.0 if _hphase < 0.5 else -1.0) * 0.08
-			if _siren:
+		if n2 > 0:
+			eng.exhaust = exhaust
+			eng.vol = engine_vol * sfx * 1.6
+			eng.on = engine_vol > 0.0
+			var buf := eng.fill(n2)
+			if horn_on or _siren:
 				var sec := Time.get_ticks_msec() / 1000.0
-				var sf := 700.0 + 250.0 * sin(sec * 5.0)
-				_hphase = fmod(_hphase + sf / RATE, 1.0)
-				out += sin(_hphase * TAU) * 0.05
-			epb.push_frame(Vector2(out, out))
+				for i in n2:
+					var out := 0.0
+					if horn_on:
+						# ikki tonli signal (420 va 504 Hz), yumshatilgan
+						_hphase = fmod(_hphase + 420.0 / RATE, 1.0)
+						_h2 = fmod(_h2 + 504.0 / RATE, 1.0)
+						out += ((1.0 if _hphase < 0.5 else -1.0) * 0.5 + sin(_h2 * TAU) * 0.5 + (1.0 if _h2 < 0.5 else -1.0) * 0.3) * 0.06 * sfx
+					if _siren:
+						var sf := 700.0 + 250.0 * sin(sec * 5.0)
+						_sphase = fmod(_sphase + sf / RATE, 1.0)
+						out += sin(_sphase * TAU) * 0.05
+					buf[i] += Vector2(out, out)
+			epb.push_buffer(buf)
 	if file_player.playing:
 		file_player.volume_db = linear_to_db(maxf(0.001, volume))

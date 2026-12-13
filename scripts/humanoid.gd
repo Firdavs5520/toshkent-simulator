@@ -38,6 +38,7 @@ static func _limb(parent: Node3D, pivot: Vector3, r: float, h: float, m: Materia
 const MALE := "res://assets/people/Regular_Male_FullBody.gltf"
 const FEMALE := "res://assets/people/Regular_Female_FullBody.gltf"
 const ANIMS := "res://assets/people/UAL1_Standard.glb"
+const MIXAMO := "res://assets/people/mixamo_lib.res"
 static var _scenes := {}
 static var _lib: AnimationLibrary
 static var _body_mesh := {}        # jins -> bo'yalgan ArrayMesh
@@ -51,6 +52,11 @@ static func _anim_lib() -> AnimationLibrary:
 		var ap: AnimationPlayer = tmp.find_child("AnimationPlayer", true, false)
 		_lib = (ap.get_animation_library(&"") as AnimationLibrary).duplicate(true)
 		tmp.free()
+		# Mixamo'dan ko'chirilgan animatsiyalar (tools/anim/bake_mixamo.gd): M_ bilan boshlanadi
+		if ResourceLoader.exists(MIXAMO):
+			var mx: AnimationLibrary = load(MIXAMO)
+			for an in mx.get_animation_list():
+				_lib.add_animation(an, mx.get_animation(an))
 		for n in ["Idle", "Walk", "Walk_Formal", "Jog_Fwd", "Sprint", "Driving", "Sitting_Idle", "Idle_Talking", "Crouch_Idle", "Crouch_Fwd", "Push", "Swim_Idle", "Swim_Fwd", "Dance", "Jump"]:
 			if _lib.has_animation(n):
 				_lib.get_animation(n).loop_mode = Animation.LOOP_LINEAR
@@ -120,9 +126,12 @@ static func _paint(mi: MeshInstance3D, sk: Skeleton3D) -> ArrayMesh:
 		uv2[v] = Vector2(1.0 if z == 5 else 0.0, 1.0 if z == 6 else 0.0)
 	arr[Mesh.ARRAY_COLOR] = cols
 	arr[Mesh.ARRAY_TEX_UV2] = uv2
-	var out := ArrayMesh.new()
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, (src.surface_get_format(0) & ~Mesh.ARRAY_FORMAT_VERTEX) | Mesh.ARRAY_FORMAT_COLOR | Mesh.ARRAY_FORMAT_TEX_UV2)
-	out.surface_set_material(0, src.surface_get_material(0))
+	# uzoqdagi odamlar uchun soddalashtirilgan variantlar (LOD): 14 ming uchburchakdan ~1-2 minggacha
+	var im := ImporterMesh.new()
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, src.surface_get_material(0), "body", (src.surface_get_format(0) & ~Mesh.ARRAY_FORMAT_VERTEX) | Mesh.ARRAY_FORMAT_COLOR | Mesh.ARRAY_FORMAT_TEX_UV2)
+	im.generate_lods(25.0, 60.0, [])
+	var out: ArrayMesh = im.get_mesh()
+	print_verbose("Humanoid LODs: ", im.get_surface_lod_count(0))
 	return out
 
 static func _body_shader() -> Shader:
@@ -141,6 +150,9 @@ uniform float long_sleeve = 1.0;
 uniform float pattern = 0.0;      // 0 oddiy, 1 ikat chiziqlar (chopon), 2 katak
 uniform vec3 hair_col : source_color = vec3(0.06, 0.045, 0.04);
 uniform float beard = 0.15;
+uniform float girth = 0.0;
+uniform float cut_y = -1000.0;    // mashinada: bu balandlikdan (dunyo) pastki qism chizilmaydi (oyoqlar poldan chiqmasin)
+varying float wy;        // 0 ozg'in ... 1 to'la (ko'ylak va shim qismi kengayadi)
 varying vec4 zc;
 varying vec2 zh;
 varying vec3 lpos;
@@ -148,11 +160,15 @@ void vertex() {
 	zc = COLOR;
 	zh = UV2;
 	lpos = VERTEX;
+	float body = clamp(COLOR.r + COLOR.g * 0.8, 0.0, 1.0);
+	VERTEX += NORMAL * girth * 0.045 * body;
+	wy = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
 }
 float fabric(vec2 uv) {
 	return 0.97 + 0.03 * sin(uv.x * 1400.0) * sin(uv.y * 1400.0);
 }
 void fragment() {
+	if (wy < cut_y) { discard; }
 	float w[7] = float[7](1.0 - zc.r - zc.g - zc.b - zc.a - zh.x - zh.y, zc.r, zc.g, zc.b, zc.a, zh.x, zh.y);
 	int z = 0;
 	for (int i = 1; i < 7; i++) { if (w[i] > w[z]) { z = i; } }
@@ -286,6 +302,16 @@ static func build(shirt: Color, pants: Color, skin := Color(0.82, 0.62, 0.48), h
 		tail.position = Vector3(0, -0.02, -0.09)
 		tail.rotation.x = 0.3
 		head.add_child(tail)
+	if bm:
+		bm.set_shader_parameter("girth", float(opts.get("girth", 0.0)))
+	# bo'y va gavda: har odam boshqacha (1.0 = 1.8 m)
+	var hs: float = opts.get("height", 1.0)
+	var ws: float = hs * (1.0 + float(opts.get("girth", 0.0)) * 0.1)
+	arm.scale = Vector3(ws, hs, ws)
+	_accessories(root, head, opts, hair, female)
+	root.set_meta("walk", opts.get("walk", "Walk"))
+	root.set_meta("idle", opts.get("idle", "Idle"))
+	root.set_meta("walk_k", float(opts.get("walk_k", 1.0)))
 	var ap := AnimationPlayer.new()
 	ap.name = "AP"
 	root.add_child(ap)
@@ -298,10 +324,17 @@ static func build(shirt: Color, pants: Color, skin := Color(0.82, 0.62, 0.48), h
 	root.set_meta("limbs", [])
 	return root
 
-## Animatsiya: nom va tezlik (blend bilan).
+## Animatsiya: nom va tezlik (blend bilan). "Walk" va "Idle" har odamning o'z uslubiga almashadi.
 static func play(model: Node3D, anim: String, spd := 1.0) -> void:
 	var ap: AnimationPlayer = model.get_meta("ap", null)
 	if ap == null:
+		return
+	if anim == "Walk":
+		anim = model.get_meta("walk", "Walk")
+		spd *= float(model.get_meta("walk_k", 1.0))
+	elif anim == "Idle":
+		anim = model.get_meta("idle", "Idle")
+	if not ap.has_animation(anim):
 		return
 	if ap.current_animation != anim:
 		ap.play(anim, 0.2)
@@ -337,3 +370,169 @@ static func animate(model: Node3D, phase: float, amp: float) -> void:
 	(l[1] as Node3D).rotation.x = -s
 	(l[2] as Node3D).rotation.x = -s * 0.8
 	(l[3] as Node3D).rotation.x = s * 0.8
+
+
+## Bosh kiyim, ko'zoynak, ro'mol: odamlar bir-biriga o'xshamasin.
+static func _accessories(root: Node3D, head: Node3D, opts: Dictionary, hair: Color, female: bool) -> void:
+	var hat: String = opts.get("hat", "")
+	if hat == "doppi":
+		var d := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.088
+		cm.bottom_radius = 0.104
+		cm.height = 0.075
+		cm.radial_segments = 4
+		d.mesh = cm
+		d.rotation.y = PI / 4.0
+		d.position = Vector3(0, 0.165, -0.01)
+		var dm := StandardMaterial3D.new()
+		dm.albedo_color = Color(0.04, 0.04, 0.05)
+		dm.roughness = 0.8
+		d.material_override = dm
+		head.add_child(d)
+		# oq bodom naqshi (chust doppisi)
+		for k in 4:
+			var b := MeshInstance3D.new()
+			var bmh := BoxMesh.new()
+			bmh.size = Vector3(0.05, 0.03, 0.004)
+			b.mesh = bmh
+			var wm := StandardMaterial3D.new()
+			wm.albedo_color = Color(0.92, 0.92, 0.88)
+			b.material_override = wm
+			var ang := PI / 4.0 + k * PI / 2.0
+			b.position = Vector3(sin(ang) * 0.072, 0.16, -0.01 + cos(ang) * 0.072)
+			b.rotation.y = ang
+			head.add_child(b)
+	elif hat == "kepka":
+		var col: Color = opts.get("hat_col", Color(0.15, 0.2, 0.32))
+		var km := StandardMaterial3D.new()
+		km.albedo_color = col
+		km.roughness = 0.75
+		var c := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.108
+		sm.height = 0.12
+		sm.is_hemisphere = true
+		c.mesh = sm
+		c.position = Vector3(0, 0.1, -0.005)
+		c.material_override = km
+		head.add_child(c)
+		var v := MeshInstance3D.new()
+		var vm := BoxMesh.new()
+		vm.size = Vector3(0.16, 0.012, 0.09)
+		v.mesh = vm
+		v.position = Vector3(0, 0.105, 0.12)
+		v.rotation.x = 0.12
+		v.material_override = km
+		head.add_child(v)
+	elif hat == "romol":
+		var rm := StandardMaterial3D.new()
+		rm.albedo_color = opts.get("hat_col", Color(0.75, 0.2, 0.3))
+		rm.roughness = 0.9
+		var r := MeshInstance3D.new()
+		var sm2 := SphereMesh.new()
+		sm2.radius = 0.118
+		sm2.height = 0.25
+		r.mesh = sm2
+		r.position = Vector3(0, 0.06, -0.022)
+		r.scale = Vector3(1.0, 1.0, 1.08)
+		r.material_override = rm
+		head.add_child(r)
+		var knot := MeshInstance3D.new()
+		var bx := BoxMesh.new()
+		bx.size = Vector3(0.1, 0.12, 0.05)
+		knot.mesh = bx
+		knot.position = Vector3(0, -0.04, -0.12)
+		knot.rotation.x = 0.4
+		knot.material_override = rm
+		head.add_child(knot)
+	if opts.get("glasses", false):
+		var gm := StandardMaterial3D.new()
+		gm.albedo_color = Color(0.05, 0.05, 0.06)
+		gm.metallic = 0.6
+		gm.roughness = 0.3
+		for sx in [-1.0, 1.0]:
+			var g := MeshInstance3D.new()
+			var tm := TorusMesh.new()
+			tm.inner_radius = 0.019
+			tm.outer_radius = 0.025
+			tm.rings = 12
+			tm.ring_segments = 4
+			g.mesh = tm
+			g.rotation.x = PI / 2.0
+			g.position = Vector3(sx * 0.033, 0.06, 0.095)
+			g.material_override = gm
+			head.add_child(g)
+		var br := MeshInstance3D.new()
+		var bb := BoxMesh.new()
+		bb.size = Vector3(0.02, 0.004, 0.004)
+		br.mesh = bb
+		br.position = Vector3(0, 0.062, 0.097)
+		br.material_override = gm
+		head.add_child(br)
+
+## Tasodifiy odam: jins, yosh, bo'y, gavda, teri, soch, kiyim, yurish va turish uslubi.
+## Qaytaradi: [shirt, pants, skin, hair, opts] (build() ga beriladi).
+static func random_look(rng: RandomNumberGenerator) -> Array:
+	var fem := rng.randf() < 0.45
+	var r := rng.randf()
+	var age := 0 if r < 0.3 else (1 if r < 0.8 else 2)   # 0 yosh, 1 o'rta, 2 keksa
+	var skin := Color(0.86, 0.68, 0.53).lerp(Color(0.52, 0.36, 0.26), pow(rng.randf(), 1.3))
+	var hairs := [Color(0.04, 0.03, 0.03), Color(0.1, 0.07, 0.05), Color(0.22, 0.15, 0.09), Color(0.35, 0.22, 0.12)]
+	var hair: Color = hairs[rng.randi() % hairs.size()]
+	if age == 2:
+		hair = Color(0.62, 0.6, 0.58).lerp(Color(0.85, 0.85, 0.83), rng.randf())
+	elif age == 1 and rng.randf() < 0.3:
+		hair = hair.lerp(Color(0.6, 0.6, 0.6), 0.4)
+	var shirts_m := [Color(0.88, 0.88, 0.86), Color(0.18, 0.26, 0.45), Color(0.12, 0.12, 0.13), Color(0.32, 0.36, 0.3), Color(0.55, 0.12, 0.12), Color(0.62, 0.55, 0.42), Color(0.3, 0.45, 0.6), Color(0.15, 0.32, 0.25)]
+	var shirts_f := [Color(0.75, 0.2, 0.35), Color(0.9, 0.85, 0.75), Color(0.25, 0.4, 0.7), Color(0.55, 0.25, 0.6), Color(0.95, 0.6, 0.2), Color(0.12, 0.12, 0.14), Color(0.2, 0.55, 0.5), Color(0.85, 0.45, 0.5)]
+	var shirt: Color = (shirts_f if fem else shirts_m)[rng.randi() % 8]
+	shirt = shirt.lerp(Color(rng.randf(), rng.randf(), rng.randf()), 0.12)
+	var pants_all := [Color(0.1, 0.1, 0.12), Color(0.18, 0.24, 0.4), Color(0.32, 0.28, 0.22), Color(0.22, 0.22, 0.24), Color(0.4, 0.38, 0.33)]
+	var pants: Color = pants_all[rng.randi() % pants_all.size()]
+	if fem and rng.randf() < 0.5:
+		pants = shirt.darkened(0.25)   # uzun ko'ylak / atlas
+	var o := {"female": fem}
+	o["height"] = (rng.randf_range(0.9, 1.0) if fem else rng.randf_range(0.95, 1.06)) * (0.97 if age == 2 else 1.0)
+	o["girth"] = clampf(rng.randf() * (0.6 if age == 0 else 1.0) + (0.25 if age == 2 else 0.0), 0.0, 1.0) if rng.randf() < 0.6 else 0.0
+	o["long_sleeve"] = rng.randf() < (0.8 if fem or age == 2 else 0.5)
+	o["pattern"] = 1 if (fem and rng.randf() < 0.3) else (2 if rng.randf() < 0.15 else 0)
+	o["beard"] = 0.0 if fem else (rng.randf_range(0.5, 0.95) if age == 2 and rng.randf() < 0.7 else rng.randf() * 0.6)
+	o["hair_len"] = (rng.randf_range(0.6, 1.0) if fem else rng.randf_range(0.05, 0.4)) if not (age == 2 and not fem and rng.randf() < 0.4) else 0.0
+	o["shoes"] = [Color(0.06, 0.05, 0.05), Color(0.88, 0.88, 0.88), Color(0.3, 0.2, 0.12), Color(0.15, 0.15, 0.2)][rng.randi() % 4]
+	o["glasses"] = rng.randf() < (0.35 if age == 2 else 0.12)
+	if fem and (age == 2 or rng.randf() < 0.3):
+		o["hat"] = "romol"
+		o["hat_col"] = [Color(0.75, 0.2, 0.3), Color(0.9, 0.88, 0.82), Color(0.2, 0.3, 0.6), Color(0.15, 0.15, 0.16), Color(0.85, 0.6, 0.2)][rng.randi() % 5]
+	elif not fem and age == 2 and rng.randf() < 0.65:
+		o["hat"] = "doppi"
+	elif not fem and age == 0 and rng.randf() < 0.25:
+		o["hat"] = "kepka"
+		o["hat_col"] = [Color(0.1, 0.1, 0.12), Color(0.8, 0.15, 0.15), Color(0.9, 0.9, 0.9)][rng.randi() % 3]
+	# yurish uslubi
+	var walks: Array
+	var idles: Array
+	if age == 2:
+		walks = ["M_OldWalk", "M_OldWalk", "Walk"]
+		idles = ["M_OldIdle", "M_IdleShift"]
+		o["walk_k"] = 0.8
+	elif fem:
+		walks = ["M_FemWalk", "M_FemWalk", "Walk", "M_HappyWalk"]
+		idles = ["M_Idle", "M_IdleShift", "M_Text", "M_Phone", "M_LookAround"]
+	else:
+		walks = ["Walk", "Walk_Formal", "M_HappyWalk", "M_SadWalk", "Walk"]
+		idles = ["M_Idle", "M_IdleShift", "M_Bored", "M_Phone", "M_LookAround", "Idle", "M_Text"]
+	o["walk"] = walks[rng.randi() % walks.size()]
+	o["idle"] = idles[rng.randi() % idles.size()]
+	o["age"] = age
+	return [shirt, pants, skin, hair, o]
+
+static var _crowd_rng := RandomNumberGenerator.new()
+## Tasodifiy odam yasaydi; shirt berilsa (alfa > 0) kiyim rangi o'sha bo'ladi (jamoa formasi, sotuvchi xalati).
+static func random_person(shirt := Color(0, 0, 0, 0), seed := -1) -> Node3D:
+	if seed >= 0:
+		_crowd_rng.seed = seed
+	var lk: Array = random_look(_crowd_rng)
+	if shirt.a > 0.0:
+		lk[0] = shirt
+	return build(lk[0], lk[1], lk[2], lk[3], lk[4])

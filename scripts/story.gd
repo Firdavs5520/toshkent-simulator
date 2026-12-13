@@ -262,27 +262,6 @@ func make_person(who: String) -> Node3D:
 		lk = [Color.from_hsv(float(h % 360) / 360.0, 0.45, 0.6), Color(0.15, 0.15, 0.2), Color(0.78, 0.58, 0.44), Color(0.06, 0.05, 0.04), {"hair_len": 0.3, "beard": 0.4 if h % 2 == 0 else 0.1}]
 	var opts: Dictionary = lk[4]
 	var p: Node3D = Humanoid.build(lk[0], lk[1], lk[2], lk[3], opts)
-	var hat: String = opts.get("hat", "")
-	if hat != "":
-		var head: Node3D = p.get_meta("head")
-		var d := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		if hat == "doppi":
-			cm.top_radius = 0.088
-			cm.bottom_radius = 0.104
-			cm.height = 0.075
-			cm.radial_segments = 4
-			d.rotation.y = PI / 4.0
-			d.position = Vector3(0, 0.165, -0.01)
-			d.material_override = CarFactory.mat(Color(0.04, 0.04, 0.05), 0.8)
-		else:
-			cm.top_radius = 0.095
-			cm.bottom_radius = 0.11
-			cm.height = 0.09
-			d.position = Vector3(0, 0.125, 0)
-			d.material_override = CarFactory.mat(Color(0.15, 0.2, 0.32), 0.7)
-		d.mesh = cm
-		head.add_child(d)
 	return p
 
 var _giver_model: Node3D
@@ -405,7 +384,9 @@ func _giver_pos() -> Vector3:
 
 func prompt(p: Vector3) -> String:
 	var m := current()
-	if not m.is_empty() and not main.jobs.active() and p.distance_to(_giver_pos()) < 4.0:
+	if not m.is_empty() and not main.jobs.active() and p.distance_to(_giver_pos()) < (4.0 if main.mode == "foot" else 9.0):
+		if main.mode != "foot":
+			return "%s sizni kutyapti: mashinadan tushing (F)" % m["giver"]
 		return "E: %s bilan gaplashish (%s)" % [m["giver"], m["t"]]
 	if _plq_near >= 0:
 		return "E: " + PLAQUES[_plq_near][0] + " haqida o'qish"
@@ -418,7 +399,7 @@ func interact() -> bool:
 		say([[pq[0], pq[2]]], Callable())
 		return true
 	var m := current()
-	if m.is_empty() or main.jobs.active() or p.distance_to(_giver_pos()) > 4.0:
+	if m.is_empty() or main.jobs.active() or p.distance_to(_giver_pos()) > 4.0 or main.mode != "foot":
 		return false
 	var gp := _giver_pos()
 	if m.has("choice"):
@@ -460,6 +441,14 @@ func _start(m: Dictionary) -> void:
 		var a: Array = sg
 		var d := {"pos": _pos(a[0]), "name": _pname(a[0]), "text": "Syujet: " + String(a[1]), "stop": a[4] if a.size() > 4 else true,
 			"wait": float(a[3]) if a.size() > 3 else 1.5}
+		# binoga, do'konga, odam oldiga boriladigan bosqichlar piyoda bajariladi (mashinada emas)
+		var txt := String(a[1])
+		var foot_words := ["markaziga boring", "do'koniga boring", "Hovliga", "Avtomaktabga boring", "bo'limiga boring", "Pochtadan", "chiqing", "Posilkalarni oling"]
+		var on_foot := false
+		for w in foot_words:
+			if txt.contains(w):
+				on_foot = true
+		d["foot"] = on_foot and bool(d["stop"]) and not (a.size() > 2 and float(a[2]) > 0.0)
 		if a.size() > 2 and float(a[2]) > 0.0:
 			d["timer"] = float(a[2])
 		stages.append(d)

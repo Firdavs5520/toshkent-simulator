@@ -290,7 +290,7 @@ func _crowd(center: Vector3, n: int, radius: float) -> void:
 	var shirts := [Color(0.9, 0.9, 0.92), Color(0.15, 0.3, 0.6), Color(0.55, 0.1, 0.15), Color(0.2, 0.45, 0.3), Color(0.35, 0.3, 0.25)]
 	for i in n:
 		var a := TAU * i / n + randf() * 0.3
-		var h := Humanoid.build(shirts[i % shirts.size()], Color(0.12, 0.12, 0.15))
+		var h := Humanoid.random_person(shirts[i % shirts.size()])
 		h.position = center + Vector3(cos(a), 0, sin(a)) * radius * randf_range(0.7, 1.0)
 		h.rotation.y = -a - PI / 2.0
 		_event_node.add_child(h)

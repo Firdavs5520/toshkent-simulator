@@ -1,6 +1,16 @@
 # Toshkent Simulator: o'zgarishlar
 
-## v0.7.1 — O'rnatish dasturi
+## v0.7.1 — O'rnatish dasturi va o'ynab tekshirilgan tuzatishlar
+- Yangi dvigatel ovozi: aylanish (RPM), 6 ta uzatma, uzatma almashish, shina chiyillashi, eshik, o't oldirish, ikki tonli signal
+- Mashinaga o'tirish va tushish animatsiyasi: eshik oldiga borib, egilib o'tiradi; haydovchi o'rindiqda ko'rinadi
+- Mashina ichidagi kamera haydovchi ko'zi balandligida, sichqoncha bilan atrofga qarash
+- Rul markazidagi begona logotip o'z belgimiz bilan yopildi
+- Odamlar har xil: bo'y, gavda, yosh (chol, kampir), soch, do'ppi, romol, ko'zoynak, yurish uslubi
+- Introda sumka endi qo'lda, havoda emas
+- Missiya joylariga mashinada kirib bo'lmaydi: mashinadan tushib, piyoda kirish kerak
+- Yangi pauza menyusi: o'yinchi kartasi, hozirgi missiya, rivojlanish chiziqlari, xarita, sozlamalar
+- Pauzada kamera endi osmonga uchib ketmaydi
+- FPS: shahar 96 m bo'laklarga bo'lindi, chizish yuki 7 barobar kamaydi; odamlarga LOD
 - Endi o'yin chiroyli o'rnatish dasturi bilan keladi: ish stolida va Pusk menyusida yorliq
 - O'yinning o'z ikonkasi (exe, yorliq, oyna)
 - O'chirish dasturi (Windows "Programmalar" ro'yxatida ko'rinadi)

@@ -98,7 +98,7 @@ func _crowd_update() -> void:
 		add_child(crowd)
 		var cols := [Color(0.1, 0.35, 0.75), Color(0.95, 0.95, 0.95), Color(0.15, 0.55, 0.25)]
 		for i in 26:
-			var h := Humanoid.build(cols[i % 3], Color(0.12, 0.12, 0.15))
+			var h := Humanoid.random_person(cols[i % 3], 500 + i)
 			h.position = Vector3(STADIUM.x + randf_range(-30, 30), 0, STADIUM.y - 48.0 - randf_range(0, 10))
 			h.rotation.y = randf() * TAU
 			crowd.add_child(h)
