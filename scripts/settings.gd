@@ -33,6 +33,8 @@ var data := {
 	"hud_fade": true,
 	"colorblind": false,
 	"crash_reports": true,
+	"crash_asked": false,  # xato hisobotlari uchun rozilik so'raldimi
+	"detect_ver": "",      # avto-sozlash qaysi versiyada qilingan (yangi versiyada qayta tekshiriladi)
 	"show_fps": false,
 	"lang": "uz",
 	"keys": {},
@@ -111,7 +113,12 @@ func load_cfg() -> void:
 			data[k] = cf.get_value("s", k, data[k])
 	else:
 		_auto_detect()
+	# yangilangan o'yinchilar uchun ham videokartaga mos sozlama (eski xavfsiz rejim "past"da qolib ketmasin)
+	if String(data.get("detect_ver", "")) != DETECT_VER:
+		_auto_detect()
 	Lang.lang = data["lang"]
+
+const DETECT_VER := "0.8.1"
 
 ## Birinchi ishga tushishda: ichki (integratsiyalashgan) videokarta bo'lsa yengil sozlamalar.
 func _auto_detect() -> void:
@@ -125,7 +132,7 @@ func _auto_detect() -> void:
 	if mid:
 		data["quality"] = 1
 		data["view_distance"] = 550.0
-	for w in ["intel", "uhd", "iris", "radeon(tm) graphics", "radeon graphics", "vega", "mx1", "mx2", "mx3"]:
+	for w in ["llvmpipe", "swiftshader", "software", "microsoft basic", "intel", "uhd", "iris", "radeon(tm) graphics", "radeon graphics", "vega", "mx1", "mx2", "mx3"]:
 		if w in gpu:
 			weak = true
 	if RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU:
@@ -135,7 +142,16 @@ func _auto_detect() -> void:
 		data["render_scale"] = 0.75
 		data["view_distance"] = 450.0
 		data["traffic"] = 0.6
-	print("GPU: ", gpu, " kuchsiz=", weak)
+	if not mid and not weak:
+		data["quality"] = maxi(int(data["quality"]), 2)
+		data["render_scale"] = maxf(float(data["render_scale"]), 1.0)
+		data["view_distance"] = maxf(float(data["view_distance"]), 700.0)
+		data["traffic"] = maxf(float(data["traffic"]), 1.0)
+	elif mid:
+		data["render_scale"] = maxf(float(data["render_scale"]), 1.0)
+		data["traffic"] = maxf(float(data["traffic"]), 1.0)
+	data["detect_ver"] = DETECT_VER
+	print("GPU: ", gpu, " kuchsiz=", weak, " orta=", mid)
 	save_cfg()
 
 const BOOT_LOCK := "user://boot.lock"
@@ -146,11 +162,13 @@ var safe_mode := false   # oldingi ishga tushish oxiriga yetmagan bo'lsa
 func boot_begin() -> void:
 	if FileAccess.file_exists(BOOT_LOCK):
 		safe_mode = true
+		_user_vals = {}
+		for k in ["quality", "render_scale", "view_distance", "traffic"]:
+			_user_vals[k] = data[k]
 		data["quality"] = 0
 		data["render_scale"] = minf(float(data["render_scale"]), 0.75)
 		data["view_distance"] = minf(float(data["view_distance"]), 450.0)
 		data["traffic"] = minf(float(data["traffic"]), 0.6)
-		save_cfg()
 		print("BOOT: oldingi yuklash tugamagan, xavfsiz grafika yoqildi")
 	var f := FileAccess.open(BOOT_LOCK, FileAccess.WRITE)
 	if f:
@@ -161,14 +179,18 @@ func boot_end() -> void:
 	if FileAccess.file_exists(BOOT_LOCK):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(BOOT_LOCK))
 
+## Xavfsiz rejimda faylga o'yinchining asl qiymatlari yoziladi: past grafika faqat shu safar uchun.
+var _user_vals := {}
+
 func save_cfg() -> void:
 	var cf := ConfigFile.new()
 	for k in data.keys():
-		cf.set_value("s", k, data[k])
+		cf.set_value("s", k, _user_vals[k] if safe_mode and _user_vals.has(k) else data[k])
 	cf.save(PATH)
 
 func set_value(k: String, v) -> void:
 	data[k] = v
+	_user_vals.erase(k)   # o'yinchi o'zi o'zgartirdi: shu qiymat saqlanadi
 	if k == "lang":
 		Lang.lang = v
 	save_cfg()

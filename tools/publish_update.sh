@@ -8,6 +8,7 @@ VER=$(grep -oP 'const VERSION := "\K[^"]+' scripts/updater.gd)
 REPO=$(grep -oP 'const REPO := "\K[^"]+' scripts/updater.gd)
 TMP=$(mktemp -d)
 cp build/ToshkentSimulator.exe "$TMP/"
+SHA=$(sha256sum build/ToshkentSimulator.exe | cut -d' ' -f1)
 (cd "$TMP" && zip -q -9 ToshkentSimulator.zip ToshkentSimulator.exe && rm ToshkentSimulator.exe)
 SIZE=$(stat -c %s "$TMP/ToshkentSimulator.zip")
 BASE="https://raw.githubusercontent.com/$REPO/updates"
@@ -18,7 +19,7 @@ PARTS=$(cd "$TMP" && ls part_* | sed "s#^#\"$BASE/#; s#\$#\"#" | paste -sd, -)
 URL=""
 if [ "$SIZE" -lt 95000000 ]; then URL="$BASE/ToshkentSimulator.zip"; else rm "$TMP/ToshkentSimulator.zip"; fi
 cat > "$TMP/latest.json" <<J
-{"version": "$VER", "url": "$URL", "parts": [$PARTS], "size": $SIZE, "date": "$(date -u +%F)"}
+{"version": "$VER", "url": "$URL", "parts": [$PARTS], "size": $SIZE, "exe_sha256": "$SHA", "date": "$(date -u +%F)"}
 J
 REMOTE=$(git remote get-url origin)
 cd "$TMP"

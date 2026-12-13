@@ -6,7 +6,7 @@ extends Node
 ## 2) Zaxira manba: GitHub Releases (tag vX.Y.Z, asset ToshkentSimulator.exe), agar bo'lsa.
 ## Yuklab olingach o'yin o'zini almashtirib qayta ishga tushadi (Windows).
 
-const VERSION := "0.8.0"
+const VERSION := "0.8.1"
 const REPO := "Firdavs5520/toshkent-simulator"
 const ASSET := "ToshkentSimulator.exe"
 const MANIFEST := "https://raw.githubusercontent.com/%s/updates/latest.json"
@@ -75,9 +75,10 @@ func _on_check(result: int, code: int, _h: PackedStringArray, body: PackedByteAr
 	var ok := result == HTTPRequest.RESULT_SUCCESS and code == 200
 	var j = JSON.parse_string(body.get_string_from_utf8()) if ok else null
 	if _stage == 0:
-		if ok and typeof(j) == TYPE_DICTIONARY and String(j.get("url", "")) != "":
+		if ok and typeof(j) == TYPE_DICTIONARY and (String(j.get("url", "")) != "" or not (j.get("parts", []) as Array).is_empty()):
 			latest = String(j.get("version", ""))
 			_url = String(j.get("url", ""))
+			_sha = String(j.get("exe_sha256", "")).to_lower()
 			_zip = _url.ends_with(".zip")
 			# katta versiyalar bo'laklarga bo'linadi (GitHub fayl chegarasi): ketma-ket yuklab, birlashtiramiz
 			_parts = []
@@ -115,10 +116,14 @@ func has_update() -> bool:
 	return _url != "" and _newer(latest, VERSION)
 
 var _parts: Array = []
+var _sha := ""        # exe ning SHA-256 xeshi (latest.json): buzilgan/o'zgartirilgan fayl o'rnatilmaydi
+var _busy := false
 var _part_i := 0
 var _part_done := 0
 
 func install() -> void:
+	if _busy:
+		return
 	if not has_update():
 		check()
 		return
@@ -126,6 +131,7 @@ func install() -> void:
 		_status("Avtomatik o'rnatish faqat Windows'da ishlaydi")
 		return
 	_status("Yuklab olinmoqda...")
+	_busy = true
 	if not _parts.is_empty():
 		_part_i = 0
 		_part_done = 0
@@ -153,7 +159,8 @@ func progress() -> float:
 
 func _on_download(result: int, code: int, _h: PackedStringArray, _b: PackedByteArray) -> void:
 	if result != HTTPRequest.RESULT_SUCCESS or code != 200:
-		_status("Yuklab bo'lmadi (kod %d)" % code)
+		_status("Yuklab bo'lmadi (kod %d). Qayta urinib ko'ring." % code)
+		_busy = false
 		return
 	if not _parts.is_empty():
 		# qismni umumiy zip oxiriga qo'shamiz
@@ -161,6 +168,7 @@ func _on_download(result: int, code: int, _h: PackedStringArray, _b: PackedByteA
 		var z := FileAccess.open(OS.get_user_data_dir() + "/update.zip", FileAccess.READ_WRITE)
 		if z == null or part.is_empty():
 			_status("Yuklangan qism buzilgan. Qayta urinib ko'ring.")
+			_busy = false
 			return
 		z.seek_end()
 		z.store_buffer(part)
@@ -174,10 +182,20 @@ func _on_download(result: int, code: int, _h: PackedStringArray, _b: PackedByteA
 	var new_exe := OS.get_user_data_dir() + "/update.exe"
 	if _zip and not _unzip(OS.get_user_data_dir() + "/update.zip", new_exe):
 		_status("Yuklangan fayl buzilgan. Qayta urinib ko'ring.")
+		_busy = false
+		return
+	if _sha != "" and FileAccess.get_sha256(new_exe).to_lower() != _sha:
+		DirAccess.remove_absolute(new_exe)
+		_status("Yuklangan fayl tekshiruvdan o'tmadi (xesh mos emas). Qayta urinib ko'ring.")
+		_busy = false
 		return
 	var bat := OS.get_user_data_dir() + "/update.bat"
 	var f := FileAccess.open(bat, FileAccess.WRITE)
-	f.store_string("@echo off\r\ntimeout /t 2 /nobreak >nul\r\nmove /y \"%s\" \"%s\"\r\nstart \"\" \"%s\"\r\n" % [new_exe.replace("/", "\\"), exe.replace("/", "\\"), exe.replace("/", "\\")])
+	# UTF-8 yo'llar (kirill/o'zbekcha papka nomlari) uchun chcp 65001; o'yin to'liq yopilguncha
+	# 30 marta qayta urinadi, almashtirib bo'lmasa eski versiya ochiladi va xato faylga yoziladi
+	var ne := new_exe.replace("/", "\\")
+	var ex := exe.replace("/", "\\")
+	f.store_string("@echo off\r\nchcp 65001 >nul\r\nset /a n=0\r\n:retry\r\ntimeout /t 1 /nobreak >nul\r\nmove /y \"%s\" \"%s\" >nul 2>&1\r\nif errorlevel 1 (\r\n  set /a n+=1\r\n  if %%n%% lss 30 goto retry\r\n  echo failed > \"%s\"\r\n)\r\nstart \"\" \"%s\"\r\n" % [ne, ex, (OS.get_user_data_dir() + "/update_failed.txt").replace("/", "\\"), ex])
 	f.close()
 	_status("O'rnatilmoqda, o'yin qayta ochiladi...")
 	OS.create_process("cmd.exe", ["/c", bat.replace("/", "\\")])
