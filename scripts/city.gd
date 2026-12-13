@@ -1,4 +1,5 @@
 extends Node3D
+const SpikeLog = preload("res://scripts/spike_log.gd")
 ## Shahar: yo'llar, binolar va Toshkentning tanish joylari.
 ## Hammasi kod orqali quriladi. Joylar taxminiy, siqilgan masshtabda.
 ## Yo'nalishlar: shimol = +Z, sharq = -X.
@@ -139,6 +140,11 @@ func _chunk_multimeshes() -> void:
 			lamp_mm[i] = swap[lamp_mm[i]]
 
 func _process(delta: float) -> void:
+	SpikeLog.begin("city:p")
+	_sl_process(delta)
+	SpikeLog.end()
+
+func _sl_process(delta: float) -> void:
 	_t += delta
 	if not light_mats.is_empty():
 		_update_lights(delta)

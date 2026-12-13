@@ -1,4 +1,5 @@
 extends Node
+const SpikeLog = preload("res://scripts/spike_log.gd")
 ## Ishlar va missiyalar: taksi, yetkazib berish, Damoq yo'nalishi, tez yordam, to'y korteji,
 ## avtomaktab imtihoni.
 
@@ -272,6 +273,11 @@ func stop(restore := true) -> void:
 	main.clear_target()
 
 func _process(delta: float) -> void:
+	SpikeLog.begin("jobs:p")
+	_sl_process(delta)
+	SpikeLog.end()
+
+func _sl_process(delta: float) -> void:
 	if main == null or not main.running or not active():
 		return
 	drift_tick(delta)

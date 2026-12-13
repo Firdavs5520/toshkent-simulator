@@ -1,4 +1,5 @@
 extends RefCounted
+const SpikeLog = preload("res://scripts/spike_log.gd")
 ## Odam modeli (piyodalar va o'yinchi uchun). Meshlar umumiy, shuning uchun yengil.
 
 const CarFactory = preload("res://scripts/car_factory.gd")
@@ -330,7 +331,10 @@ static func build(shirt: Color, pants: Color, skin := Color(0.82, 0.62, 0.48), h
 static func _build_char(opts: Dictionary) -> Node3D:
 	var path := "res://assets/people/chars/%s.scn" % opts["char"]
 	if not _scenes.has(path):
+		var t0 := Time.get_ticks_usec()
 		_scenes[path] = load(path)
+		SpikeLog.add("char_load", float(Time.get_ticks_usec() - t0) / 1000.0)
+	var t1 := Time.get_ticks_usec()
 	var inst: Node3D = (_scenes[path] as PackedScene).instantiate()
 	var root := Node3D.new()
 	root.name = "Person"
@@ -353,6 +357,7 @@ static func _build_char(opts: Dictionary) -> Node3D:
 	root.set_meta("idle", opts.get("idle", "Idle"))
 	root.set_meta("walk_k", float(opts.get("walk_k", 1.0)))
 	root.set_meta("char", opts["char"])
+	SpikeLog.add("char_inst", float(Time.get_ticks_usec() - t1) / 1000.0)
 	var ap := AnimationPlayer.new()
 	ap.name = "AP"
 	root.add_child(ap)
@@ -675,3 +680,11 @@ static func talk_mark(n: Node3D, h := 1.95) -> Label3D:
 	b.visibility_range_end = 25.0
 	n.add_child(b)
 	return b
+
+
+## Hamma realistik odam modellarini oldindan yuklaydi (o'yin vaqtida birinchi ko'rinishda qotmasin).
+static func preload_chars() -> void:
+	for n in CHARS_M + CHARS_F:
+		var path := "res://assets/people/chars/%s.scn" % n
+		if not _scenes.has(path) and ResourceLoader.exists(path):
+			_scenes[path] = load(path)

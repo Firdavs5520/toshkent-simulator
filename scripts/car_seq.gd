@@ -1,4 +1,5 @@
 extends Node
+const SpikeLog = preload("res://scripts/spike_log.gd")
 ## Mashinaga o'tirish va tushish sahnasi (Mixamo "Entering/Exiting Car" animatsiyalari o'yin skeletida).
 ## O'yinchi eshik oldiga yuradi, eshikni ochadi, egilib o'rindiqqa o'tiradi; tushishda teskarisi.
 ## Kamera eshik yonidan ko'rsatadi. F yoki E bilan tezlatib o'tkazib yuborish mumkin.
@@ -101,6 +102,11 @@ func _finish() -> void:
 		done_cb.call(end_world)
 
 func _process(delta: float) -> void:
+	SpikeLog.begin("car_seq:p")
+	_sl_process(delta)
+	SpikeLog.end()
+
+func _sl_process(delta: float) -> void:
 	if kind == "" or not is_instance_valid(actor):
 		return
 	if kind == "enter" and walk_t > 0.0:

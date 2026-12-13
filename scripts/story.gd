@@ -1,4 +1,5 @@
 extends Node3D
+const SpikeLog = preload("res://scripts/spike_log.gd")
 ## Syujet (32, 72-76, 360-363): 20 missiya, dialoglar va tanlovlar; halol yoki ko'cha yo'li, ikki xil oxir.
 ## Kolleksiya (222): shahar bo'ylab 100 ta anor, tumanlarni 100% tugatish (311), yashirin missiya (46, 223).
 ## Tarixiy joylar haqida ma'lumot (221). Dialog oynasi va katta subtitrlar (167, 168).
@@ -612,6 +613,11 @@ func _build_plaques() -> void:
 		c.add_child(l)
 
 func _process(_d: float) -> void:
+	SpikeLog.begin("story:p")
+	_sl_process(_d)
+	SpikeLog.end()
+
+func _sl_process(_d: float) -> void:
 	if dialog_open and text_l.visible_ratio < 1.0:
 		_type_t += _d
 		text_l.visible_ratio = minf(1.0, _type_t * 45.0 / maxf(1.0, text_l.text.length()))

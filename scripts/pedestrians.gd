@@ -1,4 +1,5 @@
 extends Node3D
+const SpikeLog = preload("res://scripts/spike_log.gd")
 ## Piyodalar: trotuarlarda yuradi, to'xtab telefonda gaplashadi, tanishlari bilan salomlashib
 ## suhbatlashadi, xarid sumkasi yoki quti ko'tarib yuradi, mashina tez o'tsa qo'rqadi yoki so'kinadi,
 ## signal chalinsa qaraydi; urib yuborilsa yiqilib, keyin turadi.
@@ -88,6 +89,11 @@ func _walk(p: Dictionary) -> void:
 		Humanoid.prop(p["node"], "", false)
 
 func _physics_process(delta: float) -> void:
+	SpikeLog.begin("pedestrians:ph")
+	_sl_physics_process(delta)
+	SpikeLog.end()
+
+func _sl_physics_process(delta: float) -> void:
 	if main == null or not main.running:
 		return
 	var pp: Vector3 = main.player_pos()

@@ -1,4 +1,5 @@
 extends Node
+const SpikeLog = preload("res://scripts/spike_log.gd")
 ## Telefon tizimi: bildirishnomalar (146), qo'ng'iroqlar (163), batareya,
 ## fotorejim (55) va galereya, kontaktlar, fon rasmi va g'ilof (162).
 ## Ko'rinishi menus.gd ichidagi _phone() da chiziladi; bu yerda mantiq va HUD ustidagi oynalar.
@@ -455,6 +456,11 @@ func _input(e: InputEvent) -> void:
 				main.cam.fov = clampf(main.cam.fov + 5.0, 20.0, 110.0)
 
 func _process(delta: float) -> void:
+	SpikeLog.begin("phone_os:p")
+	_sl_process(delta)
+	SpikeLog.end()
+
+func _sl_process(delta: float) -> void:
 	if main == null or not main.booted:
 		return
 	if photo:

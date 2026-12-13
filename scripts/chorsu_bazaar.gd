@@ -1,4 +1,5 @@
 extends Node3D
+const SpikeLog = preload("res://scripts/spike_log.gd")
 ## Chorsu bozori: qo'lda bezatilgan joy. Har rasta o'ziga xos: qovun-tarvuz uyumlari, anor,
 ## pomidor, non, qo'lda yozilgan narx taxtachalari; sotuvchilar xaridor chaqiradi, xaridorlar
 ## savdolashadi. Yaqinlashsangiz, gaplari tepasida ko'rinadi (ko'cha tilida).
@@ -277,6 +278,11 @@ func _say(p: Dictionary) -> void:
 	Humanoid.play(n, anims[_rng.randi() % anims.size()])
 
 func _process(delta: float) -> void:
+	SpikeLog.begin("chorsu_bazaar:p")
+	_sl_process(delta)
+	SpikeLog.end()
+
+func _sl_process(delta: float) -> void:
 	if main == null or not main.running:
 		return
 	var pp: Vector3 = main.player_pos()

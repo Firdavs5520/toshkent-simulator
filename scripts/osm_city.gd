@@ -657,6 +657,11 @@ func _far_lod() -> void:
 # ============================================================ bo'laklarni yuklash
 
 func _process(delta: float) -> void:
+	SpikeLog.begin("osm_city:p")
+	_sl_process(delta)
+	SpikeLog.end()
+
+func _sl_process(delta: float) -> void:
 	_t += delta
 	_phase += delta
 	_update_signals()

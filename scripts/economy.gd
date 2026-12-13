@@ -1,4 +1,5 @@
 extends Node
+const SpikeLog = preload("res://scripts/spike_log.gd")
 ## Iqtisod va kundalik hayot: inflyatsiya, valyuta, kredit, kommunal, soliq, jarima kvitansiyalari,
 ## kundalik sovg'a va vazifalar, yutuqlar, obro', kasallik, mashina xizmati.
 ## Ro'yxat: 50, 51, 56, 68, 87, 88, 213, 214, 217, 308, 310, 336, 338, 340, 342, 343, 344, 345.
@@ -394,6 +395,11 @@ func _chase(delta: float) -> void:
 		main.hud.toast("Qidiruv kuchaydi: %d yulduz!" % (w + 1), Color(1, 0.35, 0.3))
 
 func _process(delta: float) -> void:
+	SpikeLog.begin("economy:p")
+	_sl_process(delta)
+	SpikeLog.end()
+
+func _sl_process(delta: float) -> void:
 	if main == null or not main.running:
 		return
 	var st = main.state

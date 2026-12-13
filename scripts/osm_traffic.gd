@@ -1,4 +1,5 @@
 extends Node3D
+const SpikeLog = preload("res://scripts/spike_log.gd")
 ## Haqiqiy xaritada shahar transporti (osm_city.gd + road_graph.gd).
 ## Mashinalar qator bo'ylab yuradi (o'ng tomonlama), chorrahada boshqa ko'chaga buriladi,
 ## svetoforning qizilida stop-chiziq oldida to'xtaydi, oldidagi mashina va o'yinchidan masofa saqlaydi.
@@ -282,6 +283,11 @@ func _update_pose(c: Dictionary) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	SpikeLog.begin("osm_traffic:ph")
+	_sl_physics_process(delta)
+	SpikeLog.end()
+
+func _sl_physics_process(delta: float) -> void:
 	if main == null or not main.running:
 		return
 	_t += delta
@@ -379,6 +385,11 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(_d: float) -> void:
+	SpikeLog.begin("osm_traffic:p")
+	_sl_process(_d)
+	SpikeLog.end()
+
+func _sl_process(_d: float) -> void:
 	var on := fmod(Time.get_ticks_msec() / 1000.0, 0.5) < 0.25
 	for c in cars:
 		if c["extra"] != "" and c["model"].has_meta("siren"):

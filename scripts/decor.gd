@@ -1,4 +1,5 @@
 extends Node3D
+const SpikeLog = preload("res://scripts/spike_log.gd")
 ## Ko'cha jihozlari va "qo'lda qo'yilgandek" detallar: skameykalar (ba'zilarida odamlar o'tirib
 ## gaplashadi, kuladi, choy ichadi), axlat qutilari, zanglagan kiosklar hazilli nomlar bilan,
 ## o'rik va chinor daraxtlari. Hammasi notekis: oraliqlar, burilish, qiyshayish tasodifiy.
@@ -249,6 +250,11 @@ func _tree(ax: bool, g: float, side: float, a: float) -> void:
 
 ## Uzoqdagi o'tirganlarning animatsiyasi to'xtatiladi va yashiriladi.
 func _process(delta: float) -> void:
+	SpikeLog.begin("decor:p")
+	_sl_process(delta)
+	SpikeLog.end()
+
+func _sl_process(delta: float) -> void:
 	if main == null or not main.running:
 		return
 	_t -= delta

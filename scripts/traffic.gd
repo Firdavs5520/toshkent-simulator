@@ -1,4 +1,5 @@
 extends Node3D
+const SpikeLog = preload("res://scripts/spike_log.gd")
 ## Shahar transporti: svetoforda to'xtaydi, oldidagi mashinani kutadi,
 ## Damoqlar bekatda to'xtaydi, militsiya va tez yordam ham yuradi.
 
@@ -96,6 +97,11 @@ func fwd_of(c: Dictionary) -> Vector3:
 	return Vector3(c["dir"], 0, 0) if c["axis_x"] else Vector3(0, 0, c["dir"])
 
 func _physics_process(delta: float) -> void:
+	SpikeLog.begin("traffic:ph")
+	_sl_physics_process(delta)
+	SpikeLog.end()
+
+func _sl_physics_process(delta: float) -> void:
 	if main == null or not main.running:
 		return
 	_t += delta
@@ -169,6 +175,11 @@ func _physics_process(delta: float) -> void:
 					(w[1] as Node3D).rotation.x += c["spd"] * delta / 0.34
 
 func _process(_d: float) -> void:
+	SpikeLog.begin("traffic:p")
+	_sl_process(_d)
+	SpikeLog.end()
+
+func _sl_process(_d: float) -> void:
 	var on := fmod(Time.get_ticks_msec() / 1000.0, 0.5) < 0.25
 	for c in cars:
 		if c["extra"] != "" and c["model"].has_meta("siren"):

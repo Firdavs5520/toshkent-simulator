@@ -1,4 +1,5 @@
 extends Node3D
+const SpikeLog = preload("res://scripts/spike_log.gd")
 ## Faoliyatlar: ko'nikmalar (69), mashina iflosligi va avtomoyka (118), bayramlar (43),
 ## mahalla tadbirlari: to'y, osh, hashar (44), yashirinish (83), pora urinishi jazosi (84),
 ## keyingi maqsad maslahatchisi (66).
@@ -589,6 +590,11 @@ func _unhandled_key_input(e: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 func _process(delta: float) -> void:
+	SpikeLog.begin("activities:p")
+	_sl_process(delta)
+	SpikeLog.end()
+
+func _sl_process(delta: float) -> void:
 	if main == null or not main.running:
 		return
 	var st = main.state

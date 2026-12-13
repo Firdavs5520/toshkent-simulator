@@ -1,4 +1,5 @@
 extends Node3D
+const SpikeLog = preload("res://scripts/spike_log.gd")
 ## Toshkent Simulator: asosiy skript.
 ## Hamma tizimlarni birlashtiradi: shahar, transport, piyodalar, militsiya, ishlar,
 ## ob-havo, radio, telefon, menyular, saqlash va avto-yangilanish.
@@ -118,6 +119,9 @@ const POI_ACTIONS := {
 }
 
 func _ready() -> void:
+	var spk: Node = SpikeLog.new()
+	spk.name = "SpikeLog"
+	add_child(spk)
 	settings = Settings.new()
 	settings.main = self
 	add_child(settings)
@@ -608,6 +612,21 @@ func _frames(n: int) -> void:
 ## yomg'ir/qor va salon bir marta chiziladi. Shunda o'yin paytida FPS tushib ketmaydi.
 func _warmup() -> void:
 	var spots := [Vector3(0, 0, -150), Vector3(330, 0, 300), Vector3(140, 0, -100), Vector3(-300, 0, 260), Vector3(-380, 0, -330), Vector3(300, 0, 0)]
+	if real_map:
+		var sp0: Vector2 = city.spawn
+		spots = []
+		for i in 6:
+			var a := TAU * i / 6.0
+			spots.append(Vector3(sp0.x + cos(a) * 120.0 * (i % 2 + 1), 0, sp0.y + sin(a) * 120.0 * (i % 2 + 1)))
+	# odam modellari: yuklab, bir marta ko'rsatib shaderlarini tayyorlaymiz (birinchi uchrashuvda qotmasin)
+	Humanoid.preload_chars()
+	var warm_people: Array = []
+	for n in Humanoid.CHARS_M + Humanoid.CHARS_F:
+		var h: Node3D = Humanoid.build(Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE, {"char": n})
+		add_child(h)
+		warm_people.append(h)
+	for kind in ["phone", "bag", "cup", "bottle", "box"]:
+		Humanoid.prop(warm_people[0], kind, true)
 	for n in traffic.all_nodes():
 		(n as Node3D).visible = true
 	weather.rain.emitting = true
@@ -628,11 +647,15 @@ func _warmup() -> void:
 				weather.rain.global_position = cam.position + Vector3(0, 10, 0)
 				weather.snow.global_position = cam.position + Vector3(0, 10, 0)
 				city.update_lamps(sp, max_lights)
+				for i in warm_people.size():
+					(warm_people[i] as Node3D).global_position = cam.global_position + cam.global_transform.basis.z * -6.0 + cam.global_transform.basis.x * (float(i) - warm_people.size() / 2.0) * 0.5 - Vector3(0, 1.5, 0)
 				k += 1
 				menus.show_loading(0.65 + 0.33 * float(k) / steps, Lang.t("Grafika tayyorlanmoqda"))
 				await _frames(3)
 	weather.rain.emitting = false
 	weather.snow.emitting = false
+	for h in warm_people:
+		(h as Node).queue_free()
 	car.set_interior(false)
 	foot.visible = false
 	_update_env(true)
@@ -1011,6 +1034,11 @@ func _apply_car() -> void:
 	car.head_light.light_energy = nt * 8.0
 
 func save_game() -> void:
+	SpikeLog.begin("save")
+	_save_game_inner()
+	SpikeLog.end()
+
+func _save_game_inner() -> void:
 	if not running and not booted:
 		return
 	if not temp_vehicle:
@@ -1448,6 +1476,11 @@ func apply_impact(s: float) -> void:
 	_crash_fx(s)
 
 func _physics_process(delta: float) -> void:
+	SpikeLog.begin("main:ph")
+	_sl_physics_process(delta)
+	SpikeLog.end()
+
+func _sl_physics_process(delta: float) -> void:
 	if not booted:
 		return
 	_fix_teleports()
@@ -1483,6 +1516,11 @@ func _physics_process(delta: float) -> void:
 			foot.walk(delta, inp, cam_yaw)
 
 func _process(delta: float) -> void:
+	SpikeLog.begin("main:p")
+	_sl_process(delta)
+	SpikeLog.end()
+
+func _sl_process(delta: float) -> void:
 	if not booted:
 		return
 	_reset_cd = maxf(_reset_cd - delta, 0.0)

@@ -1,4 +1,5 @@
 extends Node
+const SpikeLog = preload("res://scripts/spike_log.gd")
 ## Dunyo xavfsizligi va "tirik" to'siqlar (182-185, 188):
 ## - daraxt va chiroq ustunlari endi to'siq: sekin urilsa to'xtatadi, tez urilsa sinib yiqiladi
 ##   (kommunal xizmat bir necha daqiqadan keyin, o'yinchi uzoqda bo'lganda tiklaydi);
@@ -54,6 +55,11 @@ func near(p: Vector2, rad: float) -> Array:
 	return out
 
 func _physics_process(delta: float) -> void:
+	SpikeLog.begin("safety:ph")
+	_sl_physics_process(delta)
+	SpikeLog.end()
+
+func _sl_physics_process(delta: float) -> void:
 	if main == null or not main.running:
 		return
 	if main.mode == "car":

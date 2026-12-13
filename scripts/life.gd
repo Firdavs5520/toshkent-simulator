@@ -1,4 +1,5 @@
 extends Node3D
+const SpikeLog = preload("res://scripts/spike_log.gd")
 ## Hayot tizimi: ochlik va charchoq, hushdan ketish, radar kameralar, kechasi bezorilar.
 ## Ro'yxat: 6, 21, 86-90, 141, 212, 339, 341.
 
@@ -329,6 +330,11 @@ func _face_gang(pp: Vector3) -> void:
 # ---------- sikl ----------
 
 func _process(delta: float) -> void:
+	SpikeLog.begin("life:p")
+	_sl_process(delta)
+	SpikeLog.end()
+
+func _sl_process(delta: float) -> void:
 	if main == null or not main.booted:
 		return
 	if not main.running:

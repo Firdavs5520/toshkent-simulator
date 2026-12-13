@@ -1,4 +1,5 @@
 extends Node
+const SpikeLog = preload("res://scripts/spike_log.gd")
 ## Turmush tarzi: kayfiyat (278), vazn va sport zal (269, 239), soch-soqol va sartarosh (270),
 ## kiyim iflosligi va kir yuvish (272), uy tozaligi (277), ovqat pishirish (274, 329),
 ## TV yangiliklari (219), blog va ijtimoiy tarmoq (220, 348, 349), mehmonlar va gap-gashtak (276, 335),
@@ -457,6 +458,11 @@ func _gashtak() -> void:
 				main.hud.toast("Gap navbati sizga tushdi: +%s so'm" % UI.fmt(pot), UI.GOLD))
 
 func _process(delta: float) -> void:
+	SpikeLog.begin("lifestyle:p")
+	_sl_process(delta)
+	SpikeLog.end()
+
+func _sl_process(delta: float) -> void:
 	if main == null or not main.running:
 		return
 	var st = main.state

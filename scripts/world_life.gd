@@ -1,4 +1,5 @@
 extends Node3D
+const SpikeLog = preload("res://scripts/spike_log.gd")
 ## Shahar hayoti: tirbandlik soatlari, fasllar, ko'cha hayvonlari, tasodifiy voqealar, yo'l ta'miri,
 ## avariyadan keyin YPX va tez yordam, svet o'chishi, bekatlardagi sotuvchilar, guvohlar.
 ## Ro'yxat: 45, 58, 70, 230, 279, 280, 285, 286, 356, 357.
@@ -337,6 +338,11 @@ func witness() -> void:
 		_witness_t = 6.0
 
 func _process(delta: float) -> void:
+	SpikeLog.begin("world_life:p")
+	_sl_process(delta)
+	SpikeLog.end()
+
+func _sl_process(delta: float) -> void:
 	if main == null or not main.running:
 		return
 	var st = main.state

@@ -1,4 +1,5 @@
 extends Node3D
+const SpikeLog = preload("res://scripts/spike_log.gd")
 ## Shahar joylari: Markaziy stadion va futbol (318, 240, 334), Shimoliy vokzal va tezyurar poyezd (320, 234),
 ## "Sehrli shahar" istirohat bog'i (312), Mustaqillik maydoni favvoralari (315),
 ## osh markazi, kabobxona, fast-fud va kinoteatr POI'lari city.gd da (324, 326, 327, 241).
@@ -378,6 +379,11 @@ func interact() -> bool:
 	return false
 
 func _process(delta: float) -> void:
+	SpikeLog.begin("places:p")
+	_sl_process(delta)
+	SpikeLog.end()
+
+func _sl_process(delta: float) -> void:
 	if main == null or not main.booted:
 		return
 	wheel.rotation.z += delta * 0.08

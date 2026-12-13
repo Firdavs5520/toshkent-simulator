@@ -1,4 +1,5 @@
 extends Control
+const SpikeLog = preload("res://scripts/spike_log.gd")
 ## Mini-xarita (o'yinchi atrofidagi 400 m) va katta xarita (butun shahar).
 ## Binolar, bog'lar, suv, metro, xizmat joylari, navigator yo'li ko'rinadi.
 
@@ -37,6 +38,11 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		show_districts = not show_districts
 
 func _process(_d: float) -> void:
+	SpikeLog.begin("minimap:p")
+	_sl_process(_d)
+	SpikeLog.end()
+
+func _sl_process(_d: float) -> void:
 	if is_visible_in_tree():
 		queue_redraw()
 

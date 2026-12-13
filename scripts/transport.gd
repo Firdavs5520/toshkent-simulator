@@ -1,4 +1,5 @@
 extends Node3D
+const SpikeLog = preload("res://scripts/spike_log.gd")
 ## Jamoat transporti: velosiped va samokat ijarasi (232), avtobusda yo'lovchi (233), metro safari (49).
 ## Mototsikl va skuterni avtosalonda sotib olish mumkin (231).
 
@@ -244,6 +245,11 @@ func _travel(to: Vector3, hours: float, msg: String) -> void:
 	tw.tween_property(_fade, "color:a", 0.0, 0.5)
 
 func _process(delta: float) -> void:
+	SpikeLog.begin("transport:p")
+	_sl_process(delta)
+	SpikeLog.end()
+
+func _sl_process(delta: float) -> void:
 	if main == null or not main.running:
 		return
 	if renting:

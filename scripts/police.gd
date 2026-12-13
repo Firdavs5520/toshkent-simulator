@@ -1,4 +1,5 @@
 extends Node3D
+const SpikeLog = preload("res://scripts/spike_log.gd")
 ## Militsiya: qidiruv darajasi (0-3 yulduz), quvish, ushlash, jarima yoki qamoq.
 
 const CarFactory = preload("res://scripts/car_factory.gd")
@@ -66,6 +67,11 @@ func clear() -> void:
 	main.radio.siren(false)
 
 func _physics_process(delta: float) -> void:
+	SpikeLog.begin("police:ph")
+	_sl_physics_process(delta)
+	SpikeLog.end()
+
+func _sl_physics_process(delta: float) -> void:
 	if main == null or not main.running or main.in_prison > 0.0:
 		return
 	var on := fmod(Time.get_ticks_msec() / 1000.0, 0.4) < 0.2

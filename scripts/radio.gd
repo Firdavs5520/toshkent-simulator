@@ -1,4 +1,5 @@
 extends Node
+const SpikeLog = preload("res://scripts/spike_log.gd")
 ## Radio: kod bilan yaratilgan musiqa (mualliflik huquqi muammosi yo'q)
 ## va o'yin papkasidagi "radio" papkasidan o'zingizning .mp3/.ogg fayllaringiz.
 ## Shuningdek dvigatel ovozi, signal va sirena.
@@ -241,6 +242,11 @@ func _sample_music() -> float:
 	return s
 
 func _process(_d: float) -> void:
+	SpikeLog.begin("radio:p")
+	_sl_process(_d)
+	SpikeLog.end()
+
+func _sl_process(_d: float) -> void:
 	var gen_on := station in [1, 2]
 	if pb:
 		var n := pb.get_frames_available()

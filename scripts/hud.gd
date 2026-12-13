@@ -1,4 +1,5 @@
 extends Control
+const SpikeLog = preload("res://scripts/spike_log.gd")
 ## O'yin ekrani (tasdiqlangan "Interfeys" yo'nalishi, 136-148):
 ## chap pastda doira mini-xarita va sog'liq/ochlik/kuch halqalari, o'ng tepada pul, soat, ob-havo va yulduzlar,
 ## o'ng pastda spidometr, chap tepada vazifa. Shishasimon panellar, 0.2 s animatsiyalar,
@@ -303,6 +304,11 @@ func refresh() -> void:
 		_key("phone"), _key("map"), _key("enter_car"), _key("interact"), _key("camera"), _key("radio"), _key("menu")] if hs.get("hud_help", true) and int(main.state.tut) < 5 else ""
 
 func _process(delta: float) -> void:
+	SpikeLog.begin("hud:p")
+	_sl_process(delta)
+	SpikeLog.end()
+
+func _sl_process(delta: float) -> void:
 	if toast_t > 0.0:
 		toast_t -= delta
 		toast_l.modulate.a = clampf(toast_t, 0.0, 1.0)

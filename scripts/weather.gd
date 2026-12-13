@@ -1,4 +1,5 @@
 extends Node3D
+const SpikeLog = preload("res://scripts/spike_log.gd")
 ## Kun/tun sikli va ob-havo (ochiq, yomg'ir, qor, tuman).
 ## 1 o'yin soati = 1 real daqiqa.
 
@@ -57,6 +58,11 @@ func sun_angle(h: float) -> float:
 	return -maxf(8.0, sin((h - 6.0) / 12.0 * PI) * 70.0)
 
 func _process(delta: float) -> void:
+	SpikeLog.begin("weather:p")
+	_sl_process(delta)
+	SpikeLog.end()
+
+func _sl_process(delta: float) -> void:
 	if main == null or not main.running:
 		return
 	var st = main.state

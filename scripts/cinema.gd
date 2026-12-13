@@ -1,4 +1,5 @@
 extends CanvasLayer
+const SpikeLog = preload("res://scripts/spike_log.gd")
 ## Kino rejimi: bosh menyu orqasidagi jonli shahar kadrlar, o'yin boshidagi kinematik intro,
 ## letterbox (qora chiziqlar), sarlavha kartalari va subtitrlar.
 
@@ -453,6 +454,11 @@ func _clear_actors() -> void:
 var _bag: Node3D
 var _bag_hand: Node3D
 func _process(delta: float) -> void:
+	SpikeLog.begin("cinema:p")
+	_sl_process(delta)
+	SpikeLog.end()
+
+func _sl_process(delta: float) -> void:
 	if is_instance_valid(_bag) and is_instance_valid(_bag_hand) and is_instance_valid(_hero):
 		_bag.global_position = _bag_hand.global_position + Vector3(0, -0.04, 0)
 		_bag.global_rotation = Vector3(0, _hero.global_rotation.y, 0)

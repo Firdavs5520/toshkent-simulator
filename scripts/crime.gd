@@ -1,4 +1,5 @@
 extends Node3D
+const SpikeLog = preload("res://scripts/spike_log.gd")
 ## Ko'cha dunyosi (ixtiyoriy, zo'ravonliksiz): haydovchidan mashinani olish (14), tuman xo'jayinlari va hududlar (71, 287),
 ## mashina o'g'irlash buyurtmalari (288), gaplashib qarz undirish (289), militsiya maxfiy agenti (291),
 ## tungi mashina yig'ilishlari (292), avtoshou va retro mashinalar (293, 295), garajdagi kolleksiya (294).
@@ -387,6 +388,11 @@ func interact() -> bool:
 	return false
 
 func _process(_delta: float) -> void:
+	SpikeLog.begin("crime:p")
+	_sl_process(_delta)
+	SpikeLog.end()
+
+func _sl_process(_delta: float) -> void:
 	if main == null or not main.running:
 		return
 	_check_stolen()

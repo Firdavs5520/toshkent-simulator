@@ -1,4 +1,5 @@
 extends Control
+const SpikeLog = preload("res://scripts/spike_log.gd")
 ## Menyular: yuklanish ekrani, bosh menyu, saqlash joylari, pauza, sozlamalar,
 ## yangilanish, telefon va do'konlar (DXM, SIM, avtomaktab, tuning, zapravka, avtosalon, garaj...).
 
@@ -55,6 +56,11 @@ func setup() -> void:
 	_build_loading()
 
 func _process(_d: float) -> void:
+	SpikeLog.begin("menus:p")
+	_sl_process(_d)
+	SpikeLog.end()
+
+func _sl_process(_d: float) -> void:
 	_process_preview(_d)
 	if _upd_bar and is_instance_valid(_upd_bar) and main.updater:
 		_upd_bar.value = main.updater.progress() * 100.0
