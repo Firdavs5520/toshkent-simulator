@@ -1,5 +1,9 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.8.2 (2026-12-13)
+- Yangilanish tuzatildi: yuklangan versiya endi haqiqatan o'rnatiladi. O'yin ichida almashtiriladi (bat faylsiz), keyin yangi versiya o'zi ochiladi.
+- Eski versiyadan qolgan vaqtinchalik fayllar avtomatik o'chiriladi.
+
 ## v0.8.1 (2026-12-13)
 - Birinchi missiya tuzatildi: piyoda bosqichlarda mashinadan tushish mumkin (o'yin endi qotib qolmaydi).
 - Grafika: "xavfsiz rejim" faqat bir marta ishlaydi, keyin sizning sozlamangiz qaytadi; RTX 3050 kabi kartalarga mos sozlama yangilangan o'yinchilarga ham qo'llanadi.
