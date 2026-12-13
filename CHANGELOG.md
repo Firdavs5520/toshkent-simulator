@@ -1,5 +1,10 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.11 (2026-12-13)
+- Svetoforlar endi aniq ko'rinadi: korpus, soyabon, yo'l ustidagi ustunlar, yonib turgan chiroq yorqin; yashil o'chishdan oldin 3 marta miltillaydi.
+- Spidometr yonida o'z yo'lagingiz svetofori belgisi (sozlamada "Svetofor belgisi" bilan o'chirsa bo'ladi).
+- Kiosklar va skameykalar endi chorraha va yo'l ustiga qo'yilmaydi.
+
 ## v0.9.10 (2026-12-13)
 - Hamma 15 joy endi bitta katta zal emas: yon tomonda yo'lak va alohida xonalar (eshiklar, devorlar).
 - Har joyga mos xonalar: WC (rakovina, ko'zgu, quritgich), rahbar va xodimlar xonasi, ombor, oshxona (qozon, tandir, mangal, bug'), shifokor xonalari va palata, sinfxona, kamera, kiyinish va dush xonalari, kinoda 2 ta zal.
