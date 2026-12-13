@@ -110,6 +110,14 @@ func build() -> void:
 	t0 = Time.get_ticks_msec()
 	_update_tiles(true)
 	stats["near_ms"] = Time.get_ticks_msec() - t0
+	t0 = Time.get_ticks_msec()
+	parked = preload("res://scripts/osm_parked.gd").new()
+	parked.name = "Parked"
+	add_child(parked)
+	parked.setup(self)
+	parked.update(focus)
+	stats["parked_ms"] = Time.get_ticks_msec() - t0
+	stats["parked"] = parked.stats
 	print("[osm] ", stats)
 
 
@@ -314,6 +322,32 @@ func _materials() -> void:
 	stop_glass.albedo_color = Color(1, 1, 1, 0.35)
 	stop_glass.roughness = 0.1
 	stop_glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+	# devor: vertex rangi x suvoq dog'i; soyadagi tomoni ham och ko'rinsin (Toshkent oftobi, oq suvoq)
+	wall_mat = ShaderMaterial.new()
+	var wsh := Shader.new()
+	wsh.code = """
+shader_type spatial;
+uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_enable;
+void fragment() {
+	vec3 c = COLOR.rgb * texture(tex, UV * 0.5).rgb;
+	// pastki 40 sm: chang va namlik izi
+	float low = 1.0 - smoothstep(0.0, 0.45, -UV.y * 4.0);
+	c *= mix(1.0, 0.78, low);
+	ALBEDO = c;
+	ROUGHNESS = 0.93;
+	EMISSION = c * 0.22;
+}
+"""
+	wall_mat.shader = wsh
+	wall_mat.set_shader_parameter("tex", _wall_noise_tex())
+	fence_mat = StandardMaterial3D.new()
+	fence_mat.albedo_texture = _fence_tex()
+	fence_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	fence_mat.alpha_scissor_threshold = 0.5
+	fence_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	fence_mat.vertex_color_use_as_albedo = true
+	fence_mat.metallic = 0.3
+	fence_mat.roughness = 0.55
 	trunk_mat = m(Color(0.5, 0.4, 0.3), 0.95)
 	# soyali tomoni qop-qora ko'rinmasin (xarita aylanishi: tanalar qora ustunga o'xshardi)
 	trunk_mat.emission_enabled = true
@@ -350,6 +384,7 @@ void vertex() {
 	u2 = UV2;
 }
 float band(float x, float c, float w) { return step(abs(x - c), w * 0.5); }
+float nz(vec2 p) { return clamp((pow(texture(noise, p).r, 1.0 / 2.2) - 0.24) / 0.07, 0.0, 1.0); }
 void fragment() {
 	vec3 base = texture(noise, wp.xz * 0.05).rgb;
 	base *= 0.92 + texture(noise, wp.xz * 0.6).r * 0.25;
@@ -367,6 +402,15 @@ void fragment() {
 		float lane = fract(UV.x);
 		// g'ildirak izlari
 		base *= 1.0 - 0.06 * (band(lane, 0.27, 0.16) + band(lane, 0.73, 0.16));
+		// yamoqlar: qator bo'ylab to'rtburchak ta'mirlangan asfalt (yangiroq = to'qroq)
+		vec2 cell = floor(vec2(UV.x * 1.5, v / 4.5));
+		float pr = nz(cell * 0.173 + 0.31);
+		vec2 fc = fract(vec2(UV.x * 1.5, v / 4.5));
+		float inpatch = step(0.62, pr) * step(0.08, fc.x) * step(fc.x, 0.92) * step(0.1, fc.y) * step(fc.y, 0.9);
+		base = mix(base, base * vec3(0.78, 0.79, 0.82), inpatch);
+		// bordyur yonidagi chang va qum
+		float edge = min(xm, W - xm);
+		base = mix(base, vec3(0.42, 0.39, 0.34), (1.0 - smoothstep(0.0, 0.8, edge)) * 0.5);
 		if (lined) {
 			marks += band(xm, 0.3, 0.14) + band(xm, W - 0.3, 0.14);
 			float near_end = step(v, 22.0) + step(L - 22.0, v);
@@ -392,7 +436,12 @@ void fragment() {
 		if (sa > 1.5 && v > 5.0 && v < 5.45 && xm < c * lw) marks += 1.0;
 		if (sb > 1.5 && v < L - 5.0 && v > L - 5.45 && xm > c * lw) marks += 1.0;
 	}
+	// yoriqlar (faqat eski joylarda)
+	float old_a = smoothstep(0.5, 0.7, nz(wp.xz * 0.011 + 7.0));
+	float cr = 1.0 - smoothstep(0.0, 0.018, abs(nz(wp.xz * 0.09) - 0.5));
+	base *= 1.0 - 0.3 * cr * old_a;
 	marks = clamp(marks, 0.0, 1.0);
+	marks *= 1.0 - 0.5 * old_a * smoothstep(0.4, 0.8, nz(wp.xz * 0.7));
 	float wear = smoothstep(0.35, 0.75, texture(noise, wp.xz * 0.9 + 3.1).g * 1.6);
 	vec3 paint = mix(vec3(0.92, 0.92, 0.88), vec3(0.95, 0.78, 0.2), yellow);
 	ALBEDO = mix(base, paint * (0.75 + 0.25 * wear), marks * (0.65 + 0.35 * wear));
@@ -691,7 +740,11 @@ func _sl_process(delta: float) -> void:
 		if cam:
 			focus = cam.global_position
 	_update_tiles(false)
+	if parked:
+		parked.update(focus)
 
+
+var parked: Node3D
 
 func set_focus(p: Vector3) -> void:
 	focus = p
@@ -812,6 +865,7 @@ func _fill_tile(node: Node3D, k: String) -> void:
 	_tile_buildings(node, td.get("b", []))
 	_tile_trees(node, k, td)
 	_tile_stops(node, k)
+	_tile_walls(node, k, td.get("l", []))
 
 
 ## Yo'llar: har qirra qatnov qismlari (o'rtada bo'lak bo'lsa ikkita), trotuarlar, bordyurlar,
@@ -1323,6 +1377,18 @@ func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 		if absf(p.x - c.x) <= TILE / 2.0 and absf(p.y - c.y) <= TILE / 2.0:
 			pts.append(p); kinds.append(r.randi() % 2)
 	# ko'cha bo'yidagi chinorlar va teraklar (Toshkent ko'chalari soyali)
+	# devor bor kataklar (4 m): butalar devor ichidan chiqmasin
+	var wall_cells := {}
+	for li in td.get("l", []):
+		var wl: Dictionary = doc["lines"][li]
+		if wl["k"] != "mwall" and wl["k"] != "wall" and wl["k"] != "fence":
+			continue
+		var wr := P(wl["pts"])
+		for wi in wr.size() - 1:
+			var wn := maxi(1, ceili(wr[wi].distance_to(wr[wi + 1]) / 2.0))
+			for t in wn + 1:
+				var wp := wr[wi].lerp(wr[wi + 1], float(t) / wn)
+				wall_cells[Vector2i(floori(wp.x / 4.0), floori(wp.y / 4.0))] = true
 	for ei in td.get("e", []):
 		var e: int = ei
 		var rank: int = graph.e_rank[e]
@@ -1356,7 +1422,15 @@ func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 					if rank <= 4:
 						for bq in 3:
 							if r.randf() < 0.8:
-								bushes.append(q + rt * (cw / 2.0 + sw + 0.9) * side + dir * (bq * step / 3.0 + r.randf_range(-0.5, 0.5)))
+								var bp: Vector2 = q + rt * (cw / 2.0 + sw + 0.9) * side + dir * (bq * step / 3.0 + r.randf_range(-0.5, 0.5))
+								var bc := Vector2i(floori(bp.x / 4.0), floori(bp.y / 4.0))
+								var near_wall := false
+								for ox in [-1, 0, 1]:
+									for oz in [-1, 0, 1]:
+										if wall_cells.has(bc + Vector2i(ox, oz)):
+											near_wall = true
+								if not near_wall:
+									bushes.append(bp)
 				if md >= 3.0 and r.randf() < 0.7:
 					pts.append(q); kinds.append(2 if rank >= 4 and (e % 3 == 0) else 1)
 			d += step + r.randf_range(-2.0, 3.0)
@@ -1517,6 +1591,109 @@ func _tile_stops(node: Node3D, k: String) -> void:
 	var gi := _add_mesh(node, glass.commit(), stop_glass, false)
 	if gi:
 		gi.visibility_range_end = 250.0
+
+
+var wall_mat: ShaderMaterial
+var fence_mat: StandardMaterial3D
+const WALL_COLS := [Color(0.9, 0.87, 0.8), Color(0.86, 0.8, 0.68), Color(0.72, 0.5, 0.38), Color(0.78, 0.82, 0.84),
+	Color(0.88, 0.78, 0.56), Color(0.8, 0.8, 0.76), Color(0.62, 0.6, 0.56)]
+const GATE_COLS := [Color(0.16, 0.36, 0.3), Color(0.2, 0.3, 0.5), Color(0.42, 0.42, 0.44), Color(0.45, 0.22, 0.16), Color(0.55, 0.5, 0.3)]
+
+## Devor yuzasi uchun yengil dog'li tekstura (suvoq).
+func _wall_noise_tex() -> ImageTexture:
+	var img := Image.create(64, 64, true, Image.FORMAT_RGB8)
+	var nz := FastNoiseLite.new()
+	nz.frequency = 0.09
+	for y in 64:
+		for x in 64:
+			var v := 0.86 + nz.get_noise_2d(x, y) * 0.12 + (0.06 if y > 52 else 0.0) * -1.0
+			img.set_pixel(x, y, Color(v, v, v))
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
+## Panjara: vertikal temir chiviqlar (alfa), 1 m = 1 UV.
+func _fence_tex() -> ImageTexture:
+	var img := Image.create(64, 64, true, Image.FORMAT_RGBA8)
+	for y in 64:
+		for x in 64:
+			var bar := (x % 8) < 2
+			var rail := y < 3 or y > 60 or (y > 29 and y < 33)
+			img.set_pixel(x, y, Color(0.22, 0.24, 0.23, 1.0) if bar or rail else Color(0, 0, 0, 0))
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
+## Hovli devorlari, darvozalar va panjaralar (build_city.py: mwall/wall/fence chiziqlari).
+func _tile_walls(node: Node3D, k: String, lines: Array) -> void:
+	if wall_mat == null or lines.is_empty():
+		return
+	var wm := _Mesh.new()
+	wm.colored = true
+	var fm := _Mesh.new()
+	var faces: PackedVector3Array = node.get_meta("faces", PackedVector3Array())
+	for li in lines:
+		var l: Dictionary = doc["lines"][li]
+		var kind: String = l["k"]
+		if kind != "mwall" and kind != "wall" and kind != "fence":
+			continue
+		var raw := P(l["pts"])
+		# build_city.py chiziqlarni soddalashtiradi: to'g'ri devor 2 nuqta bo'lib qoladi -> 3 m bo'laklarga
+		var line := PackedVector2Array()
+		for ri in raw.size() - 1:
+			var sl := raw[ri].distance_to(raw[ri + 1])
+			var ns := maxi(1, roundi(sl / 3.0))
+			for si in ns:
+				line.append(raw[ri].lerp(raw[ri + 1], float(si) / ns))
+		if raw.size() > 0:
+			line.append(raw[raw.size() - 1])
+		var ht := float(l["w"])
+		var hs := int(li) * 2654435761
+		var col: Color = WALL_COLS[abs(hs) % WALL_COLS.size()] if kind == "mwall" else Color(0.78, 0.76, 0.72)
+		var gate_col: Color = GATE_COLS[abs(hs / 7) % GATE_COLS.size()]
+		var acc := 0.0
+		var next_gate := 6.0 + float(abs(hs / 13) % 9)
+		for i in line.size() - 1:
+			var a := line[i]
+			var b := line[i + 1]
+			var L := a.distance_to(b)
+			var mid := (a + b) * 0.5
+			acc += L
+			if L < 0.2 or tile_key(mid) != k:
+				continue
+			var ang := atan2(b.y - a.y, b.x - a.x)
+			var A := Vector3(a.x, 0, a.y); var B := Vector3(b.x, 0, b.y)
+			if kind == "fence":
+				fm.fence_panel(a, b, 0.25, ht)
+				wm.box_prism(mid, ang, L + 0.05, 0.22, 0.0, 0.3, Color(0.7, 0.69, 0.66))
+				wm.box_prism(a, ang, 0.1, 0.1, 0.0, ht + 0.1, Color(0.2, 0.22, 0.21))
+				faces.append_array([A, B, B + Vector3(0, ht, 0), A, B + Vector3(0, ht, 0), A + Vector3(0, ht, 0)])
+				continue
+			if kind == "mwall" and acc > next_gate and L > 2.5:
+				next_gate = acc + 14.0 + float(abs(hs / (int(acc) + 3)) % 14)
+				# har hovli o'z devori: yangi rang va balandlik
+				var lot: int = absi(hs / (int(acc) + 7))
+				col = WALL_COLS[lot % WALL_COLS.size()]
+				gate_col = GATE_COLS[(lot / 7) % GATE_COLS.size()]
+				ht = float(l["w"]) + float(lot % 5) * 0.12 - 0.25
+				# darvoza: ustunlar + metall tavaqa, biroz ichkarida
+				var d := (b - a) / L
+				var inn := Vector2(-d.y, d.x) * 0.06
+				wm.box_prism(a + d * 0.2, ang, 0.4, 0.4, 0.0, ht + 0.35, col.darkened(0.1))
+				wm.box_prism(b - d * 0.2, ang, 0.4, 0.4, 0.0, ht + 0.35, col.darkened(0.1))
+				wm.box_prism(mid + inn, ang, L - 0.8, 0.08, 0.05, ht + 0.15, gate_col)
+				wm.box_prism(mid + inn, ang, L - 0.8, 0.1, ht + 0.15, ht + 0.3, gate_col.darkened(0.25))
+			else:
+				wm.box_prism(mid, ang, L + 0.12, 0.24, 0.0, ht, col)
+				wm.box_prism(mid, ang, L + 0.14, 0.34, ht, ht + 0.07, col.darkened(0.18))
+			faces.append_array([A, B, B + Vector3(0, ht, 0), A, B + Vector3(0, ht, 0), A + Vector3(0, ht, 0)])
+	node.set_meta("faces", faces)
+	var mi := _add_mesh(node, wm.commit(), wall_mat, true)
+	if mi:
+		mi.visibility_range_end = 450.0
+	var fi := _add_mesh(node, fm.commit(), fence_mat, false)
+	if fi:
+		fi.visibility_range_end = 250.0
 
 
 ## Trotuar bo'yidagi past butalar: barg kartalari, kichik masshtab, soyasiz, 220 m gacha.
@@ -2044,6 +2221,17 @@ class _Mesh:
 			var order := [p0, p1, p2] if cr < 0.0 else [p0, p2, p1]
 			for p in order:
 				_push(Vector3(p.x, y, p.y), Vector3.UP, p * 0.25, c)
+
+	## Panjara paneli: ikki tomonlama to'rtburchak, UV metrda.
+	func fence_panel(a: Vector2, b: Vector2, y0: float, y1: float) -> void:
+		var L := a.distance_to(b)
+		var d := (b - a) / maxf(L, 0.01)
+		var N := Vector3(-d.y, 0, d.x)
+		var A0 := Vector3(a.x, y0, a.y); var B0 := Vector3(b.x, y0, b.y)
+		var A1 := Vector3(a.x, y1, a.y); var B1 := Vector3(b.x, y1, b.y)
+		var h := y1 - y0
+		for q in [[A0, Vector2(0, h)], [B1, Vector2(L, 0)], [B0, Vector2(L, h)], [A0, Vector2(0, h)], [A1, Vector2(0, 0)], [B1, Vector2(L, 0)]]:
+			_push(q[0], N, Vector2(q[1].x, q[1].y / maxf(h, 0.1)))
 
 	func box_prism(c: Vector2, ang: float, L: float, W: float, y0: float, y1: float, col_: Color) -> void:
 		var ax := Vector2(cos(ang), sin(ang))

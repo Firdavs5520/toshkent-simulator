@@ -128,7 +128,8 @@ class H(osmium.SimpleHandler):
         hw = t.get("highway")
         rw = t.get("railway")
         ww = t.get("waterway")
-        if not (hw or rw or ww or t.get("building") or t.get("landuse") or t.get("leisure")
+        bar = t.get("barrier")
+        if not (hw or rw or ww or bar or t.get("building") or t.get("landuse") or t.get("leisure")
                 or t.get("natural") or t.get("amenity") or t.get("place") == "square"):
             return
         c = self._coords(w)
@@ -159,6 +160,11 @@ class H(osmium.SimpleHandler):
             if any(k in name for k in ("Anhor", "Анхор", "Ankhor", "Bo'zsuv", "Bozsuv", "Бозсу", "Salor", "Салар")):
                 width = max(width, 16.0)
             self.lines.append({"kind": "water", "pts": pts, "w": width, "name": name})
+            return
+        if bar in ("wall", "fence", "retaining_wall", "city_wall") and not t.get("building"):
+            kind = "fence" if bar == "fence" else "wall"
+            ht = hval(t.get("height")) or (1.6 if kind == "fence" else 2.3)
+            self.lines.append({"kind": kind, "pts": pts, "w": min(max(ht, 0.8), 4.0), "name": ""})
             return
         if not closed:
             return
@@ -479,6 +485,115 @@ def clean_buildings(h, edges, blds):
     return [b for b, k in zip(blds, keep) if k]
 
 
+def add_walls(h, edges, blds):
+    """Mahalla ko'chalari bo'yidagi devorlar (Toshkent mahallasi: hovli devori + darvoza ko'cha chizig'ida)
+    va maktab/kasalxona/bog'cha hududlari atrofidagi panjara. OSM'dagi barrier chiziqlari bor joyga qo'yilmaydi."""
+    import numpy as np
+    import shapely
+    from shapely.strtree import STRtree
+    mah = [Polygon(b["pts"]) for b in blds if b["kind"] == "mahalla"]
+    allb = [Polygon(b["pts"]) for b in blds]
+    car = []
+    for e in edges:
+        hw = (e["f"] + e["bk"]) * e["lw"] / 2.0 + e["med"] / 2.0 + e["sw"] + 0.3
+        try:
+            car.append(LineString(e["pts"]).buffer(hw, cap_style=2))
+        except Exception:
+            pass
+    osm_bar = [LineString(l["pts"]) for l in h.lines if l["kind"] in ("wall", "fence")]
+    obst = car + [pg.buffer(0.4) for pg in allb]
+    for l in h.lines:
+        if l["kind"] in ("foot", "tram", "rail", "light_rail", "water"):
+            try:
+                obst.append(LineString(l["pts"]).buffer(max(l["w"], 1.5) / 2.0 + 0.3))
+            except Exception:
+                pass
+    mt, ot = STRtree(mah), STRtree(obst)
+    bt = STRtree(osm_bar) if osm_bar else None
+    STEP = 3.0
+
+    def emit(cands, kind, ht, near_mah):
+        if not cands:
+            return 0
+        mids = shapely.points([c[1] for c in cands])
+        bad = np.zeros(len(cands), dtype=bool)
+        segs = shapely.linestrings([c[0] for c in cands])
+        hit = ot.query(segs, predicate="intersects")
+        bad[hit[0]] = True
+        if bt is not None:
+            hb = bt.query(mids, predicate="dwithin", distance=3.0)
+            bad[hb[0]] = True
+        if near_mah:
+            ok = np.zeros(len(cands), dtype=bool)
+            hm = mt.query(shapely.points([c[2] for c in cands]), predicate="dwithin", distance=9.0)
+            ok[hm[0]] = True
+            bad |= ~ok
+        n = 0
+        run = []
+        last = None
+        for i, c in enumerate(cands):
+            key = c[3]
+            if bad[i] or (last is not None and (last[0] != key or last[1] != i - 1)):
+                if len(run) >= 3:
+                    h.lines.append({"kind": kind, "pts": [run[0][0][0]] + [r[0][1] for r in run], "w": ht, "name": "gen"})
+                    n += 1
+                run = []
+            if not bad[i]:
+                run.append(c)
+            last = (key, i)
+        if len(run) >= 3:
+            h.lines.append({"kind": kind, "pts": [run[0][0][0]] + [r[0][1] for r in run], "w": ht, "name": "gen"})
+            n += 1
+        return n
+
+    cands = []
+    for ei, e in enumerate(edges):
+        if e["rank"] > 2 or e["rank"] < 0:
+            continue
+        ls = LineString(e["pts"])
+        if ls.length < 12:
+            continue
+        off = (e["f"] + e["bk"]) * e["lw"] / 2.0 + e["med"] / 2.0 + e["sw"] + 0.5
+        for side in (1, -1):
+            try:
+                oc = ls.offset_curve(off * side, join_style=2, mitre_limit=2.0)
+            except Exception:
+                continue
+            if oc.is_empty or oc.geom_type != "LineString" or oc.length < 9:
+                continue
+            k = int(oc.length // STEP)
+            d0 = (oc.length - k * STEP) / 2.0
+            for i in range(k):
+                a = oc.interpolate(d0 + i * STEP)
+                b = oc.interpolate(d0 + (i + 1) * STEP)
+                m = oc.interpolate(d0 + (i + 0.5) * STEP)
+                # binoga qarab 5 m ichkari nuqta
+                dx, dz = b.x - a.x, b.y - a.y
+                L = math.hypot(dx, dz) or 1.0
+                nx, nz = -dz / L * side, dx / L * side
+                probe = (m.x + nx * 5.0, m.y + nz * 5.0)
+                cands.append(([(a.x, a.y), (b.x, b.y)], (m.x, m.y), probe, (ei, side)))
+    nm_ = emit(cands, "mwall", 2.4, True)
+    cands = []
+    for ai, a in enumerate(h.areas):
+        if a["kind"] != "campus" or len(a["pts"]) < 4:
+            continue
+        try:
+            ring = Polygon(a["pts"]).buffer(-0.5).exterior
+        except Exception:
+            continue
+        if ring.length < 30:
+            continue
+        k = int(ring.length // STEP)
+        for i in range(k):
+            pa = ring.interpolate(i * STEP)
+            pb = ring.interpolate((i + 1) * STEP)
+            pm = ring.interpolate((i + 0.5) * STEP)
+            cands.append(([(pa.x, pa.y), (pb.x, pb.y)], (pm.x, pm.y), (pm.x, pm.y), (ai, 0)))
+    nf = emit(cands, "fence", 1.8, False)
+    print(f"devorlar: mahalla {nm_}, panjara {nf}, OSM {len(osm_bar)}", file=sys.stderr)
+
+
 def fill_gaps(h, edges, blds):
     """OSM'da chizilmagan bo'sh turar-joy kvartallarini to'ldirish: panel uylar yoki mahalla hovlilari.
     Faqat landuse=residential ichida, yo'llar, binolar, parklar va suvdan uzoqda."""
@@ -684,6 +799,7 @@ def main(src, dst):
     blds = build_buildings(h)
     blds += fill_gaps(h, edges, blds)
     blds = clean_buildings(h, edges, blds)
+    add_walls(h, edges, blds)
     blob = Blob()
     tiles = defaultdict(lambda: {"b": [], "e": [], "j": [], "a": [], "l": []})
 

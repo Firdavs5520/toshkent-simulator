@@ -31,17 +31,25 @@ func run(m) -> void:
 			var q := Vector2(lerpf(ext[0] + 800, ext[2] - 800, (i + 0.5) / n), lerpf(ext[1] + 800, ext[3] - 800, (j + 0.5) / n))
 			pts.append(["grid_%d_%d" % [i, j], q])
 	var only := -1
+	var only_set := {}
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--tourn="):
-			only = int(a.substr(8))
+		if a.begins_with("--tourn="):     # --tourn=3 yoki --tourn=3,11,19
+			for t in a.substr(8).split(","):
+				only_set[int(t)] = true
+			only = 0
 		if a.begins_with("--tourat="):     # --tourat=x,z : bitta ixtiyoriy nuqta
 			var xz := a.substr(9).split(",")
 			pts = [["at", Vector2(float(xz[0]), float(xz[1]))]]
 			only = 0
+	var look := Vector2(INF, INF)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--tourlook="):    # --tourlook=x,z : qo'shimcha kadr shu nuqtaga qaratilgan
+			var lz := a.substr(11).split(",")
+			look = Vector2(float(lz[0]), float(lz[1]))
 	var idx := FileAccess.open("/tmp/tour/index.txt", FileAccess.WRITE)
 	main.hud.visible = false
 	for pi in pts.size():
-		if only >= 0 and pi != only:
+		if only >= 0 and (pi not in only_set if not only_set.is_empty() else pi != only):
 			continue
 		var nm: String = pts[pi][0]
 		var r: Dictionary = g.nearest_road(pts[pi][1], 400.0, 2)
@@ -82,6 +90,10 @@ func run(m) -> void:
 			["side", P + Vector3(0, 2.0, 0), P + R * 40.0 + F * 10.0 + Vector3(0, 6.0, 0)],
 			["air", P - F * 50.0 + R * 30.0 + Vector3(0, 45.0, 0), P + F * 30.0],
 		]
+		if look.x != INF:
+			var L3 := Vector3(look.x, 0, look.y)
+			views.append(["look", L3 + Vector3(7, 5, 5), L3])
+			views.append(["lookfar", L3 + Vector3(0.1, 30, 8), L3])
 		for v in views:
 			cam.global_position = v[1]
 			cam.look_at(v[2], Vector3.UP)
