@@ -3031,6 +3031,8 @@ func _autotest() -> void:
 	menus.buy_car(4)
 	print("AUTOTEST owned=", state.owned)
 	print("AUTOTEST promo=", menus.redeem("TOSHKENT"), " money=", state.money)
+	print("AUTOTEST promo2=", menus.redeem("BOYVACHCHA"), " money=", state.money, " short=", UI.short(state.money))
+	state.money -= 1000000000000
 	# ob-havo va vaqt
 	state.hour = 23.0
 	_update_env(true)

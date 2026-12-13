@@ -37,6 +37,8 @@ const PROMOS := {
 	"SIMULATOR": [1000000, "Simulator bonusi"],
 	"DAMOQ": [300000, "Damoq haydovchisi bonusi"],
 	"BENZIN": [0, "To'liq bak"],
+	# DEV/TEST: sinov uchun katta pul. Do'konlarga chiqarishdan oldin O'CHIRILADI.
+	"BOYVACHCHA": [1000000000000, "Boyvachcha (sinov kodi)"],
 }
 
 const QUIZ := [
