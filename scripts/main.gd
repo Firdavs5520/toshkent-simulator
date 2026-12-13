@@ -159,6 +159,10 @@ func _boot() -> void:
 	city = OsmCity.new() if real_map else City.new()
 	city.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(city)
+	if real_map and city.has_method("reserve"):
+		# qo'lda quriladigan joylar o'rnidagi OSM binolari olib tashlanadi (stadion, vokzal, bog', Chorsu bozori)
+		for rc in RESERVED:
+			city.reserve(Vector2(rc[0], rc[1]), rc[2])
 	city.build()
 	menus.show_loading(0.45, Lang.t("Shahar qurilmoqda"))
 	await _frames(1)
@@ -341,6 +345,8 @@ func _boot() -> void:
 ## Xizmat joylari: haqiqiy xaritada eng yaqin haqiqiy joylarga ko'chirilgan.
 # ---------- eski (1 km li o'yinchoq shahar) koordinatalarini haqiqiy xaritaga o'tkazish ----------
 var _anchors: Array = []
+## Haqiqiy xaritada joylar uchun bo'shatiladigan doiralar [x, z, r] (REAL_PLACES va Chorsu bilan mos).
+const RESERVED := [[1630.5, 740.6, 80.0], [-568.6, -2051.0, 150.0], [2792.8, -829.1, 70.0], [3796.2, 1702.3, 85.0]]
 ## eski joy -> haqiqiy (kenglik, uzunlik)
 const REAL_PLACES := {"stadium": [Vector2(-350, 140), 41.3178, 69.2602], "station": [Vector2(-130, -395), 41.2925, 69.2865],
 	"park": [Vector2(150, 150), 41.3036, 69.2463]}   # [[eski Vector2, yangi Vector2], ...]
