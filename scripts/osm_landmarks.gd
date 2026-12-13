@@ -134,6 +134,7 @@ func _place_kit(key: String, glb: String, o: Array) -> void:
 	var Z := Vector3(f.x, 0, f.y)
 	var root := (load(glb) as PackedScene).instantiate() as Node3D
 	var aabb := AABB()
+	var plaza_bb: Array[AABB] = []
 	var first := true
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
@@ -146,6 +147,7 @@ func _place_kit(key: String, glb: String, o: Array) -> void:
 		if m.name.begins_with("plaza"):       # maydon tosh yo'lagi: o'lcham/masshtabga kirmaydi
 			m.visibility_range_end = 900.0
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			plaza_bb.append(m.get_aabb())
 			continue
 		var bb := m.get_aabb()
 		aabb = bb if first else aabb.merge(bb)
@@ -162,6 +164,19 @@ func _place_kit(key: String, glb: String, o: Array) -> void:
 	_hide_inside([cw.x, cw.y, atan2(X.z, X.x), aabb.size.x * s, aabb.size.z * s], 2.0)
 	if "_tree_clear" in city:      # model ustida/ichida daraxt o'smasin
 		city._tree_clear.append([c, Vector2(aabb.size.x, aabb.size.z).length() * s * 0.5 + 22.0])   # + maydoncha
+	for pb in plaza_bb:      # maydon ustida daraxt va OSM binolari bo'lmasin
+		var pc := pb.get_center() * s
+		var pw := c + Vector2(X.x, X.z) * pc.x + Vector2(Z.x, Z.z) * pc.z
+		_hide_inside([pw.x, pw.y, atan2(X.z, X.x), pb.size.x * s, pb.size.z * s], 1.0)
+		if "_tree_clear" in city:
+			var st := 24.0
+			var u := -pb.size.x * 0.5
+			while u <= pb.size.x * 0.5 + 0.1:
+				var v := -pb.size.z * 0.5
+				while v <= pb.size.z * 0.5 + 0.1:
+					city._tree_clear.append([pw + (Vector2(X.x, X.z) * u + Vector2(Z.x, Z.z) * v) * s, st * 0.75])
+					v += st
+				u += st
 	city.add_child(root)
 	var cf := FileAccess.open(glb.replace(".glb", ".col"), FileAccess.READ)
 	var ang := atan2(X.z, X.x)

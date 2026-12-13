@@ -892,8 +892,8 @@ def build_hazrati_imom():
 
 # ------------------------------------------------------------------ Alisher Navoi theatre (1947)
 
-STONE = srgb(226, 200, 158)       # warm yellow-cream facing (Bukhara-style brick and ganch)
-STONE2 = srgb(196, 160, 112)      # darker bands, plinth
+STONE = srgb(242, 230, 204)       # warm yellow-cream facing (Bukhara-style brick and ganch)
+STONE2 = srgb(216, 194, 156)      # darker bands, plinth
 
 
 def lantern_tower(m, cx, cz, y0, H, r=2.4):
@@ -1008,7 +1008,280 @@ def build_navoi():
     return [m, pl]
 
 
-BUILD = {"minor": build_minor, "kokaldosh": build_kokaldosh, "hazrati_imom": build_hazrati_imom, "navoi": build_navoi}
+# ------------------------------------------------------------------ Ezgulik arch (Mustaqillik square)
+
+def stork(m, x, y, z, sc=1.0, flap=0.6, yaw=0.0):
+    """Flying stork in metal: diamond-section body, long neck and beak, two swept wings, trailing legs."""
+    ca, sa = math.cos(yaw), math.sin(yaw)
+    P = lambda u, v, w: (x + (u * ca - w * sa) * sc, y + v * sc, z + (u * sa + w * ca) * sc)   # u forward, w left
+    MET = srgb(228, 230, 232)
+    # body (octahedral spindle)
+    nose, tail = P(0.9, 0.05, 0), P(-1.1, 0.0, 0)
+    ring = [P(0.0, 0.32, 0), P(0.0, 0.0, 0.3), P(0.0, -0.3, 0), P(0.0, 0.0, -0.3)]
+    for i in range(4):
+        a, b = ring[i], ring[(i + 1) % 4]
+        m.poly([nose, b, a], "aluminium", MET)
+        m.poly([tail, a, b], "aluminium", MET)
+    # neck + head + beak
+    m.poly([P(0.8, 0.12, 0.06), P(1.7, 0.35, 0.04), P(1.7, 0.45, -0.04), P(0.8, 0.22, -0.06)], "aluminium", MET)
+    m.poly([P(0.8, 0.22, -0.06), P(1.7, 0.45, -0.04), P(1.7, 0.35, 0.04), P(0.8, 0.12, 0.06)], "aluminium", MET)
+    m.poly([P(1.7, 0.33, 0.07), P(2.5, 0.3, 0.0), P(1.7, 0.47, -0.07)], "enamel", srgb(220, 120, 40))
+    m.poly([P(1.7, 0.47, -0.07), P(2.5, 0.3, 0.0), P(1.7, 0.33, 0.07)], "enamel", srgb(220, 120, 40))
+    # wings: inner and outer panel, raised by flap
+    for side in (-1, 1):
+        r0, r1 = P(0.35, 0.15, 0.2 * side), P(-0.45, 0.15, 0.2 * side)
+        e0 = P(0.15, 0.15 + 0.9 * flap, 1.5 * side)
+        e1 = P(-0.75, 0.15 + 0.9 * flap, 1.4 * side)
+        t0 = P(-0.2, 0.15 + 1.6 * flap, 3.0 * side)
+        t1 = P(-1.1, 0.15 + 1.5 * flap, 2.6 * side)
+        for (a, b, c, d) in [(r0, e0, e1, r1), (e0, t0, t1, e1)]:
+            m.poly([a, b, c, d], "aluminium", MET)
+            m.poly([d, c, b, a], "aluminium", MET)
+    # legs trailing
+    for side in (-1, 1):
+        m.poly([P(-0.9, -0.05, 0.06 * side), P(-2.1, -0.15, 0.08 * side), P(-2.1, -0.08, 0.12 * side), P(-0.9, 0.02, 0.1 * side)], "enamel", srgb(220, 120, 40))
+        m.poly([P(-0.9, 0.02, 0.1 * side), P(-2.1, -0.08, 0.12 * side), P(-2.1, -0.15, 0.08 * side), P(-0.9, -0.05, 0.06 * side)], "enamel", srgb(220, 120, 40))
+
+
+def ezgulik_column(m, cx, cz, y0, y1):
+    """White marble pillar: stepped base, fluted square shaft, carved capital block."""
+    m.prism(sq(cx, cz, 1.25), y0, y0 + 0.6, "marble", WHITE)
+    m.prism(sq(cx, cz, 1.05), y0 + 0.6, y0 + 1.1, "marble", WHITE)
+    m.prism(oct_(cx, cz, 0.85, 8), y0 + 1.1, y1 - 1.4, "marble", WHITE, smooth=False)
+    for k in range(3):
+        m.prism(sq(cx, cz, 0.95 + 0.12 * k), y1 - 1.4 + 0.45 * k, y1 - 0.95 + 0.45 * k, "marble", WHITE)
+
+
+def build_ezgulik():
+    m = L("ezgulik")
+    LX, DZ = 72.0, 3.6            # half length, half depth (column rows at z = +-DZ)
+    y0, YC, YB = 0.4, 13.0, 15.2   # base top, column top, beam top
+    m.prism(rect2(-LX - 2.5, -DZ - 3.0, LX + 2.5, DZ + 3.0), 0.0, y0, "marble", srgb(210, 206, 198))
+    xs = []
+    n = 8                          # columns per half, a wide central bay under the storks
+    for i in range(n):
+        x = 11.0 + (LX - 11.0) * i / (n - 1)
+        xs += [x, -x]
+    for x in xs:
+        for z in (-DZ, DZ):
+            ezgulik_column(m, x, z, y0, YC)
+    # long canopy beam with carved frieze (gold and blue lozenges on white)
+    m.prism(rect2(-LX - 1.6, -DZ - 1.6, LX + 1.6, DZ + 1.6), YC, YB, "marble", WHITE, bottom=True)
+    for (A, B) in [((-LX - 1.6, DZ + 1.6), (LX + 1.6, DZ + 1.6)), ((LX + 1.6, -DZ - 1.6), (-LX - 1.6, -DZ - 1.6))]:
+        part = L("tmp")
+        W = math.dist(A, B)
+        part.quad((-W / 2, YC + 0.5, 0.02), (W / 2, YC + 0.5, 0.02), (W / 2, YB - 0.4, 0.02), (-W / 2, YB - 0.4, 0.02), "marble", WHITE)
+        tile_diamonds(part, -W / 2 + 0.5, YC + 0.6, W / 2 - 0.5, YB - 0.5, 0.04, [srgb(210, 170, 70), COBALT], 0.55, 1.7, vertical=False)
+        place(m, part, A, B)
+    m.prism(rect2(-LX - 2.0, -DZ - 2.0, LX + 2.0, DZ + 2.0), YB, YB + 0.5, "marble", WHITE, bottom=True)
+    # coffers under the beam
+    for i in range(int(2 * LX / 4.0)):
+        x = -LX + 2.0 + i * 4.0
+        m.hpoly(rect2(x - 1.6, -DZ + 0.8, x + 1.6, DZ - 0.8), YC - 0.01, "glazed", srgb(30, 70, 140), up=False)
+    # raised centre over the wide bay, with the flock of storks
+    m.prism(rect2(-10.0, -DZ - 1.8, 10.0, DZ + 1.8), YB + 0.5, YB + 3.4, "marble", WHITE)
+    m.prism(rect2(-10.6, -DZ - 2.3, 10.6, DZ + 2.3), YB + 3.4, YB + 3.9, "marble", WHITE)
+    m.prism(oct_(0.0, 0.0, 2.4, 16), YB + 3.9, YB + 4.6, "gold")
+    for (sx, sy, sz, sc, fl, yaw) in [(0.0, 7.2, 0.0, 1.5, 0.75, 0.0), (-3.4, 6.0, 1.2, 1.25, 0.45, 0.25), (3.6, 6.3, -1.0, 1.3, 0.6, -0.2),
+                                      (-6.6, 5.2, -0.6, 1.1, 0.8, 0.15), (6.8, 5.0, 0.8, 1.05, 0.35, -0.1)]:
+        stork(m, sx * 1.15, YB + 3.9 + (sy - 2.2) * 1.6, sz, sc * 2.0, fl, yaw + math.pi / 2)
+        m.column(sx * 1.15, sz, YB + 4.6 if abs(sx) < 2.5 else YB + 3.9, YB + 3.9 + (sy - 2.2) * 1.6, 0.08, "aluminium", WHITE, seg=4, base=False)
+    for x in xs:
+        for z in (-DZ, DZ):
+            m.col.append((x - 0.9, y0, z - 0.9, x + 0.9, YC, z + 0.9))
+    m.col.append((-LX - 2.5, 0.0, -DZ - 3.0, LX + 2.5, y0, DZ + 3.0))
+    m.col.append((-LX - 1.6, YC, -DZ - 1.6, LX + 1.6, YB + 3.9, DZ + 1.6))
+    return [m]
+
+
+# ------------------------------------------------------------------ Hilton tower, Tashkent City
+
+def round_rect(hx, hz, r, seg=6):
+    pts = []
+    for (cx, cz, a0) in [(hx - r, hz - r, 0.0), (-hx + r, hz - r, 0.5 * math.pi), (-hx + r, -hz + r, math.pi), (hx - r, -hz + r, 1.5 * math.pi)]:
+        for k in range(seg + 1):
+            a = a0 + 0.5 * math.pi * k / seg
+            pts.append((cx + r * math.cos(a), cz + r * math.sin(a)))
+    return ccw(pts)
+
+
+def curtain(m, pts2, y0, y1, fh, kind=0.0, spandrel=0.9, frame=srgb(210, 214, 218), seed=0.0):
+    """Glass curtain wall over a CCW plan: per floor a glass band and an aluminium spandrel."""
+    pts2 = ccw(pts2)
+    n = len(pts2)
+    nf = max(1, int(round((y1 - y0) / fh)))
+    fh = (y1 - y0) / nf
+    for i in range(n):
+        (x0, z0), (x1, z1) = pts2[i], pts2[(i + 1) % n]
+        w = math.hypot(x1 - x0, z1 - z0)
+        for f in range(nf):
+            ya = y0 + f * fh
+            m.poly([(x1, ya, z1), (x0, ya, z0), (x0, ya + spandrel, z0), (x1, ya + spandrel, z1)], "aluminium", frame)
+            gb, gt = ya + spandrel, ya + fh
+            colg = (w / 4.0, (gt - gb) / 4.0, (seed + i * 0.137 + f * 0.071) % 1.0, kind)
+            m.poly([(x1, gb, z1), (x0, gb, z0), (x0, gt, z0), (x1, gt, z1)], "glass", colg, uvs=[(1, 0), (0, 0), (0, 1), (1, 1)])
+
+
+def build_hilton():
+    m = L("hilton")
+    # podium: two-storey lobby and restaurants, stone base and tall glass
+    PX, PZ = 22.0, 14.5
+    m.prism(rect2(-PX - 1.0, -PZ - 1.0, PX + 1.0, PZ + 1.0), 0.0, 0.4, "limestone", srgb(200, 196, 188))
+    pod = rect2(-PX, -PZ, PX, PZ)
+    curtain(m, pod, 0.4, 9.4, 4.5, kind=1.0, spandrel=0.5, seed=0.3)
+    m.prism(rect2(-PX - 0.6, -PZ - 0.6, PX + 0.6, PZ + 0.6), 9.4, 10.6, "paint_white", srgb(236, 236, 232))
+    # entrance canopy
+    m.prism(rect2(-9.0, PZ, 9.0, PZ + 7.0), 4.6, 5.2, "paint_white", srgb(240, 240, 238), bottom=True)
+    for x in (-8.4, 8.4):
+        m.column(x, PZ + 6.4, 0.4, 4.6, 0.25, "aluminium", WHITE, seg=8, base=False)
+    # tower: rounded slab, blue glass bands, white vertical fins, stepped crown
+    TX, TZ, TR, TH = 19.0, 11.0, 4.5, 86.0
+    tw0 = round_rect(TX, TZ, TR, 5)
+    tw = []
+    for i in range(len(tw0)):      # straight sides split into 3 m bays (a fin on every bay line)
+        a, b = tw0[i], tw0[(i + 1) % len(tw0)]
+        k = max(1, int(math.dist(a, b) / 3.0))
+        for j in range(k):
+            tw.append((a[0] + (b[0] - a[0]) * j / k, a[1] + (b[1] - a[1]) * j / k))
+    curtain(m, tw, 10.6, TH, 3.5, kind=0.0, spandrel=0.85, frame=srgb(70, 110, 150), seed=0.6)
+    for i, (x, z) in enumerate(tw):
+        if i % 2 == 0 or True:
+            pa, pb = tw[i - 1], tw[(i + 1) % len(tw)]
+            tx, tz = pb[0] - pa[0], pb[1] - pa[1]
+            tl = max(1e-3, math.hypot(tx, tz))
+            nx, nz = tz / tl, -tx / tl
+            if nx * x + nz * z < 0:
+                nx, nz = -nx, -nz
+            q = [(x - nz * 0.18, z + nx * 0.18), (x + nz * 0.18, z - nx * 0.18), (x + nz * 0.18 + nx * 0.5, z - nx * 0.18 + nz * 0.5), (x - nz * 0.18 + nx * 0.5, z + nx * 0.18 + nz * 0.5)]
+            m.prism(q, 10.6, TH + 1.0, "paint_white", srgb(240, 240, 240))
+    m.hpoly(tw, TH, "steps", (0.6, 0.6, 0.6, 0))
+    crown = round_rect(TX - 2.5, TZ - 1.5, TR - 1.0, 5)
+    curtain(m, crown, TH, TH + 6.0, 3.0, kind=0.75, spandrel=0.6, seed=0.1)
+    m.prism(round_rect(TX - 2.0, TZ - 1.0, TR - 0.7, 5), TH + 6.0, TH + 7.2, "paint_white", srgb(240, 240, 240))
+    m.prism(round_rect(4.0, 3.0, 1.5, 3), TH + 7.2, TH + 9.0, "aluminium", WHITE)
+    m.col += [(-PX - 1.0, 0.0, -PZ - 1.0, PX + 1.0, 10.6, PZ + 1.0), (-TX, 10.6, -TZ, TX, TH + 7.2, TZ)]
+    return [m]
+
+
+# ------------------------------------------------------------------ Palace of Friendship of Peoples (1981)
+
+def build_dostlik():
+    m = L("dostlik")
+    WX, WZ = 58.0, 48.0           # roof half sizes
+    BX, BZ = 52.0, 42.0           # glazed body inside the colonnade
+    y0, YC, YR = 2.6, 24.0, 27.5
+    WSTONE = srgb(236, 232, 222)
+    # podium with the grand front stair
+    m.prism(rect2(-WX - 4.0, -WZ - 4.0, WX + 4.0, WZ + 4.0), 0.0, y0, "limestone", srgb(206, 198, 186))
+    for k in range(8):
+        m.prism(rect2(-30.0, WZ + 4.0, 30.0, WZ + 4.0 + 0.45 * (k + 1)), 0.0, y0 - 0.32 * (k + 1), "limestone", srgb(206, 198, 186))
+    # body: tall glass hall between stone piers
+    body = rect2(-BX, -BZ, BX, BZ)
+    curtain(m, body, y0, YC, 5.4, kind=GLASS_HALL, spandrel=0.6, frame=srgb(190, 186, 176), seed=0.2)
+    # colonnade of slender pylons on all four sides
+    for (A, B) in [((-WX + 1.2, WZ - 1.2), (WX - 1.2, WZ - 1.2)), ((WX - 1.2, WZ - 1.2), (WX - 1.2, -WZ + 1.2)),
+                   ((WX - 1.2, -WZ + 1.2), (-WX + 1.2, -WZ + 1.2)), ((-WX + 1.2, -WZ + 1.2), (-WX + 1.2, WZ - 1.2))]:
+        Lr = math.dist(A, B)
+        n = int(Lr / 4.6)
+        ux, uz = (B[0] - A[0]) / Lr, (B[1] - A[1]) / Lr
+        for i in range(n + 1):
+            cx, cz = A[0] + ux * Lr * i / n, A[1] + uz * Lr * i / n
+            hw, hd = 0.45, 1.1          # thin across the facade, deep into it
+            q = [(cx - ux * hw - uz * hd, cz - uz * hw + ux * hd), (cx + ux * hw - uz * hd, cz + uz * hw + ux * hd),
+                 (cx + ux * hw + uz * hd, cz + uz * hw - ux * hd), (cx - ux * hw + uz * hd, cz - uz * hw - ux * hd)]
+            m.prism(q, y0, YC, "marble", WSTONE, top=False)
+            m.prism([(x * 1.0, z) for x, z in q], y0, y0 + 0.5, "limestone", srgb(206, 198, 186), top=False)
+    # heavy roof slab with a carved fascia (blue and gold girih band) and soffit
+    m.prism(rect2(-WX, -WZ, WX, WZ), YC, YR, "marble", WSTONE, bottom=True)
+    for (A, B) in [((-WX, WZ), (WX, WZ)), ((WX, WZ), (WX, -WZ)), ((WX, -WZ), (-WX, -WZ)), ((-WX, -WZ), (-WX, WZ))]:
+        part = L("tmp")
+        W = math.dist(A, B)
+        part.quad((-W / 2, YC + 0.9, 0.02), (W / 2, YC + 0.9, 0.02), (W / 2, YR - 0.7, 0.02), (-W / 2, YR - 0.7, 0.02), "glazed", srgb(28, 70, 140))
+        tile_diamonds(part, -W / 2 + 0.6, YC + 1.0, W / 2 - 0.6, YR - 0.8, 0.04, [srgb(214, 172, 70), WHITE], 0.62, 1.8, vertical=False)
+        place(m, part, A, B)
+    # attic over the big hall
+    m.prism(rect2(-34.0, -30.0, 34.0, 26.0), YR, YR + 5.0, "marble", WSTONE)
+    m.prism(rect2(-35.0, -31.0, 35.0, 27.0), YR + 5.0, YR + 5.8, "marble", WSTONE)
+    # forecourt
+    pl = plaza("plaza", -50.0, WZ + 8.0, 50.0, WZ + 46.0, "limestone", (0.84, 0.82, 0.78, 0))
+    for sx in (-1, 1):
+        pl.prism(oct_(sx * 26.0, WZ + 26.0, 6.0, 16), 0.0, 0.6, "marble", WHITE)
+        pl.hpoly(oct_(sx * 26.0, WZ + 26.0, 5.4, 16), 0.42, "glazed", srgb(40, 110, 140))
+    m.col += [(-WX - 4.0, 0.0, -WZ - 4.0, WX + 4.0, y0, WZ + 4.0), (-BX, y0, -BZ, BX, YR + 5.8, BZ)]
+    return [m, pl]
+
+
+# ------------------------------------------------------------------ Bunyodkor (Milliy) stadium (2012)
+
+def ell(a, b, n=64):
+    return ccw([(a * math.cos(2 * math.pi * i / n), b * math.sin(2 * math.pi * i / n)) for i in range(n)])
+
+
+def ring_band(m, A, ya, B, yb, mat, cols, both=False):
+    """Band between two equal-count rings A (at ya) and B (at yb); faces up/inward when B is outside A."""
+    n = len(A)
+    for i in range(n):
+        j = (i + 1) % n
+        col = cols[(i // 2) % len(cols)]
+        q = [(A[i][0], ya, A[i][1]), (A[j][0], ya, A[j][1]), (B[j][0], yb, B[j][1]), (B[i][0], yb, B[i][1])]
+        m.poly(q, mat, col)
+        if both:
+            m.poly(q[::-1], mat, col)
+
+
+def build_bunyodkor():
+    m = L("bunyodkor")
+    N = 72
+    AO, BO = 102.0, 84.0          # outer facade ellipse
+    y0 = 0.6
+    m.prism(ell(AO + 6.0, BO + 6.0, N), 0.0, y0, "limestone", srgb(200, 196, 188))
+    # pitch with mowing stripes (rectangle inside an apron)
+    m.hpoly(ell(62.0, 44.0, N), y0 + 0.01, "plaster", srgb(120, 150, 100))
+    for k in range(12):
+        x0 = -52.5 + k * 105.0 / 12
+        m.hpoly(rect2(x0, -34.0, x0 + 105.0 / 12, 34.0), y0 + 0.03, "plaster", srgb(70, 140, 60) if k % 2 else srgb(84, 156, 70))
+    for (a, b, c, d) in [(-52.5, -34.0, 52.5, -33.85), (-52.5, 33.85, 52.5, 34.0), (-52.5, -34.0, -52.35, 34.0), (52.35, -34.0, 52.5, 34.0), (-0.08, -34.0, 0.08, 34.0)]:
+        m.hpoly(rect2(a, b, c, d), y0 + 0.05, "paint_white", WHITE)
+    # stands: two tiers in blue and white sectors
+    seats = [srgb(30, 80, 170), srgb(30, 80, 170), srgb(235, 235, 235)]
+    r0, r1, r2, r3 = ell(62.0, 44.0, N), ell(80.0, 62.0, N), ell(84.0, 66.0, N), ell(98.0, 80.0, N)
+    ring_band(m, r0, y0 + 1.2, r1, 12.0, "plastic_white", seats)
+    m.prism(ell(62.0, 44.0, N), y0, y0 + 1.2, "paint_white", srgb(220, 220, 220), top=False)
+    ring_band(m, r1, 12.0, r2, 13.4, "limestone", [srgb(200, 196, 188)])
+    ring_band(m, r2, 13.4, r3, 26.0, "plastic_white", seats)
+    # outer facade: glass behind white leaning ribs
+    curtain(m, ell(AO - 1.5, BO - 1.5, N), y0, 26.0, 6.5, kind=GLASS_HALL, spandrel=0.8, frame=srgb(225, 228, 230), seed=0.4)
+    ring_band(m, ell(AO - 1.5, BO - 1.5, N), 26.0, r3, 26.0, "paint_white", [srgb(230, 230, 230)])
+    out = ell(AO, BO, N)
+    top = ell(AO + 3.0, BO + 3.0, N)
+    for i in range(0, N, 1):
+        (x, z), (xt, zt) = out[i], top[(i + 2) % N]
+        nx, nz = x / AO, z / BO
+        l = math.hypot(nx, nz); nx, nz = nx / l, nz / l
+        tx, tz = -nz * 0.5, nx * 0.5
+        q0 = [(x - tx, y0, z - tz), (x + tx, y0, z + tz), (xt + tx, 30.0, zt + tz), (xt - tx, 30.0, zt - tz)]
+        m.poly(q0, "paint_white", WHITE)
+        m.poly(q0[::-1], "paint_white", WHITE)
+    # roof canopy ring (white membrane), slightly rising to the inner edge
+    roof_o, roof_i = ell(AO + 3.5, BO + 3.5, N), ell(76.0, 58.0, N)
+    ring_band(m, roof_o, 30.0, roof_i, 33.5, "plastic_white", [srgb(246, 246, 246)])
+    ring_band(m, roof_i, 33.0, roof_o, 29.5, "plastic_white", [srgb(210, 214, 218)])
+    for (A, ya, yb) in [(roof_o, 29.5, 30.0), (roof_i, 33.0, 33.5)]:
+        for i in range(N):
+            j = (i + 1) % N
+            m.poly([(A[j][0], ya, A[j][1]), (A[i][0], ya, A[i][1]), (A[i][0], yb, A[i][1]), (A[j][0], yb, A[j][1])], "paint_white", WHITE)
+            m.poly([(A[i][0], ya, A[i][1]), (A[j][0], ya, A[j][1]), (A[j][0], yb, A[j][1]), (A[i][0], yb, A[i][1])], "paint_white", WHITE)
+    for i in range(0, N, 6):       # inner floodlight strip
+        x, z = roof_i[i]
+        m.box(x - 0.8, 32.2, z - 0.8, x + 0.8, 33.0, z + 0.8, "aluminium", WHITE)
+    m.col.append((-AO, 0.0, -BO * 0.7, AO, 26.0, -BO * 0.55))
+    m.col.append((-AO, 0.0, BO * 0.55, AO, 26.0, BO * 0.7))
+    m.col.append((-AO * 0.92, 0.0, -BO * 0.55, -AO * 0.7, 26.0, BO * 0.55))
+    m.col.append((AO * 0.7, 0.0, -BO * 0.55, AO * 0.92, 26.0, BO * 0.55))
+    return [m]
+
+
+BUILD = {"minor": build_minor, "kokaldosh": build_kokaldosh, "hazrati_imom": build_hazrati_imom, "navoi": build_navoi, "ezgulik": build_ezgulik, "hilton": build_hilton, "dostlik": build_dostlik, "bunyodkor": build_bunyodkor}
 
 
 def main():
