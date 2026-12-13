@@ -270,6 +270,8 @@ func _boot() -> void:
 		_look_shots()
 	elif "--menushots" in args:
 		_menu_shots()
+	elif "--introshots" in args:
+		_intro_shots()
 	else:
 		menus.show_main()
 		if updater.REPO != "":
@@ -642,6 +644,24 @@ func start_game(slot: int, fresh: bool) -> void:
 		car.reset_to(IMPOUND, 0.0)
 	if fresh:
 		save_game()
+	if fresh and _intro_allowed():
+		state.hour = 7.7
+		_update_env(true)
+		hud.visible = false
+		cinema.play_intro(func():
+			hud.visible = true
+			_snap_camera()
+			story.begin_first())
+
+## Intro faqat oddiy o'yinda (sinov va skrinshot rejimlarida emas, `--introshots` bundan mustasno).
+func _intro_allowed() -> bool:
+	var args := OS.get_cmdline_user_args()
+	if "--introshots" in args:
+		return true
+	for a in args:
+		if String(a).begins_with("--"):
+			return false
+	return true
 
 func _apply_car() -> void:
 	var lk: Dictionary = state.look
@@ -686,7 +706,7 @@ func _capture_mouse() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func ui_open() -> bool:
-	return menus.any_open() or hud.bigmap.visible or (story != null and story.dialog_open)
+	return menus.any_open() or hud.bigmap.visible or (story != null and story.dialog_open) or (cinema != null and cinema.intro)
 
 func _snap_camera() -> void:
 	cam.reset_physics_interpolation()
@@ -920,6 +940,11 @@ func _unhandled_input(e: InputEvent) -> void:
 	if not booted:
 		return
 	if menus.rebinding != "":
+		return
+	if cinema.intro:
+		if e.is_action_pressed("menu") or (e is InputEventKey and e.pressed and (e as InputEventKey).keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]):
+			cinema.skip()
+			get_viewport().set_input_as_handled()
 		return
 	if e.is_action_pressed("menu"):
 		if not running and menus.any_open() and menus.can_back():
@@ -1433,6 +1458,30 @@ func _world_shots() -> void:
 	get_tree().quit()
 
 ## v0.7 tekshiruvi: shahar joylari.
+## Intro, missiya kartasi, dialog portreti va mukofot ekrani.
+func _intro_shots() -> void:
+	start_game(3, true)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var marks := [1.2, 7.8, 15.5, 19.5, 22.0, 28.0, 31.5, 37.0]
+	var last := 0.0
+	for i in marks.size():
+		await get_tree().create_timer(marks[i] - last).timeout
+		last = marks[i]
+		await _shot("/tmp/intro_%d.png" % i)
+	await get_tree().create_timer(3.5).timeout
+	await _shot("/tmp/intro_mission.png")
+	print("INTRO active=%s mission_job=%s" % [cinema.intro, jobs.active()])
+	jobs.stop(false)
+	story.say([["Botir aka", "Assalomu alaykum, uka. Jasur seni maqtadi. Bir sinab ko'raylik."]], Callable())
+	await get_tree().create_timer(2.0).timeout
+	await _shot("/tmp/intro_dialog.png")
+	story._next()
+	story._finish()
+	await get_tree().create_timer(1.8).timeout
+	await _shot("/tmp/intro_reward.png")
+	print("INTRO mission now=%d" % state.mission)
+	get_tree().quit()
+
 func _menu_shots() -> void:
 	menus.show_main()
 	await get_tree().create_timer(3.0).timeout

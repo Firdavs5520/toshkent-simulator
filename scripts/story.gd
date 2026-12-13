@@ -5,6 +5,7 @@ extends Node3D
 
 const UI = preload("res://scripts/ui_kit.gd")
 const Humanoid = preload("res://scripts/humanoid.gd")
+const CarFactory = preload("res://scripts/car_factory.gd")
 
 ## Joy: "poi:<id>", PLACES nomi yoki Vector2.
 const MISSIONS := [
@@ -75,6 +76,22 @@ const MISSIONS := [
 		"stages": [["TV minorasi", "TV minorasiga chiqing"]], "outro": [], "pay": 1000000, "final": true},
 ]
 
+## Missiya beruvchilarning ko'rinishi: ko'ylak, shim, teri, soch, opts (portret va shahardagi odam bir xil).
+const LOOKS := {
+	"Jasur": [Color(0.12, 0.42, 0.5), Color(0.1, 0.1, 0.12), Color(0.76, 0.56, 0.42), Color(0.05, 0.04, 0.03), {"hair_len": 0.35, "beard": 0.6, "pattern": 1}],
+	"Botir aka": [Color(0.42, 0.32, 0.22), Color(0.2, 0.2, 0.22), Color(0.72, 0.52, 0.4), Color(0.45, 0.43, 0.42), {"hair_len": 0.2, "beard": 0.95, "long_sleeve": true, "hat": "doppi"}],
+	"Qora Sardor": [Color(0.05, 0.05, 0.06), Color(0.06, 0.06, 0.07), Color(0.7, 0.5, 0.38), Color(0.02, 0.02, 0.02), {"hair_len": 0.15, "beard": 0.85, "long_sleeve": true}],
+	"Mahalla raisi": [Color(0.85, 0.85, 0.8), Color(0.25, 0.25, 0.28), Color(0.74, 0.55, 0.42), Color(0.55, 0.53, 0.5), {"hair_len": 0.1, "beard": 0.7, "long_sleeve": true, "hat": "doppi"}],
+	"Qo'shni ona": [Color(0.55, 0.2, 0.35), Color(0.3, 0.12, 0.2), Color(0.8, 0.62, 0.5), Color(0.3, 0.28, 0.27), {"female": true, "long_sleeve": true, "pattern": 1}],
+	"Onam (telefonda)": [Color(0.6, 0.25, 0.2), Color(0.35, 0.15, 0.12), Color(0.8, 0.62, 0.5), Color(0.25, 0.22, 0.2), {"female": true, "long_sleeve": true, "pattern": 1}],
+	"Leytenant": [Color(0.22, 0.3, 0.45), Color(0.15, 0.18, 0.28), Color(0.78, 0.58, 0.45), Color(0.05, 0.04, 0.03), {"hair_len": 0.12, "beard": 0.1, "long_sleeve": true, "hat": "kepka"}],
+	"Shifokor": [Color(0.93, 0.95, 0.96), Color(0.85, 0.88, 0.9), Color(0.8, 0.6, 0.48), Color(0.1, 0.08, 0.06), {"female": true, "long_sleeve": true}],
+	"Sotuvchi": [Color(0.75, 0.55, 0.2), Color(0.2, 0.18, 0.15), Color(0.7, 0.5, 0.36), Color(0.05, 0.04, 0.03), {"hair_len": 0.3, "beard": 0.5, "pattern": 2}],
+	"Choyxonachi": [Color(0.9, 0.9, 0.86), Color(0.2, 0.2, 0.22), Color(0.74, 0.54, 0.4), Color(0.4, 0.38, 0.36), {"hair_len": 0.1, "beard": 0.9, "hat": "doppi"}],
+	"Mehmon": [Color(0.3, 0.55, 0.85), Color(0.75, 0.68, 0.55), Color(0.92, 0.78, 0.68), Color(0.75, 0.6, 0.35), {"hair_len": 0.4, "beard": 0.1}],
+	"Pochtachi": [Color(0.2, 0.35, 0.6), Color(0.15, 0.15, 0.2), Color(0.8, 0.6, 0.46), Color(0.08, 0.06, 0.05), {"female": true}],
+}
+
 const PLAQUES := [
 	["Amir Temur xiyoboni", Vector2(10, -64), "1882-yilda bog' sifatida barpo etilgan. Markazdagi Amir Temur haykali 1993-yilda o'rnatilgan. Atrofdagi chinorlar shaharning eng keksa daraxtlaridan."],
 	["\"O'zbekiston\" mehmonxonasi", Vector2(-128, -92), "1974-yilda qurilgan 17 qavatli mehmonxona. Fasaddagi sharqona panjara naqshi uni shaharning ramziga aylantirgan."],
@@ -88,6 +105,11 @@ var main
 var box: PanelContainer
 var name_l: Label
 var text_l: Label
+var role_l: Label
+var portrait_vp: SubViewport
+var portrait_who := ""
+var portrait_actor: Node3D
+var _type_t := 0.0
 var choice_box: HBoxContainer
 var dialog_open := false
 var _lines: Array = []
@@ -102,7 +124,7 @@ func setup(m) -> void:
 	_build_ui()
 	_build_anors()
 	_build_plaques()
-	giver = Humanoid.build(Color(0.25, 0.45, 0.7), Color(0.15, 0.15, 0.2))
+	giver = Node3D.new()
 	add_child(giver)
 	mark = Label3D.new()
 	mark.text = "!"
@@ -119,21 +141,162 @@ func setup(m) -> void:
 
 func _build_ui() -> void:
 	box = PanelContainer.new()
-	UI.anchor(box, 0.5, 1, 0.5, 1, -460, -260, 460, -110)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.03, 0.04, 0.08, 0.9)
+	sb.set_corner_radius_all(20)
+	sb.border_width_top = 3
+	sb.border_color = UI.GOLD
+	sb.shadow_color = Color(0, 0, 0, 0.5)
+	sb.shadow_size = 18
+	sb.content_margin_left = 18
+	sb.content_margin_right = 26
+	sb.content_margin_top = 16
+	sb.content_margin_bottom = 14
+	box.add_theme_stylebox_override("panel", sb)
+	UI.anchor(box, 0.5, 1, 0.5, 1, -520, -270, 520, -96)
 	box.visible = false
 	main.ui_root.add_child(box)
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 20)
+	box.add_child(hb)
+	# 3D portret: alohida dunyoda odamning yuzi, gapirish animatsiyasi bilan
+	var pf := PanelContainer.new()
+	var ps := StyleBoxFlat.new()
+	ps.bg_color = Color(0.1, 0.12, 0.18)
+	ps.set_corner_radius_all(16)
+	ps.set_border_width_all(2)
+	ps.border_color = Color(UI.GOLD.r, UI.GOLD.g, UI.GOLD.b, 0.7)
+	pf.add_theme_stylebox_override("panel", ps)
+	pf.custom_minimum_size = Vector2(140, 140)
+	pf.clip_contents = true
+	hb.add_child(pf)
+	var svc := SubViewportContainer.new()
+	svc.stretch = true
+	svc.custom_minimum_size = Vector2(136, 136)
+	pf.add_child(svc)
+	portrait_vp = SubViewport.new()
+	portrait_vp.own_world_3d = true
+	portrait_vp.transparent_bg = false
+	portrait_vp.size = Vector2i(272, 272)
+	portrait_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	svc.add_child(portrait_vp)
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color(0.16, 0.2, 0.3)
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color(0.55, 0.6, 0.7)
+	env.environment.ambient_light_energy = 0.7
+	env.environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	portrait_vp.add_child(env)
+	var key := DirectionalLight3D.new()
+	key.light_color = Color(1, 0.9, 0.78)
+	key.light_energy = 1.6
+	key.rotation = Vector3(-0.5, 0.6, 0)
+	portrait_vp.add_child(key)
+	var rim := DirectionalLight3D.new()
+	rim.light_color = Color(0.4, 0.85, 1.0)
+	rim.light_energy = 1.4
+	rim.rotation = Vector3(-0.2, PI - 0.7, 0)
+	portrait_vp.add_child(rim)
+	var pc := Camera3D.new()
+	pc.fov = 24.0
+	pc.position = Vector3(0, 1.62, 1.25)
+	portrait_vp.add_child(pc)
+	pc.look_at(Vector3(0, 1.57, 0), Vector3.UP)
 	var vb := VBoxContainer.new()
-	box.add_child(vb)
-	name_l = UI.lbl("", 22, UI.GOLD)
-	text_l = UI.lbl("", 24, Color.WHITE)
+	vb.add_theme_constant_override("separation", 6)
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hb.add_child(vb)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 12)
+	vb.add_child(top)
+	name_l = UI.title("", 24, UI.GOLD)
+	top.add_child(name_l)
+	role_l = UI.lbl("", 14, Color(0.7, 0.78, 0.9), false)
+	role_l.add_theme_font_override("font", UI.body_font(700))
+	role_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(role_l)
+	var strip := UI.ikat_strip(6)
+	strip.custom_minimum_size.x = 180
+	strip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	vb.add_child(strip)
+	text_l = UI.lbl("", 23, Color.WHITE, false)
+	text_l.add_theme_font_override("font", UI.body_font(600))
 	text_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	text_l.custom_minimum_size.x = 860
-	vb.add_child(name_l)
+	text_l.custom_minimum_size = Vector2(800, 62)
 	vb.add_child(text_l)
 	choice_box = HBoxContainer.new()
 	choice_box.add_theme_constant_override("separation", 12)
 	vb.add_child(choice_box)
-	vb.add_child(UI.lbl("E / Enter: davom", 13, Color(0.6, 0.7, 0.8), false))
+	var hint := UI.lbl("E / Enter  ·  davom etish", 13, Color(0.6, 0.7, 0.8), false)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	vb.add_child(hint)
+
+## Portretda kim gapirayotganini ko'rsatadi (odam modeli har safar qayta qurilmaydi).
+func _portrait(who: String) -> void:
+	var key := who
+	if who == "Siz" or not LOOKS.has(who):
+		key = who if who != "Siz" else "Siz"
+	if key == portrait_who:
+		return
+	portrait_who = key
+	if portrait_actor:
+		portrait_actor.queue_free()
+	portrait_actor = make_person(who)
+	portrait_vp.add_child(portrait_actor)
+	portrait_actor.rotation.y = 0.35
+	Humanoid.play(portrait_actor, "Idle_Talking")
+
+## Missiya beruvchi odamni ko'rinishi bilan quradi; "Siz" o'yinchining kiyimida.
+func make_person(who: String) -> Node3D:
+	var lk: Array
+	if who == "Siz":
+		var pl: Dictionary = main.state.look
+		lk = [pl.get("shirt", Color(0.85, 0.85, 0.82)), pl.get("pants", Color(0.18, 0.22, 0.35)), Color(0.8, 0.6, 0.46), Color(0.06, 0.045, 0.04), {"hair_len": 0.5, "beard": 0.2, "long_sleeve": true}]
+	elif LOOKS.has(who):
+		lk = LOOKS[who]
+	else:
+		var h := absi(hash(who))
+		lk = [Color.from_hsv(float(h % 360) / 360.0, 0.45, 0.6), Color(0.15, 0.15, 0.2), Color(0.78, 0.58, 0.44), Color(0.06, 0.05, 0.04), {"hair_len": 0.3, "beard": 0.4 if h % 2 == 0 else 0.1}]
+	var opts: Dictionary = lk[4]
+	var p: Node3D = Humanoid.build(lk[0], lk[1], lk[2], lk[3], opts)
+	var hat: String = opts.get("hat", "")
+	if hat != "":
+		var head: Node3D = p.get_meta("head")
+		var d := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		if hat == "doppi":
+			cm.top_radius = 0.088
+			cm.bottom_radius = 0.104
+			cm.height = 0.075
+			cm.radial_segments = 4
+			d.rotation.y = PI / 4.0
+			d.position = Vector3(0, 0.165, -0.01)
+			d.material_override = CarFactory.mat(Color(0.04, 0.04, 0.05), 0.8)
+		else:
+			cm.top_radius = 0.095
+			cm.bottom_radius = 0.11
+			cm.height = 0.09
+			d.position = Vector3(0, 0.125, 0)
+			d.material_override = CarFactory.mat(Color(0.15, 0.2, 0.32), 0.7)
+		d.mesh = cm
+		head.add_child(d)
+	return p
+
+var _giver_model: Node3D
+
+func _rebuild_giver(who: String) -> void:
+	giver.set_meta("who", who)
+	if _giver_model:
+		_giver_model.queue_free()
+	_giver_model = make_person(who)
+	giver.add_child(_giver_model)
+	Humanoid.play(_giver_model, "Idle")
+
+func _role(who: String) -> String:
+	return {"Jasur": "do'st", "Botir aka": "taksi parki egasi", "Qora Sardor": "ko'cha boshlig'i", "Mahalla raisi": "mahalla",
+		"Leytenant": "militsiya", "Shifokor": "kasalxona", "Onam (telefonda)": "qo'ng'iroq", "Siz": "", "Tanlov": ""}.get(who, "")
 
 func say(lines: Array, done: Callable) -> void:
 	_lines = lines.duplicate()
@@ -141,7 +304,11 @@ func say(lines: Array, done: Callable) -> void:
 	dialog_open = true
 	box.visible = true
 	box.modulate.a = 0.0
-	create_tween().tween_property(box, "modulate:a", 1.0, 0.2)
+	box.position.y += 24.0
+	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(box, "modulate:a", 1.0, 0.2)
+	tw.tween_property(box, "position:y", box.position.y - 24.0, 0.25)
+	portrait_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_next()
 
 func _next() -> void:
@@ -150,21 +317,29 @@ func _next() -> void:
 	if _lines.is_empty():
 		dialog_open = false
 		box.visible = false
+		portrait_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		if _on_done.is_valid():
 			var cb := _on_done
 			_on_done = Callable()
 			cb.call()
 		return
 	var l: Array = _lines.pop_front()
-	name_l.text = String(l[0])
+	var who := String(l[0])
+	name_l.text = who.to_upper()
+	role_l.text = _role(who).to_upper()
 	text_l.text = String(l[1])
+	text_l.visible_ratio = 0.0
+	_type_t = 0.0
+	_portrait(who)
 
 func ask(q_lines: Array, a: String, b: String, cb: Callable) -> void:
 	say(q_lines, func():
 		dialog_open = true
 		box.visible = true
-		name_l.text = "Tanlov"
+		name_l.text = "TANLOV"
+		role_l.text = ""
 		text_l.text = "Nima qilasiz?"
+		text_l.visible_ratio = 1.0
 		for i in 2:
 			var idx := i
 			var btn := UI.btn([a, b][i], func():
@@ -180,7 +355,10 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if e.is_action_pressed("interact") or (e is InputEventKey and e.pressed and (e as InputEventKey).keycode in [KEY_ENTER, KEY_KP_ENTER]):
 		get_viewport().set_input_as_handled()
-		_next()
+		if text_l.visible_ratio < 1.0:
+			text_l.visible_ratio = 1.0
+		else:
+			_next()
 
 # ---------- missiyalar ----------
 
@@ -286,6 +464,14 @@ func _start(m: Dictionary) -> void:
 		_finish()
 		return
 	main.jobs.start_custom("story", stages, 0, float(m.get("timer", -1.0)))
+	main.cinema.title_card("Missiya %d  ·  %s" % [int(main.state.mission) + 1, m["giver"]], String(m["t"]).to_upper(), 3.4)
+	main.radio.sting(true)
+
+## Introdan keyin: birinchi missiya darhol boshlanadi (Jasur introda gaplashib bo'ldi).
+func begin_first() -> void:
+	if int(main.state.mission) != 0 or main.jobs.active():
+		return
+	_start(MISSIONS[0])
 
 ## jobs.gd chaqiradi: missiya bosqichlari tugadi.
 func on_stages_done() -> void:
@@ -314,7 +500,8 @@ func _finish() -> void:
 		main.police.violation("Shubhali posilka", int(m["wanted"]), 0, true)
 	st.mission = int(st.mission) + 1
 	var nx := current()
-	main.hud.toast("Missiya bajarildi: %s" % m["t"], UI.GOLD)
+	main.cinema.reward_card(String(m["t"]), pay if pay < 0 else (main.econ.wage(pay) if pay > 0 else 0), int(m.get("rep", 0)))
+	main.radio.sting(false)
 	if not nx.is_empty():
 		st.message(String(nx["giver"]), "Yangi missiya: \"%s\". Xaritadagi sariq ! belgisiga keling." % nx["t"])
 	else:
@@ -426,6 +613,9 @@ func _build_plaques() -> void:
 		c.add_child(l)
 
 func _process(_d: float) -> void:
+	if dialog_open and text_l.visible_ratio < 1.0:
+		_type_t += _d
+		text_l.visible_ratio = minf(1.0, _type_t * 45.0 / maxf(1.0, text_l.text.length()))
 	if main == null or not main.running:
 		return
 	var pp: Vector3 = main.player_pos()
@@ -433,6 +623,8 @@ func _process(_d: float) -> void:
 	var show: bool = not main.jobs.active() and not current().is_empty()
 	giver.visible = show
 	mark.visible = show
+	if show and String(giver.get_meta("who", "")) != String(current()["giver"]):
+		_rebuild_giver(String(current()["giver"]))
 	if show:
 		giver.position = gp
 		giver.rotation.y = atan2(pp.x - gp.x, pp.z - gp.z)

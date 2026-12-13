@@ -127,6 +127,44 @@ func _sample_theme() -> float:
 		s += (sin(ph * TAU) * 0.6 + sin(ph * TAU * 2.0) * 0.3 + sin(ph * TAU * 3.0) * 0.12) * env * 0.17
 	return s
 
+## Missiya musiqiy belgisi: boshlanishida doira zarbi va dutor arpedjiosi, tugaganda yorqin akkord.
+var _sting_t := -1.0
+var _sting_win := false
+
+func sting(start: bool) -> void:
+	_sting_t = 0.0
+	_sting_win = not start
+
+func _sample_sting() -> float:
+	var sec := _sting_t / RATE
+	if sec > 2.6:
+		_sting_t = -1.0
+		return 0.0
+	var s := 0.0
+	if not _sting_win:
+		# ikki og'ir doira zarbi va ko'tariluvchi garmonik minor ibora
+		for hit in [0.0, 0.32]:
+			var f: float = sec - hit
+			if f >= 0.0:
+				s += sin(TAU * (58.0 + 60.0 * exp(-f * 22.0)) * f) * exp(-f * 9.0) * 0.5
+		var notes := [0, 3, 7, 8, 11, 12]
+		for i in notes.size():
+			var f2 := sec - 0.55 - i * 0.11
+			if f2 >= 0.0:
+				var mf: float = _note_freq(220.0, notes[i])
+				var ph := fmod(f2 * mf, 1.0)
+				s += (sin(ph * TAU) * 0.6 + sin(ph * TAU * 2.0) * 0.3) * exp(-f2 * 4.0) * 0.16
+	else:
+		# g'alaba: major akkord, karnay kabi
+		for semi in [0, 4, 7, 12, 16]:
+			var f3: float = sec - 0.05 * semi / 4.0
+			if f3 >= 0.0:
+				var fr: float = _note_freq(261.6, semi)
+				var ph2 := fmod(f3 * fr, 1.0)
+				s += ((ph2 * 2.0 - 1.0) * 0.35 + sin(ph2 * TAU) * 0.5) * minf(1.0, f3 * 20.0) * exp(-f3 * 1.6) * 0.07
+		s += sin(TAU * (60.0 + 40.0 * exp(-sec * 25.0)) * sec) * exp(-sec * 10.0) * 0.4
+	return s
+
 func siren(on: bool) -> void:
 	_siren = on
 
@@ -181,6 +219,10 @@ func _process(_d: float) -> void:
 			elif gen_on:
 				v = _sample_music() * volume
 				_t += 1.0
+			if _sting_t >= 0.0:
+				v += _sample_sting() * sfx
+				if _sting_t >= 0.0:
+					_sting_t += 1.0
 			pb.push_frame(Vector2(v, v))
 	if epb:
 		var n2 := epb.get_frames_available()
