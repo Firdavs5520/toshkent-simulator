@@ -1,0 +1,120 @@
+shader_type spatial;
+// Deraza oynasi: aks + ichkari xona (interior mapping), tyul va pardalar, kechasi yonadigan chiroqlar.
+// UV = oyna yuzasi 0..1; COLOR = (eni/4, bo'yi/4, tasodif, tur): tur 0 xona, .25 balkon, .5 zinapoya, .75 chiroq, 1 do'kon.
+render_mode cull_back, depth_draw_opaque;
+
+uniform float night = 0.0;
+
+varying vec3 lp;      // modul fazosida nuqta
+varying vec3 lcam;    // modul fazosida kamera
+varying float ins_rand;
+
+float hash(float n) { return fract(sin(n) * 43758.5453); }
+
+void vertex() {
+	lp = VERTEX;
+	lcam = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
+	ins_rand = INSTANCE_CUSTOM.a;
+}
+
+vec3 palette(float r) {
+	// o'zbek uylari devor rangi: och sariq, oq, och yashil, pushti, havorang gul qog'oz
+	vec3 c0 = vec3(0.86, 0.80, 0.66);
+	vec3 c1 = vec3(0.90, 0.88, 0.84);
+	vec3 c2 = vec3(0.72, 0.80, 0.70);
+	vec3 c3 = vec3(0.86, 0.72, 0.70);
+	vec3 c4 = vec3(0.70, 0.78, 0.86);
+	if (r < 0.25) return c0;
+	if (r < 0.5) return c1;
+	if (r < 0.68) return c2;
+	if (r < 0.84) return c3;
+	return c4;
+}
+
+void fragment() {
+	float kind = COLOR.a;
+	vec2 sz = COLOR.rg * 4.0;
+	float sd = fract(COLOR.b * 7.13 + ins_rand * 3.71);
+	vec2 uv = UV;
+	// xona: oyna orqasida, oyna tekisligidan ichkariga
+	vec3 rd = normalize(lp - lcam);
+	float depth = kind > 0.2 && kind < 0.3 ? 1.0 : (kind > 0.9 ? 5.0 : 3.6);
+	vec3 p = vec3(uv * sz, 0.0);
+	vec3 bmin = vec3(-0.7, -0.9, -depth);
+	vec3 bmax = vec3(sz.x + 0.7, sz.y + 0.45, 0.0);
+	vec3 t1 = (bmin - p) / rd;
+	vec3 t2 = (bmax - p) / rd;
+	vec3 tf = max(t1, t2);
+	float t = min(min(tf.x, tf.y), tf.z);
+	vec3 h = p + rd * t;
+	vec3 wall = palette(sd);
+	vec3 room;
+	float face;   // 0 orqa devor, 1 yon, 2 pol, 3 shift
+	if (t == tf.z) { room = wall; face = 0.0; }
+	else if (t == tf.y) { room = rd.y > 0.0 ? vec3(0.92) : vec3(0.42, 0.28, 0.2); face = rd.y > 0.0 ? 3.0 : 2.0; }
+	else { room = wall * 0.85; face = 1.0; }
+	// gilam: orqa devorda (o'zbek uylarida devorga osilgan gilam) yoki polda
+	if (face == 0.0 && hash(sd * 91.0) < 0.35) {
+		vec2 g = vec2(h.x / sz.x, h.y);
+		if (g.x > 0.2 && g.x < 0.8 && g.y > 0.2 && g.y < 1.9) {
+			float pat = step(0.5, fract((g.x + g.y) * 6.0)) * 0.15;
+			room = mix(vec3(0.5, 0.12, 0.1), vec3(0.62, 0.2, 0.14), pat);
+		}
+	}
+	if (face == 2.0 && hash(sd * 17.0) < 0.6) {
+		room = mix(room, vec3(0.45, 0.1, 0.09), 0.8);
+	}
+	// mebel: shkaf siluetlari orqa devor yonida
+	if (face == 0.0 && h.y < 1.9 && (h.x < 0.2 || h.x > sz.x - 0.2) && hash(sd * 3.0) < 0.5) {
+		room = vec3(0.36, 0.25, 0.17);
+	}
+	float dist_fade = exp(-(-h.z) * 0.18);
+	float day_in = 0.11 * dist_fade;
+	bool lit = hash(sd * 13.7 + floor(ins_rand * 50.0)) < 0.45;
+	vec3 lamp = vec3(1.0, 0.78, 0.48);
+	if (hash(sd * 5.3) < 0.2) lamp = vec3(0.85, 0.92, 1.0);
+	vec3 inner = room * (day_in + (lit ? night * 0.9 : 0.0) * lamp * dist_fade);
+	// zinapoya: pastki yarmi yashil/ko'k moy bo'yoq, yuqorisi oq, kechasi lampochka
+	if (kind > 0.4 && kind < 0.6) {
+		vec3 sw = h.y < 1.2 ? vec3(0.3, 0.5, 0.45) : vec3(0.85, 0.85, 0.8);
+		inner = sw * (0.12 * dist_fade + night * 0.5);
+	}
+	// balkon: ichida narsalar (qutilar, bankalar) qorong'i siluet
+	if (kind > 0.2 && kind < 0.3) {
+		float stuff = step(h.y, 0.6 + 0.5 * hash(floor(h.x * 2.0) + sd * 11.0));
+		inner = mix(inner, vec3(0.06, 0.05, 0.04), stuff * 0.7);
+	}
+	// do'kon: kunduzi ham yorug', javonlar
+	if (kind > 0.9) {
+		float shelf = step(0.5, fract(h.y * 2.2)) * step(h.z, -1.5);
+		inner = mix(vec3(0.95, 0.93, 0.88), vec3(0.6 + 0.3 * hash(floor(h.x * 3.0)), 0.4, 0.3), shelf * 0.6) * (0.55 + night * 0.6);
+	}
+	// tyul va pardalar
+	float tul = 0.0;
+	vec3 cur = vec3(0.0);
+	float cw = 0.12 + 0.18 * hash(sd * 29.0);
+	if (kind < 0.2) {
+		if (hash(sd * 41.0) < 0.75) tul = 0.62 + 0.1 * sin(uv.x * 60.0) * sin(uv.y * 40.0);
+		float side = min(uv.x, 1.0 - uv.x);
+		vec3 cc = palette(hash(sd * 7.0));
+		cc = mix(cc * vec3(0.8, 0.55, 0.45), cc, hash(sd * 8.0));
+		if (side < cw && hash(sd * 19.0) < 0.7) { cur = cc * (0.55 + 0.15 * sin(uv.x * 120.0)); tul = 1.0; }
+	}
+	vec3 tul_col = cur == vec3(0.0) ? vec3(0.82, 0.82, 0.8) : cur;
+	float tul_light = cur == vec3(0.0) ? (0.08 + (lit ? night * 0.7 : 0.0)) : (0.14 + (lit ? night * 0.35 : 0.0));
+	inner = mix(inner, tul_col * tul_light, tul);
+	// chiroq (podyezd lampasi)
+	if (kind > 0.7 && kind < 0.8) {
+		inner = mix(vec3(0.5, 0.5, 0.48) * 0.4, vec3(1.0, 0.85, 0.6) * 4.0, night);
+	}
+	// iflos oyna: pastki chetlarda chang
+	float dirt = smoothstep(0.25, 0.0, uv.y) * 0.25 + 0.05;
+	ALBEDO = vec3(0.02) + vec3(0.12, 0.11, 0.09) * dirt;
+	// osmon aksi (Fresnel): qiya qaraganda oyna ko'proq osmonni ko'rsatadi
+	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+	vec3 sky = mix(vec3(0.32, 0.38, 0.44), vec3(0.55, 0.66, 0.78), clamp(-rd.y * 2.0 + 0.5, 0.0, 1.0));
+	EMISSION = inner * (1.0 - fres * 0.6) + sky * (0.06 + fres * 0.5) * (1.0 - night * 0.85);
+	ROUGHNESS = 0.04 + dirt * 0.3;
+	METALLIC = 0.0;
+	SPECULAR = 0.6;
+}

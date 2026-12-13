@@ -1,0 +1,849 @@
+"""Modular facade kit for Tashkent buildings, modelled from scratch in Blender (bpy), no downloaded assets.
+
+A kit is a set of modules. Each module is one facade bay (BW wide) by one storey (FH high), modelled with
+real depth: panel seams, window reveals, frames, sashes, sills, balconies, entrance porches and canopies.
+The game (scripts/bld_kit.gd) tiles modules along every edge of an OSM footprint.
+
+Module space (game / glTF coords): X along the facade (-BW/2 .. BW/2), Y up (0 .. module height),
++Z out of the building. The wall plane is z = 0. Blender coords are (x, -z, y).
+
+Materials: "atlas" (all opaque parts, UVs box-projected in metres into the region of atlas.py) and "glass"
+(UV 0..1 over each pane; COLOR = pane width/4, height/4, random seed, kind) for the window shader.
+Vertex COLOR on atlas faces: rgb = colour multiplier, a = 1 where the building tint applies.
+
+    bv/bin/python tools/bldkit/kit.py -- p5 assets/bldkit/p5.glb
+"""
+import math
+import random
+import sys
+
+import bpy
+
+REGION = {n: i for i, n in enumerate([
+    "panel", "plinth", "paint_white", "paint_brown", "aluminium", "door_steel", "rail_steel", "corrugated",
+    "steps", "bitumen", "brick", "plaster", "rubber", "plastic_white", "wood_boards", "enamel"])}
+PAD = 0.03   # metres kept clear at region edges (mip bleed)
+
+GLASS_WIN, GLASS_BALC, GLASS_STAIR, GLASS_LAMP, GLASS_SHOP = 0.0, 0.25, 0.5, 0.75, 1.0
+
+
+class Mod:
+    """Collects quads/triangles for one module."""
+
+    def __init__(self, name):
+        self.name = name
+        self.v = []      # (x, y, z)
+        self.f = []      # (indices, mat, uvs or None, color)
+
+    # ---- primitives
+    def poly(self, pts, mat, col=(1, 1, 1, 1), uvs=None):
+        i0 = len(self.v)
+        self.v.extend(pts)
+        self.f.append((list(range(i0, i0 + len(pts))), mat, uvs, col))
+
+    def quad(self, a, b, c, d, mat, col=(1, 1, 1, 1)):
+        self.poly([a, b, c, d], mat, col)
+
+    def box(self, x0, y0, z0, x1, y1, z1, mat, col=(1, 1, 1, 1), skip=()):
+        """Axis-aligned box. skip: faces to leave out: 'back' (-z), 'front', 'bottom', 'top', 'left', 'right'."""
+        P = lambda x, y, z: (x, y, z)
+        if "front" not in skip:
+            self.quad(P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1), mat, col)
+        if "back" not in skip:
+            self.quad(P(x1, y0, z0), P(x0, y0, z0), P(x0, y1, z0), P(x1, y1, z0), mat, col)
+        if "top" not in skip:
+            self.quad(P(x0, y1, z1), P(x1, y1, z1), P(x1, y1, z0), P(x0, y1, z0), mat, col)
+        if "bottom" not in skip:
+            self.quad(P(x0, y0, z0), P(x1, y0, z0), P(x1, y0, z1), P(x0, y0, z1), mat, col)
+        if "left" not in skip:
+            self.quad(P(x0, y0, z0), P(x0, y0, z1), P(x0, y1, z1), P(x0, y1, z0), mat, col)
+        if "right" not in skip:
+            self.quad(P(x1, y0, z1), P(x1, y0, z0), P(x1, y1, z0), P(x1, y1, z1), mat, col)
+
+    def cyl(self, cx, y0, y1, cz, r, mat, col=(1, 1, 1, 1), seg=8, caps=True):
+        """Vertical cylinder."""
+        pts = [(cx + r * math.cos(2 * math.pi * i / seg), cz + r * math.sin(2 * math.pi * i / seg)) for i in range(seg)]
+        for i in range(seg):
+            a, b = pts[i], pts[(i + 1) % seg]
+            self.quad((a[0], y0, a[1]), (a[0], y1, a[1]), (b[0], y1, b[1]), (b[0], y0, b[1]), mat, col)
+        if caps:
+            self.poly([(p[0], y1, p[1]) for p in pts], mat, col)
+            self.poly([(p[0], y0, p[1]) for p in reversed(pts)], mat, col)
+
+    def hcyl(self, x0, x1, cy, cz, r, mat, col=(1, 1, 1, 1), seg=8):
+        """Horizontal cylinder along X (rails, pipes)."""
+        pts = [(cy + r * math.cos(2 * math.pi * i / seg), cz + r * math.sin(2 * math.pi * i / seg)) for i in range(seg)]
+        for i in range(seg):
+            a, b = pts[i], pts[(i + 1) % seg]
+            self.quad((x0, a[0], a[1]), (x0, b[0], b[1]), (x1, b[0], b[1]), (x1, a[0], a[1]), mat, col)
+
+    def glass(self, x0, y0, x1, y1, z, kind=GLASS_WIN, seed=None):
+        """One glass pane facing +Z. COLOR carries the pane size and a seed for the window shader."""
+        s = random.random() if seed is None else seed
+        col = ((x1 - x0) / 4.0, (y1 - y0) / 4.0, s, kind)
+        self.poly([(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], "glass", col,
+                  uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
+
+    # ---- building parts
+    def wall(self, W, H, holes, mat="panel", col=(1, 1, 1, 1), seam=0.025, z=0.0, y0=0.0, seams=True):
+        """Wall plane z=const from x=-W/2..W/2, y=y0..y0+H, with rectangular holes [(x0,y0,x1,y1)],
+        and V-groove panel joints at the module border (seam)."""
+        X0, X1, Y0, Y1 = -W / 2, W / 2, y0, y0 + H
+        s = seam if seams else 0.0
+        ix0, ix1, iy0, iy1 = X0 + s, X1 - s, Y0 + s, Y1 - s
+        # split inner rect around holes: vertical cuts at hole x's, then fill cells not inside a hole
+        xs = sorted({ix0, ix1, *[h[0] for h in holes], *[h[2] for h in holes]})
+        ys = sorted({iy0, iy1, *[h[1] for h in holes], *[h[3] for h in holes]})
+        for i in range(len(xs) - 1):
+            for j in range(len(ys) - 1):
+                cx, cy = (xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2
+                if any(h[0] < cx < h[2] and h[1] < cy < h[3] for h in holes):
+                    continue
+                self.quad((xs[i], ys[j], z), (xs[i + 1], ys[j], z), (xs[i + 1], ys[j + 1], z), (xs[i], ys[j + 1], z), mat, col)
+        if s > 0:
+            d = z - 0.02
+            col = (col[0] * 0.55, col[1] * 0.55, col[2] * 0.52, col[3])   # joints: dark mastic
+            self.quad((X0, Y0, d), (ix0, iy0, z), (ix0, iy1, z), (X0, Y1, d), mat, col)       # left
+            self.quad((ix1, iy0, z), (X1, Y0, d), (X1, Y1, d), (ix1, iy1, z), mat, col)       # right
+            self.quad((X0, Y0, d), (X1, Y0, d), (ix1, iy0, z), (ix0, iy0, z), mat, col)       # bottom
+            self.quad((ix0, iy1, z), (ix1, iy1, z), (X1, Y1, d), (X0, Y1, d), mat, col)       # top
+
+    def reveal(self, x0, y0, x1, y1, depth, mat="panel", col=(1, 1, 1, 1), z=0.0):
+        """Jamb faces of a hole, from the wall plane back to z-depth (facing into the hole)."""
+        b = z - depth
+        self.quad((x0, y0, b), (x0, y0, z), (x0, y1, z), (x0, y1, b), mat, col)      # left jamb faces +x
+        self.quad((x1, y0, z), (x1, y0, b), (x1, y1, b), (x1, y1, z), mat, col)      # right jamb faces -x
+        self.quad((x0, y1, z), (x1, y1, z), (x1, y1, b), (x0, y1, b), mat, col)      # head faces -y
+        self.quad((x0, y0, b), (x1, y0, b), (x1, y0, z), (x0, y0, z), mat, col)      # bottom faces +y
+        self.quad((x0, y0, b), (x1, y0, b), (x1, y1, b), (x0, y1, b), mat, (0.25, 0.25, 0.25, 0))  # dark back (behind glass)
+
+
+# ------------------------------------------------------------------ windows
+
+def frame_rect(m, x0, y0, x1, y1, z, w, d, mat, col=(1, 1, 1, 1)):
+    """Rectangular frame of bar width w and depth d with its front at z."""
+    m.box(x0, y0, z - d, x0 + w, y1, z, mat, col, skip=("back",))
+    m.box(x1 - w, y0, z - d, x1, y1, z, mat, col, skip=("back",))
+    m.box(x0 + w, y0, z - d, x1 - w, y0 + w, z, mat, col, skip=("back", "left", "right"))
+    m.box(x0 + w, y1 - w, z - d, x1 - w, y1, z, mat, col, skip=("back", "left", "right"))
+
+
+def window(m, x0, y0, x1, y1, style, kind=GLASS_WIN, depth=0.16):
+    """Window in a hole: reveal, frame, sashes, glass and an outer sill.
+    style: 'wood' (old double frame with fortochka), 'wood_brown', 'pvc' (white plastic), 'alu'."""
+    m.reveal(x0, y0, x1, y1, depth)
+    fz = -depth + 0.08          # frame front
+    if style in ("wood", "wood_brown"):
+        mat = "paint_white" if style == "wood" else "paint_brown"
+        fw = 0.065
+        frame_rect(m, x0, y0, x1, y1, fz, fw, 0.07, mat)
+        xm = (x0 + x1) / 2
+        m.box(xm - 0.035, y0 + fw, fz - 0.07, xm + 0.035, y1 - fw, fz, mat, skip=("back",))   # mullion
+        ytr = y1 - 0.48
+        m.box(x0 + fw, ytr - 0.03, fz - 0.07, x1 - fw, ytr + 0.03, fz, mat, skip=("back",))   # transom
+        # sashes (slightly recessed) with fortochka in the upper left
+        for (a, b, c, d2) in [(x0 + fw, y0 + fw, xm - 0.035, ytr - 0.03), (xm + 0.035, y0 + fw, x1 - fw, ytr - 0.03),
+                              (x0 + fw, ytr + 0.03, xm - 0.035, y1 - fw), (xm + 0.035, ytr + 0.03, x1 - fw, y1 - fw)]:
+            frame_rect(m, a, b, c, d2, fz - 0.01, 0.04, 0.04, mat)
+            m.glass(a + 0.04, b + 0.04, c - 0.04, d2 - 0.04, fz - 0.035, kind)
+    elif style == "pvc":
+        fw = 0.075
+        frame_rect(m, x0, y0, x1, y1, fz + 0.01, fw, 0.08, "plastic_white")
+        xm = x0 + (x1 - x0) * (0.5 if (x1 - x0) < 1.2 else 0.62)
+        m.box(xm - 0.04, y0 + fw, fz - 0.07, xm + 0.04, y1 - fw, fz + 0.01, "plastic_white", skip=("back",))
+        for (a, b, c, d2) in [(x0 + fw, y0 + fw, xm - 0.04, y1 - fw), (xm + 0.04, y0 + fw, x1 - fw, y1 - fw)]:
+            frame_rect(m, a, b, c, d2, fz, 0.055, 0.05, "plastic_white")
+            m.glass(a + 0.055, b + 0.055, c - 0.055, d2 - 0.055, fz - 0.03, kind)
+        # handle
+        m.box(xm - 0.1, (y0 + y1) / 2 - 0.07, fz, xm - 0.08, (y0 + y1) / 2 + 0.05, fz + 0.035, "plastic_white", (0.9, 0.9, 0.9, 0))
+    else:   # alu
+        fw = 0.05
+        frame_rect(m, x0, y0, x1, y1, fz, fw, 0.06, "aluminium")
+        m.glass(x0 + fw, y0 + fw, x1 - fw, y1 - fw, fz - 0.03, kind)
+    # galvanised drip sill outside, slanting down and out
+    m.quad((x0 - 0.04, y0, -0.06), (x1 + 0.04, y0, -0.06), (x1 + 0.04, y0 - 0.035, 0.06), (x0 - 0.04, y0 - 0.035, 0.06), "aluminium")
+    m.quad((x0 - 0.04, y0 - 0.035, 0.06), (x1 + 0.04, y0 - 0.035, 0.06), (x1 + 0.04, y0 - 0.06, 0.065), (x0 - 0.04, y0 - 0.06, 0.065), "aluminium")
+
+
+def bars(m, x0, y0, x1, y1, z=0.05):
+    """Ground-floor window grille (very common in Tashkent): a sunburst-free simple steel grid with a frame."""
+    col = (1, 1, 1, 0)
+    r = 0.012
+    m.box(x0 - 0.03, y0 - 0.03, z - 0.02, x1 + 0.03, y0, z + 0.02, "rail_steel", col)
+    m.box(x0 - 0.03, y1, z - 0.02, x1 + 0.03, y1 + 0.03, z + 0.02, "rail_steel", col)
+    m.box(x0 - 0.03, y0, z - 0.02, x0, y1, z + 0.02, "rail_steel", col)
+    m.box(x1, y0, z - 0.02, x1 + 0.03, y1, z + 0.02, "rail_steel", col)
+    n = max(3, int((x1 - x0) / 0.13))
+    for i in range(1, n):
+        x = x0 + (x1 - x0) * i / n
+        m.box(x - r, y0, z - r, x + r, y1, z + r, "rail_steel", col, skip=("top", "bottom"))
+    for yy in (y0 + (y1 - y0) * 0.33, y0 + (y1 - y0) * 0.66):
+        m.box(x0, yy - r, z - r, x1, yy + r, z + r, "rail_steel", col, skip=("left", "right"))
+    # an arc at the top: a few short bars forming a fan, typical for 70s grilles
+    cx = (x0 + x1) / 2
+    for k in range(5):
+        a = math.pi * (0.15 + 0.7 * k / 4)
+        ex, ey = cx + math.cos(a) * (x1 - x0) * 0.32, y1 - 0.04 - math.sin(a) * 0.0
+        m.quad((cx - r, y0 + (y1 - y0) * 0.66, z + r), (cx + r, y0 + (y1 - y0) * 0.66, z + r), (ex + r, y1 - 0.02, z + r), (ex - r, y1 - 0.02, z + r), "rail_steel", col)
+
+
+# ------------------------------------------------------------------ styles
+
+class Style:
+    def __init__(self, name, BW, FH, PL, PAR, win_w, win_h, sill, ENT=16.5):
+        self.name, self.BW, self.FH, self.PL, self.PAR, self.ENT = name, BW, FH, PL, PAR, ENT
+        self.win_w, self.win_h, self.sill = win_w, win_h, sill
+
+
+P5 = Style("p5", BW=3.2, FH=2.8, PL=0.9, PAR=0.5, win_w=1.46, win_h=1.48, sill=0.86)
+P9 = Style("p9", BW=3.0, FH=2.8, PL=1.2, PAR=0.9, win_w=1.5, win_h=1.5, sill=0.82, ENT=22.0)
+
+
+def m_window(st, style, bars_=False, gf=False, two=False):
+    """Typical bay with one window (or a pair: room + narrow kitchen window)."""
+    name = "win_%s%s%s%s" % (style, "_two" if two else "", "_gf" if gf else "", "_bars" if bars_ else "")
+    m = Mod(name)
+    y0 = st.PL if gf else 0.0
+    holes = []
+    if two:
+        holes = [(-1.25, y0 + st.sill, 0.05, y0 + st.sill + st.win_h), (0.45, y0 + st.sill, 1.15, y0 + st.sill + st.win_h)]
+    else:
+        holes = [(-st.win_w / 2, y0 + st.sill, st.win_w / 2, y0 + st.sill + st.win_h)]
+    m.wall(st.BW, st.FH, holes, y0=y0)
+    if gf:
+        plinth(m, st)
+    for h in holes:
+        window(m, *h, style)
+        if bars_:
+            bars(m, *h)
+    return m
+
+
+def plinth(m, st, vent=True):
+    """Basement plinth: darker concrete, slightly proud of the wall, with a small vent opening."""
+    W = st.BW
+    m.wall(W, st.PL, [(-0.22, 0.18, 0.22, 0.4)] if vent else [], mat="plinth", z=0.03, seam=0.015)
+    if vent:
+        m.reveal(-0.22, 0.18, 0.22, 0.4, 0.2, mat="plinth", z=0.03)
+        for i in range(4):
+            x = -0.22 + 0.44 * (i + 0.5) / 4
+            m.box(x - 0.008, 0.18, -0.02, x + 0.008, 0.4, 0.0, "rail_steel", (0.6, 0.6, 0.6, 0))
+    # plinth top drip (cement wash)
+    m.box(-W / 2, st.PL - 0.04, 0.0, W / 2, st.PL, 0.06, "plinth", skip=("back", "left", "right"))
+
+
+def m_blank(st, gf=False, orn=False):
+    m = Mod("blank%s%s" % ("_gf" if gf else "", "_orn" if orn else ""))
+    y0 = st.PL if gf else 0.0
+    m.wall(st.BW, st.FH, [], y0=y0)
+    if orn:
+        # raised geometric relief on end walls (Tashkent panel blocks often carried such patterns)
+        for i in range(3):
+            for j in range(2):
+                cx = -st.BW / 2 + st.BW * (i + 0.5) / 3
+                cy = y0 + st.FH * (j + 0.5) / 2
+                r = 0.38
+                pts = [(cx, cy - r, 0.0), (cx + r, cy, 0.0), (cx, cy + r, 0.0), (cx - r, cy, 0.0)]
+                top = [(cx, cy - r * 0.6, 0.05), (cx + r * 0.6, cy, 0.05), (cx, cy + r * 0.6, 0.05), (cx - r * 0.6, cy, 0.05)]
+                for k in range(4):
+                    m.quad(pts[k], pts[(k + 1) % 4], top[(k + 1) % 4], top[k], "panel", (0.93, 0.92, 0.9, 1))
+                m.poly(top, "panel", (0.97, 0.96, 0.94, 1))
+    if gf:
+        plinth(m, st)
+    return m
+
+
+def m_balcony(st, kind, top=False):
+    """Bay with a cantilever balcony: door + window behind, concrete slab, and the residents' own front:
+    'open' (steel rail + corrugated sheet), 'alu' (aluminium glazing), 'diy' (boards + old frames)."""
+    m = Mod("balc_%s%s" % (kind, "_top" if top else ""))
+    door = (-1.2, 0.02, -0.42, 2.22)
+    win = (-0.3, st.sill, 1.2, st.sill + st.win_h)
+    m.wall(st.BW, st.FH, [door, win])
+    window(m, *win, "wood" if kind != "alu" else "pvc", kind=GLASS_BALC)
+    window(m, *door, "wood" if kind != "alu" else "pvc", kind=GLASS_BALC)
+    D = 1.05             # balcony depth
+    W2 = st.BW / 2 - 0.12
+    # slab (balcony floor), with a little drip edge
+    m.box(-W2, -0.16, 0.0, W2, 0.0, D, "panel", (0.92, 0.91, 0.89, 1), skip=("back",))
+    if kind == "open":
+        # steel frame + corrugated fill
+        hh = 1.0
+        m.box(-W2, 0.0, D - 0.05, W2, hh, D - 0.03, "corrugated", (0.95, 0.95, 0.93, 1), skip=())
+        for s in (-1, 1):
+            m.box(s * W2 - 0.02, 0.0, 0.05, s * W2 + 0.02, hh, D - 0.03, "corrugated", (0.95, 0.95, 0.93, 1))
+        m.hcyl(-W2, W2, hh + 0.02, D - 0.04, 0.025, "rail_steel")
+        for s in (-1, 1):
+            m.box(s * W2 - 0.025, 0.0, D - 0.07, s * W2 + 0.025, hh + 0.04, D - 0.01, "rail_steel")
+        # washing line between the side walls
+        for k in range(3):
+            m.hcyl(-W2 + 0.05, W2 - 0.05, 2.1, 0.3 + k * 0.25, 0.004, "rubber", seg=4)
+    else:
+        # lower parapet
+        pm = "corrugated" if kind == "alu" else "wood_boards"
+        pc = (0.95, 0.95, 0.93, 1) if kind == "alu" else (1, 1, 1, 0)
+        m.box(-W2, 0.0, D - 0.06, W2, 1.0, D, pm, pc)
+        for s in (-1, 1):
+            m.box(s * W2 - 0.03, 0.0, 0.03, s * W2 + 0.03, 1.0, D, pm, pc)
+        # glazing up to the slab above
+        ytop = st.FH - 0.16
+        fm = "aluminium" if kind == "alu" else "paint_white"
+        n = 4
+        m.box(-W2, 1.0, D - 0.07, W2, 1.06, D + 0.02, fm)
+        m.box(-W2, ytop - 0.05, D - 0.07, W2, ytop, D + 0.02, fm)
+        for i in range(n + 1):
+            x = -W2 + 2 * W2 * i / n
+            m.box(x - 0.025, 1.06, D - 0.07, x + 0.025, ytop - 0.05, D + 0.01, fm)
+        for i in range(n):
+            xa = -W2 + 2 * W2 * i / n + 0.025
+            xb = -W2 + 2 * W2 * (i + 1) / n - 0.025
+            zz = D - 0.035 - (0.02 if i % 2 else 0.0)
+            m.glass(xa, 1.06, xb, ytop - 0.05, zz, GLASS_BALC)
+        for s in (-1, 1):   # side glazing / boards
+            sx = s * W2
+            m.box(sx - 0.03, 1.0, 0.03, sx + 0.03, ytop, D, fm if kind == "alu" else "wood_boards")
+        if top:   # residents' roof over the top balcony
+            m.quad((-W2 - 0.1, st.FH + 0.05, -0.02), (W2 + 0.1, st.FH + 0.05, -0.02), (W2 + 0.1, ytop + 0.15, D + 0.15),
+                   (-W2 - 0.1, ytop + 0.15, D + 0.15), "corrugated", (0.75, 0.78, 0.8, 0))
+    return m
+
+
+def m_entrance(st, canopy="slab"):
+    """Podyezd entrance on the ground floor: steel door with intercom, number plate, lamp, concrete canopy
+    and three steps. The door sits at the half-landing level, a little above the ground."""
+    m = Mod("entrance")
+    dy = 0.45
+    dw = 1.2
+    door = (-dw / 2, dy, dw / 2, dy + 2.15)
+    m.wall(st.BW, st.FH + st.PL, [door])
+    m.reveal(*door, 0.2)
+    # door leaf (two leaves, the wide one with a vision panel), frame
+    fz = -0.12
+    frame_rect(m, door[0], door[1], door[2], door[3], fz, 0.05, 0.05, "door_steel")
+    m.box(door[0] + 0.05, dy + 0.0, fz - 0.06, 0.18, dy + 2.1, fz - 0.02, "door_steel")
+    m.box(0.2, dy + 0.0, fz - 0.06, door[2] - 0.05, dy + 2.1, fz - 0.02, "door_steel", (0.92, 0.92, 0.92, 0))
+    m.box(0.12, dy + 1.0, fz - 0.02, 0.15, dy + 1.2, fz + 0.02, "aluminium")                    # handle
+    m.box(-0.3, dy + 1.45, fz - 0.02, -0.02, dy + 1.85, fz - 0.01, "rubber", (1.3, 1.3, 1.3, 0))  # vision panel
+    # horizontal stiffener ribs on the door (pressed steel look)
+    for yy in (dy + 0.35, dy + 0.75, dy + 1.25):
+        m.box(door[0] + 0.1, yy, fz - 0.02, 0.12, yy + 0.04, fz - 0.005, "door_steel", (0.85, 0.85, 0.85, 0))
+    # intercom panel right of the door
+    ix = dw / 2 + 0.22
+    m.box(ix - 0.08, dy + 1.25, 0.0, ix + 0.08, dy + 1.55, 0.03, "aluminium")
+    for r in range(4):
+        for c in range(3):
+            m.box(ix - 0.05 + c * 0.04, dy + 1.3 + r * 0.04, 0.03, ix - 0.03 + c * 0.04, dy + 1.32 + r * 0.04, 0.036, "rubber")
+    m.box(ix - 0.06, dy + 1.48, 0.03, ix + 0.06, dy + 1.53, 0.035, "rubber", (2.0, 2.4, 2.6, 0))   # display
+    # entrance number plate (blue enamel) and flats list above it
+    m.box(-0.22, dy + 2.35, 0.0, 0.22, dy + 2.55, 0.02, "enamel", (0.12, 0.3, 0.62, 0))
+    m.box(-0.19, dy + 2.38, 0.02, 0.19, dy + 2.52, 0.024, "enamel", (0.95, 0.95, 0.95, 0))
+    # canopy
+    cy = dy + 2.4
+    if canopy == "slab":
+        m.box(-1.35, cy + 0.32, 0.0, 1.35, cy + 0.46, 1.55, "panel", (0.9, 0.89, 0.86, 1), skip=("back",))
+        m.box(-1.35, cy + 0.46, 1.45, 1.35, cy + 0.52, 1.55, "bitumen")
+        for s in (-1, 1):   # steel tie rods to the wall
+            x = s * 1.2
+            m.quad((x - 0.01, cy + 1.3, 0.0), (x + 0.01, cy + 1.3, 0.0), (x + 0.01, cy + 0.46, 1.45), (x - 0.01, cy + 0.46, 1.45), "rail_steel")
+    # lamp under the canopy
+    m.box(-0.12, cy + 0.12, 0.0, 0.12, cy + 0.3, 0.12, "plastic_white", (0.85, 0.85, 0.85, 0))
+    m.glass(-0.1, cy + 0.14, 0.1, cy + 0.28, 0.121, GLASS_LAMP, 0.5)
+    # porch slab and steps
+    m.box(-1.25, 0.0, 0.0, 1.25, dy, 1.3, "steps", skip=("back",))
+    for k in range(3):
+        h = dy - (k + 1) * dy / 3
+        m.box(-1.0, 0.0, 1.3 + k * 0.3, 1.0, h, 1.3 + (k + 1) * 0.3, "steps", skip=("back",))
+    # side railing on the steps
+    for s in (-1, 1):
+        x = s * 1.1
+        m.box(x - 0.02, dy, 1.25, x + 0.02, dy + 0.9, 1.29, "rail_steel")
+        m.box(x - 0.02, 0.0, 2.15, x + 0.02, 0.9, 2.19, "rail_steel")
+        m.quad((x, dy + 0.9, 1.27), (x, dy + 0.9 + 0.04, 1.27), (x, 0.94, 2.17), (x, 0.9, 2.17), "rail_steel")
+        m.quad((x, 0.9, 2.17), (x, 0.94, 2.17), (x, dy + 0.94, 1.27), (x, dy + 0.9, 1.27), "rail_steel")
+    # plinth either side of the door is part of the wall here: darker band at the bottom
+    m.box(-st.BW / 2, 0.0, 0.0, -1.25, st.PL, 0.03, "plinth", skip=("back",))
+    m.box(1.25, 0.0, 0.0, st.BW / 2, st.PL, 0.03, "plinth", skip=("back",))
+    return m
+
+
+def m_stair(st, last=False):
+    """Bay above an entrance: stairwell landing window offset by half a storey (so it breaks the window rhythm
+    exactly as on the real blocks). Glass kind 'stair' lights it at night."""
+    m = Mod("stair")
+    win = (-0.75, 1.35, 0.75, 2.45)
+    m.wall(st.BW, st.FH, [win])
+    window(m, *win, "wood", kind=GLASS_STAIR)
+    return m
+
+
+def m_shop(st, idx):
+    """Ground-floor flat turned into a shop (typical on Tashkent main streets): wide glazing down to the porch,
+    own steps up to the raised floor, a railing and a polycarbonate canopy, and a sign board."""
+    m = Mod("shop%d" % idx)
+    H = st.FH + st.PL
+    open_ = (-1.4, st.PL, 1.4, st.PL + 2.35)
+    m.wall(st.BW, H, [open_])
+    m.reveal(*open_, 0.1)
+    fz = -0.04
+    frame_rect(m, *open_, fz, 0.06, 0.06, "aluminium")
+    xd = -1.4 + 0.95
+    m.box(xd - 0.03, st.PL, fz - 0.06, xd + 0.03, st.PL + 2.35, fz, "aluminium")
+    m.box(xd, st.PL + 2.05, fz - 0.06, 1.34, st.PL + 2.1, fz, "aluminium")
+    m.glass(-1.34, st.PL + 0.0, xd - 0.03, st.PL + 2.29, fz - 0.03, GLASS_SHOP)            # door
+    m.glass(xd + 0.03, st.PL + 0.06, 1.34, st.PL + 2.05, fz - 0.03, GLASS_SHOP)            # display window
+    m.glass(xd + 0.03, st.PL + 2.1, 1.34, st.PL + 2.29, fz - 0.03, GLASS_SHOP)
+    m.box(-1.37, st.PL + 0.9, fz - 0.01, -1.34, st.PL + 1.2, fz + 0.03, "aluminium")      # door handle
+    # tiled porch with steps down to the pavement
+    m.box(-1.55, 0.0, 0.0, 1.55, st.PL, 1.25, "steps", (1.08, 1.05, 1.0, 0), skip=("back",))
+    n = 5
+    for k in range(n):
+        h = st.PL - (k + 1) * st.PL / (n + 1)
+        m.box(-1.55, 0.0, 1.25 + k * 0.28, -0.35, h, 1.25 + (k + 1) * 0.28, "steps", (1.08, 1.05, 1.0, 0), skip=("back",))
+    for x in (-0.35, 1.55):    # chrome-ish railing
+        m.cyl(x, st.PL, st.PL + 0.95, 1.2, 0.022, "aluminium")
+    m.hcyl(-0.35, 1.55, st.PL + 0.95, 1.2, 0.025, "aluminium")
+    m.cyl(-0.35, 0.0, 0.95, 1.25 + n * 0.28, 0.022, "aluminium")
+    # canopy (polycarbonate on a steel frame)
+    cy = st.PL + 2.65
+    m.quad((-1.6, cy + 0.35, 0.0), (1.6, cy + 0.35, 0.0), (1.6, cy, 1.35), (-1.6, cy, 1.35), "enamel", (0.55, 0.7, 0.78, 0))
+    m.quad((-1.6, cy, 1.35), (1.6, cy, 1.35), (1.6, cy + 0.35, 0.0), (-1.6, cy + 0.35, 0.0), "enamel", (0.45, 0.58, 0.66, 0))
+    for s in (-1, 1):
+        m.quad((s * 1.55, cy + 0.9, 0.0), (s * 1.55 + 0.02, cy + 0.9, 0.0), (s * 1.55 + 0.02, cy, 1.33), (s * 1.55, cy, 1.33), "rail_steel")
+    # sign board (colour from the shop palette, game puts the name on it later)
+    pal = [(0.85, 0.2, 0.15), (0.1, 0.45, 0.75), (0.95, 0.7, 0.1), (0.15, 0.55, 0.35), (0.55, 0.2, 0.55)]
+    c = pal[idx % len(pal)]
+    m.box(-1.5, cy + 0.45, 0.0, 1.5, cy + 0.95, 0.1, "enamel", (*c, 0))
+    m.box(-1.4, cy + 0.52, 0.1, 1.4, cy + 0.88, 0.105, "enamel", (0.97, 0.97, 0.95, 0))
+    return m
+
+
+def m_parapet(st):
+    """Roof parapet strip above the top storey, with galvanised flashing."""
+    m = Mod("parapet")
+    m.wall(st.BW, st.PAR, [], seam=0.02)
+    m.box(-st.BW / 2, st.PAR, -0.25, st.BW / 2, st.PAR + 0.04, 0.05, "aluminium", (0.85, 0.85, 0.85, 0), skip=())
+    m.quad((-st.BW / 2, st.PAR - 0.06, 0.05), (st.BW / 2, st.PAR - 0.06, 0.05), (st.BW / 2, st.PAR, 0.05), (-st.BW / 2, st.PAR, 0.05), "aluminium", (0.85, 0.85, 0.85, 0))
+    # inner face of the parapet (seen from the roof)
+    m.quad((st.BW / 2, 0.0, -0.25), (-st.BW / 2, 0.0, -0.25), (-st.BW / 2, st.PAR, -0.25), (st.BW / 2, st.PAR, -0.25), "panel", (0.8, 0.8, 0.78, 1))
+    return m
+
+
+def m_ac():
+    """Split air-conditioner outdoor unit on brackets, with condensate tube (almost every Tashkent window)."""
+    m = Mod("ac")
+    w, h, d = 0.8, 0.55, 0.3
+    m.box(-w / 2, 0.0, 0.1, w / 2, h, 0.1 + d, "plastic_white")
+    m.cyl(-0.08, 0.06, h - 0.06, 0.1 + d + 0.0, 0.2, "rubber", seg=14, caps=False)   # fan grille drum (front part)
+    m.poly([(-0.08 + 0.2 * math.cos(a), h / 2 + 0.2 * math.sin(a), 0.1 + d + 0.005) for a in [2 * math.pi * i / 14 for i in range(14)]], "rubber")
+    for s in (-1, 1):
+        m.box(s * 0.3 - 0.015, -0.06, 0.0, s * 0.3 + 0.015, 0.0, 0.45, "rail_steel")
+        m.quad((s * 0.3, -0.06, 0.0), (s * 0.3, 0.3, 0.0), (s * 0.3, -0.03, 0.42), (s * 0.3, -0.06, 0.42), "rail_steel")
+    m.cyl(w / 2 - 0.08, -1.2, 0.05, 0.25, 0.008, "rubber", seg=5, caps=False)
+    return m
+
+
+def m_dish():
+    """Satellite dish on a wall bracket."""
+    m = Mod("dish")
+    seg, r = 16, 0.32
+    ctr = (0.0, 0.25, 0.35)
+    rim = [(ctr[0] + r * math.cos(2 * math.pi * i / seg), ctr[1] + r * 0.95 * math.sin(2 * math.pi * i / seg), ctr[2] + 0.02) for i in range(seg)]
+    mid = [(ctr[0] + r * 0.55 * math.cos(2 * math.pi * i / seg), ctr[1] + r * 0.52 * math.sin(2 * math.pi * i / seg), ctr[2] - 0.06) for i in range(seg)]
+    back = (ctr[0], ctr[1], ctr[2] - 0.1)
+    for i in range(seg):
+        j = (i + 1) % seg
+        m.quad(mid[i], mid[j], rim[j], rim[i], "plastic_white", (0.9, 0.9, 0.88, 0))
+        m.poly([back, mid[j], mid[i]], "plastic_white", (0.9, 0.9, 0.88, 0))
+    m.box(-0.02, 0.0, 0.0, 0.02, 0.28, 0.26, "rail_steel")
+    m.quad((0.0, 0.05, ctr[2]), (0.0, 0.08, ctr[2]), (0.0, 0.35, ctr[2] + 0.45), (0.0, 0.32, ctr[2] + 0.45), "rail_steel")
+    m.box(-0.04, 0.3, ctr[2] + 0.42, 0.04, 0.38, ctr[2] + 0.52, "rubber")
+    return m
+
+
+def m_pipe(st):
+    """Galvanised downpipe segment, one storey, on wall clips."""
+    m = Mod("pipe")
+    m.cyl(0.0, 0.0, st.FH, 0.1, 0.055, "aluminium", (0.78, 0.78, 0.76, 0), seg=8, caps=False)
+    m.box(-0.07, st.FH * 0.5, 0.0, 0.07, st.FH * 0.5 + 0.04, 0.16, "aluminium", (0.7, 0.7, 0.7, 0))
+    return m
+
+
+def m_roofbox(st):
+    """Roof hatch / lift-machine box with vent stacks and an old TV antenna."""
+    m = Mod("roofbox")
+    m.box(-1.3, 0.0, -1.0, 1.3, 1.8, 1.0, "panel", (0.85, 0.85, 0.83, 1))
+    m.box(-1.4, 1.8, -1.1, 1.4, 1.9, 1.1, "bitumen")
+    m.box(-0.45, 0.0, 1.0, 0.45, 1.6, 1.02, "door_steel", (0.6, 0.62, 0.6, 0))
+    for x in (1.9, 2.4):
+        m.cyl(x, 0.0, 0.9, 0.0, 0.16, "plinth", seg=8)
+        m.box(x - 0.22, 0.9, -0.22, x + 0.22, 0.96, 0.22, "aluminium")
+    m.cyl(-2.0, 0.0, 3.2, 0.4, 0.025, "rail_steel", seg=6)
+    for k in range(5):
+        y = 2.2 + k * 0.22
+        w = 0.6 - k * 0.08
+        m.box(-2.0 - w, y, 0.39, -2.0 + w, y + 0.02, 0.41, "aluminium", (0.7, 0.7, 0.7, 0))
+    return m
+
+
+def star8(m, cx, cy, r, z0, z1, mat="panel", col=(1, 1, 1, 1)):
+    """Raised eight-pointed star (Uzbek girih motif) on a wall: outer points r, inner 0.62 r, bevelled top."""
+    pts = []
+    for i in range(16):
+        a = math.pi / 8 * i + math.pi / 16
+        rr = r if i % 2 == 0 else r * 0.62
+        pts.append((cx + rr * math.cos(a), cy + rr * math.sin(a)))
+    top = [(cx + (x - cx) * 0.8, cy + (y - cy) * 0.8) for x, y in pts]
+    n = len(pts)
+    for i in range(n):
+        j = (i + 1) % n
+        m.quad((pts[i][0], pts[i][1], z0), (pts[j][0], pts[j][1], z0), (top[j][0], top[j][1], z1), (top[i][0], top[i][1], z1), mat, col)
+    m.poly([(x, y, z1) for x, y in top], mat, (col[0] * 1.04, col[1] * 1.04, col[2] * 1.04, col[3]))
+
+
+def m_blank_girih(st):
+    """End-wall panel of a 9-storey block with a raised girih star and frame. Stacked floor by floor the stars
+    form a tall ornamental band, as on many Tashkent blocks after 1966."""
+    m = Mod("blank_orn")
+    m.wall(st.BW, st.FH, [])
+    c = (0.96, 0.95, 0.93, 1)
+    star8(m, 0.0, st.FH / 2, 1.05, 0.0, 0.06, col=c)
+    # thin raised frame around the star square
+    for (x0, y0, x1, y1) in [(-1.3, 0.1, 1.3, 0.18), (-1.3, st.FH - 0.18, 1.3, st.FH - 0.1), (-1.3, 0.1, -1.22, st.FH - 0.1), (1.22, 0.1, 1.3, st.FH - 0.1)]:
+        m.box(x0, y0, 0.0, x1, y1, 0.04, "panel", c, skip=("back",))
+    return m
+
+
+def screen(m, x0, y0, x1, y1, z, d, cell=0.2, bar=0.06):
+    """Perforated concrete sun screen (panjara): a slab with a grid of square openings, the Tashkent answer to
+    the summer sun. Bars as boxes so light really falls through."""
+    col = (0.97, 0.96, 0.93, 1)
+    nx = max(2, int(round((x1 - x0) / cell)))
+    ny = max(2, int(round((y1 - y0) / cell)))
+    for i in range(nx + 1):
+        x = x0 + (x1 - x0) * i / nx
+        m.box(x - bar / 2, y0, z - d, x + bar / 2, y1, z, "panel", col, skip=("back",))
+    for j in range(ny + 1):
+        y = y0 + (y1 - y0) * j / ny
+        m.box(x0, y - bar / 2, z - d, x1, y + bar / 2, z, "panel", col, skip=("back", "left", "right"))
+
+
+def m_loggia(st, kind, top=False):
+    """9-storey bay with a recessed loggia: back wall with door + window 1.2 m inside, floor and ceiling,
+    side piers, and the front: 'open' = perforated concrete screen, 'alu' = residents' aluminium glazing over
+    the screen, 'diy' = boards and old frames."""
+    m = Mod("balc_%s%s" % (kind, "_top" if top else ""))
+    D = 1.2
+    pw = 0.18     # side piers
+    W2 = st.BW / 2 - pw
+    # front: piers and slab edge
+    m.wall(st.BW, st.FH, [(-W2, 0.0, W2, st.FH - 0.22)])
+    m.reveal(-W2, 0.0, W2, st.FH - 0.22, D)
+    # back wall with door and window
+    door = (-W2 + 0.15, 0.02, -W2 + 0.9, 2.2)
+    win = (-W2 + 1.05, st.sill, W2 - 0.15, st.sill + st.win_h)
+    m2 = Mod("tmp")
+    m2.wall(2 * W2, st.FH - 0.22, [door, win], seams=False)
+    window(m2, *door, "wood" if kind == "open" else "pvc", kind=GLASS_BALC)
+    window(m2, *win, "wood" if kind == "open" else "pvc", kind=GLASS_BALC)
+    for (idx, mat, uvs, c) in m2.f:
+        pts = [m2.v[i] for i in idx]
+        m.poly([(x, y, z - D) for (x, y, z) in pts], mat, c, uvs)
+    # floor tiles
+    m.quad((-W2, 0.01, -D), (W2, 0.01, -D), (W2, 0.01, 0.0), (-W2, 0.01, 0.0), "steps", (0.9, 0.85, 0.8, 0))
+    hs = 1.05
+    if kind == "open":
+        screen(m, -W2, 0.0, W2, hs, 0.0, 0.12)
+        m.box(-W2, hs, -0.12, W2, hs + 0.06, 0.02, "panel", (0.95, 0.94, 0.91, 1))
+        for k in range(3):
+            m.hcyl(-W2 + 0.05, W2 - 0.05, 2.15, -0.3 - k * 0.3, 0.004, "rubber", seg=4)
+    else:
+        screen(m, -W2, 0.0, W2, hs, 0.0, 0.12) if kind == "alu" else m.box(-W2, 0.0, -0.06, W2, hs, 0.0, "wood_boards", skip=("back",))
+        fm = "aluminium" if kind == "alu" else "paint_white"
+        ytop = st.FH - 0.24
+        m.box(-W2, hs, -0.1, W2, hs + 0.06, 0.0, fm)
+        m.box(-W2, ytop - 0.05, -0.1, W2, ytop, 0.0, fm)
+        n = 4
+        for i in range(n + 1):
+            x = -W2 + 2 * W2 * i / n
+            m.box(x - 0.025, hs + 0.06, -0.1, x + 0.025, ytop - 0.05, -0.0, fm)
+        for i in range(n):
+            xa = -W2 + 2 * W2 * i / n + 0.025
+            xb = -W2 + 2 * W2 * (i + 1) / n - 0.025
+            m.glass(xa, hs + 0.06, xb, ytop - 0.05, -0.06 - (0.02 if i % 2 else 0.0), GLASS_BALC)
+    return m
+
+
+def build_p9():
+    st = P9
+    random.seed(9)
+    mods = []
+    for s in ("wood", "wood_brown", "pvc"):
+        mods.append(m_window(st, s))
+        mods.append(m_window(st, s, gf=True))
+        mods.append(m_window(st, s, gf=True, bars_=True))
+    mods.append(m_window(st, "wood", two=True))
+    mods.append(m_window(st, "pvc", two=True))
+    mods.append(m_window(st, "wood", two=True, gf=True, bars_=True))
+    for k in ("open", "alu", "diy"):
+        mods.append(m_loggia(st, k))
+    mods.append(m_loggia(st, "alu", top=True))
+    mods.append(m_loggia(st, "diy", top=True))
+    mods.append(m_blank(st))
+    mods.append(m_blank(st, gf=True))
+    mods.append(m_blank_girih(st))
+    mods.append(m_entrance(st))
+    mods.append(m_stair(st))
+    for i in range(3):
+        mods.append(m_shop(st, i))
+    mods.append(m_parapet(st))
+    mods.extend([m_ac(), m_dish(), m_pipe(st), m_roofbox(st)])
+    return st, mods
+
+
+def build_p5():
+    st = P5
+    random.seed(5)
+    mods = []
+    for s in ("wood", "wood_brown", "pvc"):
+        mods.append(m_window(st, s))
+        mods.append(m_window(st, s, gf=True))
+        mods.append(m_window(st, s, gf=True, bars_=True))
+    mods.append(m_window(st, "wood", two=True))
+    mods.append(m_window(st, "pvc", two=True))
+    mods.append(m_window(st, "wood", two=True, gf=True, bars_=True))
+    for k in ("open", "alu", "diy"):
+        mods.append(m_balcony(st, k))
+    mods.append(m_balcony(st, "alu", top=True))
+    mods.append(m_balcony(st, "diy", top=True))
+    mods.append(m_blank(st))
+    mods.append(m_blank(st, gf=True))
+    mods.append(m_blank(st, orn=True))
+    mods.append(m_entrance(st))
+    mods.append(m_stair(st))
+    for i in range(3):
+        mods.append(m_shop(st, i))
+    mods.append(m_parapet(st))
+    mods.extend([m_ac(), m_dish(), m_pipe(st), m_roofbox(st)])
+    return st, mods
+
+
+# ------------------------------------------------------------------ bpy output
+
+def region_uv(mat, u, v):
+    """metres within a module -> atlas UV of the material's region (4 m square)"""
+    r = REGION[mat]
+    gx, gy = r % 4, r // 4
+    u = min(max(u, PAD), 4.0 - PAD)
+    v = min(max(v, PAD), 4.0 - PAD)
+    return ((gx + u / 4.0) / 4.0, 1.0 - (gy + 1) / 4.0 + (v / 4.0) / 4.0)
+
+
+def to_bpy(m, mats):
+    verts = [(x, -z, y) for (x, y, z) in m.v]
+    faces = [f[0] for f in m.f]
+    me = bpy.data.meshes.new(m.name)
+    me.from_pydata(verts, [], faces)
+    me.materials.append(mats["atlas"])
+    me.materials.append(mats["glass"])
+    me.uv_layers.new(name="UVMap")
+    me.color_attributes.new("Col", 'FLOAT_COLOR', 'CORNER')
+    # fetch after both are created: adding an attribute reallocates the others
+    uvl = me.uv_layers["UVMap"]
+    col = me.color_attributes["Col"]
+    for pi, (idx, mat, uvs, c) in enumerate(m.f):
+        poly = me.polygons[pi]
+        poly.material_index = 1 if mat == "glass" else 0
+        pts = [m.v[i] for i in idx]
+        if mat != "glass":
+            # face normal in module coords -> projection axis
+            ax = [pts[1][k] - pts[0][k] for k in range(3)]
+            bx = [pts[2][k] - pts[0][k] for k in range(3)]
+            n = (ax[1] * bx[2] - ax[2] * bx[1], ax[2] * bx[0] - ax[0] * bx[2], ax[0] * bx[1] - ax[1] * bx[0])
+            a = [abs(t) for t in n]
+        for k, li in enumerate(poly.loop_indices):
+            if mat == "glass":
+                uvl.data[li].uv = uvs[k]
+            else:
+                p = pts[k]
+                if a[1] >= a[0] and a[1] >= a[2]:       # horizontal face: x, z
+                    uu, vv = p[0] + 2.0, p[2] + 2.0
+                elif a[0] >= a[2]:                       # faces along x: z, y
+                    uu, vv = p[2] + 2.0, p[1]
+                else:                                    # facade faces: x, y
+                    uu, vv = p[0] + 2.0, p[1]
+                uvl.data[li].uv = region_uv(mat, uu, vv)
+            col.data[li].color = c
+    me.validate()
+    me.update()
+    o = bpy.data.objects.new(m.name, me)
+    bpy.context.collection.objects.link(o)
+    return o
+
+
+def make_mats():
+    mats = {}
+    for n, rgb in (("atlas", (0.8, 0.8, 0.8)), ("glass", (0.2, 0.25, 0.3))):
+        mt = bpy.data.materials.new(n)
+        mt.use_nodes = True
+        mt.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (*rgb, 1)
+        mats[n] = mt
+    return mats
+
+
+# ------------------------------------------------------------------ LOD facade bake
+
+PXM = 40.0     # px per metre in the LOD atlas (BW 3.2 m -> 128 px)
+LOD_ROWS = [   # (row name, modules left to right); row height = module height
+    ("U", ["win_wood", "win_wood_brown", "win_pvc", "win_wood_two", "win_pvc_two", "balc_alu", "balc_diy", "balc_open"]),
+    ("S", ["stair", "blank", "blank_orn", "balc_alu_top", "balc_diy_top"]),
+    ("G", ["win_wood_gf", "win_wood_brown_gf", "win_pvc_gf", "win_wood_gf_bars", "win_pvc_gf_bars", "entrance", "blank_gf", "shop0"]),
+    ("P", ["parapet"]),
+]
+
+
+def bake_lod(st, objs, out_prefix):
+    """Render the kit's modules head-on (orthographic, Cycles, emission only) into a facade atlas for the mid LOD:
+    <prefix>_lod.png albedo (with baked AO), <prefix>_lodd.png data (R tint mask, G glass mask, B AO),
+    <prefix>_lodn.png tangent-space normal map. Layout = LOD_ROWS, rows stacked from the top."""
+    import os
+    scene = bpy.context.scene
+    W, H = 1024, 512
+    heights = {"U": st.FH, "S": st.FH, "G": st.FH + st.PL, "P": st.PAR + 0.04}
+    y0 = 0.0
+    layout = []
+    for rn, names in LOD_ROWS:
+        hpx = heights[rn] * PXM
+        for k, nm in enumerate(names):
+            o = objs[nm]
+            o.location = (k * st.BW + st.BW / 2, 0.0, -(y0 + hpx) / PXM)
+        layout.append((rn, y0, hpx))
+        y0 += hpx
+    for o in objs.values():
+        if all(o.name not in names for _, names in LOD_ROWS):
+            o.hide_render = True
+    img = bpy.data.images.load(os.path.abspath(os.path.join(os.path.dirname(out_prefix), "atlas_albedo.png")))
+    cam_d = bpy.data.cameras.new("cam")
+    cam_d.type = 'ORTHO'
+    cam_d.ortho_scale = W / PXM
+    cam = bpy.data.objects.new("cam", cam_d)
+    scene.collection.objects.link(cam)
+    cam.location = (W / PXM / 2, -20.0, -H / PXM / 2)
+    cam.rotation_euler = (math.pi / 2, 0, 0)
+    scene.camera = cam
+    scene.render.engine = 'CYCLES'
+    scene.cycles.samples = 24
+    scene.cycles.use_denoising = False
+    scene.render.resolution_x, scene.render.resolution_y = W, H
+    scene.render.resolution_percentage = 100
+    scene.render.film_transparent = True
+    scene.view_settings.view_transform = 'Standard'
+    scene.render.image_settings.file_format = 'PNG'
+    scene.render.image_settings.color_mode = 'RGBA'
+    world = bpy.data.worlds.new("w")
+    world.use_nodes = True
+    world.node_tree.nodes["Background"].inputs[1].default_value = 0.0
+    scene.world = world
+
+    def setup(mt, mode, glass):
+        nt = mt.node_tree
+        nt.nodes.clear()
+        outn = nt.nodes.new("ShaderNodeOutputMaterial")
+        em = nt.nodes.new("ShaderNodeEmission")
+        nt.links.new(em.outputs[0], outn.inputs[0])
+        ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
+        ao.inputs["Distance"].default_value = 0.6
+        ao.samples = 8
+        vc = nt.nodes.new("ShaderNodeVertexColor")
+        vc.layer_name = "Col"
+        if mode == "alb":
+            if glass:
+                rgb = nt.nodes.new("ShaderNodeRGB")
+                rgb.outputs[0].default_value = (0.03, 0.035, 0.04, 1)
+                col = rgb.outputs[0]
+            else:
+                tx = nt.nodes.new("ShaderNodeTexImage")
+                tx.image = img
+                tx.interpolation = 'Linear'
+                mul = nt.nodes.new("ShaderNodeMix")
+                mul.data_type = 'RGBA'
+                mul.blend_type = 'MULTIPLY'
+                mul.inputs[0].default_value = 1.0
+                nt.links.new(tx.outputs[0], mul.inputs[6])
+                nt.links.new(vc.outputs[0], mul.inputs[7])
+                col = mul.outputs[2]
+            m2 = nt.nodes.new("ShaderNodeMix")
+            m2.data_type = 'RGBA'
+            m2.blend_type = 'MULTIPLY'
+            # AO darkens recesses (window reveals, under balconies): factor 0.55
+            m2.inputs[0].default_value = 0.55
+            nt.links.new(col, m2.inputs[6])
+            nt.links.new(ao.outputs[0], m2.inputs[7])
+            nt.links.new(m2.outputs[2], em.inputs[0])
+        elif mode == "data":
+            cmb = nt.nodes.new("ShaderNodeCombineColor")
+            if glass:
+                cmb.inputs[0].default_value = 0.0
+                cmb.inputs[1].default_value = 1.0
+            else:
+                sep = nt.nodes.new("ShaderNodeSeparateColor")
+                nt.links.new(vc.outputs[0], sep.inputs[0])
+                nt.links.new(vc.outputs[1], cmb.inputs[0])      # vertex alpha = tint mask
+                cmb.inputs[1].default_value = 0.0
+            nt.links.new(ao.outputs[1], cmb.inputs[2])
+            nt.links.new(cmb.outputs[0], em.inputs[0])
+        else:   # nrm: world normal -> module tangent space (x, up, out) = (bx, bz, -by)
+            geo = nt.nodes.new("ShaderNodeNewGeometry")
+            sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+            nt.links.new(geo.outputs["Normal"], sep.inputs[0])
+            cmb = nt.nodes.new("ShaderNodeCombineColor")
+            for i, (src, sign) in enumerate([(0, 1), (2, 1), (1, -1)]):
+                mth = nt.nodes.new("ShaderNodeMath")
+                mth.operation = 'MULTIPLY_ADD'
+                mth.inputs[1].default_value = 0.5 * sign
+                mth.inputs[2].default_value = 0.5
+                nt.links.new(sep.outputs[src], mth.inputs[0])
+                nt.links.new(mth.outputs[0], cmb.inputs[i])
+            nt.links.new(cmb.outputs[0], em.inputs[0])
+
+    for mode, suffix in (("alb", "_lod"), ("data", "_lodd"), ("nrm", "_lodn")):
+        for mt in bpy.data.materials:
+            if mt.name in ("atlas", "glass"):
+                setup(mt, mode, mt.name == "glass")
+        scene.view_settings.view_transform = 'Standard'
+        if mode != "alb":
+            scene.display_settings.display_device = 'sRGB'
+            scene.view_settings.view_transform = 'Raw'
+        scene.render.filepath = os.path.abspath(out_prefix + suffix + ".png")
+        bpy.ops.render.render(write_still=True)
+        print("baked", scene.render.filepath)
+    with open(out_prefix + "_lod.txt", "w") as f:
+        for (rn, yy, hpx), (_, names) in zip(layout, LOD_ROWS):
+            f.write("%s %.1f %.1f %s\n" % (rn, yy, hpx, " ".join(names)))
+
+
+def main():
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    kit = argv[0] if argv else "p5"
+    out = argv[1] if len(argv) > 1 else "assets/bldkit/%s.glb" % kit
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    st, mods = {"p5": build_p5, "p9": build_p9}[kit]()
+    mats = make_mats()
+    tris = 0
+    objs = {}
+    for i, m in enumerate(mods):
+        o = to_bpy(m, mats)
+        objs[m.name] = o
+        o.location = (i * 5.0, 0, 0)   # spread out for inspection; the game uses each mesh at its origin
+        t = sum(len(f[0]) - 2 for f in m.f)
+        tris += t
+        print("module %-22s %5d tris" % (m.name, t))
+    print("modules", len(mods), "tris", tris)
+    bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_vertex_color='ACTIVE', export_all_vertex_colors=True,
+                              export_materials='PLACEHOLDER', export_yup=True, export_apply=True)
+    with open(out.replace(".glb", ".txt"), "w") as f:
+        f.write("BW %.3f FH %.3f PL %.3f PAR %.3f ENT %.2f\n" % (st.BW, st.FH, st.PL, st.PAR, st.ENT))
+    if "bake" in argv:
+        bake_lod(st, objs, out.replace(".glb", ""))
+
+
+main()

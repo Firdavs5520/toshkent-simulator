@@ -102,6 +102,8 @@ func build() -> void:
 	_water_global()
 	_lamps_init()
 	_load_models()
+	if not "--kitoff" in OS.get_cmdline_user_args():
+		kit.load_kits()
 	build_map_texture()
 	t0 = Time.get_ticks_msec()
 	_far_lod()
@@ -1146,6 +1148,7 @@ const MODEL_DEFS := [
 	["res://assets/buildings/bld_vagharshyan_246_tower_tiny_yerevan.glb", "tower", 15, 40],
 	["res://assets/buildings/bld_stylized_mosque.glb", "mosque", 0, 99],
 ]
+var kit = preload("res://scripts/bld_kit.gd").new()   # o'zimiz yasagan modulli fasadlar (tools/bldkit)
 var models: Array = []        # {mesh, size: Vector3 (X uzunlik, Y balandlik, Z en), kind, lv0, lv1}
 
 
@@ -1269,6 +1272,49 @@ func _model_fit(kind: int, levels: int, h: float, poly: PackedVector2Array, obb:
 	return out
 
 
+## Panel uylar bo'yog'i (to'plam uchun): Chilonzorning iliq ranglari: krem, qum, oq, och pushti, och sariq,
+## kulrang-yashil, kamdan-kam och havorang. Bir mikrorayon (350 m) uylari ko'pincha bir xil.
+const KIT_PAINT := [Color(1.0, 0.95, 0.84), Color(0.97, 0.9, 0.78), Color(1.0, 0.99, 0.96), Color(1.0, 0.9, 0.86),
+	Color(1.0, 0.96, 0.78), Color(0.93, 0.95, 0.87), Color(0.98, 0.93, 0.86), Color(0.9, 0.94, 0.98)]
+
+func _kit_paint(seed_v: int, cell: Vector2i) -> Color:
+	var pi := seed_v % KIT_PAINT.size()
+	if ((seed_v / 7) % 991) / 991.0 < 0.65:
+		pi = absi(hash(cell)) % KIT_PAINT.size()
+	return (KIT_PAINT[pi] as Color).darkened(((seed_v % 997) / 997.0) * 0.06)
+
+
+## O'zimiz yasagan modulli fasad (bld_kit.gd) bilan qurish mumkin bo'lsa quradi va true qaytaradi.
+## Panel uylar: 2-6 qavat = p5 (Chilonzor "xrushchyovka"lari), 7-16 qavat = p9 (lojiyali, beton panjarali).
+func _kit_building(kb, roofs: _Mesh, faces: PackedVector3Array, kind: int, lv: int,
+		poly: PackedVector2Array, obb: Array, seed_v: int) -> bool:
+	if kb == null or kind != KIND_PANEL or lv < 2 or lv > 16:
+		return false
+	var kname := "p5" if lv <= 6 else "p9"
+	if not kit.dims.has(kname):
+		return false
+	if float(obb[3]) < 9.0 or float(obb[4]) < 6.0 or _rectness(poly, obb) < 0.8:
+		return false
+	var col := _kit_paint(seed_v, Vector2i(floori(float(obb[0]) / 350.0), floori(float(obb[1]) / 350.0)))
+	var g = graph
+	var rd := func(p: Vector2, _o: Vector2) -> float:
+		var r: Dictionary = g.nearest_road(p, 60.0, 1)
+		return sqrt(float(r["d2"])) if not r.is_empty() else 999.0
+	var hh: Vector2 = kit.add_panel(kb, kname, poly, lv, seed_v, col, rd)
+	kit.add_roof(kb, kname, obb, hh.y, seed_v)
+	roofs.cap(poly, hh.y, Color(0.62, 0.61, 0.6))
+	var n := poly.size()
+	for i in n:
+		var a := poly[i]
+		var c := poly[(i + 1) % n]
+		var A := Vector3(a.x, 0, a.y)
+		var B := Vector3(c.x, 0, c.y)
+		var Ah := Vector3(a.x, minf(hh.x, 12.0), a.y)
+		var Bh := Vector3(c.x, minf(hh.x, 12.0), c.y)
+		faces.append_array([A, B, Bh, A, Bh, Ah])
+	return true
+
+
 func _tile_buildings(node: Node3D, list: Array) -> void:
 	var walls := {}       # material -> _Mesh
 	var roofs := _Mesh.new()
@@ -1276,6 +1322,7 @@ func _tile_buildings(node: Node3D, list: Array) -> void:
 	var domes := _Mesh.new()
 	var balc := _Mesh.new()
 	var faces := PackedVector3Array()
+	var kb = kit.Batch.new() if kit.ok else null
 	var mx := {}          # model indeksi -> [Transform3D]
 	var blds: Array = doc["buildings"]
 	for bi in list:
@@ -1289,6 +1336,8 @@ func _tile_buildings(node: Node3D, list: Array) -> void:
 		var h := float(b[2])
 		var seed_v := int(b[5])
 		var obb: Array = b[6]
+		if _kit_building(kb, roofs, faces, kind, int(b[3]), poly, obb, seed_v):
+			continue
 		var fit := _model_fit(kind, int(b[3]), h, poly, obb, seed_v)
 		if not fit.is_empty():
 			for f in fit:
@@ -1359,6 +1408,8 @@ func _tile_buildings(node: Node3D, list: Array) -> void:
 		var mi := _add_mesh(node, (walls[mt] as _Mesh).commit(), mt, true)
 		if mi:
 			mi.visibility_range_end = LOAD_R + 300.0
+	if kb:
+		kit.emit(kb, node, LOAD_R + 300.0)
 	_add_mesh(node, roofs.commit(), roof_flat, true)
 	_add_mesh(node, tins.commit(), roof_tin, true)
 	_add_mesh(node, domes.commit(), dome_mat, true)

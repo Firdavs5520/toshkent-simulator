@@ -1,0 +1,272 @@
+"""Procedural PBR material atlas for the building kit (no downloaded textures, CC0 by construction).
+
+Atlas: 2048 x 2048, 4 x 4 regions of 512 px. Each region is one surface material, seamless, and stands for
+4 x 4 metres (128 px/m). Modules in Blender are UV-mapped by box projection in metres into their region
+(see kit.py REGION), so all opaque parts of a building kit share one texture set and one draw call.
+
+Outputs <out>/atlas_albedo.png (sRGB), atlas_normal.png (OpenGL +Y), atlas_orm.png (R occlusion,
+G roughness, B metallic).
+
+    python3 tools/bldkit/atlas.py assets/bldkit
+"""
+import os
+import sys
+
+import numpy as np
+from PIL import Image
+
+R = 512          # region size in px
+M = 128.0        # px per metre
+rng = np.random.default_rng(1966)   # the year of the Tashkent earthquake: panel blocks came after it
+
+fy = np.fft.fftfreq(R)[:, None]
+fx = np.fft.fftfreq(R)[None, :]
+FR = np.sqrt(fx * fx + fy * fy) + 1e-6
+YY, XX = np.mgrid[0:R, 0:R].astype(np.float32)
+
+
+def noise(beta=2.0, lo=0.0, hi=0.5):
+    """Seamless fractal noise (periodic by construction), 0..1."""
+    w = rng.standard_normal((R, R)) + 1j * rng.standard_normal((R, R))
+    amp = FR ** (-beta / 2)
+    amp[(FR < lo) | (FR > hi)] = 0
+    x = np.real(np.fft.ifft2(w * amp))
+    x -= x.min()
+    return (x / (x.max() + 1e-9)).astype(np.float32)
+
+
+def blur_y(a, k):
+    """Vertical streaks (rain run-off): box blur downwards, wraps."""
+    acc = a.copy()
+    for i in range(1, k):
+        acc += np.roll(a, i, 0) * (1 - i / k)
+    return acc / (k / 2)
+
+
+def C(*rgb):
+    return np.array(rgb, np.float32) / 255.0
+
+
+def mix(a, b, t):
+    return a * (1 - t[..., None]) + b * t[..., None]
+
+
+def tint(col, var):
+    """colour * per-pixel brightness variation"""
+    return col[None, None, :] * var[..., None]
+
+
+REGIONS = {}
+
+
+def region(idx, name):
+    def deco(fn):
+        REGIONS[idx] = (name, fn)
+        return fn
+    return deco
+
+
+# Each function returns (albedo HxWx3 0..1, height HxW 0..1, rough HxW, metal HxW, normal strength)
+
+@region(0, "panel")
+def panel():
+    """Precast concrete panel: smooth trowelled face, sparse pores, soft blotches and faint rain streaks.
+    Vertex colour / building paint tints it."""
+    base = 0.88 + 0.07 * noise(1.8, 0.002, 0.05) + 0.025 * noise(0.6, 0.1, 0.5)
+    pores = (rng.random((R, R)) < 0.0012).astype(np.float32)
+    streak = blur_y((noise(1.0, 0.02, 0.3) > 0.74).astype(np.float32) * noise(2.0, 0.0, 0.1), 110)
+    v = base - pores * 0.12 - np.clip(streak, 0, 1) * 0.06
+    alb = tint(C(226, 216, 196), v)
+    h = 0.5 + 0.12 * noise(1.2, 0.03, 0.4) - pores * 0.3
+    rough = 0.86 + 0.08 * noise(1.0, 0.02, 0.3)
+    return alb, h, rough, np.zeros_like(h), 1.0
+
+
+@region(1, "plinth")
+def plinth():
+    """Darker cast concrete of the basement plinth, dirtier towards the bottom (v = height in m)."""
+    v = 0.72 + 0.14 * noise(1.4, 0.004, 0.2) + 0.06 * noise(0.5, 0.15, 0.5)
+    dirt = np.clip(1.0 - YY / (M * 0.8), 0, 1) ** 2   # image row 0 = v 4 m ... see flip in save; row R-1 = ground
+    dirt = dirt[::-1]
+    v = v * (1 - 0.35 * dirt * (0.6 + 0.4 * noise(1.0, 0.02, 0.3)))
+    alb = tint(C(168, 164, 156), v)
+    h = 0.5 + 0.3 * noise(0.9, 0.03, 0.5)
+    return alb, h, np.full_like(h, 0.93), np.zeros_like(h), 1.6
+
+
+@region(2, "paint_white")
+def paint_white():
+    """Old white oil paint on wood or steel: small cracks, grey dirt in pores."""
+    v = 0.93 + 0.05 * noise(1.2, 0.01, 0.3)
+    cracks = (noise(0.2, 0.15, 0.5) > 0.8).astype(np.float32) * 0.12
+    grime = noise(2.2, 0.0, 0.06) * 0.08
+    alb = tint(C(238, 236, 230), v - cracks - grime)
+    h = 0.5 + 0.2 * noise(0.8, 0.1, 0.5) - cracks
+    return alb, h, 0.45 + 0.2 * noise(1.0, 0.02, 0.3), np.zeros_like(h), 1.0
+
+
+@region(3, "paint_brown")
+def paint_brown():
+    """Brown painted wood (old window frames, doors), visible grain under the paint."""
+    grain = 0.5 + 0.5 * np.sin((XX / R * 2 * np.pi * 40) + noise(1.5, 0.0, 0.05) * 25)
+    v = 0.85 + 0.08 * grain + 0.06 * noise(1.0, 0.02, 0.4)
+    alb = tint(C(110, 72, 46), v)
+    h = 0.5 + 0.15 * grain
+    return alb, h, 0.5 + 0.15 * noise(1.0, 0.02, 0.3), np.zeros_like(h), 1.2
+
+
+@region(4, "aluminium")
+def aluminium():
+    """Anodised aluminium loggia frames and window sills: brushed, light."""
+    brush = noise(0.3, 0.0, 0.5)
+    brush = (brush + np.roll(brush, 3, 1) + np.roll(brush, 7, 1) + np.roll(brush, 12, 1)) / 4
+    v = 0.82 + 0.1 * brush + 0.05 * noise(2.0, 0.0, 0.05)
+    alb = tint(C(196, 198, 200), v)
+    h = 0.5 + 0.1 * brush
+    return alb, h, 0.38 + 0.12 * brush, np.full_like(h, 0.85), 0.6
+
+
+@region(5, "door_steel")
+def door_steel():
+    """Painted steel entrance door (green-brown hammer paint), scratches near the handle height."""
+    hammer = noise(0.4, 0.06, 0.3)
+    scratches = (noise(0.1, 0.2, 0.5) > 0.86).astype(np.float32)
+    v = 0.8 + 0.12 * hammer
+    alb = mix(tint(C(78, 92, 74), v), C(150, 150, 146)[None, None, :] * np.ones((R, R, 1)), scratches * 0.6)
+    h = 0.5 + 0.25 * hammer - scratches * 0.2
+    return alb, h, 0.55 - 0.1 * hammer, scratches * 0.6, 1.5
+
+
+@region(6, "rail_steel")
+def rail_steel():
+    """Painted steel railing, paint flaking to rust."""
+    rust = np.clip((noise(1.6, 0.005, 0.3) - 0.55) * 4, 0, 1)
+    alb = mix(tint(C(60, 66, 70), 0.9 + 0.1 * noise(1.0, 0.02, 0.4)), tint(C(120, 64, 36), 0.8 + 0.3 * noise(0.5, 0.1, 0.5)), rust)
+    h = 0.5 + 0.2 * rust * noise(0.5, 0.1, 0.5)
+    return alb, h, 0.5 + 0.4 * rust, 0.3 * (1 - rust), 1.5
+
+
+@region(7, "corrugated")
+def corrugated():
+    """Corrugated asbestos-cement sheet (balcony parapets, garage roofs): ribs along v every 0.15 m."""
+    ribs = 0.5 + 0.5 * np.sin(XX / R * 2 * np.pi * 27)   # 27 ribs per 4 m = 0.148 m pitch, seamless
+    v = 0.78 + 0.1 * ribs + 0.08 * noise(1.5, 0.004, 0.2) - 0.1 * np.clip(noise(1.2, 0.01, 0.2) - 0.6, 0, 1)
+    alb = tint(C(170, 172, 166), v)
+    return alb, ribs, np.full_like(v, 0.9), np.zeros_like(v), 6.0
+
+
+@region(8, "steps")
+def steps():
+    """Worn concrete steps / porch slab, terrazzo chips."""
+    chips = (rng.random((R, R)) < 0.03).astype(np.float32) * rng.random((R, R))
+    v = 0.75 + 0.12 * noise(1.2, 0.004, 0.3) + chips * 0.15
+    alb = tint(C(160, 156, 150), v)
+    h = 0.5 + 0.3 * noise(0.6, 0.05, 0.5)
+    return alb, h, np.full_like(h, 0.85), np.zeros_like(h), 2.0
+
+
+@region(9, "bitumen")
+def bitumen():
+    """Roof edge flashing / bitumen felt, dark grey, granular."""
+    v = 0.7 + 0.2 * noise(0.3, 0.1, 0.5) + 0.1 * noise(1.5, 0.004, 0.1)
+    alb = tint(C(70, 70, 72), v)
+    return alb, v, np.full_like(v, 0.95), np.zeros_like(v), 2.5
+
+
+@region(10, "brick")
+def brick():
+    """Yellow-buff Tashkent brick (250 x 65 mm with 10 mm joints): 0.26 m x 0.075 m courses."""
+    bw, bh = R / 15.0, R / 53.0   # 0.267 x 0.075 m, whole bricks per region so it tiles
+    row = np.floor(YY / bh)
+    off = (row % 2) * bw / 2
+    bx = np.floor((XX + off) / bw)
+    jx = ((XX + off) % bw) < 0.012 * M
+    jy = (YY % bh) < 0.012 * M
+    joint = (jx | jy).astype(np.float32)
+    rnd = np.sin(bx * 12.9898 + row * 78.233) * 43758.5453
+    rnd = rnd - np.floor(rnd)
+    v = 0.82 + 0.16 * rnd + 0.06 * noise(0.8, 0.05, 0.5)
+    alb = mix(tint(C(206, 170, 120), v), C(180, 176, 166)[None, None, :] * np.ones((R, R, 1)), joint)
+    h = 0.6 - joint * 0.5 + 0.1 * noise(0.8, 0.1, 0.5)
+    return alb, h, 0.9 - 0.05 * joint, np.zeros_like(h), 3.0
+
+
+@region(11, "plaster")
+def plaster():
+    """Lime plaster (mahalla walls, stairwells): soft blotches. Vertex colour tints it."""
+    v = 0.88 + 0.08 * noise(1.8, 0.002, 0.1) + 0.05 * noise(0.4, 0.15, 0.5)
+    alb = tint(C(236, 232, 222), v)
+    h = 0.5 + 0.35 * noise(0.5, 0.1, 0.5)
+    return alb, h, np.full_like(h, 0.92), np.zeros_like(h), 2.0
+
+
+@region(12, "rubber")
+def rubber():
+    """Black rubber / plastic: seals, AC grilles, intercom buttons."""
+    v = 0.9 + 0.1 * noise(0.8, 0.05, 0.5)
+    alb = tint(C(34, 34, 36), v)
+    return alb, v, np.full_like(v, 0.7), np.zeros_like(v), 0.5
+
+
+@region(13, "plastic_white")
+def plastic_white():
+    """White PVC (new window frames, split AC units): clean, slightly yellowed."""
+    v = 0.95 + 0.04 * noise(1.5, 0.004, 0.2)
+    alb = tint(C(240, 238, 232), v)
+    return alb, v * 0.2 + 0.4, np.full_like(v, 0.32), np.zeros_like(v), 0.3
+
+
+@region(14, "wood_boards")
+def wood_boards():
+    """Weathered painted boards (self-made balcony cladding): 0.12 m planks along u."""
+    pw = 0.12 * M
+    plank = np.floor(YY / pw)
+    rnd = np.sin(plank * 91.7) * 43758.5
+    rnd = rnd - np.floor(rnd)
+    grain = 0.5 + 0.5 * np.sin(XX / R * 2 * np.pi * 9 + noise(1.5, 0.0, 0.08) * 30 + plank)
+    gap = ((YY % pw) < 0.008 * M).astype(np.float32)
+    v = 0.75 + 0.12 * grain + 0.12 * rnd - gap * 0.4
+    col = mix(C(150, 120, 86)[None, None, :] * np.ones((R, R, 1)), C(120, 140, 130)[None, None, :] * np.ones((R, R, 1)), (rnd > 0.6).astype(np.float32))
+    alb = col * v[..., None]
+    h = 0.5 + 0.2 * grain - gap * 0.5
+    return alb, h, np.full_like(h, 0.85), np.zeros_like(h), 0.8
+
+
+@region(15, "enamel_blue")
+def enamel_blue():
+    """Blue enamel plate (entrance and flat numbers) and glossy painted parts. Vertex colour tints it."""
+    v = 0.92 + 0.06 * noise(1.0, 0.01, 0.3)
+    alb = tint(C(250, 250, 250), v)
+    return alb, np.full_like(v, 0.5), np.full_like(v, 0.3), np.zeros_like(v), 0.2
+
+
+def normal_from(h, strength):
+    dx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * strength
+    dy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * strength
+    n = np.dstack([-dx, dy, np.ones_like(h)])
+    n /= np.linalg.norm(n, axis=2, keepdims=True)
+    return n * 0.5 + 0.5
+
+
+def main(out):
+    os.makedirs(out, exist_ok=True)
+    A = np.zeros((4 * R, 4 * R, 3), np.float32)
+    N = np.zeros((4 * R, 4 * R, 3), np.float32)
+    O = np.zeros((4 * R, 4 * R, 3), np.float32)
+    for idx in range(16):
+        name, fn = REGIONS[idx]
+        alb, h, rough, metal, ns = fn()
+        occ = 0.85 + 0.15 * np.clip((h - h.min()) / (np.ptp(h) + 1e-6), 0, 1)
+        gx, gy = idx % 4, idx // 4
+        sl = (slice(gy * R, gy * R + R), slice(gx * R, gx * R + R))
+        A[sl] = np.clip(alb, 0, 1)
+        N[sl] = normal_from(h, ns)
+        O[sl] = np.dstack([occ, np.clip(rough, 0, 1), np.clip(metal, 0, 1)])
+        print("region", idx, name)
+    Image.fromarray((A * 255 + 0.5).astype(np.uint8)).save(os.path.join(out, "atlas_albedo.png"))
+    Image.fromarray((N * 255 + 0.5).astype(np.uint8)).save(os.path.join(out, "atlas_normal.png"))
+    Image.fromarray((O * 255 + 0.5).astype(np.uint8)).save(os.path.join(out, "atlas_orm.png"))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1] if len(sys.argv) > 1 else "assets/bldkit")
