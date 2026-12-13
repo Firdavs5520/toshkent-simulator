@@ -713,6 +713,7 @@ func _settings() -> void:
 	_slider(u, Lang.t("Interfeys kattaligi"), 0.8, 1.4, 0.05, float(st.data["ui_scale"]), func(v): st.set_value("ui_scale", v), "x")
 	_check(u, Lang.t("Mini-xarita"), st.data["hud_map"], func(on): st.set_value("hud_map", on))
 	_check(u, Lang.t("Spidometr"), st.data["hud_speedo"], func(on): st.set_value("hud_speedo", on))
+	_check(u, Lang.t("Svetofor belgisi"), st.data.get("hud_signal", true), func(on): st.set_value("hud_signal", on))
 	_check(u, Lang.t("Tugmalar yordami"), st.data["hud_help"], func(on): st.set_value("hud_help", on))
 	_check(u, Lang.t("Harakatsiz turganda HUD xiralashishi"), st.data["hud_fade"], func(on): st.set_value("hud_fade", on))
 	_check(u, Lang.t("Rang ko'rmaydiganlar rejimi"), st.data["colorblind"], func(on): st.set_value("colorblind", on))

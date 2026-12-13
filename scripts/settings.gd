@@ -29,6 +29,7 @@ var data := {
 	"ui_scale": 1.0,
 	"hud_map": true,
 	"hud_speedo": true,
+	"hud_signal": true,
 	"hud_help": true,
 	"hud_fade": true,
 	"colorblind": false,

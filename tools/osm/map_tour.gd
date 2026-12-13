@@ -1,4 +1,6 @@
 extends Node
+
+const RoadGraph = preload("res://scripts/road_graph.gd")
 ## Xarita sayohati: `godot --path . -- --maptour [--tourn=N | --tourat=x,z]`
 ## Har nuqtada mashinani yo'lga qo'yadi, plitkalar qurilishini kutadi va 4 xil kadr oladi:
 ## mashina orqasidan, piyoda ko'zi balandligidan, binolarga yon tomondan, 45 m balanddan.
@@ -136,6 +138,45 @@ func run(m) -> void:
 				print("[tour] ba ", kind, " ", T2, " d=", best[kind][0])
 			var gT: Vector3 = P + R * (float(g.carriage_width(e)) * 0.5 + 25.0)
 			views.append(["yer", _clear_cam(gT, d, 18.0, 1.7), gT + Vector3(0, 0.3, 0)])
+		if "--toursig" in OS.get_cmdline_user_args():     # svetofor: haydovchi ko'zidan 90/45/20 m oldin
+			views = []
+			var bn := -1
+			var bd2 := 1e9
+			for ni in g.node_signal.size():
+				if g.node_signal[ni] == 1 and g.node_edges[ni].size() >= 3:
+					var dd3: float = (g.node_pos[ni] as Vector2).distance_to(p)
+					if dd3 < bd2:
+						bd2 = dd3
+						bn = ni
+			print("[tour] sig nearest node ", bn, " d=", bd2)
+			if bn >= 0:
+				var best_e := -1
+				var best_w := -1.0
+				for e2 in g.node_edges[bn]:
+					var inl: int = g.e_f[e2] if g.e_b[e2] == bn else g.e_bk[e2]
+					if inl > 0 and float(g.carriage_width(e2)) + minf(float(g.e_len[e2]), 120.0) * 0.05 > best_w and float(g.e_len[e2]) > 50.0:
+						best_w = float(g.carriage_width(e2)) + minf(float(g.e_len[e2]), 120.0) * 0.05
+						best_e = e2
+				if best_e >= 0:
+					var at_b2: bool = g.e_b[best_e] == bn
+					var cut2: float = g.e_cut[best_e].y if at_b2 else g.e_cut[best_e].x
+					var Lr: float = g.e_len[best_e]
+					for dist2 in [90.0, 45.0, 20.0]:
+						if dist2 > Lr - 10.0:
+							continue
+						var dd4: float = (Lr - cut2 - dist2) if at_b2 else (cut2 + dist2)
+						var sp2: Array = RoadGraph.sample(g.e_pts[best_e], dd4)
+						var dir2: Vector2 = sp2[1] if at_b2 else -sp2[1]
+						var rt2 := Vector2(-dir2.y, dir2.x)
+						var lane_p: Vector2 = sp2[0] + rt2 * (float(g.e_med[best_e]) * 0.5 + float(g.e_lw[best_e]) * 0.5)
+						var eye := Vector3(lane_p.x, 1.25, lane_p.y)
+						var fw := Vector3(dir2.x, 0, dir2.y)
+						var npos: Vector2 = g.node_pos[bn]
+						print("[tour] sig view ", dist2, " eye=", eye, " node=", npos, " d=", npos.distance_to(lane_p), " fw.dot=", (npos - lane_p).normalized().dot(dir2))
+						views.append(["svetofor_%dm" % int(dist2), eye, Vector3(npos.x, 2.6, npos.y)])
+						if dist2 == 45.0:
+							views.append(["hud_svetofor", eye, Vector3(npos.x, 2.6, npos.y), lane_p, dir2])
+					print("[tour] sig node ", bn, " edge ", best_e, " ", g.e_name[best_e])
 		if look.x != INF and "--tourwho" in OS.get_cmdline_user_args():
 			var sp := get_viewport().world_3d.direct_space_state
 			for i in 12:
@@ -158,6 +199,18 @@ func run(m) -> void:
 			views.append(["look", L3 + Vector3(9, 4, 7), L3])
 			views.append(["lookfar", L3 + Vector3(0.1, 30, 8), L3])
 		for v in views:
+			if String(v[0]).begins_with("hud"):
+				var lp: Vector2 = v[3]
+				var dv2: Vector2 = v[4]
+				main.car.reset_to(Vector3(lp.x, 0, lp.y), atan2(dv2.x, dv2.y))
+				main.free_cam = false
+				main.hud.visible = true
+				for f2 in 40:
+					await get_tree().process_frame
+				await main._shot("/tmp/tour/%02d_%s_%s.png" % [pi, nm, v[0]])
+				main.hud.visible = false
+				main.free_cam = true
+				continue
 			cam.global_position = v[1]
 			cam.look_at(v[2], Vector3.UP)
 			for f in 4:

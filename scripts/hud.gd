@@ -141,6 +141,7 @@ var talk_l: RichTextLabel
 var _talk_t := 0.0
 var car_l: Label
 var spd_l: Label
+var sig_icon: SigIcon
 var spd_u: Label
 var stars: Stars
 var clock_l: Label
@@ -310,6 +311,10 @@ func _build_right() -> void:
 	sp.custom_minimum_size.y = 10
 	rb.add_child(sp)
 	rb.move_child(sp, 2)
+	sig_icon = SigIcon.new()
+	UI.anchor(sig_icon, 1, 1, 1, 1, -330, -330, -262, -150)
+	sig_icon.visible = false
+	add_child(sig_icon)
 
 ## Past markaz: atrofdagi gaplar (subtitr), vazifa, tugma. Markaz: qamoq.
 func _build_center() -> void:
@@ -521,6 +526,7 @@ func refresh() -> void:
 	var show_spd: bool = in_car and hs.get("hud_speedo", true)
 	spd_l.visible = show_spd
 	spd_u.visible = show_spd
+	_update_sig(in_car and hs.get("hud_signal", true))
 	if in_car:
 		spd_l.text = str(int(round(absf(main.car.v) * 3.6)))
 		var hp := int(main.cur_health())
@@ -617,3 +623,55 @@ func _sl_process(delta: float) -> void:
 		help_box.modulate.a = _fade
 		task_l.modulate.a = 0.55 + 0.45 * _fade
 		nav_l.modulate.a = _fade
+
+
+## Spidometr yonidagi svetofor belgisi: o'yinchi polosasidagi chorrahaning chirog'i (100 m ichida).
+func _update_sig(on: bool) -> void:
+	var d := {}
+	if on and main.real_map and main.city.has_method("light_state_for"):
+		var p: Vector3 = main.car.global_position
+		var f: Vector3 = main.car.forward()
+		d = main.city.light_state_for(Vector2(p.x, p.z), Vector2(f.x, f.z), 100.0)
+	sig_icon.visible = not d.is_empty()
+	if not d.is_empty():
+		sig_icon.state = String(d["state"])
+		sig_icon.secs = float(d["secs"])
+		sig_icon.dist = float(d["dist"])
+		sig_icon.blink = bool(d["blink"])
+		sig_icon.queue_redraw()
+
+
+class SigIcon extends Control:
+	var state := "red"
+	var secs := 0.0
+	var dist := 0.0
+	var blink := false
+	const COLS := {"red": Color(1, 0.16, 0.1), "yellow": Color(1, 0.72, 0.1), "green": Color(0.2, 1, 0.5)}
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var w := size.x
+		var body := Rect2(Vector2(w * 0.5 - 20, 0), Vector2(40, 112))
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.03, 0.035, 0.04, 0.88)
+		sb.set_corner_radius_all(10)
+		sb.border_color = Color(1, 1, 1, 0.18)
+		sb.set_border_width_all(1)
+		draw_style_box(sb, body)
+		var lit_on := not blink or fmod(Time.get_ticks_msec() / 1000.0, 1.0) < 0.5
+		var i := 0
+		for c in ["red", "yellow", "green"]:
+			var cen := Vector2(w * 0.5, 19 + i * 37)
+			var col: Color = COLS[c]
+			if c == state and lit_on:
+				draw_circle(cen, 17.0, Color(col, 0.25))
+				draw_circle(cen, 13.0, col)
+			else:
+				draw_circle(cen, 13.0, col.darkened(0.8))
+			i += 1
+		var font := get_theme_default_font()
+		var t := "%d" % int(ceil(secs))
+		draw_string(font, Vector2(0, 140), t, HORIZONTAL_ALIGNMENT_CENTER, w, 24, COLS[state])
+		draw_string(font, Vector2(0, 162), "%d m" % int(dist), HORIZONTAL_ALIGNMENT_CENTER, w, 15, Color(0.85, 0.85, 0.85))
