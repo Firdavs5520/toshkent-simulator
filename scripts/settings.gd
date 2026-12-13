@@ -31,6 +31,7 @@ var data := {
 	"hud_speedo": true,
 	"hud_signal": true,
 	"map_rotate": true,
+	"hud_style": "tablo",
 	"hud_help": true,
 	"hud_fade": true,
 	"colorblind": false,
@@ -225,14 +226,21 @@ func apply() -> void:
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if rs >= 0.99 else Viewport.SCALING_3D_MODE_FSR
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.0001, float(data["volume"]))))
 	var q: int = data["quality"]
-	vp.use_taa = q >= 2
-	vp.msaa_3d = Viewport.MSAA_2X if q >= 3 else Viewport.MSAA_DISABLED
-	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q == 1 else Viewport.SCREEN_SPACE_AA_DISABLED
+	_apply_aa(vp, q)
 	RenderingServer.directional_shadow_atlas_set_size([2048, 2048, 4096, 8192][q], true)
 	if not _headless():
 		get_tree().root.content_scale_factor = float(data["ui_scale"])
 	if main and main.has_method("apply_quality"):
 		main.apply_quality(q, float(data["view_distance"]))
+
+## Anti-aliasing har bir rejimda eng yuqori va avtomatik (Firdavs, 2026-12-13): TAA + MSAA
+## (ultra 8x, qolganlari 4x), anizotropik filtr 16x. FPS kam bo'lsa AA emas, boshqa narsalar pasayadi.
+func _apply_aa(vp: Viewport, q: int) -> void:
+	vp.use_taa = true
+	vp.msaa_3d = Viewport.MSAA_8X if q >= 3 else Viewport.MSAA_4X
+	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+	vp.anisotropic_filtering_level = Viewport.ANISOTROPY_16X
+	vp.use_debanding = true
 
 func _headless() -> bool:
 	return DisplayServer.get_name() == "headless"

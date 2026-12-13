@@ -714,6 +714,11 @@ func _settings() -> void:
 	_check(u, Lang.t("Mini-xarita"), st.data["hud_map"], func(on): st.set_value("hud_map", on))
 	_check(u, Lang.t("Spidometr"), st.data["hud_speedo"], func(on): st.set_value("hud_speedo", on))
 	_check(u, Lang.t("Svetofor belgisi"), st.data.get("hud_signal", true), func(on): st.set_value("hud_signal", on))
+	var hst := ["tablo", "dasturxon", "minimal"]
+	_option(u, Lang.t("HUD uslubi"), [Lang.t("Metro tablosi"), Lang.t("Dasturxon"), Lang.t("Ko'rinmas")], maxi(0, hst.find(String(st.data.get("hud_style", "tablo")))), func(ix):
+		st.set_value("hud_style", hst[ix])
+		if main != null and main.hud != null:
+			main.hud.set_style(hst[ix]))
 	_check(u, Lang.t("Xarita burilib boradi (o'chiq: shimol tepada)"), st.data.get("map_rotate", true), func(on): st.set_value("map_rotate", on))
 	_check(u, Lang.t("Tugmalar yordami"), st.data["hud_help"], func(on): st.set_value("hud_help", on))
 	_check(u, Lang.t("Harakatsiz turganda HUD xiralashishi"), st.data["hud_fade"], func(on): st.set_value("hud_fade", on))

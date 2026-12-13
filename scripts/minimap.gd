@@ -19,6 +19,10 @@ var rot := 0.0              # kichik xarita burilishi (o'yinchi oldinga = tepaga
 var rotate_map := true      # false: shimol doim tepada
 var radius := 0.0           # kichik xaritaning ko'rinadigan radiusi (px), HUD beradi
 var tint := Color(0.62, 0.72, 0.92)   # lojuvard rang berish (kechasi to'qroq)
+var big_tint := Color(1.0, 0.95, 0.86) # katta xarita: "qog'oz Toshkent" (kechasi ko'kish)
+var hover := {}                        # sichqoncha ostidagi joy (HUD karta chizadi)
+var hover_pos := Vector2.ZERO
+var closed := {}                       # hozir yopiq joylar (xira ko'rinadi)
 const DISTRICTS := [["Yunusobod", Vector2(-360, 360), Color(0.35, 0.6, 1.0)], ["Chilonzor", Vector2(360, -360), Color(1.0, 0.55, 0.25)],
 	["Mirobod", Vector2(-360, -120), Color(0.75, 0.45, 1.0)], ["Shayxontohur", Vector2(120, 120), Color(0.3, 0.9, 0.6)],
 	["Olmazor", Vector2(360, 300), Color(1.0, 0.85, 0.3)]]
@@ -96,9 +100,95 @@ func _gui_input(e: InputEvent) -> void:
 		elif mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
 			var w := screen_to_world(mb.position)
 			main.set_waypoint(w)
-	elif e is InputEventMouseMotion and _drag:
+	elif e is InputEventMouseMotion:
 		var mm := e as InputEventMouseMotion
-		pan += mm.relative / _scale()
+		if _drag:
+			pan += mm.relative / _scale()
+		hover = {}
+		hover_pos = mm.position
+		var bd := 16.0
+		for pz in (city.poi_list() if city.has_method("poi_list") else city.POIS):
+			var p: Vector2 = pz["pos"]
+			var d := mp(p.x, p.y).distance_to(mm.position)
+			if d < bd:
+				bd = d
+				hover = pz
+
+var external_tex := false   # rasmni pastdagi TexLayer (rang shaderi bilan) chizadi
+
+## Haqiqiy xarita rasmi (OpenStreetMap, oldindan chizilgan): ci ustiga shu xaritaning ko'rinishida chiziladi.
+func draw_tex_on(ci: CanvasItem) -> void:
+	if city.get("map_tex") == null:
+		return
+	var k := _scale()
+	var mr: Rect2 = city.map_rect
+	var c0 := _center()
+	var tl := Vector2((c0.x - mr.position.x) * k, (c0.y - mr.position.y) * k)
+	if big:
+		ci.draw_texture_rect(city.map_tex, Rect2(size / 2.0 + tl, mr.size * k), false)
+	else:
+		ci.draw_set_transform(size / 2.0, rot, Vector2.ONE)
+		ci.draw_texture_rect(city.map_tex, Rect2(tl, mr.size * k), false)
+		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+## Xarita rasmi qatlami: dunyo ranglariga bo'yaydigan shader bilan (mini: g'isht/chinor/gumbaz; katta: qog'oz).
+class TexLayer extends Control:
+	var mm
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _process(_d: float) -> void:
+		if is_visible_in_tree():
+			queue_redraw()
+	func _draw() -> void:
+		if mm != null:
+			mm.draw_tex_on(self)
+
+const RECOLOR_SHADER := """
+shader_type canvas_item;
+uniform int mode = 0;          // 0 mini-xarita (Toshkent ko'chasi ranglari), 1 qog'oz xarita
+uniform float night = 0.0;
+// osm_city.build_map_texture() ranglari -> eng yaqin rang sinfi -> o'z palitramiz
+const vec3 SRC[15] = vec3[15](
+	vec3(0.53, 0.51, 0.43), vec3(0.36, 0.55, 0.28), vec3(0.45, 0.52, 0.36), vec3(0.33, 0.58, 0.33),
+	vec3(0.25, 0.5, 0.75), vec3(0.78, 0.74, 0.66), vec3(0.42, 0.42, 0.44), vec3(0.55, 0.56, 0.44),
+	vec3(0.5, 0.47, 0.45), vec3(0.86, 0.83, 0.76), vec3(0.8, 0.74, 0.64), vec3(0.2, 0.2, 0.22),
+	vec3(0.36, 0.37, 0.4), vec3(0.48, 0.48, 0.5), vec3(0.62, 0.56, 0.38));
+const vec3 MINI[15] = vec3[15](
+	vec3(0.25, 0.19, 0.14), vec3(0.24, 0.37, 0.17), vec3(0.27, 0.33, 0.2), vec3(0.22, 0.4, 0.2),
+	vec3(0.12, 0.42, 0.7), vec3(0.4, 0.32, 0.24), vec3(0.31, 0.26, 0.21), vec3(0.3, 0.25, 0.18),
+	vec3(0.3, 0.25, 0.2), vec3(0.6, 0.32, 0.22), vec3(0.52, 0.29, 0.2), vec3(0.13, 0.09, 0.07),
+	vec3(0.82, 0.74, 0.58), vec3(0.93, 0.84, 0.64), vec3(0.98, 0.7, 0.28));
+const vec3 PAPR[15] = vec3[15](
+	vec3(0.93, 0.87, 0.74), vec3(0.72, 0.77, 0.55), vec3(0.78, 0.79, 0.62), vec3(0.7, 0.78, 0.56),
+	vec3(0.52, 0.67, 0.8), vec3(0.91, 0.84, 0.71), vec3(0.87, 0.81, 0.7), vec3(0.9, 0.84, 0.7),
+	vec3(0.88, 0.82, 0.71), vec3(0.83, 0.68, 0.55), vec3(0.79, 0.63, 0.5), vec3(0.52, 0.39, 0.27),
+	vec3(0.99, 0.97, 0.92), vec3(0.99, 0.95, 0.85), vec3(0.94, 0.65, 0.4));
+void fragment() {
+	vec4 t = texture(TEXTURE, UV);
+	float best = 9.0;
+	int bi = 0;
+	for (int i = 0; i < 15; i++) {
+		vec3 d = t.rgb - SRC[i];
+		float e = dot(d, d);
+		if (e < best) { best = e; bi = i; }
+	}
+	vec3 o = mode == 0 ? MINI[bi] : PAPR[bi];
+	if (mode == 0) {
+		o = mix(o, o * vec3(0.55, 0.62, 0.9), night * 0.7);
+	} else {
+		o = mix(o, o * vec3(0.62, 0.68, 0.92), night * 0.55);
+	}
+	COLOR = vec4(o, t.a * COLOR.a);
+}
+"""
+
+static func recolor_material(mode: int) -> ShaderMaterial:
+	var sm := ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = RECOLOR_SHADER
+	sm.shader = sh
+	sm.set_shader_parameter("mode", mode)
+	return sm
 
 ## Kichik xarita: o'yinchi oldinga qarab turgan tomon tepada bo'ladi.
 func update_rot() -> void:
@@ -111,18 +201,11 @@ func update_rot() -> void:
 
 func _draw() -> void:
 	var k := _scale()
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.36, 0.47, 0.3) if big else Color(0.05, 0.08, 0.16))
+	if not external_tex:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.36, 0.47, 0.3) if big else Color(0.05, 0.08, 0.16))
 	if city.get("map_tex") != null:
-		# haqiqiy xarita (OpenStreetMap): oldindan chizilgan rasm
-		var mr: Rect2 = city.map_rect
-		var c0 := _center()
-		var tl := Vector2((c0.x - mr.position.x) * k, (c0.y - mr.position.y) * k)
-		if big:
-			draw_texture_rect(city.map_tex, Rect2(size / 2.0 + tl, mr.size * k), false)
-		else:
-			draw_set_transform(size / 2.0, rot, Vector2.ONE)
-			draw_texture_rect(city.map_tex, Rect2(tl, mr.size * k), false, tint)
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		if not external_tex:
+			draw_tex_on(self)
 	else:
 		draw_rect(rw(Rect2(-500, -500, 1000, 1000)), Color(0.55, 0.52, 0.42))
 		for bx in [-480.0, -240.0, 0.0, 240.0]:
@@ -142,7 +225,7 @@ func _draw() -> void:
 			if absf(r.get_center().x) < 500.0 and absf(r.get_center().y) < 500.0:
 				draw_rect(rw(r), Color(0.88, 0.85, 0.78))
 		draw_circle(mp(360, 360), 32.0 * k, Color(0.12, 0.53, 0.75))
-	var font := ThemeDB.fallback_font
+	var font: Font = UI.hud_font("semi")
 	# tumanlar (156)
 	if big and show_districts and city.get("map_tex") == null:
 		for d in DISTRICTS:
@@ -173,10 +256,16 @@ func _draw() -> void:
 	for pz in ((city.poi_list() if city.has_method("poi_list") else city.POIS) if show_poi else []):
 		var p: Vector2 = pz["pos"]
 		var s := mp(p.x, p.y)
-		draw_circle(s, 6.0 if not big else 8.0, pz["col"])
-		draw_arc(s, 6.0 if not big else 8.0, 0, TAU, 16, Color.WHITE, 1.5)
+		var pc: Color = pz["col"]
+		var shut: bool = closed.has(pz.get("id", ""))
+		if shut:
+			pc = pc.darkened(0.55)
+		var hr := 6.0 if not big else (10.0 if hover.get("id", "") == pz.get("id", "") else 8.0)
+		draw_circle(s, hr, pc)
+		draw_arc(s, hr, 0, TAU, 16, Color(1, 1, 1, 0.5 if shut else 1.0), 1.5)
 		if big:
-			draw_string(font, s + Vector2(10, 5), pz["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
+			draw_string_outline(font, s + Vector2(12, 5), pz["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0.05, 0.06, 0.1, 0.85))
+			draw_string(font, s + Vector2(12, 5), pz["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.55 if shut else 1.0))
 	for mt in (city.metro if show_metro else []):
 		var s2 := mp(mt[1].x, mt[1].y)
 		draw_rect(Rect2(s2 - Vector2(6, 6), Vector2(12, 12)), Color(0.1, 0.35, 0.85))
@@ -186,7 +275,8 @@ func _draw() -> void:
 	if big and show_districts:
 		for lb in city.labels:
 			var s3 := mp(lb[1].x, lb[1].y)
-			draw_string(font, s3 - Vector2(60, 0), lb[0], HORIZONTAL_ALIGNMENT_CENTER, 120, 16, Color(1, 1, 1, 0.95))
+			draw_string_outline(UI.hud_font("title"), s3 - Vector2(80, 0), String(lb[0]).to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 160, 13, 5, Color(0.98, 0.95, 0.88, 0.8))
+			draw_string(UI.hud_font("title"), s3 - Vector2(80, 0), String(lb[0]).to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 160, 13, Color(0.35, 0.22, 0.1, 0.9))
 	# manzil
 	var tp = main.target
 	if tp != null:
@@ -223,5 +313,11 @@ func _draw() -> void:
 	draw_polyline(pts2, Color.BLACK, 1.5)
 	draw_string(font, Vector2(size.x / 2.0 - 8.0, 18.0), "Sh", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
 	if big:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.96, 0.77, 0.34, 0.85), false, 2.0)
-		draw_string(font, Vector2(16, size.y - 16), "Chap tugma: manzil · G'ildirak: kattalashtirish · O'ng tugma: surish · 1 joylar, 2 metro, 3 tumanlar · M: yopish", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
+		# mashinangiz turgan joy (piyoda bo'lsangiz)
+		if main.mode != "car" and main.car != null and not bool(main.state.get("car_locked")):
+			var cs := mp(main.car.position.x, main.car.position.z)
+			draw_rect(Rect2(cs - Vector2(9, 6), Vector2(18, 12)), Color(0.96, 0.77, 0.34))
+			draw_rect(Rect2(cs - Vector2(9, 6), Vector2(18, 12)), Color(0.05, 0.06, 0.1), false, 1.5)
+			draw_circle(cs + Vector2(-5, 6), 2.5, Color(0.05, 0.06, 0.1))
+			draw_circle(cs + Vector2(5, 6), 2.5, Color(0.05, 0.06, 0.1))
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.3, 0.19, 0.1, 0.25), false, 2.0)

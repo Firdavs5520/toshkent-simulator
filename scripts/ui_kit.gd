@@ -232,3 +232,110 @@ static func girih_star(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void
 		pts.append(c + Vector2(cos(a), sin(a)) * rr)
 	ci.draw_colored_polygon(pts, col)
 	ci.draw_circle(c, r * 0.28, Color(0.03, 0.06, 0.15))
+
+## O'z belgilar to'plamimiz (bitta uslub: yumaloq uchlar, bir xil chiziq qalinligi, Toshkent motivlari).
+## c markaz, s o'lcham (px, taxminan 24), col asosiy rang. Har belgi shakli bilan ham farq qiladi (rang ko'rmaydiganlar uchun).
+static func draw_icon(ci: CanvasItem, kind: String, c: Vector2, s: float, col: Color) -> void:
+	var k := s / 24.0
+	var w := maxf(1.5, 2.0 * k)
+	var dark := Color(0.03, 0.06, 0.15)
+	match kind:
+		"coin":
+			ci.draw_circle(c, 10.0 * k, col)
+			ci.draw_arc(c, 7.0 * k, 0, TAU, 24, dark, w * 0.8, true)
+			girih_star(ci, c, 4.5 * k, dark)
+		"clock":
+			ci.draw_arc(c, 9.5 * k, 0, TAU, 28, col, w, true)
+			ci.draw_line(c, c + Vector2(0, -6) * k, col, w, true)
+			ci.draw_line(c, c + Vector2(4.5, 2) * k, col, w, true)
+		"calendar":
+			ci.draw_rect(Rect2(c + Vector2(-9, -7) * k, Vector2(18, 16) * k), col, false, w)
+			ci.draw_rect(Rect2(c + Vector2(-9, -7) * k, Vector2(18, 5) * k), col)
+			ci.draw_line(c + Vector2(-5, -10) * k, c + Vector2(-5, -6) * k, col, w, true)
+			ci.draw_line(c + Vector2(5, -10) * k, c + Vector2(5, -6) * k, col, w, true)
+		"piyola":   # choy piyolasi: ochlik
+			var bowl := PackedVector2Array()
+			for i in 13:
+				var a := PI * float(i) / 12.0
+				bowl.append(c + Vector2(cos(a) * 10.0, sin(a) * 8.0 - 2.0) * k)
+			ci.draw_colored_polygon(bowl, col)
+			ci.draw_line(c + Vector2(-11, -2) * k, c + Vector2(11, -2) * k, col, w, true)
+			ci.draw_line(c + Vector2(-4, 7) * k, c + Vector2(4, 7) * k, col, w, true)
+			for x in [-3.0, 2.0]:
+				ci.draw_arc(c + Vector2(x, -7) * k, 2.5 * k, PI * 0.5, PI * 1.5, 6, Color(col, 0.7), w * 0.7, true)
+		"pillow":   # yostiq: uyqu
+			var pts := PackedVector2Array([c + Vector2(-11, -5) * k, c + Vector2(0, -7) * k, c + Vector2(11, -5) * k,
+				c + Vector2(10, 5) * k, c + Vector2(0, 7) * k, c + Vector2(-10, 5) * k])
+			ci.draw_colored_polygon(pts, col)
+			ci.draw_line(c + Vector2(-5, 0) * k, c + Vector2(5, 0) * k, dark, w * 0.7, true)
+			ci.draw_string(hud_font("title"), c + Vector2(6, -8) * k, "z", HORIZONTAL_ALIGNMENT_LEFT, -1, int(9 * k), col)
+		"heart":
+			ci.draw_circle(c + Vector2(-4.5, -3) * k, 5.5 * k, col)
+			ci.draw_circle(c + Vector2(4.5, -3) * k, 5.5 * k, col)
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-10, -1) * k, c + Vector2(10, -1) * k, c + Vector2(0, 10) * k]), col)
+		"cap":   # militsiya furajkasi: qidiruv darajasi
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-11, -2) * k, c + Vector2(-7, -9) * k, c + Vector2(7, -9) * k, c + Vector2(11, -2) * k]), col)
+			ci.draw_rect(Rect2(c + Vector2(-8, -2) * k, Vector2(16, 5) * k), col.darkened(0.35))
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-8, 3) * k, c + Vector2(8, 3) * k, c + Vector2(4, 8) * k, c + Vector2(-4, 8) * k]), Color(0.05, 0.05, 0.08))
+			girih_star(ci, c + Vector2(0, -5) * k, 2.8 * k, Color(1.0, 0.8, 0.3))
+		"fuel":
+			ci.draw_rect(Rect2(c + Vector2(-8, -9) * k, Vector2(11, 18) * k), col, false, w)
+			ci.draw_rect(Rect2(c + Vector2(-6, -7) * k, Vector2(7, 5) * k), col)
+			ci.draw_polyline(PackedVector2Array([c + Vector2(3, -4) * k, c + Vector2(8, -1) * k, c + Vector2(8, 6) * k]), col, w, true)
+		"wrench":
+			ci.draw_line(c + Vector2(-7, 7) * k, c + Vector2(4, -4) * k, col, w * 1.6, true)
+			ci.draw_arc(c + Vector2(6, -6) * k, 4.5 * k, PI * 0.2, PI * 1.6, 10, col, w * 1.2, true)
+		"tyre":
+			ci.draw_arc(c, 9.5 * k, 0, TAU, 28, col, w * 1.8, true)
+			ci.draw_circle(c, 3.0 * k, col)
+		"hand":
+			ci.draw_rect(Rect2(c + Vector2(-6, -1) * k, Vector2(12, 10) * k), col)
+			for i in 4:
+				ci.draw_line(c + Vector2(-5 + i * 3.4, 0) * k, c + Vector2(-5 + i * 3.4, -9 + absf(i - 1.5) * 1.5) * k, col, w * 1.3, true)
+			ci.draw_line(c + Vector2(-6, 4) * k, c + Vector2(-10, -1) * k, col, w * 1.3, true)
+		"door":
+			ci.draw_rect(Rect2(c + Vector2(-7, -10) * k, Vector2(14, 20) * k), col, false, w)
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-7, -10) * k, c + Vector2(3, -7) * k, c + Vector2(3, 10) * k, c + Vector2(-7, 10) * k]), col)
+			ci.draw_circle(c + Vector2(0, 1) * k, 1.4 * k, dark)
+		"seat":
+			ci.draw_polyline(PackedVector2Array([c + Vector2(-6, -10) * k, c + Vector2(-6, 3) * k, c + Vector2(8, 3) * k]), col, w * 1.5, true)
+			ci.draw_line(c + Vector2(-6, 3) * k, c + Vector2(-6, 10) * k, col, w, true)
+			ci.draw_line(c + Vector2(7, 3) * k, c + Vector2(7, 10) * k, col, w, true)
+		"car":
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-11, 3) * k, c + Vector2(-9, -2) * k, c + Vector2(-5, -7) * k, c + Vector2(5, -7) * k, c + Vector2(9, -2) * k, c + Vector2(11, 3) * k, c + Vector2(11, 6) * k, c + Vector2(-11, 6) * k]), col)
+			ci.draw_circle(c + Vector2(-6, 6) * k, 2.8 * k, dark)
+			ci.draw_circle(c + Vector2(6, 6) * k, 2.8 * k, dark)
+		"talk":
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-10, -8) * k, c + Vector2(10, -8) * k, c + Vector2(10, 4) * k, c + Vector2(-2, 4) * k, c + Vector2(-7, 9) * k, c + Vector2(-6, 4) * k, c + Vector2(-10, 4) * k]), col)
+			for x in [-5.0, 0.0, 5.0]:
+				ci.draw_circle(c + Vector2(x, -2) * k, 1.3 * k, dark)
+		"sms":
+			ci.draw_rect(Rect2(c + Vector2(-10, -7) * k, Vector2(20, 14) * k), col, false, w)
+			ci.draw_polyline(PackedVector2Array([c + Vector2(-10, -7) * k, c + Vector2(0, 1) * k, c + Vector2(10, -7) * k]), col, w, true)
+		"flag":
+			ci.draw_line(c + Vector2(-7, -10) * k, c + Vector2(-7, 10) * k, col, w, true)
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-6, -10) * k, c + Vector2(9, -6) * k, c + Vector2(-6, -1) * k]), col)
+		"warn":
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -10) * k, c + Vector2(11, 9) * k, c + Vector2(-11, 9) * k]), col)
+			ci.draw_line(c + Vector2(0, -3) * k, c + Vector2(0, 3) * k, dark, w * 1.2, true)
+			ci.draw_circle(c + Vector2(0, 6) * k, 1.4 * k, dark)
+		"info":
+			ci.draw_circle(c, 10.0 * k, col)
+			ci.draw_line(c + Vector2(0, -1) * k, c + Vector2(0, 6) * k, dark, w * 1.3, true)
+			ci.draw_circle(c + Vector2(0, -5) * k, 1.5 * k, dark)
+		"pin":
+			ci.draw_circle(c + Vector2(0, -3) * k, 7.0 * k, col)
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-6, 0) * k, c + Vector2(6, 0) * k, c + Vector2(0, 10) * k]), col)
+			ci.draw_circle(c + Vector2(0, -3) * k, 2.6 * k, dark)
+		"search":
+			ci.draw_arc(c + Vector2(-2, -2) * k, 7.0 * k, 0, TAU, 24, col, w, true)
+			ci.draw_line(c + Vector2(3, 3) * k, c + Vector2(9, 9) * k, col, w * 1.4, true)
+		"ok":
+			ci.draw_circle(c, 10.0 * k, col)
+			ci.draw_polyline(PackedVector2Array([c + Vector2(-5, 0) * k, c + Vector2(-1, 4) * k, c + Vector2(6, -4) * k]), dark, w * 1.2, true)
+		"doc":
+			ci.draw_rect(Rect2(c + Vector2(-8, -10) * k, Vector2(16, 20) * k), col, false, w)
+			for y in [-4.0, 0.0, 4.0]:
+				ci.draw_line(c + Vector2(-4, y) * k, c + Vector2(4, y) * k, col, w * 0.8, true)
+		_:
+			ci.draw_circle(c, 8.0 * k, col)

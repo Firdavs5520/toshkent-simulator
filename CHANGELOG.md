@@ -1,5 +1,15 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.13 (2026-12-13)
+- HUD qaytadan, 3 ta o'z uslubimiz (sozlamalar > HUD uslubi): "Metro tablosi" (asosiy: qora taxta, sariq LED raqamlar), "Dasturxon" (pastda ikat tasma, Chorsu gumbazi xarita), "Ko'rinmas" (tepada kompas tasmasi, hammasi faqat kerak bo'lganda).
+- Matn o'rniga belgilar: tanga, soat, kalendar, piyola (ochlik), yostiq (uyqu), yurak (sog'liq), militsiya furajkalari (qidiruv), benzin, kalit (shikast), g'ildirak (teshik shina). Xabarlarda sarlavha so'zi o'rniga turi belgisi.
+- Pul, soat va ehtiyojlar xarita yonida bitta burchakda. Pul o'zgarsa tanga silkinadi va +/- suzib chiqadi.
+- Mini-xarita shahar ranglarida: g'isht binolar, qumrang ko'chalar, chinor yashili, gumbaz ko'k suv. Kechasi to'qroq.
+- Katta xarita (M): stol ustidagi eski qog'oz xarita, bukilgan burchaklar, choynak izi, qalam belgilari. Joy ustiga borsangiz nomi va ish vaqti chiqadi; qatlamlar belgili tugmalar.
+- Manzil ustida endi uzun yozuv emas, bayroqcha belgisi va masofa.
+- Sog'liq kam bo'lsa ranglar oqaradi va yurak urishi seziladi; charchoq yoki ochlikda ekran chetlari qorayadi. Dialog va menyularda HUD yashirinadi; salon kamerasida spidometr yashirinadi.
+- Anti-aliasing hamma presetlarda maksimal (MSAA 4x + TAA, ultra 8x, anizotropik 16x). FPS 30 dan tushsa, avval soya, ko'rish masofasi va effektlar kamayadi, AA hech qachon pasaymaydi.
+
 ## v0.9.12 (2026-12-13)
 - Yangi HUD, butunlay o'z uslubimiz ("Lojuvard"): ko'k shisha panellar, oltin chegara, girih yulduzchasi, Unbounded va Manrope shriftlari.
 - Mini-xarita sakkiz burchakli, o'yinchi bilan birga harakatlanadi va buriladi, kompas va oltin "Sh" belgisi bor. Piyoda yaqindan ko'rsatadi, mashinada tezlikka qarab uzoqlashadi. Maqsad xaritadan tashqarida bo'lsa, chetida o'q chiqadi. Sozlamada "shimol tepada" rejimi.
