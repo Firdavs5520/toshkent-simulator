@@ -1,4 +1,4 @@
-# Third-party skills (222)
+# Third-party skills (252) + project-written skills (27)
 
 Added 2026-12-13 after review (no hooks, no status lines, no prompt-injection text; network calls only to the
 services each skill is about: OpenStreetMap, ElevenLabs, Poly Haven, Wikimedia Commons, GitHub raw for Godot docs/models).
@@ -239,3 +239,74 @@ Notes:
 | `voice-audio-engineer` | [curiositech/some_claude_skills](https://github.com/curiositech/some_claude_skills) | MIT |
 | `voiceover-lufs-mastering` | [sickn33/agentic-awesome-skills](https://github.com/sickn33/agentic-awesome-skills) | MIT |
 | `voxcpm-local-voice` | [sickn33/agentic-awesome-skills](https://github.com/sickn33/agentic-awesome-skills) | MIT |
+
+## Round 5 (2026-12-13): game improvement list 1-25
+
+Third-party (30). `gk-` = gamedev-skills/awesome-gamedev-agent-skills (renamed to avoid clashes). `gdpr-dsgvo-expert` example scripts/assets were removed; `.claude-plugin` manifests removed.
+
+| Skill | Source | Licence |
+|---|---|---|
+| camera-systems | gamedev-skills/awesome-gamedev-agent-skills | Apache-2.0 |
+| physics-tuning | gamedev-skills/awesome-gamedev-agent-skills | Apache-2.0 |
+| game-ai | gamedev-skills/awesome-gamedev-agent-skills | Apache-2.0 |
+| ai-behavior-trees-utility-ai | gamedev-skills/awesome-gamedev-agent-skills | Apache-2.0 |
+| input-systems | gamedev-skills/awesome-gamedev-agent-skills | Apache-2.0 |
+| gk-game-feel | gamedev-skills/awesome-gamedev-agent-skills | Apache-2.0 |
+| gk-performance-optimization | gamedev-skills/awesome-gamedev-agent-skills | Apache-2.0 |
+| gk-save-systems | gamedev-skills/awesome-gamedev-agent-skills | Apache-2.0 |
+| gk-shooter-design | gamedev-skills/awesome-gamedev-agent-skills | Apache-2.0 |
+| gk-shader-programming | gamedev-skills/awesome-gamedev-agent-skills | Apache-2.0 |
+| gk-audio-design | gamedev-skills/awesome-gamedev-agent-skills | Apache-2.0 |
+| gk-game-ui-ux | gamedev-skills/awesome-gamedev-agent-skills | Apache-2.0 |
+| touch-input-handling | bullish0x/GameStudio | MIT |
+| mobile-performance | bullish0x/GameStudio | MIT |
+| battery-optimization | bullish0x/GameStudio | MIT |
+| health-combat-system | bullish0x/GameStudio | MIT |
+| spawn-system | bullish0x/GameStudio | MIT |
+| ci-cd-game | fcsouza/agent-skills | MIT |
+| game-balance | fcsouza/agent-skills | MIT |
+| game-review | fcsouza/agent-skills | MIT |
+| github-actions-pipeline-builder | curiositech/some_claude_skills | MIT |
+| github-actions-debugger | sickn33/agentic-awesome-skills | MIT |
+| gha-security-review | popey/claude-code-skills | MIT |
+| privacy-by-design | popey/claude-code-skills | MIT |
+| gdpr-dsgvo-expert | davila7/claude-code-templates | MIT |
+| legal-advisor | popey/claude-code-skills | MIT |
+| dependency-management | curiositech/some_claude_skills | MIT |
+| bot-developer | curiositech/some_claude_skills | MIT |
+| discord-bot-architect | davila7/claude-code-templates | MIT |
+| telegram-bot-builder | davila7/claude-code-templates | MIT |
+
+### Project-written skills (`ts-`)
+
+No good public skill existed for these, so they were written for this project from Godot docs, papers and talks (each SKILL.md lists its sources). Godot 4.7 class names and properties were checked headless with ClassDB. Same licence as the project.
+
+| Skill | List item |
+|---|---|
+| ts-vehicle-physics | 1 |
+| ts-police-wanted | 2 |
+| ts-combat-feel | 3 |
+| ts-ragdoll | 4 |
+| ts-chase-camera | 5 |
+| ts-crowd-simulation | 6 |
+| ts-traffic-ai | 7 |
+| ts-weather-daynight | 8 |
+| ts-cinematic-look | 9 |
+| ts-water | 10 |
+| ts-facial-lipsync | 11 |
+| ts-cloth-hair | 12 |
+| ts-photo-mode | 13 |
+| ts-uzbek-writing | 14 |
+| ts-voice-direction | 15 |
+| ts-mobile-touch | 16 |
+| ts-gamepad | 17 |
+| ts-godot-ci | 18 |
+| ts-large-assets | 19 |
+| ts-windows-installer | 20 |
+| ts-save-updater-security | 21 |
+| ts-legal-ip | 22 |
+| ts-age-rating-store | 23 |
+| ts-crash-privacy | 24 |
+| ts-community-feedback | 25 |
+| ts-open-world-streaming | extra |
+| ts-ingame-radio | extra |
