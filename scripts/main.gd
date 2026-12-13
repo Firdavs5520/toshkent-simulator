@@ -2476,7 +2476,8 @@ func _veh_shots() -> void:
 	var list := []
 	for kind in CarFactory.TRAFFIC:
 		for e in CarFactory.TRAFFIC[kind]:
-			list.append([kind, e])
+			if ResourceLoader.exists("res://assets/vehicles/" + String(e[0]) + ".glb"):
+				list.append([kind, e])
 	var row := Node3D.new()
 	add_child(row)
 	var x := 0.0
