@@ -119,6 +119,9 @@ func set_night(nt: float) -> void:
 
 ## Model: lokal X old fasad bo'ylab, +Z old fasaddan ko'chaga, markaz izning o'rtasida. Haqiqiy o'lchamda;
 ## OSM izidan katta bo'lsa kichraytiriladi. Yonidagi .col fayli: to'qnashuv qutilari (lokal).
+var lawn_mat: Material = null
+
+
 func _place_kit(key: String, glb: String, o: Array) -> void:
 	if kit_mat == null:
 		kit_mat = ShaderMaterial.new()
@@ -242,7 +245,9 @@ func _approach(key: String, c: Vector2, X: Vector3, Z: Vector3, s: float, aabb: 
 			m += 4.0
 		mg[i] = m
 	var lawn := PackedVector2Array([W.call(lx0 - mg[0], lz0 - mg[2]), W.call(lx1 + mg[1], lz0 - mg[2]), W.call(lx1 + mg[1], lz1 + mg[3]), W.call(lx0 - mg[0], lz1 + mg[3])])
-	var lm: Material = city.area_mats.get("park", null)
+	if lawn_mat == null:      # parvarish qilingan maysa: quruq/tuproq dog'larisiz
+		lawn_mat = city._ground_mat(0.0, 0.0, Color(0.98, 1.04, 0.94)) if city.has_method("_ground_mat") and ResourceLoader.exists("res://assets/textures/ground_grass/ground_grass_albedo.png") else city.area_mats.get("park", null)
+	var lm: Material = lawn_mat
 	if lm:
 		_ground_quad(lawn, 0.035, lm, "Lawn_" + key)
 	# --- old tomondan ko'chaga yo'lak
