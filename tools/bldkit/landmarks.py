@@ -830,7 +830,8 @@ def build_kokaldosh():
         ribbed_dome(m, cx, cz, H + 4.2, 5.2, TURQ if sx > 0 else WHITE, ribs=16, mat="glazed" if sx > 0 else "brick", h=1.0, bulb=1.0)
     m.col += [(-BX, 0, -BZ, BX, H, -CZ), (-BX, 0, CZ, BX, H, BZ), (-BX, 0, -CZ, -CX, H, CZ), (CX, 0, -CZ, BX, H, CZ),
               (-PW / 2, 0, BZ, -4.5, 20.0, BZ + 1.4), (4.5, 0, BZ, PW / 2, 20.0, BZ + 1.4)]
-    return [m]
+    pl = plaza("plaza", -36.0, BZ + 1.5, 36.0, BZ + 13.5, "steps", (0.8, 0.74, 0.64, 0))   # brick-tiled square towards Chorsu
+    return [m, pl]
 
 
 # ------------------------------------------------------------------ Hazrati Imom jome masjidi (2007)
@@ -1115,7 +1116,8 @@ def build_ezgulik():
             m.col.append((x - 0.9, y0, z - 0.9, x + 0.9, YC, z + 0.9))
     m.col.append((-LX - 2.5, 0.0, -DZ - 3.0, LX + 2.5, y0, DZ + 3.0))
     m.col.append((-LX - 1.6, YC, -DZ - 1.6, LX + 1.6, YB + 3.9, DZ + 1.6))
-    return [m]
+    pl = plaza("plaza", -78.0, -18.0, 78.0, 18.0, "marble", (0.9, 0.89, 0.86, 0), cut=(-LX - 2.5, -DZ - 3.0, LX + 2.5, DZ + 3.0))
+    return [m, pl]
 
 
 # ------------------------------------------------------------------ Hilton tower, Tashkent City
@@ -1184,7 +1186,8 @@ def build_hilton():
     m.prism(round_rect(TX - 2.0, TZ - 1.0, TR - 0.7, 5), TH + 6.0, TH + 7.2, "paint_white", srgb(240, 240, 240))
     m.prism(round_rect(4.0, 3.0, 1.5, 3), TH + 7.2, TH + 9.0, "aluminium", WHITE)
     m.col += [(-PX - 1.0, 0.0, -PZ - 1.0, PX + 1.0, 10.6, PZ + 1.0), (-TX, 10.6, -TZ, TX, TH + 7.2, TZ)]
-    return [m]
+    pl = plaza("plaza", -32.0, PZ + 1.0, 32.0, PZ + 25.0, "limestone", (0.82, 0.8, 0.76, 0))
+    return [m, pl]
 
 
 # ------------------------------------------------------------------ Palace of Friendship of Peoples (1981)
@@ -1302,7 +1305,8 @@ def build_bunyodkor():
     m.col.append((-AO, 0.0, BO * 0.55, AO, 26.0, BO * 0.7))
     m.col.append((-AO * 0.92, 0.0, -BO * 0.55, -AO * 0.7, 26.0, BO * 0.55))
     m.col.append((AO * 0.7, 0.0, -BO * 0.55, AO * 0.92, 26.0, BO * 0.55))
-    return [m]
+    pl = plaza("plaza", -64.0, BO + 6.0, 64.0, BO + 42.0, "limestone", (0.82, 0.8, 0.76, 0))
+    return [m, pl]
 
 
 BUILD = {"minor": build_minor, "kokaldosh": build_kokaldosh, "hazrati_imom": build_hazrati_imom, "navoi": build_navoi, "ezgulik": build_ezgulik, "hilton": build_hilton, "dostlik": build_dostlik, "bunyodkor": build_bunyodkor}

@@ -178,6 +178,7 @@ func _place_kit(key: String, glb: String, o: Array) -> void:
 					v += st
 				u += st
 	city.add_child(root)
+	_approach(key, c, X, Z, s, aabb, plaza_bb)
 	var cf := FileAccess.open(glb.replace(".glb", ".col"), FileAccess.READ)
 	var ang := atan2(X.z, X.x)
 	while cf and not cf.eof_reached():
@@ -215,6 +216,103 @@ func _hide_inside(o: Array, margin: float) -> void:
 
 
 ## OBB tomonlaridan qaysi biri ko'chaga qaraydi: [old yo'nalish (birlik), shu tomonning uzunligi, chuqurlik]
+## Binoga piyoda yetib kelish: atrofida maysazor (tuproq emas) va eng yaqin ko'chaning trotuarigacha tosh yo'lak.
+## Yo'lak trotuar chetida tugaydi (trotuarning o'zini xarita oqimi quradi).
+func _approach(key: String, c: Vector2, X: Vector3, Z: Vector3, s: float, aabb: AABB, plaza_bb: Array[AABB]) -> void:
+	var ax := Vector2(X.x, X.z)
+	var az := Vector2(Z.x, Z.z)
+	var bb := aabb
+	for pb in plaza_bb:
+		bb = bb.merge(pb)
+	var lx0 := bb.position.x * s; var lx1 := bb.end.x * s
+	var lz0 := bb.position.z * s; var lz1 := bb.end.z * s
+	var W := func(u: float, v: float) -> Vector2: return c + ax * u + az * v
+	# --- maysazor: har tomonda ko'chagacha (yo'lga 6 m qolguncha), ko'pi bilan 30 m
+	var mg := [0.0, 0.0, 0.0, 0.0]     # -x, +x, -z, +z
+	var dirs := [[-ax, Vector2(lx0, (lz0 + lz1) * 0.5)], [ax, Vector2(lx1, (lz0 + lz1) * 0.5)], [-az, Vector2((lx0 + lx1) * 0.5, lz0)], [az, Vector2((lx0 + lx1) * 0.5, lz1)]]
+	for i in 4:
+		var d: Vector2 = dirs[i][0]
+		var lp: Vector2 = dirs[i][1]
+		var p0: Vector2 = W.call(lp.x, lp.y)
+		var m := 0.0
+		while m < 30.0:
+			var r: Dictionary = city.graph.nearest_road(p0 + d * (m + 4.0), 40.0)
+			if not r.is_empty() and sqrt(float(r["d2"])) < _road_clear(int(r["edge"])) + 2.0:
+				break
+			m += 4.0
+		mg[i] = m
+	var lawn := PackedVector2Array([W.call(lx0 - mg[0], lz0 - mg[2]), W.call(lx1 + mg[1], lz0 - mg[2]), W.call(lx1 + mg[1], lz1 + mg[3]), W.call(lx0 - mg[0], lz1 + mg[3])])
+	var lm: Material = city.area_mats.get("park", null)
+	if lm:
+		_ground_quad(lawn, 0.035, lm, "Lawn_" + key)
+	# --- old tomondan ko'chaga yo'lak
+	var start: Vector2 = W.call((lx0 + lx1) * 0.5, lz1 - 1.0)
+	var rr: Dictionary = city.graph.nearest_road(start + az * 6.0, 160.0)
+	if rr.is_empty():
+		return
+	var rp: Vector2 = rr["point"]
+	var away := (start - rp).normalized()
+	var stop := rp + away * (_road_clear(int(rr["edge"])) - 0.4)
+	var dirp := stop - start
+	var Lp := dirp.length()
+	if Lp < 1.5 or Lp > 140.0:
+		return
+	var t := dirp / Lp
+	var n := Vector2(-t.y, t.x) * 3.5
+	var rs := stop - t * 1.5        # oxirgi 1.5 m: trotuar balandligiga (Y_WALK 0.22) pandus
+	_ground_quad(PackedVector2Array([start - n, rs - n, rs + n, start + n]), 0.06, kit_mat, "Path_" + key, 19.0, Color(0.86, 0.82, 0.74))
+	_ground_quad(PackedVector2Array([rs - n, stop - n, stop + n, rs + n]), 0.06, kit_mat, "Ramp_" + key, 19.0, Color(0.86, 0.82, 0.74), 0.23)
+	# yo'lak bo'ylab kerb (past chekka) va daraxtlarni tozalash
+	for sgn in [-1.0, 1.0]:
+		var e: Vector2 = n.normalized() * (3.5 + 0.2) * float(sgn)
+		var k: Vector2 = n.normalized() * 0.15 * float(sgn)
+		_ground_quad(PackedVector2Array([start + e - k, rs + e - k, rs + e + k, start + e + k]), 0.075, kit_mat, "Kerb_" + key, 19.0, Color(0.7, 0.68, 0.64))
+	var dd := 0.0
+	while dd <= Lp:
+		city._tree_clear.append([start + t * dd, 5.0])
+		dd += 6.0
+
+
+func _road_clear(e: int) -> float:
+	var g = city.graph
+	return float(g.e_f[e] + g.e_bk[e]) * float(g.e_lw[e]) * 0.5 + float(g.e_med[e]) * 0.5 + float(g.e_sw[e])
+
+
+## Yerga yotqizilgan tekis to'rtburchak (UV 4 m birlikda). region >= 0 bo'lsa landmark atlas mintaqasi (UV2.x).
+func _ground_quad(q: PackedVector2Array, y: float, mat: Material, nm: String, region := -1.0, col := Color.WHITE, y_end := -1.0) -> void:
+	var ys := [y, y if y_end < 0.0 else y_end, y if y_end < 0.0 else y_end, y]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var sc := 0.25 if region >= 0.0 else 1.0
+	for idx in [0, 2, 1, 0, 3, 2]:
+		var p: Vector2 = q[idx]
+		st.set_color(col)
+		st.set_normal(Vector3.UP)
+		st.set_uv(Vector2(p.x, p.y) * sc)
+		st.set_uv2(Vector2(region + 0.5, 0.0))
+		st.add_vertex(Vector3(p.x, ys[idx], p.y))
+	var mi := MeshInstance3D.new()
+	mi.name = nm
+	mi.mesh = st.commit()
+	# o'rash yo'nalishi: yuqoriga qaragan bo'lishi kerak
+	var a := (q[1] - q[0]).cross(q[2] - q[0])
+	if a > 0.0:
+		var st2 := SurfaceTool.new()
+		st2.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for idx in [0, 1, 2, 0, 2, 3]:
+			var p: Vector2 = q[idx]
+			st2.set_color(col)
+			st2.set_normal(Vector3.UP)
+			st2.set_uv(Vector2(p.x, p.y) * sc)
+			st2.set_uv2(Vector2(region + 0.5, 0.0))
+			st2.add_vertex(Vector3(p.x, ys[idx], p.y))
+		mi.mesh = st2.commit()
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 900.0
+	city.add_child(mi)
+
+
 func _clear_box(r: Rect2) -> void:
 	var blds: Array = city.doc["buildings"]
 	for i in blds.size():
