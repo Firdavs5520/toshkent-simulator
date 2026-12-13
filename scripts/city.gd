@@ -28,6 +28,8 @@ var window_mats: Array[StandardMaterial3D] = []
 var footprints: Array[Rect2] = []
 var road_lines: Array = []
 var tree_points: Array[Vector2] = []
+var tree_mm := {}                        # trunk/crown/poplar/pine MultiMesh (safety.gd sindiradi)
+var lamp_mm: Array = []                  # [ustun, chiroq boshi]
 var poplar_points: Array[Vector2] = []   # teraklar (baland, ingichka)
 var pine_points: Array[Vector2] = []     # archalar
 var chil
@@ -709,25 +711,25 @@ func _trees() -> void:
 	tm.bottom_radius = 0.42
 	tm.height = 3.4
 	tm.radial_segments = 7
-	_tree_mm(trunk_x, [], tm, m(Color(0.4, 0.33, 0.26), 0.95))
+	tree_mm["trunk"] = _tree_mm(trunk_x, [], tm, m(Color(0.4, 0.33, 0.26), 0.95))
 	var sm := SphereMesh.new()
 	sm.radius = 2.6
 	sm.height = 4.6
 	sm.radial_segments = 9
 	sm.rings = 5
 	var leaf := _leaf_mat()
-	_tree_mm(crown_x, crown_c, sm, leaf)
-	_tree_mm(pop_x, pop_c, sm, leaf)
+	tree_mm["crown"] = _tree_mm(crown_x, crown_c, sm, leaf)
+	tree_mm["poplar"] = _tree_mm(pop_x, pop_c, sm, leaf)
 	var cone := CylinderMesh.new()
 	cone.top_radius = 0.0
 	cone.bottom_radius = 2.2
 	cone.height = 4.0
 	cone.radial_segments = 9
-	_tree_mm(pine_x, pine_c, cone, leaf)
+	tree_mm["pine"] = _tree_mm(pine_x, pine_c, cone, leaf)
 
-func _tree_mm(xf: Array[Transform3D], cols: Array[Color], mesh: Mesh, mt: Material) -> void:
+func _tree_mm(xf: Array[Transform3D], cols: Array[Color], mesh: Mesh, mt: Material) -> MultiMesh:
 	if xf.is_empty():
-		return
+		return null
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = not cols.is_empty()
@@ -741,6 +743,7 @@ func _tree_mm(xf: Array[Transform3D], cols: Array[Color], mesh: Mesh, mt: Materi
 	mi.multimesh = mm
 	mi.material_override = mt
 	add_child(mi)
+	return mm
 
 ## Barg materiali: rang MultiMesh'dan, shamolda yengil tebranish, g'adir-budur yuza.
 func _leaf_mat() -> ShaderMaterial:
@@ -847,6 +850,7 @@ func _street_lamps() -> void:
 		l.visible = false
 		add_child(l)
 		lamps.append(l)
+	lamp_mm = [pole_mm, head_mm]
 	var a1 := MultiMeshInstance3D.new()
 	a1.multimesh = pole_mm
 	a1.material_override = pole

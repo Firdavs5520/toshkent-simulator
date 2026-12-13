@@ -1,0 +1,231 @@
+extends Node
+## Dunyo xavfsizligi va "tirik" to'siqlar (182-185, 188):
+## - daraxt va chiroq ustunlari endi to'siq: sekin urilsa to'xtatadi, tez urilsa sinib yiqiladi
+##   (kommunal xizmat bir necha daqiqadan keyin, o'yinchi uzoqda bo'lganda tiklaydi);
+## - mashina yoki o'yinchi bino ichida qolib ketsa, eng yaqin yo'lga chiqariladi;
+## - yer ostiga tushib ketish yoki osmonga uchib ketish bo'lsa, xavfsiz joyga qaytariladi.
+
+const CELL := 16.0
+const BREAK_SPEED := 13.0      # m/s (~47 km/soat) dan tez urilsa sinadi
+const REPAIR_TIME := 240.0     # soniya
+
+var main
+var _grid := {}                # Vector2i -> Array of obstacle index
+var _obs: Array = []           # {p: Vector2, r, kind: "tree"/"poplar"/"pine"/"lamp", i: indeks, broken: bool, t}
+var _orig := {}                # [mm_key, inst] -> Transform3D
+var _prev_car := Vector3.ZERO
+var _inside_t := 0.0
+var _foot_inside_t := 0.0
+var broken_count := 0
+
+func setup(m) -> void:
+	main = m
+	var c = m.city
+	var nt: int = c.tree_points.size()
+	var np: int = c.poplar_points.size()
+	for i in nt:
+		_add(c.tree_points[i], 0.45, "tree", i)
+	for j in np:
+		_add(c.poplar_points[j], 0.35, "poplar", j)
+	for k in c.pine_points.size():
+		_add(c.pine_points[k], 0.3, "pine", k)
+	for i in c._lamp_pts.size():
+		var q: Vector3 = c._lamp_pts[i]
+		_add(Vector2(q.x, q.z), 0.16, "lamp", i)
+
+func _add(p: Vector2, r: float, kind: String, i: int) -> void:
+	_obs.append({"p": p, "r": r, "kind": kind, "i": i, "broken": false, "t": 0.0})
+	var key := Vector2i(floori(p.x / CELL), floori(p.y / CELL))
+	if not _grid.has(key):
+		_grid[key] = []
+	_grid[key].append(_obs.size() - 1)
+
+## Atrofdagi to'siqlar (sinmaganlari).
+func near(p: Vector2, rad: float) -> Array:
+	var out := []
+	var a := Vector2i(floori((p.x - rad) / CELL), floori((p.y - rad) / CELL))
+	var b := Vector2i(floori((p.x + rad) / CELL), floori((p.y + rad) / CELL))
+	for x in range(a.x, b.x + 1):
+		for y in range(a.y, b.y + 1):
+			for oi in _grid.get(Vector2i(x, y), []):
+				var o: Dictionary = _obs[oi]
+				if not o["broken"] and (o["p"] as Vector2).distance_to(p) < rad + float(o["r"]):
+					out.append(o)
+	return out
+
+func _physics_process(delta: float) -> void:
+	if main == null or not main.running:
+		return
+	if main.mode == "car":
+		_car_obstacles()
+		_car_inside(delta)
+	else:
+		_foot_obstacles()
+		_foot_inside(delta)
+	_rescue()
+	_prev_car = main.car.position
+	_repair(delta)
+
+# ---------- mashina va to'siqlar (182) ----------
+
+func _car_obstacles() -> void:
+	var car = main.car
+	var hl: float = float(car.spec["L"]) * 0.5
+	var hw: float = float(car.spec["W"]) * 0.5
+	var cp: Vector3 = car.position
+	var inv: Transform3D = car.global_transform.affine_inverse()
+	for o in near(Vector2(cp.x, cp.z), hl + 1.0):
+		var pp: Vector2 = o["p"]
+		var loc: Vector3 = inv * Vector3(pp.x, 0.5, pp.y)
+		var r: float = o["r"]
+		if absf(loc.x) > hw + r or absf(loc.z) > hl + r:
+			continue
+		var sp: float = absf(float(car.v))
+		if sp > BREAK_SPEED or (o["kind"] == "lamp" and sp > BREAK_SPEED * 0.75) or (car.is_two() and o["kind"] != "tree" and sp > BREAK_SPEED):
+			_break(o, car.forward() * signf(float(car.v)))
+			car.v = float(car.v) * 0.6
+			main.apply_impact(sp * 0.45)
+		else:
+			# qattiq to'siq: orqaga qaytarish
+			car.position = _prev_car
+			if sp > 3.0:
+				main.apply_impact(sp * 0.8)
+			car.v = -float(car.v) * 0.2
+		return
+
+func _foot_obstacles() -> void:
+	var f: CharacterBody3D = main.foot
+	var p2 := Vector2(f.position.x, f.position.z)
+	for o in near(p2, 0.4):
+		var op: Vector2 = o["p"]
+		var d: Vector2 = p2 - op
+		var need: float = float(o["r"]) + 0.35
+		if d.length() < need and d.length() > 0.001:
+			var np: Vector2 = op + d.normalized() * need
+			f.position.x = np.x
+			f.position.z = np.y
+
+## Daraxt yoki ustunni yiqitish: asosidan aylantiriladi.
+func _break(o: Dictionary, dir: Vector3) -> void:
+	o["broken"] = true
+	o["t"] = REPAIR_TIME
+	broken_count += 1
+	var p: Vector2 = o["p"]
+	var base := Vector3(p.x, 0, p.y)
+	var axis := dir.cross(Vector3.UP).normalized()
+	if axis.length() < 0.5:
+		axis = Vector3.RIGHT
+	var fall := Transform3D(Basis(axis, -1.35), base) * Transform3D(Basis(), -base)
+	for pair in _insts(o):
+		var mm: MultiMesh = pair[0]
+		var idx: int = pair[1]
+		var key := [mm.get_instance_id(), idx]
+		if not _orig.has(key):
+			_orig[key] = mm.get_instance_transform(idx)
+		mm.set_instance_transform(idx, fall * (_orig[key] as Transform3D))
+	if o["kind"] == "lamp":
+		main.hud.toast("Chiroq ustuni sindi: shahar xo'jaligi jarima yozdi", Color(1, 0.6, 0.35))
+		main.state.add_money(-main.econ.price(150000), "Jarima: chiroq ustuni")
+	else:
+		main.hud.toast("Daraxt sindi: obodonlashtirish jarimasi", Color(1, 0.6, 0.35))
+		main.state.add_money(-main.econ.price(100000), "Jarima: daraxt")
+
+## To'siqqa tegishli MultiMesh nusxalari: [[mm, indeks], ...]
+func _insts(o: Dictionary) -> Array:
+	var c = main.city
+	var mmd: Dictionary = c.tree_mm
+	var i: int = o["i"]
+	var nt: int = c.tree_points.size()
+	var np: int = c.poplar_points.size()
+	var out := []
+	match String(o["kind"]):
+		"tree":
+			out.append([mmd.get("trunk"), i])
+			for k in 3:
+				out.append([mmd.get("crown"), i * 3 + k])
+		"poplar":
+			out.append([mmd.get("trunk"), nt + i])
+			out.append([mmd.get("poplar"), i])
+		"pine":
+			out.append([mmd.get("trunk"), nt + np + i])
+			for k in 2:
+				out.append([mmd.get("pine"), i * 2 + k])
+		"lamp":
+			out.append([c.lamp_mm[0], i])
+			out.append([c.lamp_mm[1], i])
+	return out.filter(func(e): return e[0] != null)
+
+func _repair(delta: float) -> void:
+	if broken_count == 0:
+		return
+	var pp: Vector3 = main.player_pos()
+	for o in _obs:
+		if not o["broken"]:
+			continue
+		o["t"] = float(o["t"]) - delta
+		var p: Vector2 = o["p"]
+		if float(o["t"]) <= 0.0 and Vector2(pp.x, pp.z).distance_to(p) > 120.0:
+			o["broken"] = false
+			broken_count -= 1
+			for pair in _insts(o):
+				var mm: MultiMesh = pair[0]
+				var key := [mm.get_instance_id(), pair[1]]
+				if _orig.has(key):
+					mm.set_instance_transform(int(pair[1]), _orig[key])
+					_orig.erase(key)
+
+# ---------- bino ichida qolib ketish (183, 185) ----------
+
+func _inside(p: Vector3) -> bool:
+	if p.y > 2.0:
+		return false
+	for r in main.city.footprints:
+		var rr: Rect2 = r
+		if rr.size.x > 6.0 and rr.size.y > 6.0 and rr.grow(-1.0).has_point(Vector2(p.x, p.z)):
+			return true
+	return false
+
+func _car_inside(delta: float) -> void:
+	if Engine.get_physics_frames() % 10 != 0:
+		return
+	if _inside(main.car.position):
+		_inside_t += delta * 10.0
+		if _inside_t > 0.5:
+			_inside_t = 0.0
+			_to_road(main.car)
+			main.hud.toast("Mashina yo'lga qaytarildi", Color(0.6, 0.9, 1))
+	else:
+		_inside_t = 0.0
+
+func _foot_inside(delta: float) -> void:
+	if Engine.get_physics_frames() % 10 != 0 or main.in_prison > 0.0:
+		return
+	if _inside(main.foot.position):
+		_foot_inside_t += delta * 10.0
+		if _foot_inside_t > 0.5:
+			_foot_inside_t = 0.0
+			_to_road(main.foot)
+	else:
+		_foot_inside_t = 0.0
+
+func _to_road(n: Node3D) -> void:
+	var p := Vector2(n.position.x, n.position.z)
+	var id: int = main.nav.nearest(p)
+	var q: Vector2 = main.nav.pos[id]
+	n.position = Vector3(q.x + 6.0, 0.3 if n == main.foot else 0.0, q.y + 6.0)
+	if n == main.car:
+		main.car.v = 0.0
+	n.reset_physics_interpolation()
+
+# ---------- yerga tushib ketish yoki uchib ketish (184) ----------
+
+func _rescue() -> void:
+	var f: CharacterBody3D = main.foot
+	if main.mode == "foot" and (f.position.y < -1.5 or f.position.y > 80.0):
+		f.velocity = Vector3.ZERO
+		_to_road(f)
+		main.hud.toast("Siz xavfsiz joyga qaytarildingiz", Color(0.6, 0.9, 1))
+	var c: Node3D = main.car
+	if absf(c.position.y) > 0.5 or not c.position.is_finite():
+		c.position = _prev_car if _prev_car.is_finite() else Vector3.ZERO
+		c.position.y = 0.0

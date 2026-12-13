@@ -28,6 +28,7 @@ const Lifestyle = preload("res://scripts/lifestyle.gd")
 const Transport = preload("res://scripts/transport.gd")
 const Places = preload("res://scripts/places.gd")
 const Crime = preload("res://scripts/crime.gd")
+const Safety = preload("res://scripts/safety.gd")
 const CarFactory = preload("res://scripts/car_factory.gd")
 const UI = preload("res://scripts/ui_kit.gd")
 const Lang = preload("res://scripts/lang.gd")
@@ -57,6 +58,7 @@ var style
 var transport
 var places
 var crime
+var safety
 var cam: Camera3D
 var sun: DirectionalLight3D
 var env: Environment
@@ -212,6 +214,9 @@ func _boot() -> void:
 	crime.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(crime)
 	crime.setup(self)
+	safety = Safety.new()
+	add_child(safety)
+	safety.setup(self)
 	updater = Updater.new()
 	add_child(updater)
 	hud = Hud.new()
@@ -249,6 +254,8 @@ func _boot() -> void:
 		_v9_shots()
 	elif "--v10shots" in args:
 		_v10_shots()
+	elif "--v11shots" in args:
+		_v11_shots()
 	else:
 		menus.show_main()
 		if updater.REPO != "":
@@ -945,6 +952,17 @@ func _fix_teleports() -> void:
 	_last_car = car.position
 	_last_foot = foot.position
 
+## Mashinaga zarba: shikast, ish, guvohlar, effektlar (devor, mashina, daraxt, ustun).
+func apply_impact(s: float) -> void:
+	if not temp_vehicle:
+		var h := maxf(0.0, cur_health() - s * 1.6)
+		state.health[state.car] = h
+		if h <= 0.0:
+			hud.toast("Mashina buzildi! Ta'mirga olib boring yoki evakuator chaqiring", Color(1, 0.4, 0.35))
+	jobs.on_hit(s)
+	world.on_crash(s)
+	_crash_fx(s)
+
 func _physics_process(delta: float) -> void:
 	if not booted:
 		return
@@ -966,14 +984,7 @@ func _physics_process(delta: float) -> void:
 				hud.toast("Yoqilg'i tugadi! Telefon → Evakuator yoki zapravkaga", Color(1, 0.45, 0.35))
 			state.fuel[state.car] = f
 		if car.last_impact > 3.0:
-			if not temp_vehicle:
-				var h := maxf(0.0, cur_health() - car.last_impact * 1.6)
-				state.health[state.car] = h
-				if h <= 0.0:
-					hud.toast("Mashina buzildi! Ta'mirga olib boring yoki evakuator chaqiring", Color(1, 0.4, 0.35))
-			jobs.on_hit(car.last_impact)
-			world.on_crash(car.last_impact)
-			_crash_fx(car.last_impact)
+			apply_impact(car.last_impact)
 	else:
 		car.idle(delta)
 		if in_prison > 0.0:
@@ -1316,6 +1327,63 @@ func _world_shots() -> void:
 	get_tree().quit()
 
 ## v0.7 tekshiruvi: shahar joylari.
+## v0.7 tekshiruvi: to'siqlar va xavfsizlik (182-185).
+func _v11_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.money = 5000000
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	state.hour = 11.0
+	_update_env(true)
+	# eng yaqin oddiy daraxtni topamiz
+	var tp: Vector2 = city.tree_points[40]
+	car.reset_to(Vector3(tp.x, 0, tp.y - 25.0), 0.0)
+	car.v = 20.0
+	_snap_camera()
+	var inp := {"up": true, "down": false, "left": false, "right": false, "hb": false, "run": false}
+	for i in 240:
+		var d := Vector2(car.position.x, car.position.z).distance_to(tp)
+		if d < 0.3 or safety.broken_count > 0:
+			break
+		car.heading = atan2(tp.x - car.position.x, tp.y - car.position.z)
+		car.drive(1.0 / 60.0, inp, 40.0, 100.0)
+		safety._physics_process(1.0 / 60.0)
+		await get_tree().physics_frame
+	print("TREE broken=", safety.broken_count, " v=", car.v, " d=", Vector2(car.position.x, car.position.z).distance_to(tp), " tp=", tp, " car=", car.position)
+	cam_yaw = car.heading + 0.8
+	_snap_camera()
+	await get_tree().create_timer(0.8).timeout
+	await _shot("/tmp/v11_tree.png")
+	# sekin urilish: sinmaydi, to'xtaydi
+	var tp2: Vector2 = city.tree_points[60]
+	car.reset_to(Vector3(tp2.x, 0, tp2.y - 6.0), 0.0)
+	car.v = 5.0
+	var b0: int = safety.broken_count
+	for i in 120:
+		car.heading = atan2(tp2.x - car.position.x, tp2.y - car.position.z)
+		car.drive(1.0 / 60.0, {"up": false, "down": false, "left": false, "right": false, "hb": false, "run": false}, 40.0, 100.0)
+		safety._physics_process(1.0 / 60.0)
+		await get_tree().physics_frame
+	print("SLOW broken_delta=", safety.broken_count - b0, " dist=", Vector2(car.position.x, car.position.z).distance_to(tp2))
+	# bino ichiga tushib qolish
+	var big: Rect2
+	for r in city.footprints:
+		if r.size.x > 20.0 and r.size.y > 20.0:
+			big = r
+			break
+	car.reset_to(Vector3(big.get_center().x, 0, big.get_center().y), 0.0)
+	for i in 60:
+		await get_tree().physics_frame
+	print("INSIDE after=", safety._inside(car.position))
+	# yer ostiga tushish
+	_exit_car()
+	foot.position = Vector3(0, -20, 0)
+	for i in 30:
+		await get_tree().physics_frame
+	print("FALL y=", foot.position.y, " pos=", foot.position)
+	print("V11SHOTS ok")
+	get_tree().quit()
+
 ## v0.7 tekshiruvi: ko'cha dunyosi (to'dalar, tungi yig'ilish, avtoshou, kolleksiya, o'g'irlash).
 func _v10_shots() -> void:
 	start_game(3, true)
