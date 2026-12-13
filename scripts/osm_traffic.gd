@@ -66,11 +66,27 @@ func setup(c, m, density: float) -> void:
 		_spawn(spec, taxi, extra, kind)
 
 
+const SELF_MADE_ONLY := true
+const OWN_COLS := [Color(0.96, 0.96, 0.94), Color(0.96, 0.96, 0.94), Color(0.94, 0.94, 0.92), Color(0.63, 0.65, 0.67),
+	Color(0.12, 0.13, 0.14), Color(0.47, 0.51, 0.57), Color(0.55, 0.1, 0.12), Color(0.16, 0.25, 0.42), Color(0.78, 0.74, 0.66)]
+
+func _own_col(extra: String) -> Color:
+	if extra != "":
+		return Color(0.97, 0.97, 0.97)
+	return OWN_COLS[_rng.randi() % OWN_COLS.size()]
+
+
 func _spawn(spec: Dictionary, taxi: bool, extra: String, kind: String) -> void:
 	var body := AnimatableBody3D.new()
 	body.sync_to_physics = false
 	var model: Node3D = null
 	var cr := _rng.randf_range(0.8, 1.0)
+	# Hozircha faqat o'zimiz yasagan Kobra: internetdan olingan modellar (assets/vehicles, neksus/damoq/...)
+	# yo'l harakatida ishlatilmaydi. Politsiya/tez yordam roli (extra) saqlanadi, ko'rinish Kobra.
+	spec = CarFactory.SPECS[0].duplicate()
+	spec["col"] = _own_col(extra)
+	if SELF_MADE_ONLY:
+		kind = ""
 	if kind != "":
 		model = CarFactory.build_traffic(kind, _rng, spec["col"], extra)
 	if model != null:
@@ -81,7 +97,7 @@ func _spawn(spec: Dictionary, taxi: bool, extra: String, kind: String) -> void:
 			spec["shape"] = "van"
 			cr *= 0.8
 	else:
-		model = CarFactory.build(spec, taxi, extra)
+		model = CarFactory.build(spec, taxi, "" if SELF_MADE_ONLY else extra)
 	body.add_child(model)
 	var cs := CollisionShape3D.new()
 	var b := BoxShape3D.new()

@@ -2,11 +2,16 @@
 
 Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (egasi 2026-12-12).
 
+## Hisob 2026-12-14 (hamma ro'yxatlar)
+Chatda 12-14 dekabrda tasdiqlangan 53 ta ro'yxat, jami 2 976 band tekshirildi: bajarildi 525 (18%), bor lekin sodda 45, qisman 611, boshlanmagan 1 662, keyinga 32, rad/almashtirildi 36, takror 2, qayta tekshirilmagan 63 (QA 11-73).
+To'liq ro'yxat: production/audit/hisob-2026-12-14.md; sahifa https://claude.ai/artifact/7rzFHZLdqd4pc2HcEq9uVA; reja hujjatida "Hisob" varag'i.
+Bu fayldagi 1-363 uchun tuzatishlar: 10, 128, 130, 237 qisman; 139 bajarildi; 60 almashtirildi; 47, 175, 224, 242, 251 mobil yoki keyinga (egasi qarori).
+"Bor, lekin sodda" (menyudagi eski tizim, haqiqiy joy va qadamlar yo'q): 33, 51, 87-89, 213-217, 219, 220, 240, 262, 263, 265-267, 269, 272, 274-278, 328, 329, 335-351, 353.
 
 ## Tezlik
 - [x] 1. Godot 4.7, Jolt, qotishni yo'qotish (v0.3.0) (v0.3)
 - [x] 2. Kuchsiz noutbuklar uchun "Juda past" rejim (v0.3.0) (v0.3)
-- [ ] 3. Uzoqdagi binolarni soddalashtirish, qismlab yuklash
+- [~] 3. Uzoqdagi binolarni soddalashtirish, qismlab yuklash (v0.9 xarita: qismlab yuklash bor, LOD qisman)
 
 ## Qahramon va odamlar
 - [x] 4. Yuzli 3D odam va animatsiyalar (v0.7)
@@ -17,14 +22,14 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [ ] 9. Har bir odamning o'z hayoti
 
 ## Mashinalar
-- [x] 10. Har xil 3D mashinalar (v0.7)
-- [ ] 11. Haqiqiy fizika, drift
+- [~] 10. Har xil 3D mashinalar (v0.7) (14-dek: internetdan olingan mashinalar olib tashlandi, faqat o'zimizning Kobra)
+- [~] 11. Haqiqiy fizika, drift (qisman)
 - [ ] 12. Urilganda pachoqlanish
-- [ ] 13. Eshik animatsiyasi
+- [~] 13. Eshik animatsiyasi (minish-tushish animatsiyasi bor, eshik ochilmaydi)
 - [x] 14. Haydovchini tushirib mashina olish (v0.7, crime.gd)
 - [x] 15. Davlat raqamlari (v0.5)
-- [ ] 16. Dvigatel va urilish ovozlari
-- [ ] 17. Har bir mashinaning o'z saloni
+- [~] 16. Dvigatel va urilish ovozlari (sintez dvigatel bor)
+- [~] 17. Har bir mashinaning o'z saloni (qisman)
 
 ## Militsiya va qonun
 - [ ] 18. YPX, PPS, IIB uniformalari
@@ -39,17 +44,17 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [ ] 25. Qo'l jangi, jarohat, kasalxona
 
 ## Haqiqiy Toshkent
-- [ ] 26. OpenStreetMap ko'chalari
-- [ ] 27. Nest One, Hilton, Siti va boshqa binolar
+- [x] 26. OpenStreetMap ko'chalari (v0.9)
+- [x] 27. Nest One, Hilton, Siti va boshqa binolar (v0.9, 8 ta landmark)
 - [~] 28. Tumanlar (v0.4 qisman)
-- [ ] 29. Ichiga kiriladigan binolar
+- [x] 29. Ichiga kiriladigan binolar (v0.9.6-0.9.10: 15 joy, xonalarga bo'lingan)
 - [~] 30. O'z uyingiz va garaj (oldin qisman)
 - [x] 31. Ariq, chinor, bozor, metro kirishlari (v0.4)
 
 ## O'yin jarayoni
 - [x] 32. Syujet va 20+ missiya (v0.6)
 - [x] 33. Ko'proq ishlar (v0.6)
-- [ ] 34. Yangi xarita
+- [x] 34. Yangi xarita (v0.9, haqiqiy Toshkent)
 - [x] 35. To'liq telefon
 - [~] 36. Har bir harakatga animatsiya (v0.7 qisman)
 
@@ -81,7 +86,7 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 
 ## Rivojlanish jarayoni
 - [ ] 59. Oylik sinovchilar
-- [ ] 60. Har versiya GitHub Release orqali
+- [o] 60. Har versiya GitHub Release orqali (almashtirildi: Releases o'rniga updates shoxchasi)
 - [ ] 61. PostHog analitikasi
 - [x] 62. Avtomatik xato hisobotlari
 - [ ] 63. Telegram va TikTok'da auditoriya
@@ -153,9 +158,9 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [x] 125. Bir xil uslubdagi menyular (v0.7)
 - [x] 126. Tugma animatsiyalari (v0.5)
 - [x] 127. Haqiqiy telefon interfeysi
-- [ ] 128. Chiroyli xarita
+- [~] 128. Chiroyli xarita (v0.9.14 shisha M-xarita, qisman)
 - [x] 129. Jonli asosiy menyu foni (v0.7)
-- [ ] 130. Yuklanish ekrani rasmlari
+- [~] 130. Yuklanish ekrani rasmlari (qisman, 14-dek hisob)
 - [ ] 131. Tumanlar ovoz foni
 - [ ] 132. Radio stansiyalari
 - [ ] 133. Vaziyatga mos musiqa
@@ -166,7 +171,7 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [x] 136. Rang palitrasi (v0.7)
 - [x] 137. Shriftlar va o'zbek harflari (v0.7)
 - [x] 138. Bir xil burchak va oraliqlar (v0.7)
-- [~] 139. Shishasimon panellar (v0.5 qisman)
+- [x] 139. Shishasimon panellar (v0.5 qisman) (v0.9.15 shisha UI)
 - [x] 140. Silliq oyna animatsiyasi (v0.5)
 - [x] 141. Doira mini-xarita, sog'liq va ochlik (v0.5)
 - [x] 142. Pul, soat, ob-havo (v0.5)
@@ -278,7 +283,7 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [x] 236. Yuk mashinalari va yuk tashish ishi (v0.6)
 
 ## Ijtimoiy
-- [x] 237. Bilyard, nard, shaxmat (v0.6)
+- [~] 237. Bilyard, nard, shaxmat (v0.6) (menyuda faqat zar, shaxmat/billiard yo'q)
 - [~] 238. Kafe va choyxonada suhbat (v0.6 qisman)
 - [x] 239. Sport zal
 - [x] 240. Futbol maydoni va mini-o'yin
@@ -480,3 +485,43 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - Sinov: `-- --intertest` (autotest oxirida ham), skrinshotlar `-- --intershots` (INTER_ONLY=dxm,sim ...). Dalil: production/qa/evidence/interiors-v0.9.6/.
 - Keyingi: bozorlar va qolgan xarita ulushi (122-128, 148-151, 175-182, 261-280: bank, dorixona, supermarket, sud, notarius, soliq ...),
   keyin optimizatsiya 44-54, 60-63 va HUD 1-65.
+
+## Holat: 2026-12-13 19:10 (v0.9.10 oldidan)
+Asosiy ro'yxat 1–363: tayyor 222 · qisman 28 · qolgan 92 · onlayn, keyinga 21.
+Yangi belgilangan: 26, 27, 29, 34 tayyor; 3, 11, 13, 16, 17 qisman.
+
+### Bugungi ro'yxatlar (o'yin threadi ulushi)
+Faqat haqiqatan ishlaydiganlar "tayyor" deb sanaldi.
+
+| Ro'yxat | Jami | Tayyor | Qisman | Qolgan |
+|---|---|---|---|---|
+| Missiyalar 1–80 | 80 | 5 (pasport, SIM, avtomaktab, birinchi mashina, taksi) | 9 | 66 |
+| Ichki joylar 81–115 | 35 | 5 (restoran, choyxona, ish vaqti, xodimlar, navbat) | 10 | 20 |
+| Kundalik hayot 116–184 | 69 | 8 (ochlik, charchoq, ijara, kommunal, inflyatsiya, radio, fasl/ob-havo, GPS) | 12 | 49 |
+| Optimizatsiya 44–54, 60–63 | 15 | 4 (45 FSR, 60 Sentry, 61 rejimlar, 63 FPS chegarasi) | 6 | 5 |
+| HUD 1–65 | 65 | 13 | 12 | 40 |
+| Ichki realizm 1–25 (bugun) | 25 | 12 (WC, xodimlar va rahbar xonasi, ombor, eshiklar/qulflar, derazalar, xona chiroqlari, konditsioner/radiator/soat, oshxona+bug', ish vaqti, xodimlar, tozalovchi+belgi, sinfxona) | 6 | 7 |
+| Ichki joylar 26–200 (bugun) | 175 | 0 | 10 | 165 |
+| NPC (ulush, 17 ta) | 17 | 0 | 5 | 12 |
+| Mashinalar (ulush, 40 ta) | 40 | 3 (taksi, avtomaktab, yoqilg'i) | 10 | 27 |
+| AI (ulush, 13 ta) | 13 | 0 | 2 | 11 |
+
+## Xarita oqimi holati (13-dekabr, 18:55) — faqat chindan bitganlari "bitdi"
+
+Raqamlar plan-doc "Bugungi ro'yxat (13-dekabr)" bo'yicha.
+
+**Xarita 1–282, mening ulushim: 213 band** (o'yin oqimiga: 45–62, 79, 122–139, 148–151, 175–182, 261–280)
+- Bitdi (16): 1, 2, 3, 7, 12, 36, 40, 42, 63, 82, 83, 192, 253, 254, 255, 256
+- Qisman (43): 4, 8, 9, 15–25, 27, 29, 31, 33, 37, 41, 44, 64, 66, 70, 77, 78, 86, 88, 94, 104, 109, 157, 158, 159, 164, 183, 185, 188, 189, 190, 258, 259, 282
+- Qolgan (154): 5,6,10,11,13,14,26,28,30,32,34,35,38,39,43,65,67,68,69,71,72,73,74,75,76,80,81,84,85,87,89,90,91,92,93,95,96,97,98,99,100,101,102,103,105,106,107,108,110,111,112,113,114,115,116,117,118,119,120,121,140,141,142,143,144,145,146,147,152,153,154,155,156,160,161,162,163,165,166,167,168,169,170,171,172,173,174,184,186,187,191,193,194,195,196,197,198,199,200,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223,224,225,226,227,228,229,230,231,232,233,234,235,236,237,238,239,240,241,242,243,244,245,246,247,248,249,250,251,252,257,260,281
+
+**Optimizatsiya 1–43, 55–59: 48 band**
+- Bitdi (20): 1, 2, 3, 5, 9, 12, 13, 16, 17, 18, 19, 22, 26, 29, 35, 36, 39, 40, 42, 58
+- Qisman (23): 4, 6, 7, 8, 10, 11, 14, 20, 21, 23, 24, 25, 27, 28, 30, 31, 32, 33, 34, 37, 41, 55, 56
+- Qolgan (5): 15 (okklyuziya), 38 (baked GI), 43, 57 (RTX 3050 da 60 FPS hali yo'q, ~30), 59
+
+**Yangi ro'yxatlar (18:41–18:46), mening ulushim, ish endi boshlandi**
+- Svetoforlar 1–22: bitdi 0, qisman 3 (9, 11, 21), qolgan 19
+- Mashinalar 33–42, 48–49 (12): bitdi 0, qisman 3 (33, 48, 49), qolgan 9
+- NPC (8–19, 23–25, 38–47, 49; 26 band): bitdi 0, qisman 4 (16, 46, 47, 49), qolgan 22
+- O'yin AI (1–19, 29–34, 38–40; 28 band): bitdi 0, qisman 3 (14, 38, 39), qolgan 25

@@ -4,6 +4,9 @@ const SpikeLog = preload("res://scripts/spike_log.gd")
 ## letterbox (qora chiziqlar), sarlavha kartalari va subtitrlar.
 
 const UI = preload("res://scripts/ui_kit.gd")
+const Glass = preload("res://scripts/glass.gd")
+const LineIcons = preload("res://scripts/line_icons.gd")
+const Lang = preload("res://scripts/lang.gd")
 const Humanoid = preload("res://scripts/humanoid.gd")
 const CarFactory = preload("res://scripts/car_factory.gd")
 
@@ -127,53 +130,231 @@ func title_card(small: String, big: String, dur := 3.5, color := UI.GOLD) -> voi
 	tw.tween_property(card, "scale", Vector2.ONE, dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.chain().tween_property(card, "modulate:a", 0.0, 0.5)
 
-## Missiya tugaganda: "MISSIYA BAJARILDI", nomi, pul hisoblagichi va obro'.
+## Missiya turi -> muhr belgisi va rangi (creative 3: rangli muhr).
+static func mission_seal(m: Dictionary) -> Array:
+	var af := String(m.get("after", ""))
+	if m.get("car_gift", false) or af == "school":
+		return ["car", Color(0.95, 0.77, 0.42), "Hayot"]
+	if af == "dxm":
+		return ["id", Color(0.62, 0.89, 1.0), "Hujjat"]
+	if af == "sim":
+		return ["phone", Color(0.62, 0.89, 1.0), "Hujjat"]
+	if int(m.get("wanted", 0)) > 0:
+		return ["police", Color(1.0, 0.45, 0.45), "Xavf"]
+	if int(m.get("pay", 0)) > 0:
+		return ["taxi", Color(0.95, 0.77, 0.42), "Ish"]
+	return ["flag", Color(0.62, 0.89, 1.0), "Hikoya"]
+
+## Missiya boshlanishi: kino sarlavhasi (maket 10). Kino chiziqlari, rangli muhr, keng harfli nom,
+## manzil, metro-uslub qadamlar va mukofot shishasi. Keyin hammasi yumshoq so'nadi.
+func mission_card(num: int, m: Dictionary, steps: Array, money: int, dur := 4.2) -> void:
+	if card:
+		card.queue_free()
+	card = Control.new()
+	card.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(card)
+	var sh := Glass.shade(Vector2(0, 1), 0.0, 0.0, 0.5)
+	sh.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	sh.modulate = Color(1, 1, 1, 0.0)
+	card.add_child(sh)
+	# kino chiziqlari
+	var bars: Array[ColorRect] = []
+	for top in [true, false]:
+		var b := ColorRect.new()
+		b.color = Color(0.02, 0.03, 0.04)
+		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if top:
+			UI.anchor(b, 0, 0, 1, 0, 0, 0, 0, 110)
+		else:
+			UI.anchor(b, 0, 1, 1, 1, 0, -110, 0, 0)
+		card.add_child(b)
+		bars.append(b)
+	var stg := Glass.Stage.new()
+	card.add_child(stg)
+	var seal := mission_seal(m)
+	var sc: Color = seal[1]
+	var ring := _SealRing.new(seal[0], sc)
+	Glass.place(ring, 960 - 32, 210, 64, 64)
+	stg.add_child(ring)
+	var cap := Glass.cap("%s %d  ·  %s" % [Lang.t("Missiya"), num, Lang.t(seal[2])], 13, sc)
+	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Glass.place(cap, 0, 288, 1920, 20)
+	stg.add_child(cap)
+	var title := Glass.spaced(String(m["t"]), 54, 300, 0.2)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.autowrap_mode = TextServer.AUTOWRAP_OFF
+	title.clip_text = true
+	Glass.place(title, 120, 312, 1680, 80)
+	stg.add_child(title)
+	var ul := ColorRect.new()
+	ul.color = Glass.ICE
+	Glass.place(ul, 960 - 36, 404, 72, 2)
+	stg.add_child(ul)
+	var sub := Glass.lbl(String(m.get("giver", "")) + ("  ·  " + Lang.t(String(steps[0])) if steps.size() > 0 else ""), 18, 400, Glass.SUB)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Glass.place(sub, 0, 428, 1920, 26)
+	stg.add_child(sub)
+	if steps.size() >= 2:
+		var stp := Glass.Steps.new(steps, 0)
+		var w := minf(160.0 * steps.size(), 1100.0)
+		Glass.place(stp, 960 - w / 2.0, 590, w, 40)
+		stg.add_child(stp)
+	if money != 0 or int(m.get("rep", 0)) != 0:
+		var pane := Glass.Pane.new(Vector2(34, 18), Glass.GLASS, 22.0, 16.0, sc)
+		var col := Glass.col(10)
+		var c2 := Glass.cap(Lang.t("Mukofot"))
+		c2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(c2)
+		var rw := Glass.row(44)
+		rw.alignment = BoxContainer.ALIGNMENT_CENTER
+		if money != 0:
+			rw.add_child(_rew("coin", ("+" if money > 0 else "−") + UI.fmt(absi(money)), "so'm", Glass.MONEY if money > 0 else Glass.DANGER))
+		if int(m.get("rep", 0)) != 0:
+			rw.add_child(_rew("star", "%+d" % int(m["rep"]), Lang.t("obro'"), Color.WHITE))
+		if m.get("car_gift", false):
+			rw.add_child(_rew("car", "Kobra", Lang.t("o'z mashinangiz"), Color.WHITE))
+		col.add_child(rw)
+		pane.add_child(col)
+		stg.add_child(pane)
+		pane.resized.connect(func(): pane.position = Vector2(960 - pane.size.x / 2.0, 716))
+		pane.position = Vector2(760, 716)
+	var hb := Glass.hints([["Enter", Lang.t("Boshlash")]])
+	Glass.place(hb, 1920 - 260, 1080 - 150)
+	stg.add_child(hb)
+	# harakat: chiziqlar kirib keladi, matn yengil ko'tariladi, oxirida hammasi so'nadi
+	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(sh, "modulate:a", 1.0, 0.4)
+	for b in bars:
+		var y0 := b.position.y
+		b.position.y += (-110.0 if b.anchor_top < 0.5 else 110.0)
+		tw.tween_property(b, "position:y", y0, 0.5)
+	var k := 0
+	for n in stg.get_children():
+		var ci := n as CanvasItem
+		ci.modulate.a = 0.0
+		tw.tween_property(ci, "modulate:a", 1.0, 0.35).set_delay(0.25 + k * 0.07)
+		k += 1
+	var c0 := card
+	var hud_was: bool = main.hud.visible
+	main.hud.visible = false   # kino sarlavhasida HUD yashirinadi (36-maslahat)
+	var tw2 := create_tween()
+	tw2.tween_interval(dur)
+	tw2.tween_property(c0, "modulate:a", 0.0, 0.6)
+	var wr: WeakRef = weakref(c0)
+	tw2.tween_callback(func():
+		if hud_was and not intro:
+			main.hud.visible = true
+		var o = wr.get_ref()
+		if o:
+			o.queue_free())
+
+func _rew(kind: String, val: String, note: String, col: Color) -> VBoxContainer:
+	var v := Glass.col(4)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	var ic := Glass.Ico.new(kind, 22.0, col)
+	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(ic)
+	var a := Glass.lbl(val, 22, 600, col)
+	a.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(a)
+	var b := Glass.lbl(note, 12, 500, Glass.SUB)
+	b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(b)
+	v.custom_minimum_size.x = 110
+	return v
+
+## Rangli muhr: ingichka halqa, ichida belgi, sekin porlaydi.
+class _SealRing extends Control:
+	var kind := "flag"
+	var col := Color.WHITE
+	var t := 0.0
+	func _init(k: String, c: Color) -> void:
+		kind = k
+		col = c
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _process(dt: float) -> void:
+		t += dt
+		queue_redraw()
+	func _draw() -> void:
+		var c := size / 2.0
+		var r := minf(size.x, size.y) * 0.5 - 2.0
+		var pulse := 0.5 + 0.5 * sin(t * 2.2)
+		draw_circle(c, r + 6.0, Color(col, 0.06 + 0.06 * pulse))
+		draw_circle(c, r, Color(0.05, 0.07, 0.1, 0.55))
+		draw_arc(c, r, 0, TAU, 64, col, 1.6, true)
+		LineIcons.draw(self, kind, c, r * 0.95, col, 1.7)
+
+## Missiya tugaganda (glass): "BAJARILDI", nomi, mukofotlar birin-ketin markazda paydo bo'ladi,
+## keyin mini-xarita tomonga uchib ketadi (41-maslahat), pul hisoblagichi aylanadi.
 func reward_card(mission: String, money: int, rep: int) -> void:
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
-	var shade := ColorRect.new()
-	shade.color = Color(0.0, 0.0, 0.0, 0.35)
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UI.anchor(shade, 0, 0.5, 1, 0.5, 0, -150, 0, 150)
-	root.add_child(shade)
-	var vb := VBoxContainer.new()
-	vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_theme_constant_override("separation", 8)
-	UI.anchor(vb, 0, 0.5, 1, 0.5, 0, -140, 0, 140)
-	root.add_child(vb)
-	var big := UI.title("MISSIYA BAJARILDI", 64, UI.GOLD)
+	var sh := Glass.shade(Vector2(0, 1), 0.0, 0.0, 0.5)
+	sh.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(sh)
+	var stg := Glass.Stage.new()
+	root.add_child(stg)
+	var ring := _SealRing.new("check", Glass.ICE)
+	Glass.place(ring, 960 - 30, 300, 60, 60)
+	stg.add_child(ring)
+	var cap := Glass.cap(Lang.t("Missiya bajarildi"), 13, Glass.ICE)
+	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Glass.place(cap, 0, 378, 1920, 20)
+	stg.add_child(cap)
+	var big := Glass.spaced(mission, 46, 300, 0.2)
 	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	big.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
-	big.add_theme_constant_override("shadow_offset_y", 4)
-	vb.add_child(big)
-	var nm := UI.lbl(mission.to_upper(), 22, Color.WHITE)
-	nm.add_theme_font_override("font", UI.body_font(800))
-	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(nm)
-	var strip := UI.ikat_strip(8)
-	strip.custom_minimum_size.x = 360
-	strip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	vb.add_child(strip)
-	var ml := UI.title("", 40, UI.NEON if money >= 0 else UI.ANOR)
-	ml.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(ml)
+	big.clip_text = true
+	Glass.place(big, 120, 402, 1680, 70)
+	stg.add_child(big)
+	var ul := ColorRect.new()
+	ul.color = Glass.ICE
+	Glass.place(ul, 960 - 36, 484, 72, 2)
+	stg.add_child(ul)
+	var items := []
+	if money != 0:
+		items.append(["coin", "", "so'm", Glass.MONEY if money >= 0 else Glass.DANGER, true])
 	if rep != 0:
-		var rl := UI.lbl(("Obro' +%d" if rep > 0 else "Obro' %d") % rep, 20, UI.CYAN if rep > 0 else UI.ANOR)
-		rl.add_theme_font_override("font", UI.body_font(700))
-		rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		vb.add_child(rl)
+		items.append(["star", "%+d" % rep, Lang.t("obro'"), Color.WHITE, false])
+	var pane: Control = null
+	var ml: Label = null
+	if not items.is_empty():
+		pane = Glass.Pane.new(Vector2(34, 16), Glass.GLASS, 22.0, 16.0, Glass.ICE)
+		var rw := Glass.row(44)
+		rw.alignment = BoxContainer.ALIGNMENT_CENTER
+		var k := 0
+		for it in items:
+			var v := _rew(it[0], it[1], it[2], it[3])
+			if it[4]:
+				ml = v.get_child(1)
+			v.modulate.a = 0.0
+			v.create_tween().tween_property(v, "modulate:a", 1.0, 0.3).set_delay(0.6 + k * 0.45)
+			rw.add_child(v)
+			k += 1
+		pane.add_child(rw)
+		stg.add_child(pane)
+		pane.resized.connect(func(): pane.position = Vector2(960 - pane.size.x / 2.0, 520))
+		pane.position = Vector2(840, 520)
 	var upd := func(v: float):
-		ml.text = ("+ " if money >= 0 else "− ") + UI.fmt(absi(int(v))) + " so'm"
+		if ml:
+			ml.text = ("+" if money >= 0 else "−") + UI.fmt(absi(int(v)))
 	upd.call(0.0)
 	root.modulate.a = 0.0
-	big.pivot_offset = Vector2(400, 40)
 	var tw := create_tween()
 	tw.tween_property(root, "modulate:a", 1.0, 0.3)
 	tw.tween_method(upd, 0.0, float(money), 1.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_interval(2.4)
-	tw.tween_property(root, "modulate:a", 0.0, 0.5)
+	tw.tween_interval(1.6)
+	if pane:
+		# mukofot shishasi mini-xarita (chap past) tomonga uchib, kichrayib yo'qoladi
+		tw.tween_callback(func(): pane.pivot_offset = pane.size / 2.0)
+		tw.set_parallel(true)
+		tw.tween_property(pane, "position", Vector2(170, 880), 0.55).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		tw.tween_property(pane, "scale", Vector2(0.2, 0.2), 0.55).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		tw.tween_property(pane, "modulate:a", 0.0, 0.55).set_ease(Tween.EASE_IN)
+		tw.set_parallel(false)
+	tw.tween_property(root, "modulate:a", 0.0, 0.45)
 	tw.tween_callback(root.queue_free)
 
 # ---------- kadrlar ----------

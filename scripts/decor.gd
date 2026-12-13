@@ -5,6 +5,7 @@ const SpikeLog = preload("res://scripts/spike_log.gd")
 ## o'rik va chinor daraxtlari. Hammasi notekis: oraliqlar, burilish, qiyshayish tasodifiy.
 
 const Humanoid = preload("res://scripts/humanoid.gd")
+const StreetKit = preload("res://scripts/street_kit.gd")
 
 var city
 var main
@@ -24,8 +25,13 @@ const KIOSKS := [
 	["SIM KARTA", "Raqam tanlang: 777 tugaydi"],
 	["GUL DO'KONI", "Kechirim so'rash uchun ham"],
 	["SHAURMA \"KATTA\"", "Kichigi yo'q"],
+	["POYABZAL TA'MIRI", "Taqa, tovon, zamok · kutib turing"],
 	["NON", "Patir non · Samarqanddan emas, lekin yaxshi"],
 ]
+
+## Kiosk nomi -> o'zimiz yasagan model turi (street_kit.gd)
+const KIOSK_KIND := {"SOMSA BOBO": "somsa", "GAZETA-JURNAL": "gazeta", "TELEFON TA'MIRI": "poyabzal", "CHOYXONA \"DO'STLAR\"": "somsa",
+	"KALIT YASASH": "poyabzal", "MUZQAYMOQ": "muzqaymoq", "SIM KARTA": "gazeta", "GUL DO'KONI": "gul", "SHAURMA \"KATTA\"": "somsa", "NON": "somsa", "POYABZAL TA'MIRI": "poyabzal"}
 
 ## Skameykadagilar gapi (o'yinchi yaqinlashganda tepada chiqadi)
 const BENCH_LINES := [
@@ -142,6 +148,8 @@ func _face_road(ax: bool, side: float) -> float:
 
 func _inst(name: String) -> Node3D:
 	var path := "res://assets/decor/" + name + ".glb"
+	if ResourceLoader.exists("res://assets/props/courtyard/" + name + ".glb"):
+		path = "res://assets/props/courtyard/" + name + ".glb"
 	if not _scenes.has(path):
 		if not ResourceLoader.exists(path):
 			return null
@@ -160,26 +168,25 @@ func _far(n: Node, d: float) -> void:
 		_far(c, d)
 
 func _bench(ax: bool, g: float, side: float, a: float) -> void:
-	var b := _inst("prop_bench")
+	# o'zimiz yasagan skameyka (assets/props/courtyard, CC0): internetdan olingan prop_bench olib tashlandi
+	var b := _inst("bench_park_armrest" if _rng.randf() < 0.6 else "bench_soviet_concrete")
 	if b == null:
+		return
+	var bp := _pt(ax, g, side, a, 13.9 + _rng.randf_range(-0.15, 0.2))
+	if _osm and not _clear_of_roads(Vector2(bp.x, bp.z), 1.2):
+		b.queue_free()
 		return
 	var root := Node3D.new()
 	add_child(root)
-	root.position = _pt(ax, g, side, a, 13.9 + _rng.randf_range(-0.15, 0.2))
+	root.position = bp
 	root.rotation.y = _face_road(ax, side) + _rng.randf_range(-0.06, 0.06)
-	b.scale = Vector3.ONE * (1.8 / 205.0)
-	b.position.y = 0.465 * 1.8 / 205.0 * 0.0
 	root.add_child(b)
 	# yonida axlat qutisi (ba'zan ag'darilgan yoki to'lib ketgan)
 	if _rng.randf() < 0.6:
-		var t := _inst("prop_trashcan")
+		var t := _inst("trash_urn_concrete")
 		if t:
-			t.scale = Vector3.ONE * (0.9 / 2.58)
-			t.position = Vector3(2.1 * (1.0 if _rng.randf() < 0.5 else -1.0), 0.661 * 0.9 / 2.58, 0.25)
+			t.position = Vector3(1.45 * (1.0 if _rng.randf() < 0.5 else -1.0), 0.0, 0.05)
 			t.rotation.y = _rng.randf() * TAU
-			if _rng.randf() < 0.15:
-				t.rotation.z = PI / 2.0
-				t.position.y = 0.3
 			root.add_child(t)
 	# o'tirganlar: suhbat, kulgi, choy, telefon
 	if sitters.size() < 34 and _rng.randf() < 0.45:
@@ -198,38 +205,35 @@ func _bench(ax: bool, g: float, side: float, a: float) -> void:
 				Humanoid.prop(p, "cup", true)
 			sitters.append({"node": p, "anim": an, "said": 0.0, "cool": _rng.randf_range(0.0, 6.0), "bubble": null})
 
+## Nuqta hech bir ko'chaning qatnov qismi (va margin) ichida emasmi: chorrahalarda boshqa yo'llar ham tekshiriladi
+func _clear_of_roads(p: Vector2, margin: float) -> bool:
+	var g = city.graph
+	for e in g.edges_near(p, 45.0):
+		var lim := float(g.carriage_width(e)) / 2.0 + margin
+		var line: PackedVector2Array = g.e_pts[e]
+		for i in line.size() - 1:
+			var ab: Vector2 = line[i + 1] - line[i]
+			var L2 := ab.length_squared()
+			if L2 < 0.0001:
+				continue
+			var t := clampf((p - line[i]).dot(ab) / L2, 0.0, 1.0)
+			if p.distance_to(line[i] + ab * t) < lim:
+				return false
+	return true
+
 func _kiosk(ax: bool, g: float, side: float, a: float) -> void:
-	var k := _inst("prop_rusty_kiosk")
-	if k == null:
-		return
-	var root := Node3D.new()
-	add_child(root)
-	root.position = _pt(ax, g, side, a, 14.7 + _rng.randf_range(0.0, 0.4))
-	root.rotation.y = _face_road(ax, side) + _rng.randf_range(-0.12, 0.12)
-	k.rotation.y = 0.0
-	root.add_child(k)
+	# o'zimiz yasagan kiosklar (scripts/street_kit.gd): internetdan olingan zanglagan kiosk olib tashlandi
 	var info: Array = KIOSKS[_rng.randi() % KIOSKS.size()]
-	var sign := Label3D.new()
-	sign.text = info[0]
-	sign.font_size = 72
-	sign.pixel_size = 0.0055
-	sign.modulate = [Color(1.0, 0.85, 0.3), Color(0.35, 0.95, 0.85), Color(1.0, 0.45, 0.35)][_rng.randi() % 3]
-	sign.outline_size = 10
-	sign.outline_modulate = Color(0.05, 0.05, 0.05)
-	sign.position = Vector3(0, 3.65, 1.7)
-	sign.rotation.z = _rng.randf_range(-0.04, 0.04)   # biroz qiyshiq osilgan
-	root.add_child(sign)
-	var sub := Label3D.new()
-	sub.text = info[1]
-	sub.font_size = 40
-	sub.pixel_size = 0.004
-	sub.modulate = Color(0.95, 0.95, 0.9)
-	sub.outline_size = 6
-	sub.outline_modulate = Color(0.05, 0.05, 0.05)
-	sub.position = Vector3(0, 3.25, 1.72)
-	root.add_child(sub)
-	for lb in [sign, sub]:
-		(lb as Label3D).visibility_range_end = 70.0
+	var kind: String = KIOSK_KIND.get(String(info[0]), "gazeta")
+	var kp := _pt(ax, g, side, a, 14.7 + _rng.randf_range(0.0, 0.4))
+	if _osm and not _clear_of_roads(Vector2(kp.x, kp.z), 3.2):
+		return   # chorraha yoki boshqa ko'chaning yo'li ustiga tushdi
+	var col: Color = [Color(0.08, 0.08, 0.08), Color(0.06, 0.34, 0.24), Color(0.62, 0.08, 0.06), Color(0.08, 0.18, 0.45)][_rng.randi() % 4]
+	var root: Node3D = StreetKit.kiosk(kind, info[0], info[1], col)
+	add_child(root)
+	root.position = kp
+	root.rotation.y = _face_road(ax, side) + _rng.randf_range(-0.05, 0.05)
+	root.add_to_group("kiosk")
 
 func _tree(ax: bool, g: float, side: float, a: float) -> void:
 	var pick := _rng.randf()

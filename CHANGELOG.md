@@ -1,5 +1,66 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.16 (2026-12-14)
+- Ko'chalar: piyoda yo'laklari endi boshqa yo'llarning ustidan o'tmaydi.
+- Ko'chadagi to'xtab turgan mashinalar va harakatdagi transport faqat o'zimizning Kobra.
+- O'zimiz yasagan kiosklar (yozuvlari ikki tomondan to'g'ri o'qiladi), o'z ko'cha chiroqlarimiz, hovlilarda o'rindiqlar va axlat qutilari.
+- Quyosh soyalari yumshoqroq, tez ishlash rejimida ham SSAO o'chirilmaydi.
+- M xarita: uzoqlashtirilganda nomlar ustma-ust tushmaydi (mahalla nomlari yashiriladi), uzun tuman nomi vazifa qatoriga tegmaydi.
+
+## v0.9.15 (2026-12-14)
+- Butun interfeys bitta shisha uslubida: orqada xira dunyo, to'q shaffof oynalar, ingichka oq belgilar, bitta zangori rang (pul yashil, xavf qizil).
+- Kartalar va oynalarda "Ipak ip" qirrasi: tepasi oq, pastga qarab kartaning rangiga o'tadigan 1 px chiziq, tanlangan karta yorqinroq.
+- Pauza: chapda menyu, markazda aylanib turadigan Toshkent maketi (siz turgan joy nur bilan), o'ngda "Bugun" kundaligi va hozirgi vazifa qadamlari.
+- Sozlamalar: belgili bo'limlar (Grafika, Ovoz, Boshqaruv, Til, Qulaylik), 3 ta grafika profili kartasi FPS bilan, ingichka slayderlar va kapsula tugmalar. Tab bilan bo'lim almashadi. Orqada xira o'yin.
+- Dialog: pastda yumaloq portret, markazda matn, javoblar yumaloq shisha tugmalarda (1-9 raqam bilan tanlanadi).
+- Bosh menyu va yuklanish ekrani yangi uslubda.
+- Missiya boshlanishi: kino chiziqlari, missiya turi bo'yicha rangli muhr, keng harfli nom, metro uslubidagi qadamlar, mukofot oynasi. Missiya tugaganda mukofotlar birin-ketin chiqib, mini-xarita tomonga uchib ketadi.
+- Telefon: shisha korpus, katta soat, oxirgi xabar kartasi, yumaloq ilova belgilari.
+- Yangi "Hujjatlar" ekrani: buyumlar katakchalari va ID karta (foto, F.I.Sh., tug'ilgan sana, JShShIR), haydovchilik guvohnomasi.
+- Do'kon, saqlash va boshqa oynalar ham shisha uslubiga o'tdi.
+- Internetdan olingan mashina modellari o'yindan olib tashlandi, faqat o'zimizning Kobra qoldi (turli ranglarda, militsiya bo'yog'i bilan).
+- Tuzatildi: pauzada raqamlar keng harfli bo'lib chiqardi; menyu fonida HUD xira ko'rinib qolardi.
+
+## v0.9.14 (2026-12-13)
+- Yangi HUD: muzli shisha (ma'qullangan maket bo'yicha). Ramka yo'q, chetlari xiralashib dunyoga qo'shilib ketadi. Ingichka oq belgilar, kam matn.
+- Mini-xarita endi rasm emas, yo'l grafidan chiziladi: aniq va silliq yo'llar (katta yo'l qalinroq), xira binolar, ko'k nurli marshrut, oq o'q, chetga yopishadigan manzil bayroqchasi. Mashinada yurish tomoniga buriladi.
+- Hammasi chap pastda, xarita atrofida: ustida pul va soat, undan yuqorida vazifa (bayroqcha + masofa) va bitta xabar (3 soniyada yo'qoladi).
+- Spidometr ramkasiz: katta yengil raqam, ostida tezlik chegarasi (oshirsangiz qizaradi), uzatma va benzin.
+- Ochlik piyolada: choy qancha kam bo'lsa, shuncha ochsiz. Halqalar olib tashlandi.
+- M xarita: butun ekran muzli shisha ustida vektor xarita, chapda qatlam belgilari, o'ng pastda masshtab tugmalari, tepada tuman nomi, joy ustida ish vaqti va masofa kartasi.
+- Tuzatildi: ikki shader kompilyatsiya xatosi (xotira to'lib ketishiga sabab bo'lardi).
+
+## v0.9.13 (2026-12-13)
+- HUD qaytadan, 3 ta o'z uslubimiz (sozlamalar > HUD uslubi): "Metro tablosi" (asosiy: qora taxta, sariq LED raqamlar), "Dasturxon" (pastda ikat tasma, Chorsu gumbazi xarita), "Ko'rinmas" (tepada kompas tasmasi, hammasi faqat kerak bo'lganda).
+- Matn o'rniga belgilar: tanga, soat, kalendar, piyola (ochlik), yostiq (uyqu), yurak (sog'liq), militsiya furajkalari (qidiruv), benzin, kalit (shikast), g'ildirak (teshik shina). Xabarlarda sarlavha so'zi o'rniga turi belgisi.
+- Pul, soat va ehtiyojlar xarita yonida bitta burchakda. Pul o'zgarsa tanga silkinadi va +/- suzib chiqadi.
+- Mini-xarita shahar ranglarida: g'isht binolar, qumrang ko'chalar, chinor yashili, gumbaz ko'k suv. Kechasi to'qroq.
+- Katta xarita (M): stol ustidagi eski qog'oz xarita, bukilgan burchaklar, choynak izi, qalam belgilari. Joy ustiga borsangiz nomi va ish vaqti chiqadi; qatlamlar belgili tugmalar.
+- Manzil ustida endi uzun yozuv emas, bayroqcha belgisi va masofa.
+- Sog'liq kam bo'lsa ranglar oqaradi va yurak urishi seziladi; charchoq yoki ochlikda ekran chetlari qorayadi. Dialog va menyularda HUD yashirinadi; salon kamerasida spidometr yashirinadi.
+- Anti-aliasing hamma presetlarda maksimal (MSAA 4x + TAA, ultra 8x, anizotropik 16x). FPS 30 dan tushsa, avval soya, ko'rish masofasi va effektlar kamayadi, AA hech qachon pasaymaydi.
+
+## v0.9.12 (2026-12-13)
+- Yangi HUD, butunlay o'z uslubimiz ("Lojuvard"): ko'k shisha panellar, oltin chegara, girih yulduzchasi, Unbounded va Manrope shriftlari.
+- Mini-xarita sakkiz burchakli, o'yinchi bilan birga harakatlanadi va buriladi, kompas va oltin "Sh" belgisi bor. Piyoda yaqindan ko'rsatadi, mashinada tezlikka qarab uzoqlashadi. Maqsad xaritadan tashqarida bo'lsa, chetida o'q chiqadi. Sozlamada "shimol tepada" rejimi.
+- Yarim doira spidometr: teleminora shaklidagi belgilar, tezlik cheklovi belgisi, oshirib yuborsangiz raqam qizaradi, benzin va uzatma.
+- Pul sanab o'zgaradi, soat yonida ob-havo belgisi, qidiruvda militsiya qalqonlari.
+- Ochlik, charchoq, sog'liq belgilari faqat kam bo'lganda chiqadi; sog'liq kamaysa ekran chetlari qizaradi.
+- Xabarlar chapdan suzib kiradi; vazifa paneli bajarilgan qadamni belgilab ko'rsatadi.
+- Katta xarita ochilganda boshqa HUD yashirinadi. Kechasi HUD xiraroq, ichkarida xarita kichikroq.
+
+## v0.9.11 (2026-12-13)
+- Svetoforlar endi aniq ko'rinadi: korpus, soyabon, yo'l ustidagi ustunlar, yonib turgan chiroq yorqin; yashil o'chishdan oldin 3 marta miltillaydi.
+- Spidometr yonida o'z yo'lagingiz svetofori belgisi (sozlamada "Svetofor belgisi" bilan o'chirsa bo'ladi).
+- Kiosklar va skameykalar endi chorraha va yo'l ustiga qo'yilmaydi.
+
+## v0.9.10 (2026-12-13)
+- Hamma 15 joy endi bitta katta zal emas: yon tomonda yo'lak va alohida xonalar (eshiklar, devorlar).
+- Har joyga mos xonalar: WC (rakovina, ko'zgu, quritgich), rahbar va xodimlar xonasi, ombor, oshxona (qozon, tandir, mangal, bug'), shifokor xonalari va palata, sinfxona, kamera, kiyinish va dush xonalari, kinoda 2 ta zal.
+- Xodimlar xonalari qulflangan yoki ichida odamlar ishlaydi.
+- Xonalarda deraza, radiator, konditsioner, soat; yo'lakda o't o'chirgich, evakuatsiya rejasi, e'lonlar taxtasi, pol yuvayotgan farrosh va "HO'L POL!" belgisi.
+- Xaritada tekis tomlar endi to'g'ri ko'rinadi.
+
 ## v0.9.9 (2026-12-13)
 - Hovlilarda haqiqiy modellar: bolalar maydonchasi, garajlar, axlat joylari (qutilar o'rniga).
 - Yer: o't va tuproq teksturasi; to'xtagan mashinalar hamma masofada haqiqiy model.

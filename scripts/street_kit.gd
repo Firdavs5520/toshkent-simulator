@@ -1,0 +1,539 @@
+extends RefCounted
+## O'zimiz noldan yasagan ko'cha jihozlari (internetdan hech narsa olinmagan): Toshkent kiosklari.
+## Har bir tur bir marta qurilib, mesh lari keshlanadi; nusxalar shu mesh larni bo'lishadi (arzon).
+## Old tomoni +Z (yo'lga qaraydi). Yozuvlar ikki tomondan ham to'g'ri o'qiladi (teskari yozuv yo'q).
+
+const KIOSK_TYPES := ["gul", "gazeta", "somsa", "muzqaymoq", "poyabzal"]
+
+static var _cache := {}      # tur -> Array[[ArrayMesh, Material]]
+static var _mats := {}
+
+# ------------------------------------------------------------------ mesh yig'uvchi
+
+class Kit:
+	var surf := {}           # material kaliti -> SurfaceTool
+	var xf := Transform3D.IDENTITY
+
+	func _st(k: String) -> SurfaceTool:
+		if not surf.has(k):
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			surf[k] = st
+		return surf[k]
+
+	## Uchburchak: n tomonga qaratiladi (Godot: old tomoni soat strelkasi bo'yicha).
+	func tri(k: String, a: Vector3, b: Vector3, c: Vector3, n: Vector3, uv := true) -> void:
+		a = xf * a; b = xf * b; c = xf * c
+		n = (xf.basis * n).normalized()
+		if (b - a).cross(c - a).dot(n) > 0.0:
+			var t := b; b = c; c = t
+		var st := _st(k)
+		for p in [a, b, c]:
+			st.set_normal(n)
+			if uv:
+				# dunyo o'lchamida tekis proyeksiya: tekstura har joyda bir xil zichlikda
+				var an := n.abs()
+				var u := Vector2(p.z, p.y) if an.x >= an.y and an.x >= an.z else (Vector2(p.x, p.z) if an.y >= an.z else Vector2(p.x, p.y))
+				st.set_uv(u)
+			st.add_vertex(p)
+
+	func quad(k: String, a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3) -> void:
+		tri(k, a, b, c, n)
+		tri(k, a, c, d, n)
+
+	## Qirralari qiyalangan quti (chamfer): yorug'lik qirrada yaltiraydi, "kub" ko'rinmaydi.
+	func cbox(k: String, c: Vector3, s: Vector3, b := 0.025) -> void:
+		var h := s * 0.5
+		b = minf(b, minf(h.x, minf(h.y, h.z)) * 0.45)
+		var i := h - Vector3(b, b, b)
+		for ax in 3:
+			for sg in [-1.0, 1.0]:
+				var n := Vector3.ZERO
+				n[ax] = sg
+				var u := (ax + 1) % 3
+				var v := (ax + 2) % 3
+				var pts: Array[Vector3] = []
+				for q in [[-1, -1], [1, -1], [1, 1], [-1, 1]]:
+					var p := Vector3.ZERO
+					p[ax] = h[ax] * sg
+					p[u] = i[u] * q[0]
+					p[v] = i[v] * q[1]
+					pts.append(c + p)
+				quad(k, pts[0], pts[1], pts[2], pts[3], n)
+		# 12 qirra
+		for ax in 3:
+			var u := (ax + 1) % 3
+			var v := (ax + 2) % 3
+			for su in [-1.0, 1.0]:
+				for sv in [-1.0, 1.0]:
+					var n := Vector3.ZERO
+					n[u] = su; n[v] = sv
+					var p0 := Vector3.ZERO; var p1 := Vector3.ZERO
+					p0[u] = h[u] * su; p0[v] = i[v] * sv
+					p1[u] = i[u] * su; p1[v] = h[v] * sv
+					var a0 := p0; a0[ax] = -i[ax]
+					var a1 := p0; a1[ax] = i[ax]
+					var b0 := p1; b0[ax] = -i[ax]
+					var b1 := p1; b1[ax] = i[ax]
+					quad(k, c + a0, c + a1, c + b1, c + b0, n.normalized())
+		# 8 burchak
+		for sx in [-1.0, 1.0]:
+			for sy in [-1.0, 1.0]:
+				for sz in [-1.0, 1.0]:
+					var sg := Vector3(sx, sy, sz)
+					tri(k, c + Vector3(h.x, i.y, i.z) * sg, c + Vector3(i.x, h.y, i.z) * sg, c + Vector3(i.x, i.y, h.z) * sg, sg.normalized())
+
+	## Silindr (o'qi Y), seg bo'lak; r1 tepa radiusi.
+	func cyl(k: String, c: Vector3, r: float, hgt: float, seg := 14, r1 := -1.0, caps := true) -> void:
+		if r1 < 0.0:
+			r1 = r
+		for s in seg:
+			var a0 := TAU * s / seg
+			var a1 := TAU * (s + 1) / seg
+			var d0 := Vector3(cos(a0), 0, sin(a0)); var d1 := Vector3(cos(a1), 0, sin(a1))
+			var slope := (r - r1) / maxf(hgt, 0.001)
+			var n := (d0 + d1).normalized() + Vector3(0, slope, 0)
+			quad(k, c + d0 * r, c + d1 * r, c + d1 * r1 + Vector3(0, hgt, 0), c + d0 * r1 + Vector3(0, hgt, 0), n.normalized())
+			if caps:
+				tri(k, c + Vector3(0, hgt, 0), c + d0 * r1 + Vector3(0, hgt, 0), c + d1 * r1 + Vector3(0, hgt, 0), Vector3.UP)
+				tri(k, c, c + d1 * r, c + d0 * r, Vector3.DOWN)
+
+	## Yarim shar / gumbaz (tandir, gul boshi).
+	func dome(k: String, c: Vector3, r: float, hgt: float, seg := 12, rings := 5) -> void:
+		for ri in rings:
+			var t0 := float(ri) / rings * PI * 0.5
+			var t1 := float(ri + 1) / rings * PI * 0.5
+			for s in seg:
+				var a0 := TAU * s / seg; var a1 := TAU * (s + 1) / seg
+				var p := func(t: float, a: float) -> Vector3: return c + Vector3(cos(a) * cos(t) * r, sin(t) * hgt, sin(a) * cos(t) * r)
+				var nn := Vector3(cos((a0 + a1) * 0.5) * cos((t0 + t1) * 0.5), sin((t0 + t1) * 0.5) * (r / maxf(hgt, 0.01)), sin((a0 + a1) * 0.5) * cos((t0 + t1) * 0.5)).normalized()
+				quad(k, p.call(t0, a0), p.call(t0, a1), p.call(t1, a1), p.call(t1, a0), nn)
+
+	func commit(mats: Dictionary) -> Array:
+		var out: Array = []
+		for k in surf:
+			var st: SurfaceTool = surf[k]
+			st.generate_tangents()
+			var am := st.commit()
+			out.append([am, mats.get(k)])
+		return out
+
+
+# ------------------------------------------------------------------ materiallar (hammasi koddan)
+
+static func _noise_tex(c0: Color, c1: Color, freq: float, sz := 256, seed := 1) -> ImageTexture:
+	var nz := FastNoiseLite.new()
+	nz.seed = seed
+	nz.frequency = freq
+	nz.fractal_octaves = 4
+	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	for y in sz:
+		for x in sz:
+			var v := clampf(nz.get_noise_2d(x, y) * 0.5 + 0.5, 0.0, 1.0)
+			img.set_pixel(x, y, c0.lerp(c1, v))
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+## Bo'yalgan metall: mayda notekislik + pastki qismida chang (eski, lekin toza Toshkent kioski).
+static func _paint(col: Color, seed: int) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = _noise_tex(col.darkened(0.08), col.lightened(0.05), 0.04, 256, seed)
+	m.roughness = 0.42
+	m.metallic = 0.25
+	m.uv1_scale = Vector3(0.7, 0.7, 0.7)
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	return m
+
+static func _awning_tex(a: Color, b: Color) -> ImageTexture:
+	var img := Image.create(256, 64, false, Image.FORMAT_RGBA8)
+	for x in 256:
+		var on := (x / 32) % 2 == 0
+		for y in 64:
+			var c := a if on else b
+			c = c.darkened(0.04 * sin(y * 0.6) + 0.02 * ((x * 7 + y * 13) % 5) / 5.0)
+			img.set_pixel(x, y, c)
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+static func mats() -> Dictionary:
+	if not _mats.is_empty():
+		return _mats
+	var m := {}
+	m["green"] = _paint(Color(0.16, 0.42, 0.3), 3)
+	m["blue"] = _paint(Color(0.12, 0.3, 0.55), 5)
+	m["cream"] = _paint(Color(0.86, 0.82, 0.72), 7)
+	m["red"] = _paint(Color(0.62, 0.14, 0.12), 9)
+	m["white"] = _paint(Color(0.9, 0.9, 0.88), 11)
+	m["grey"] = _paint(Color(0.36, 0.37, 0.39), 13)
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color(0.09, 0.09, 0.1)
+	dark.roughness = 0.6
+	m["dark"] = dark
+	var glass := StandardMaterial3D.new()
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.albedo_color = Color(0.55, 0.68, 0.72, 0.28)
+	glass.roughness = 0.04
+	glass.metallic = 0.5
+	glass.metallic_specular = 0.9
+	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m["glass"] = glass
+	var chrome := StandardMaterial3D.new()
+	chrome.albedo_color = Color(0.75, 0.76, 0.78)
+	chrome.metallic = 0.95
+	chrome.roughness = 0.22
+	m["chrome"] = chrome
+	var rub := StandardMaterial3D.new()
+	rub.albedo_color = Color(0.06, 0.06, 0.06)
+	rub.roughness = 0.9
+	m["rubber"] = rub
+	for nm in ["aw_green", "aw_orange", "aw_blue", "aw_red"]:
+		var am := StandardMaterial3D.new()
+		var pair: Array = {"aw_green": [Color(0.18, 0.5, 0.32), Color(0.92, 0.9, 0.84)], "aw_orange": [Color(0.86, 0.42, 0.1), Color(0.95, 0.92, 0.82)],
+			"aw_blue": [Color(0.15, 0.38, 0.7), Color(0.94, 0.94, 0.92)], "aw_red": [Color(0.72, 0.12, 0.12), Color(0.96, 0.94, 0.9)]}[nm]
+		am.albedo_texture = _awning_tex(pair[0], pair[1])
+		am.roughness = 0.92
+		am.cull_mode = BaseMaterial3D.CULL_DISABLED
+		am.uv1_scale = Vector3(1.0, 1.0, 1.0)
+		am.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		m[nm] = am
+	var panel := StandardMaterial3D.new()          # ichi yoritilgan yozuv paneli
+	panel.albedo_color = Color(0.95, 0.94, 0.9)
+	panel.emission_enabled = true
+	panel.emission = Color(1.0, 0.96, 0.86)
+	panel.emission_energy_multiplier = 0.35
+	panel.roughness = 0.5
+	m["panel"] = panel
+	var clay := StandardMaterial3D.new()
+	clay.albedo_texture = _noise_tex(Color(0.62, 0.46, 0.32), Color(0.74, 0.58, 0.42), 0.08, 128, 21)
+	clay.roughness = 0.95
+	m["clay"] = clay
+	var bread := StandardMaterial3D.new()
+	bread.albedo_texture = _noise_tex(Color(0.62, 0.38, 0.16), Color(0.82, 0.58, 0.3), 0.2, 128, 23)
+	bread.roughness = 0.8
+	m["bread"] = bread
+	var wood := StandardMaterial3D.new()
+	wood.albedo_texture = _noise_tex(Color(0.36, 0.24, 0.14), Color(0.5, 0.34, 0.2), 0.3, 128, 25)
+	wood.roughness = 0.75
+	m["wood"] = wood
+	var shelf := StandardMaterial3D.new()
+	shelf.albedo_color = Color(0.3, 0.3, 0.32)
+	shelf.roughness = 0.7
+	m["shelf"] = shelf
+	var cols := {"f_red": Color(0.82, 0.08, 0.14), "f_pink": Color(0.95, 0.5, 0.65), "f_yel": Color(0.98, 0.82, 0.16), "f_white": Color(0.96, 0.95, 0.92),
+		"leaf": Color(0.16, 0.42, 0.14), "g_a": Color(0.85, 0.3, 0.2), "g_b": Color(0.2, 0.45, 0.75), "g_c": Color(0.9, 0.78, 0.3), "g_d": Color(0.3, 0.6, 0.4),
+		"paper": Color(0.88, 0.87, 0.82), "brown": Color(0.38, 0.22, 0.12)}
+	for k in cols:
+		var cm := StandardMaterial3D.new()
+		cm.albedo_color = cols[k]
+		cm.roughness = 0.7
+		m[k] = cm
+	_mats = m
+	return m
+
+
+# ------------------------------------------------------------------ kiosklar
+
+## Kiosk tugunini qaytaradi (sign: yuqoridagi yozuv, sub: pastki kichik yozuv).
+static func kiosk(kind: String, sign: String, sub: String, sign_col: Color) -> Node3D:
+	if not _cache.has(kind):
+		_cache[kind] = _build(kind)
+	var root := Node3D.new()
+	root.name = "Kiosk_" + kind
+	root.set_meta("kiosk_kind", kind)
+	for s in _cache[kind]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = s[0]
+		mi.material_override = s[1]
+		mi.visibility_range_end = 160.0
+		mi.visibility_range_end_margin = 10.0
+		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		if s[1] == mats()["glass"]:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(mi)
+	var info: Dictionary = _sign_spot(kind)
+	# yozuv panelga sig'sin: harf soni bo'yicha shrift kichrayadi
+	var fs := clampi(int(info["w"] / (0.0045 * 0.62 * maxf(1.0, float(sign.length())))), 28, 72)
+	_sign(root, sign, info["pos"], info["w"], fs, sign_col)
+	if sub != "":
+		_sign(root, sub, info["pos"] + Vector3(0, -0.34, 0.03), info["w"], 30, Color(0.12, 0.12, 0.12), false)
+	return root
+
+static func _sign_spot(kind: String) -> Dictionary:
+	match kind:
+		"gul": return {"pos": Vector3(0, 2.88, 1.08), "w": 2.9}
+		"gazeta": return {"pos": Vector3(0, 2.62, 0.84), "w": 1.9}
+		"somsa": return {"pos": Vector3(0, 2.86, 1.0), "w": 2.5}
+		"muzqaymoq": return {"pos": Vector3(0, 1.32, 0.43), "w": 1.3}
+		_: return {"pos": Vector3(0, 2.42, 0.82), "w": 1.5}
+
+## Yozuv: old va orqa tomonga alohida, har biri faqat o'z tomonidan ko'rinadi (double_sided=false),
+## shuning uchun hech qaysi tomondan teskari (oyna aksi) bo'lib ko'rinmaydi.
+static func _sign(root: Node3D, txt: String, pos: Vector3, w: float, fs: int, col: Color, outline := true) -> void:
+	for back in [false, true]:
+		var lb := Label3D.new()
+		lb.text = txt
+		lb.font_size = fs
+		lb.pixel_size = 0.0045 if outline else 0.0035
+		lb.double_sided = false
+		lb.modulate = col
+		lb.width = w / lb.pixel_size
+		lb.autowrap_mode = TextServer.AUTOWRAP_OFF
+		if outline:
+			lb.outline_size = 8
+			lb.outline_modulate = Color(0.04, 0.04, 0.04)
+		else:
+			lb.outline_size = 0
+		lb.position = Vector3(pos.x, pos.y, -pos.z if back else pos.z)
+		lb.rotation.y = PI if back else 0.0
+		lb.visibility_range_end = 60.0
+		root.add_child(lb)
+
+static func _build(kind: String) -> Array:
+	var k := Kit.new()
+	match kind:
+		"gul": _gul(k)
+		"gazeta": _gazeta(k)
+		"somsa": _somsa(k)
+		"muzqaymoq": _muzqaymoq(k)
+		_: _poyabzal(k)
+	return k.commit(mats())
+
+## Oyna ramkasi: ustunlar va to'sinlar, orasi shisha.
+static func _glass_wall(k: Kit, body: String, x0: float, x1: float, y0: float, y1: float, z: float, cols := 3) -> void:
+	var fw := 0.05
+	k.cbox("glass", Vector3((x0 + x1) * 0.5, (y0 + y1) * 0.5, z), Vector3(x1 - x0, y1 - y0, 0.012), 0.002)
+	for i in cols + 1:
+		var x := lerpf(x0, x1, float(i) / cols)
+		k.cbox(body, Vector3(x, (y0 + y1) * 0.5, z), Vector3(fw, y1 - y0 + fw, 0.07), 0.01)
+	for y in [y0, y1]:
+		k.cbox(body, Vector3((x0 + x1) * 0.5, y, z), Vector3(x1 - x0 + fw, fw, 0.07), 0.01)
+
+static func _awning(k: Kit, mat: String, w: float, y: float, z: float, depth: float, drop: float) -> void:
+	# qiya mato soyabon + oldida to'lqinli osilgan qirra
+	var a := Vector3(-w / 2, y, z); var b := Vector3(w / 2, y, z)
+	var c := Vector3(w / 2, y - drop, z + depth); var d := Vector3(-w / 2, y - drop, z + depth)
+	var n := (b - a).cross(d - a).normalized()
+	if n.y < 0.0:
+		n = -n
+	k.quad(mat, a, b, c, d, n)
+	var seg := int(w / 0.25)
+	for i in seg:
+		var x0 := -w / 2 + w * i / seg
+		var x1 := -w / 2 + w * (i + 1) / seg
+		var yy := y - drop
+		var zz := z + depth
+		k.quad(mat, Vector3(x0, yy, zz), Vector3(x1, yy, zz), Vector3(x1, yy - 0.2, zz), Vector3(x0, yy - 0.16, zz), Vector3(0, 0, 1))
+	# yon kronshteynlar
+	for sx in [-1.0, 1.0]:
+		k.cbox("chrome", Vector3(sx * (w / 2 - 0.05), y - drop * 0.5, z + depth * 0.5), Vector3(0.025, 0.025, Vector2(depth, drop).length()), 0.006)
+
+static func _gul(k: Kit) -> void:
+	var W := 3.0; var D := 2.0; var H := 2.6
+	# poydevor, pastki panel, karkas
+	k.cbox("grey", Vector3(0, 0.08, 0), Vector3(W + 0.1, 0.16, D + 0.1), 0.03)
+	k.cbox("green", Vector3(0, 0.45, 0), Vector3(W, 0.6, D), 0.04)
+	k.cbox("green", Vector3(0, H - 0.12, 0), Vector3(W + 0.12, 0.24, D + 0.12), 0.05)
+	k.cbox("green", Vector3(0, H + 0.02, 0), Vector3(W + 0.2, 0.05, D + 0.2), 0.02)
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			k.cbox("green", Vector3(sx * (W / 2 - 0.04), H / 2, sz * (D / 2 - 0.04)), Vector3(0.08, H, 0.08), 0.015)
+	_glass_wall(k, "green", -W / 2 + 0.05, W / 2 - 0.05, 0.76, H - 0.25, D / 2, 4)
+	_glass_wall(k, "green", -W / 2 + 0.05, W / 2 - 0.05, 0.76, H - 0.25, -D / 2, 3)
+	for sx in [-1.0, 1.0]:
+		k.xf = Transform3D(Basis(Vector3.UP, PI / 2), Vector3(sx * W / 2, 0, 0))
+		_glass_wall(k, "green", -D / 2 + 0.05, D / 2 - 0.05, 0.76, H - 0.25, 0.0, 2)
+		k.xf = Transform3D.IDENTITY
+	# yozuv qutisi (ichidan yoritilgan)
+	k.cbox("panel", Vector3(0, 2.88, D / 2 + 0.02), Vector3(W - 0.1, 0.5, 0.08), 0.02)
+	k.cbox("panel", Vector3(0, 2.88, -D / 2 - 0.02), Vector3(W - 0.1, 0.5, 0.08), 0.02)
+	_awning(k, "aw_green", W + 0.2, H - 0.25, D / 2 + 0.06, 0.7, 0.35)
+	# ichida: javonlar va guldastalar
+	k.cbox("shelf", Vector3(0, 0.95, -0.55), Vector3(W - 0.3, 0.05, 0.5), 0.01)
+	k.cbox("shelf", Vector3(0, 1.45, -0.6), Vector3(W - 0.3, 0.05, 0.4), 0.01)
+	# old tomonda gul chelaklari (2 qator, pog'onali)
+	var fl := ["f_red", "f_pink", "f_yel", "f_white", "f_red", "f_pink"]
+	for i in 6:
+		var x := -1.25 + i * 0.5
+		for row in 2:
+			var z := D / 2 + 0.3 + row * 0.32
+			var by := 0.0 if row == 1 else 0.22
+			if row == 0:
+				k.cbox("grey", Vector3(x, 0.11, z), Vector3(0.46, 0.22, 0.3), 0.02)
+			k.cyl("chrome", Vector3(x, by, z), 0.12, 0.32, 10, 0.14)
+			# poyalar va gul boshlari
+			var fm: String = fl[(i + row * 3) % fl.size()]
+			for f in 7:
+				var a := f * 2.4 + i
+				var rr := 0.03 + (f % 3) * 0.035
+				var p := Vector3(x + cos(a) * rr, by + 0.32, z + sin(a) * rr)
+				var top := p + Vector3(cos(a) * 0.05, 0.32 + (f % 4) * 0.05, sin(a) * 0.05)
+				k.cbox("leaf", (p + top) * 0.5, Vector3(0.012, top.y - p.y, 0.012), 0.004)
+				k.dome(fm, top, 0.045, 0.05, 7, 2)
+				k.dome("leaf", top - Vector3(0, 0.03, 0), 0.05, 0.02, 6, 1)
+
+static func _gazeta(k: Kit) -> void:
+	var W := 2.0; var D := 1.6; var H := 2.4
+	k.cbox("grey", Vector3(0, 0.06, 0), Vector3(W + 0.08, 0.12, D + 0.08), 0.02)
+	k.cbox("blue", Vector3(0, H / 2 + 0.06, -0.1), Vector3(W, H - 0.12, D - 0.2), 0.05)
+	k.cbox("blue", Vector3(0, H - 0.06, 0), Vector3(W + 0.16, 0.18, D + 0.16), 0.05)
+	k.cbox("blue", Vector3(0, 0.5, D / 2 - 0.12), Vector3(W, 0.8, 0.25), 0.04)    # pastki old panel (peshtaxta)
+	k.cbox("cream", Vector3(0, 0.92, D / 2 - 0.02), Vector3(W + 0.06, 0.05, 0.42), 0.015)   # peshtaxta usti
+	_glass_wall(k, "blue", -W / 2 + 0.06, W / 2 - 0.06, 0.96, H - 0.32, D / 2 - 0.26, 3)
+	# kichik deraza (pul berish teshigi)
+	k.cbox("dark", Vector3(0, 1.08, D / 2 - 0.24), Vector3(0.36, 0.22, 0.02), 0.005)
+	# ichidagi jurnallar: oynaga suyab qo'yilgan rangli muqovalar
+	var g := ["g_a", "g_b", "g_c", "g_d", "paper"]
+	for row in 3:
+		for i in 6:
+			var x := -0.75 + i * 0.3
+			var y := 1.15 + row * 0.33
+			k.xf = Transform3D(Basis(Vector3.RIGHT, -0.12), Vector3(x, y, D / 2 - 0.36))
+			k.cbox(g[(i + row * 2) % g.size()], Vector3.ZERO, Vector3(0.24, 0.3, 0.01), 0.002)
+			k.xf = Transform3D.IDENTITY
+	# yon tomonda gazeta to'ri
+	for sx in [-1.0, 1.0]:
+		k.cbox("chrome", Vector3(sx * (W / 2 + 0.06), 1.2, 0.25), Vector3(0.02, 1.0, 0.6), 0.005)
+		for r in 3:
+			k.cbox("paper", Vector3(sx * (W / 2 + 0.1), 0.9 + r * 0.32, 0.25), Vector3(0.05, 0.26, 0.42), 0.006)
+	k.cbox("panel", Vector3(0, 2.62, D / 2 + 0.07), Vector3(W - 0.08, 0.42, 0.06), 0.02)
+	k.cbox("panel", Vector3(0, 2.62, -D / 2 - 0.07), Vector3(W - 0.08, 0.42, 0.06), 0.02)
+	k.cbox("blue", Vector3(0, 2.62, 0), Vector3(W - 0.1, 0.4, D + 0.1), 0.02)
+	_awning(k, "aw_blue", W + 0.1, H - 0.18, D / 2 + 0.08, 0.45, 0.22)
+
+static func _somsa(k: Kit) -> void:
+	var W := 2.6; var D := 1.8; var H := 2.5
+	k.cbox("grey", Vector3(0, 0.07, 0), Vector3(W + 0.1, 0.14, D + 0.1), 0.02)
+	k.cbox("cream", Vector3(0, H / 2, -0.15), Vector3(W, H, D - 0.3), 0.05)
+	k.cbox("red", Vector3(0, H, 0), Vector3(W + 0.14, 0.2, D + 0.14), 0.05)
+	# keng ochiq peshtaxta: pastda yog'och, ustida issiq vitrinasi
+	k.cbox("wood", Vector3(0, 0.48, D / 2 - 0.15), Vector3(W, 0.9, 0.3), 0.03)
+	k.cbox("chrome", Vector3(0, 0.95, D / 2 - 0.12), Vector3(W - 0.1, 0.04, 0.4), 0.01)
+	k.cbox("glass", Vector3(0, 1.17, D / 2 - 0.12), Vector3(1.3, 0.4, 0.36), 0.01)
+	k.cbox("chrome", Vector3(0, 1.38, D / 2 - 0.12), Vector3(1.34, 0.03, 0.4), 0.01)
+	for i in 9:     # vitrinadagi somsalar (uchburchak shakl)
+		var x := -0.5 + (i % 5) * 0.25
+		var z := D / 2 - 0.2 + (i / 5) * 0.14
+		k.xf = Transform3D(Basis(Vector3.UP, i * 0.7), Vector3(x, 0.98, z))
+		k.tri("bread", Vector3(-0.07, 0.0, -0.05), Vector3(0.07, 0.0, -0.05), Vector3(0, 0.055, 0.0), Vector3(0, 0.7, -0.7))
+		k.tri("bread", Vector3(0.07, 0.0, -0.05), Vector3(0, 0.0, 0.07), Vector3(0, 0.055, 0.0), Vector3(0.6, 0.7, 0.3))
+		k.tri("bread", Vector3(0, 0.0, 0.07), Vector3(-0.07, 0.0, -0.05), Vector3(0, 0.055, 0.0), Vector3(-0.6, 0.7, 0.3))
+		k.xf = Transform3D.IDENTITY
+	# patir nonlar taxlami
+	for i in 5:
+		k.cyl("bread", Vector3(0.95, 0.97 + i * 0.045, D / 2 - 0.12), 0.17, 0.04, 14, 0.16)
+	# yonida tandir (loydan, qopqoqli)
+	k.cyl("clay", Vector3(W / 2 + 0.6, 0.0, 0.1), 0.48, 0.55, 16, 0.5)
+	k.dome("clay", Vector3(W / 2 + 0.6, 0.55, 0.1), 0.5, 0.48, 16, 5)
+	k.cyl("dark", Vector3(W / 2 + 0.6, 0.98, 0.1), 0.17, 0.06, 12, 0.17)
+	k.cyl("brown", Vector3(W / 2 + 0.6, 1.04, 0.1), 0.19, 0.03, 12, 0.19)
+	k.cbox("panel", Vector3(0, 2.86, D / 2 + 0.05), Vector3(W - 0.1, 0.48, 0.06), 0.02)
+	k.cbox("panel", Vector3(0, 2.86, -D / 2 - 0.05), Vector3(W - 0.1, 0.48, 0.06), 0.02)
+	k.cbox("red", Vector3(0, 2.86, 0), Vector3(W - 0.12, 0.46, D + 0.06), 0.02)
+	_awning(k, "aw_orange", W + 0.2, H - 0.1, D / 2 + 0.07, 0.85, 0.38)
+
+static func _muzqaymoq(k: Kit) -> void:
+	# arava: muzlatkich qutisi, ustida shisha qopqoq, ikki g'ildirak, tutqich, katta soyabon
+	k.cbox("white", Vector3(0, 0.62, 0), Vector3(1.4, 0.62, 0.8), 0.06)
+	k.cbox("blue", Vector3(0, 0.36, 0), Vector3(1.42, 0.1, 0.82), 0.03)
+	k.cbox("glass", Vector3(0, 0.96, 0), Vector3(1.25, 0.05, 0.66), 0.01)
+	k.cbox("chrome", Vector3(0, 0.95, 0), Vector3(1.32, 0.04, 0.72), 0.01)
+	for i in 4:
+		k.cbox(["g_c", "f_pink", "brown", "f_white"][i], Vector3(-0.42 + i * 0.28, 0.9, 0), Vector3(0.22, 0.06, 0.5), 0.02)
+	for sx in [-1.0, 1.0]:
+		k.xf = Transform3D(Basis(Vector3.FORWARD, PI / 2), Vector3(sx * 0.6, 0.22, 0.0))
+		k.cyl("rubber", Vector3(0, -0.04, 0), 0.22, 0.08, 16)
+		k.cyl("chrome", Vector3(0, -0.05, 0), 0.1, 0.1, 10)
+		k.xf = Transform3D.IDENTITY
+	k.cbox("chrome", Vector3(0, 0.9, -0.55), Vector3(0.9, 0.03, 0.03), 0.008)
+	for sx in [-1.0, 1.0]:
+		k.cbox("chrome", Vector3(sx * 0.45, 0.82, -0.48), Vector3(0.03, 0.03, 0.18), 0.008)
+	k.cbox("chrome", Vector3(0.55, 1.6, -0.25), Vector3(0.035, 2.0, 0.035), 0.01)     # soyabon ustuni
+	k.xf = Transform3D(Basis(), Vector3(0.55, 2.55, -0.25))
+	var seg := 12
+	for s in seg:
+		var a0 := TAU * s / seg; var a1 := TAU * (s + 1) / seg
+		var m := "f_red" if s % 2 == 0 else "cream"
+		var p0 := Vector3(cos(a0) * 1.15, -0.35, sin(a0) * 1.15)
+		var p1 := Vector3(cos(a1) * 1.15, -0.35, sin(a1) * 1.15)
+		k.tri(m, Vector3(0, 0.05, 0), p0, p1, (p0 + p1).normalized() + Vector3(0, 2.5, 0))
+	k.xf = Transform3D.IDENTITY
+	k.cbox("panel", Vector3(0, 1.32, 0.43), Vector3(1.2, 0.3, 0.04), 0.01)
+	k.cbox("panel", Vector3(0, 1.32, -0.43), Vector3(1.2, 0.3, 0.04), 0.01)
+	for sx in [-1.0, 1.0]:
+		k.cbox("chrome", Vector3(sx * 0.58, 1.1, 0.0), Vector3(0.025, 0.4, 0.025), 0.006)
+	k.cbox("chrome", Vector3(0, 1.32, 0), Vector3(1.2, 0.03, 0.82), 0.006)
+
+static func _poyabzal(k: Kit) -> void:
+	var W := 1.6; var D := 1.5; var H := 2.2
+	k.cbox("grey", Vector3(0, 0.06, 0), Vector3(W + 0.08, 0.12, D + 0.08), 0.02)
+	k.cbox("grey", Vector3(0, H / 2, -0.1), Vector3(W, H, D - 0.2), 0.04)
+	k.cbox("grey", Vector3(0, H + 0.05, 0), Vector3(W + 0.14, 0.12, D + 0.14), 0.04)
+	k.cbox("grey", Vector3(0, 0.45, D / 2 - 0.12), Vector3(W, 0.78, 0.25), 0.03)
+	k.cbox("wood", Vector3(0, 0.86, D / 2 - 0.05), Vector3(W + 0.04, 0.05, 0.36), 0.012)
+	_glass_wall(k, "grey", -W / 2 + 0.06, W / 2 - 0.06, 0.9, H - 0.3, D / 2 - 0.22, 2)
+	# poyabzallar javonda (ta'mirdan chiqqan) va peshtaxtada
+	for row in 2:
+		k.cbox("shelf", Vector3(0, 1.15 + row * 0.42, D / 2 - 0.42), Vector3(W - 0.2, 0.03, 0.26), 0.006)
+		for i in 4:
+			var x := -0.5 + i * 0.33
+			var col: String = ["brown", "dark", "brown", "g_a"][(i + row) % 4]
+			k.cbox(col, Vector3(x, 1.2 + row * 0.42, D / 2 - 0.42), Vector3(0.1, 0.08, 0.24), 0.03)
+			k.cbox(col, Vector3(x, 1.25 + row * 0.42, D / 2 - 0.49), Vector3(0.09, 0.1, 0.09), 0.03)
+	k.cbox("dark", Vector3(0.45, 0.94, D / 2 - 0.05), Vector3(0.1, 0.12, 0.26), 0.03)
+	k.cbox("panel", Vector3(0, 2.42, D / 2 + 0.05), Vector3(W - 0.08, 0.36, 0.05), 0.015)
+	k.cbox("panel", Vector3(0, 2.42, -D / 2 - 0.05), Vector3(W - 0.08, 0.36, 0.05), 0.015)
+	k.cbox("grey", Vector3(0, 2.42, 0), Vector3(W - 0.1, 0.34, D + 0.06), 0.015)
+	_awning(k, "aw_red", W + 0.1, H - 0.12, D / 2 + 0.06, 0.4, 0.2)
+
+
+## Butun sahnada teskari ko'rinadigan yozuvlarni tuzatadi: billboard bo'lmagan, ikki tomonli Label3D
+## orqadan oyna aksidek o'qiladi. Ularni bir tomonli qilib, orqasiga to'g'ri o'qiladigan nusxa qo'yamiz.
+static func fix_mirrored_labels(root: Node) -> int:
+	var fixed := 0
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for ch in n.get_children():
+			stack.append(ch)
+		if n is Label3D:
+			var lb := n as Label3D
+			if lb.billboard != BaseMaterial3D.BILLBOARD_DISABLED or not lb.double_sided or lb.has_meta("kit_back"):
+				continue
+			lb.double_sided = false
+			var bk := lb.duplicate() as Label3D
+			bk.set_meta("kit_back", true)
+			bk.transform = Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
+			lb.add_child(bk)
+			fixed += 1
+	return fixed
+
+
+## Ko'cha chirog'i (Toshkent katta ko'chalari): sakkiz qirrali konussimon po'lat ustun, beton poydevor,
+## egilgan qo'l va yassi uzun korpus. Kelib chiqishi ustun o'rtasida (y = -4.25 .. +4.25), +Z = yo'l tomoni.
+## Qaytaradi: [ustun+korpus mesh (bitta sirt), yorug'lik linzasi mesh]. Linza korpus ostida, (0, 4.05, 1.55) atrofida.
+static func street_lamp() -> Array:
+	var k := Kit.new()
+	var y0 := -4.25
+	k.cyl("m", Vector3(0, y0, 0), 0.2, 0.35, 8, 0.17)              # poydevor qopqog'i
+	k.cyl("m", Vector3(0, y0 + 0.35, 0), 0.11, 7.6, 8, 0.065, false)  # ustun
+	k.cyl("m", Vector3(0, y0 + 0.35, 0), 0.13, 0.12, 8, 0.12)       # pastki halqa
+	# egilgan qo'l: 6 bo'lakli yoy, ustun tepasidan yo'l tomonga
+	var prev := Vector3(0, y0 + 7.9, 0)
+	for i in 6:
+		var t := float(i + 1) / 6.0
+		var p := Vector3(0, y0 + 7.9 + sin(t * PI * 0.5) * 0.55, t * 1.35)
+		var mid := (prev + p) * 0.5
+		var dv := p - prev
+		var b := Basis.looking_at(dv.normalized(), Vector3.UP if absf(dv.normalized().y) < 0.95 else Vector3.FORWARD)
+		k.xf = Transform3D(b, mid)
+		k.cbox("m", Vector3.ZERO, Vector3(0.07, 0.07, dv.length() + 0.04), 0.015)
+		k.xf = Transform3D.IDENTITY
+		prev = p
+	# korpus: yassi, oldi tor, orqasi keng (LED "kobra" shakli)
+	var hc := Vector3(0, y0 + 8.47, 1.55)
+	k.cbox("m", hc, Vector3(0.36, 0.12, 0.78), 0.05)
+	k.cbox("m", hc + Vector3(0, 0.07, -0.05), Vector3(0.3, 0.06, 0.6), 0.03)
+	var surf := k.commit({})
+	var lens := Kit.new()
+	lens.cbox("l", hc + Vector3(0, -0.065, 0.02), Vector3(0.28, 0.025, 0.6), 0.01)
+	return [surf[0][0], lens.commit({})[0][0]]

@@ -10,6 +10,7 @@ extends "res://scripts/city.gd"
 ## haqiqiy xaritadan to'ldiriladi; yo'l grafi `graph` (road_graph.gd) da.
 
 const RoadGraph = preload("res://scripts/road_graph.gd")
+const StreetKit = preload("res://scripts/street_kit.gd")
 const DATA_PATH := "res://assets/city/tashkent.city"
 const TILE := 256.0
 const LOAD_R := 620.0          # to'liq bo'laklar radiusi
@@ -60,7 +61,11 @@ var dome_mat: StandardMaterial3D
 var far_mat: StandardMaterial3D
 var far_road_mat: StandardMaterial3D
 var pole_mat: StandardMaterial3D
-var sig_mats := {}             # "g0_red" ...
+var sig_mats := {}
+var sig_body_mat: StandardMaterial3D
+var sig_head_mesh: Mesh
+var sig_lens_mesh: Mesh
+var sig_pole_mesh: Mesh             # "g0_red" ...
 var trunk_mesh: Mesh
 var crown_meshes: Array = []
 var crown_far: Array = []
@@ -322,13 +327,28 @@ func _materials() -> void:
 	pole_mat = m(Color(0.25, 0.27, 0.3), 0.4, 0.7)
 	for g in 2:
 		for c in ["red", "yellow", "green"]:
-			var col: Color = {"red": Color(1, 0.1, 0.05), "yellow": Color(1, 0.75, 0.05), "green": Color(0.1, 1, 0.35)}[c]
+			var col: Color = {"red": Color(1, 0.04, 0.02), "yellow": Color(1, 0.5, 0.0), "green": Color(0.0, 1, 0.42)}[c]
 			var sm := StandardMaterial3D.new()
-			sm.albedo_color = col.darkened(0.7)
+			sm.albedo_color = col.darkened(0.82)       # o'chgan chiroq: to'q, rangi zo'rg'a bilinadi
+			sm.roughness = 0.15
+			sm.metallic_specular = 0.9
 			sm.emission_enabled = true
 			sm.emission = col
-			sm.emission_energy_multiplier = 0.2
+			sm.emission_energy_multiplier = 0.0
+			sm.set_meta("col", col)
 			sig_mats["g%d_%s" % [g, c]] = sm
+	sig_body_mat = m(Color(0.035, 0.04, 0.045), 0.55, 0.0)
+	sig_head_mesh = _sig_head_mesh()
+	sig_lens_mesh = CylinderMesh.new()
+	(sig_lens_mesh as CylinderMesh).top_radius = 0.125
+	(sig_lens_mesh as CylinderMesh).bottom_radius = 0.135
+	(sig_lens_mesh as CylinderMesh).height = 0.04
+	(sig_lens_mesh as CylinderMesh).radial_segments = 16
+	sig_pole_mesh = CylinderMesh.new()
+	(sig_pole_mesh as CylinderMesh).top_radius = 0.075
+	(sig_pole_mesh as CylinderMesh).bottom_radius = 0.1
+	(sig_pole_mesh as CylinderMesh).height = 1.0
+	(sig_pole_mesh as CylinderMesh).radial_segments = 8
 	# daraxtlar (city.gd dagi barg kartalari)
 	leaf_mat = _card_leaf_mat()
 	crown_meshes = [_crown_mesh(11, 52, Vector3(2.9, 2.3, 2.9), false), _crown_mesh(14, 46, Vector3(3.4, 2.7, 3.4), false),
@@ -388,9 +408,13 @@ void fragment() {
 	pm.height = 8.5
 	pm.radial_segments = 6
 	pole_mesh = pm
+	# o'zimiz yasagan ko'cha chirog'i (street_kit.gd): ustun + egilgan qo'l + korpus, linza alohida
+	var lamp: Array = StreetKit.street_lamp()
+	pole_mesh = lamp[0]
 	var hm := BoxMesh.new()
 	hm.size = Vector3(0.45, 0.18, 1.1)
 	head_mesh = hm
+	head_mesh = lamp[1]
 
 
 func _road_shader() -> Shader:
@@ -477,8 +501,12 @@ void fragment() {
 	ALBEDO *= mix(1.0, 0.62, wet);
 	ROUGHNESS = mix(mix(0.86, 0.6, marks), 0.12, wet);
 	SPECULAR = mix(0.3, 0.55, wet);
-	NORMAL_MAP = texture(nrm, wp.xz * 0.25).rgb;
-	NORMAL_MAP_DEPTH = 0.35 * (1.0 - wet * 0.7);
+	// normal dunyo koordinatasida: ustma-ust tushgan lentalar (chorraha, kesishgan ko'chalar) bir xil
+	// yoritiladi, shuning uchun z-fighting oq chiziqli bant bo'lib ko'rinmaydi (tangent mesh ga bog'liq emas)
+	vec2 nt = texture(nrm, wp.xz * 0.25).rg * 2.0 - 1.0;
+	float ns = 0.35 * (1.0 - wet * 0.7);
+	vec3 wn = normalize(vec3(nt.x * ns, 1.0, nt.y * ns));
+	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 }
 """
 	return sh
@@ -759,7 +787,9 @@ func _add_mesh(parent: Node, am: ArrayMesh, mt: Material, shadows := true, vis_e
 	var mi := MeshInstance3D.new()
 	mi.mesh = am
 	mi.material_override = mt
-	if not shadows:
+	# yassi yer qatlamlari (yo'l, maydon, suv, plitka) soya tashlamaydi: ular bir-birining ustida
+	# yotgani uchun soya xaritasida chiziqli "acne" bantlar berardi
+	if not shadows or am.get_aabb().size.y < 0.6:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if vis_end > 0.0:
 		mi.visibility_range_end = vis_end
@@ -1010,9 +1040,9 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 			var fa := 0.0
 			var fb := 0.0
 			if pi == 0 and a_j:
-				fa = (1.0 if zebra else 0.0) + (2.0 if a_sig else 0.0)
+				fa = (1.0 if zebra and _zebra_ok(full, s0 + 1.5, e) else 0.0) + (2.0 if a_sig else 0.0)
 			if pi == npieces - 1 and b_j:
-				fb = (1.0 if zebra else 0.0) + (2.0 if b_sig else 0.0)
+				fb = (1.0 if zebra and _zebra_ok(full, s1 - 1.5, e) else 0.0) + (2.0 if b_sig else 0.0)
 			if md > 0.0 and f > 0 and bk > 0:
 				# chap qatnov qismi (b -> a), o'ng (a -> b)
 				road.road_ribbon(line, -cw / 2.0, -md / 2.0, Y_ROAD, bk, bk, lw, lined, plen_real, fa if fa < 2.0 else fa, fb)
@@ -1026,12 +1056,19 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 			else:
 				road.road_ribbon(line, -cw / 2.0, cw / 2.0, Y_ROAD, f + bk, bk, lw, lined, plen_real, fa, fb)
 			if sw > 0.0:
-				walk.ribbon(line, cw / 2.0 + 0.2, cw / 2.0 + sw, Y_WALK)
-				walk.ribbon(line, -cw / 2.0 - sw, -cw / 2.0 - 0.2, Y_WALK)
-				curb.ribbon(line, cw / 2.0, cw / 2.0 + 0.2, Y_WALK + 0.01)
-				curb.ribbon(line, -cw / 2.0 - 0.2, -cw / 2.0, Y_WALK + 0.01)
-				curb.wall(line, cw / 2.0, Y_ROAD, Y_WALK + 0.01, true)
-				curb.wall(line, -cw / 2.0, Y_ROAD, Y_WALK + 0.01, false)
+				# trotuar faqat boshqa ko'chaning qatnov qismiga tushmagan bo'laklarda (ikki qismli ko'chalar,
+				# yaqin parallel yo'llar): ilgari to'g'ri yo'l ustida baland trotuar paydo bo'lardi
+				for side: float in [1.0, -1.0]:
+					for run in _walk_runs(line, side * (cw / 2.0 + sw * 0.5), side * (cw / 2.0 + 0.1), side * (cw / 2.0 + sw), e):
+						var sl := _sub(line, run.x, run.y)
+						if side > 0.0:
+							walk.ribbon(sl, cw / 2.0 + 0.2, cw / 2.0 + sw, Y_WALK)
+							curb.ribbon(sl, cw / 2.0, cw / 2.0 + 0.2, Y_WALK + 0.01)
+							curb.wall(sl, cw / 2.0, Y_ROAD, Y_WALK + 0.01, true)
+						else:
+							walk.ribbon(sl, -cw / 2.0 - sw, -cw / 2.0 - 0.2, Y_WALK)
+							curb.ribbon(sl, -cw / 2.0 - 0.2, -cw / 2.0, Y_WALK + 0.01)
+							curb.wall(sl, -cw / 2.0, Y_ROAD, Y_WALK + 0.01, false)
 			# ko'cha chiroqlari: katta ko'chalarda har 32 m
 			if rank >= 2:
 				var d := 14.0
@@ -1052,9 +1089,9 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 						var face: Vector2 = s[1]
 						if _tree_on_road(at, false, e):
 							continue    # ikki qismli ko'chaning qo'shni qatnov qismiga tushdi
-						poles.append(Transform3D(Basis(), Vector3(at.x, 4.25, at.y)))
 						var hb := Basis(Vector3.UP, atan2(face.x, face.y))
-						heads.append(Transform3D(hb, Vector3(at.x, 8.5, at.y) + Vector3(face.x, 0, face.y) * 0.5))
+						poles.append(Transform3D(hb, Vector3(at.x, 4.25, at.y)))
+						heads.append(Transform3D(hb, Vector3(at.x, 4.25, at.y)))
 						lamps_out.append(Vector3(at.x, 0, at.y))
 					d += 32.0
 	# chorrahalar
@@ -1070,9 +1107,11 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 		jm.tris(poly, idx, Y_ROAD - 0.002)
 		var corner := _junction_corners(int(j["n"]))
 		if corner.size() >= 3:
-			var cidx := Geometry2D.triangulate_polygon(corner)
-			if not cidx.is_empty():
-				pave.tris(corner, cidx, Y_ROAD - 0.012)
+			# burchak plitkasi = qobiq minus barcha qatnov qismlari (yo'l ustida plitka qolmasin, z-fighting bo'lmasin)
+			for cp in _corner_pave(corner, poly):
+				var ci := Geometry2D.triangulate_polygon(cp)
+				if not ci.is_empty():
+					pave.tris(cp, ci, Y_ROAD - 0.012)
 		if j["sig"]:
 			_signals_for(j, poles, sig_x)
 	var parts := [[road, road_mat, true], [jm, road_mat, true], [walk, walk_mat, true], [pave, walk_mat, true], [curb, curb_mat, true], [med, median_mat, true]]
@@ -1083,17 +1122,20 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 	node.set_meta("lamps", lamps_out)
 	_mm(node, poles, pole_mesh, pole_mat)
 	_mm(node, heads, head_mesh, lamp_mat)
-	var sbox := BoxMesh.new()
-	sbox.size = Vector3(0.28, 0.28, 0.12)
 	for key in sig_x:
-		_mm(node, sig_x[key], sbox, sig_mats[key])
+		if key == "head":
+			_mm(node, sig_x[key], sig_head_mesh, sig_body_mat, true)
+		elif key == "pole":
+			_mm(node, sig_x[key], sig_pole_mesh, sig_body_mat, true)
+		else:
+			_mm(node, sig_x[key], sig_lens_mesh, sig_mats[key])
 
 
-## Svetofor: har kiruvchi yo'lning o'ng tomonida, stop-chiziq oldida ustun va uch chiroq.
-func _signals_for(j: Dictionary, poles: Array[Transform3D], sig_x: Dictionary) -> void:
+## Svetofor (Toshkentcha): har kiruvchi yo'nalishga o'z svetofori. O'ng bordyurda ustun va qora korpusli
+## uch chiroqli bosh (soyabonlari bilan), keng ko'chada esa polosalar ustiga osilgan konsol svetofor.
+## Chiroq yuzi faqat o'z yo'nalishiga qaraydi, orqasi qop-qora: qaysi chiroq sizniki ekani aniq bo'ladi.
+func _signals_for(j: Dictionary, _poles: Array[Transform3D], sig_x: Dictionary) -> void:
 	var node: int = int(j["n"])
-	var ref_e: int = graph.node_edges[node][0]
-	var ref_h: float = graph._heading_at(node, ref_e)
 	for e in graph.node_edges[node]:
 		var incoming_lanes: int = graph.e_f[e] if graph.e_b[e] == node else graph.e_bk[e]
 		if incoming_lanes == 0:
@@ -1101,53 +1143,178 @@ func _signals_for(j: Dictionary, poles: Array[Transform3D], sig_x: Dictionary) -
 		var line: PackedVector2Array = graph.e_pts[e]
 		var at_b: bool = graph.e_b[e] == node
 		var cutd: float = graph.e_cut[e].y if at_b else graph.e_cut[e].x
-		var d: float = (graph.e_len[e] - cutd - 2.0) if at_b else (cutd + 2.0)
+		var d: float = (graph.e_len[e] - cutd - 1.0) if at_b else (cutd + 1.0)
 		var sp: Array = RoadGraph.sample(line, d)
 		var q: Vector2 = sp[0]
 		var dir: Vector2 = sp[1] if at_b else -sp[1]   # harakat yo'nalishi (tugun tomon)
 		var rt := Vector2(-dir.y, dir.x)
 		var cw: float = graph.carriage_width(e)
-		var at := q + rt * (cw / 2.0 + 0.7)
-		var group := 0 if absf(sin(graph._heading_at(node, e) - ref_h)) < 0.7071 else 1
-		poles.append(Transform3D(Basis().scaled(Vector3(1, 0.42, 1)), Vector3(at.x, 1.8, at.y)))
+		var group := _sig_group(node, e)
 		var face := -dir
 		var b := Basis(Vector3.UP, atan2(face.x, face.y))
-		var cols := ["red", "yellow", "green"]
-		for ci in 3:
-			var key := "g%d_%s" % [group, cols[ci]]
-			if not sig_x.has(key):
-				sig_x[key] = []
-			(sig_x[key] as Array).append(Transform3D(b, Vector3(at.x, 3.5 - ci * 0.32, at.y) + Vector3(face.x, 0, face.y) * 0.15))
+		var at := q + rt * (cw / 2.0 + 0.8)
+		# ustun (bordyur yonida) va pastki bosh
+		var ph := 3.4
+		_sig_pole(sig_x, at, 0.0, ph + 0.7)
+		_sig_head(sig_x, b, Vector3(at.x, ph, at.y), face, group)
+		# keng yo'l (2+ polosa): konsol ustidan osilgan bosh, kiruvchi polosalar o'rtasi ustida
+		var in_w: float = float(incoming_lanes) * float(graph.e_lw[e])
+		if incoming_lanes >= 2 or in_w > 6.5:
+			var out_l: int = graph.e_bk[e] if graph.e_b[e] == node else graph.e_f[e]
+			var lane_c := 0.0 if out_l == 0 else (float(graph.e_med[e]) * 0.5 + in_w * 0.5)   # bir tomonlama yo'lda polosalar o'rtada
+			var reach := cw / 2.0 + 0.8 - lane_c
+			var top := 6.6
+			_sig_pole(sig_x, at, ph + 0.7, top + 0.15)
+			var arm_c := at - rt * (reach * 0.5 + 0.3)
+			if not sig_x.has("pole"):
+				sig_x["pole"] = []
+			# gorizontal konsol: ustun meshini yotqizamiz
+			var lay := Basis(Vector3(-rt.y, 0, rt.x).normalized(), PI / 2.0)
+			(sig_x["pole"] as Array).append(Transform3D(lay * Basis.from_scale(Vector3(0.7, reach + 0.6, 0.7)), Vector3(arm_c.x, top, arm_c.y)))
+			var hang := at - rt * reach
+			_sig_head(sig_x, b, Vector3(hang.x, top - 0.75, hang.y), face, group)
+
+
+func _sig_pole(sig_x: Dictionary, at: Vector2, y0: float, y1: float) -> void:
+	if not sig_x.has("pole"):
+		sig_x["pole"] = []
+	(sig_x["pole"] as Array).append(Transform3D(Basis().scaled(Vector3(1, y1 - y0, 1)), Vector3(at.x, (y0 + y1) * 0.5, at.y)))
+
+
+func _sig_head(sig_x: Dictionary, b: Basis, c: Vector3, face: Vector2, group: int) -> void:
+	if not sig_x.has("head"):
+		sig_x["head"] = []
+	(sig_x["head"] as Array).append(Transform3D(b, c))
+	var lens_b := b * Basis(Vector3.RIGHT, PI / 2.0)
+	var cols := ["red", "yellow", "green"]
+	for ci in 3:
+		var key := "g%d_%s" % [group, cols[ci]]
+		if not sig_x.has(key):
+			sig_x[key] = []
+		(sig_x[key] as Array).append(Transform3D(lens_b, c + Vector3(0, 0.36 - ci * 0.36, 0) + Vector3(face.x, 0, face.y) * 0.155))
+
+
+## Svetofor boshi: qora korpus, har chiroq ustida soyabon (kunduzi quyosh chiroqni "o'chirmasin").
+func _sig_head_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var bx := BoxMesh.new()
+	bx.size = Vector3(0.4, 1.14, 0.28)
+	st.append_from(bx, 0, Transform3D())
+	var back := BoxMesh.new()
+	back.size = Vector3(0.62, 1.34, 0.02)            # orqa qalqon: kontrast uchun
+	st.append_from(back, 0, Transform3D(Basis(), Vector3(0, 0, -0.15)))
+	for ci in 3:
+		var y := 0.36 - ci * 0.36
+		# soyabon: yarim silindr qobig'i (ustki yarmi), oldinga 0.2 m chiqib turadi
+		var segs := 8
+		for k in segs:
+			var a0 := PI * float(k) / segs
+			var a1 := PI * float(k + 1) / segs
+			var r := 0.16
+			var p0 := Vector3(cos(a0) * r, y + sin(a0) * r, 0.14)
+			var p1 := Vector3(cos(a1) * r, y + sin(a1) * r, 0.14)
+			var p2 := Vector3(cos(a1) * r, y + sin(a1) * r * 0.85, 0.36)
+			var p3 := Vector3(cos(a0) * r, y + sin(a0) * r * 0.85, 0.36)
+			var n := Vector3(cos(a0), sin(a0), 0)
+			for v in [p0, p1, p2, p0, p2, p3, p0, p2, p1, p0, p3, p2]:
+				st.set_normal(n)
+				st.add_vertex(v)
+	st.generate_normals()
+	return st.commit()
+
+
+## Ikki faza guruhi: tugunning birinchi yo'liga parallel yo'nalishlar 0, kesib o'tuvchilar 1.
+func _sig_group(node: int, edge: int) -> int:
+	var ref_h: float = graph._heading_at(node, graph.node_edges[node][0])
+	return 0 if absf(sin(graph._heading_at(node, edge) - ref_h)) < 0.7071 else 1
+
+
+const SIG_CYCLE := 30.0
+const SIG_GREEN := 9.0      # doimiy yashil
+const SIG_BLINK := 3.0      # yashil 3 marta miltillaydi
+const SIG_AMBER := 3.0
+
+## Guruh holati: [rang, qolgan soniya, miltillash payti yonganmi].
+func sig_phase(group: int) -> Array:
+	var t := fmod(_phase, SIG_CYCLE)
+	var half := SIG_CYCLE / 2.0
+	var active := group == (0 if t < half else 1)
+	var tt := fmod(t, half)
+	if not active:
+		var left := (SIG_CYCLE - t) if group == 0 else (half - t)
+		return ["red", maxf(left, 0.0), true]
+	if tt < SIG_GREEN:
+		return ["green", SIG_GREEN + SIG_BLINK - tt, true]
+	if tt < SIG_GREEN + SIG_BLINK:
+		return ["green", SIG_GREEN + SIG_BLINK - tt, fmod(tt - SIG_GREEN, 1.0) < 0.5]
+	return ["yellow", half - tt, true]
 
 
 func _update_signals() -> void:
 	if sig_mats.is_empty():
 		return
-	var cyc := 30.0
-	var t := fmod(_phase, cyc)
-	var half := cyc / 2.0
 	for g in 2:
-		var mine := g == (0 if t < half else 1)
-		var tt := fmod(t, half)
-		var state := "red"
-		if mine:
-			state = "yellow" if tt > half - 3.0 else "green"
+		var ph := sig_phase(g)
 		for c in ["red", "yellow", "green"]:
-			(sig_mats["g%d_%s" % [g, c]] as StandardMaterial3D).emission_energy_multiplier = 4.0 if c == state else 0.05
+			var on: bool = c == ph[0] and bool(ph[2])
+			var sm := sig_mats["g%d_%s" % [g, c]] as StandardMaterial3D
+			sm.emission_energy_multiplier = 1.1 if on else 0.0     # AgX da kuchli yorug'lik oq bo'lib ketadi: rang saqlansin
+			sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if on else BaseMaterial3D.SHADING_MODE_PER_PIXEL
+			sm.albedo_color = (sm.get_meta("col") as Color) if on else (sm.get_meta("col") as Color).darkened(0.9)
 
 
 ## Transport uchun: shu qirradan tugunga kirishda svetofor rangi (vizual bilan bir xil).
 func signal_state(node: int, edge: int) -> String:
 	if graph.node_signal[node] == 0:
 		return "green"
-	var ref_h: float = graph._heading_at(node, graph.node_edges[node][0])
-	var group := 0 if absf(sin(graph._heading_at(node, edge) - ref_h)) < 0.7071 else 1
-	var cyc := 30.0
-	var t := fmod(_phase, cyc)
-	var half := cyc / 2.0
-	if group == (0 if t < half else 1):
-		return "yellow" if fmod(t, half) > half - 3.0 else "green"
-	return "red"
+	return String(sig_phase(_sig_group(node, edge))[0])
+
+
+## O'yinchi HUD uchun: p nuqtadan f yo'nalishda oldinda (max_d m ichida) svetoforli chorraha bo'lsa
+## {state, secs, dist, blink}; bo'lmasa bo'sh lug'at. Faqat o'z polosangizga tegishli chiroq.
+func light_state_for(p: Vector2, f: Vector2, max_d := 100.0) -> Dictionary:
+	var fn := f.normalized()
+	var best := -1
+	var bd := max_d
+	var be := -1
+	for e in graph.edges_near(p, 25.0):
+		var Ld: float = graph.e_len[e]
+		var pts: PackedVector2Array = graph.e_pts[e]
+		# qaysi uchiga qarab ketyapmiz: yo'l yo'nalishi bilan solishtiramiz
+		var near_dir: Vector2 = RoadGraph.sample(pts, clampf(_proj_on(pts, p), 0.0, Ld))[1]
+		var fwd := near_dir.dot(fn) > 0.0
+		var nd: int = graph.e_b[e] if fwd else graph.e_a[e]
+		if absf(near_dir.dot(fn)) < 0.6 or graph.node_signal[nd] == 0:
+			continue
+		var dd: float = (graph.node_pos[nd] as Vector2).distance_to(p)
+		if (graph.node_pos[nd] - p).dot(fn) < 0.0:
+			continue
+		if dd < bd:
+			bd = dd
+			best = nd
+			be = e
+	if best < 0:
+		return {}
+	var ph := sig_phase(_sig_group(best, be))
+	return {"state": ph[0], "secs": ph[1], "dist": bd, "blink": not bool(ph[2]) or (ph[0] == "green" and float(ph[1]) <= SIG_BLINK)}
+
+
+func _proj_on(pts: PackedVector2Array, p: Vector2) -> float:
+	var acc := 0.0
+	var bd := INF
+	var bs := 0.0
+	for i in pts.size() - 1:
+		var a := pts[i]
+		var ab := pts[i + 1] - a
+		var L2 := maxf(ab.length_squared(), 0.0001)
+		var t := clampf((p - a).dot(ab) / L2, 0.0, 1.0)
+		var d := (a + ab * t).distance_to(p)
+		if d < bd:
+			bd = d
+			bs = acc + sqrt(L2) * t
+		acc += sqrt(L2)
+	return bs
 
 
 ## O'yinchi uchun: p nuqtadagi chorrahaga f yo'nalishda kirayotganda svetofor rangi.
@@ -2246,6 +2413,112 @@ func _tree_on_road(p: Vector2, walk := true, skip := -1) -> bool:
 	return false
 
 
+## Chorraha burchak plitkasi: qavariq qobiqdan yaqin atrofdagi har bir ko'chaning qatnov qismi
+## va chorraha asfalti kesib tashlanadi. Teshik chiqadigan kesish (kesuvchi butunlay ichida) o'tkazib yuboriladi.
+func _corner_pave(hull: PackedVector2Array, jpoly: PackedVector2Array) -> Array:
+	var c := Vector2.ZERO
+	for q in hull:
+		c += q
+	c /= float(hull.size())
+	var R := 0.0
+	for q in hull:
+		R = maxf(R, q.distance_to(c))
+	var cutters: Array = []
+	for e in graph.edges_near(c, R + 10.0):
+		var line: PackedVector2Array = graph.e_pts[e]
+		var L: float = graph.e_len[e]
+		var s := _proj_on(line, c)
+		var sub := _sub(line, maxf(0.0, s - R - 25.0), minf(L, s + R + 25.0))
+		if sub.size() < 2:
+			continue
+		var hw: float = graph.carriage_width(e) / 2.0 + 0.05
+		var lft := RoadGraph.offset_line(sub, hw)
+		var rgt := RoadGraph.offset_line(sub, -hw)
+		rgt.reverse()
+		var cp := lft + rgt
+		if cp.size() >= 3:
+			cutters.append(cp)
+	cutters.append(jpoly)
+	var polys: Array = [hull]
+	for cut in cutters:
+		var nxt: Array = []
+		for pg in polys:
+			var res := Geometry2D.clip_polygons(pg, cut)
+			var hole := false
+			if res.size() >= 2:
+				for a in res.size():
+					for b in res.size():
+						if a != b and Geometry2D.is_point_in_polygon((res[a] as PackedVector2Array)[0], res[b]):
+							hole = true
+			if hole:
+				nxt.append(pg)
+			else:
+				for r in res:
+					if (r as PackedVector2Array).size() >= 3 and absf(_area(r)) > 0.5:
+						nxt.append(r)
+		polys = nxt
+	return polys
+
+
+static func _area(pg: PackedVector2Array) -> float:
+	var a := 0.0
+	for i in pg.size():
+		var p0 := pg[i]
+		var p1 := pg[(i + 1) % pg.size()]
+		a += p0.x * p1.y - p1.x * p0.y
+	return a * 0.5
+
+
+
+## Zebra faqat o'z qatnov qismida: chorraha murakkab bo'lib, zebra joyi boshqa ko'chaning ustiga tushsa chizilmaydi.
+func _zebra_ok(line: PackedVector2Array, d: float, e: int) -> bool:
+	var sp: Array = RoadGraph.sample(line, d)
+	var q: Vector2 = sp[0]
+	var rt := Vector2(-(sp[1] as Vector2).y, (sp[1] as Vector2).x)
+	var hw: float = graph.carriage_width(e) * 0.5
+	for o: float in [0.0, hw * 0.8, -hw * 0.8]:
+		if _tree_on_road(q + rt * o, false, e):
+			return false
+	return true
+
+
+## Trotuar bo'laklari: chiziq bo'ylab 2 m qadam, trotuarning ichki/o'rta/tashqi nuqtasi boshqa qirraning
+## qatnov qismiga tushsa o'sha joy kesiladi. Natija: [boshi, oxiri] juftlari (chiziq uzunligi bo'yicha).
+func _walk_runs(line: PackedVector2Array, off_mid: float, off_in: float, off_out: float, e: int) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var L := 0.0
+	for i in line.size() - 1:
+		L += line[i].distance_to(line[i + 1])
+	if L < 0.5:
+		return out
+	var n := maxi(1, ceili(L / 2.0))
+	var step := L / n
+	var ok := PackedByteArray()
+	ok.resize(n + 1)
+	for i in n + 1:
+		var sp: Array = RoadGraph.sample(line, minf(i * step, L))
+		var q: Vector2 = sp[0]
+		var rt := Vector2(-(sp[1] as Vector2).y, (sp[1] as Vector2).x)
+		var bad := false
+		for o: float in [off_in, off_mid, off_out]:
+			if _tree_on_road(q + rt * o, false, e):
+				bad = true
+				break
+		ok[i] = 0 if bad else 1
+	var start := -1.0
+	for i in n + 1:
+		if ok[i] == 1 and start < 0.0:
+			start = maxf(0.0, (i - 0.5) * step) if i > 0 else 0.0
+		elif ok[i] == 0 and start >= 0.0:
+			var en := (i - 0.5) * step
+			if en - start > 1.2:
+				out.append(Vector2(start, en))
+			start = -1.0
+	if start >= 0.0 and L - start > 1.2:
+		out.append(Vector2(start, L))
+	return out
+
+
 func _in_obbs(p: Vector2, rects: Array, pad: float) -> bool:
 	for o in rects:
 		var d := p - Vector2(float(o[0]), float(o[1]))
@@ -2646,8 +2919,13 @@ class _Mesh:
 			acc += seg
 
 	func tris(poly: PackedVector2Array, idx: PackedInt32Array, y: float) -> void:
-		for i in idx:
-			_push(Vector3(poly[i].x, y, poly[i].y), Vector3.UP, Vector2.ZERO, Color.WHITE, Vector2.ZERO, Vector4.ZERO)
+		# har bir uchburchak yuqoriga qaratiladi (cap bilan bir xil qoida): teskari uchburchak
+		# cull_disabled materialda pastga qaragan normal bilan oqarib, chorrahalarda chiziqli bant berardi
+		for t in range(0, idx.size() - 2, 3):
+			var p0 := poly[idx[t]]; var p1 := poly[idx[t + 1]]; var p2 := poly[idx[t + 2]]
+			var order := [p0, p1, p2] if (p1 - p0).cross(p2 - p0) >= 0.0 else [p0, p2, p1]
+			for q: Vector2 in order:
+				_push(Vector3(q.x, y, q.y), Vector3.UP, Vector2.ZERO, Color.WHITE, Vector2.ZERO, Vector4.ZERO)
 
 	## Vertikal devor chiziq bo'ylab (bordyur, kanal qirg'og'i). face_right: normal o'ngga.
 	func wall(line: PackedVector2Array, off: float, y0: float, y1: float, face_right: bool) -> void:

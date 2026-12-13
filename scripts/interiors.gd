@@ -84,6 +84,9 @@ var _flash: ColorRect
 var _board: Label3D
 var _mats := {}
 var _ent_t := 0.0
+var ceilings: Array = []      # shiftlar (reja suratida yashiriladi)
+var annex_rooms: Array = []   # [{"label", "c": Vector3 (mahalliy markaz), "size": Vector2, "door": Vector3}]
+var _annex: Array = []        # joriy xonaning yon qanotlari (ANNEX dan)
 var entrances := {}      # id -> {"door": Vector3, "n": Vector3, "node": Node3D}
 
 ## Kirish rangi va peshlavha rangi (har joyning o'z ko'rinishi).
@@ -525,22 +528,23 @@ func _light(pos: Vector3, energy := 1.0, rng := 9.0, col := Color(1.0, 0.94, 0.8
 func _shell(w: float, d: float, wall: Color, wains: Color, floor_tex: String, floor_c := Color.WHITE, tile := 1.2, light_c := Color(1.0, 0.94, 0.84)) -> void:
 	var wm := _m(wall, 0.9)
 	_box(Vector3(w + 0.4, 0.2, d + 0.4), Vector3(0, -0.1, d / 2.0), _m(floor_c, 0.35 if floor_tex in ["marble", "white"] else 0.8, 0.0, floor_tex, tile))
-	_box(Vector3(w + 0.4, 0.2, d + 0.4), Vector3(0, H + 0.1, d / 2.0), _m(Color(0.93, 0.93, 0.9), 0.95))
+	ceilings.append(_box(Vector3(w + 0.4, 0.2, d + 0.4), Vector3(0, H + 0.1, d / 2.0), _m(Color(0.93, 0.93, 0.9), 0.95)))
 	_box(Vector3(w + 0.4, H, 0.2), Vector3(0, H / 2.0, d + 0.1), wm)
 	_box(Vector3(w + 0.4, H, 0.2), Vector3(0, H / 2.0, -0.1), wm)
-	_box(Vector3(0.2, H, d), Vector3(-w / 2.0 - 0.1, H / 2.0, d / 2.0), wm)
-	_box(Vector3(0.2, H, d), Vector3(w / 2.0 + 0.1, H / 2.0, d / 2.0), wm)
-	# pastki panel (yog'och yoki bo'yoq) va plintus
 	var pm := _m(wains, 0.6)
+	var trim := _m(wains.darkened(0.35), 0.5)
+	for sx in [-1.0, 1.0]:
+		var gz := _side_door(sx)
+		# yon devor, panel, plintus: yon qanotga eshik o'rni bo'lsa, bo'laklab
+		_zwall(sx * (w / 2.0 + 0.1), 0.2, 0.0, d, gz, H, wm, true)
+		_zwall(sx * (w / 2.0 - 0.02), 0.04, 0.0, d, gz, 1.1, pm, false)
+		_zwall(sx * (w / 2.0 - 0.045), 0.03, 0.0, d, gz, 0.06, trim, false, 1.09)
+		if gz >= 0.0:
+			_door_casing(Vector3(sx * (w / 2.0 - 0.03), 0, gz), sx, wains.darkened(0.2))
 	_box(Vector3(w, 1.1, 0.04), Vector3(0, 0.55, d - 0.02), pm, false)
 	_box(Vector3(w, 1.1, 0.04), Vector3(0, 0.55, 0.02), pm, false)
-	_box(Vector3(0.04, 1.1, d), Vector3(-w / 2.0 + 0.02, 0.55, d / 2.0), pm, false)
-	_box(Vector3(0.04, 1.1, d), Vector3(w / 2.0 - 0.02, 0.55, d / 2.0), pm, false)
-	var trim := _m(wains.darkened(0.35), 0.5)
 	for z in [0.045, d - 0.045]:
 		_box(Vector3(w, 0.06, 0.03), Vector3(0, 1.12, z), trim, false)
-	for x in [-w / 2.0 + 0.045, w / 2.0 - 0.045]:
-		_box(Vector3(0.03, 0.06, d), Vector3(x, 1.12, d / 2.0), trim, false)
 	# eshik: tashqari ko'rinishi, shisha, ramka, tutqich, CHIQISH yozuvi
 	var night: float = clampf(float(main.nt), 0.0, 1.0)
 	var view := _view_mat(night > 0.5)
@@ -569,6 +573,8 @@ func _shell(w: float, d: float, wall: Color, wains: Color, floor_tex: String, fl
 	for i in nwin:
 		var z := (float(i) + 0.75) * d / float(nwin + 0.5)
 		for s in [-1.0, 1.0]:
+			if _side_door(s) >= 0.0:
+				continue
 			var x: float = s * (w / 2.0 - 0.01)
 			_quad(Vector2(2.0, 1.7), Vector3(x, 2.25, z), view, -s * PI / 2.0)
 			_box(Vector3(0.02, 1.7, 2.0), Vector3(x - s * 0.04, 2.25, z), glass, false)
@@ -783,6 +789,9 @@ func _build(id: String) -> void:
 	var r: Dictionary = ROOMS[id]
 	var w: float = r["w"]
 	var d: float = r["d"]
+	ceilings.clear()
+	annex_rooms.clear()
+	_annex = ANNEX.get(id, [])
 	match String(r["k"]):
 		"dxm":
 			_build_dxm(w, d)
@@ -794,6 +803,8 @@ func _build(id: String) -> void:
 			_build_food(id, w, d)
 		_:
 			_build_service(id, w, d)
+	for a in _annex:
+		_build_annex(id, a, w, d)
 
 func _on_enter(id: String) -> void:
 	match id:
@@ -1890,6 +1901,7 @@ func _tandir(c: Vector3) -> void:
 	dome.scale = Vector3(1, 0.85, 1)
 	_cyl(0.26, 0.12, c + Vector3(0, 1.25, 0), clay, false, null, 0.3)
 	_cyl(0.2, 0.02, c + Vector3(0, 1.31, 0), _m(Color(1.0, 0.45, 0.1), 0.6, 0.0, "", 1.0, 3.5))
+	_steam(c + Vector3(0, 1.45, 0), 10)
 	var fire := OmniLight3D.new()
 	fire.position = c + Vector3(0, 1.5, 0)
 	fire.light_color = Color(1.0, 0.55, 0.2)
@@ -2299,7 +2311,7 @@ func _dress(id: String, w: float, d: float) -> void:
 			for k in 8:
 				_box(Vector3(0.15, 0.1, 0.08), Vector3(w / 2.0 - 0.35, 0.8 + float(k / 4) * 0.4, 7.8 + float(k % 4) * 0.25), _m([Color(0.9, 0.9, 0.95), Color(0.85, 0.3, 0.3), Color(0.3, 0.6, 0.85)][k % 3], 0.5), false)
 			_box(Vector3(1.0, 2.2, 0.06), Vector3(-w / 2.0 + 2.0, 1.1, d - 0.05), _m(Color(0.75, 0.82, 0.85), 0.5), false)
-			_sign("SHIFOKOR XONASI\n№ 3", Vector3(-w / 2.0 + 2.0, 2.45, d - 0.1), 22, Color(0.15, 0.4, 0.45), PI, false)
+			_sign("RENTGEN XONASI\nKirish mumkin emas", Vector3(-w / 2.0 + 2.0, 2.45, d - 0.1), 22, Color(0.15, 0.4, 0.45), PI, false)
 			_box(Vector3(1.2, 0.7, 0.05), Vector3(-w / 2.0 + 4.5, 2.4, d - 0.06), _m(Color(0.05, 0.08, 0.1), 0.3, 0.0, "", 1.0, 0.3), false)
 			_sign("NAVBAT\nA-12  →  3-xona\nA-13  →  1-xona", Vector3(-w / 2.0 + 4.5, 2.4, d - 0.09), 20, Color(0.3, 1.0, 0.5), PI, false)
 			_sign("Sog'lig'ingiz — boyligingiz", Vector3(-w / 2.0 + 0.1, 2.4, 6.0), 40, Color(0.15, 0.45, 0.48), PI / 2.0, false)
@@ -2573,3 +2585,537 @@ static func _short_title(id: String) -> String:
 		"sim":
 			return "Aloqa+"
 	return t.to_upper() if t.length() < 18 else t
+
+
+# ---------- xonalarga bo'lish: yon qanot (yo'lak + xonalar) ----------
+
+## Har joyning haqiqiy tuzilishi: asosiy zal yonida yo'lak va xonalar.
+## side: 1 o'ng, -1 chap devor; door: zal devoridagi eshik o'rni (z); deep: xonalar chuqurligi.
+## rooms: [tur, yozuv, uzunlik (z bo'yicha), rejim]. Rejim: "open" (hamma uchun),
+## "npc" (xodimlar xonasi, ichida odamlar, eshik ochiq), "lock" (xodimlar xonasi, eshik qulf).
+const ANNEX := {
+	"dxm": [{"side": 1, "door": 6.0, "deep": 5.0, "rooms": [
+		["wc", "HOJATXONA", 3.5, "open"], ["office", "RAHBAR QABULXONASI", 4.0, "npc"], ["archive", "ARXIV", 4.0, "lock"],
+		["print", "ID KARTA CHOP ETISH", 3.5, "npc"], ["staff", "XODIMLAR XONASI", 3.0, "lock"]]}],
+	"sim": [{"side": 1, "door": 7.6, "deep": 4.5, "rooms": [
+		["store", "OMBOR", 4.0, "lock"], ["tech", "TEXNIK XIZMAT", 3.0, "npc"], ["wc", "HOJATXONA", 3.0, "open"]]}],
+	"school": [{"side": 1, "door": 3.0, "deep": 6.0, "rooms": [
+		["class", "NAZARIYA XONASI", 6.5, "open"], ["office", "DIREKTOR", 4.0, "npc"], ["wc", "HOJATXONA", 3.5, "open"]]}],
+	"choyxona": [{"side": -1, "door": 4.2, "deep": 5.5, "rooms": [
+		["kitchen_qozon", "OSHXONA", 7.0, "npc"], ["store", "OMBOR", 3.0, "lock"], ["wc", "HOJATXONA", 4.0, "open"]]}],
+	"osh": [{"side": -1, "door": 4.2, "deep": 6.0, "rooms": [
+		["kitchen_qozon", "OSHXONA", 7.0, "npc"], ["dish", "IDISH YUVISH", 3.0, "npc"], ["wc", "HOJATXONA", 4.0, "open"]]}],
+	"kabob": [{"side": -1, "door": 3.6, "deep": 5.0, "rooms": [
+		["kitchen_mangal", "OSHXONA", 6.0, "npc"], ["store", "OMBOR", 3.0, "lock"], ["wc", "HOJATXONA", 3.0, "open"]]}],
+	"fastfud": [{"side": -1, "door": 3.6, "deep": 5.0, "rooms": [
+		["kitchen_fry", "OSHXONA", 6.0, "npc"], ["store", "OMBOR", 3.0, "lock"], ["wc", "HOJATXONA", 3.0, "open"]]}],
+	"somsa": [{"side": 1, "door": 3.0, "deep": 4.5, "rooms": [
+		["dough", "XAMIR XONASI", 5.0, "npc"], ["wc", "HOJATXONA", 4.0, "open"]]}],
+	"post": [{"side": -1, "door": 7.6, "deep": 5.0, "rooms": [
+		["sort", "SARALASH", 5.0, "npc"], ["store", "OMBOR", 2.5, "lock"], ["wc", "HOJATXONA", 2.5, "open"]]}],
+	"hospital": [{"side": -1, "door": 2.4, "deep": 5.0, "rooms": [
+		["wc", "HOJATXONA", 2.5, "open"], ["doctor", "1-XONA · TERAPEVT", 3.0, "open"], ["doctor", "2-XONA · JARROH", 3.0, "open"],
+		["ward", "PALATA", 3.5, "open"]]}],
+	"police": [{"side": 1, "door": 8.6, "deep": 5.0, "rooms": [
+		["office", "TERGOVCHI", 3.0, "npc"], ["cell", "VAQTINCHA SAQLASH", 3.5, "lock"], ["staff", "NAVBATCHI XONA", 2.0, "lock"],
+		["wc", "HOJATXONA", 2.5, "open"]]}],
+	"kiyim": [{"side": -1, "door": 7.6, "deep": 5.0, "rooms": [
+		["store", "OMBOR", 5.0, "lock"], ["staff", "XODIMLAR", 3.0, "npc"], ["wc", "HOJATXONA", 3.0, "open"]]}],
+	"sartarosh": [{"side": 1, "door": 6.6, "deep": 4.5, "rooms": [
+		["wash", "BOSH YUVISH", 3.5, "open"], ["store", "OMBOR", 2.5, "lock"], ["wc", "HOJATXONA", 3.0, "open"]]}],
+	"sport": [{"side": -1, "door": 3.0, "deep": 5.0, "rooms": [
+		["locker", "KIYINISH · ERKAKLAR", 4.5, "open"], ["locker", "KIYINISH · AYOLLAR", 4.5, "lock"], ["shower", "DUSH", 2.5, "open"],
+		["wc", "HOJATXONA", 2.5, "open"]]}],
+	"kino": [{"side": 1, "door": 6.0, "deep": 9.0, "rooms": [
+		["cinema", "ZAL 1", 6.0, "open"], ["cinema", "ZAL 2", 6.0, "open"]]},
+		{"side": -1, "door": 10.7, "deep": 4.0, "rooms": [
+		["store", "PROYEKSIYA XONASI", 4.0, "lock"], ["staff", "XODIMLAR", 4.0, "lock"], ["wc", "HOJATXONA", 4.0, "open"]]}],
+}
+const CW := 1.8         # yo'lak kengligi
+const DOOR_W := 1.3     # eshik o'rni kengligi
+
+var _ax := {}           # joriy qanot: sx, x0 (xonalar boshlanishi, markazdan)
+
+## Zal yon devoridagi eshik o'rni (z) yoki -1.
+func _side_door(sx: float) -> float:
+	for a in _annex:
+		if float(a["side"]) == sx:
+			return float(a["door"])
+	return -1.0
+
+## z bo'yicha devor (x da), gz >= 0 bo'lsa eshik o'rni bilan (yuqorida peshtoq).
+func _zwall(x: float, th: float, z0: float, z1: float, gz: float, h: float, mat: Material, collide: bool, y0 := 0.0) -> void:
+	if gz < 0.0:
+		_box(Vector3(th, h, z1 - z0), Vector3(x, y0 + h / 2.0, (z0 + z1) / 2.0), mat, collide)
+		return
+	var a := gz - DOOR_W / 2.0
+	var b := gz + DOOR_W / 2.0
+	if a > z0:
+		_box(Vector3(th, h, a - z0), Vector3(x, y0 + h / 2.0, (z0 + a) / 2.0), mat, collide)
+	if z1 > b:
+		_box(Vector3(th, h, z1 - b), Vector3(x, y0 + h / 2.0, (b + z1) / 2.0), mat, collide)
+	if y0 + h > 2.4:
+		var lo := maxf(y0, 2.4)
+		_box(Vector3(th, y0 + h - lo, DOOR_W), Vector3(x, (lo + y0 + h) / 2.0, gz), mat, collide)
+
+## x bo'yicha devor (z da), gx >= 0 bo'lsa (u o'qida) eshik o'rni bilan.
+func _xwall(z: float, th: float, u0: float, u1: float, sx: float, h: float, mat: Material) -> void:
+	_box(Vector3(u1 - u0, h, th), Vector3(sx * (u0 + u1) / 2.0, h / 2.0, z), mat)
+
+## Eshik o'rni atrofidagi qoplama (ramka).
+func _door_casing(c: Vector3, sx: float, col: Color) -> void:
+	var m := _m(col, 0.5)
+	for dz in [-DOOR_W / 2.0 - 0.04, DOOR_W / 2.0 + 0.04]:
+		_box(Vector3(0.06, 2.45, 0.08), c + Vector3(0, 1.225, dz), m, false)
+	_box(Vector3(0.06, 0.08, DOOR_W + 0.16), c + Vector3(0, 2.44, 0), m, false)
+
+## Qanot ichidagi nuqta: a xona chuqurligi bo'yicha (0 = yo'lak devori), b = z.
+func _P(a: float, y: float, b: float) -> Vector3:
+	return Vector3(float(_ax["sx"]) * (float(_ax["x0"]) + a), y, b)
+
+## Yo'lakka (zal tomonga) qaragan yaw va ichkariga qaragan yaw.
+func _yaw_in() -> float:
+	return float(_ax["sx"]) * PI / 2.0
+func _yaw_out() -> float:
+	return -float(_ax["sx"]) * PI / 2.0
+
+func _build_annex(id: String, a: Dictionary, w: float, d: float) -> void:
+	var sx: float = a["side"]
+	var deep: float = a["deep"]
+	var u_c0 := w / 2.0 + 0.2              # yo'lak boshlanishi
+	var u_r0 := u_c0 + CW + 0.15           # xonalar boshlanishi
+	var u_r1 := u_r0 + deep
+	_ax = {"sx": sx, "x0": u_r0}
+	var wall := _m(Color(0.93, 0.92, 0.88), 0.9)
+	var lino := _m(Color(0.78, 0.78, 0.76), 0.5, 0.0, "marble", 1.0)
+	# pol, shift, tashqi devorlar
+	var cu := (u_c0 + u_r1 + 0.2) / 2.0
+	var span := u_r1 + 0.2 - u_c0
+	_box(Vector3(span, 0.2, d + 0.4), Vector3(sx * cu, -0.1, d / 2.0), lino)
+	ceilings.append(_box(Vector3(span, 0.2, d + 0.4), Vector3(sx * cu, H + 0.1, d / 2.0), _m(Color(0.93, 0.93, 0.9), 0.95)))
+	_box(Vector3(span, H, 0.2), Vector3(sx * cu, H / 2.0, -0.1), wall)
+	_box(Vector3(span, H, 0.2), Vector3(sx * cu, H / 2.0, d + 0.1), wall)
+	_box(Vector3(0.2, H, d), Vector3(sx * (u_r1 + 0.1), H / 2.0, d / 2.0), wall)
+	# zaldan yo'lakka kirish yozuvi
+	var labels: PackedStringArray = []
+	for r in a["rooms"]:
+		if String(r[3]) == "open" and not String(r[1]) in labels:
+			labels.append(String(r[1]))
+	_box(Vector3(0.04, 0.32, 1.9), Vector3(sx * (w / 2.0 - 0.04), 2.75, float(a["door"])), _m(Color(0.12, 0.3, 0.42), 0.4, 0.0, "", 1.0, 0.4), false)
+	_sign("→ " + " · ".join(labels.slice(0, 2)), Vector3(sx * (w / 2.0 - 0.07), 2.75, float(a["door"])), 22, Color.WHITE, -sx * PI / 2.0, false)
+	# yo'lak: plintus, chiroqlar, skameyka
+	var nl := maxi(1, int(d / 4.0))
+	for i in nl:
+		var z := (float(i) + 0.5) * d / float(nl)
+		_box(Vector3(0.7, 0.04, 0.7), Vector3(sx * (u_c0 + CW / 2.0), H - 0.02, z), _m(Color(1.0, 0.96, 0.88), 0.5, 0.0, "", 1.0, 1.4), false)
+		_light(Vector3(sx * (u_c0 + CW / 2.0), H - 0.4, z), 0.55, 5.0)
+	_box(Vector3(0.04, 0.12, d), Vector3(sx * (u_c0 + 0.02), 0.06, d / 2.0), _m(Color(0.3, 0.3, 0.32), 0.6), false)
+	_corridor_details(sx, u_c0, d, float(a["door"]))
+	# xonalar
+	var z0 := 0.0
+	var gaps: Array = []
+	for r in a["rooms"]:
+		var ln: float = r[2]
+		var z1 := minf(d, z0 + ln)
+		var gz := z0 + minf(1.0, ln / 2.0)
+		if String(r[0]) == "cinema":
+			gz = (z0 + z1) / 2.0
+		gaps.append(gz)
+		if z1 < d - 0.05:
+			_xwall(z1, 0.15, u_r0 - 0.08, u_r1, sx, H, wall)
+		annex_rooms.append({"label": String(r[1]), "kind": String(r[0]), "z0": z0, "z1": z1, "door": _P(0, 0, gz), "side": sx, "deep": deep})
+		_room_door(String(r[1]), String(r[3]), gz, u_r0 - 0.075, sx)
+		_light(_P(deep / 2.0, H - 0.5, (z0 + z1) / 2.0), 0.9 if String(r[0]) != "cinema" else 0.25, maxf(deep, ln) * 0.9)
+		_box(Vector3(0.8, 0.04, 0.8), _P(deep / 2.0, H - 0.02, (z0 + z1) / 2.0), _m(Color(1.0, 0.96, 0.88), 0.5, 0.0, "", 1.0, 1.2 if String(r[0]) != "cinema" else 0.2), false)
+		_furnish(id, String(r[0]), String(r[3]), deep, z0, z1)
+		_room_details(String(r[0]), deep, z0, z1, u_r1)
+		z0 = z1
+	# yo'lak bilan xonalar orasidagi devor (har xonaga eshik o'rni)
+	var zs := 0.0
+	gaps.sort()
+	for gz in gaps:
+		_zwall(sx * (u_r0 - 0.075), 0.15, zs, gz + DOOR_W / 2.0, gz, H, wall, true)
+		zs = gz + DOOR_W / 2.0
+	if zs < d:
+		_box(Vector3(0.15, H, d - zs), Vector3(sx * (u_r0 - 0.075), H / 2.0, (zs + d) / 2.0), wall)
+
+## Xona eshigi: yozuvli taxtacha; "lock" yopiq va qulf, aks holda ochiq qanot.
+func _room_door(label: String, mode: String, gz: float, u: float, sx: float) -> void:
+	var leaf := _m(Color(0.62, 0.5, 0.38), 0.5, 0.0, "wood", 1.0)
+	var steel := _m(Color(0.8, 0.8, 0.82), 0.25, 0.9)
+	_door_casing(Vector3(sx * (u - 0.1), 0, gz), sx, Color(0.45, 0.35, 0.26))
+	_door_casing(Vector3(sx * (u + 0.1), 0, gz), sx, Color(0.45, 0.35, 0.26))
+	if mode == "lock":
+		_box(Vector3(0.05, 2.35, DOOR_W - 0.05), Vector3(sx * u, 1.18, gz), leaf)
+		_box(Vector3(0.12, 0.04, 0.04), Vector3(sx * (u - 0.06), 1.05, gz + 0.45), steel, false)
+		_box(Vector3(0.02, 0.22, 0.5), Vector3(sx * (u - 0.04), 1.6, gz), _m(Color(0.75, 0.12, 0.1), 0.5), false)
+		_sign("FAQAT XODIMLAR\nUCHUN", Vector3(sx * (u - 0.055), 1.6, gz), 14, Color.WHITE, -sx * PI / 2.0, false)
+	else:
+		# ochiq eshik qanoti devorga tegib turadi (yo'lak tomonda)
+		var dl := _box(Vector3(0.05, 2.35, DOOR_W - 0.05), Vector3(sx * (u - 0.14), 1.18, gz + DOOR_W), leaf, false)
+		dl.rotation.y = 0.12 * sx
+	# yozuv taxtachasi (yo'lak tomonda, eshik yonida)
+	_box(Vector3(0.02, 0.3, 0.95), Vector3(sx * (u - 0.09), 2.68, gz), _m(Color(0.12, 0.3, 0.42), 0.4), false)
+	_sign(label, Vector3(sx * (u - 0.1), 2.68, gz), 18, Color.WHITE, -sx * PI / 2.0, false)
+
+## Xona turiga qarab jihozlar va odamlar. a: chuqurlik (0..deep), z0..z1: xona chegarasi.
+func _furnish(id: String, kind: String, mode: String, deep: float, z0: float, z1: float) -> void:
+	var zc := (z0 + z1) / 2.0
+	var ln := z1 - z0
+	var white := _m(Color(0.96, 0.96, 0.95), 0.25)
+	var steel := _m(Color(0.75, 0.76, 0.78), 0.25, 0.9)
+	var wood := _m(Color(0.5, 0.33, 0.2), 0.6, 0.0, "wood", 1.0)
+	var staff := mode != "lock"
+	match kind:
+		"wc":
+			var tile := _m(Color(0.9, 0.93, 0.95), 0.3, 0.0, "white", 0.6)
+			_box(Vector3(deep - 0.1, 0.02, ln - 0.2), _P(deep / 2.0, 0.011, zc), tile, false)
+			_box(Vector3(0.03, 1.6, ln - 0.2), _P(deep - 0.02, 0.8, zc), tile, false)
+			# kabinkalar (uzoq devorda) va unitazlar
+			var nst := maxi(1, int((ln - 0.3) / 1.1))
+			for k in nst:
+				var bz := z0 + 0.2 + (float(k) + 0.5) * (ln - 0.4) / float(nst)
+				var hw := (ln - 0.4) / float(nst) / 2.0
+				_box(Vector3(1.5, 2.0, 0.04), _P(deep - 0.75, 1.05, bz - hw), _m(Color(0.35, 0.45, 0.55), 0.4), false)
+				var dr := _box(Vector3(0.04, 1.9, hw * 2.0 - 0.15), _P(deep - 1.5, 1.05, bz), _m(Color(0.35, 0.45, 0.55), 0.4), false)
+				if k % 2 == 0:
+					dr.rotation.y = 0.9
+				_box(Vector3(0.45, 0.4, 0.38), _P(deep - 0.3, 0.2, bz), white, false)
+				_box(Vector3(0.18, 0.4, 0.36), _P(deep - 0.08, 0.6, bz), white, false)
+			# qo'l yuvish joyi va oyna (eshik tomonda)
+			_box(Vector3(1.6, 0.08, 0.5), _P(1.7, 0.85, z1 - 0.3), _m(Color(0.25, 0.25, 0.27), 0.3), false)
+			for k in 2:
+				_cyl(0.17, 0.12, _P(1.3 + float(k) * 0.8, 0.86, z1 - 0.32), white, false, null, 0.12)
+				_cyl(0.015, 0.18, _P(1.3 + float(k) * 0.8, 0.98, z1 - 0.12), steel)
+			_box(Vector3(1.5, 0.8, 0.02), _P(1.7, 1.5, z1 - 0.06), _m(Color(0.82, 0.88, 0.92), 0.02, 1.0), false)
+			_box(Vector3(0.28, 0.32, 0.18), _P(2.9, 1.3, z1 - 0.12), white, false)
+		"office", "print", "tech":
+			var desk := _P(deep - 1.2, 0, zc)
+			_box(Vector3(0.8, 0.05, 1.6), desk + Vector3(0, 0.75, 0), wood)
+			for dz in [-0.7, 0.7]:
+				_box(Vector3(0.7, 0.72, 0.05), desk + Vector3(0, 0.36, dz), wood, false)
+			_box(Vector3(0.05, 0.35, 0.55), desk + Vector3(float(_ax["sx"]) * 0.25, 1.0, -0.2), _m(Color(0.08, 0.08, 0.09), 0.3), false)
+			_box(Vector3(0.02, 0.3, 0.5), desk + Vector3(float(_ax["sx"]) * 0.22, 1.0, -0.2), _m(Color(0.3, 0.5, 0.8), 0.3, 0.0, "", 1.0, 1.0), false)
+			_box(Vector3(0.25, 0.02, 0.45), desk + Vector3(-float(_ax["sx"]) * 0.1, 0.78, -0.2), _m(Color(0.15, 0.15, 0.16), 0.4), false)
+			var ch := desk + Vector3(-float(_ax["sx"]) * 0.75, 0, 0)
+			_chair(ch, _yaw_in(), Color(0.15, 0.15, 0.17))
+			if staff:
+				_npc(ch + Vector3(0, -0.03, 0), _yaw_in(), "M_Type", "", Color(0.2, 0.3, 0.5) if id != "police" else Color(0.22, 0.3, 0.45))
+			# shkaf va papkalar, mehmon stuli
+			_box(Vector3(0.45, 2.0, 1.2), _P(deep - 0.25, 1.0, z0 + 0.75), wood)
+			for k in 12:
+				_box(Vector3(0.3, 0.3, 0.07), _P(deep - 0.28, 0.4 + float(k / 6) * 0.5 + 0.5, z0 + 0.3 + float(k % 6) * 0.15), _m(CLOTH[k % CLOTH.size()], 0.7), false)
+			_chair(_P(deep - 2.2, 0, zc + 0.4), _yaw_out() + PI, Color(0.3, 0.3, 0.32))
+			_plant(_P(0.5, 0, z1 - 0.5))
+			if kind == "print":
+				_box(Vector3(0.8, 0.6, 0.6), _P(0.9, 0.5, z0 + 0.6), _m(Color(0.85, 0.85, 0.87), 0.4))
+				_box(Vector3(0.3, 0.02, 0.2), _P(0.9, 0.81, z0 + 0.6), _m(Color(0.2, 0.8, 0.5), 0.3, 0.0, "", 1.0, 1.5), false)
+				_sign("KARTA PRINTER", _P(0.5, 0.6, z0 + 0.6), 14, Color(0.2, 0.2, 0.25), _yaw_out(), false)
+			if kind == "tech":
+				for k in 4:
+					_box(Vector3(0.08, 0.01, 0.15), desk + Vector3(0, 0.785, 0.15 + float(k) * 0.12), _m(Color(0.05, 0.05, 0.06), 0.2), false)
+		"archive", "store":
+			var nrow := maxi(1, int((deep - 1.0) / 1.3))
+			for i in nrow:
+				var a := 1.2 + float(i) * 1.3
+				for sh in 4:
+					_box(Vector3(0.5, 0.04, ln - 1.0), _P(a, 0.3 + float(sh) * 0.55, zc), steel, false)
+				_box(Vector3(0.5, 2.2, 0.04), _P(a, 1.1, z0 + 0.5), steel)
+				_box(Vector3(0.5, 2.2, 0.04), _P(a, 1.1, z1 - 0.5), steel)
+				for sh in 4:
+					for k in int((ln - 1.2) / 0.35):
+						var col: Color = CLOTH[(i + sh + k) % CLOTH.size()] if kind == "archive" else Color(0.62, 0.46, 0.3).lightened(float((k + sh) % 3) * 0.06)
+						var sz := Vector3(0.32, 0.28, 0.08) if kind == "archive" else Vector3(0.42, 0.4, 0.3)
+						_box(sz, _P(a, 0.3 + float(sh) * 0.55 + sz.y / 2.0 + 0.02, z0 + 0.7 + float(k) * 0.35), _m(col, 0.9), false)
+		"staff":
+			_box(Vector3(0.8, 0.45, 1.8), _P(deep - 0.5, 0.225, zc), _m(Color(0.3, 0.32, 0.4), 0.9))
+			_box(Vector3(0.2, 0.5, 1.8), _P(deep - 0.12, 0.7, zc), _m(Color(0.3, 0.32, 0.4), 0.9), false)
+			_box(Vector3(0.6, 0.05, 0.9), _P(deep - 1.4, 0.45, zc), wood)
+			_cyl(0.08, 0.2, _P(deep - 1.4, 0.58, zc - 0.2), _m(Color(0.85, 0.85, 0.87), 0.3, 0.6))
+			for k in 3:
+				_cyl(0.035, 0.08, _P(deep - 1.3, 0.51, zc + float(k) * 0.12), white, false, null, 0.03)
+			_box(Vector3(0.6, 1.8, 0.6), _P(0.5, 0.9, z1 - 0.4), white)
+			if staff:
+				var st := {"p": origin + _P(deep - 0.55, 0, zc - 0.4), "yaw": _yaw_out(), "free": true, "table": Vector3.INF, "kind": "chair"}
+				_seat_guest(st, ["M_Sit", "M_SitTalk"])
+				_npc(_P(deep - 1.6, 0, zc + 0.8), _yaw_in(), "M_Phone", "", Color(0, 0, 0, 0), "phone")
+		"kitchen_qozon", "kitchen_mangal", "kitchen_fry":
+			var tile := _m(Color(0.9, 0.9, 0.88), 0.4, 0.0, "white", 0.5)
+			_box(Vector3(0.03, 1.8, ln - 0.2), _P(deep - 0.02, 0.9, zc), tile, false)
+			# po'lat ish stoli markazda, plita uzoq devorda
+			_box(Vector3(0.9, 0.9, ln * 0.5), _P(deep * 0.45, 0.45, zc), steel)
+			for k in 4:
+				_box(Vector3(0.3, 0.02, 0.4), _P(deep * 0.45, 0.91, zc - ln * 0.2 + float(k) * ln * 0.13), _m([Color(0.9, 0.85, 0.75), Color(0.4, 0.7, 0.3), Color(0.85, 0.3, 0.2), Color(0.95, 0.95, 0.9)][k], 0.8), false)
+			_box(Vector3(0.8, 0.9, ln - 1.0), _P(deep - 0.4, 0.45, zc), _m(Color(0.2, 0.2, 0.22), 0.4, 0.6))
+			if kind == "kitchen_qozon":
+				for k in 2:
+					var qz := zc - 1.2 + float(k) * 2.4
+					_cyl(0.55, 0.45, _P(deep - 0.6, 1.1, qz), _m(Color(0.1, 0.1, 0.11), 0.5, 0.5), false, null, 0.35)
+					_cyl(0.5, 0.04, _P(deep - 0.6, 1.3, qz), _m(Color(0.82, 0.52, 0.22), 0.8))
+					_cyl(0.3, 0.02, _P(deep - 0.6, 0.91, qz), _m(Color(1.0, 0.45, 0.1), 0.6, 0.0, "", 1.0, 3.0))
+					_steam(_P(deep - 0.6, 1.45, qz))
+				_tandir(_P(1.0, 0, z0 + 1.0))
+			elif kind == "kitchen_mangal":
+				_box(Vector3(0.5, 0.06, ln - 1.4), _P(deep - 0.4, 0.93, zc), _m(Color(1.0, 0.35, 0.08), 0.6, 0.0, "", 1.0, 3.0), false)
+				for k in int((ln - 1.6) / 0.25):
+					_box(Vector3(0.6, 0.025, 0.025), _P(deep - 0.4, 1.0, z0 + 0.8 + float(k) * 0.25), _m(Color(0.45, 0.22, 0.1), 0.7), false)
+				_box(Vector3(0.9, 0.6, ln - 1.0), _P(deep - 0.45, 2.6, zc), steel, false)
+			else:
+				for k in 2:
+					_box(Vector3(0.6, 0.12, 0.5), _P(deep - 0.4, 0.96, zc - 0.6 + float(k) * 1.2), _m(Color(0.85, 0.6, 0.15), 0.3), false)
+				_box(Vector3(0.9, 0.6, ln - 1.0), _P(deep - 0.45, 2.6, zc), steel, false)
+			var fire := OmniLight3D.new()
+			fire.position = _P(deep - 0.6, 1.4, zc)
+			fire.light_color = Color(1.0, 0.6, 0.3)
+			fire.light_energy = 0.7
+			fire.omni_range = 3.5
+			room.add_child(fire)
+			_box(Vector3(0.7, 1.9, 0.7), _P(0.5, 0.95, z1 - 0.45), steel)
+			_box(Vector3(0.6, 0.9, 1.0), _P(0.45, 0.45, z1 - 1.5), steel)
+			_cyl(0.2, 0.15, _P(0.45, 0.85, z1 - 1.5), _m(Color(0.6, 0.62, 0.65), 0.2, 0.9))
+			for k in 2:
+				_npc(_P(deep * 0.45 + (0.75 if k == 0 else -0.75), 0, zc - 0.5 + float(k) * 1.0), _yaw_in() if k == 0 else _yaw_out(), "M_IdleShift", "", Color(0.96, 0.96, 0.95))
+		"dough", "dish", "sort", "wash":
+			_box(Vector3(0.9, 0.85, ln - 1.2), _P(deep - 0.6, 0.425, zc), wood if kind != "dish" else steel)
+			for k in int((ln - 1.4) / 0.3):
+				var top := _P(deep - 0.6, 0.9, z0 + 0.8 + float(k) * 0.3)
+				match kind:
+					"dough":
+						_ball(0.08, top, _m(Color(0.95, 0.92, 0.86), 0.9)).scale = Vector3(1, 0.6, 1)
+					"dish":
+						for f in 4:
+							_cyl(0.12, 0.015, top + Vector3(0, float(f) * 0.02, 0), white, false)
+					"sort":
+						_box(Vector3(0.3, 0.22, 0.25), top + Vector3(0, 0.1, 0), _m(Color(0.62, 0.46, 0.3).lightened(float(k % 3) * 0.08), 0.9), false)
+					_:
+						_box(Vector3(0.35, 0.06, 0.25), top, _m(CLOTH[k % CLOTH.size()].lightened(0.3), 0.95), false)
+			if kind == "dough":
+				for k in 3:
+					_cyl(0.22, 0.6, _P(0.5, 0.3, z0 + 0.5 + float(k) * 0.5), _m(Color(0.93, 0.9, 0.82), 0.95), false, null, 0.25)
+			if kind == "wash":
+				for k in 2:
+					var bz := z0 + 0.8 + float(k) * 1.3
+					_cyl(0.25, 0.2, _P(0.6, 0.95, bz), _m(Color(0.1, 0.1, 0.11), 0.3), false, null, 0.18)
+					_barber_chair(_P(1.3, 0, bz), _yaw_out())
+			if kind == "sort":
+				for k in 5:
+					_box(Vector3(0.6, 0.5, 0.5), _P(0.5, 0.25 + float(k / 3) * 0.5, z0 + 0.5 + float(k % 3) * 0.6), _m(Color(0.6, 0.45, 0.3), 0.9))
+			if staff:
+				_npc(_P(deep - 1.3, 0, zc), _yaw_in(), "M_IdleShift" if kind != "sort" else "M_Carry", "", Color(0.95, 0.95, 0.95) if kind != "sort" else Color(0.15, 0.3, 0.55), "box" if kind == "sort" else "")
+		"class":
+			_box(Vector3(0.04, 1.2, 2.6), _P(deep - 0.05, 1.8, zc), white, false)
+			for k in 3:
+				_cyl(0.2, 0.02, _P(deep - 0.08, 1.9, zc - 0.8 + float(k) * 0.8), _m([Color(0.85, 0.1, 0.1), Color(0.1, 0.35, 0.8), Color(0.95, 0.75, 0.1)][k], 0.4)).rotation.z = PI / 2.0
+			_sign("YO'L HARAKATI QOIDALARI", _P(deep - 0.08, 2.55, zc), 20, Color(0.1, 0.2, 0.4), _yaw_out(), false)
+			_npc(_P(deep - 0.8, 0, zc + 1.4), _yaw_out(), "M_IdleShift", "", Color(0.25, 0.3, 0.4))
+			for row in 3:
+				for col in 3:
+					var dp := _P(0.9 + float(row) * 1.3, 0, zc - 1.6 + float(col) * 1.6)
+					_box(Vector3(0.5, 0.05, 1.1), dp + Vector3(float(_ax["sx"]) * 0.35, 0.74, 0), wood)
+					_box(Vector3(0.05, 0.72, 1.0), dp + Vector3(float(_ax["sx"]) * 0.55, 0.36, 0), wood, false)
+					var st := _chair(dp, _yaw_in(), Color(0.12, 0.25, 0.55))
+					if (row + col) % 2 == 0:
+						_seat_guest(st, ["M_Sit", "M_Type"])
+		"doctor":
+			var desk := _P(deep - 1.0, 0, z0 + 1.0)
+			_box(Vector3(0.8, 0.05, 1.3), desk + Vector3(0, 0.75, 0), white)
+			_box(Vector3(0.75, 0.72, 0.05), desk + Vector3(0, 0.36, -0.6), white, false)
+			_box(Vector3(0.05, 0.3, 0.45), desk + Vector3(float(_ax["sx"]) * 0.25, 0.98, 0), _m(Color(0.08, 0.08, 0.09), 0.3), false)
+			var ch := desk + Vector3(-float(_ax["sx"]) * 0.7, 0, 0)
+			_chair(ch, _yaw_in(), Color(0.95, 0.95, 0.95))
+			_npc(ch + Vector3(0, -0.03, 0), _yaw_in(), "M_Type", "", Color(0.93, 0.95, 0.96))
+			# kushetka, parda, ko'z jadvali, qo'l yuvgich
+			_box(Vector3(0.7, 0.6, 1.8), _P(deep - 0.5, 0.3, z1 - 1.0), _m(Color(0.6, 0.8, 0.85), 0.6))
+			_box(Vector3(0.5, 0.1, 0.35), _P(deep - 0.5, 0.65, z1 - 0.3), white, false)
+			_box(Vector3(0.03, 1.8, 1.0), _P(deep - 1.2, 1.1, z1 - 1.0), _m(Color(0.55, 0.8, 0.82), 0.95), false)
+			_box(Vector3(0.6, 0.8, 0.02), _P(1.0, 1.6, z0 + 0.06), white, false)
+			_sign("Ш Б\nМ Н К\nЫ М Б Ш", _P(1.0, 1.6, z0 + 0.08), 18, Color(0.1, 0.1, 0.1), 0.0, false)
+			_cyl(0.18, 0.12, _P(0.5, 0.85, z1 - 0.3), white, false, null, 0.13)
+		"ward":
+			var nb := maxi(1, int((ln - 0.4) / 1.1))
+			for k in nb:
+				var bz := z0 + 0.2 + (float(k) + 0.5) * (ln - 0.4) / float(nb)
+				_box(Vector3(1.9, 0.5, 0.9), _P(deep - 1.0, 0.45, bz), _m(Color(0.92, 0.94, 0.96), 0.5))
+				_box(Vector3(1.4, 0.12, 0.88), _P(deep - 1.2, 0.76, bz), _m(Color(0.6, 0.75, 0.88), 0.9), false)
+				_box(Vector3(0.4, 0.12, 0.6), _P(deep - 0.25, 0.78, bz), white, false)
+				_box(Vector3(0.05, 0.9, 0.9), _P(deep - 0.02, 0.9, bz), steel, false)
+				_cyl(0.015, 1.7, _P(deep - 0.4, 0.85, bz + 0.5), steel)
+				_box(Vector3(0.1, 0.2, 0.05), _P(deep - 0.4, 1.6, bz + 0.5), _m(Color(0.85, 0.9, 0.95, 0.7), 0.1), false)
+				if k % 2 == 0:
+					var st := {"p": origin + _P(deep - 1.9, 0.12, bz), "yaw": _yaw_out(), "free": true, "table": Vector3.INF, "kind": "chair"}
+					_seat_guest(st, ["M_Sit"])
+		"cell":
+			var bars := _m(Color(0.25, 0.25, 0.27), 0.4, 0.8)
+			var ba := 1.6
+			for k in int((ln - 0.3) / 0.15):
+				_cyl(0.015, 2.4, _P(ba, 1.2, z0 + 0.2 + float(k) * 0.15), bars, false)
+			_box(Vector3(0.08, 0.08, ln - 0.2), _P(ba, 2.4, zc), bars, false)
+			_box(Vector3(0.08, 2.4, ln - 0.2), _P(ba, 1.2, zc), _m(Color(0, 0, 0, 0.0), 1.0))
+			_box(Vector3(0.5, 0.45, ln - 0.6), _P(deep - 0.3, 0.225, zc), _m(Color(0.4, 0.35, 0.3), 0.7))
+			var st := {"p": origin + _P(deep - 0.35, 0, zc), "yaw": _yaw_out(), "free": true, "table": Vector3.INF, "kind": "chair"}
+			_seat_guest(st, ["M_Sit", "M_SitAngry"])
+		"locker":
+			var lc := _m(Color(0.3, 0.45, 0.6), 0.4, 0.5)
+			for k in int((ln - 0.4) / 0.45):
+				var bz := z0 + 0.4 + float(k) * 0.45
+				_box(Vector3(0.5, 1.9, 0.43), _P(deep - 0.27, 0.95, bz), lc)
+				_box(Vector3(0.02, 0.15, 0.03), _P(deep - 0.53, 1.2, bz + 0.12), steel, false)
+			_box(Vector3(0.4, 0.45, ln - 1.2), _P(deep - 1.4, 0.225, zc), wood)
+			if mode != "lock":
+				_npc(_P(deep - 2.0, 0, zc), _yaw_in(), "M_IdleShift", "", Color(0.2, 0.4, 0.8))
+		"shower":
+			var tile := _m(Color(0.85, 0.9, 0.95), 0.2, 0.0, "white", 0.5)
+			_box(Vector3(0.03, 2.2, ln - 0.2), _P(deep - 0.02, 1.1, zc), tile, false)
+			_box(Vector3(deep - 0.1, 0.02, ln - 0.2), _P(deep / 2.0, 0.011, zc), tile, false)
+			for k in 3:
+				var a := 1.2 + float(k) * 1.2
+				_box(Vector3(0.04, 2.0, 1.2), _P(a - 0.6, 1.0, z1 - 0.7), _m(Color(0.7, 0.75, 0.8, 0.6), 0.1), false)
+				# devordagi quvur, kran, yelka va dush boshi bir-biriga ulangan
+				_cyl(0.014, 1.3, _P(a, 1.65, z1 - 0.04), steel)
+				_cyl(0.014, 0.4, _P(a, 2.3, z1 - 0.22), steel).rotation.x = PI / 2.0
+				_cyl(0.09, 0.03, _P(a, 2.27, z1 - 0.42), steel)
+				_box(Vector3(0.12, 0.07, 0.06), _P(a, 1.05, z1 - 0.06), steel, false)
+				_cyl(0.05, 0.01, _P(a, 0.012, z1 - 0.6), _m(Color(0.3, 0.3, 0.32), 0.4, 0.8))
+			_box(Vector3(deep - 0.1, 2.2, 0.03), _P(deep / 2.0, 1.1, z1 - 0.02), tile, false)
+			_box(Vector3(1.2, 0.45, 0.35), _P(0.9, 0.22, z0 + 0.4), _m(Color(0.55, 0.4, 0.25), 0.7), true)
+			_box(Vector3(0.5, 0.03, 0.3), _P(0.9, 0.46, z0 + 0.4), _m(Color(0.9, 0.9, 0.95), 0.9), false)
+		"cinema":
+			# ekran uzoq devorda, zinapoyali qatorlar
+			_box(Vector3(0.04, 2.6, ln - 0.8), _P(deep - 0.05, 2.1, zc), _m(Color(0.05, 0.05, 0.06), 0.3), false)
+			var film := Color(0.25, 0.4, 0.75) if fmod(z0, 12.0) < 1.0 else Color(0.8, 0.45, 0.2)
+			_box(Vector3(0.02, 2.4, ln - 1.0), _P(deep - 0.08, 2.1, zc), _m(film, 0.3, 0.0, "", 1.0, 1.6), false)
+			var glow := OmniLight3D.new()
+			glow.position = _P(deep - 1.5, 2.0, zc)
+			glow.light_color = film.lightened(0.3)
+			glow.light_energy = 0.8
+			glow.omni_range = deep
+			room.add_child(glow)
+			_box(Vector3(deep - 0.1, 0.02, ln - 0.2), _P(deep / 2.0, 0.011, zc), _m(Color(0.35, 0.06, 0.1), 0.95, 0.0, "carpet", 1.5), false)
+			var seat_m := _m(Color(0.55, 0.06, 0.1), 0.7)
+			for row in 5:
+				var a := deep - 2.6 - float(row) * 1.05
+				var hy := float(row) * 0.18
+				if row > 0:
+					_box(Vector3(1.05, hy, ln - 1.4), _P(a - 0.1, hy / 2.0, zc + 0.3), _m(Color(0.25, 0.05, 0.08), 0.9))
+				for k in int((ln - 1.8) / 0.6):
+					var bz := z0 + 1.2 + float(k) * 0.6
+					_box(Vector3(0.5, 0.12, 0.5), _P(a, hy + 0.42, bz), seat_m, false)
+					_box(Vector3(0.1, 0.6, 0.5), _P(a - 0.25, hy + 0.72, bz), seat_m, false)
+					if (row * 7 + k * 3) % 5 == 0:
+						var st := {"p": origin + _P(a + 0.02, hy, bz), "yaw": _yaw_in(), "free": true, "table": Vector3.INF, "kind": "chair"}
+						_seat_guest(st, ["M_Sit", "M_SitDrink"])
+			_box(Vector3(0.4, 0.15, 0.02), _P(0.3, 2.3, z1 - 0.12), _m(Color(0.1, 0.75, 0.35), 0.5, 0.0, "", 1.0, 2.0), false)
+
+## Har xonaga mayda haqiqiy narsalar: tashqi devorda deraza (ko'cha ko'rinishi), batareya,
+## konditsioner, soat, rozetka, chiqindi qutisi, e'lon.
+func _room_details(kind: String, deep: float, z0: float, z1: float, u_r1: float) -> void:
+	var ln := z1 - z0
+	var zc := (z0 + z1) / 2.0
+	var sx: float = _ax["sx"]
+	var white := _m(Color(0.95, 0.95, 0.94), 0.4)
+	var night: bool = float(main.nt) > 0.5
+	if not kind in ["wc", "cell", "cinema", "store", "archive", "shower"] and ln >= 2.4:
+		var wx := sx * (u_r1 - 0.01)
+		var ww := minf(1.6, ln - 0.9)
+		_quad(Vector2(ww, 1.4), Vector3(wx, 1.85, zc), _view_mat(night), -sx * PI / 2.0)
+		_box(Vector3(0.02, 1.4, ww), Vector3(wx - sx * 0.04, 1.85, zc), _m(Color(0.75, 0.85, 0.9, 0.18), 0.04, 0.3), false)
+		_box(Vector3(0.2, 0.08, ww + 0.15), Vector3(wx - sx * 0.1, 1.12, zc), white, false)
+		_box(Vector3(0.16, 0.07, ww + 0.1), Vector3(wx - sx * 0.08, 2.58, zc), white, false)
+		_box(Vector3(0.05, 1.4, 0.05), Vector3(wx - sx * 0.05, 1.85, zc), white, false)
+		# deraza ostida batareya (qovurg'ali)
+		for k in int(ww / 0.1):
+			_box(Vector3(0.08, 0.5, 0.06), Vector3(wx - sx * 0.12, 0.6, zc - ww / 2.0 + 0.1 + float(k) * 0.1), white, false)
+	# konditsioner (xona ichki devorida yuqorida)
+	if not kind in ["wc", "cell", "store", "archive", "shower"]:
+		_box(Vector3(0.22, 0.28, 0.85), _P(0.12, 3.5, zc), white, false)
+		_box(Vector3(0.02, 0.04, 0.75), _P(0.24, 3.4, zc), _m(Color(0.7, 0.7, 0.72), 0.4), false)
+	# soat, rozetka, chiqindi qutisi
+	if not kind in ["wc", "shower", "cinema"]:
+		var ck := _cyl(0.16, 0.04, Vector3(0, 0, 0), _m(Color(0.96, 0.96, 0.95), 0.4), false)
+		ck.position = Vector3(sx * (u_r1 - 0.03), 2.9, z0 + 0.45)
+		ck.rotation.z = PI / 2.0
+		_box(Vector3(0.01, 0.12, 0.012), Vector3(sx * (u_r1 - 0.055), 2.93, z0 + 0.45), _m(Color(0.1, 0.1, 0.1), 0.4), false)
+		_box(Vector3(0.01, 0.012, 0.09), Vector3(sx * (u_r1 - 0.055), 2.9, z0 + 0.49), _m(Color(0.1, 0.1, 0.1), 0.4), false)
+	_box(Vector3(0.02, 0.08, 0.14), _P(deep - 0.01, 0.3, z1 - 0.3), white, false)
+	_cyl(0.13, 0.32, _P(0.35, 0.16, z0 + 0.35), _m(Color(0.25, 0.27, 0.3), 0.5), false, null, 0.11)
+
+## Yo'lak: o't o'chirgich, evakuatsiya rejasi, e'lonlar taxtasi, suv kuleri, farrosh va "ho'l pol" belgisi.
+func _corridor_details(sx: float, u_c0: float, d: float, door_z: float) -> void:
+	var red := _m(Color(0.8, 0.08, 0.06), 0.4, 0.3)
+	var wx := sx * (u_c0 + 0.04)
+	var ez := 0.6 if door_z > 2.0 else d - 0.6
+	_cyl(0.08, 0.5, Vector3(sx * (u_c0 + 0.13), 0.75, ez), red)
+	_box(Vector3(0.02, 0.3, 0.16), Vector3(sx * (u_c0 + 0.03), 1.35, ez), _m(Color(0.85, 0.1, 0.1), 0.5), false)
+	_sign("O'T O'CHIRGICH", Vector3(sx * (u_c0 + 0.045), 1.35, ez), 9, Color.WHITE, sx * PI / 2.0, false)
+	# evakuatsiya rejasi va e'lonlar
+	var pz := clampf(door_z + 1.6, 1.0, d - 1.0)
+	_box(Vector3(0.02, 0.5, 0.7), Vector3(wx, 1.6, pz), _m(Color(0.95, 0.95, 0.92), 0.5), false)
+	_box(Vector3(0.01, 0.35, 0.55), Vector3(wx + sx * 0.012, 1.6, pz), _m(Color(0.2, 0.6, 0.3), 0.5), false)
+	_sign("EVAKUATSIYA REJASI", Vector3(wx + sx * 0.02, 1.9, pz), 9, Color(0.1, 0.1, 0.1), sx * PI / 2.0, false)
+	var nz := clampf(door_z - 1.8, 1.0, d - 1.0)
+	_box(Vector3(0.03, 0.8, 1.2), Vector3(wx, 1.6, nz), _m(Color(0.55, 0.4, 0.25), 0.8), false)
+	for k in 4:
+		var nc: Color = [Color(1, 1, 0.85), Color(0.85, 0.95, 1), Color(1, 0.9, 0.9), Color(0.95, 0.95, 0.95)][k]
+		_box(Vector3(0.01, 0.28, 0.21), Vector3(wx + sx * 0.02, 1.75 - float(k / 2) * 0.35, nz - 0.3 + float(k % 2) * 0.6), _m(nc, 0.9), false)
+	_sign("E'LONLAR", Vector3(wx + sx * 0.03, 2.08, nz), 12, Color(0.95, 0.95, 0.9), sx * PI / 2.0, false)
+	# farrosh pol yuvmoqda, sariq belgi
+	var mz := clampf(door_z + 3.5, 1.5, d - 1.5)
+	var cl := _npc(Vector3(sx * (u_c0 + 0.9), 0, mz), PI * 0.5 * sx, "M_IdleShift", "", Color(0.25, 0.45, 0.6))
+	cl.set_meta("cleaner", true)
+	_cyl(0.012, 1.2, Vector3(sx * (u_c0 + 0.6), 0.6, mz + 0.35), _m(Color(0.75, 0.6, 0.3), 0.6)).rotation.x = 0.35
+	_box(Vector3(0.3, 0.04, 0.12), Vector3(sx * (u_c0 + 0.6), 0.02, mz + 0.55), _m(Color(0.85, 0.85, 0.8), 0.95), false)
+	_box(Vector3(0.35, 0.25, 0.3), Vector3(sx * (u_c0 + 1.4), 0.13, mz - 0.6), _m(Color(0.2, 0.35, 0.7), 0.4), false)
+	var yl := _m(Color(1.0, 0.82, 0.05), 0.4)
+	for t in [-1.0, 1.0]:
+		var sg := _box(Vector3(0.03, 0.6, 0.3), Vector3(sx * (u_c0 + 1.1) + t * 0.08, 0.3, mz + 1.4), yl, false)
+		sg.rotation.z = t * 0.25
+	_sign("HO'L POL!", Vector3(sx * (u_c0 + 1.2), 0.35, mz + 1.4), 12, Color(0.1, 0.1, 0.1), sx * PI / 2.0, false)
+	# ho'l pol yaltirashi
+	_box(Vector3(1.2, 0.004, 1.6), Vector3(sx * (u_c0 + 0.9), 0.003, mz + 0.4), _m(Color(0.7, 0.75, 0.8, 0.25), 0.02, 0.2), false)
+
+## Qozon va tandir ustida bug'.
+func _steam(pos: Vector3, amount := 18) -> void:
+	if main.settings and int(main.settings.data.get("quality", 2)) < 1:
+		return
+	var pt := GPUParticles3D.new()
+	pt.amount = amount
+	pt.lifetime = 2.6
+	pt.position = pos
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = Vector3(0, 1, 0)
+	pm.spread = 12.0
+	pm.initial_velocity_min = 0.25
+	pm.initial_velocity_max = 0.5
+	pm.gravity = Vector3(0, 0.05, 0)
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	pm.emission_sphere_radius = 0.25
+	pm.scale_min = 0.6
+	pm.scale_max = 1.4
+	var cr := Curve.new()
+	cr.add_point(Vector2(0, 0.0))
+	cr.add_point(Vector2(0.3, 1.0))
+	cr.add_point(Vector2(1, 0.0))
+	var ct := CurveTexture.new()
+	ct.curve = cr
+	pm.alpha_curve = ct
+	pt.process_material = pm
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.5, 0.5)
+	var sm := StandardMaterial3D.new()
+	sm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.vertex_color_use_as_albedo = true
+	sm.albedo_color = Color(1, 1, 1, 0.22)
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
+	g.set_color(1, Color(1, 1, 1, 0))
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.0, 0.5)
+	sm.albedo_texture = gt
+	qm.material = sm
+	pt.draw_pass_1 = qm
+	room.add_child(pt)
