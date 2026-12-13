@@ -1,4 +1,4 @@
-# Third-party skills
+# Third-party skills (98)
 
 Added 2026-12-13 after review (no hooks, no status lines, no prompt-injection text; network calls only to the
 services each skill is about: OpenStreetMap, ElevenLabs, Poly Haven, Wikimedia Commons, GitHub raw for Godot docs/models).
@@ -76,7 +76,6 @@ Notes:
 | `godot-input` | [EL4CTEO/godot-skills](https://github.com/EL4CTEO/godot-skills) | MIT |
 | `godot-narrative` | [EL4CTEO/godot-skills](https://github.com/EL4CTEO/godot-skills) | MIT |
 | `godot-navigation-ai` | [EL4CTEO/godot-skills](https://github.com/EL4CTEO/godot-skills) | MIT |
-| `godot-open-world` | [thedivergentai/gd-agentic-skills](https://github.com/thedivergentai/gd-agentic-skills) | MIT |
 | `godot-performance` | [EL4CTEO/godot-skills](https://github.com/EL4CTEO/godot-skills) | MIT |
 | `godot-physics` | [EL4CTEO/godot-skills](https://github.com/EL4CTEO/godot-skills) | MIT |
 | `godot-procedural` | [EL4CTEO/godot-skills](https://github.com/EL4CTEO/godot-skills) | MIT |
