@@ -104,12 +104,20 @@ func _sl_physics_process(delta: float) -> void:
 	if _pair_t <= 0.0:
 		_pair_t = 0.5
 		_find_pairs(pp)
+	var base_d := delta
+	var fr := Engine.get_physics_frames()
 	for i in peds.size():
 		var p: Dictionary = peds[i]
 		var node: Node3D = p["node"]
 		var cur := ped_pos(p)
 		var dist := cur.distance_to(pp)
 		var near := dist < 110.0
+		# uzoqdagilar (55 m dan narida) har 3-kadrda yangilanadi, o'tkazilgan vaqt yig'iladi
+		delta = base_d + float(p.get("acc", 0.0))
+		if dist > 55.0 and (i + fr) % 3 != 0:
+			p["acc"] = delta
+			continue
+		p["acc"] = 0.0
 		p["cool"] = maxf(0.0, float(p["cool"]) - delta)
 		# to'xtab turganlarni aylanib o'tish
 		p["pass_t"] = float(p.get("pass_t", 0.0)) - delta
