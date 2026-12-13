@@ -3,6 +3,7 @@ extends Control
 ## yangilanish, telefon va do'konlar (DXM, SIM, avtomaktab, tuning, zapravka, avtosalon, garaj...).
 
 const UI = preload("res://scripts/ui_kit.gd")
+const PhoneIcon = preload("res://scripts/phone_icon.gd")
 const Lang = preload("res://scripts/lang.gd")
 const CarFactory = preload("res://scripts/car_factory.gd")
 const GameState = preload("res://scripts/game_state.gd")
@@ -593,6 +594,16 @@ func toggle_phone() -> bool:
 	_phone_app = ""
 	stack.clear()
 	_show("phone", false)
+	if panel_node:
+		var ph_body: Control = panel_node.get_child(0)
+		ph_body.modulate.a = 0.0
+		var y0 := ph_body.offset_top
+		ph_body.offset_top = y0 + 80.0
+		ph_body.offset_bottom += 80.0
+		var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(ph_body, "modulate:a", 1.0, 0.18)
+		tw.tween_property(ph_body, "offset_top", y0, 0.32)
+		tw.tween_property(ph_body, "offset_bottom", ph_body.offset_bottom - 80.0, 0.32)
 	return true
 
 const APPS := [["map", "Xarita", "X", Color(0.15, 0.6, 0.35)], ["jobs", "Ishlar", "I", Color(0.85, 0.55, 0.1)], ["bank", "Bank", "$", Color(0.1, 0.45, 0.85)],
@@ -634,18 +645,14 @@ func _phone() -> void:
 	screen.add_theme_stylebox_override("panel", _squircle(Color.BLACK, 38))
 	screen.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
 	body_p.add_child(screen)
-	var g := Gradient.new()
-	g.set_color(0, wall[1])
-	g.set_color(1, wall[2])
-	var gt := GradientTexture2D.new()
-	gt.gradient = g
-	gt.fill_from = Vector2(0, 0)
-	gt.fill_to = Vector2(0.4, 1)
 	var bg := TextureRect.new()
-	bg.texture = gt
-	bg.stretch_mode = TextureRect.STRETCH_SCALE
+	bg.texture = ph.wallpaper(clampi(int(st.phone_wall), 0, ph.WALLS.size() - 1))
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if _phone_app != "":
+		bg.modulate = Color(0.35, 0.35, 0.4)
 	screen.add_child(bg)
 	var vb := VBoxContainer.new()
 	vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -681,19 +688,47 @@ func _phone() -> void:
 	body.add_theme_constant_override("separation", 8)
 	sc.add_child(body)
 	if _phone_app == "":
-		var clock := UI.lbl("%02d:%02d" % [h, int((st.hour - h) * 60)], 54, Color.WHITE)
+		var clock := UI.title("%02d:%02d" % [h, int((st.hour - h) * 60)], 58, Color.WHITE)
 		clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		clock.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.35))
+		clock.add_theme_constant_override("shadow_offset_y", 3)
 		body.add_child(clock)
-		var dl := UI.lbl("%d-kun · %s · %s" % [st.day, Lang.t(main.weather.weather), main.world.season()], 15, Color(0.85, 0.9, 0.95), false)
+		var dl := UI.lbl("%d-kun · %s" % [st.day, main.world.season()], 15, Color(0.92, 0.95, 1.0), false)
+		dl.add_theme_font_override("font", UI.body_font(700))
 		dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		body.add_child(dl)
+		# vidjetlar: ob-havo va hamyon
+		var wrow := HBoxContainer.new()
+		wrow.add_theme_constant_override("separation", 10)
+		body.add_child(wrow)
+		wrow.add_child(_widget(Lang.t(main.weather.weather), "%d°" % _temp(), UI.CYAN))
+		wrow.add_child(_widget("Hamyon", UI.short(int(st.money)), UI.GOLD))
+		var gap := Control.new()
+		gap.custom_minimum_size.y = 4
+		body.add_child(gap)
 		var grid := GridContainer.new()
 		grid.columns = 4
-		grid.add_theme_constant_override("h_separation", 10)
+		grid.add_theme_constant_override("h_separation", 14)
 		grid.add_theme_constant_override("v_separation", 12)
 		body.add_child(grid)
 		for app in APPS:
+			if String(app[0]) in DOCK:
+				continue
 			grid.add_child(_app_icon(app, int(ph.unread) if app[0] == "msg" else 0))
+		# pastki dok paneli: eng kerakli 4 ilova
+		var dock := PanelContainer.new()
+		var dsb := _squircle(Color(1, 1, 1, 0.14), 26)
+		dsb.set_content_margin_all(10)
+		dock.add_theme_stylebox_override("panel", dsb)
+		vb.add_child(dock)
+		vb.move_child(dock, vb.get_child_count() - 1)
+		var drow := HBoxContainer.new()
+		drow.alignment = BoxContainer.ALIGNMENT_CENTER
+		drow.add_theme_constant_override("separation", 18)
+		dock.add_child(drow)
+		for app in APPS:
+			if String(app[0]) in DOCK:
+				drow.add_child(_app_icon(app, int(ph.unread) if app[0] == "msg" else 0, false))
 	else:
 		var head := HBoxContainer.new()
 		body.add_child(head)
@@ -702,7 +737,17 @@ func _phone() -> void:
 			_refresh(), 18)
 		bk.custom_minimum_size = Vector2(44, 40)
 		head.add_child(bk)
+		for app in APPS:
+			if app[0] == _phone_app:
+				var ic := PhoneIcon.new(String(app[0]), app[3])
+				ic.custom_minimum_size = Vector2(40, 40)
+				ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				head.add_child(ic)
+				var tl := UI.title(Lang.t(String(app[1])), 20, Color.WHITE)
+				tl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				head.add_child(tl)
 		_phone_body(body)
+		_phone_fit(body, true)
 	# pastki "uy" chizig'i
 	var home := Button.new()
 	home.flat = true
@@ -718,33 +763,73 @@ func _phone() -> void:
 			_close())
 	vb.add_child(home)
 
-func _app_icon(app: Array, badge: int) -> Control:
+const DOCK := ["contacts", "msg", "map", "bank"]
+
+## Telefon ekraniga sig'dirish: uzun tugmalar qatorlarga bo'linadi, ilova nomi takrorlanmaydi.
+func _phone_fit(n: Node, first := false) -> void:
+	var dropped := not first
+	for c in n.get_children():
+		if first and c.get_index() == 0:
+			continue
+		if not dropped and c is Label and c.get_index() <= 1:
+			c.visible = false
+			dropped = true
+		if c is Button:
+			(c as Button).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			(c as Button).custom_minimum_size.x = 0
+			(c as Button).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			(c as Button).add_theme_font_size_override("font_size", 15)
+		elif c is Label and (c as Label).autowrap_mode == TextServer.AUTOWRAP_OFF:
+			(c as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		if c is Container:
+			_phone_fit(c)
+
+## Taxminiy havo harorati: fasl, kun vaqti va ob-havoga qarab.
+func _temp() -> int:
+	var st = main.state
+	var base: float = {"Qish": 3.0, "Bahor": 18.0, "Yoz": 34.0, "Kuz": 17.0}.get(String(main.world.season()), 22.0)
+	var day_k := sin((float(st.hour) - 9.0) / 24.0 * TAU)
+	var w: String = main.weather.weather
+	var adj := -5.0 if w in ["Yomg'ir", "Qor", "Bulutli"] else 0.0
+	return int(round(base + day_k * 6.0 + adj))
+
+func _app_icon(app: Array, badge: int, label := true) -> Control:
 	var id: String = app[0]
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 3)
-	var b := Button.new()
-	b.custom_minimum_size = Vector2(62, 62)
-	b.text = String(app[2])
-	b.add_theme_font_size_override("font_size", 24)
-	var c: Color = app[3]
-	b.add_theme_stylebox_override("normal", _squircle(c))
-	b.add_theme_stylebox_override("hover", _squircle(c.lightened(0.15)))
-	b.add_theme_stylebox_override("pressed", _squircle(c.darkened(0.2)))
-	b.add_theme_stylebox_override("focus", _squircle(c.lightened(0.25)))
-	b.add_theme_color_override("font_color", Color.WHITE)
-	b.pressed.connect(func(): _open_app(id))
-	box.add_child(b)
-	if badge > 0:
-		var bd := UI.lbl(str(badge), 12, Color.WHITE, false)
-		bd.add_theme_stylebox_override("normal", _squircle(Color(0.9, 0.15, 0.15), 9))
-		bd.position = Vector2(46, -4)
-		b.add_child(bd)
-	var l := UI.lbl(Lang.t(String(app[1])), 11, Color.WHITE, true)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.custom_minimum_size.x = 62
-	l.clip_text = true
-	box.add_child(l)
+	box.add_theme_constant_override("separation", 4)
+	var ic := PhoneIcon.new(id, app[3], badge)
+	ic.custom_minimum_size = Vector2(60, 60)
+	ic.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	ic.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			_open_app(id))
+	box.add_child(ic)
+	if label:
+		var l := UI.lbl(Lang.t(String(app[1])), 11, Color.WHITE, true)
+		l.add_theme_font_override("font", UI.body_font(700))
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.custom_minimum_size.x = 60
+		l.clip_text = true
+		box.add_child(l)
 	return box
+
+func _widget(title: String, value: String, accent: Color) -> Control:
+	var p := PanelContainer.new()
+	var sb := _squircle(Color(0.02, 0.03, 0.06, 0.45), 22)
+	sb.set_content_margin_all(12)
+	sb.border_width_left = 3
+	sb.border_color = accent
+	p.add_theme_stylebox_override("panel", sb)
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var vb := VBoxContainer.new()
+	p.add_child(vb)
+	var t := UI.lbl(title.to_upper(), 11, Color(0.8, 0.85, 0.95), false)
+	t.add_theme_font_override("font", UI.body_font(800))
+	vb.add_child(t)
+	var v := UI.title(value, 17, Color.WHITE)
+	v.clip_text = true
+	vb.add_child(v)
+	return p
 
 func _open_app(id: String) -> void:
 	if id == "map":

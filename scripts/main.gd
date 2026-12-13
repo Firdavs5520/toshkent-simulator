@@ -272,6 +272,8 @@ func _boot() -> void:
 		_menu_shots()
 	elif "--introshots" in args:
 		_intro_shots()
+	elif "--phoneshots" in args:
+		_phone_shots()
 	else:
 		menus.show_main()
 		if updater.REPO != "":
@@ -1480,6 +1482,36 @@ func _intro_shots() -> void:
 	await get_tree().create_timer(1.8).timeout
 	await _shot("/tmp/intro_reward.png")
 	print("INTRO mission now=%d" % state.mission)
+	get_tree().quit()
+
+## Telefon: bosh ekran, ilova, bildirishnoma, qo'ng'iroq.
+func _phone_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.sim = true
+	state.hour = 17.5
+	_update_env(true)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	await get_tree().create_timer(1.0).timeout
+	state.message("Jasur", "Bugun kechqurun Chorsuda osh! Kelasanmi?")
+	state.message("Bank", "Hisobingizga 100 000 so'm tushdi")
+	menus.toggle_phone()
+	await get_tree().create_timer(0.8).timeout
+	await _shot("/tmp/phone_home.png")
+	menus._open_app("bank")
+	await get_tree().create_timer(0.5).timeout
+	await _shot("/tmp/phone_bank.png")
+	for w in 5:
+		state.phone_wall = w
+		menus._phone_app = ""
+		menus._refresh()
+		await get_tree().create_timer(0.3).timeout
+		await _shot("/tmp/phone_wall_%d.png" % w)
+	menus.hide_all()
+	phone.incoming("Botir aka", [["Botir aka", "Uka, ish bor!"]])
+	await get_tree().create_timer(0.5).timeout
+	await _shot("/tmp/phone_call.png")
+	print("PHONE ok")
 	get_tree().quit()
 
 func _menu_shots() -> void:

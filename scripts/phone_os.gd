@@ -4,6 +4,7 @@ extends Node
 ## Ko'rinishi menus.gd ichidagi _phone() da chiziladi; bu yerda mantiq va HUD ustidagi oynalar.
 
 const UI = preload("res://scripts/ui_kit.gd")
+const PhoneIcon = preload("res://scripts/phone_icon.gd")
 
 const WALLS := [["Tun", Color(0.05, 0.08, 0.18), Color(0.25, 0.05, 0.35)], ["Neon", Color(0.0, 0.25, 0.22), Color(0.02, 0.05, 0.12)],
 	["Shom", Color(0.55, 0.2, 0.1), Color(0.12, 0.04, 0.15)], ["Osmon", Color(0.15, 0.45, 0.75), Color(0.02, 0.12, 0.3)],
@@ -19,6 +20,8 @@ var unread := 0
 var banner: PanelContainer
 var _ban_from: Label
 var _ban_text: Label
+var _ban_icon: Control
+var _call_av: Label
 var _ban_t := 0.0
 var _queue: Array = []
 var call_box: PanelContainer
@@ -44,32 +47,91 @@ func setup(m) -> void:
 	var layer: Control = main.ui_root
 	banner = PanelContainer.new()
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.06, 0.08, 0.11, 0.94)
-	sb.set_corner_radius_all(18)
-	sb.set_content_margin_all(14)
-	sb.border_color = Color(0.2, 0.9, 0.7, 0.5)
-	sb.set_border_width_all(1)
+	sb.bg_color = Color(0.05, 0.06, 0.1, 0.9)
+	sb.set_corner_radius_all(24)
+	sb.corner_detail = 10
+	sb.set_content_margin_all(12)
+	sb.content_margin_right = 20
+	sb.shadow_color = Color(0, 0, 0, 0.45)
+	sb.shadow_size = 14
+	sb.border_width_top = 2
+	sb.border_color = Color(UI.NEON.r, UI.NEON.g, UI.NEON.b, 0.6)
 	banner.add_theme_stylebox_override("panel", sb)
-	UI.anchor(banner, 0.5, 0, 0.5, 0, -260, -120, 260, -20)
+	UI.anchor(banner, 0.5, 0, 0.5, 0, -270, -120, 270, -20)
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 14)
+	banner.add_child(hb)
+	_ban_icon = PhoneIcon.new("msg", Color(0.2, 0.75, 0.3))
+	_ban_icon.custom_minimum_size = Vector2(52, 52)
+	_ban_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_ban_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_child(_ban_icon)
 	var vb := VBoxContainer.new()
-	banner.add_child(vb)
-	_ban_from = UI.lbl("", 15, UI.CYAN, false)
-	_ban_text = UI.lbl("", 17, Color(0.92, 0.95, 0.97), false)
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.add_theme_constant_override("separation", 2)
+	hb.add_child(vb)
+	var top := HBoxContainer.new()
+	vb.add_child(top)
+	_ban_from = UI.lbl("", 16, Color.WHITE, false)
+	_ban_from.add_theme_font_override("font", UI.body_font(800))
+	_ban_from.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(_ban_from)
+	var now := UI.lbl("hozir", 12, Color(0.65, 0.72, 0.82), false)
+	top.add_child(now)
+	_ban_text = UI.lbl("", 16, Color(0.88, 0.92, 0.96), false)
+	_ban_text.add_theme_font_override("font", UI.body_font(600))
 	_ban_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	vb.add_child(_ban_from)
 	vb.add_child(_ban_text)
 	banner.visible = false
 	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(banner)
 
+	# kiruvchi qo'ng'iroq kartasi: avatar, ism, qabul/rad tugmalari
 	call_box = PanelContainer.new()
 	var cs := sb.duplicate() as StyleBoxFlat
-	cs.border_color = Color(0.3, 1, 0.5, 0.7)
+	cs.border_color = Color(0.3, 1, 0.5, 0.8)
+	cs.set_content_margin_all(16)
 	call_box.add_theme_stylebox_override("panel", cs)
-	UI.anchor(call_box, 1, 1, 1, 1, -380, -330, -30, -210)
-	_call_l = UI.lbl("", 18, Color.WHITE, false)
-	_call_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	call_box.add_child(_call_l)
+	UI.anchor(call_box, 1, 1, 1, 1, -400, -350, -30, -200)
+	var ch := HBoxContainer.new()
+	ch.add_theme_constant_override("separation", 14)
+	call_box.add_child(ch)
+	_call_av = Label.new()
+	_call_av.custom_minimum_size = Vector2(64, 64)
+	_call_av.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_call_av.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_call_av.add_theme_font_override("font", UI.title_font(700))
+	_call_av.add_theme_font_size_override("font_size", 28)
+	var avs := StyleBoxFlat.new()
+	avs.bg_color = Color(0.2, 0.55, 0.45)
+	avs.set_corner_radius_all(32)
+	avs.corner_detail = 12
+	_call_av.add_theme_stylebox_override("normal", avs)
+	_call_av.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ch.add_child(_call_av)
+	var cv := VBoxContainer.new()
+	cv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ch.add_child(cv)
+	var kl := UI.lbl("KIRUVCHI QO'NG'IROQ", 12, Color(0.55, 1.0, 0.65), false)
+	kl.add_theme_font_override("font", UI.body_font(800))
+	cv.add_child(kl)
+	_call_l = UI.title("", 22, Color.WHITE)
+	cv.add_child(_call_l)
+	var btns := HBoxContainer.new()
+	btns.add_theme_constant_override("separation", 10)
+	cv.add_child(btns)
+	for k in 2:
+		var bl := UI.lbl(["Y  qabul qilish", "N  rad etish"][k], 14, Color.WHITE, false)
+		bl.add_theme_font_override("font", UI.body_font(800))
+		var bs := StyleBoxFlat.new()
+		bs.bg_color = [Color(0.15, 0.7, 0.35), Color(0.85, 0.2, 0.25)][k]
+		bs.set_corner_radius_all(14)
+		bs.content_margin_left = 12
+		bs.content_margin_right = 12
+		bs.content_margin_top = 5
+		bs.content_margin_bottom = 5
+		bl.add_theme_stylebox_override("normal", bs)
+		btns.add_child(bl)
 	call_box.visible = false
 	layer.add_child(call_box)
 
@@ -86,6 +148,88 @@ func setup(m) -> void:
 	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_photo_ui.add_child(_flash)
 	main.add_child.call_deferred(_wrap_layer(_photo_ui))
+
+## Fon rasmi: osmon gradienti, quyosh/oy, Toshkent silueti (TV minorasi, panel uylar, Chorsu gumbazi)
+## va pastda ikat naqshli tasma. Har bir mavzu uchun bir marta yaratiladi.
+static var _walls := {}
+
+static func wallpaper(i: int) -> ImageTexture:
+	if _walls.has(i):
+		return _walls[i]
+	var W := 360
+	var H := 760
+	var wl: Array = WALLS[clampi(i, 0, WALLS.size() - 1)]
+	var c1: Color = wl[1]
+	var c2: Color = wl[2]
+	var img := Image.create(W, H, false, Image.FORMAT_RGBA8)
+	for y in H:
+		var t := float(y) / H
+		var row := c2.lerp(c1.lightened(0.25), clampf(t * 1.25, 0.0, 1.0))
+		for x in W:
+			img.set_pixel(x, y, row)
+	# quyosh / oy
+	var sun := Vector2(250, 430)
+	var sc := c1.lightened(0.6)
+	for y in range(330, 530):
+		for x in range(150, 350):
+			var d := Vector2(x, y).distance_to(sun)
+			if d < 95.0:
+				var a := clampf((95.0 - d) / 95.0, 0.0, 1.0) * 0.35
+				if d < 52.0:
+					a = 0.92
+				img.set_pixel(x, y, img.get_pixel(x, y).lerp(sc, a))
+	var sil := c2.darkened(0.55)
+	sil.a = 1.0
+	var far := c2.lerp(c1, 0.35).darkened(0.25)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77 + i
+	# uzoq binolar
+	var x0 := 0
+	while x0 < W:
+		var bw := rng.randi_range(18, 40)
+		var bh := rng.randi_range(40, 120)
+		img.fill_rect(Rect2i(x0, 560 - bh, bw, bh + 200), far)
+		x0 += bw + rng.randi_range(0, 6)
+	# TV minorasi
+	var tx := 92
+	img.fill_rect(Rect2i(tx - 3, 300, 6, 300), sil)
+	img.fill_rect(Rect2i(tx - 10, 380, 20, 14), sil)
+	img.fill_rect(Rect2i(tx - 7, 360, 14, 10), sil)
+	img.fill_rect(Rect2i(tx - 1, 250, 2, 50), sil)
+	for k in 3:
+		img.fill_rect(Rect2i(tx - 26 + k * 2, 560 - k * 60, 4, 60), sil)
+		img.fill_rect(Rect2i(tx + 22 - k * 2, 560 - k * 60, 4, 60), sil)
+	# yaqin panel uylar (deraza chiroqlari bilan)
+	x0 = -10
+	var lit := Color(1.0, 0.82, 0.45)
+	while x0 < W:
+		var bw2 := rng.randi_range(46, 74)
+		var bh2 := rng.randi_range(90, 170)
+		var top := 640 - bh2
+		img.fill_rect(Rect2i(x0, top, bw2, H - top), sil)
+		for wy in range(top + 8, 630, 11):
+			for wx in range(x0 + 5, x0 + bw2 - 5, 9):
+				if rng.randf() < 0.22 and wx >= 0 and wx < W - 4:
+					img.fill_rect(Rect2i(wx, wy, 4, 5), lit)
+		x0 += bw2 + rng.randi_range(4, 16)
+	# Chorsu gumbazi
+	var dc := Vector2(285, 640)
+	for y in range(560, 640):
+		for x in range(220, 350):
+			var e := Vector2((x - dc.x) / 62.0, (y - dc.y) / 70.0)
+			if e.length() < 1.0:
+				img.set_pixel(x, y, sil)
+	img.fill_rect(Rect2i(215, 636, 140, H - 636), sil)
+	# ikat tasma
+	var ik: Image = (UI.ikat_tex() as ImageTexture).get_image()
+	for y in 16:
+		for x in W:
+			var p := ik.get_pixel(x % ik.get_width(), y % ik.get_height())
+			p.a = 0.9
+			img.set_pixel(x, 700 + y, img.get_pixel(x, 700 + y).lerp(p, 0.75))
+	var tex := ImageTexture.create_from_image(img)
+	_walls[i] = tex
+	return tex
 
 func _wrap_layer(c: Control) -> CanvasLayer:
 	var cl := CanvasLayer.new()
@@ -143,9 +287,13 @@ func incoming(from: String, lines: Array, on_accept := Callable()) -> void:
 	_call = {"from": from, "lines": lines, "cb": on_accept}
 	_call_t = 18.0
 	call_box.visible = true
+	var who := String(from)
+	_call_av.text = who.left(1).to_upper()
+	(_call_av.get_theme_stylebox("normal") as StyleBoxFlat).bg_color = Color.from_hsv(float(absi(hash(who)) % 360) / 360.0, 0.5, 0.55)
+	main.radio.ping(true)
 
 func _call_text() -> String:
-	return "Qo'ng'iroq: %s\n[Y] qabul qilish    [N] rad etish   (%d)" % [_call["from"], int(_call_t)]
+	return String(_call["from"])
 
 func _accept() -> void:
 	var c := _call
@@ -327,9 +475,11 @@ func _process(delta: float) -> void:
 	# bildirishnoma navbati
 	if _ban_t > 0.0:
 		_ban_t -= delta
-		var k := clampf(minf(4.0 - _ban_t, _ban_t) * 4.0, 0.0, 1.0)
-		banner.offset_top = lerpf(-120.0, 20.0, k)
-		banner.offset_bottom = banner.offset_top + 100.0
+		var k := clampf(minf(4.0 - _ban_t, _ban_t) * 3.0, 0.0, 1.0)
+		var e := 1.0 + 2.2 * pow(k - 1.0, 3.0) + 1.2 * pow(k - 1.0, 2.0)    # ease-out-back: biroz o'tib qaytadi
+		banner.offset_top = lerpf(-130.0, 22.0, e)
+		banner.offset_bottom = banner.offset_top + 96.0
+		banner.modulate.a = k
 		if _ban_t <= 0.0:
 			banner.visible = false
 	elif not _queue.is_empty() and main.state.sim:
@@ -338,12 +488,15 @@ func _process(delta: float) -> void:
 		_ban_text.text = String(m[1]).left(140)
 		banner.visible = true
 		_ban_t = 4.0
+		main.radio.ping()
 	elif not _queue.is_empty():
 		_queue.clear()
 	# qo'ng'iroq
 	if not _call.is_empty():
 		_call_t -= delta
 		_call_l.text = _call_text()
+		call_box.scale = Vector2.ONE * (1.0 + 0.015 * sin(_call_t * 12.0))
+		call_box.pivot_offset = call_box.size / 2.0
 		if _call_t <= 0.0:
 			var who: String = _call["from"]
 			_decline()

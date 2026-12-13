@@ -131,6 +131,32 @@ func _sample_theme() -> float:
 var _sting_t := -1.0
 var _sting_win := false
 
+## Telefon tovushi: xabar (ikki nota) yoki qo'ng'iroq (uch marta).
+var _ping_t := -1.0
+var _ping_ring := false
+
+func ping(ring := false) -> void:
+	_ping_t = 0.0
+	_ping_ring = ring
+
+func _sample_ping() -> float:
+	var sec := _ping_t / RATE
+	var dur := 2.4 if _ping_ring else 0.5
+	if sec > dur:
+		_ping_t = -1.0
+		return 0.0
+	var f := 0.0
+	var local := sec
+	if _ping_ring:
+		local = fmod(sec, 0.8)
+		if local > 0.5:
+			return 0.0
+		f = 1318.5 if fmod(local, 0.1) < 0.05 else 1046.5
+	else:
+		f = 1568.0 if sec < 0.12 else 2093.0
+		local = fmod(sec, 0.12) if sec < 0.24 else sec - 0.12
+	return sin(TAU * f * sec) * exp(-local * 9.0) * 0.12
+
 func sting(start: bool) -> void:
 	_sting_t = 0.0
 	_sting_win = not start
@@ -219,6 +245,10 @@ func _process(_d: float) -> void:
 			elif gen_on:
 				v = _sample_music() * volume
 				_t += 1.0
+			if _ping_t >= 0.0:
+				v += _sample_ping() * sfx
+				if _ping_t >= 0.0:
+					_ping_t += 1.0
 			if _sting_t >= 0.0:
 				v += _sample_sting() * sfx
 				if _sting_t >= 0.0:
