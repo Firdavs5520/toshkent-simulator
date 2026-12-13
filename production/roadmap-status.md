@@ -461,3 +461,11 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 5. Jinoyat yo'li: to'dalar hududlari (287), mashina o'g'irlash buyurtmalari (288), qarz undirish (289), agent (291), tungi yig'ilishlar (292).
 6. Tuzatishlar: 182-190, 195, 198, 203-205, 208; menyu (149, 150, 169, 175).
 7. 3D model kerak (yuzlar, pachoqlanish, eshik animatsiyasi): 4, 10, 12, 13.
+
+## PAUZA 2026-12-13 15:20 (o'yin oqimi: "Build enterable shops and service buildings")
+- Chiqarilgan: v0.9.5 (commit c887089, main = shu). Yangi boshlanish, ovoz tizimi (scripts/sound.gd), Jolt pol o'lchami, OBB bino izlari.
+- Davom etish joyi: scripts/interiors.gd yozilmagan. Reja: ichki xonalar x=16000 atrofida (Jolt pol 40 km ichida), POI eshigidan kirish,
+  Davlat xizmatlari markazi to'liq jarayon (qo'riqchi, navbat chiptasi, tablo, oyna, anketa, to'lov, surat, barmoq izi, imzo, ID karta + JShShIR),
+  keyin SIM do'koni, Avtomaktab sinfi, choyxona/osh/kabob/fastfud (o'tirib buyurtma), pochta, kasalxona, militsiya, kiyim, sartarosh.
+  Xarita ro'yxatidan ulush: 45-62, 79, 122-139, 148-151, 175-182, 261-280; optimizatsiya 44-54, 60-63; HUD 1-65.
+- Ovoz: ~950 yuklangan fayl /mnt/project-files/toshkent-simulator/assets/audio/ (faqat 23 tasi ulangan). Keyin: fayl asosidagi dvigatel, signal, eshik, to'qnashuv.
