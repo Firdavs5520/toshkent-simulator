@@ -6,7 +6,7 @@ extends Node
 ## 2) Zaxira manba: GitHub Releases (tag vX.Y.Z, asset ToshkentSimulator.exe), agar bo'lsa.
 ## Yuklab olingach o'yin o'zini almashtirib qayta ishga tushadi (Windows).
 
-const VERSION := "0.8.1"
+const VERSION := "0.8.2"
 const REPO := "Firdavs5520/toshkent-simulator"
 const ASSET := "ToshkentSimulator.exe"
 const MANIFEST := "https://raw.githubusercontent.com/%s/updates/latest.json"
@@ -21,6 +21,7 @@ var _stage := 0            # 0 = latest.json, 1 = Releases
 signal changed(text: String)
 
 func _ready() -> void:
+	_cleanup_old()
 	http = HTTPRequest.new()
 	add_child(http)
 	http.request_completed.connect(_on_check)
@@ -189,17 +190,44 @@ func _on_download(result: int, code: int, _h: PackedStringArray, _b: PackedByteA
 		_status("Yuklangan fayl tekshiruvdan o'tmadi (xesh mos emas). Qayta urinib ko'ring.")
 		_busy = false
 		return
-	var bat := OS.get_user_data_dir() + "/update.bat"
-	var f := FileAccess.open(bat, FileAccess.WRITE)
-	# UTF-8 yo'llar (kirill/o'zbekcha papka nomlari) uchun chcp 65001; o'yin to'liq yopilguncha
-	# 30 marta qayta urinadi, almashtirib bo'lmasa eski versiya ochiladi va xato faylga yoziladi
-	var ne := new_exe.replace("/", "\\")
-	var ex := exe.replace("/", "\\")
-	f.store_string("@echo off\r\nchcp 65001 >nul\r\nset /a n=0\r\n:retry\r\ntimeout /t 1 /nobreak >nul\r\nmove /y \"%s\" \"%s\" >nul 2>&1\r\nif errorlevel 1 (\r\n  set /a n+=1\r\n  if %%n%% lss 30 goto retry\r\n  echo failed > \"%s\"\r\n)\r\nstart \"\" \"%s\"\r\n" % [ne, ex, (OS.get_user_data_dir() + "/update_failed.txt").replace("/", "\\"), ex])
-	f.close()
-	_status("O'rnatilmoqda, o'yin qayta ochiladi...")
-	OS.create_process("cmd.exe", ["/c", bat.replace("/", "\\")])
+	# Almashtirish o'yin ichida, bat faylsiz: Windows ishlab turgan exe ni qayta nomlashga ruxsat beradi.
+	# 1) yangi exe o'yin papkasiga vaqtinchalik nom bilan ko'chiriladi, 2) ishlab turgan exe .old ga
+	# qayta nomlanadi, 3) yangisi asl nomni oladi, 4) yangi versiya ishga tushadi. .old keyingi safar o'chiriladi.
+	var dir := exe.get_base_dir()
+	var staged := dir + "/" + exe.get_file().get_basename() + ".new.exe"
+	var old := dir + "/" + exe.get_file().get_basename() + ".old.exe"
+	if FileAccess.file_exists(staged):
+		DirAccess.remove_absolute(staged)
+	if DirAccess.copy_absolute(new_exe, staged) != OK:
+		_status("Yangilanishni o'yin papkasiga yozib bo'lmadi. O'yinni boshqa papkaga o'rnating yoki administrator sifatida oching.")
+		_busy = false
+		return
+	if FileAccess.file_exists(old):
+		DirAccess.remove_absolute(old)
+	if DirAccess.rename_absolute(exe, old) != OK:
+		DirAccess.remove_absolute(staged)
+		_status("Ishlab turgan faylni almashtirib bo'lmadi. Qayta urinib ko'ring.")
+		_busy = false
+		return
+	if DirAccess.rename_absolute(staged, exe) != OK:
+		DirAccess.rename_absolute(old, exe)   # orqaga qaytaramiz
+		_status("Yangi faylni joyiga qo'yib bo'lmadi. Qayta urinib ko'ring.")
+		_busy = false
+		return
+	DirAccess.remove_absolute(new_exe)
+	_status("O'rnatildi, o'yin qayta ochilmoqda...")
+	OS.create_process(exe, [])
 	get_tree().quit()
+
+## Oldingi yangilanishdan qolgan eski exe va vaqtinchalik fayllarni o'chiradi.
+func _cleanup_old() -> void:
+	if OS.has_feature("editor"):
+		return
+	var exe := OS.get_executable_path()
+	var base := exe.get_base_dir() + "/" + exe.get_file().get_basename()
+	for f in [base + ".old.exe", base + ".new.exe", OS.get_user_data_dir() + "/update.bat", OS.get_user_data_dir() + "/update.exe"]:
+		if FileAccess.file_exists(f):
+			DirAccess.remove_absolute(f)
 
 ## Zip ichidan exe ni chiqarib oladi.
 func _unzip(zip_path: String, out_path: String) -> bool:
