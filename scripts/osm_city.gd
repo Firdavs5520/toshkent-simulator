@@ -194,7 +194,15 @@ func _materials() -> void:
 	var dry := grass.duplicate() as StandardMaterial3D
 	dry.albedo_color = Color(1.1, 1.0, 0.75)
 	var sport := m(Color(0.25, 0.47, 0.26), 0.9)
-	area_mats = {"park": grass, "plaza": plaza, "parking": parking, "cemetery": dry, "sport": sport,
+	var yard := StandardMaterial3D.new()
+	yard.albedo_texture = noise_color(0.03, Color(0.4, 0.39, 0.3), Color(0.38, 0.47, 0.27), 512)
+	yard.uv1_triplanar = true
+	yard.uv1_world_triplanar = true
+	yard.uv1_scale = Vector3(0.03, 0.03, 0.03)
+	yard.roughness = 1.0
+	yard.normal_enabled = true
+	yard.normal_texture = grass.normal_texture
+	area_mats = {"residential": yard, "park": grass, "plaza": plaza, "parking": parking, "cemetery": dry, "sport": sport,
 		"campus": dry, "industrial": gravel_mat, "water": water_mat}
 	# binolar
 	bmats.resize(8)
@@ -486,6 +494,8 @@ func _areas_global() -> void:
 		if not groups.has(gk):
 			groups[gk] = [PackedVector3Array(), mt]
 		var y := Y_AREA if a["k"] != "water" else Y_WATER
+		if a["k"] == "residential":
+			y = Y_AREA - 0.02
 		if a["k"] == "plaza" or a["k"] == "parking":
 			y += 0.015
 		var arr: PackedVector3Array = groups[gk][0]
@@ -848,6 +858,30 @@ func signal_state(node: int, edge: int) -> String:
 	return "red"
 
 
+## O'yinchi uchun: p nuqtadagi chorrahaga f yo'nalishda kirayotganda svetofor rangi.
+func light_state_at(p: Vector2, f: Vector2) -> String:
+	var best := -1
+	var bd := 30.0
+	for e in graph.edges_near(p, 30.0):
+		for nd in [graph.e_a[e], graph.e_b[e]]:
+			if graph.node_signal[nd] == 1:
+				var d: float = graph.node_pos[nd].distance_to(p)
+				if d < bd:
+					bd = d
+					best = nd
+	if best < 0:
+		return "green"
+	var be: int = graph.node_edges[best][0]
+	var bs := -INF
+	for e in graph.node_edges[best]:
+		var h: float = graph._heading_at(best, e)
+		var score := -Vector2(cos(h), sin(h)).dot(f.normalized())
+		if score > bs:
+			bs = score
+			be = e
+	return signal_state(best, be)
+
+
 func _sub(line: PackedVector2Array, a: float, b: float) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	out.append(RoadGraph.sample(line, a)[0])
@@ -1020,6 +1054,26 @@ func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 			var p := c + Vector2(r.randf_range(-TILE / 2.0, TILE / 2.0), r.randf_range(-TILE / 2.0, TILE / 2.0))
 			if Geometry2D.is_point_in_polygon(p, poly):
 				pts.append(p); kinds.append(r.randi() % 3)
+	# hovlilar: turar-joy dahalari ichida binolar va ko'chalar orasida daraxtlar (Chilonzor hovlilari)
+	var rects: Array = []
+	for bi in td.get("b", []):
+		rects.append(doc["buildings"][bi][6])
+	for ai in td.get("a", []):
+		var a: Dictionary = doc["areas"][ai]
+		if a["k"] != "residential":
+			continue
+		var poly := P(a["pts"])
+		var n := int(TILE * TILE / 260.0)
+		for i in n:
+			var p := c + Vector2(r.randf_range(-TILE / 2.0, TILE / 2.0), r.randf_range(-TILE / 2.0, TILE / 2.0))
+			if not Geometry2D.is_point_in_polygon(p, poly):
+				continue
+			if _in_obbs(p, rects, 3.0):
+				continue
+			var nr: Dictionary = graph.nearest_road(p, 14.0)
+			if not nr.is_empty() and absf(float(nr["off"])) < graph.carriage_width(nr["edge"]) / 2.0 + graph.e_sw[nr["edge"]] + 2.5:
+				continue
+			pts.append(p); kinds.append(r.randi() % 3 if r.randf() < 0.85 else 2)
 	if pts.is_empty():
 		return
 	# binolar ichidagi daraxtlarni olib tashlash (OSM daraxtlari bundan mustasno emas)
@@ -1058,8 +1112,20 @@ func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
 		mi.material_override = leaf_mat
-		mi.visibility_range_end = LOAD_R
+		mi.visibility_range_end = 380.0
+		mi.visibility_range_end_margin = 30.0
+		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		node.add_child(mi)
+
+
+func _in_obbs(p: Vector2, rects: Array, pad: float) -> bool:
+	for o in rects:
+		var d := p - Vector2(float(o[0]), float(o[1]))
+		var ang := float(o[2])
+		var ax := Vector2(cos(ang), sin(ang))
+		if absf(d.dot(ax)) < float(o[3]) / 2.0 + pad and absf(d.cross(ax)) < float(o[4]) / 2.0 + pad:
+			return true
+	return false
 
 
 # ============================================================ chiroqlar
@@ -1188,6 +1254,9 @@ func _spawn_and_pois() -> void:
 			chil_p = ms[1]
 	var n: Dictionary = graph.nearest_road(chil_p, 400.0, 2)
 	spawn = n.get("point", chil_p)
+	if not n.is_empty():
+		var e: int = n["edge"]
+		spawn = RoadGraph.sample(graph.e_pts[e], graph.e_len[e] * 0.5)[0]
 	var want := {"hospital": ["hospital", "clinic"], "police": ["police"], "fuel": ["fuel"], "post": ["post_office"],
 		"school": ["driving_school", "school"], "choyxona": ["cafe"], "somsa": ["fast_food", "bakery"],
 		"osh": ["restaurant"], "kabob": ["restaurant"], "fastfud": ["fast_food"], "kino": ["cinema"],
