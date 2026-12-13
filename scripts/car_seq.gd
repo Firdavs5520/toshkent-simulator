@@ -29,7 +29,7 @@ func busy() -> bool:
 func _make_actor() -> Node3D:
 	var a: Node3D = main.foot.clone_model()
 	main.car.add_child(a)
-	var bm: ShaderMaterial = a.get_meta("body_mat", null)
+	var bm: ShaderMaterial = (a.get_meta("body_mat") if a.has_meta("body_mat") else null)
 	if bm:
 		bm.set_shader_parameter("cut_y", float(Vector3(main.car.cabin["hip"]).y) - 0.3)
 	return a

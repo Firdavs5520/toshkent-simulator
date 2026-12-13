@@ -1176,6 +1176,35 @@ func _phone_body(body: Control) -> void:
 		"docs":
 			body.add_child(UI.lbl(Lang.t("Hujjatlar"), 24, UI.NEON))
 			_text(body, "%s: %s" % [Lang.t("Pasport"), Lang.t("bor") if st.passport else Lang.t("yo'q")], 17, Color(0.5, 1, 0.6) if st.passport else Color(1, 0.6, 0.5))
+			if not st.id_card.is_empty():
+				var idc: Dictionary = st.id_card
+				var cardp := PanelContainer.new()
+				var csb := StyleBoxFlat.new()
+				csb.bg_color = Color(0.83, 0.91, 0.93)
+				csb.set_corner_radius_all(12)
+				csb.content_margin_left = 12
+				csb.content_margin_right = 12
+				csb.content_margin_top = 8
+				csb.content_margin_bottom = 8
+				cardp.add_theme_stylebox_override("panel", csb)
+				var chb := HBoxContainer.new()
+				cardp.add_child(chb)
+				if FileAccess.file_exists("user://id_photo.png"):
+					var pimg := Image.load_from_file("user://id_photo.png")
+					if pimg:
+						var tr := TextureRect.new()
+						tr.texture = ImageTexture.create_from_image(pimg)
+						tr.custom_minimum_size = Vector2(62, 80)
+						tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+						tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+						chb.add_child(tr)
+				var cvb := VBoxContainer.new()
+				chb.add_child(cvb)
+				cvb.add_child(UI.lbl("ID KARTA · %s" % idc.get("no", ""), 13, Color(0.1, 0.3, 0.38), false))
+				cvb.add_child(UI.lbl("%s %s" % [idc.get("fam", ""), idc.get("ism", "")], 16, Color(0.05, 0.08, 0.12), false))
+				cvb.add_child(UI.lbl("%s · %s" % [idc.get("ota", ""), idc.get("birth", "")], 12, Color(0.2, 0.25, 0.3), false))
+				cvb.add_child(UI.lbl("JShShIR %s · %s gacha" % [idc.get("pinfl", ""), idc.get("until", "")], 12, Color(0.2, 0.25, 0.3), false))
+				body.add_child(cardp)
 			_text(body, "%s: %s" % [Lang.t("SIM karta"), st.phone_number if st.sim else Lang.t("yo'q")], 17, Color(0.5, 1, 0.6) if st.sim else Color(1, 0.6, 0.5))
 			_text(body, "%s: %s" % [Lang.t("Haydovchilik guvohnomasi"), Lang.t("bor") if st.licence else Lang.t("yo'q")], 17, Color(0.5, 1, 0.6) if st.licence else Color(1, 0.6, 0.5))
 			_text(body, "Mashinalar: " + ", ".join(st.owned.map(func(i): return String(CarFactory.SPECS[i]["name"]))), 16)
@@ -2147,6 +2176,14 @@ func buy_tuning(key: String, value, price: int) -> void:
 
 # ---------- avtomaktab ----------
 
+## Avtomaktab sinfida kompyuterda: to'lov qabulxonada qilingan, test darhol boshlanadi.
+func start_quiz() -> void:
+	var q := QUIZ.duplicate()
+	q.shuffle()
+	_quiz = q.slice(0, 3)
+	_quiz_i = 0
+	open_shop("school")
+
 func _school() -> void:
 	var st = main.state
 	var vb := _dialog("Avtomaktab", 680, 560)
@@ -2182,12 +2219,16 @@ func _school() -> void:
 					_toast("Nazariya topshirildi! Endi amaliy imtihon")
 					hide_all()
 					main._capture_mouse()
-					if main.mode != "car":
-						main._try_enter_car()
+					main.start_school_car()
 					main.jobs.start("school")
 					return
 				_refresh()
 			else:
 				_quiz.clear()
 				_toast("Noto'g'ri javob. Imtihon topshirilmadi", Color(1, 0.45, 0.35))
+				if main.interiors and main.interiors.inside == "school":
+					hide_all()
+					main._capture_mouse()
+					main.interiors.quiz_failed()
+					return
 				_refresh())

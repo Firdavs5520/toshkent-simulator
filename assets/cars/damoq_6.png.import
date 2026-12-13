@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://yebfcp6227rj"
-path="res://.godot/imported/damoq_6.png-c24c62dd52645313e11bb0bba704210f.ctex"
+path.s3tc="res://.godot/imported/damoq_6.png-c24c62dd52645313e11bb0bba704210f.s3tc.ctex"
+path.etc2="res://.godot/imported/damoq_6.png-c24c62dd52645313e11bb0bba704210f.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ef7457676a13b56293622fa07ded8b17"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/cars/damoq_6.png"
-dest_files=["res://.godot/imported/damoq_6.png-c24c62dd52645313e11bb0bba704210f.ctex"]
+dest_files=["res://.godot/imported/damoq_6.png-c24c62dd52645313e11bb0bba704210f.s3tc.ctex", "res://.godot/imported/damoq_6.png-c24c62dd52645313e11bb0bba704210f.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +42,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

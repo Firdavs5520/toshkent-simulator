@@ -158,8 +158,9 @@ func _insts(o: Dictionary) -> Array:
 			for k in 2:
 				out.append([mmd.get("pine"), i * 2 + k])
 		"lamp":
-			out.append([c.lamp_mm[0], i])
-			out.append([c.lamp_mm[1], i])
+			if c.lamp_mm.size() >= 2:   # real xaritada chiroqlar boshqacha quriladi
+				out.append([c.lamp_mm[0], i])
+				out.append([c.lamp_mm[1], i])
 	return out.filter(func(e): return e[0] != null)
 
 func _repair(delta: float) -> void:
@@ -197,17 +198,36 @@ func _fp_index() -> void:
 		_fp_grid.clear()
 		from = 0
 	_fp_count = fps.size()
+	var obbs: Array = main.city.footprint_obb
 	for i in range(from, fps.size()):   # yangi qo'shilganlarnigina (plitkalar asta-sekin keladi)
 		var rr: Rect2 = fps[i]
-		if rr.size.x <= 6.0 or rr.size.y <= 6.0:
+		if i < obbs.size():
+			if float(obbs[i][3]) <= 3.0 or float(obbs[i][4]) <= 3.0:
+				continue
+		elif rr.size.x <= 6.0 or rr.size.y <= 6.0:
 			continue
-		var g := rr.grow(-1.0)
+		var item
+		var g: Rect2
+		if i < obbs.size():
+			# burilgan bino: tekshiruv o'z o'qlarida (avval to'g'ri to'rtburchak ko'chani ham "bino" deb hisoblardi)
+			var o: Array = obbs[i]
+			var hl: float = float(o[3]) - 1.0
+			var hw: float = float(o[4]) - 1.0
+			var c := cos(float(o[2]))
+			var sn := sin(float(o[2]))
+			var ex := absf(c) * hl + absf(sn) * hw
+			var ez := absf(sn) * hl + absf(c) * hw
+			g = Rect2(float(o[0]) - ex, float(o[1]) - ez, ex * 2.0, ez * 2.0)
+			item = PackedFloat32Array([float(o[0]), float(o[1]), c, sn, hl, hw])
+		else:
+			g = rr.grow(-1.0)
+			item = g
 		for cx in range(int(floor(g.position.x / FP_CELL)), int(floor(g.end.x / FP_CELL)) + 1):
 			for cz in range(int(floor(g.position.y / FP_CELL)), int(floor(g.end.y / FP_CELL)) + 1):
 				var k := Vector2i(cx, cz)
 				if not _fp_grid.has(k):
 					_fp_grid[k] = []
-				(_fp_grid[k] as Array).append(g)
+				(_fp_grid[k] as Array).append(item)
 
 func _inside(p: Vector3) -> bool:
 	if p.y > 2.0:
@@ -216,9 +236,28 @@ func _inside(p: Vector3) -> bool:
 	var q := Vector2(p.x, p.z)
 	var cell: Array = _fp_grid.get(Vector2i(int(floor(q.x / FP_CELL)), int(floor(q.y / FP_CELL))), [])
 	for r in cell:
-		if (r as Rect2).has_point(q):
-			return true
+		if r is Rect2:
+			if (r as Rect2).has_point(q):
+				return true
+		else:
+			var o: PackedFloat32Array = r
+			var dx := q.x - o[0]
+			var dz := q.y - o[1]
+			if absf(dx * o[2] + dz * o[3]) < o[4] and absf(-dx * o[3] + dz * o[2]) < o[5]:
+				return true
 	return false
+
+## Bino ichida bo'lmagan eng yaqin nuqta (missiya va do'kon belgilari ko'chada tursin).
+func free_point(p: Vector2) -> Vector2:
+	if not _inside(Vector3(p.x, 0, p.y)):
+		return p
+	for r in [3.0, 6.0, 9.0, 12.0, 16.0, 20.0, 25.0, 30.0]:
+		for k in 16:
+			var a := TAU * k / 16.0
+			var q: Vector2 = p + Vector2(cos(a), sin(a)) * float(r)
+			if not _inside(Vector3(q.x, 0, q.y)):
+				return q
+	return p
 
 func _car_inside(delta: float) -> void:
 	if Engine.get_physics_frames() % 10 != 0:
@@ -245,6 +284,13 @@ func _foot_inside(delta: float) -> void:
 
 func _to_road(n: Node3D) -> void:
 	var p := Vector2(n.position.x, n.position.z)
+	if n == main.foot:
+		# piyoda: eng yaqin bino tashqarisidagi nuqtaga (uzoq chorrahaga emas)
+		var fp := free_point(p)
+		if fp != p:
+			n.position = Vector3(fp.x, 0.3, fp.y)
+			n.reset_physics_interpolation()
+			return
 	# haqiqiy xaritada: eng yaqin ko'cha nuqtasiga, o'ng bo'lakka (chorrahaga emas: u yuzlab metr narida bo'lishi mumkin)
 	if main.real_map:
 		var nr: Dictionary = main.city.graph.nearest_road(p, 300.0, 1)

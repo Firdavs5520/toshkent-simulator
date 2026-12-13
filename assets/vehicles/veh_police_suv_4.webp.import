@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://t7nuhxdce28h"
-path="res://.godot/imported/veh_police_suv_4.webp-1347417812a28f833afe5c20c0f404ef.ctex"
+path.s3tc="res://.godot/imported/veh_police_suv_4.webp-1347417812a28f833afe5c20c0f404ef.s3tc.ctex"
+path.etc2="res://.godot/imported/veh_police_suv_4.webp-1347417812a28f833afe5c20c0f404ef.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "823c4d701be125bdaea7f09a744ca1a5"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/vehicles/veh_police_suv_4.webp"
-dest_files=["res://.godot/imported/veh_police_suv_4.webp-1347417812a28f833afe5c20c0f404ef.ctex"]
+dest_files=["res://.godot/imported/veh_police_suv_4.webp-1347417812a28f833afe5c20c0f404ef.s3tc.ctex", "res://.godot/imported/veh_police_suv_4.webp-1347417812a28f833afe5c20c0f404ef.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
-detect_3d/compress_to=1
+process/size_limit=512
+detect_3d/compress_to=0

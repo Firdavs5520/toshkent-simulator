@@ -11,13 +11,19 @@ const CarFactory = preload("res://scripts/car_factory.gd")
 ## Joy: "poi:<id>", PLACES nomi yoki Vector2.
 const MISSIONS := [
 	{"t": "Toshkentga xush kelibsiz", "giver": "Jasur", "at": "poi:home",
-		"intro": [["Jasur", "Ha-a, Farg'onalik! Keldingmi? Poyezdda yetti soat, a? Men ham birinchi kelganimda Toshkentni metro deb o'ylagandim."], ["Jasur", "Gap bunday: bu shaharda sen hujjatsiz — hech kimsan. Avval Davlat xizmatlari markaziga bor. Navbatga turib qolsang, kitob olib ol."]],
-		"stages": [["poi:dxm", "Davlat xizmatlari markaziga boring", 0.0, 1.5, true, true]], "outro": [["Jasur", "Ikki soatda chiqdingmi? Rekord, bratan! Endi sen ham toshkentliksan... qog'ozda."]], "pay": 100000},
+		"intro": [["Jasur", "Mana, uyga yetib keldik. Kecha seni vokzaldan olib keldim, bugundan boshlab o'zing yurasan, bratan."], ["Jasur", "Gap bunday: bu shaharda sen hujjatsiz — hech kimsan. Avval Davlat xizmatlari markaziga bor. Piyoda yur, shaharni ko'rasan. Uzoq bo'lsa, metro bor: yo'l kira 2 000 so'm."]],
+		"stages": [["poi:dxm", "Davlat xizmatlari markaziga boring", 0.0, 1.5, true, true]], "outro": [["Xodima", "Navbat raqamingiz... ha, keling. Pasport uchun ariza shu yerda."]], "pay": 100000, "after": "dxm"},
 	{"t": "Yangi raqam", "giver": "Jasur", "at": "poi:dxm",
-		"intro": [["Jasur", "Telefoning yo'qmi?! Toshkentda telefonsiz odam — choyxonasiz mahalladek. Bor, SIM karta ol. Chiroyli raqam so'rama, pulini o'zing to'laysan."]],
-		"stages": [["poi:sim", "Mobil aloqa do'koniga boring", 0.0, 1.5, true, true]], "outro": [["Jasur", "Raqamingni Botir akaga berdim. Taksi parki egasi. Ko'p gapirmaydi, lekin gapirsa — gap."]], "pay": 50000},
-	{"t": "Botir akaning taksisi", "giver": "Botir aka", "at": "poi:sim",
-		"intro": [["Botir aka", "Vaalaykum... ha, sen Jasurning odamisan. U seni maqtadi. Jasur hammani maqtaydi, shuning uchun o'zim sinayman."], ["Botir aka", "Mehmonxona oldida yo'lovchi kutyapti. Chorsuga olib bor. Svetoforda ham to'xta — bu Farg'ona emas."]],
+		"intro": [["Jasur", "Ikki soatda chiqdingmi? Rekord, bratan! Endi sen ham toshkentliksan... qog'ozda."], ["Jasur", "Telefoning yo'qmi?! Toshkentda telefonsiz odam — choyxonasiz mahalladek. Bor, SIM karta ol. Chiroyli raqam so'rama, pulini o'zing to'laysan."]],
+		"stages": [["poi:sim", "Mobil aloqa do'koniga boring", 0.0, 1.5, true, true]], "after": "sim", "outro": [["Jasur", "Endi telefonda TezTaksi ilovasi ishlaydi: charchasang, taksi chaqir (TAB)."], ["Jasur", "Raqamingni Botir akaga berdim. Taksi parki egasi. Ko'p gapirmaydi, lekin gapirsa — gap."]], "pay": 50000},
+	{"t": "Avtomaktab", "giver": "Botir aka", "at": "poi:sim", "skip_if": "licence",
+		"intro": [["Botir aka", "Vaalaykum... ha, sen Jasurning odamisan. U seni maqtadi. Jasur hammani maqtaydi, shuning uchun o'zim sinayman."], ["Botir aka", "Menga haydovchi kerak. Lekin guvohnomasiz odamni mashinamga yaqin yo'latmayman. Avtomaktabga bor, imtihon pulini men to'layman."]],
+		"stages": [["poi:school", "Avtomaktabga boring", 0.0, 1.5, true, true]], "outro": [["Instruktor", "Pasportingiz bormi? Yaxshi. Avval kompyuterda 3 ta savol, keyin o'quv mashinamizda maydonchada haydaysiz. Qizil chiroqda to'xtang, hech narsaga urilmang."]], "pay": 60000, "after": "school"},
+	{"t": "Birinchi mashina", "giver": "Botir aka", "at": "poi:school", "need": "licence", "skip_if": "has_car", "car_gift": true,
+		"intro": [["Botir aka", "Guvohnoma qo'lingdami? Ko'rsat-chi... Hm, rasmda chiroyliroq ekansan."], ["Botir aka", "Mana kalit. Kobra eski, lekin halol mashina. O'ttiz yil menga xizmat qildi. Tirnasang, oyligingdan ushlayman."], ["Siz", "Rahmat, Botir aka! Avaylab haydayman."]],
+		"stages": [["Amir Temur xiyoboni", "Kobrani shahar markaziga haydang (W gaz, S tormoz, F tushish)"]], "outro": [["Botir aka (telefonda)", "Ko'rdim, svetoforda to'xtading. Yaxshi. Endi ish bor: mehmonxona oldida yo'lovchi kutyapti."]], "pay": 0},
+	{"t": "Botir akaning taksisi", "giver": "Botir aka", "at": "Amir Temur xiyoboni",
+		"intro": [["Botir aka", "Taksi ishi oddiy: yo'lovchini ol, aytgan joyiga eltib qo'y, pulni ol. Gapga solma, musiqani baland qo'yma."], ["Botir aka", "Mehmonxona oldida yo'lovchi kutyapti. Chorsuga olib bor. Svetoforda ham to'xta — bu Farg'ona emas."]],
 		"stages": [["\"O'zbekiston\" mehmonxonasi", "Yo'lovchini oling"], ["Chorsu bozori", "Yo'lovchini Chorsuga olib boring"]],
 		"outro": [["Botir aka", "Hm. Yomon emas. Mashinani tirnamading, yo'lovchini qo'rqitmading. Ertaga yana kel."]], "pay": 150000},
 	{"t": "Issiq non", "giver": "Botir aka", "at": "Chorsu bozori",
@@ -46,9 +52,6 @@ const MISSIONS := [
 		"intro": [["Jasur", "Bugun kechasi Siti yonida yigitlar yig'iladi. Hammasi \"men eng tez\" deydi. Bir sen ham ko'rsat, Farg'ona sharafi uchun!"]],
 		"stages": [[Vector2(240, 120), "Poyga: 1-nuqta", 0.0, 0.0, false], [Vector2(480, 360), "Poyga: 2-nuqta", 0.0, 0.0, false], [Vector2(240, -120), "Poyga: marraga!", 0.0, 0.0, false]],
 		"timer": 75.0, "outro": [["Jasur", "Ular hali ham marrani qidiryapti! Bratan, sen afsonasan. Faqat onamga aytma, u meni poygachi deb o'ylamasin."]], "pay": 400000},
-	{"t": "Guvohnoma", "giver": "Botir aka", "at": "poi:home",
-		"intro": [["Botir aka", "Uka, guvohnomang yo'qmi? Hozirgacha qanday haydading? Yo'q, aytma, bilmay qo'ya qolay. Avtomaktabga bor."]],
-		"stages": [["poi:school", "Avtomaktabga boring", 0.0, 1.5, true, true]], "outro": [["Botir aka", "Imtihon Avtomaktabda. Kompyuterda test, keyin maydonchada haydaysan. Qo'rqma, men ham uchinchi urinishda o'tganman."]], "pay": 50000},
 	{"t": "Bozordagi janjal", "giver": "Sotuvchi", "at": "Chorsu bozori",
 		"intro": [["Sotuvchi", "Aka, aka! Ikki yigit bitta rasta uchun urishyapti! Biri \"otam turgan joy\" deydi, biri \"bobom\". Qovunlarim qo'rqib ketdi!"]],
 		"choice": ["Gaplashib yarashtirish (100 000 so'm)", "Militsiya chaqirish"], "stages": [], "outro": [], "pay": 0},
@@ -90,6 +93,15 @@ const LOOKS := {
 	"Sotuvchi": [Color(0.8, 0.62, 0.18), Color(0.2, 0.18, 0.15), Color(0.7, 0.5, 0.36), Color(0.05, 0.04, 0.03), {"hair_len": 0.3, "beard": 0.5, "pattern": 2}],
 	"Choyxonachi": [Color(0.9, 0.9, 0.86), Color(0.2, 0.2, 0.22), Color(0.74, 0.54, 0.4), Color(0.4, 0.38, 0.36), {"hair_len": 0.1, "beard": 0.9, "hat": "doppi"}],
 	"Mehmon": [Color(0.3, 0.55, 0.85), Color(0.75, 0.68, 0.55), Color(0.92, 0.78, 0.68), Color(0.75, 0.6, 0.35), {"hair_len": 0.4, "beard": 0.1}],
+	"Xodima": [Color(0.2, 0.32, 0.55), Color(0.15, 0.17, 0.25), Color(0.82, 0.64, 0.52), Color(0.08, 0.06, 0.05), {"female": true, "long_sleeve": true}],
+	"Instruktor": [Color(0.92, 0.92, 0.9), Color(0.16, 0.2, 0.32), Color(0.76, 0.56, 0.44), Color(0.12, 0.1, 0.08), {"hair_len": 0.15, "beard": 0.3, "long_sleeve": true}],
+	"Botir aka (telefonda)": [Color(0.16, 0.3, 0.26), Color(0.2, 0.2, 0.22), Color(0.72, 0.52, 0.4), Color(0.45, 0.43, 0.42), {"hair_len": 0.2, "beard": 0.95, "long_sleeve": true, "hat": "doppi", "pattern": 2}],
+	"Konsultant": [Color(0.1, 0.62, 0.42), Color(0.12, 0.13, 0.16), Color(0.8, 0.6, 0.46), Color(0.06, 0.05, 0.04), {"hair_len": 0.25, "beard": 0.1, "long_sleeve": true}],
+	"Administrator": [Color(0.15, 0.3, 0.6), Color(0.14, 0.14, 0.18), Color(0.83, 0.65, 0.53), Color(0.1, 0.07, 0.05), {"female": true, "long_sleeve": true}],
+	"Qo'riqchi": [Color(0.12, 0.13, 0.15), Color(0.1, 0.1, 0.12), Color(0.72, 0.52, 0.4), Color(0.04, 0.03, 0.03), {"hair_len": 0.1, "beard": 0.4, "long_sleeve": true}],
+	"Usta": [Color(0.95, 0.95, 0.95), Color(0.15, 0.15, 0.18), Color(0.74, 0.54, 0.4), Color(0.05, 0.04, 0.03), {"hair_len": 0.3, "beard": 0.8}],
+	"Murabbiy": [Color(0.75, 0.2, 0.15), Color(0.12, 0.12, 0.14), Color(0.72, 0.52, 0.4), Color(0.05, 0.04, 0.03), {"hair_len": 0.1, "beard": 0.3}],
+	"Kassir": [Color(0.55, 0.15, 0.3), Color(0.15, 0.12, 0.15), Color(0.82, 0.64, 0.52), Color(0.12, 0.08, 0.05), {"female": true}],
 	"Pochtachi": [Color(0.2, 0.35, 0.6), Color(0.15, 0.15, 0.2), Color(0.8, 0.6, 0.46), Color(0.08, 0.06, 0.05), {"female": true}],
 }
 
@@ -279,7 +291,7 @@ func _rebuild_giver(who: String) -> void:
 
 func _role(who: String) -> String:
 	return {"Jasur": "do'st", "Botir aka": "taksi parki egasi", "Qora Sardor": "ko'cha boshlig'i", "Mahalla raisi": "mahalla",
-		"Leytenant": "militsiya", "Shifokor": "kasalxona", "Onam (telefonda)": "qo'ng'iroq", "Siz": "", "Tanlov": ""}.get(who, "")
+		"Leytenant": "militsiya", "Shifokor": "kasalxona", "Onam (telefonda)": "qo'ng'iroq", "Botir aka (telefonda)": "qo'ng'iroq", "Instruktor": "avtomaktab", "Xodima": "davlat xizmatlari", "Konsultant": "aloqa do'koni", "Administrator": "avtomaktab", "Qo'riqchi": "qo'riqlash", "Usta": "sartarosh", "Murabbiy": "sport zali", "Kassir": "kassa", "Siz": "", "Tanlov": ""}.get(who, "")
 
 func say(lines: Array, done: Callable) -> void:
 	_lines = lines.duplicate()
@@ -351,7 +363,7 @@ func _pos(p) -> Vector2:
 	var s := String(p)
 	if s.begins_with("poi:"):
 		var v: Vector3 = main.city.poi_nodes[s.substr(4)]
-		return Vector2(v.x, v.z)
+		return main.safety.free_point(Vector2(v.x, v.z))
 	for pl in main.jobs.PLACES:
 		if pl[0] == s:
 			return pl[1]
@@ -373,7 +385,9 @@ func current() -> Dictionary:
 	while int(st.mission) < MISSIONS.size():
 		var m: Dictionary = MISSIONS[st.mission]
 		var p: String = m.get("path", "")
-		if p == "" or p == st.life_path or (p == "honest" and st.life_path == ""):
+		var sk: String = m.get("skip_if", "")
+		var skip: bool = String(m["t"]) != _active_t and ((sk == "licence" and st.licence) or (sk == "has_car" and not st.car_locked))
+		if not skip and (p == "" or p == st.life_path or (p == "honest" and st.life_path == "")):
 			return m
 		st.mission = int(st.mission) + 1
 	return {}
@@ -383,11 +397,14 @@ func _giver_pos() -> Vector3:
 	if m.is_empty():
 		return Vector3(0, -100, 0)
 	var g := _pos(m["at"])
-	return Vector3(g.x + 11.0, 0, g.y + 4.0)
+	var q: Vector2 = main.safety.free_point(Vector2(g.x + 11.0, g.y + 4.0)) as Vector2
+	return Vector3(q.x, 0, q.y)
 
 func prompt(p: Vector3) -> String:
 	var m := current()
 	if not m.is_empty() and not main.jobs.active() and p.distance_to(_giver_pos()) < (4.0 if main.mode == "foot" else 9.0):
+		if not _need_ok(m):
+			return "%s: avval Avtomaktabda imtihon topshiring (E: Avtomaktab)" % m["giver"]
 		if main.mode != "foot":
 			return "%s sizni kutyapti: mashinadan tushing (F)" % m["giver"]
 		return "E: %s bilan gaplashish (%s)" % [m["giver"], m["t"]]
@@ -404,6 +421,9 @@ func interact() -> bool:
 	var m := current()
 	if m.is_empty() or main.jobs.active() or p.distance_to(_giver_pos()) > 4.0 or main.mode != "foot":
 		return false
+	if not _need_ok(m):
+		main.hud.toast("Botir aka: \"Guvohnoma bo'lmasa, kalit ham yo'q.\" Avtomaktabda imtihon topshiring", Color(1, 0.7, 0.35))
+		return true
 	var gp := _giver_pos()
 	if m.has("choice"):
 		main.cinema.talk_scene(gp, String(m["giver"]), m["intro"], func():
@@ -438,7 +458,19 @@ func _choose(i: int) -> void:
 			main.hud.toast("Siz to'g'ri qildingiz", UI.NEON)
 	_finish()
 
+## Missiya shartlari (masalan, guvohnoma) bajarilganmi.
+func _need_ok(m: Dictionary) -> bool:
+	match String(m.get("need", "")):
+		"licence":
+			return bool(main.state.licence)
+	return true
+
+var _active_t := ""   # boshlangan missiya (shartli o'tkazib yuborish unga tegmaydi)
+
 func _start(m: Dictionary) -> void:
+	_active_t = String(m["t"])
+	if m.get("car_gift", false):
+		main.gift_first_car(_giver_pos())
 	var stages: Array = []
 	for sg in m["stages"]:
 		var a: Array = sg
@@ -462,7 +494,8 @@ func _start(m: Dictionary) -> void:
 func begin_first() -> void:
 	if int(main.state.mission) != 0 or main.jobs.active():
 		return
-	_start(MISSIONS[0])
+	var m: Dictionary = MISSIONS[0]
+	main.cinema.talk_scene(_giver_pos(), String(m["giver"]), m["intro"], func(): _start(m))
 
 ## jobs.gd chaqiradi: missiya bosqichlari tugadi.
 func on_stages_done() -> void:
@@ -490,9 +523,19 @@ func _finish() -> void:
 	if int(m.get("wanted", 0)) > 0:
 		main.police.violation("Shubhali posilka", int(m["wanted"]), 0, true)
 	st.mission = int(st.mission) + 1
+	_active_t = ""
 	var nx := current()
 	main.cinema.reward_card(String(m["t"]), pay if pay < 0 else (main.econ.wage(pay) if pay > 0 else 0), int(m.get("rep", 0)))
 	main.radio.sting(false)
+	# suhbatdan keyin kerakli oyna darhol ochiladi (pasport, SIM, imtihon): o'yinchi qidirib yurmaydi
+	var af := String(m.get("after", ""))
+	if (af == "dxm" and not st.passport) or (af == "sim" and not st.sim) or (af == "school" and not st.licence):
+		# oyna emas: binoga kirasiz (ichkarida navbat, xodimlar, bosqichlar)
+		get_tree().create_timer(2.2).timeout.connect(func():
+			var pn = main.city.poi_nodes.get(af)
+			if main.interiors and not main.interiors.no_auto_enter and main.mode == "foot" and main.interiors.inside == "" \
+					and pn != null and main.foot.position.distance_to(pn) < 30.0 and not main.ui_open():
+				main.interiors.enter(af))
 	if not nx.is_empty():
 		st.message(String(nx["giver"]), "Yangi missiya: \"%s\". Xaritadagi sariq ! belgisiga keling." % nx["t"])
 	else:

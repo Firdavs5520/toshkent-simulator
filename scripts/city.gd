@@ -27,6 +27,8 @@ var rng := RandomNumberGenerator.new()
 var static_body: StaticBody3D
 var window_mats: Array[StandardMaterial3D] = []
 var footprints: Array[Rect2] = []
+## Haqiqiy xaritada: burilgan bino izlari [cx, cz, burchak, L/2, W/2] (footprints bilan bir xil tartibda).
+var footprint_obb: Array = []
 var road_lines: Array = []
 var tree_points: Array[Vector2] = []
 var tree_mm := {}                        # trunk/crown/poplar/pine MultiMesh (safety.gd sindiradi)

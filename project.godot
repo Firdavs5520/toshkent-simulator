@@ -3,7 +3,7 @@ config_version=5
 
 [application]
 
-config/version="0.9.3"
+config/version="0.9.6"
 config/name="Toshkent Simulator"
 config/description="Toshkentda ochiq dunyo shahar o'yini"
 run/main_scene="res://main.tscn"
@@ -24,6 +24,7 @@ window/stretch/aspect="expand"
 common/physics_ticks_per_second=60
 common/physics_interpolation=true
 3d/physics_engine="Jolt Physics"
+jolt_physics_3d/limits/world_boundary_shape_size=40000.0
 
 [rendering]
 

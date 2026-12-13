@@ -1924,6 +1924,7 @@ func _map_data_osm() -> void:
 			continue
 		var o: Array = blds[bi][6]
 		footprints.append(_inner_rect(o))
+		footprint_obb.append([float(o[0]), float(o[1]), float(o[2]), float(o[3]) / 2.0, float(o[4]) / 2.0])
 	_spawn_and_pois()
 
 

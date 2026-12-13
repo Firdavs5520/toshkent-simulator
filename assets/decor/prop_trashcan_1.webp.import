@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dnc320mftvehx"
-path="res://.godot/imported/prop_trashcan_1.webp-ef17e581fec25bd0b9d476f7cef606c0.ctex"
+path.s3tc="res://.godot/imported/prop_trashcan_1.webp-ef17e581fec25bd0b9d476f7cef606c0.s3tc.ctex"
+path.etc2="res://.godot/imported/prop_trashcan_1.webp-ef17e581fec25bd0b9d476f7cef606c0.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "309b8e28151cb7a94e91c718d4948d29"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/decor/prop_trashcan_1.webp"
-dest_files=["res://.godot/imported/prop_trashcan_1.webp-ef17e581fec25bd0b9d476f7cef606c0.ctex"]
+dest_files=["res://.godot/imported/prop_trashcan_1.webp-ef17e581fec25bd0b9d476f7cef606c0.s3tc.ctex", "res://.godot/imported/prop_trashcan_1.webp-ef17e581fec25bd0b9d476f7cef606c0.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +42,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

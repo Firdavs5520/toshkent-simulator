@@ -1,4 +1,5 @@
 extends RefCounted
+const Sound = preload("res://scripts/sound.gd")
 ## Interfeys uchun umumiy uslub va yordamchi funksiyalar.
 
 # Toshkent palitrasi: firuza (Shohi Zinda gumbazlari), za'faron oltin, ko'k tun, anor qizili.
@@ -154,6 +155,7 @@ static func btn(text: String, cb: Callable, size := 18) -> Button:
 	b.add_theme_font_size_override("font_size", size)
 	b.custom_minimum_size = Vector2(0, 44)
 	b.pressed.connect(cb)
+	b.pressed.connect(func(): Sound.ui("ui_click", -8.0))
 	return b
 
 static func anchor(c: Control, al: float, at: float, ar: float, ab: float, ol: float, ot: float, orr: float, ob: float) -> void:

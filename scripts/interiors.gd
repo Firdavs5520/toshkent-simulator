@@ -1,0 +1,1982 @@
+extends Node
+const SpikeLog = preload("res://scripts/spike_log.gd")
+## Kiriladigan binolar (xarita ro'yxati 45-62, 79, 129-139): har xizmat joyining ichki xonasi.
+## "Doiraga kirib E bosish" o'rniga: eshikdan kirasiz, ichkarida xodimlar va odamlar, ish bosqichma-bosqich.
+## Davlat xizmatlari markazi: qo'riqchi, navbat terminali, tablo, oyna, anketa, boj, surat, barmoq izi,
+## imzo, chop etish, ID karta (JShShIR bilan). SIM do'koni: ID tekshiruvi, raqam tanlash, shartnoma.
+## Avtomaktab: qabulxona, kompyuterda nazariy test. Kafelar: stolga o'tirasiz, ofitsiant keladi yoki
+## kassada buyurtma, ovqat stolga keladi, keyin hisob. Boshqa joylar: xodim bilan gaplashib xizmat.
+## Xonalar shahardan uzoqda (x = 16 km) quriladi, faqat ichkarida bo'lganda xotirada turadi.
+
+const UI = preload("res://scripts/ui_kit.gd")
+const Humanoid = preload("res://scripts/humanoid.gd")
+const Sound = preload("res://scripts/sound.gd")
+const SignPad = preload("res://scripts/sign_pad.gd")
+
+const BASE := Vector3(16000, 0, 16000)
+const H := 4.2
+const PRICE_NICE := 200000
+const QUEUE_STEP := 3.5           # tablo har necha soniyada keyingi raqamni chaqiradi
+const PRINT_T := 6.0              # ID karta chop etilishi
+const FINGER_T := 1.5             # barmoq izi uchun E ni bosib turish
+
+## id -> t: nomi, k: turi, w/d: o'lcham (m), h: ish vaqti [ochiladi, yopiladi], slot: joyi
+const ROOMS := {
+	"dxm": {"t": "Davlat xizmatlari markazi", "k": "dxm", "w": 22.0, "d": 18.0, "h": [8, 20], "slot": 0},
+	"sim": {"t": "\"Aloqa+\" mobil aloqa do'koni", "k": "sim", "w": 12.0, "d": 10.0, "h": [9, 21], "slot": 1},
+	"school": {"t": "Avtomaktab", "k": "school", "w": 16.0, "d": 14.0, "h": [8, 19], "slot": 2},
+	"choyxona": {"t": "Choyxona \"Chinor\"", "k": "cafe", "w": 16.0, "d": 14.0, "h": [6, 24], "slot": 3},
+	"osh": {"t": "Osh markazi", "k": "cafe", "w": 18.0, "d": 14.0, "h": [7, 22], "slot": 4},
+	"kabob": {"t": "Kabobxona \"Olov\"", "k": "cafe", "w": 14.0, "d": 12.0, "h": [10, 24], "slot": 5},
+	"fastfud": {"t": "Fast-fud \"Tez\"", "k": "counter", "w": 14.0, "d": 12.0, "h": [8, 24], "slot": 6},
+	"somsa": {"t": "Tandir somsa", "k": "counter", "w": 10.0, "d": 9.0, "h": [6, 21], "slot": 7},
+	"post": {"t": "Pochta bo'limi", "k": "service", "w": 12.0, "d": 10.0, "h": [8, 18], "slot": 8, "who": "Pochtachi",
+		"line": "Assalomu alaykum! Posilka, xat yoki to'lov?"},
+	"hospital": {"t": "Shahar kasalxonasi · Qabulxona", "k": "service", "w": 16.0, "d": 12.0, "h": [0, 24], "slot": 9, "who": "Shifokor",
+		"line": "Navbatchi shifokor shu yerda. Qayeringiz og'riyapti?"},
+	"police": {"t": "Ichki ishlar bo'limi", "k": "service", "w": 14.0, "d": 11.0, "h": [0, 24], "slot": 10, "who": "Leytenant",
+		"line": "Navbatchi qism. Ariza, jarima yoki jarima maydonchasidagi mashina?"},
+	"kiyim": {"t": "Kiyim do'koni", "k": "service", "w": 14.0, "d": 11.0, "h": [9, 21], "slot": 11, "who": "Sotuvchi",
+		"line": "Xush kelibsiz! Yangi kolleksiya keldi, kiyib ko'ring."},
+	"sartarosh": {"t": "Sartaroshxona", "k": "service", "w": 11.0, "d": 9.0, "h": [8, 20], "slot": 12, "who": "Usta",
+		"line": "Kel, uka, o'tir. Qanaqa qilamiz: kalta yoki modniy?"},
+	"sport": {"t": "Sport zali", "k": "service", "w": 18.0, "d": 14.0, "h": [6, 23], "slot": 13, "who": "Murabbiy",
+		"line": "Avval isinib ol, keyin boshlaymiz!"},
+	"kino": {"t": "Kinoteatr", "k": "service", "w": 16.0, "d": 12.0, "h": [10, 24], "slot": 14, "who": "Kassir",
+		"line": "Qaysi seansga? Bugun yangi film bor."},
+}
+
+const MONTHS := ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"]
+const BIRTH_PLACES := ["Toshkent sh., Chilonzor tumani", "Toshkent sh., Yunusobod tumani", "Toshkent sh., Mirzo Ulug'bek tumani",
+	"Toshkent sh., Shayxontohur tumani", "Samarqand viloyati", "Farg'ona viloyati", "Andijon viloyati", "Namangan viloyati",
+	"Buxoro viloyati", "Qashqadaryo viloyati", "Surxondaryo viloyati", "Xorazm viloyati", "Qoraqalpog'iston Respublikasi"]
+
+var main
+var inside := ""                  # hozirgi xona id, tashqarida ""
+var room: Node3D
+var origin := Vector3.ZERO
+var ret_pos := Vector3.ZERO       # kirgan eshik oldi (saqlash va xarita shu nuqtani ko'radi)
+var ret_facing := 0.0
+var spots: Array = []             # {p: Vector3, r: float, t: String|Callable, cb: Callable}
+var seats: Array = []             # {p: Vector3, yaw: float, free: bool, table: Vector3, kind: String}
+var npcs := {}                    # nom -> Node3D
+var seated := false
+var lock := false                 # surat/barmoq paytida harakat yo'q
+var panel_open := false
+var instant := false              # sinov: kutishlar va qorong'ilashish yo'q
+var no_auto_enter := false        # sinov: missiyadan keyin avtomatik kirmaslik
+var dx := {}                      # DXM jarayoni
+var cafe := {}                    # kafe jarayoni
+var _school_paid := false
+var _seat: Dictionary = {}
+var _near: Dictionary = {}
+var _near_seat: Dictionary = {}
+var _busy := false
+var _bound := 0.0
+var _hold := 0.0
+var _rng := RandomNumberGenerator.new()
+var _layer: CanvasLayer
+var _ui: Control
+var _panel: Control
+var _ticket_l: Label
+var _count_l: Label
+var _flash: ColorRect
+var _board: Label3D
+var _mats := {}
+static var _tex := {}
+
+func setup(m) -> void:
+	main = m
+	_rng.randomize()
+	_layer = CanvasLayer.new()
+	_layer.layer = 7
+	add_child(_layer)
+	_ui = Control.new()
+	_ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui.theme = UI.theme()
+	_layer.add_child(_ui)
+	_ticket_l = UI.lbl("", 20, UI.GOLD)
+	UI.anchor(_ticket_l, 1, 0, 1, 0, -380, 176, -24, 236)
+	_ticket_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_ticket_l.visible = false
+	_ui.add_child(_ticket_l)
+	_count_l = UI.title("", 140, Color.WHITE)
+	_count_l.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_count_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_count_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	UI.anchor(_count_l, 0.5, 0.5, 0.5, 0.5, -200, -120, 200, 120)
+	_count_l.visible = false
+	_ui.add_child(_count_l)
+	_flash = ColorRect.new()
+	_flash.color = Color(1, 1, 1, 0)
+	_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui.add_child(_flash)
+
+func has_room(id: String) -> bool:
+	return ROOMS.has(id)
+
+func title(id: String) -> String:
+	return String(ROOMS[id]["t"]) if ROOMS.has(id) else id
+
+## Ish vaqti ichidami (h = [ochiladi, yopiladi], soatlarda).
+func is_open(id: String) -> bool:
+	var h: Array = ROOMS[id]["h"]
+	var hr: float = float(main.state.hour)
+	return hr >= float(h[0]) and hr < float(h[1])
+
+## Eshik oldidagi yozuv (tashqarida).
+func door_prompt(id: String) -> String:
+	if main.mode == "car":
+		return "F: Mashinadan tushing · %s" % title(id)
+	if not is_open(id):
+		return "E: %s yopiq, %02d:00 da ochiladi · kutish" % [title(id), int(ROOMS[id]["h"][0])]
+	return "E: Ichkariga kirish · " + title(id)
+
+# ---------- kirish va chiqish ----------
+
+func enter(id: String) -> bool:
+	if inside != "" or _busy or not ROOMS.has(id):
+		return false
+	if main.mode != "foot":
+		main.hud.toast("Avval mashinadan tushing", Color(1, 0.6, 0.3))
+		return false
+	if int(main.police.wanted) > 0:
+		main.hud.toast("Qidiruvdasiz: qo'riqchi ichkariga kiritmaydi", Color(1, 0.45, 0.35))
+		return false
+	if not is_open(id):
+		_wait_open(id)
+		return false
+	_busy = true
+	_fade(func(): _do_enter(id))
+	return true
+
+func _wait_open(id: String) -> void:
+	var h0: float = float(ROOMS[id]["h"][0])
+	if float(main.state.hour) >= h0:
+		main.state.day += 1
+	main.state.hour = h0 + 0.05
+	main._update_env(true)
+	main.hud.toast("Kutdingiz. Soat %02d:00, %s ochildi" % [int(h0), title(id)], UI.CYAN)
+
+func _fade(mid: Callable) -> void:
+	if instant or main.cinema == null:
+		mid.call()
+		return
+	var tw: Tween = main.cinema.fade_to(1.0, 0.3)
+	tw.finished.connect(func():
+		mid.call()
+		main.cinema.fade_to(0.0, 0.45), CONNECT_ONE_SHOT)
+
+func _do_enter(id: String) -> void:
+	var r: Dictionary = ROOMS[id]
+	inside = id
+	origin = BASE + Vector3(float(r["slot"]) * 80.0, 0, 0)
+	var f = main.foot
+	ret_pos = f.position
+	ret_facing = f.facing
+	room = Node3D.new()
+	room.name = "Interior_" + id
+	room.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	main.add_child(room)
+	room.position = origin
+	spots.clear()
+	seats.clear()
+	npcs.clear()
+	cafe.clear()
+	_build(id)
+	_bound = f.bound
+	f.bound = 60000.0
+	f.position = origin + Vector3(0, 0.12, 3.4 if id == "dxm" else 1.9)
+	f.velocity = Vector3.ZERO
+	f.facing = 0.0
+	f.model.rotation.y = 0.0
+	f.reset_physics_interpolation()
+	main._snap_camera()
+	_env(true)
+	Sound.ui("ui_open", -10.0)
+	main.hud.toast(title(id), UI.GOLD)
+	_busy = false
+	_on_enter(id)
+
+## Ichkarida quyosh, yomg'ir zarrachalari o'chadi, shahar ovozi bo'g'iladi.
+func _env(on: bool) -> void:
+	main.sun.visible = not on
+	if main.weather:
+		if main.weather.rain:
+			main.weather.rain.visible = not on
+		if main.weather.snow:
+			main.weather.snow.visible = not on
+	if Sound.inst:
+		Sound.inst.indoor = on
+
+func leave() -> void:
+	if inside == "" or _busy:
+		return
+	_busy = true
+	_fade(_do_leave)
+
+## Darhol chiqish (amaliy imtihon boshlanganda, sinovda).
+func leave_now() -> void:
+	if inside != "":
+		_do_leave()
+
+func _do_leave() -> void:
+	_close_panel()
+	if dx.has("stage") and not String(dx["stage"]) in ["", "done", "have", "ticket"]:
+		main.hud.toast("Navbatingiz bekor bo'ldi: keyin qaytadan navbat olasiz", Color(1, 0.7, 0.35))
+		dx.clear()
+	seated = false
+	lock = false
+	_seat = {}
+	main.free_cam = false
+	_count_l.visible = false
+	_ticket_l.visible = false
+	var f = main.foot
+	if _bound > 0.0:
+		f.bound = _bound
+	f.position = ret_pos + Vector3(0, 0.15, 0)
+	f.velocity = Vector3.ZERO
+	f.facing = ret_facing + PI
+	f.model.rotation.y = f.facing
+	Humanoid.prop(f.model, "cup", false)
+	Humanoid.play(f.model, "Idle")
+	f.reset_physics_interpolation()
+	if room:
+		room.queue_free()
+		room = null
+	spots.clear()
+	seats.clear()
+	npcs.clear()
+	cafe.clear()
+	_board = null
+	var was := inside
+	inside = ""
+	_env(false)
+	main._snap_camera()
+	_busy = false
+	if was != "":
+		main.save_game()
+
+# ---------- yozuv va E ----------
+
+func _spot(local: Vector3, r: float, text, cb: Callable) -> Dictionary:
+	var s := {"p": origin + local, "r": r, "t": text, "cb": cb}
+	spots.append(s)
+	return s
+
+## Ichkaridagi eng yaqin harakat yozuvi.
+func prompt() -> String:
+	if _busy or inside == "":
+		return ""
+	if seated:
+		return _seat_prompt()
+	var p: Vector3 = main.foot.position
+	_near = {}
+	_near_seat = {}
+	var bd := INF
+	for s in spots:
+		var q: Vector3 = s["p"]
+		var d := Vector2(p.x - q.x, p.z - q.z).length()
+		if d < float(s["r"]) and d < bd:
+			bd = d
+			_near = s
+	if _near.is_empty():
+		var sd := 1.1
+		for s in seats:
+			if not s["free"]:
+				continue
+			var q: Vector3 = s["p"]
+			var d := Vector2(p.x - q.x, p.z - q.z).length()
+			if d < sd:
+				sd = d
+				_near_seat = s
+		if not _near_seat.is_empty():
+			return "E: " + ("O'tirib kutish" if inside == "dxm" else "O'tirish")
+		return ""
+	if inside == "dxm" and dx.get("stage", "") == "finger" and _near.get("id", "") == "win":
+		return "E ni bosib turing: barmoq izi %d%%" % int(clampf(_hold / FINGER_T, 0.0, 1.0) * 100.0)
+	var t = _near["t"]
+	return String(t.call()) if t is Callable else String(t)
+
+func interact() -> bool:
+	if inside == "":
+		return false
+	if _busy or panel_open or lock:
+		return true
+	if seated:
+		_seat_interact()
+		return true
+	prompt()
+	if not _near.is_empty():
+		(_near["cb"] as Callable).call()
+	elif not _near_seat.is_empty():
+		sit(_near_seat)
+	return true
+
+## Harakat to'xtatilganmi (o'tirgan, surat, panel).
+func frozen() -> bool:
+	return inside != "" and (seated or lock or _busy)
+
+func _process(delta: float) -> void:
+	SpikeLog.begin("interiors:p")
+	_sl_process(delta)
+	SpikeLog.end()
+
+func _sl_process(delta: float) -> void:
+	if inside == "" or main == null or not main.running:
+		return
+	if inside == "dxm":
+		_dxm_tick(delta)
+
+func _unhandled_input(e: InputEvent) -> void:
+	if panel_open and e.is_action_pressed("menu"):
+		_close_panel()
+		get_viewport().set_input_as_handled()
+
+# ---------- materiallar va geometriya ----------
+
+## Protsedura tekstura (bir marta): marmar, terrakota, yog'och, oq kafel, gilam.
+static func _tile_tex(kind: String) -> ImageTexture:
+	if _tex.has(kind):
+		return _tex[kind]
+	var n := 128
+	var img := Image.create(n, n, false, Image.FORMAT_RGB8)
+	var nz := FastNoiseLite.new()
+	nz.seed = hash(kind)
+	nz.frequency = 0.03
+	var rg := RandomNumberGenerator.new()
+	rg.seed = hash(kind) + 7
+	var tiles := {"marble": 2, "terra": 4, "white": 4, "wood": 4, "carpet": 1}.get(kind, 2) as int
+	var tp := n / tiles
+	var tint: Array = []
+	for i in tiles * tiles:
+		tint.append(rg.randf_range(-0.04, 0.04))
+	for y in n:
+		for x in n:
+			var c := Color()
+			var tx := x / tp
+			var ty := y / tp
+			var nv := nz.get_noise_2d(float(x), float(y))
+			match kind:
+				"marble":
+					var v := 0.86 + float(tint[ty * tiles + tx]) - (0.12 if absf(nv) < 0.035 else 0.0) + nv * 0.03
+					c = Color(v, v * 0.985, v * 0.95)
+					if x % tp < 1 or y % tp < 1:
+						c = Color(0.6, 0.6, 0.58)
+				"terra":
+					var v := float(tint[ty * tiles + tx]) + nv * 0.05
+					c = Color(0.63 + v, 0.34 + v * 0.7, 0.21 + v * 0.5)
+					if x % tp < 2 or y % tp < 2:
+						c = Color(0.8, 0.74, 0.64)
+				"white":
+					var v := 0.93 + float(tint[ty * tiles + tx]) * 0.4 + nv * 0.015
+					c = Color(v, v, v * 0.99)
+					if x % tp < 1 or y % tp < 1:
+						c = Color(0.72, 0.73, 0.74)
+				"wood":
+					var col := x / (n / 4)
+					var row := (y + (col % 2) * (n / 4)) / (n / 2)
+					var v := float(tint[(col * 3 + row) % tint.size()]) + sin(float(x) * 0.9 + nv * 9.0) * 0.025
+					c = Color(0.46 + v, 0.31 + v * 0.8, 0.19 + v * 0.5)
+					if x % (n / 4) < 1 or (y + (col % 2) * (n / 4)) % (n / 2) < 1:
+						c = Color(0.25, 0.16, 0.1)
+				_:
+					var v := 0.5 + nv * 0.12 + rg.randf_range(-0.05, 0.05)
+					c = Color(0.42 * v * 2.0, 0.08 * v * 2.0, 0.12 * v * 2.0)
+			img.set_pixel(x, y, c)
+	img.generate_mipmaps()
+	var t := ImageTexture.create_from_image(img)
+	_tex[kind] = t
+	return t
+
+## Material (keshlanadi). tex: tekstura turi, tile: bitta tekstura necha metrni qoplaydi.
+func _m(c: Color, rough := 0.85, metal := 0.0, tex := "", tile := 1.2, emit := 0.0) -> StandardMaterial3D:
+	var key := "%s|%.2f|%.2f|%s|%.2f|%.2f" % [c.to_html(), rough, metal, tex, tile, emit]
+	if _mats.has(key):
+		return _mats[key]
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = rough
+	m.metallic = metal
+	if tex != "":
+		m.albedo_texture = _tile_tex(tex)
+		m.uv1_triplanar = true
+		m.uv1_scale = Vector3.ONE / tile
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	if emit > 0.0:
+		m.emission_enabled = true
+		m.emission = c
+		m.emission_energy_multiplier = emit
+	if c.a < 0.99:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_mats[key] = m
+	return m
+
+func _box(size: Vector3, pos: Vector3, mat: Material, collide := true, parent: Node3D = null) -> MeshInstance3D:
+	var p: Node3D = parent if parent else room
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.material_override = mat
+	mi.position = pos
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.add_child(mi)
+	if collide:
+		var sb := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var sh := BoxShape3D.new()
+		sh.size = size
+		cs.shape = sh
+		sb.add_child(cs)
+		sb.position = pos
+		p.add_child(sb)
+	return mi
+
+func _cyl(r: float, h: float, pos: Vector3, mat: Material, collide := false, parent: Node3D = null, r2 := -1.0) -> MeshInstance3D:
+	var p: Node3D = parent if parent else room
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = r
+	cm.bottom_radius = r if r2 < 0.0 else r2
+	cm.height = h
+	cm.radial_segments = 18
+	mi.mesh = cm
+	mi.material_override = mat
+	mi.position = pos
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.add_child(mi)
+	if collide:
+		var sb := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var sh := CylinderShape3D.new()
+		sh.radius = maxf(r, cm.bottom_radius)
+		sh.height = h
+		cs.shape = sh
+		sb.add_child(cs)
+		sb.position = pos
+		p.add_child(sb)
+	return mi
+
+func _ball(r: float, pos: Vector3, mat: Material, parent: Node3D = null) -> MeshInstance3D:
+	var p: Node3D = parent if parent else room
+	var mi := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = r
+	sm.height = r * 2.0
+	sm.radial_segments = 14
+	sm.rings = 8
+	mi.mesh = sm
+	mi.material_override = mat
+	mi.position = pos
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.add_child(mi)
+	return mi
+
+## Devordagi yozuv. yaw: yozuv qaragan tomon (0 = +z, PI = -z, PI/2 = +x).
+func _sign(text: String, pos: Vector3, size := 64, col := Color.WHITE, yaw := PI, title_font := true, parent: Node3D = null) -> Label3D:
+	var l := Label3D.new()
+	l.text = text
+	l.font = UI.title_font() if title_font else UI.body_font()
+	l.font_size = size
+	l.pixel_size = 0.004
+	l.modulate = col
+	l.outline_size = 0
+	l.position = pos
+	l.rotation.y = yaw
+	l.double_sided = false
+	l.shaded = false
+	(parent if parent else room).add_child(l)
+	return l
+
+func _light(pos: Vector3, energy := 1.0, rng := 9.0, col := Color(1.0, 0.94, 0.84)) -> void:
+	var o := OmniLight3D.new()
+	o.position = pos
+	o.light_energy = energy
+	o.omni_range = rng
+	o.light_color = col
+	o.shadow_enabled = false
+	room.add_child(o)
+
+## Xona qobig'i: pol, shift, devorlar, panel, eshik, derazalar, chiroqlar.
+func _shell(w: float, d: float, wall: Color, wains: Color, floor_tex: String, floor_c := Color.WHITE, tile := 1.2, light_c := Color(1.0, 0.94, 0.84)) -> void:
+	var wm := _m(wall, 0.9)
+	_box(Vector3(w + 0.4, 0.2, d + 0.4), Vector3(0, -0.1, d / 2.0), _m(floor_c, 0.35 if floor_tex in ["marble", "white"] else 0.8, 0.0, floor_tex, tile))
+	_box(Vector3(w + 0.4, 0.2, d + 0.4), Vector3(0, H + 0.1, d / 2.0), _m(Color(0.93, 0.93, 0.9), 0.95))
+	_box(Vector3(w + 0.4, H, 0.2), Vector3(0, H / 2.0, d + 0.1), wm)
+	_box(Vector3(w + 0.4, H, 0.2), Vector3(0, H / 2.0, -0.1), wm)
+	_box(Vector3(0.2, H, d), Vector3(-w / 2.0 - 0.1, H / 2.0, d / 2.0), wm)
+	_box(Vector3(0.2, H, d), Vector3(w / 2.0 + 0.1, H / 2.0, d / 2.0), wm)
+	# pastki panel (yog'och yoki bo'yoq) va plintus
+	var pm := _m(wains, 0.6)
+	_box(Vector3(w, 1.1, 0.04), Vector3(0, 0.55, d - 0.02), pm, false)
+	_box(Vector3(w, 1.1, 0.04), Vector3(0, 0.55, 0.02), pm, false)
+	_box(Vector3(0.04, 1.1, d), Vector3(-w / 2.0 + 0.02, 0.55, d / 2.0), pm, false)
+	_box(Vector3(0.04, 1.1, d), Vector3(w / 2.0 - 0.02, 0.55, d / 2.0), pm, false)
+	var trim := _m(wains.darkened(0.35), 0.5)
+	for z in [0.045, d - 0.045]:
+		_box(Vector3(w, 0.06, 0.03), Vector3(0, 1.12, z), trim, false)
+	for x in [-w / 2.0 + 0.045, w / 2.0 - 0.045]:
+		_box(Vector3(0.03, 0.06, d), Vector3(x, 1.12, d / 2.0), trim, false)
+	# eshik: shisha, ramka, CHIQISH yozuvi
+	var fr := _m(Color(0.2, 0.21, 0.23), 0.4, 0.6)
+	_box(Vector3(1.9, 2.5, 0.05), Vector3(0, 1.25, 0.04), _m(Color(0.55, 0.7, 0.78, 0.45), 0.05, 0.2), false)
+	_box(Vector3(0.08, 2.6, 0.12), Vector3(-0.98, 1.3, 0.06), fr, false)
+	_box(Vector3(0.08, 2.6, 0.12), Vector3(0.98, 1.3, 0.06), fr, false)
+	_box(Vector3(2.04, 0.1, 0.12), Vector3(0, 2.6, 0.06), fr, false)
+	_box(Vector3(0.04, 2.5, 0.07), Vector3(0, 1.25, 0.07), fr, false)
+	_box(Vector3(0.7, 0.22, 0.04), Vector3(0, 2.95, 0.08), _m(Color(0.1, 0.75, 0.35), 0.5, 0.0, "", 1.0, 2.2), false)
+	_sign("CHIQISH", Vector3(0, 2.95, 0.105), 34, Color.WHITE, 0.0)
+	_spot(Vector3(0, 0, 0.9), 1.3, "E: Chiqish", leave)
+	# derazalar (yon devorlarda): kunduzi yorug', kechasi to'q
+	var night: float = clampf(float(main.nt), 0.0, 1.0)
+	var sky := Color(0.78, 0.88, 1.0).lerp(Color(0.08, 0.1, 0.2), night)
+	var pane := _m(sky, 0.1, 0.0, "", 1.0, lerpf(1.4, 0.4, night))
+	var nwin := int(d / 4.5)
+	for i in nwin:
+		var z := (float(i) + 0.75) * d / float(nwin + 0.5)
+		for s in [-1.0, 1.0]:
+			var x: float = s * (w / 2.0 - 0.01)
+			_box(Vector3(0.03, 1.7, 2.0), Vector3(x, 2.25, z), pane, false)
+			_box(Vector3(0.06, 0.08, 2.1), Vector3(x - s * 0.02, 1.38, z), fr, false)
+			_box(Vector3(0.06, 0.08, 2.1), Vector3(x - s * 0.02, 3.12, z), fr, false)
+			_box(Vector3(0.06, 1.7, 0.05), Vector3(x - s * 0.02, 2.25, z), fr, false)
+	# shift chiroqlari: yorug' panel + nuqta chiroq
+	var lp := _m(light_c, 0.5, 0.0, "", 1.0, 2.6)
+	var nx := maxi(1, int(round(w / 6.0)))
+	var nzc := maxi(1, int(round(d / 6.0)))
+	for ix in nx:
+		for iz in nzc:
+			var x := (float(ix) + 0.5) * w / float(nx) - w / 2.0
+			var z := (float(iz) + 0.5) * d / float(nzc)
+			_box(Vector3(1.2, 0.04, 1.2), Vector3(x, H - 0.02, z), lp, false)
+			_light(Vector3(x, H - 0.5, z), 1.15, maxf(w, d) * 0.6, light_c)
+
+func _plant(pos: Vector3) -> void:
+	_cyl(0.28, 0.5, pos + Vector3(0, 0.25, 0), _m(Color(0.75, 0.42, 0.25), 0.9), true, null, 0.22)
+	var g := _m(Color(0.16, 0.42, 0.18), 0.8)
+	_ball(0.45, pos + Vector3(0, 1.0, 0), g)
+	_ball(0.32, pos + Vector3(0.18, 1.35, 0.1), g)
+	_ball(0.28, pos + Vector3(-0.15, 1.3, -0.12), _m(Color(0.2, 0.5, 0.22), 0.8))
+
+## Stul: o'tiradigan joy ro'yxatga yoziladi. yaw: o'tirgan odam qaraydigan tomon.
+func _chair(local: Vector3, yaw: float, col: Color, table := Vector3.INF, kind := "chair") -> Dictionary:
+	var pv := Node3D.new()
+	pv.position = local
+	pv.rotation.y = yaw
+	room.add_child(pv)
+	var m := _m(col, 0.6)
+	var leg := _m(Color(0.18, 0.18, 0.2), 0.4, 0.7)
+	_box(Vector3(0.46, 0.06, 0.44), Vector3(0, 0.45, 0), m, false, pv)
+	_box(Vector3(0.46, 0.5, 0.05), Vector3(0, 0.75, -0.22), m, false, pv)
+	for sx in [-0.2, 0.2]:
+		for sz in [-0.19, 0.19]:
+			_box(Vector3(0.035, 0.45, 0.035), Vector3(sx, 0.225, sz), leg, false, pv)
+	var s := {"p": origin + local, "yaw": yaw, "free": true, "table": (origin + table) if table != Vector3.INF else Vector3.INF, "kind": kind}
+	seats.append(s)
+	return s
+
+## Odam (xodim yoki mehmon). who berilsa hikoya ko'rinishi (portret bilan bir xil).
+func _npc(local: Vector3, yaw: float, anim: String, who := "", shirt := Color(0, 0, 0, 0), prop := "") -> Node3D:
+	var p: Node3D
+	if who != "" and main.story:
+		p = main.story.make_person(who)
+	else:
+		p = Humanoid.random_person(shirt, _rng.randi() % 100000)
+	room.add_child(p)
+	p.position = local
+	p.rotation.y = yaw
+	Humanoid.play(p, anim if Humanoid.has_anim(p, anim) else "Idle")
+	if prop != "":
+		Humanoid.prop(p, prop, true)
+	if who != "":
+		npcs[who] = p
+	return p
+
+## Bo'sh o'rindiqqa mehmon o'tqazadi.
+func _seat_guest(s: Dictionary, anims: Array) -> Node3D:
+	var an: String = anims[_rng.randi() % anims.size()]
+	var p := _npc(s["p"] - origin + Vector3(sin(s["yaw"]), 0, cos(s["yaw"])) * -0.04 + Vector3(0, -0.03, 0), s["yaw"], an)
+	if an == "M_SitDrink":
+		Humanoid.prop(p, "cup", true)
+	s["free"] = false
+	return p
+
+## Odamni xona ichida yurgizadi (soddalashtirilgan: to'g'ri chiziq).
+func _walk(n: Node3D, to_local: Vector3, then := Callable(), spd := 1.3) -> void:
+	if n == null or not is_instance_valid(n):
+		return
+	var from := n.position
+	var dir := to_local - from
+	dir.y = 0.0
+	if dir.length() < 0.05:
+		if then.is_valid():
+			then.call()
+		return
+	n.rotation.y = atan2(dir.x, dir.z)
+	Humanoid.play(n, "Walk")
+	var tw := n.create_tween()
+	tw.tween_property(n, "position", to_local, 0.02 if instant else dir.length() / spd)
+	tw.finished.connect(func():
+		if is_instance_valid(n):
+			Humanoid.play(n, "Idle")
+		if then.is_valid():
+			then.call())
+
+func _say(who: String, text: String) -> void:
+	main.hud.overhear(who, text, 4.0)
+
+func _wait(t: float) -> void:
+	await get_tree().create_timer(0.02 if instant else t).timeout
+
+# ---------- xonalarni qurish ----------
+
+func _build(id: String) -> void:
+	var r: Dictionary = ROOMS[id]
+	var w: float = r["w"]
+	var d: float = r["d"]
+	match String(r["k"]):
+		"dxm":
+			_build_dxm(w, d)
+		"sim":
+			_build_sim(w, d)
+		"school":
+			_build_school(w, d)
+		"cafe", "counter":
+			_build_food(id, w, d)
+		_:
+			_build_service(id, w, d)
+
+func _on_enter(id: String) -> void:
+	match id:
+		"dxm":
+			if main.state.passport:
+				dx = {"stage": "have"}
+				_say("Qo'riqchi", "Assalomu alaykum! Hujjatingiz bor-ku, yana xizmat kerakmi? Terminaldan tanlang.")
+			elif dx.is_empty() or String(dx.get("stage", "")) in ["", "done", "have"]:
+				dx = {"stage": "ticket"}
+				_say("Qo'riqchi", "Assalomu alaykum! Telefon va kalitlarni savatchaga. Navbatni terminaldan oling.")
+		"sim":
+			_say("Konsultant", "Assalomu alaykum! Aloqa+ ga xush kelibsiz, kassaga keling.")
+		"school":
+			_say("Administrator", "Assalomu alaykum! Ro'yxatdan o'tish qabulxonada, o'ng tomonda.")
+		"fastfud", "somsa":
+			_say("Kassir", "Xush kelibsiz! Buyurtma kassada.")
+		"choyxona", "osh", "kabob":
+			_say("Ofitsiant", "Xush kelibsiz! Bo'sh joyga o'tiring, hozir kelaman.")
+		_:
+			var r: Dictionary = ROOMS[id]
+			if r.has("who"):
+				_say(String(r["who"]), "Assalomu alaykum! Marhamat, kiring.")
+
+# ----- Davlat xizmatlari markazi -----
+
+func _build_dxm(w: float, d: float) -> void:
+	_shell(w, d, Color(0.92, 0.92, 0.88), Color(0.12, 0.32, 0.42), "marble", Color.WHITE, 1.4, Color(0.95, 0.97, 1.0))
+	_sign("DAVLAT XIZMATLARI MARKAZI", Vector3(0, 3.75, d - 0.12), 92, Color(0.1, 0.3, 0.42))
+	_sign("Xalq bilan muloqot · Tez · Oson · Shaffof", Vector3(0, 3.35, d - 0.12), 40, Color(0.35, 0.45, 0.5), PI, false)
+	# 4 ta oyna: peshtaxta, shisha, raqam, operator
+	var wood := _m(Color(0.52, 0.36, 0.24), 0.55, 0.0, "wood", 2.0)
+	var glass := _m(Color(0.7, 0.85, 0.9, 0.3), 0.05)
+	var dark := _m(Color(0.1, 0.11, 0.13), 0.4, 0.3)
+	for i in 4:
+		var x := _win_x(i)
+		_box(Vector3(3.6, 1.1, 0.7), Vector3(x, 0.55, d - 2.3), wood)
+		_box(Vector3(3.7, 0.05, 0.8), Vector3(x, 1.12, d - 2.3), _m(Color(0.85, 0.84, 0.8), 0.3), false)
+		_box(Vector3(3.6, 1.0, 0.03), Vector3(x, 1.65, d - 2.25), glass, false)
+		_box(Vector3(0.9, 0.18, 0.04), Vector3(x, 1.2, d - 2.25), dark, false)
+		if i < 3:
+			_box(Vector3(0.1, 2.6, 2.2), Vector3(x + 2.5, 1.3, d - 1.2), _m(Color(0.12, 0.32, 0.42), 0.6))
+		_box(Vector3(1.3, 0.42, 0.06), Vector3(x, 2.75, d - 2.3), dark, false)
+		_sign("%d-OYNA" % (i + 1), Vector3(x, 2.75, d - 2.34), 64, Color(0.3, 1.0, 0.55))
+		_box(Vector3(1.4, 0.75, 0.6), Vector3(x, 0.375, d - 1.75), _m(Color(0.85, 0.85, 0.82), 0.6), false)
+		var scr := Node3D.new()
+		scr.position = Vector3(x + 0.55, 0.75, d - 1.85)
+		room.add_child(scr)
+		_box(Vector3(0.52, 0.34, 0.03), Vector3(0, 0.3, 0), dark, false, scr)
+		_box(Vector3(0.48, 0.3, 0.01), Vector3(0, 0.3, -0.02), _m(Color(0.35, 0.6, 0.95), 0.3, 0.0, "", 1.0, 1.4), false, scr)
+		_box(Vector3(0.05, 0.12, 0.05), Vector3(0, 0.07, 0.02), dark, false, scr)
+		_npc(Vector3(x - 0.1, -0.03, d - 1.2), PI, "M_Type", "Xodima" if i == 2 else "", Color(0.2, 0.32, 0.55) if i != 2 else Color(0, 0, 0, 0))
+		# oldida navbatdagi odam (3-oynadan tashqari)
+		if i != 2 and _rng.randf() < 0.8:
+			_npc(Vector3(x + _rng.randf_range(-0.4, 0.4), 0, d - 2.95), 0.0, ["Idle", "M_IdleShift", "M_Pockets"][_rng.randi() % 3])
+	# 3-oyna jihozlari: veb-kamera, barmoq izi skaneri, imzo planshet, karta terminali
+	var x3 := _win_x(2)
+	_box(Vector3(0.1, 0.1, 0.08), Vector3(x3 - 0.55, 1.2, d - 2.5), dark, false)
+	_cyl(0.025, 0.02, Vector3(x3 - 0.55, 1.2, d - 2.55), _m(Color(0.2, 0.4, 0.9), 0.1, 0.0, "", 1.0, 1.0)).rotation.x = PI / 2.0
+	_box(Vector3(0.16, 0.06, 0.2), Vector3(x3 + 0.2, 1.17, d - 2.45), dark, false)
+	_box(Vector3(0.1, 0.005, 0.12), Vector3(x3 + 0.2, 1.205, d - 2.45), _m(Color(0.2, 1.0, 0.45), 0.2, 0.0, "", 1.0, 2.0), false)
+	_box(Vector3(0.3, 0.02, 0.22), Vector3(x3 + 0.7, 1.16, d - 2.45), _m(Color(0.15, 0.17, 0.2), 0.3, 0.2, "", 1.0, 0.3), false)
+	_box(Vector3(0.09, 0.03, 0.16), Vector3(x3 - 1.1, 1.17, d - 2.45), dark, false)
+	var ws := _spot(Vector3(x3, 0, d - 3.0), 1.35, _win_text, _win_cb)
+	ws["id"] = "win"
+	# qo'riqchi, metall detektor
+	var grey := _m(Color(0.72, 0.73, 0.75), 0.35, 0.6)
+	_box(Vector3(0.16, 2.2, 0.45), Vector3(-1.05, 1.1, 1.0), grey)
+	_box(Vector3(0.16, 2.2, 0.45), Vector3(1.05, 1.1, 1.0), grey)
+	_box(Vector3(2.26, 0.16, 0.45), Vector3(0, 2.28, 1.0), grey, false)
+	_box(Vector3(0.3, 0.06, 0.02), Vector3(0, 2.28, 1.23), _m(Color(0.2, 1.0, 0.4), 0.2, 0.0, "", 1.0, 2.0), false)
+	_box(Vector3(1.5, 0.95, 0.6), Vector3(-4.2, 0.475, 2.0), wood)
+	_box(Vector3(0.55, 0.4, 0.4), Vector3(-3.0, 0.2, 1.6), _m(Color(0.25, 0.3, 0.35), 0.6), false)
+	_npc(Vector3(-4.2, 0, 2.75), PI, "M_IdleShift", "Qo'riqchi")
+	# navbat terminali
+	var term := Node3D.new()
+	term.position = Vector3(4.5, 0, 3.2)
+	term.rotation.y = -PI / 2.0 + 0.3
+	room.add_child(term)
+	_box(Vector3(0.6, 1.25, 0.42), Vector3(0, 0.625, 0), _m(Color(0.15, 0.35, 0.45), 0.4, 0.3), true, term)
+	var sc := _box(Vector3(0.48, 0.36, 0.03), Vector3(0, 1.12, 0.2), _m(Color(0.4, 0.8, 1.0), 0.2, 0.0, "", 1.0, 1.6), false, term)
+	sc.rotation.x = -0.35
+	_box(Vector3(0.2, 0.02, 0.06), Vector3(0, 0.78, 0.22), dark, false, term)
+	_sign("NAVBAT", Vector3(0, 1.45, 0.215), 40, Color.WHITE, 0.0, true, term)
+	_spot(Vector3(4.5, 0, 3.2) + Vector3(cos(0.3) * -0.0, 0, 0) + Vector3(-0.8, 0, 0.3), 1.3, _term_text, _term_cb)
+	# kutish zali: 3 qator, 2 guruh, 8 o'rindiq
+	var chair_c := Color(0.14, 0.4, 0.55)
+	for row in 3:
+		var z := 7.0 + float(row) * 1.5
+		for g in 2:
+			var x0 := -6.1 if g == 0 else 2.25
+			_box(Vector3(4.4, 0.08, 0.5), Vector3(x0 + 1.93, 0.4, z), _m(Color(0.2, 0.2, 0.22), 0.4, 0.6), false)
+			var sb := StaticBody3D.new()
+			var cs := CollisionShape3D.new()
+			var sh := BoxShape3D.new()
+			sh.size = Vector3(4.4, 0.42, 0.42)
+			cs.shape = sh
+			sb.add_child(cs)
+			sb.position = Vector3(x0 + 1.93, 0.21, z)
+			room.add_child(sb)
+			for k in 8:
+				var s := _chair(Vector3(x0 + float(k) * 0.55, 0, z), 0.0, chair_c)
+				if _rng.randf() < 0.32:
+					var p := _seat_guest(s, ["M_Sit", "M_Sit", "M_SitAngry"])
+					if _rng.randf() < 0.3:
+						Humanoid.prop(p, "phone", true)
+	# tablo (chap devorda)
+	_box(Vector3(0.08, 1.6, 4.0), Vector3(-w / 2.0 + 0.08, 2.55, 8.6), dark, false)
+	_board = _sign("", Vector3(-w / 2.0 + 0.13, 2.55, 8.6), 62, Color(0.3, 1.0, 0.55), PI / 2.0)
+	_board.font = UI.body_font(700)
+	_board.line_spacing = 6
+	_upd_board()
+	# axborot va bezak
+	_box(Vector3(0.06, 1.8, 3.2), Vector3(w / 2.0 - 0.06, 2.3, 7.0), _m(Color(0.96, 0.96, 0.93), 0.7), false)
+	var info := _sign("XIZMATLAR\n\n· Biometrik pasport (ID karta)\n· Haydovchilik guvohnomasini almashtirish\n· Doimiy ro'yxatga olish\n· Tug'ilganlik va nikoh guvohnomalari\n· Davlat boji: 200 000 so'm",
+		Vector3(w / 2.0 - 0.1, 2.3, 7.0), 30, Color(0.12, 0.25, 0.32), -PI / 2.0, false)
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	info.width = 700
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	for p in [Vector3(-w / 2.0 + 0.8, 0, d - 0.8), Vector3(w / 2.0 - 0.8, 0, d - 0.8), Vector3(-w / 2.0 + 0.8, 0, 0.8), Vector3(w / 2.0 - 0.8, 0, 3.8)]:
+		_plant(p)
+	# kuler
+	_box(Vector3(0.35, 1.0, 0.35), Vector3(-w / 2.0 + 0.4, 0.5, 4.4), _m(Color(0.92, 0.92, 0.94), 0.4))
+	_cyl(0.15, 0.42, Vector3(-w / 2.0 + 0.4, 1.21, 4.4), _m(Color(0.55, 0.75, 0.95, 0.6), 0.1))
+
+## Oynalar zaldan qaraganda chapdan o'ngga: 1, 2, 3, 4.
+static func _win_x(i: int) -> float:
+	return 7.5 - float(i) * 5.0
+
+func _upd_board() -> void:
+	if _board == null:
+		return
+	var calls: Array = dx.get("calls", [])
+	var t := "NAVBAT          OYNA\n"
+	if calls.is_empty():
+		t += "A-%03d   →   2\nA-%03d   →   4" % [41, 42]
+	for c in calls.slice(maxi(0, calls.size() - 3)):
+		t += "%s   →   %d\n" % [c[0], c[1]]
+	_board.text = t.strip_edges()
+
+func _ticket_name(n: int) -> String:
+	return "A-%03d" % n
+
+func _term_text() -> String:
+	match String(dx.get("stage", "")):
+		"ticket":
+			return "E: Navbat chiptasini olish"
+		"have":
+			return "E: Terminal: xizmatlar"
+	return "E: Terminal (chiptangiz %s)" % _ticket_name(int(dx.get("ticket", 0)))
+
+func _term_cb() -> void:
+	var stage := String(dx.get("stage", ""))
+	if stage == "have":
+		_say("Qo'riqchi", "Sizda ID karta bor. Boshqa xizmatlar hozircha onlayn: telefon orqali.")
+		return
+	if stage != "ticket":
+		main.hud.toast("Chiptangiz bor: %s" % _ticket_name(int(dx.get("ticket", 0))), UI.CYAN)
+		return
+	var vb := _open_panel("Elektron navbat", 560, 420)
+	_txt(vb, "Xizmatni tanlang:", 18)
+	vb.add_child(UI.btn("Biometrik pasport (ID karta) olish", func():
+		_close_panel()
+		take_ticket(), 18))
+	var b2 := UI.btn("Guvohnoma almashtirish (keyinroq)", func(): pass, 16)
+	b2.disabled = true
+	vb.add_child(b2)
+	var b3 := UI.btn("Ro'yxatga olish (keyinroq)", func(): pass, 16)
+	b3.disabled = true
+	vb.add_child(b3)
+	vb.add_child(UI.btn("Yopish (Esc)", _close_panel, 16))
+
+## Navbat chiptasi: oldingizda 3-4 kishi.
+func take_ticket() -> void:
+	var now := 41 + _rng.randi() % 20
+	dx["called"] = now
+	dx["ticket"] = now + 3 + _rng.randi() % 2
+	dx["calls"] = [[_ticket_name(now - 1), 4], [_ticket_name(now), 2]]
+	dx["t"] = QUEUE_STEP
+	dx["stage"] = "wait"
+	Sound.ui("ui_click", -6.0)
+	main.hud.toast("Chiptangiz: %s. Tabloni kuzating" % _ticket_name(int(dx["ticket"])), UI.GOLD)
+	_upd_board()
+	_upd_ticket()
+
+func _upd_ticket() -> void:
+	var st := String(dx.get("stage", ""))
+	_ticket_l.visible = inside == "dxm" and st in ["wait", "window"]
+	if st == "wait":
+		_ticket_l.text = "Chipta: %s\nHozir: %s" % [_ticket_name(int(dx["ticket"])), _ticket_name(int(dx["called"]))]
+	elif st == "window":
+		_ticket_l.text = "%s → 3-OYNA" % _ticket_name(int(dx["ticket"]))
+
+func _dxm_tick(delta: float) -> void:
+	var st := String(dx.get("stage", ""))
+	if st == "wait":
+		dx["t"] = float(dx["t"]) - delta * (2.5 if seated else 1.0)
+		if float(dx["t"]) <= 0.0:
+			_next_call()
+	elif st == "finger":
+		if _near.get("id", "") == "win" and not seated and not panel_open and Input.is_action_pressed("interact"):
+			_hold += delta
+			if _hold >= FINGER_T:
+				finger_done()
+		else:
+			_hold = maxf(0.0, _hold - delta * 2.0)
+
+## Tablo keyingi raqamni chaqiradi; biror mehmon o'rnidan turib oynaga boradi.
+func _next_call() -> void:
+	dx["called"] = int(dx["called"]) + 1
+	dx["t"] = QUEUE_STEP
+	var n := int(dx["called"])
+	var win: int = 3 if n == int(dx["ticket"]) else [1, 2, 4][_rng.randi() % 3]
+	(dx["calls"] as Array).append([_ticket_name(n), win])
+	_upd_board()
+	Sound.ui("msg", -8.0)
+	if n == int(dx["ticket"]):
+		dx["stage"] = "window"
+		main.hud.toast("%s → 3-OYNA. Navbatingiz keldi!" % _ticket_name(n), UI.NEON)
+		_say("Tablo", "%s raqamli fuqaro, 3-oynaga marhamat." % _ticket_name(n))
+	else:
+		_say("Tablo", "%s, %d-oyna." % [_ticket_name(n), win])
+		_guest_to_window(win)
+	_upd_ticket()
+
+func _guest_to_window(win: int) -> void:
+	var cand: Array = []
+	for c in room.get_children():
+		if c.has_meta("ap") and not npcs.values().has(c) and c.position.z > 6.5 and c.position.z < 10.5:
+			cand.append(c)
+	if cand.is_empty():
+		return
+	var n: Node3D = cand[_rng.randi() % cand.size()]
+	for s in seats:
+		if (s["p"] as Vector3).distance_to(origin + n.position) < 0.3:
+			s["free"] = true
+	Humanoid.prop(n, "phone", false)
+	var d: float = ROOMS["dxm"]["d"]
+	var x := _win_x(win - 1)
+	n.position.z -= 0.45
+	_walk(n, Vector3(n.position.x, 0, 6.2), func():
+		_walk(n, Vector3(x + _rng.randf_range(-0.3, 0.3), 0, d - 3.4), func():
+			if is_instance_valid(n):
+				n.rotation.y = 0.0
+				Humanoid.play(n, "M_IdleShift")))
+
+func _win_text() -> String:
+	match String(dx.get("stage", "")):
+		"ticket":
+			return "3-oyna: avval terminaldan navbat oling"
+		"wait":
+			return "3-oyna: navbatingizni kuting (%s, hozir %s)" % [_ticket_name(int(dx["ticket"])), _ticket_name(int(dx["called"]))]
+		"window", "form":
+			return "E: Xodima bilan gaplashish (3-oyna)"
+		"pay":
+			return "E: Davlat bojini to'lash"
+		"photo":
+			return "E: Suratga tushish (kameraga qarang)"
+		"sign":
+			return "E: Elektron imzo chekish"
+		"print":
+			return "ID karta chop etilyapti..."
+		"take":
+			return "E: ID kartani olish"
+	return "E: Xodima bilan gaplashish"
+
+func _win_cb() -> void:
+	match String(dx.get("stage", "")):
+		"ticket":
+			main.hud.toast("Avval terminaldan navbat chiptasini oling", Color(1, 0.7, 0.35))
+		"wait":
+			_say("Xodima", "Hozir %s ga xizmat qilyapmiz, navbatingizni kuting." % _ticket_name(int(dx["called"])))
+		"window":
+			dx["stage"] = "form"
+			_upd_ticket()
+			main.story.say([["Xodima", "Assalomu alaykum! %s? Pasport, birinchi marta. Ariza-anketani to'ldiring." % _ticket_name(int(dx["ticket"]))],
+				["Siz", "Ha, birinchi marta. Toshkentga yangi keldim."],
+				["Xodima", "Hammasi to'g'ri yozilsin: ism-familiya kartaga shunday chiqadi."]], open_form)
+		"form":
+			open_form()
+		"pay":
+			_dxm_pay()
+		"photo":
+			take_photo()
+		"finger":
+			main.hud.toast("E ni bosib turing: barmog'ingiz skanerda", UI.CYAN)
+		"sign":
+			_dxm_sign()
+		"print":
+			_say("Xodima", "Printer ishlayapti, bir daqiqa.")
+		"take":
+			_id_panel()
+		_:
+			_say("Xodima", "Yana qanday yordam kerak? ID kartangiz telefoningizda ham bor.")
+
+## Ariza-anketa: familiya, ism, otasining ismi, tug'ilgan sana, jinsi, tug'ilgan joyi.
+func open_form() -> void:
+	var f: Dictionary = dx.get("form", {"fam": "Karimov", "ism": "Sardor", "ota": "Akmal o'g'li", "day": 14, "mon": 3, "year": 2001, "sex": 0, "place": 0})
+	var vb := _open_panel("Ariza-anketa · Biometrik pasport", 640, 640)
+	_txt(vb, "Ma'lumotlar lotin harflarida, hujjatdagidek yoziladi.", 15, Color(0.7, 0.8, 0.85))
+	var fields := {}
+	for k in [["fam", "Familiya"], ["ism", "Ism"], ["ota", "Otasining ismi"]]:
+		var hb := HBoxContainer.new()
+		var l := UI.lbl(k[1], 17, Color(0.85, 0.9, 0.95), false)
+		l.custom_minimum_size.x = 170
+		hb.add_child(l)
+		var le := LineEdit.new()
+		le.text = String(f[k[0]])
+		le.max_length = 24
+		le.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		le.custom_minimum_size.y = 40
+		hb.add_child(le)
+		vb.add_child(hb)
+		fields[k[0]] = le
+	var hb2 := HBoxContainer.new()
+	var l2 := UI.lbl("Tug'ilgan sana", 17, Color(0.85, 0.9, 0.95), false)
+	l2.custom_minimum_size.x = 170
+	hb2.add_child(l2)
+	var od := OptionButton.new()
+	for i in 31:
+		od.add_item(str(i + 1))
+	od.select(int(f["day"]) - 1)
+	hb2.add_child(od)
+	var om := OptionButton.new()
+	for m in MONTHS:
+		om.add_item(m)
+	om.select(int(f["mon"]) - 1)
+	hb2.add_child(om)
+	var oy := OptionButton.new()
+	for y in range(1965, 2009):
+		oy.add_item(str(y))
+	oy.select(clampi(int(f["year"]) - 1965, 0, 2008 - 1965))
+	hb2.add_child(oy)
+	vb.add_child(hb2)
+	var hb3 := HBoxContainer.new()
+	var l3 := UI.lbl("Jinsi", 17, Color(0.85, 0.9, 0.95), false)
+	l3.custom_minimum_size.x = 170
+	hb3.add_child(l3)
+	var osx := OptionButton.new()
+	osx.add_item("Erkak")
+	osx.add_item("Ayol")
+	osx.select(int(f["sex"]))
+	hb3.add_child(osx)
+	vb.add_child(hb3)
+	var hb4 := HBoxContainer.new()
+	var l4 := UI.lbl("Tug'ilgan joyi", 17, Color(0.85, 0.9, 0.95), false)
+	l4.custom_minimum_size.x = 170
+	hb4.add_child(l4)
+	var op := OptionButton.new()
+	for p in BIRTH_PLACES:
+		op.add_item(p)
+	op.select(int(f["place"]))
+	op.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hb4.add_child(op)
+	vb.add_child(hb4)
+	var err := _txt(vb, "", 15, Color(1, 0.55, 0.45))
+	vb.add_child(UI.btn("Tasdiqlash va topshirish", func():
+		var nf := {"fam": (fields["fam"] as LineEdit).text.strip_edges(), "ism": (fields["ism"] as LineEdit).text.strip_edges(),
+			"ota": (fields["ota"] as LineEdit).text.strip_edges(), "day": od.selected + 1, "mon": om.selected + 1,
+			"year": 1965 + oy.selected, "sex": osx.selected, "place": op.selected}
+		var e := submit_form(nf)
+		if e != "":
+			err.text = e
+		else:
+			_close_panel(), 18))
+	vb.add_child(UI.btn("Keyinroq (Esc)", _close_panel, 16))
+
+static func _name_ok(s: String) -> bool:
+	if s.length() < 2:
+		return false
+	for ch in s:
+		if not (ch.to_lower() in "abcdefghijklmnopqrstuvwxyz'ʻʼ‘’ -"):
+			return false
+	return true
+
+## Anketani tekshiradi. Xato bo'lsa matnini qaytaradi, to'g'ri bo'lsa "" va boj bosqichiga o'tadi.
+func submit_form(f: Dictionary) -> String:
+	for k in ["fam", "ism", "ota"]:
+		if not _name_ok(String(f[k])):
+			return "%s: kamida 2 ta lotin harfi kerak." % {"fam": "Familiya", "ism": "Ism", "ota": "Otasining ismi"}[k]
+	var dmax := [31, 29 if int(f["year"]) % 4 == 0 else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][int(f["mon"]) - 1] as int
+	if int(f["day"]) > dmax:
+		return "Bunday sana yo'q: %s oyida %d kun." % [MONTHS[int(f["mon"]) - 1], dmax]
+	dx["form"] = f
+	dx["stage"] = "pay"
+	Sound.ui("ui_click", -6.0)
+	main.story.say([["Xodima", "Rahmat, %s %s. Endi davlat boji: %s so'm. Karta yoki naqd?" % [String(f["ism"]).capitalize(), String(f["fam"]).capitalize(), UI.fmt(main.menus.PRICE_PASSPORT)]]], _dxm_pay)
+	return ""
+
+func _dxm_pay() -> void:
+	_pay_panel("Davlat boji · pasport", int(main.menus.PRICE_PASSPORT), "Pasport boji", func():
+		dx["stage"] = "photo"
+		main.story.say([["Xodima", "To'lov qabul qilindi, kvitansiya chiqdi. Endi kameraga qarang: suratga olamiz."],
+			["Xodima", "Ko'zoynak yo'q, bosh kiyim yo'q, jilmaymang. Tayyormisiz?"]], take_photo))
+
+## Umumiy to'lov paneli: karta yoki naqd. on_ok to'lov o'tganda chaqiriladi.
+func _pay_panel(head: String, sum: int, reason: String, on_ok: Callable) -> void:
+	var vb := _open_panel(head, 560, 400)
+	_txt(vb, "To'lov: %s so'm" % UI.fmt(sum), 26, UI.GOLD)
+	_txt(vb, "Balansingiz: %s so'm" % UI.fmt(int(main.state.money)), 16, Color(0.75, 0.85, 0.9))
+	var err := _txt(vb, "", 15, Color(1, 0.55, 0.45))
+	for how in ["Bank kartasi (terminal)", "Naqd pul"]:
+		var hw: String = how
+		vb.add_child(UI.btn(hw, func():
+			if int(main.state.money) < sum:
+				err.text = "Pul yetmaydi: yana %s so'm kerak. Ishlab keling (taksi, yetkazish)." % UI.fmt(sum - int(main.state.money))
+				Sound.ui("ui_error", -6.0)
+				return
+			main.state.add_money(-sum, reason)
+			Sound.ui("cash", -6.0)
+			main.hud.toast(("Karta: " if hw.begins_with("Bank") else "Naqd: ") + "%s so'm to'landi" % UI.fmt(sum), UI.NEON)
+			_close_panel()
+			on_ok.call(), 18))
+	vb.add_child(UI.btn("Keyinroq (Esc)", _close_panel, 16))
+
+## Surat: kamera o'yinchining yuziga, 3-2-1, chaqnash. Birinchi safar jilmaysangiz qaytadan.
+func take_photo() -> void:
+	if lock:
+		return
+	lock = true
+	var f = main.foot
+	var d: float = ROOMS["dxm"]["d"]
+	var camp: Vector3 = origin + Vector3(_win_x(2) - 0.55, 1.45, d - 2.5)
+	f.position = origin + Vector3(_win_x(2) - 0.3, 0.05, d - 3.15)
+	f.velocity = Vector3.ZERO
+	var to: Vector3 = camp - f.position
+	f.facing = atan2(to.x, to.z)
+	f.model.rotation.y = f.facing
+	Humanoid.play(f.model, "Idle")
+	main.free_cam = true
+	var head: Vector3 = f.position + Vector3(0, 1.6, 0)
+	main.cam.global_position = head + (camp - head).normalized() * 0.95 + Vector3(0, 0.04, 0)
+	main.cam.look_at(head, Vector3.UP)
+	main.cam.reset_physics_interpolation()
+	await _wait(0.8)
+	var tries := int(dx.get("tries", 0))
+	for n in [3, 2, 1]:
+		_count_l.text = str(n)
+		_count_l.visible = true
+		Sound.ui("ui_click", -10.0)
+		await _wait(0.65)
+	_count_l.visible = false
+	var img: Image = null
+	if DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+		img = get_viewport().get_texture().get_image()
+	_flash.color.a = 1.0
+	create_tween().tween_property(_flash, "color:a", 0.0, 0.5)
+	Sound.ui("ui_open", -4.0)
+	dx["tries"] = tries + 1
+	if tries == 0 and not instant and _rng.randf() < 0.55:
+		await _wait(0.6)
+		_say("Xodima", "Jilmaydingiz! Pasportga jiddiy turish kerak. Yana bir marta.")
+		await _wait(1.6)
+		lock = false
+		take_photo()
+		return
+	if img and not img.is_empty():
+		var s := mini(img.get_width(), img.get_height())
+		var cw := int(s * 0.42)
+		var ch := int(s * 0.54)
+		var crop := img.get_region(Rect2i(img.get_width() / 2 - cw / 2, img.get_height() / 2 - ch / 2 - int(s * 0.03), cw, ch))
+		crop.resize(210, 270, Image.INTERPOLATE_BILINEAR)
+		dx["photo"] = crop
+	await _wait(0.5)
+	main.free_cam = false
+	main._snap_camera()
+	lock = false
+	dx["stage"] = "finger"
+	_hold = 0.0
+	_say("Xodima", "Zo'r chiqdi. Endi o'ng qo'l ko'rsatkich barmog'ini skanerga qo'ying va bosib turing.")
+
+func finger_done() -> void:
+	dx["stage"] = "sign"
+	_hold = 0.0
+	Sound.ui("ui_open", -6.0)
+	main.hud.toast("Barmoq izi olindi ✓", UI.NEON)
+	main.story.say([["Xodima", "Barmoq izi bazaga tushdi. Oxirgisi: planshetga imzo cheking."]], _dxm_sign)
+
+func _dxm_sign() -> void:
+	_sign_panel("Elektron imzo", "Imzoingiz ID kartaga tushadi. Sichqoncha bilan chizing.", func(strokes: Array):
+		sign_done(strokes))
+
+func sign_done(strokes: Array) -> void:
+	dx["sign"] = strokes
+	dx["stage"] = "print"
+	_say("Xodima", "Hammasi tayyor. Karta chop etilyapti, bir daqiqa kuting.")
+	await _wait(PRINT_T)
+	if inside != "dxm" or String(dx.get("stage", "")) != "print":
+		return
+	dx["stage"] = "take"
+	Sound.ui("msg", -6.0)
+	main.hud.toast("ID kartangiz tayyor: 3-oynadan oling", UI.GOLD)
+
+## 14 xonali JShShIR: jins va asr, tug'ilgan sana (KKOOYY), tuman kodi, tartib raqam, nazorat raqami.
+static func make_pinfl(f: Dictionary, rg: RandomNumberGenerator) -> String:
+	var y := int(f["year"])
+	var g := (3 if y < 2000 else 5) + (1 if int(f["sex"]) == 1 else 0)
+	var s := "%d%02d%02d%02d%03d%03d" % [g, int(f["day"]), int(f["mon"]), y % 100, 260 + rg.randi() % 20, rg.randi() % 1000]
+	var wts := [7, 3, 1]
+	var sum := 0
+	for i in s.length():
+		sum += int(s[i]) * int(wts[i % 3])
+	return s + str(sum % 10)
+
+func _id_panel() -> void:
+	if not dx.has("card"):
+		var f: Dictionary = dx["form"]
+		var today: Array = [int(main.state.day) % 28 + 1, 12, 2026]
+		dx["card"] = {"fam": String(f["fam"]).to_upper(), "ism": String(f["ism"]).to_upper(), "ota": String(f["ota"]).to_upper(),
+			"birth": "%02d.%02d.%d" % [int(f["day"]), int(f["mon"]), int(f["year"])], "sex": "ERKAK / M" if int(f["sex"]) == 0 else "AYOL / F",
+			"place": BIRTH_PLACES[int(f["place"])], "no": "AD%07d" % (_rng.randi() % 10000000), "pinfl": make_pinfl(f, _rng),
+			"given": "%02d.%02d.%d" % today, "until": "%02d.%02d.%d" % [today[0], today[1], int(today[2]) + 10], "by": "DXM 26001"}
+	var c: Dictionary = dx["card"]
+	var vb := _open_panel("ID karta tayyor", 760, 620)
+	var card := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.83, 0.91, 0.93)
+	sb.border_color = Color(0.25, 0.5, 0.58)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(18)
+	sb.content_margin_left = 22
+	sb.content_margin_right = 22
+	sb.content_margin_top = 14
+	sb.content_margin_bottom = 14
+	card.add_theme_stylebox_override("panel", sb)
+	vb.add_child(card)
+	var cv := VBoxContainer.new()
+	cv.add_theme_constant_override("separation", 6)
+	card.add_child(cv)
+	cv.add_child(UI.ikat_strip(6.0))
+	var hd := UI.lbl("O'ZBEKISTON RESPUBLIKASI · SHAXS GUVOHNOMASI", 18, Color(0.08, 0.28, 0.36), false)
+	hd.add_theme_font_override("font", UI.title_font(700))
+	cv.add_child(hd)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	cv.add_child(row)
+	var ph := TextureRect.new()
+	ph.custom_minimum_size = Vector2(150, 192)
+	ph.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ph.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	if dx.get("photo") is Image:
+		ph.texture = ImageTexture.create_from_image(dx["photo"])
+	else:
+		var gi := Image.create(4, 5, false, Image.FORMAT_RGB8)
+		gi.fill(Color(0.6, 0.65, 0.7))
+		ph.texture = ImageTexture.create_from_image(gi)
+	row.add_child(ph)
+	var fv := VBoxContainer.new()
+	fv.add_theme_constant_override("separation", 2)
+	row.add_child(fv)
+	for it in [["Familiya", c["fam"]], ["Ism", c["ism"]], ["Otasining ismi", c["ota"]], ["Tug'ilgan sana", c["birth"]], ["Jinsi", c["sex"]],
+			["Karta raqami", c["no"]], ["Berilgan / Amal qiladi", "%s  →  %s" % [c["given"], c["until"]]]]:
+		fv.add_child(UI.lbl(String(it[0]).to_upper(), 11, Color(0.3, 0.42, 0.48), false))
+		var v := UI.lbl(String(it[1]), 18, Color(0.05, 0.08, 0.12), false)
+		v.add_theme_font_override("font", UI.body_font(700))
+		fv.add_child(v)
+	var bot := HBoxContainer.new()
+	cv.add_child(bot)
+	var sig := SignPad.new()
+	sig.readonly = true
+	sig.paper = false
+	sig.custom_minimum_size = Vector2(200, 70)
+	sig.strokes = dx.get("sign", [])
+	bot.add_child(sig)
+	var pv := VBoxContainer.new()
+	bot.add_child(pv)
+	pv.add_child(UI.lbl("JShShIR", 11, Color(0.3, 0.42, 0.48), false))
+	var pl := UI.lbl(String(c["pinfl"]), 22, Color(0.05, 0.08, 0.12), false)
+	pl.add_theme_font_override("font", UI.body_font(800))
+	pv.add_child(pl)
+	var mrz := UI.lbl("IUUZB%s<%s<<<<\n%s<<%s<<<<<<<<<<<" % [c["no"], c["pinfl"], String(c["fam"]).replace(" ", "<").replace("'", ""), String(c["ism"]).replace("'", "")], 13, Color(0.15, 0.2, 0.25), false)
+	cv.add_child(mrz)
+	vb.add_child(UI.btn("Kartani olish", func():
+		_close_panel()
+		give_id(), 20))
+
+func give_id() -> void:
+	var st = main.state
+	var c: Dictionary = dx.get("card", {})
+	st.passport = true
+	st.id_card = c.duplicate()
+	if dx.get("photo") is Image:
+		(dx["photo"] as Image).save_png("user://id_photo.png")
+	dx["stage"] = "done"
+	_ticket_l.visible = false
+	st.message("DXM", "Biometrik ID kartangiz berildi. Karta: %s · JShShIR: %s. Telefon → Hujjatlar." % [c.get("no", ""), c.get("pinfl", "")])
+	Sound.ui("mission_done", -6.0)
+	main.hud.toast("ID karta olindi! Endi SIM karta olishingiz mumkin", UI.NEON)
+	main.story.say([["Xodima", "Tabriklayman, %s! Kartangiz 10 yil amal qiladi. Yo'qotmang." % String(c.get("ism", "")).capitalize()],
+		["Siz", "Rahmat! Ikki soatda bitdi-ya."]], func(): pass)
+	main.save_game()
+
+# ----- SIM do'koni -----
+
+func _build_sim(w: float, d: float) -> void:
+	var green := Color(0.1, 0.62, 0.42)
+	_shell(w, d, Color(0.96, 0.96, 0.95), green, "white", Color.WHITE, 1.0, Color(0.97, 0.98, 1.0))
+	_box(Vector3(w, 0.5, 0.05), Vector3(0, 3.6, d - 0.05), _m(green, 0.5, 0.0, "", 1.0, 0.6), false)
+	_sign("Aloqa+", Vector3(0, 3.6, d - 0.09), 110, Color.WHITE)
+	_sign("4G hamma joyda · Har oy bonus", Vector3(-w / 2.0 + 0.1, 2.4, d / 2.0), 44, green.darkened(0.2), PI / 2.0, false)
+	var cnt := _m(Color(0.95, 0.95, 0.96), 0.3)
+	_box(Vector3(4.0, 1.05, 0.7), Vector3(0, 0.525, d - 2.0), cnt)
+	_box(Vector3(4.1, 0.06, 0.8), Vector3(0, 1.08, d - 2.0), _m(green, 0.3), false)
+	_box(Vector3(0.45, 0.3, 0.03), Vector3(0.9, 1.3, d - 1.95), _m(Color(0.4, 0.85, 0.6), 0.2, 0.0, "", 1.0, 1.4), false).rotation.y = PI
+	_npc(Vector3(0, 0, d - 1.3), PI, "M_IdleShift", "Konsultant")
+	_spot(Vector3(0, 0, d - 2.9), 1.5, func(): return "E: Konsultant bilan gaplashish" if not main.state.sim else "E: Tarif, powerbank", _sim_talk)
+	# vitrina stollari va telefon maketlari
+	for i in 2:
+		var x := -2.6 + float(i) * 5.2
+		_box(Vector3(2.2, 0.9, 1.0), Vector3(x, 0.45, 4.2), _m(Color(0.85, 0.86, 0.88), 0.3, 0.1))
+		for k in 5:
+			var ph := _box(Vector3(0.09, 0.01, 0.17), Vector3(x - 0.8 + float(k) * 0.4, 0.91, 4.2), _m(Color(0.1, 0.1, 0.12), 0.2, 0.6), false)
+			ph.rotation.y = 0.1
+			_box(Vector3(0.08, 0.005, 0.15), Vector3(x - 0.8 + float(k) * 0.4, 0.918, 4.2), _m(Color.from_hsv(float(k) / 5.0, 0.5, 1.0), 0.2, 0.0, "", 1.0, 1.0), false).rotation.y = 0.1
+	_npc(Vector3(2.4, 0, 3.4), 0.0, "M_Phone", "", Color(0, 0, 0, 0), "phone")
+	_plant(Vector3(w / 2.0 - 0.7, 0, d - 0.7))
+	_plant(Vector3(-w / 2.0 + 0.7, 0, d - 0.7))
+	for i in 3:
+		_chair(Vector3(-w / 2.0 + 1.0, 0, 1.6 + float(i) * 0.6), PI / 2.0, green)
+
+func _sim_talk() -> void:
+	var st = main.state
+	if st.sim:
+		_say("Konsultant", "Raqamingiz ishlayapti. Tarif yoki powerbank kerakmi?")
+		_open_menu("sim")
+		return
+	if not st.passport:
+		main.story.say([["Konsultant", "Assalomu alaykum! SIM karta faqat pasport bilan rasmiylashtiriladi, qonun shunaqa."],
+			["Konsultant", "Davlat xizmatlari markazidan ID karta oling, keyin kelavering."]], func(): pass)
+		return
+	main.story.say([["Konsultant", "Assalomu alaykum! Yangi raqam? ID kartangizni bering, bazadan tekshiraman."],
+		["Siz", "Mana."],
+		["Konsultant", "%s... hammasi joyida. Uchta bo'sh raqam bor, tanlang." % String(st.id_card.get("ism", "")).capitalize() if not st.id_card.is_empty() else "Hammasi joyida. Uchta bo'sh raqam bor, tanlang."]], sim_numbers)
+
+func _rand_number() -> String:
+	return "+998 9%d %03d %02d %02d" % [[0, 1, 3, 4, 5, 7, 9][_rng.randi() % 7], _rng.randi() % 1000, _rng.randi() % 100, _rng.randi() % 100]
+
+## Uchta raqam: ikkitasi oddiy, bittasi "chiroyli" (qo'shimcha to'lov).
+func sim_numbers() -> void:
+	var a := str(_rng.randi_range(1, 9))
+	var nice := "+998 9%d %s %s %s" % [[0, 7, 9][_rng.randi() % 3], a.repeat(3), a.repeat(2), a + "0"]
+	var opts := [[_rand_number(), 0], [_rand_number(), 0], [nice, PRICE_NICE]]
+	var vb := _open_panel("Raqam tanlash", 600, 460)
+	_txt(vb, "SIM karta: %s so'm. Chiroyli raqam: +%s so'm." % [UI.fmt(int(main.menus.PRICE_SIM)), UI.fmt(PRICE_NICE)], 16, Color(0.75, 0.85, 0.9))
+	for o in opts:
+		var oo: Array = o
+		vb.add_child(UI.btn("%s%s" % [oo[0], "   ★ chiroyli" if int(oo[1]) > 0 else ""], func():
+			_close_panel()
+			sim_contract(String(oo[0]), int(oo[1])), 20))
+	vb.add_child(UI.btn("Keyinroq (Esc)", _close_panel, 16))
+
+func sim_contract(number: String, extra: int) -> void:
+	_sign_panel("Abonent shartnomasi", "Raqam: %s\nTarif \"Start\": oyiga 30 000 so'm, 10 GB internet, 300 daqiqa.\nShartnoma pasport ma'lumotlaringizga rasmiylashtirildi." % number, func(_s: Array):
+		_pay_panel("SIM karta", int(main.menus.PRICE_SIM) + extra, "SIM karta", func(): give_sim(number)))
+
+func give_sim(number: String) -> void:
+	var st = main.state
+	st.sim = true
+	st.phone_number = number
+	st.message("Aloqa+", "Raqamingiz faollashtirildi: %s. Ish buyurtmalari endi telefonga keladi." % number)
+	Sound.ui("phone_ping", -4.0)
+	main.hud.toast("SIM karta olindi: " + number, UI.NEON)
+	var c: Node3D = npcs.get("Konsultant")
+	if c:
+		Humanoid.play(c, "M_Thanks" if Humanoid.has_anim(c, "M_Thanks") else "Idle")
+	main.story.say([["Konsultant", "Tabriklayman! SIM faollashdi, telefoningizga xabar keldi."], ["Siz", "Zo'r, endi buyurtmalar keladi."]], func(): pass)
+	main.save_game()
+
+# ----- Avtomaktab -----
+
+func _build_school(w: float, d: float) -> void:
+	var blue := Color(0.15, 0.3, 0.6)
+	_shell(w, d, Color(0.95, 0.93, 0.88), blue, "wood", Color.WHITE, 2.0)
+	_sign("AVTOMAKTAB", Vector3(0, 3.8, d - 0.12), 90, blue)
+	# qabulxona (o'ngda)
+	_box(Vector3(2.2, 1.0, 0.7), Vector3(4.6, 0.5, 2.8), _m(Color(0.9, 0.9, 0.88), 0.4))
+	_box(Vector3(2.3, 0.05, 0.8), Vector3(4.6, 1.02, 2.8), _m(blue, 0.4), false)
+	_sign("QABUL", Vector3(4.6, 2.2, 3.2), 50, blue, 0.0)
+	_npc(Vector3(4.6, -0.03, 3.5), PI, "M_Type", "Administrator")
+	_spot(Vector3(4.6, 0, 2.0), 1.3, _school_text, _school_reg)
+	# doska va yo'l belgilari
+	_box(Vector3(5.0, 1.8, 0.05), Vector3(0, 2.0, d - 0.08), _m(Color(0.95, 0.96, 0.97), 0.3), false)
+	_sign("YO'L HARAKATI QOIDALARI", Vector3(0, 2.7, d - 0.12), 44, Color(0.1, 0.15, 0.3))
+	var signs := [[Color(0.85, 0.1, 0.1), "STOP"], [Color(0.1, 0.35, 0.8), "P"], [Color(0.9, 0.75, 0.1), "!"], [Color(0.85, 0.1, 0.1), "60"]]
+	for i in signs.size():
+		var sx := -1.8 + float(i) * 1.2
+		var disc := _cyl(0.32, 0.02, Vector3(sx, 1.85, d - 0.12), _m(signs[i][0], 0.5))
+		disc.rotation.x = PI / 2.0
+		_sign(String(signs[i][1]), Vector3(sx, 1.85, d - 0.14), 46, Color.WHITE)
+	_npc(Vector3(-3.2, 0, d - 1.2), PI, "Idle", "Instruktor")
+	# kompyuter stollari: 2 qator x 3
+	var desk := _m(Color(0.82, 0.8, 0.76), 0.5)
+	var dark := _m(Color(0.1, 0.11, 0.13), 0.4, 0.3)
+	var k := 0
+	for row in 2:
+		for col in 3:
+			var x := -4.0 + float(col) * 4.0
+			var z := 6.5 + float(row) * 2.6
+			_box(Vector3(1.4, 0.75, 0.7), Vector3(x, 0.375, z + 0.55), desk)
+			_box(Vector3(0.6, 0.38, 0.04), Vector3(x, 1.0, z + 0.75), dark, false)
+			_box(Vector3(0.56, 0.34, 0.01), Vector3(x, 1.0, z + 0.725), _m(Color(0.3, 0.55, 0.95), 0.3, 0.0, "", 1.0, 1.5), false)
+			_box(Vector3(0.45, 0.02, 0.16), Vector3(x, 0.76, z + 0.4), dark, false)
+			var s := _chair(Vector3(x, 0, z), 0.0, blue, Vector3(x, 0.76, z + 0.5), "pc")
+			if k in [0, 2, 3, 5]:
+				_seat_guest(s, ["M_Type"])
+			k += 1
+
+func _school_text() -> String:
+	var st = main.state
+	if st.licence:
+		return "E: Administrator (guvohnomangiz bor)"
+	if _school_paid:
+		return "Bo'sh kompyuterga o'tiring: nazariy test"
+	return "E: Imtihonga yozilish (%s so'm)" % UI.fmt(int(main.menus.PRICE_SCHOOL))
+
+func _school_reg() -> void:
+	var st = main.state
+	if st.licence:
+		_say("Administrator", "Guvohnomangiz bor-ku! Ehtiyot bo'lib haydang.")
+		return
+	if not st.passport:
+		main.story.say([["Administrator", "Ro'yxatdan o'tish uchun ID karta kerak. Davlat xizmatlari markaziga boring."]], func(): pass)
+		return
+	if _school_paid:
+		_say("Administrator", "Ro'yxatdan o'tgansiz. Bo'sh kompyuterga o'tiring, test boshlanadi.")
+		return
+	main.story.say([["Administrator", "Assalomu alaykum! Imtihonga yozilasizmi? Avval kompyuterda nazariya, keyin shahar bo'ylab amaliy haydash."],
+		["Administrator", "To'lov %s so'm. ID kartangizni bering." % UI.fmt(int(main.menus.PRICE_SCHOOL))]], func():
+			_pay_panel("Avtomaktab imtihoni", int(main.menus.PRICE_SCHOOL), "Avtomaktab imtihoni", func():
+				_school_paid = true
+				_say("Administrator", "Rahmat! O'rtadagi bo'sh kompyuterga o'tiring. Omad!")))
+
+## Kompyuterda o'tirganda nazariy test (menus dagi savollar, to'lovsiz).
+func _start_quiz() -> void:
+	if not _school_paid:
+		main.hud.toast("Avval qabulxonada ro'yxatdan o'ting", Color(1, 0.7, 0.35))
+		return
+	_school_paid = false
+	main.menus.start_quiz()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+## Test yiqildi: o'yinchi turadi, qayta yozilish kerak.
+func quiz_failed() -> void:
+	stand()
+	_say("Instruktor", "Qoidalarni yana o'qing, keyin qaytadan yoziling.")
+
+# ----- Kafelar va kassali ovqat joylari -----
+
+func _build_food(id: String, w: float, d: float) -> void:
+	var waiter: bool = ROOMS[id]["k"] == "cafe"
+	match id:
+		"choyxona":
+			_shell(w, d, Color(0.94, 0.86, 0.7), Color(0.45, 0.22, 0.12), "terra", Color.WHITE, 1.6, Color(1.0, 0.85, 0.65))
+		"osh":
+			_shell(w, d, Color(0.95, 0.9, 0.8), Color(0.12, 0.35, 0.5), "terra", Color.WHITE, 1.6, Color(1.0, 0.88, 0.7))
+		"kabob":
+			_shell(w, d, Color(0.85, 0.75, 0.62), Color(0.3, 0.16, 0.1), "wood", Color.WHITE, 2.0, Color(1.0, 0.8, 0.6))
+		"fastfud":
+			_shell(w, d, Color(0.97, 0.96, 0.94), Color(0.85, 0.15, 0.12), "white", Color.WHITE, 1.0, Color(1.0, 0.98, 0.95))
+		_:
+			_shell(w, d, Color(0.92, 0.84, 0.7), Color(0.5, 0.3, 0.15), "terra", Color.WHITE, 1.6, Color(1.0, 0.86, 0.66))
+	_sign(String(main.menus.FOOD_TITLES.get(id, title(id))).to_upper(), Vector3(0, 3.8, d - 0.12), 76, Color(0.35, 0.15, 0.08) if id != "fastfud" else Color(0.85, 0.15, 0.12))
+	# devordagi suzani (ikat naqsh)
+	if id in ["choyxona", "osh", "kabob"]:
+		var sm := StandardMaterial3D.new()
+		sm.albedo_texture = UI.ikat_tex()
+		sm.uv1_scale = Vector3(3, 2, 1)
+		sm.roughness = 0.9
+		for zz in [d * 0.35, d * 0.7]:
+			for s in [-1.0, 1.0]:
+				var q := MeshInstance3D.new()
+				var qm := QuadMesh.new()
+				qm.size = Vector2(1.6, 1.2)
+				q.mesh = qm
+				q.material_override = sm
+				q.position = Vector3(s * (w / 2.0 - 0.03), 2.0, zz + 1.4)
+				q.rotation.y = -s * PI / 2.0
+				room.add_child(q)
+	# oshxona / peshtaxta orqada
+	var cx := w / 2.0 - 2.4
+	var wood := _m(Color(0.5, 0.33, 0.2), 0.6, 0.0, "wood", 2.0)
+	_box(Vector3(3.6, 1.05, 0.7), Vector3(cx, 0.525, d - 1.9), wood)
+	_box(Vector3(3.7, 0.05, 0.8), Vector3(cx, 1.07, d - 1.9), _m(Color(0.75, 0.74, 0.7), 0.3), false)
+	match id:
+		"osh":
+			_cyl(0.85, 0.7, Vector3(cx - 0.6, 0.85, d - 0.9), _m(Color(0.12, 0.12, 0.13), 0.5, 0.5), true, null, 0.6)
+			_cyl(0.8, 0.05, Vector3(cx - 0.6, 1.2, d - 0.9), _m(Color(0.85, 0.55, 0.25), 0.8))
+			_box(Vector3(1.0, 0.5, 1.0), Vector3(cx - 0.6, 0.25, d - 0.9), _m(Color(0.55, 0.5, 0.45), 0.9))
+		"kabob":
+			_box(Vector3(2.2, 0.85, 0.5), Vector3(cx, 0.425, d - 0.7), _m(Color(0.2, 0.2, 0.22), 0.5, 0.6))
+			_box(Vector3(2.0, 0.04, 0.4), Vector3(cx, 0.86, d - 0.7), _m(Color(1.0, 0.35, 0.08), 0.6, 0.0, "", 1.0, 3.0), false)
+			for i in 6:
+				_box(Vector3(0.03, 0.03, 0.5), Vector3(cx - 0.8 + float(i) * 0.32, 0.92, d - 0.7), _m(Color(0.45, 0.22, 0.1), 0.7), false)
+			_light(Vector3(cx, 1.2, d - 0.7), 0.8, 4.0, Color(1.0, 0.5, 0.2))
+		"somsa":
+			_cyl(0.6, 1.1, Vector3(cx, 0.55, d - 0.8), _m(Color(0.78, 0.6, 0.42), 0.95), true, null, 0.75)
+			_cyl(0.3, 0.02, Vector3(cx, 1.11, d - 0.8), _m(Color(0.15, 0.08, 0.05), 0.9))
+			for i in 8:
+				_ball(0.07, Vector3(cx - 1.3 + float(i % 4) * 0.18, 1.12, d - 1.95 + float(i / 4) * 0.15), _m(Color(0.85, 0.6, 0.3), 0.7))
+		"fastfud":
+			_box(Vector3(3.4, 0.9, 0.06), Vector3(cx, 2.6, d - 0.08), _m(Color(0.1, 0.1, 0.12), 0.4, 0.0, "", 1.0, 0.2), false)
+			var mb := _sign("MENYU\n" + "\n".join(main.menus.FOOD["fastfud"].map(func(it): return "%s — %s" % [it[0], UI.fmt(int(it[1]))])), Vector3(cx, 2.6, d - 0.12), 28, Color(1.0, 0.85, 0.3), PI, false)
+			mb.line_spacing = 2
+		_:
+			_cyl(0.25, 0.6, Vector3(cx - 1.2, 1.37, d - 1.9), _m(Color(0.75, 0.6, 0.3), 0.3, 0.8))
+			_cyl(0.12, 0.08, Vector3(cx - 1.2, 1.71, d - 1.9), _m(Color(0.75, 0.6, 0.3), 0.3, 0.8))
+	var cook := _npc(Vector3(cx + 0.9, 0, d - 1.0), PI, "M_IdleShift", "", Color(0.95, 0.95, 0.93))
+	cook.name = "Oshpaz"
+	if waiter:
+		npcs["Ofitsiant"] = _npc(Vector3(cx - 1.8, 0, d - 3.0), -PI / 2.0, "Idle", "", Color(0.96, 0.96, 0.95))
+	else:
+		npcs["Kassir"] = _npc(Vector3(cx, 0, d - 1.3), PI, "M_IdleShift", "", Color(0.85, 0.15, 0.12) if id == "fastfud" else Color(0.95, 0.95, 0.92))
+		_spot(Vector3(cx, 0, d - 2.8), 1.4, _counter_text, _counter_cb)
+	# stollar
+	var nx := int((w - 5.5) / 3.2)
+	var nz := int((d - 5.0) / 2.8)
+	var tc := _m(Color(0.6, 0.4, 0.25), 0.5, 0.0, "wood", 1.5) if id != "fastfud" else _m(Color(0.95, 0.95, 0.95), 0.3)
+	var chc := Color(0.45, 0.25, 0.15) if id != "fastfud" else Color(0.85, 0.15, 0.12)
+	for ix in nx:
+		for iz in nz:
+			var x := -w / 2.0 + 2.0 + float(ix) * 3.2
+			var z := 3.2 + float(iz) * 2.8
+			_box(Vector3(1.2, 0.05, 0.8), Vector3(x, 0.75, z), tc, false)
+			var sb := StaticBody3D.new()
+			var cs := CollisionShape3D.new()
+			var sh := BoxShape3D.new()
+			sh.size = Vector3(1.1, 0.75, 0.7)
+			cs.shape = sh
+			sb.add_child(cs)
+			sb.position = Vector3(x, 0.375, z)
+			room.add_child(sb)
+			_box(Vector3(0.08, 0.72, 0.08), Vector3(x, 0.36, z), _m(Color(0.2, 0.2, 0.22), 0.4, 0.7), false)
+			_box(Vector3(0.6, 0.03, 0.5), Vector3(x, 0.015, z), _m(Color(0.2, 0.2, 0.22), 0.4, 0.7), false)
+			var busy := _rng.randf() < 0.55
+			var cl: Array = []
+			for side in [-1.0, 1.0]:
+				for off in [-0.3, 0.3]:
+					var yaw := 0.0 if side < 0 else PI
+					var s := _chair(Vector3(x + off, 0, z + side * 0.62), yaw, chc, Vector3(x + off, 0.78, z + side * 0.2))
+					cl.append(s)
+			if busy:
+				var nn := 1 + _rng.randi() % 3
+				for i in nn:
+					var s: Dictionary = cl[[0, 3, 1, 2][i]]
+					_seat_guest(s, ["M_SitTalk", "M_SitLaugh", "M_Sit", "M_SitDrink"])
+					_plate(s["table"] - origin, id)
+	if id == "choyxona":
+		# tapchan va ko'rpachalar (bezak)
+		var tp := Vector3(-w / 2.0 + 1.6, 0, d - 1.8)
+		_box(Vector3(2.4, 0.45, 2.0), tp + Vector3(0, 0.225, 0), _m(Color(0.42, 0.26, 0.15), 0.6, 0.0, "wood", 1.2))
+		_box(Vector3(2.2, 0.08, 1.8), tp + Vector3(0, 0.49, 0), _m(Color(0.7, 0.15, 0.2), 0.9), false)
+		_box(Vector3(0.9, 0.3, 0.6), tp + Vector3(0, 0.68, 0), _m(Color(0.45, 0.28, 0.16), 0.6), false)
+		_cyl(0.07, 0.12, tp + Vector3(0.1, 0.89, 0), _m(Color(0.15, 0.45, 0.7), 0.3))
+	_plant(Vector3(-w / 2.0 + 0.7, 0, 0.8))
+
+## Stolga taom: likop va ustida ovqat (turi joyga qarab).
+func _plate(local: Vector3, id: String) -> Node3D:
+	var n := Node3D.new()
+	n.position = local
+	room.add_child(n)
+	_cyl(0.15, 0.02, Vector3(0, 0.01, 0), _m(Color(0.96, 0.96, 0.94), 0.3), false, n)
+	match id:
+		"osh", "choyxona":
+			_ball(0.11, Vector3(0, 0.04, 0), _m(Color(0.85, 0.55, 0.25), 0.8), n).scale = Vector3(1, 0.45, 1)
+			_ball(0.03, Vector3(0.03, 0.08, 0.02), _m(Color(0.45, 0.25, 0.15), 0.7), n)
+		"kabob":
+			for i in 3:
+				_box(Vector3(0.22, 0.03, 0.03), Vector3(0, 0.04, -0.06 + float(i) * 0.06), _m(Color(0.45, 0.22, 0.1), 0.7), false, n)
+		"somsa":
+			for i in 2:
+				_ball(0.06, Vector3(-0.05 + float(i) * 0.1, 0.05, 0), _m(Color(0.88, 0.62, 0.3), 0.7), n).scale = Vector3(1.3, 0.8, 1)
+		_:
+			_box(Vector3(0.12, 0.07, 0.12), Vector3(0, 0.05, 0), _m(Color(0.8, 0.55, 0.25), 0.7), false, n)
+			_cyl(0.04, 0.14, Vector3(0.18, 0.07, 0), _m(Color(0.75, 0.1, 0.1), 0.5), false, n)
+	_cyl(0.035, 0.05, Vector3(-0.22, 0.025, 0.08), _m(Color(0.95, 0.95, 0.92), 0.3), false, n)
+	return n
+
+## Taom tanlash paneli (menus.FOOD narxlari, inflyatsiya bilan).
+func _menu_panel(id: String, cb: Callable) -> void:
+	var vb := _open_panel(String(main.menus.FOOD_TITLES.get(id, "Menyu")), 620, 520)
+	_txt(vb, "Ovqat: %d%%  ·  Kuch: %d%%  ·  Balans: %s so'm" % [int(main.state.hunger), int(main.state.energy), UI.fmt(int(main.state.money))], 16, UI.GOLD)
+	for f in main.menus.FOOD[id]:
+		var it: Array = f
+		var price: int = main.econ.price(int(it[1]))
+		var extra := ""
+		if float(it[2]) > 0.0:
+			extra += " · ovqat +%d" % int(it[2])
+		if float(it[3]) > 0.0:
+			extra += " · kuch +%d" % int(it[3])
+		var b := UI.btn("%s · %s so'm%s" % [it[0], UI.fmt(price), extra], func():
+			_close_panel()
+			cb.call(it), 17)
+		b.disabled = int(main.state.money) < price
+		vb.add_child(b)
+	vb.add_child(UI.btn("Hech narsa (Esc)", _close_panel, 16))
+
+func sit(s: Dictionary) -> void:
+	if s.is_empty() or not s["free"]:
+		return
+	var f = main.foot
+	seated = true
+	_seat = s
+	s["free"] = false
+	var yaw: float = s["yaw"]
+	f.position = (s["p"] as Vector3) + Vector3(sin(yaw), 0, cos(yaw)) * -0.04 + Vector3(0, 0.02, 0)
+	f.velocity = Vector3.ZERO
+	f.facing = yaw
+	f.model.rotation.y = yaw
+	f.reset_physics_interpolation()
+	Humanoid.play(f.model, "M_Sit")
+	if String(s["kind"]) == "pc":
+		_start_quiz()
+		return
+	if inside in ["choyxona", "osh", "kabob"] and cafe.get("stage", "") == "":
+		_call_waiter()
+	elif inside in ["fastfud", "somsa"] and cafe.get("stage", "") == "carry":
+		_eat()
+
+func stand() -> void:
+	if not seated:
+		return
+	var f = main.foot
+	var yaw: float = _seat.get("yaw", 0.0)
+	_seat["free"] = true
+	seated = false
+	f.position = (_seat["p"] as Vector3) - Vector3(sin(yaw), 0, cos(yaw)) * 0.55 + Vector3(0, 0.1, 0)
+	f.reset_physics_interpolation()
+	Humanoid.prop(f.model, "cup", false)
+	Humanoid.play(f.model, "Idle")
+	_seat = {}
+
+func _seat_prompt() -> String:
+	match String(cafe.get("stage", "")):
+		"called", "cooking", "serving":
+			return "Ofitsiant kelyapti..."
+		"eat":
+			return "Yoqimli ishtaha! Ovqatlanyapsiz..."
+		"bill":
+			return "E: Hisobni to'lash"
+	if inside == "dxm" and String(dx.get("stage", "")) == "wait":
+		return "E: Turish · kutyapsiz (%s, hozir %s)" % [_ticket_name(int(dx["ticket"])), _ticket_name(int(dx["called"]))]
+	return "E: Turish"
+
+func _seat_interact() -> void:
+	match String(cafe.get("stage", "")):
+		"called", "cooking", "serving", "eat":
+			return
+		"bill":
+			_bill()
+			return
+	stand()
+
+func _call_waiter() -> void:
+	var wt: Node3D = npcs.get("Ofitsiant")
+	if wt == null:
+		return
+	cafe = {"stage": "called"}
+	await _wait(1.2)
+	if not seated:
+		cafe.clear()
+		return
+	var t: Vector3 = _seat["table"] - origin
+	var side := Vector3(0.75, 0, 0) if t.x < 0.0 else Vector3(-0.75, 0, 0)
+	_walk(wt, Vector3(t.x, 0, t.z) + side, func():
+		if not is_instance_valid(wt) or not seated:
+			return
+		wt.rotation.y = atan2(-side.x, 0.0)
+		cafe["stage"] = "order"
+		main.story.say([["Ofitsiant", "Assalomu alaykum, xush kelibsiz! Nima olib kelay? Choy tekin."]], func():
+			_menu_panel(inside, order)
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE))
+	# panel yopilsa (hech narsa) — stage "order" qoladi, E bilan turish mumkin
+
+## Ofitsiantga buyurtma: oshxonaga borib, taom bilan qaytadi.
+func order(it: Array) -> void:
+	cafe["dish"] = it
+	cafe["stage"] = "cooking"
+	main._capture_mouse()
+	var wt: Node3D = npcs.get("Ofitsiant")
+	_say("Ofitsiant", "%s, hozir!" % String(it[0]))
+	var r: Dictionary = ROOMS[inside]
+	var back := Vector3(float(r["w"]) / 2.0 - 4.2, 0, float(r["d"]) - 3.0)
+	var here: Vector3 = wt.position if wt else back
+	_walk(wt, back, func():
+		await _wait(4.0)
+		if inside == "" or not seated:
+			return
+		cafe["stage"] = "serving"
+		_walk(wt, here, func():
+			if inside == "" or not seated:
+				return
+			cafe["plate"] = _plate(_seat["table"] - origin, inside)
+			_say("Ofitsiant", "Marhamat, yoqimli ishtaha!")
+			_eat()))
+
+func _eat() -> void:
+	cafe["stage"] = "eat"
+	var f = main.foot
+	Humanoid.play(f.model, "M_SitDrink")
+	Humanoid.prop(f.model, "cup", true)
+	if not cafe.has("plate") and seated:
+		cafe["plate"] = _plate(_seat["table"] - origin, inside)
+	await _wait(6.0)
+	if inside == "" or not seated:
+		return
+	Humanoid.prop(f.model, "cup", false)
+	Humanoid.play(f.model, "M_Sit")
+	if cafe.get("paid", false):
+		_apply_food(cafe["dish"])
+		_clear_plate()
+		cafe = {}
+		main.hud.toast("To'ydingiz!", UI.NEON)
+	else:
+		cafe["stage"] = "bill"
+		_bill()
+
+func _apply_food(it: Array) -> void:
+	var st = main.state
+	st.hunger = minf(100.0, float(st.hunger) + float(it[2]))
+	st.energy = minf(100.0, float(st.energy) + float(it[3]))
+	main.econ.event("eat")
+	if String(it[0]).begins_with("Palov"):
+		main.econ.event("eat_osh")
+
+func _clear_plate() -> void:
+	var p: Node3D = cafe.get("plate")
+	if p and is_instance_valid(p):
+		p.queue_free()
+
+## Hisob: taom + 10% xizmat haqi + ixtiyoriy choychaqa.
+func _bill() -> void:
+	var it: Array = cafe["dish"]
+	var price: int = main.econ.price(int(it[1]))
+	var service := int(round(price * 0.1 / 1000.0)) * 1000
+	var vb := _open_panel("Hisob", 520, 460)
+	_txt(vb, "%s — %s so'm\nXizmat haqi 10%% — %s so'm" % [it[0], UI.fmt(price), UI.fmt(service)], 18)
+	_txt(vb, "Jami: %s so'm" % UI.fmt(price + service), 24, UI.GOLD)
+	for tip in [0, 5000, 10000]:
+		var tp: int = tip
+		vb.add_child(UI.btn("To'lash" + (" + %s so'm choychaqa" % UI.fmt(tp) if tp > 0 else ""), func():
+			pay_bill(tp), 18))
+
+func pay_bill(tip: int) -> void:
+	var it: Array = cafe["dish"]
+	var price: int = main.econ.price(int(it[1]))
+	var service := int(round(price * 0.1 / 1000.0)) * 1000
+	var st = main.state
+	if int(st.money) < price + service + tip:
+		Sound.ui("ui_error", -6.0)
+		main.hud.toast("Pul yetmaydi! Ofitsiant xo'jayinni chaqiryapti...", Color(1, 0.45, 0.35))
+		tip = 0
+		service = 0
+	_close_panel()
+	if not main.life.eat(int(it[1]), float(it[2]), float(it[3]), String(it[0])):
+		# pul umuman yetmasa: idish yuvib berasiz (vaqt o'tadi, charchaysiz)
+		st.hour = fmod(float(st.hour) + 1.0, 24.0)
+		st.energy = maxf(0.0, float(st.energy) - 15.0)
+		st.hunger = minf(100.0, float(st.hunger) + float(it[2]))
+		main.hud.toast("Pul yetmadi: bir soat idish yuvib berdingiz", Color(1, 0.7, 0.35))
+	elif service + tip > 0:
+		st.add_money(-(service + tip), "Xizmat haqi va choychaqa")
+	Sound.ui("cash", -6.0)
+	_say("Ofitsiant", "Rahmat! Yana keling." if tip == 0 else "Katta rahmat, aka! Yana keling!")
+	_clear_plate()
+	cafe = {}
+	main._capture_mouse()
+	var wt: Node3D = npcs.get("Ofitsiant")
+	if wt:
+		var r: Dictionary = ROOMS[inside]
+		_walk(wt, Vector3(float(r["w"]) / 2.0 - 4.2, 0, float(r["d"]) - 3.0))
+
+func _counter_text() -> String:
+	match String(cafe.get("stage", "")):
+		"cooking":
+			return "Buyurtma #%d tayyorlanyapti..." % int(cafe["no"])
+		"ready":
+			return "E: Buyurtma #%d ni olish" % int(cafe["no"])
+		"carry":
+			return "Bo'sh stolga o'tiring va yeng"
+	return "E: Kassada buyurtma berish"
+
+func _counter_cb() -> void:
+	match String(cafe.get("stage", "")):
+		"cooking", "carry":
+			return
+		"ready":
+			cafe["stage"] = "carry"
+			Sound.ui("ui_click", -6.0)
+			main.hud.toast("Patnis qo'lingizda: bo'sh stolga o'tiring", UI.CYAN)
+			return
+	_menu_panel(inside, counter_order)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+## Kassada: darhol to'lanadi, raqam beriladi, tayyor bo'lsa chaqiriladi.
+func counter_order(it: Array) -> void:
+	var price: int = main.econ.price(int(it[1]))
+	if int(main.state.money) < price:
+		main.hud.toast("Pul yetmaydi", Color(1, 0.5, 0.35))
+		return
+	main.state.add_money(-price, String(it[0]))
+	Sound.ui("cash", -6.0)
+	var no := 10 + _rng.randi() % 80
+	cafe = {"stage": "cooking", "dish": it, "no": no, "paid": true}
+	main._capture_mouse()
+	_say("Kassir", "Buyurtma #%d. Ekranni kuzating." % no)
+	await _wait(4.0)
+	if inside == "" or cafe.get("no", -1) != no:
+		return
+	cafe["stage"] = "ready"
+	Sound.ui("msg", -6.0)
+	_say("Kassir", "%d-buyurtma tayyor!" % no)
+
+# ----- Xizmat joylari (pochta, kasalxona, militsiya, kiyim, sartarosh, sport, kino) -----
+
+func _build_service(id: String, w: float, d: float) -> void:
+	var r: Dictionary = ROOMS[id]
+	var who: String = r["who"]
+	match id:
+		"hospital":
+			_shell(w, d, Color(0.95, 0.97, 0.97), Color(0.3, 0.6, 0.62), "white", Color.WHITE, 1.0, Color(0.95, 1.0, 1.0))
+			_box(Vector3(0.9, 0.28, 0.04), Vector3(0, 3.2, d - 0.05), _m(Color(0.85, 0.1, 0.1), 0.5, 0.0, "", 1.0, 1.5), false)
+			_box(Vector3(0.28, 0.9, 0.04), Vector3(0, 3.2, d - 0.05), _m(Color(0.85, 0.1, 0.1), 0.5, 0.0, "", 1.0, 1.5), false)
+			_sign("QABULXONA", Vector3(0, 2.5, d - 0.1), 64, Color(0.15, 0.4, 0.45))
+		"police":
+			_shell(w, d, Color(0.88, 0.89, 0.9), Color(0.15, 0.22, 0.4), "marble", Color(0.85, 0.87, 0.9), 1.2)
+			_sign("NAVBATCHI QISM", Vector3(0, 3.5, d - 0.12), 70, Color(0.15, 0.22, 0.4))
+			_box(Vector3(0.05, 1.2, 2.0), Vector3(w / 2.0 - 0.06, 2.0, 4.0), _m(Color(0.95, 0.94, 0.9), 0.8), false)
+			_sign("QIDIRUVDA\n\n?   ?   ?", Vector3(w / 2.0 - 0.1, 2.05, 4.0), 40, Color(0.6, 0.1, 0.1), -PI / 2.0)
+		"kino":
+			_shell(w, d, Color(0.2, 0.12, 0.22), Color(0.1, 0.06, 0.1), "carpet", Color.WHITE, 1.5, Color(1.0, 0.8, 0.7))
+			_sign("KINOTEATR", Vector3(0, 3.7, d - 0.12), 84, Color(1.0, 0.8, 0.3))
+			var films := [["TOSHKENT TUNLARI", Color(0.15, 0.3, 0.8)], ["CHILONZOR QAHRAMONI", Color(0.8, 0.25, 0.15)], ["OXIRGI MARSHRUTKA", Color(0.2, 0.6, 0.35)]]
+			for i in films.size():
+				var z := 2.5 + float(i) * 3.0
+				_box(Vector3(0.05, 2.0, 1.4), Vector3(-w / 2.0 + 0.06, 2.0, z), _m(films[i][1], 0.5, 0.0, "", 1.0, 1.2), false)
+				_sign(String(films[i][0]).replace(" ", "\n"), Vector3(-w / 2.0 + 0.1, 2.0, z), 30, Color.WHITE, PI / 2.0)
+			_box(Vector3(0.7, 1.4, 0.6), Vector3(w / 2.0 - 1.0, 0.7, d - 2.0), _m(Color(1.0, 0.85, 0.35, 0.8), 0.2, 0.0, "", 1.0, 1.0))
+			_sign("ZAL 1", Vector3(w / 2.0 - 0.12, 2.8, d / 2.0), 50, Color(1, 1, 1), -PI / 2.0)
+		"sport":
+			_shell(w, d, Color(0.85, 0.87, 0.9), Color(0.2, 0.2, 0.25), "wood", Color.WHITE, 2.0)
+			_sign("SPORT ZALI", Vector3(0, 3.7, d - 0.12), 84, Color(0.9, 0.35, 0.1))
+			for i in 4:
+				_box(Vector3(2.0, 0.05, 1.0), Vector3(-5.0 + float(i) * 2.6, 0.025, 6.0), _m(Color(0.15, 0.35, 0.75), 0.8), false)
+			for i in 6:
+				_cyl(0.06, 0.32, Vector3(w / 2.0 - 0.5, 0.6 + float(i % 3) * 0.3, 3.0 + float(i / 3) * 0.6), _m(Color(0.1, 0.1, 0.1), 0.4, 0.6)).rotation.x = PI / 2.0
+			_cyl(0.2, 1.1, Vector3(-w / 2.0 + 1.5, 1.6, d - 2.0), _m(Color(0.6, 0.1, 0.1), 0.7), true)
+			_box(Vector3(0.7, 1.2, 1.8), Vector3(-w / 2.0 + 1.2, 0.6, 4.0), _m(Color(0.15, 0.15, 0.17), 0.4, 0.4))
+			_npc(Vector3(-3.0, 0, 6.0), 0.0, "M_IdleShift", "", Color(0.2, 0.2, 0.25))
+			_npc(Vector3(1.6, 0, 6.2), PI / 2.0, "Idle", "", Color(0.75, 0.2, 0.15))
+		"kiyim":
+			_shell(w, d, Color(0.96, 0.94, 0.92), Color(0.3, 0.3, 0.32), "wood", Color.WHITE, 2.0)
+			_sign("KIYIM-KECHAK", Vector3(0, 3.7, d - 0.12), 80, Color(0.2, 0.2, 0.22))
+			for i in 3:
+				var x := -4.0 + float(i) * 3.0
+				_cyl(0.02, 1.8, Vector3(x, 1.55, 5.0), _m(Color(0.75, 0.76, 0.78), 0.3, 0.8)).rotation.z = PI / 2.0
+				for k in 8:
+					_box(Vector3(0.06, 0.75, 0.45), Vector3(x - 0.8 + float(k) * 0.22, 1.1, 5.0), _m(Color.from_hsv(_rng.randf(), 0.5, 0.65), 0.9), false)
+			_box(Vector3(0.05, 1.9, 0.9), Vector3(w / 2.0 - 0.06, 1.2, 3.0), _m(Color(0.85, 0.9, 0.95), 0.02, 0.9), false)
+			_npc(Vector3(-1.0, 0, 4.2), 0.3, "M_IdleShift")
+		"sartarosh":
+			_shell(w, d, Color(0.93, 0.92, 0.9), Color(0.2, 0.2, 0.22), "white", Color.WHITE, 1.0)
+			_sign("SARTAROSHXONA", Vector3(0, 3.7, d - 0.12), 74, Color(0.6, 0.12, 0.12))
+			for i in 2:
+				var x := -2.0 + float(i) * 3.2
+				_box(Vector3(1.2, 1.3, 0.04), Vector3(x, 1.75, d - 0.06), _m(Color(0.85, 0.9, 0.95), 0.02, 0.95), false)
+				_box(Vector3(1.3, 0.8, 0.5), Vector3(x, 0.4, d - 0.4), _m(Color(0.9, 0.9, 0.9), 0.3))
+				var s := _chair(Vector3(x, 0, d - 1.6), PI, Color(0.5, 0.08, 0.1))
+				if i == 0:
+					_seat_guest(s, ["M_Sit"])
+					_npc(Vector3(x + 0.55, 0, d - 1.4), PI, "M_IdleShift", "", Color(0.95, 0.95, 0.95))
+			for i in 3:
+				var s2 := _chair(Vector3(-w / 2.0 + 0.8, 0, 2.0 + float(i) * 0.6), PI / 2.0, Color(0.3, 0.3, 0.32))
+				if i == 1:
+					_seat_guest(s2, ["M_Sit"])
+		_:
+			_shell(w, d, Color(0.93, 0.93, 0.9), Color(0.15, 0.3, 0.55), "marble", Color.WHITE, 1.2)
+			_sign("POCHTA", Vector3(0, 3.7, d - 0.12), 90, Color(0.15, 0.3, 0.55))
+			for i in 12:
+				var bx := Vector3(-w / 2.0 + 0.35, 0.4 + float(i % 4) * 0.42, 2.5 + float(i / 4) * 0.8)
+				_box(Vector3(0.5, 0.36, 0.6), bx, _m(Color(0.62, 0.46, 0.3).lightened(_rng.randf() * 0.15), 1.0), false)
+			_npc(Vector3(1.8, 0, 3.6), 0.2, "M_Carry", "", Color(0, 0, 0, 0), "box")
+	# xizmat peshtaxtasi va xodim
+	var cz := d - 2.2
+	if id != "sartarosh":
+		_box(Vector3(3.6, 1.05, 0.7), Vector3(0, 0.525, cz), _m(Color(0.55, 0.38, 0.25), 0.55, 0.0, "wood", 2.0))
+		_box(Vector3(3.7, 0.05, 0.8), Vector3(0, 1.07, cz), _m(Color(0.85, 0.84, 0.8), 0.3), false)
+		_box(Vector3(0.45, 0.3, 0.03), Vector3(0.9, 1.3, cz + 0.05), _m(Color(0.35, 0.6, 0.95), 0.3, 0.0, "", 1.0, 1.3), false).rotation.y = PI
+	_dress(id, w, d)
+	if id == "sartarosh":
+		cz = 2.8
+		_box(Vector3(1.6, 1.0, 0.6), Vector3(w / 2.0 - 1.4, 0.5, cz), _m(Color(0.2, 0.2, 0.22), 0.4))
+		_npc(Vector3(w / 2.0 - 1.4, 0, cz + 0.6), PI, "M_IdleShift", who)
+		_spot(Vector3(w / 2.0 - 1.4, 0, cz - 0.9), 1.3, "E: %s bilan gaplashish" % who, func(): _service(id))
+	else:
+		_npc(Vector3(0, 0, cz + 0.7), PI, "M_IdleShift", who)
+		_spot(Vector3(0, 0, cz - 0.9), 1.5, "E: %s bilan gaplashish" % who, func(): _service(id))
+	if id in ["hospital", "police", "post", "kino"]:
+		for i in 5:
+			var s3 := _chair(Vector3(-2.2 + float(i) * 0.55, 0, 3.5), 0.0, Color(0.3, 0.45, 0.55))
+			if _rng.randf() < 0.45:
+				_seat_guest(s3, ["M_Sit", "M_SitAngry"] if id != "kino" else ["M_Sit", "M_SitTalk"])
+	_plant(Vector3(w / 2.0 - 0.7, 0, 0.8))
+
+## Xizmat joylarini to'ldirish: qo'shimcha jihoz, plakatlar, odamlar (bo'sh xona ko'rinmasin).
+func _dress(id: String, w: float, d: float) -> void:
+	var idles := ["Idle", "M_IdleShift", "M_Pockets", "M_LookAround", "M_Bored"]
+	match id:
+		"hospital":
+			for i in 6:
+				var s := _chair(Vector3(-w / 2.0 + 1.2 + float(i) * 0.55, 0, 6.5), 0.0, Color(0.3, 0.6, 0.62))
+				if i % 2 == 0:
+					_seat_guest(s, ["M_Sit", "M_SitAngry"])
+			_box(Vector3(0.7, 0.6, 1.9), Vector3(w / 2.0 - 1.2, 0.6, 5.5), _m(Color(0.92, 0.94, 0.95), 0.4))
+			_box(Vector3(0.75, 0.04, 1.95), Vector3(w / 2.0 - 1.2, 0.92, 5.5), _m(Color(0.6, 0.8, 0.85), 0.6), false)
+			_npc(Vector3(w / 2.0 - 2.2, 0, 4.5), PI / 2.0, "M_IdleShift", "", Color(0.93, 0.95, 0.96))
+			_sign("Sog'lig'ingiz — boyligingiz", Vector3(-w / 2.0 + 0.1, 2.4, 6.0), 40, Color(0.15, 0.45, 0.48), PI / 2.0, false)
+			_plant(Vector3(-w / 2.0 + 0.7, 0, d - 0.8))
+		"police":
+			for i in 3:
+				_box(Vector3(0.05, 0.4, 0.5), Vector3(w / 2.0 - 0.08, 2.05, 3.4 + float(i) * 0.6), _m(Color(0.8, 0.78, 0.72), 0.9), false)
+			_box(Vector3(1.6, 0.78, 0.8), Vector3(-w / 2.0 + 1.6, 0.39, 5.5), _m(Color(0.35, 0.3, 0.25), 0.6))
+			_npc(Vector3(-w / 2.0 + 1.6, -0.03, 6.2), PI, "M_Write", "", Color(0.22, 0.3, 0.45))
+			_npc(Vector3(2.6, 0, 5.2), -PI / 2.0, "M_IdleShift", "", Color(0.22, 0.3, 0.45))
+			_npc(Vector3(1.8, 0, 5.1), PI / 2.0, "M_Argue")
+		"post":
+			for i in 3:
+				_npc(Vector3(-0.6 + float(i) * 0.6, 0, d - 3.4 - float(i) * 0.7), 0.0, idles[i % idles.size()])
+			_box(Vector3(1.0, 1.2, 0.5), Vector3(w / 2.0 - 0.8, 0.6, 3.0), _m(Color(0.15, 0.3, 0.55), 0.4, 0.3))
+			_sign("POSILKA\nTERMINALI", Vector3(w / 2.0 - 0.8, 1.5, 2.74), 30, Color.WHITE, PI, true)
+		"kiyim":
+			for i in 3:
+				var x := -4.0 + float(i) * 3.0
+				_cyl(0.02, 1.8, Vector3(x, 1.55, 7.0), _m(Color(0.75, 0.76, 0.78), 0.3, 0.8)).rotation.z = PI / 2.0
+				for k in 8:
+					_box(Vector3(0.06, 0.75, 0.45), Vector3(x - 0.8 + float(k) * 0.22, 1.1, 7.0), _m(Color.from_hsv(_rng.randf(), 0.45, 0.6), 0.9), false)
+			for k in 4:
+				_box(Vector3(0.5, 0.06, 2.4), Vector3(-w / 2.0 + 0.35, 0.6 + float(k) * 0.45, 4.0), _m(Color(0.6, 0.45, 0.3), 0.6), false)
+				for j in 5:
+					_box(Vector3(0.35, 0.12, 0.35), Vector3(-w / 2.0 + 0.35, 0.69 + float(k) * 0.45, 3.0 + float(j) * 0.45), _m(Color.from_hsv(_rng.randf(), 0.4, 0.55), 0.9), false)
+			_npc(Vector3(2.5, 0, 6.2), PI, idles[_rng.randi() % idles.size()])
+			_npc(Vector3(w / 2.0 - 0.9, 0, 3.0), PI / 2.0, "M_LookAround")
+		"sport":
+			for i in 3:
+				_box(Vector3(0.8, 0.45, 1.8), Vector3(4.0 + float(i) * 1.6, 0.225, d - 3.0), _m(Color(0.12, 0.12, 0.14), 0.5))
+			for i in 4:
+				_box(Vector3(0.9, 1.3, 1.9), Vector3(-w / 2.0 + 1.0, 0.65, 7.0 + float(i) * 1.1), _m(Color(0.2, 0.2, 0.22), 0.4, 0.5))
+			_box(Vector3(0.04, 2.0, 6.0), Vector3(w / 2.0 - 0.05, 2.0, d / 2.0), _m(Color(0.85, 0.9, 0.95), 0.02, 0.9), false)
+			for i in 3:
+				_npc(Vector3(-1.0 + float(i) * 2.2, 0, 8.5), 0.0, ["M_Cheer", "Idle", "M_IdleShift"][i], "", [Color(0.1, 0.1, 0.12), Color(0.2, 0.4, 0.8), Color(0.85, 0.85, 0.85)][i])
+			_sign("Kuch — intizomda!", Vector3(0, 2.6, d - 0.12), 48, Color(0.2, 0.2, 0.25), PI, false)
+		"kino":
+			for i in 4:
+				_npc(Vector3(-0.6 + float(i) * 0.5, 0, d - 3.4 - float(i) * 0.65), 0.0, idles[i % idles.size()], "", Color(0, 0, 0, 0), "phone" if i == 2 else "")
+			_box(Vector3(2.2, 1.0, 0.6), Vector3(w / 2.0 - 2.4, 0.5, d - 3.6), _m(Color(0.6, 0.1, 0.12), 0.5))
+			_sign("POPKORN · KOLA", Vector3(w / 2.0 - 2.4, 1.6, d - 3.92), 34, Color(1.0, 0.85, 0.3), PI)
+			_npc(Vector3(w / 2.0 - 3.0, 0, 5.0), 0.4, "M_IdleShift")
+			_npc(Vector3(w / 2.0 - 2.6, 0, 5.4), PI + 0.4, "Idle")
+		"sartarosh":
+			_sign("Soch olish · Soqol · Bolalar", Vector3(-w / 2.0 + 0.1, 2.5, 4.0), 40, Color(0.6, 0.12, 0.12), PI / 2.0, false)
+			_box(Vector3(0.6, 0.9, 0.4), Vector3(-1.4 + 3.2, 0.45, d - 0.5), _m(Color(0.95, 0.95, 0.95), 0.3), false)
+	if id in ["hospital", "police", "post", "kino", "sartarosh", "kiyim"]:
+		_plant(Vector3(-w / 2.0 + 0.7, 0, 0.8))
+		_light(Vector3(0, H - 0.6, 1.5), 0.5, 6.0)
+
+func _service(id: String) -> void:
+	var r: Dictionary = ROOMS[id]
+	_say(String(r["who"]), String(r["line"]))
+	_open_menu(id)
+
+func _open_menu(id: String) -> void:
+	main.menus.open_shop(id)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+# ---------- panellar ----------
+
+func _open_panel(head: String, w := 600.0, h := 480.0) -> VBoxContainer:
+	_close_panel()
+	panel_open = true
+	_panel = Control.new()
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_ui.add_child(_panel)
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.35)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_panel.add_child(dim)
+	var vb := UI.center_panel(_panel, w, h)
+	vb.add_child(UI.ikat_strip(6.0))
+	vb.add_child(UI.lbl(head, 28, UI.NEON))
+	_panel.modulate.a = 0.0
+	create_tween().tween_property(_panel, "modulate:a", 1.0, 0.2)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Sound.ui("ui_open", -12.0)
+	return vb
+
+func _close_panel() -> void:
+	if _panel and is_instance_valid(_panel):
+		_panel.queue_free()
+	_panel = null
+	if panel_open:
+		panel_open = false
+		if main and not main.ui_open():
+			main._capture_mouse()
+
+func _txt(vb: Control, t: String, size := 17, c := Color(0.88, 0.92, 0.95)) -> Label:
+	var l := UI.lbl(t, size, c, false)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = 200
+	vb.add_child(l)
+	return l
+
+## Imzo paneli: on_done(strokes) "Imzolash" bosilganda.
+func _sign_panel(head: String, text: String, on_done: Callable) -> void:
+	var vb := _open_panel(head, 600, 520)
+	_txt(vb, text, 16)
+	var pad := SignPad.new()
+	pad.custom_minimum_size = Vector2(540, 200)
+	vb.add_child(pad)
+	var hb := HBoxContainer.new()
+	vb.add_child(hb)
+	var ok := UI.btn("Imzolash", func():
+		var s := pad.strokes.duplicate()
+		_close_panel()
+		on_done.call(s), 18)
+	ok.disabled = true
+	ok.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hb.add_child(UI.btn("Tozalash", pad.clear_pad, 16))
+	hb.add_child(ok)
+	pad.changed.connect(func(): ok.disabled = pad.points() < 12)
+	if instant:
+		pad.auto_sign()

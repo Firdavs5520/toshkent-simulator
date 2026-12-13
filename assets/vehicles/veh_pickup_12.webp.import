@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ca5qdudn63ium"
-path="res://.godot/imported/veh_pickup_12.webp-06867eb7144e6dbf52b64825c11ea9da.ctex"
+path.s3tc="res://.godot/imported/veh_pickup_12.webp-06867eb7144e6dbf52b64825c11ea9da.s3tc.ctex"
+path.etc2="res://.godot/imported/veh_pickup_12.webp-06867eb7144e6dbf52b64825c11ea9da.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "66e5375a7c73f5619fbe457f048fdd2b"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/vehicles/veh_pickup_12.webp"
-dest_files=["res://.godot/imported/veh_pickup_12.webp-06867eb7144e6dbf52b64825c11ea9da.ctex"]
+dest_files=["res://.godot/imported/veh_pickup_12.webp-06867eb7144e6dbf52b64825c11ea9da.s3tc.ctex", "res://.godot/imported/veh_pickup_12.webp-06867eb7144e6dbf52b64825c11ea9da.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
-detect_3d/compress_to=1
+process/size_limit=512
+detect_3d/compress_to=0

@@ -1,5 +1,26 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.6 (2026-12-13)
+- Binolarga kirish mumkin: 15 ta joyning haqiqiy ichki xonasi bor (xodimlar, odamlar, jihozlar). "Doiraga kirib E" yo'q.
+- Davlat xizmatlari markazi: qo'riqchi, navbat terminali va chipta, tablo, kutish zali, 3-oyna, ariza-anketa, davlat boji, kameraga surat (jilmaysangiz qaytadan), barmoq izi, imzo, chop etish. Natija: suratingiz, JShShIR va karta raqami bilan ID karta, telefondagi "Hujjatlar" da.
+- SIM do'koni: ID kartani tekshirish, uchta raqamdan tanlash (chiroyli raqam qimmatroq), shartnomaga imzo, to'lov.
+- Avtomaktab: qabulxonada yozilish, kompyuterda nazariy test, keyin amaliy imtihon.
+- Choyxona, osh markazi, kabobxona: stolga o'tirasiz, ofitsiant keladi, buyurtma, taom stolga keladi, hisob, xizmat haqi va choychaqa. Fast-fud va somsaxona: kassada buyurtma, raqam bilan chaqiriladi.
+- Pochta, kasalxona, militsiya, kiyim do'koni, sartaroshxona, sport zali, kinoteatr: xodim bilan gaplashib xizmat.
+- Ish vaqti: yopiq joy oldida kutish mumkin. Ichkarida quyosh, yomg'ir va ko'cha shovqini o'chadi.
+
+## v0.9.5 (2026-12-13)
+- Yangi o'yin boshlanishi: uyda piyoda boshlaysiz, mashina hali yo'q. Pasport va SIM karta piyoda yoki metroda, keyin Avtomaktabda imtihon (o'quv mashinasida), so'ng Botir aka Kobraning kalitini beradi.
+- Endi guvohnomasiz haydash kerak bo'lgan missiya yo'q. Eski saqlashlar yangi tartibga o'tkaziladi.
+- Ovozlar: shahar shovqini, kechasi chigirtkalar, yomg'ir, Chorsu yonida olomon, qadam tovushi, tugma, telefon, pul va missiya ovozlari. Suhbat paytida musiqa pasayadi, mashina ichida ko'cha ovozi bo'g'iq.
+- Xarita: yo'l ustidagi binolar olib tashlandi, mashina "sakrashi" tuzatildi, ko'proq daraxtlar, avtobus bekatlari, metro kirishlari, rangli panel uylar.
+- Tuzatildi: shaharning uzoq qismlarida o'yinchi yer ostiga tushib ketardi.
+
+## v0.9.4 (2026-12-13)
+- Yangi Kobra: o'zimiz yasagan model, eshiklari ochiladi, rul aylanadi.
+- 8 GB va kam operativ xotirali kompyuterlar uchun avtomatik yengil rejim.
+- Teksturalar videokartada siqilgan holda: video xotira ~1065 MB dan ~680 MB ga tushdi.
+
 ## v0.9.3 (2026-12-13)
 - Yangi HUD: katta pul va qidiruv yulduzlari, ko'cha va mahalla nomi, pastda vazifa va gaplar, chapda xabarlar lentasi, yangi shriftlar.
 

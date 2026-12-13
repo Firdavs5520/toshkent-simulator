@@ -1,4 +1,5 @@
 extends CharacterBody3D
+const Sound = preload("res://scripts/sound.gd")
 ## Piyoda o'yinchi: yurish, yugurish, sakrash.
 
 const Humanoid = preload("res://scripts/humanoid.gd")
@@ -127,5 +128,7 @@ func walk(delta: float, inp: Dictionary, cam_yaw: float) -> void:
 	position.x = clampf(position.x, -bound, bound)
 	position.z = clampf(position.z, -bound, bound)
 	model.rotation.y = facing
+	if is_on_floor() and speed > 0.5 and Sound.inst:
+		Sound.inst.foot_dist(speed * delta, speed > WALK + 0.5)
 	phase += delta * speed * 3.2
 	Humanoid.locomote(model, speed, not is_on_floor() and velocity.y > 0.5)

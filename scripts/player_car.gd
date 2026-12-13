@@ -125,7 +125,7 @@ func _add_driver() -> void:
 	driver.name = "Driver"
 	driver.position = Vector3(cabin["hip"]) - Vector3(0, 0.58, -0.04)
 	Humanoid.play(driver, "M_Driving")
-	var bm: ShaderMaterial = driver.get_meta("body_mat", null)
+	var bm: ShaderMaterial = (driver.get_meta("body_mat") if driver.has_meta("body_mat") else null)
 	if bm:
 		bm.set_shader_parameter("cut_y", float(Vector3(cabin["hip"]).y) - 0.3)
 	driver.visible = false
@@ -142,7 +142,7 @@ func set_driver_model(m: Node3D) -> void:
 	driver.name = "Driver"
 	driver.position = Vector3(cabin["hip"]) - Vector3(0, 0.58, -0.04)
 	Humanoid.play(driver, "M_Driving")
-	var bm: ShaderMaterial = driver.get_meta("body_mat", null)
+	var bm: ShaderMaterial = (driver.get_meta("body_mat") if driver.has_meta("body_mat") else null)
 	if bm:
 		bm.set_shader_parameter("cut_y", float(Vector3(cabin["hip"]).y) - 0.3)
 	model.get_node("Body").add_child(driver)

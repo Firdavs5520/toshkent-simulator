@@ -53,6 +53,9 @@ func start(k: String) -> void:
 	if k != "school" and not main.state.sim:
 		main.hud.toast("Buyurtmalar telefonga keladi: avval SIM karta oling", Color(1, 0.6, 0.3))
 		return
+	if main.state.car_locked and k != "school":
+		main.hud.toast("Ish uchun mashina kerak: avval syujet bo'yicha Botir akadan kalit oling", Color(1, 0.6, 0.3))
+		return
 	if main.mode != "car" and k not in ["delivery"]:
 		main.hud.toast("Avval mashinaga o'tiring", Color(1, 0.6, 0.3))
 		return
@@ -253,6 +256,8 @@ func fail(reason: String) -> void:
 func stop(restore := true) -> void:
 	if kind in ["damoq", "ambulance", "wedding", "fire", "truck", "patrol"] and restore:
 		main.restore_vehicle()
+	if kind == "school":
+		main.end_school_car()
 	if kind == "ambulance":
 		main.radio.siren(false)
 	if kind == "fire" or kind == "race" or kind == "drift" or kind == "truck" or kind == "patrol":

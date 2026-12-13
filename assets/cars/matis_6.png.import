@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cq84gcwsn3t03"
-path="res://.godot/imported/matis_6.png-1480aab7e5af2776b3eead02118aece0.ctex"
+path.s3tc="res://.godot/imported/matis_6.png-1480aab7e5af2776b3eead02118aece0.s3tc.ctex"
+path.etc2="res://.godot/imported/matis_6.png-1480aab7e5af2776b3eead02118aece0.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "306548b9b1eb7c0595013e36ff05811e"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/cars/matis_6.png"
-dest_files=["res://.godot/imported/matis_6.png-1480aab7e5af2776b3eead02118aece0.ctex"]
+dest_files=["res://.godot/imported/matis_6.png-1480aab7e5af2776b3eead02118aece0.s3tc.ctex", "res://.godot/imported/matis_6.png-1480aab7e5af2776b3eead02118aece0.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +42,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

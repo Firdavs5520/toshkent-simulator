@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b8l0jhqqbns4i"
-path="res://.godot/imported/veh_lolita91_6.webp-72c40076c0d3e794e6504c45d2b987ed.ctex"
+path.s3tc="res://.godot/imported/veh_lolita91_6.webp-72c40076c0d3e794e6504c45d2b987ed.s3tc.ctex"
+path.etc2="res://.godot/imported/veh_lolita91_6.webp-72c40076c0d3e794e6504c45d2b987ed.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ba452ce14bbab8246fd0244e008dd644"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/vehicles/veh_lolita91_6.webp"
-dest_files=["res://.godot/imported/veh_lolita91_6.webp-72c40076c0d3e794e6504c45d2b987ed.ctex"]
+dest_files=["res://.godot/imported/veh_lolita91_6.webp-72c40076c0d3e794e6504c45d2b987ed.s3tc.ctex", "res://.godot/imported/veh_lolita91_6.webp-72c40076c0d3e794e6504c45d2b987ed.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
-detect_3d/compress_to=1
+process/size_limit=512
+detect_3d/compress_to=0

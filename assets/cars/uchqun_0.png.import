@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b06oxjx6pox2q"
-path="res://.godot/imported/uchqun_0.png-ac3ef5c36a14c20cc0058b1dfb34d171.ctex"
+path.s3tc="res://.godot/imported/uchqun_0.png-ac3ef5c36a14c20cc0058b1dfb34d171.s3tc.ctex"
+path.etc2="res://.godot/imported/uchqun_0.png-ac3ef5c36a14c20cc0058b1dfb34d171.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "7b4558f7edb9fc7ccd3cc54c96e302fe"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/cars/uchqun_0.png"
-dest_files=["res://.godot/imported/uchqun_0.png-ac3ef5c36a14c20cc0058b1dfb34d171.ctex"]
+dest_files=["res://.godot/imported/uchqun_0.png-ac3ef5c36a14c20cc0058b1dfb34d171.s3tc.ctex", "res://.godot/imported/uchqun_0.png-ac3ef5c36a14c20cc0058b1dfb34d171.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +42,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

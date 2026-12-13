@@ -40,10 +40,13 @@ var _sphase := 0.0
 func setup(m) -> void:
 	main = m
 	player = _gen_player()
+	player.bus = "Music"
 	pb = player.get_stream_playback()
 	engine = _gen_player(EngineAudio.RATE)
+	engine.bus = "SFX"
 	epb = engine.get_stream_playback()
 	file_player = AudioStreamPlayer.new()
+	file_player.bus = "Music"
 	add_child(file_player)
 	file_player.finished.connect(_next_file)
 	_scan()
@@ -144,6 +147,8 @@ var _ping_t := -1.0
 var _ping_ring := false
 
 func ping(ring := false) -> void:
+	if not ring and main and main.snd and main.snd.play("phone_ping", -6.0, "UI", 0.0):
+		return
 	_ping_t = 0.0
 	_ping_ring = ring
 
@@ -166,6 +171,8 @@ func _sample_ping() -> float:
 	return sin(TAU * f * sec) * exp(-local * 9.0) * 0.12
 
 func sting(start: bool) -> void:
+	if main and main.snd and main.snd.play("mission_start" if start else "mission_done", -5.0, "UI", 0.0):
+		return
 	_sting_t = 0.0
 	_sting_win = not start
 

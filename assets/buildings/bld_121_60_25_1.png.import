@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://upk3uk2r10kj"
-path="res://.godot/imported/bld_121_60_25_1.png-391f9c595518285a558ddf60955f55bd.ctex"
+path.s3tc="res://.godot/imported/bld_121_60_25_1.png-391f9c595518285a558ddf60955f55bd.s3tc.ctex"
+path.etc2="res://.godot/imported/bld_121_60_25_1.png-391f9c595518285a558ddf60955f55bd.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "50b3bf6db8dbbdedfceb80d87e969155"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/buildings/bld_121_60_25_1.png"
-dest_files=["res://.godot/imported/bld_121_60_25_1.png-391f9c595518285a558ddf60955f55bd.ctex"]
+dest_files=["res://.godot/imported/bld_121_60_25_1.png-391f9c595518285a558ddf60955f55bd.s3tc.ctex", "res://.godot/imported/bld_121_60_25_1.png-391f9c595518285a558ddf60955f55bd.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +42,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

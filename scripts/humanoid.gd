@@ -655,6 +655,8 @@ static func random_look(rng: RandomNumberGenerator) -> Array:
 	# ko'pchilik: haqiqiy kiyimli realistik odamlar (Mixamo). Ro'mol, do'ppi, keksalar — o'zimizning model.
 	if not o.has("hat") and age < 2 and rng.randf() < CHAR_SHARE:
 		var pool: Array = CHARS_F if fem else CHARS_M
+		if low_mem:
+			pool = pool.slice(0, 4)   # kam xotirada kamroq turli model
 		if not pool.is_empty():
 			o["char"] = pool[rng.randi() % pool.size()]
 			o["height"] = (rng.randf_range(0.94, 1.0) if fem else rng.randf_range(0.97, 1.05))
@@ -664,6 +666,8 @@ static func random_look(rng: RandomNumberGenerator) -> Array:
 const CHARS_M := ["ch01", "ch06", "ch08", "ch18", "ch21", "ch23", "ch31", "ch33", "ch38", "ch42"]
 const CHARS_F := ["ch02", "ch07", "ch13", "ch26", "ch27", "ch37"]
 const CHAR_SHARE := 0.7
+## 8 GB va kam xotirali kompyuterlarda true (main o'rnatadi)
+static var low_mem := false
 ## O'yinchi uchun kiyim to'plamlari: [nom, ko'rinish]
 const PLAYER_OUTFITS := [["Qizil futbolka", "ch42"], ["Qora sviter", "ch31"], ["Qora xudi", "ch06"], ["Polo", "ch01"], ["Sport kostyum", "ch08"], ["Kostyum-shim", "ch33"]]
 
@@ -696,7 +700,7 @@ static func talk_mark(n: Node3D, h := 1.95) -> Label3D:
 
 ## Hamma realistik odam modellarini oldindan yuklaydi (o'yin vaqtida birinchi ko'rinishda qotmasin).
 static func preload_chars() -> void:
-	for n in CHARS_M + CHARS_F:
+	for n in (CHARS_M.slice(0, 4) + CHARS_F.slice(0, 4) if low_mem else CHARS_M + CHARS_F):
 		var path := "res://assets/people/chars/%s.scn" % n
 		if not _scenes.has(path) and ResourceLoader.exists(path):
 			_scenes[path] = load(path)

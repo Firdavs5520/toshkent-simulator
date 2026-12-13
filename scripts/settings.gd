@@ -118,7 +118,7 @@ func load_cfg() -> void:
 		_auto_detect()
 	Lang.lang = data["lang"]
 
-const DETECT_VER := "0.8.1"
+const DETECT_VER := "0.9.4"
 
 ## Birinchi ishga tushishda: ichki (integratsiyalashgan) videokarta bo'lsa yengil sozlamalar.
 func _auto_detect() -> void:
@@ -150,9 +150,19 @@ func _auto_detect() -> void:
 	elif mid:
 		data["render_scale"] = maxf(float(data["render_scale"]), 1.0)
 		data["traffic"] = maxf(float(data["traffic"]), 1.0)
+	if low_ram():
+		# 8 GB va kam operativ xotira: kamroq transport/odam, qisqaroq ko'rish masofasi (diskka "swap" qilib qotmasin)
+		data["traffic"] = minf(float(data["traffic"]), 0.7)
+		data["view_distance"] = minf(float(data["view_distance"]), 450.0)
+		data["quality"] = mini(int(data["quality"]), 1)
 	data["detect_ver"] = DETECT_VER
 	print("GPU: ", gpu, " kuchsiz=", weak, " orta=", mid)
 	save_cfg()
+
+## Kompyuterda 8 GB yoki kamroq operativ xotira bormi.
+static func low_ram() -> bool:
+	var phys := float(OS.get_memory_info().get("physical", 0))
+	return "--lowram" in OS.get_cmdline_user_args() or (phys > 0.0 and phys <= 8.6 * 1073741824.0)
 
 const BOOT_LOCK := "user://boot.lock"
 var safe_mode := false   # oldingi ishga tushish oxiriga yetmagan bo'lsa
