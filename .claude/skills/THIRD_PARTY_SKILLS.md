@@ -1,4 +1,4 @@
-# Third-party skills (179)
+# Third-party skills (222)
 
 Added 2026-12-13 after review (no hooks, no status lines, no prompt-injection text; network calls only to the
 services each skill is about: OpenStreetMap, ElevenLabs, Poly Haven, Wikimedia Commons, GitHub raw for Godot docs/models).
@@ -12,6 +12,7 @@ Notes:
 - `scenario-godot-*` (Godot 4.7, very detailed) mention the Scenario MCP for sibling skills; they work without it. `scenario-godot-expert/scripts/gd_live.py` can write a project-local `.mcp.json` for a Godot editor MCP only when called explicitly.
 - `steam-publish` and `sfxmint` come via sickn33/agentic-awesome-skills; `sfxmint` calls a keyless CC0 sound API. `allowed-tools` lines were removed from the AlterLab skills.
 - Map round (2026-12-13): OSM/GIS skills (`open-map-stack`, `geomaster`, `geopandas`, `geospatial-*`, `city2graph`, `spatial-sql`) call public OSM/Overpass and GIS services only when their scripts are run; `city2graph` text comes via sickn33 from c2g-dev/city2graph. `allowed-tools` lines removed.
+- Audio and opening round (2026-12-13): `om-*` = omer-metin/skills-for-antigravity (Apache-2.0), `al-*` = AlterLab GameForge, `gds-*` = gamedev-skills/awesome-gamedev-agent-skills. `midi-synth` and `audio-to-midi` pip-install their Python packages on first run; `voxcpm-local-voice` installs VoxCPM from PyPI. `allowed-tools` lines removed.
 - `city-3d` asks for photos in its loop; for this project skip that step (owner wants no manual work).
 
 | Skill | Source | Licence |
@@ -195,3 +196,46 @@ Notes:
 | `open-map-stack` | [jaakla/openmapstack-skills](https://github.com/jaakla/openmapstack-skills) | MIT |
 | `scenario-blender-geometry-nodes` | [scenario-labs/skills](https://github.com/scenario-labs/skills) | MIT |
 | `spatial-sql` | [jaakla/openmapstack-skills](https://github.com/jaakla/openmapstack-skills) | MIT |
+| `al-game-audio-director` | [AlterLab-IEU/AlterLab_GameForge](https://github.com/AlterLab-IEU/AlterLab_GameForge) | MIT |
+| `al-game-design-review` | [AlterLab-IEU/AlterLab_GameForge](https://github.com/AlterLab-IEU/AlterLab_GameForge) | MIT |
+| `al-game-designer` | [AlterLab-IEU/AlterLab_GameForge](https://github.com/AlterLab-IEU/AlterLab_GameForge) | MIT |
+| `al-game-narrative-director` | [AlterLab-IEU/AlterLab_GameForge](https://github.com/AlterLab-IEU/AlterLab_GameForge) | MIT |
+| `al-game-playtest` | [AlterLab-IEU/AlterLab_GameForge](https://github.com/AlterLab-IEU/AlterLab_GameForge) | MIT |
+| `app-onboarding-optimization` | [appeeky/aso-skills](https://github.com/appeeky/aso-skills) | MIT |
+| `app-retention-optimization` | [appeeky/aso-skills](https://github.com/appeeky/aso-skills) | MIT |
+| `audio-to-midi` | [maystudios/claude-skills](https://github.com/maystudios/claude-skills) | MIT |
+| `character-design-narrative` | [fcsouza/agent-skills](https://github.com/fcsouza/agent-skills) | MIT |
+| `code-soundtrack` | [sickn33/agentic-awesome-skills](https://github.com/sickn33/agentic-awesome-skills) | MIT |
+| `elevenlabs-voice-isolator` | [elevenlabs/skills](https://github.com/elevenlabs/skills) | MIT |
+| `game-design-fundamentals` | [fcsouza/agent-skills](https://github.com/fcsouza/agent-skills) | MIT |
+| `game-quest` | [fcsouza/agent-skills](https://github.com/fcsouza/agent-skills) | MIT |
+| `gds-audio-design` | [gamedev-skills/awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) | Apache-2.0 |
+| `gds-dialogue-systems` | [gamedev-skills/awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) | Apache-2.0 |
+| `meta-unlock-engine` | [gdfsdjj145/awesome-game-skill](https://github.com/gdfsdjj145/awesome-game-skill) | CC0 |
+| `midi-synth` | [maystudios/claude-skills](https://github.com/maystudios/claude-skills) | MIT |
+| `om-ai-audio-production` | [omer-metin/skills-for-antigravity](https://github.com/omer-metin/skills-for-antigravity) | Apache-2.0 |
+| `om-ai-music-audio` | [omer-metin/skills-for-antigravity](https://github.com/omer-metin/skills-for-antigravity) | Apache-2.0 |
+| `om-character-design` | [omer-metin/skills-for-antigravity](https://github.com/omer-metin/skills-for-antigravity) | Apache-2.0 |
+| `om-easter-egg-design` | [omer-metin/skills-for-antigravity](https://github.com/omer-metin/skills-for-antigravity) | Apache-2.0 |
+| `om-game-ai-behavior` | [omer-metin/skills-for-antigravity](https://github.com/omer-metin/skills-for-antigravity) | Apache-2.0 |
+| `om-game-audio` | [omer-metin/skills-for-antigravity](https://github.com/omer-metin/skills-for-antigravity) | Apache-2.0 |
+| `om-game-design-core` | [omer-metin/skills-for-antigravity](https://github.com/omer-metin/skills-for-antigravity) | Apache-2.0 |
+| `om-game-design` | [omer-metin/skills-for-antigravity](https://github.com/omer-metin/skills-for-antigravity) | Apache-2.0 |
+| `om-game-ui-design` | [omer-metin/skills-for-antigravity](https://github.com/omer-metin/skills-for-antigravity) | Apache-2.0 |
+| `om-level-design` | [omer-metin/skills-for-antigravity](https://github.com/omer-metin/skills-for-antigravity) | Apache-2.0 |
+| `om-mobile-game-dev` | [omer-metin/skills-for-antigravity](https://github.com/omer-metin/skills-for-antigravity) | Apache-2.0 |
+| `om-narrative-design` | [omer-metin/skills-for-antigravity](https://github.com/omer-metin/skills-for-antigravity) | Apache-2.0 |
+| `om-player-onboarding` | [omer-metin/skills-for-antigravity](https://github.com/omer-metin/skills-for-antigravity) | Apache-2.0 |
+| `om-progression-systems` | [omer-metin/skills-for-antigravity](https://github.com/omer-metin/skills-for-antigravity) | Apache-2.0 |
+| `om-puzzle-design` | [omer-metin/skills-for-antigravity](https://github.com/omer-metin/skills-for-antigravity) | Apache-2.0 |
+| `om-voiceover` | [omer-metin/skills-for-antigravity](https://github.com/omer-metin/skills-for-antigravity) | Apache-2.0 |
+| `om-worldbuilding` | [omer-metin/skills-for-antigravity](https://github.com/omer-metin/skills-for-antigravity) | Apache-2.0 |
+| `quest-mission-design` | [fcsouza/agent-skills](https://github.com/fcsouza/agent-skills) | MIT |
+| `quest-narrative-coherence` | [fcsouza/agent-skills](https://github.com/fcsouza/agent-skills) | MIT |
+| `skill-progression-trees` | [fcsouza/agent-skills](https://github.com/fcsouza/agent-skills) | MIT |
+| `sound-engineer` | [curiositech/some_claude_skills](https://github.com/curiositech/some_claude_skills) | MIT |
+| `story-bible-continuity` | [sickn33/agentic-awesome-skills](https://github.com/sickn33/agentic-awesome-skills) | MIT |
+| `story-structure-game` | [fcsouza/agent-skills](https://github.com/fcsouza/agent-skills) | MIT |
+| `voice-audio-engineer` | [curiositech/some_claude_skills](https://github.com/curiositech/some_claude_skills) | MIT |
+| `voiceover-lufs-mastering` | [sickn33/agentic-awesome-skills](https://github.com/sickn33/agentic-awesome-skills) | MIT |
+| `voxcpm-local-voice` | [sickn33/agentic-awesome-skills](https://github.com/sickn33/agentic-awesome-skills) | MIT |
