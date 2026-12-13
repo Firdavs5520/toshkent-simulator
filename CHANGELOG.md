@@ -1,5 +1,19 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.15 (2026-12-14)
+- Butun interfeys bitta shisha uslubida: orqada xira dunyo, to'q shaffof oynalar, ingichka oq belgilar, bitta zangori rang (pul yashil, xavf qizil).
+- Kartalar va oynalarda "Ipak ip" qirrasi: tepasi oq, pastga qarab kartaning rangiga o'tadigan 1 px chiziq, tanlangan karta yorqinroq.
+- Pauza: chapda menyu, markazda aylanib turadigan Toshkent maketi (siz turgan joy nur bilan), o'ngda "Bugun" kundaligi va hozirgi vazifa qadamlari.
+- Sozlamalar: belgili bo'limlar (Grafika, Ovoz, Boshqaruv, Til, Qulaylik), 3 ta grafika profili kartasi FPS bilan, ingichka slayderlar va kapsula tugmalar. Tab bilan bo'lim almashadi. Orqada xira o'yin.
+- Dialog: pastda yumaloq portret, markazda matn, javoblar yumaloq shisha tugmalarda (1-9 raqam bilan tanlanadi).
+- Bosh menyu va yuklanish ekrani yangi uslubda.
+- Missiya boshlanishi: kino chiziqlari, missiya turi bo'yicha rangli muhr, keng harfli nom, metro uslubidagi qadamlar, mukofot oynasi. Missiya tugaganda mukofotlar birin-ketin chiqib, mini-xarita tomonga uchib ketadi.
+- Telefon: shisha korpus, katta soat, oxirgi xabar kartasi, yumaloq ilova belgilari.
+- Yangi "Hujjatlar" ekrani: buyumlar katakchalari va ID karta (foto, F.I.Sh., tug'ilgan sana, JShShIR), haydovchilik guvohnomasi.
+- Do'kon, saqlash va boshqa oynalar ham shisha uslubiga o'tdi.
+- Internetdan olingan mashina modellari o'yindan olib tashlandi, faqat o'zimizning Kobra qoldi (turli ranglarda, militsiya bo'yog'i bilan).
+- Tuzatildi: pauzada raqamlar keng harfli bo'lib chiqardi; menyu fonida HUD xira ko'rinib qolardi.
+
 ## v0.9.14 (2026-12-13)
 - Yangi HUD: muzli shisha (ma'qullangan maket bo'yicha). Ramka yo'q, chetlari xiralashib dunyoga qo'shilib ketadi. Ingichka oq belgilar, kam matn.
 - Mini-xarita endi rasm emas, yo'l grafidan chiziladi: aniq va silliq yo'llar (katta yo'l qalinroq), xira binolar, ko'k nurli marshrut, oq o'q, chetga yopishadigan manzil bayroqchasi. Mashinada yurish tomoniga buriladi.

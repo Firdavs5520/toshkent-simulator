@@ -21,7 +21,7 @@ static func title_font(weight := 700) -> Font:
 	return _font("res://assets/fonts/Unbounded.ttf", weight, 1)
 
 static func _font(path: String, weight: int, spacing: int) -> Font:
-	var k := "%s%d" % [path, weight]
+	var k := "%s%d_%d" % [path, weight, spacing]
 	if not _fonts.has(k):
 		var fv := FontVariation.new()
 		fv.base_font = load(path)

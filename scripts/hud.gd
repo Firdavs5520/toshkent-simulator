@@ -2123,6 +2123,22 @@ func toggle_bigmap() -> bool:
 
 ## Xabar: chap tepada chapdan suzib kiradi (eng ko'pi 3 ta, 4 soniyada yo'qoladi).
 ## Sarlavha so'z emas, turi belgisi: tanga (pul), SMS (yuboruvchi ismi), ogohlantirish, bayroq (vazifa), ma'lumot.
+## Bugungi kundalik (pauza "Bugun" kartasi): kunning muhim xabarlari, o'yin vaqti bilan.
+var diary: Array = []
+var _diary_day := -1
+func _diary_add(kind: String, who: String, t: String) -> void:
+	if main == null or main.state == null:
+		return
+	var st = main.state
+	if int(st.day) != _diary_day:
+		diary.clear()
+		_diary_day = int(st.day)
+	if not diary.is_empty() and String(diary[-1][3]) == t:
+		return
+	diary.append([float(st.hour), kind, who, t])
+	if diary.size() > 12:
+		diary.pop_front()
+
 func toast(t: String, color := UI.NEON) -> void:
 	toast_l.text = t
 	toast_t = 3.5
@@ -2148,6 +2164,7 @@ func toast(t: String, color := UI.NEON) -> void:
 		who = t.substr(0, t.find(": "))
 		t = t.substr(t.find(": ") + 2)
 		ic = BLUE
+	_diary_add(kind, who, t)
 	for c in feed.get_children():
 		if c.get_meta("text", "") == t:
 			c.set_meta("t", 4.0)
