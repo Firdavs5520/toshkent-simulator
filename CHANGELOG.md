@@ -1,5 +1,9 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.1 (2026-12-13)
+- Tuzatildi: v0.9.0 ochilib yopilib qolardi (xarita fayli o'yinga qo'shilmagan edi).
+- Xavfsizlik: xarita topilmasa yoki oldingi safar o'yin ochilmay qolsa, eski shahar bilan ochiladi (yangilanish baribir keladi).
+
 ## v0.9.0 (2026-12-13)
 - Haqiqiy Toshkent xaritasi (OpenStreetMap) endi asosiy shahar: real ko'chalar, metro, mahallalar. Chorsu, vokzal, stadion, park va boshqa joylar haqiqiy o'rnida.
 - Odamlarning gapi o'yinchi ustida emas, pastki alohida qatorda chiqadi.
