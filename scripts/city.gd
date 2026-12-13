@@ -717,15 +717,15 @@ func _trees() -> void:
 	sm.height = 4.6
 	sm.radial_segments = 9
 	sm.rings = 5
-	var leaf := _leaf_mat()
-	tree_mm["crown"] = _tree_mm(crown_x, crown_c, sm, leaf)
-	tree_mm["poplar"] = _tree_mm(pop_x, pop_c, sm, leaf)
+	var leaf := _card_leaf_mat()
+	tree_mm["crown"] = _tree_mm(crown_x, crown_c, _crown_mesh(11, 52, Vector3(2.9, 2.3, 2.9), false), leaf)
+	tree_mm["poplar"] = _tree_mm(pop_x, pop_c, _crown_mesh(12, 40, Vector3(2.6, 2.6, 2.6), false), leaf)
 	var cone := CylinderMesh.new()
 	cone.top_radius = 0.0
 	cone.bottom_radius = 2.2
 	cone.height = 4.0
 	cone.radial_segments = 9
-	tree_mm["pine"] = _tree_mm(pine_x, pine_c, cone, leaf)
+	tree_mm["pine"] = _tree_mm(pine_x, pine_c, _crown_mesh(13, 34, Vector3(2.2, 2.2, 2.2), true), leaf)
 
 func _tree_mm(xf: Array[Transform3D], cols: Array[Color], mesh: Mesh, mt: Material) -> MultiMesh:
 	if xf.is_empty():
@@ -746,6 +746,74 @@ func _tree_mm(xf: Array[Transform3D], cols: Array[Color], mesh: Mesh, mt: Materi
 	return mm
 
 ## Barg materiali: rang MultiMesh'dan, shamolda yengil tebranish, g'adir-budur yuza.
+## Daraxt toji: ko'plab barg kartalari (shaffof tekstura), normallari sharsimon:
+## uzoqdan yumshoq, yaqindan har bir barg ko'rinadi (6, 112: "shar" daraxtlar o'rniga).
+func _crown_mesh(seed_v: int, cards: int, rad: Vector3, cone: bool) -> ArrayMesh:
+	var r := RandomNumberGenerator.new()
+	r.seed = seed_v
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in cards:
+		var d := Vector3(r.randf_range(-1, 1), r.randf_range(-1, 1), r.randf_range(-1, 1))
+		if d.length() > 1.0:
+			d = d.normalized()
+		d.y = d.y * 0.9
+		var c := Vector3(d.x * rad.x, d.y * rad.y, d.z * rad.z) * 0.66
+		if cone:
+			var hh := r.randf_range(-1.0, 1.0)
+			var w := (1.0 - (hh + 1.0) * 0.5) * 0.9 + 0.1
+			c = Vector3(d.x * rad.x * w, hh * rad.y * 1.1, d.z * rad.z * w) * 0.62
+		var size := r.randf_range(2.0, 2.9) * (0.8 if cone else 1.0)
+		var b := Basis.from_euler(Vector3(r.randf_range(-1.2, 1.2), r.randf() * TAU, r.randf_range(-0.6, 0.6)))
+		var ax := b.x * size * 0.5
+		var ay := b.y * size * 0.5
+		var corners := [c - ax - ay, c + ax - ay, c + ax + ay, c - ax + ay]
+		var uvs := [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
+		for k in [0, 1, 2, 0, 2, 3]:
+			var p: Vector3 = corners[k]
+			var nrm := Vector3(p.x / rad.x, p.y / rad.y, p.z / rad.z).normalized()
+			if cone:
+				nrm = Vector3(p.x, 0.35, p.z).normalized()
+			st.set_normal(nrm)
+			st.set_uv(uvs[k])
+			st.add_vertex(p)
+	return st.commit()
+
+func _card_leaf_mat() -> ShaderMaterial:
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode cull_disabled, depth_prepass_alpha;
+uniform sampler2D leaf_tex : source_color, filter_linear_mipmap;
+uniform float wind = 1.0;
+uniform vec3 season = vec3(1.0);
+varying vec3 wpos;
+void vertex() {
+	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float h = clamp(VERTEX.y * 0.3 + 0.6, 0.0, 1.0);
+	float t = TIME * 1.4 + w.x * 0.11 + w.z * 0.07;
+	VERTEX.x += (sin(t) * 0.1 + sin(t * 3.7 + VERTEX.z) * 0.03) * h * wind;
+	VERTEX.z += (cos(t * 0.8) * 0.08 + cos(t * 4.1 + VERTEX.x) * 0.03) * h * wind;
+	wpos = w;
+}
+void fragment() {
+	vec4 tx = texture(leaf_tex, UV);
+	ALPHA = tx.a;
+	ALPHA_SCISSOR_THRESHOLD = 0.5;
+	vec3 tint = mix(vec3(1.0), COLOR.rgb / vec3(0.36, 0.5, 0.23), 0.55);
+	ALBEDO = tx.rgb * tint * mix(vec3(1.0), season, 0.85);
+	ROUGHNESS = 0.8;
+	SPECULAR = 0.3;
+	BACKLIGHT = vec3(0.35, 0.45, 0.15);
+	AO = 0.9;
+}
+"""
+	var sm := ShaderMaterial.new()
+	sm.shader = sh
+	sm.set_shader_parameter("leaf_tex", load("res://assets/leaves.png"))
+	leaf_mats.append(sm)
+	return sm
+
 func _leaf_mat() -> ShaderMaterial:
 	var sh := Shader.new()
 	sh.code = """

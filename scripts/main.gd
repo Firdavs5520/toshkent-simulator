@@ -109,6 +109,7 @@ func _ready() -> void:
 	settings.main = self
 	add_child(settings)
 	state = GameState.new()
+	_post_fx()
 	var layer := CanvasLayer.new()
 	layer.layer = 5
 	add_child(layer)
@@ -259,6 +260,8 @@ func _boot() -> void:
 		_v11_shots()
 	elif "--personshots" in args:
 		_person_shots()
+	elif "--lookshots" in args:
+		_look_shots()
 	else:
 		menus.show_main()
 		if updater.REPO != "":
@@ -310,21 +313,41 @@ func _env() -> void:
 	env = Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	# osmondan keladigan yorug'lik: soyali tomonlar ko'kish, quyosh tomoni iliq (tekis kulrang emas)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_sky_contribution = 0.85
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = 1.05
+	env.tonemap_exposure = 1.0
+	env.tonemap_white = 6.0
 	env.glow_enabled = true
-	env.glow_hdr_threshold = 1.2
+	env.glow_hdr_threshold = 0.95
+	env.glow_bloom = 0.04
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	env.fog_density = 0.0015
-	env.fog_sky_affect = 0.25
+	env.fog_aerial_perspective = 0.55
+	env.fog_sky_affect = 0.3
 	env.ssr_max_steps = 32
+	env.ssao_radius = 1.6
+	env.ssao_intensity = 2.2
+	env.ssao_power = 1.6
+	env.ssao_detail = 0.6
+	env.ssao_light_affect = 0.15
+	env.ssil_radius = 6.0
+	env.ssil_intensity = 0.8
+	env.sdfgi_use_occlusion = true
+	env.sdfgi_cascades = 4
+	env.sdfgi_min_cell_size = 0.4
+	env.sdfgi_energy = 0.9
 	env.volumetric_fog_density = 0.004
 	env.volumetric_fog_length = 160.0
+	env.volumetric_fog_sky_affect = 0.0
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.08
-	env.adjustment_saturation = 1.1
+	env.adjustment_contrast = 1.06
+	env.adjustment_saturation = 1.12
+	env.adjustment_color_correction = _grade_lut()
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -338,6 +361,17 @@ func _env() -> void:
 	add_child(sun)
 	_set_daylight(0.0)
 
+## Rang gradatsiyasi (har kanal uchun egri chiziq): soyalar biroz salqin firuza,
+## yorug' joylar iliq quyoshli, o'rtasi tabiiy. Toshkentning yozgi kuni.
+func _grade_lut() -> GradientTexture1D:
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.18, 0.5, 0.8, 1.0])
+	g.colors = PackedColorArray([Color(0.0, 0.012, 0.025), Color(0.15, 0.175, 0.19), Color(0.51, 0.5, 0.47), Color(0.83, 0.8, 0.74), Color(1.0, 0.98, 0.93)])
+	var t := GradientTexture1D.new()
+	t.gradient = g
+	t.width = 256
+	return t
+
 ## Grafika sifati: 0 past ... 3 ultra (settings.gd chaqiradi)
 func apply_quality(q: int, vd: float) -> void:
 	view_distance = vd
@@ -345,9 +379,10 @@ func apply_quality(q: int, vd: float) -> void:
 		cam.far = vd + 300.0
 	env.ssao_enabled = q >= 1
 	env.ssr_enabled = q >= 2
-	env.ssil_enabled = q >= 3
+	env.ssil_enabled = q >= 2
 	env.volumetric_fog_enabled = q >= 3
-	env.sdfgi_enabled = false
+	# global yoritish (112): yuqori va ultra sifatda, RTX 3050 da ham 60 FPS atrofida
+	env.sdfgi_enabled = q >= 2
 	env.glow_enabled = q >= 1
 	sun.shadow_enabled = q >= 1
 	sun.directional_shadow_max_distance = [90.0, 140.0, 200.0, 300.0][q]
@@ -362,8 +397,8 @@ func _set_daylight(n: float) -> void:
 	var bad := 0.0
 	if weather:
 		bad = 0.6 if weather.weather in ["Yomg'ir", "Qor"] else (0.4 if weather.weather == "Tuman" else 0.0)
-	var top := Color(0.22, 0.47, 0.85).lerp(Color(0.5, 0.55, 0.6), bad)
-	var hor := Color(0.72, 0.8, 0.88).lerp(Color(0.7, 0.72, 0.75), bad)
+	var top := Color(0.13, 0.36, 0.78).lerp(Color(0.5, 0.55, 0.6), bad)
+	var hor := Color(0.7, 0.79, 0.88).lerp(Color(0.7, 0.72, 0.75), bad)
 	sky_mat.sky_top_color = top.lerp(Color(0.01, 0.02, 0.07), n)
 	sky_mat.sky_horizon_color = hor.lerp(Color(0.08, 0.1, 0.2), n)
 	# tong pushti, kechqurun oltin (111-band)
@@ -373,10 +408,11 @@ func _set_daylight(n: float) -> void:
 	sky_mat.sky_top_color = sky_mat.sky_top_color.lerp(Color(0.32, 0.4, 0.7), g * 0.4)
 	sky_mat.ground_horizon_color = sky_mat.sky_horizon_color
 	sky_mat.ground_bottom_color = Color(0.4, 0.38, 0.33).lerp(Color(0.02, 0.02, 0.04), n)
-	sun.light_energy = lerpf(lerpf(1.3, 0.55, bad), 0.22, n)
-	sun.light_color = Color(1.0, 0.95, 0.86).lerp(gc, g * 0.85).lerp(Color(0.55, 0.65, 1.0), n)
-	env.ambient_light_color = Color(0.62, 0.68, 0.76).lerp(Color(0.22, 0.27, 0.42), n)
-	env.ambient_light_energy = lerpf(0.9, 1.3, n)
+	sun.light_energy = lerpf(lerpf(2.3, 0.8, bad), 0.22, n)
+	sun.light_color = Color(1.0, 0.93, 0.8).lerp(gc, g * 0.85).lerp(Color(0.55, 0.65, 1.0), n)
+	env.ambient_light_color = Color(0.55, 0.65, 0.8).lerp(Color(0.22, 0.27, 0.42), n)
+	env.ambient_light_energy = lerpf(0.75, 1.3, n)
+	env.ambient_light_sky_contribution = lerpf(0.85, 0.3, n)
 	env.fog_light_color = Color(0.75, 0.82, 0.9).lerp(gc, g * 0.5).lerp(Color(0.04, 0.06, 0.13), n)
 	env.fog_density = 0.0015 + (0.012 if bad == 0.4 else bad * 0.004)
 	env.glow_intensity = lerpf(0.3, 0.7, n)
@@ -1131,34 +1167,83 @@ func _camera(delta: float) -> void:
 			cam.look_at(look, ct.basis.y)
 			cam.fov = 75.0
 			return
-		cam.fov = 68.0 + clampf(absf(car.v) / 30.0, 0.0, 1.0) * 8.0
-		var f: Vector3 = ct.basis.z.normalized()
-		var dist := 9.0 if cam_mode == 0 else 15.0
-		var hgt := 3.6 if cam_mode == 0 else 6.5
-		var want: Vector3 = ct.origin - f * dist + Vector3.UP * hgt
-		want = _cam_clip(ct.origin + Vector3.UP * 1.6, want, car.get_rid())
-		# silliq kamera (178): tezlikka qarab biroz orqada qoladi, oldinga qaraydi
+		# past, yaqin quvish kamerasi: tezlik oshsa orqaga tortiladi, burilishda biroz og'adi
 		var spd: float = absf(car.v)
-		cam.position = cam.position.lerp(want, minf(1.0, delta * (4.0 + spd * 0.05)))
-		var look: Vector3 = ct.origin + f * (5.0 + spd * 0.25) + Vector3.UP * 1.4
+		var sk: float = clampf(spd / 32.0, 0.0, 1.0)
+		cam.fov = 66.0 + sk * 14.0
+		var f: Vector3 = ct.basis.z.normalized()
+		var two: bool = car.is_two()
+		var dist: float = (5.4 if two else 6.4) + sk * 1.6 if cam_mode == 0 else 13.0
+		var hgt: float = (1.75 if two else 2.05) + sk * 0.2 if cam_mode == 0 else 5.5
+		var want: Vector3 = ct.origin - f * dist + Vector3.UP * hgt
+		want = _cam_clip(ct.origin + Vector3.UP * 1.4, want, car.get_rid())
+		cam.position = cam.position.lerp(want, minf(1.0, delta * (5.0 + spd * 0.06)))
+		var look: Vector3 = ct.origin + f * (6.0 + spd * 0.22) + Vector3.UP * (1.05 if cam_mode == 0 else 1.4)
 		if _shake > 0.0:
 			_shake = maxf(0.0, _shake - delta * 2.5)
 			cam.position += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * _shake * 0.35
-		cam.look_at(look, Vector3.UP)
+		# yo'l titrashi katta tezlikda
+		var t := Time.get_ticks_msec() / 1000.0
+		cam.position.y += (sin(t * 23.0) * 0.5 + sin(t * 37.0) * 0.5) * 0.012 * sk * sk
+		_cam_roll = lerpf(_cam_roll, -float(car.steer) * sk * 0.05, minf(1.0, delta * 3.0))
+		cam.look_at(look, Vector3.UP.rotated(f, _cam_roll))
 		if car.nitro_on:
-			cam.fov = minf(cam.fov + 10.0, 90.0)
+			cam.fov = minf(cam.fov + 10.0, 92.0)
+		if fx_mat:
+			fx_mat.set_shader_parameter("blur", clampf((spd - 14.0) / 30.0, 0.0, 1.0) * 0.06 + (0.03 if car.nitro_on else 0.0))
 	else:
-		cam.fov = 70.0
-		var pivot: Vector3 = foot.get_global_transform_interpolated().origin + Vector3.UP * 1.6
-		var off := Vector3(-sin(cam_yaw) * cos(cam_pitch), -sin(cam_pitch), -cos(cam_yaw) * cos(cam_pitch)) * 4.2
+		cam.fov = 68.0
+		if fx_mat:
+			fx_mat.set_shader_parameter("blur", 0.0)
+		# yelka ortidan kamera: biroz o'ngda, yugurganda biroz uzoqlashadi
+		var right := Vector3(cos(cam_yaw), 0, -sin(cam_yaw))
+		var run_k: float = clampf(float(foot.speed) / 6.0, 0.0, 1.0)
+		var pivot: Vector3 = foot.get_global_transform_interpolated().origin + Vector3.UP * 1.55 - right * 0.5
+		var off := Vector3(-sin(cam_yaw) * cos(cam_pitch), -sin(cam_pitch), -cos(cam_yaw) * cos(cam_pitch)) * (3.3 + run_k * 0.6)
 		var want2 := pivot + off
 		want2.y = maxf(want2.y, 0.4)
 		want2 = _cam_clip(pivot, want2, foot.get_rid())
 		cam.position = cam.position.lerp(want2, minf(1.0, delta * 12.0))
 		cam.look_at(pivot, Vector3.UP)
 
+## Ekran effektlari (3D ustida, interfeys ostida): tezlikda harakat xiralashuvi, vinyetka, yengil don.
+var fx_mat: ShaderMaterial
+func _post_fx() -> void:
+	var l := CanvasLayer.new()
+	l.layer = 1
+	add_child(l)
+	var r := ColorRect.new()
+	r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sh := Shader.new()
+	sh.code = """
+shader_type canvas_item;
+uniform sampler2D scr : hint_screen_texture, filter_linear_mipmap;
+uniform float blur = 0.0;
+uniform float vignette = 0.28;
+uniform vec2 center = vec2(0.5, 0.55);
+void fragment() {
+	vec2 uv = SCREEN_UV;
+	vec2 d = uv - center;
+	float k = blur * smoothstep(0.08, 0.55, length(d));
+	vec3 c = vec3(0.0);
+	for (int i = 0; i < 8; i++) {
+		c += texture(scr, uv - d * k * float(i) / 8.0).rgb;
+	}
+	c /= 8.0;
+	float v = smoothstep(0.95, 0.35, length(d * vec2(1.1, 1.0)));
+	c *= mix(1.0 - vignette, 1.0, v);
+	COLOR = vec4(c, 1.0);
+}
+"""
+	fx_mat = ShaderMaterial.new()
+	fx_mat.shader = sh
+	r.material = fx_mat
+	l.add_child(r)
+
 ## Kuchli urilish (96): kamera tebranadi, vaqt bir zum sekinlashadi.
 var _shake := 0.0
+var _cam_roll := 0.0
 func _crash_fx(strength: float) -> void:
 	_shake = clampf(strength / 20.0, 0.2, 1.0)
 	if strength > 14.0 and Engine.time_scale >= 1.0:
@@ -1330,6 +1415,33 @@ func _world_shots() -> void:
 	get_tree().quit()
 
 ## v0.7 tekshiruvi: shahar joylari.
+## Umumiy ko'rinish tekshiruvi: ko'cha, hovli, mashina kamerasi.
+func _look_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	state.hour = 15.5
+	_update_env(true)
+	await get_tree().create_timer(0.6).timeout
+	free_cam = true
+	var views := [["street", Vector3(-150, 1.7, -60), Vector3(-150, 2.5, 10)], ["yard", Vector3(310, 1.7, -430), Vector3(345, 4, -400)],
+		["avenue", Vector3(-11, 1.7, -200), Vector3(-11, 3, -100)], ["aerial", Vector3(200, 60, -330), Vector3(300, 0, -420)]]
+	for v in views:
+		cam.position = v[1]
+		cam.look_at(v[2], Vector3.UP)
+		await get_tree().create_timer(1.0).timeout
+		await _shot("/tmp/look_%s.png" % v[0])
+	free_cam = false
+	car.reset_to(Vector3(-5, 0, -150), 0.0)
+	_enter_car_mode()
+	car.v = 18.0
+	_snap_camera()
+	for i in 40:
+		await get_tree().physics_frame
+	await _shot("/tmp/look_drive.png")
+	print("LOOK ok")
+	get_tree().quit()
+
 ## Yangi odam modeli tekshiruvi.
 func _person_shots() -> void:
 	start_game(3, true)
