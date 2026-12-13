@@ -2490,6 +2490,15 @@ func _spike_test() -> void:
 			(ap as AnimationPlayer).active = false
 			n += 1
 		print("SPIKETEST noanim ", n)
+	if "--proclist" in OS.get_cmdline_user_args():
+		var cnt := {}
+		for nd in get_tree().root.find_children("*", "", true, false):
+			if nd.is_processing() or nd.is_physics_processing():
+				var sc: Script = nd.get_script()
+				var key: String = (sc.resource_path if sc else nd.get_class()) + (" P" if nd.is_processing() else "") + (" PH" if nd.is_physics_processing() else "")
+				cnt[key] = int(cnt.get(key, 0)) + 1
+		for k in cnt:
+			print("PROCLIST ", cnt[k], " ", k)
 	for ph in [["stand", 30.0, ""], ["drive", 60.0, "gas"], ["walk", 30.0, "gas"]]:
 		if ph[0] == "walk":
 			Input.action_release("gas")
