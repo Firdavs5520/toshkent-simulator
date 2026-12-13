@@ -158,8 +158,9 @@ func _insts(o: Dictionary) -> Array:
 			for k in 2:
 				out.append([mmd.get("pine"), i * 2 + k])
 		"lamp":
-			out.append([c.lamp_mm[0], i])
-			out.append([c.lamp_mm[1], i])
+			if c.lamp_mm.size() >= 2:   # real xaritada chiroqlar boshqacha quriladi
+				out.append([c.lamp_mm[0], i])
+				out.append([c.lamp_mm[1], i])
 	return out.filter(func(e): return e[0] != null)
 
 func _repair(delta: float) -> void:

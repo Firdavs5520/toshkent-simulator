@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b582tp58uuupg"
-path="res://.godot/imported/bld_stylized_mosque_0.png-f0e4a7c4a2ed44550c2fabb3ec671ac3.ctex"
+path.s3tc="res://.godot/imported/bld_stylized_mosque_0.png-f0e4a7c4a2ed44550c2fabb3ec671ac3.s3tc.ctex"
+path.etc2="res://.godot/imported/bld_stylized_mosque_0.png-f0e4a7c4a2ed44550c2fabb3ec671ac3.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "200c01ed7e8b61c5ade4a6ea3bb461bc"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/buildings/bld_stylized_mosque_0.png"
-dest_files=["res://.godot/imported/bld_stylized_mosque_0.png-f0e4a7c4a2ed44550c2fabb3ec671ac3.ctex"]
+dest_files=["res://.godot/imported/bld_stylized_mosque_0.png-f0e4a7c4a2ed44550c2fabb3ec671ac3.s3tc.ctex", "res://.godot/imported/bld_stylized_mosque_0.png-f0e4a7c4a2ed44550c2fabb3ec671ac3.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +42,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

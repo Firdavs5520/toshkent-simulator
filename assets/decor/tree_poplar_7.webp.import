@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bgll7byd7gfaj"
-path="res://.godot/imported/tree_poplar_7.webp-2910dac5cb8d8f0039c3134073f68d64.ctex"
+path.s3tc="res://.godot/imported/tree_poplar_7.webp-2910dac5cb8d8f0039c3134073f68d64.s3tc.ctex"
+path.etc2="res://.godot/imported/tree_poplar_7.webp-2910dac5cb8d8f0039c3134073f68d64.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "22722e3eacf1abca902a86fb5b2726c0"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/decor/tree_poplar_7.webp"
-dest_files=["res://.godot/imported/tree_poplar_7.webp-2910dac5cb8d8f0039c3134073f68d64.ctex"]
+dest_files=["res://.godot/imported/tree_poplar_7.webp-2910dac5cb8d8f0039c3134073f68d64.s3tc.ctex", "res://.godot/imported/tree_poplar_7.webp-2910dac5cb8d8f0039c3134073f68d64.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +42,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

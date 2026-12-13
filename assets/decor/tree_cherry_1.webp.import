@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c0jiq0xhy6pyj"
-path="res://.godot/imported/tree_cherry_1.webp-901e512b9e5c0196e2a5ce892d97a165.ctex"
+path.s3tc="res://.godot/imported/tree_cherry_1.webp-901e512b9e5c0196e2a5ce892d97a165.s3tc.ctex"
+path.etc2="res://.godot/imported/tree_cherry_1.webp-901e512b9e5c0196e2a5ce892d97a165.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2e57f9e784359811e95547496646eaea"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/decor/tree_cherry_1.webp"
-dest_files=["res://.godot/imported/tree_cherry_1.webp-901e512b9e5c0196e2a5ce892d97a165.ctex"]
+dest_files=["res://.godot/imported/tree_cherry_1.webp-901e512b9e5c0196e2a5ce892d97a165.s3tc.ctex", "res://.godot/imported/tree_cherry_1.webp-901e512b9e5c0196e2a5ce892d97a165.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +42,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

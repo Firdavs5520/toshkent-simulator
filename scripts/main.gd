@@ -154,6 +154,8 @@ func _boot() -> void:
 	# butun kompyuter qotib qolmasin (shaderlar shu paytda kompilyatsiya qilinadi).
 	Engine.max_fps = 30
 	settings.boot_begin()
+	Humanoid.low_mem = settings.low_ram()
+	print("RAM: %.1f GB, kam xotira rejimi=%s" % [float(OS.get_memory_info().get("physical", 0)) / 1073741824.0, Humanoid.low_mem])
 	menus.show_loading(0.02, Lang.t("Yuklanmoqda"))
 	await _frames(2)
 	_env()
@@ -682,7 +684,7 @@ func _warmup() -> void:
 	# odam modellari: yuklab, bir marta ko'rsatib shaderlarini tayyorlaymiz (birinchi uchrashuvda qotmasin)
 	Humanoid.preload_chars()
 	var warm_people: Array = []
-	for n in Humanoid.CHARS_M + Humanoid.CHARS_F:
+	for n in (Humanoid.CHARS_M.slice(0, 4) + Humanoid.CHARS_F.slice(0, 4) if Humanoid.low_mem else Humanoid.CHARS_M + Humanoid.CHARS_F):
 		var h: Node3D = Humanoid.build(Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE, {"char": n})
 		add_child(h)
 		warm_people.append(h)
@@ -2266,7 +2268,9 @@ func _spike_test() -> void:
 				Input.action_release("right")
 		Input.action_release("gas")
 		var fr := Engine.get_process_frames() - f0
-		print("SPIKETEST %s frames=%d avg_ms=%.1f spikes=%d worst=%.1f pos=%s" % [ph[0], fr, float(Time.get_ticks_msec() - t0) / maxf(1.0, fr), sl.spikes - s0, sl.worst_ms, player_pos()])
+		print("SPIKETEST %s frames=%d avg_ms=%.1f spikes=%d worst=%.1f pos=%s mem=%.0fMB peak=%.0fMB vram=%.0fMB tex=%.0fMB" % [ph[0], fr, float(Time.get_ticks_msec() - t0) / maxf(1.0, fr), sl.spikes - s0, sl.worst_ms, player_pos(),
+			OS.get_static_memory_usage() / 1048576.0, OS.get_static_memory_peak_usage() / 1048576.0,
+			Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0])
 	get_tree().quit()
 
 func _playtest() -> void:

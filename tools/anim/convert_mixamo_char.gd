@@ -58,9 +58,11 @@ func _tex(t: Texture2D, mx: int, normal: bool) -> Texture2D:
 	if maxi(s.x, s.y) > mx:
 		var k := float(mx) / maxi(s.x, s.y)
 		img.resize(maxi(4, int(s.x * k)), maxi(4, int(s.y * k)), Image.INTERPOLATE_LANCZOS)
+	img.generate_mipmaps()
 	var p := PortableCompressedTexture2D.new()
 	p.keep_compressed_buffer = true   # saqlash uchun siqilgan ma'lumot xotirada qolsin
-	p.create_from_image(img, PortableCompressedTexture2D.COMPRESSION_MODE_LOSSY, normal, 0.82)
+	# S3TC (BC): videokartada siqilgan holda turadi, 4-8 marta kam xotira (LOSSY esa to'liq RGBA ochilardi)
+	p.create_from_image(img, PortableCompressedTexture2D.COMPRESSION_MODE_S3TC, normal)
 	return p
 
 func _material(src: Material) -> Material:
