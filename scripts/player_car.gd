@@ -90,13 +90,8 @@ func _add_rider() -> void:
 	var h := Humanoid.build(rider_shirt, rider_pants)
 	var kind: String = spec["shape"]
 	var sit := kind in ["moto", "scooter", "bike"]
-	h.position = Vector3(0, 0.0 if not sit else -0.32, -0.25 if sit else -0.05)
-	var limbs: Array = h.get_meta("limbs")
-	if sit:
-		(limbs[0] as Node3D).rotation.x = -1.2
-		(limbs[1] as Node3D).rotation.x = -1.2
-	(limbs[2] as Node3D).rotation.x = -1.1
-	(limbs[3] as Node3D).rotation.x = -1.1
+	h.position = Vector3(0, 0.0 if not sit else -0.42, -0.25 if sit else -0.05)
+	Humanoid.play(h, "Driving" if sit else "Idle")
 	if kind in ["moto", "scooter"]:
 		var hm := MeshInstance3D.new()
 		var sm := SphereMesh.new()
@@ -104,8 +99,8 @@ func _add_rider() -> void:
 		sm.height = 0.3
 		hm.mesh = sm
 		hm.material_override = CarFactory.paint(Color(0.1, 0.1, 0.12) if kind == "moto" else Color(0.95, 0.95, 0.95))
-		hm.position = Vector3(0, 1.7, 0)
-		h.add_child(hm)
+		hm.position = Vector3(0, 0.1, 0)
+		(h.get_meta("head") as Node3D).add_child(hm)
 	h.name = "Rider"
 	model.get_node("Body").add_child(h)
 

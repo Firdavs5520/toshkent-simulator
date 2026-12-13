@@ -31,66 +31,52 @@ func set_look(shirt: Color, pants: Color, hat: String, hair: float, beard: bool)
 	var rot := model.rotation.y if model else 0.0
 	if model:
 		model.queue_free()
-	model = Humanoid.build(shirt, pants)
+	model = Humanoid.build(shirt, pants, Color(0.8, 0.6, 0.46), Color(0.06, 0.045, 0.04),
+		{"hair_len": maxf(hair, 0.3), "beard": 0.85 if beard else 0.15, "long_sleeve": true})
 	model.scale = sc
 	model.rotation.y = rot
 	add_child(model)
-	if hair > 0.05:
-		var hm := MeshInstance3D.new()
-		var cm := CapsuleMesh.new()
-		cm.radius = 0.12 + hair * 0.02
-		cm.height = 0.2 + hair * 0.12
-		hm.mesh = cm
-		hm.material_override = CarFactory.mat(Color(0.08, 0.06, 0.05), 0.9)
-		hm.position = Vector3(0, 1.72 - hair * 0.05, -0.03 - hair * 0.02)
-		model.add_child(hm)
-	if beard:
-		var bm := MeshInstance3D.new()
-		var bc := CapsuleMesh.new()
-		bc.radius = 0.09
-		bc.height = 0.18
-		bm.mesh = bc
-		bm.material_override = CarFactory.mat(Color(0.1, 0.07, 0.05), 0.95)
-		bm.position = Vector3(0, 1.58, 0.05)
-		model.add_child(bm)
+	var head: Node3D = model.get_meta("head")
 	if hat == "doppi":
+		# to'rt burchakli do'ppi: qora asos, oq bodom naqshli yon tomonlar
 		var d := MeshInstance3D.new()
 		var dc := CylinderMesh.new()
-		dc.top_radius = 0.1
-		dc.bottom_radius = 0.118
-		dc.height = 0.08
-		dc.radial_segments = 4   # to'rt burchakli do'ppi
+		dc.top_radius = 0.088
+		dc.bottom_radius = 0.104
+		dc.height = 0.075
+		dc.radial_segments = 4
 		d.mesh = dc
-		d.material_override = CarFactory.mat(Color(0.05, 0.05, 0.06), 0.8)
-		d.position = Vector3(0, 1.79, 0)
+		d.material_override = CarFactory.mat(Color(0.04, 0.04, 0.05), 0.8)
+		d.position = Vector3(0, 0.165, -0.01)
 		d.rotation.y = PI / 4.0
-		model.add_child(d)
+		head.add_child(d)
 		var pat := MeshInstance3D.new()
 		var pc := CylinderMesh.new()
-		pc.top_radius = 0.119
-		pc.bottom_radius = 0.119
-		pc.height = 0.02
+		pc.top_radius = 0.1
+		pc.bottom_radius = 0.106
+		pc.height = 0.03
 		pc.radial_segments = 4
 		pat.mesh = pc
 		pat.material_override = CarFactory.mat(Color(0.95, 0.95, 0.92), 0.8)
-		pat.position = Vector3(0, 1.79, 0)
+		pat.position = Vector3(0, 0.15, -0.01)
 		pat.rotation.y = PI / 4.0
-		model.add_child(pat)
+		head.add_child(pat)
 	elif hat == "kepka":
 		var k := MeshInstance3D.new()
 		var kc := SphereMesh.new()
-		kc.radius = 0.125
-		kc.height = 0.13
+		kc.radius = 0.108
+		kc.height = 0.12
 		kc.is_hemisphere = true
 		k.mesh = kc
 		k.material_override = CarFactory.mat(shirt.inverted().lerp(Color(0.2, 0.2, 0.25), 0.5), 0.8)
-		k.position = Vector3(0, 1.75, 0)
-		model.add_child(k)
+		k.position = Vector3(0, 0.115, -0.01)
+		head.add_child(k)
 		var v := MeshInstance3D.new()
-		v.mesh = CarFactory.box_mesh(Vector3(0.18, 0.015, 0.12))
+		v.mesh = CarFactory.box_mesh(Vector3(0.17, 0.012, 0.11))
 		v.material_override = k.material_override
-		v.position = Vector3(0, 1.76, 0.15)
-		model.add_child(v)
+		v.position = Vector3(0, 0.12, 0.12)
+		v.rotation.x = 0.12
+		head.add_child(v)
 
 ## cam_yaw: kamera qaragan tomon (radian). inp: up/down/left/right/run/jump
 func walk(delta: float, inp: Dictionary, cam_yaw: float) -> void:
@@ -123,4 +109,4 @@ func walk(delta: float, inp: Dictionary, cam_yaw: float) -> void:
 	position.z = clampf(position.z, -495.0, 495.0)
 	model.rotation.y = facing
 	phase += delta * speed * 3.2
-	Humanoid.animate(model, phase, clampf(speed / 3.0, 0.0, 0.9))
+	Humanoid.locomote(model, speed, not is_on_floor() and velocity.y > 0.5)

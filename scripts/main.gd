@@ -29,6 +29,7 @@ const Transport = preload("res://scripts/transport.gd")
 const Places = preload("res://scripts/places.gd")
 const Crime = preload("res://scripts/crime.gd")
 const Safety = preload("res://scripts/safety.gd")
+const Humanoid = preload("res://scripts/humanoid.gd")
 const CarFactory = preload("res://scripts/car_factory.gd")
 const UI = preload("res://scripts/ui_kit.gd")
 const Lang = preload("res://scripts/lang.gd")
@@ -256,6 +257,8 @@ func _boot() -> void:
 		_v10_shots()
 	elif "--v11shots" in args:
 		_v11_shots()
+	elif "--personshots" in args:
+		_person_shots()
 	else:
 		menus.show_main()
 		if updater.REPO != "":
@@ -1327,6 +1330,45 @@ func _world_shots() -> void:
 	get_tree().quit()
 
 ## v0.7 tekshiruvi: shahar joylari.
+## Yangi odam modeli tekshiruvi.
+func _person_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	state.hour = 16.5
+	_update_env(true)
+	_exit_car()
+	var base: Vector3 = foot.position
+	var looks := [[Color(0.75, 0.15, 0.15), Color(0.12, 0.13, 0.2), {}], [Color(0.1, 0.35, 0.6), Color(0.3, 0.27, 0.22), {"long_sleeve": false}],
+		[Color(0.55, 0.12, 0.35), Color(0.08, 0.08, 0.1), {"female": true}], [Color(0.25, 0.45, 0.6), Color(0.1, 0.1, 0.12), {"pattern": 1}]]
+	var ppl := []
+	for i in looks.size():
+		var lk: Array = looks[i]
+		var h := Humanoid.build(lk[0], lk[1], Color(0.82, 0.62, 0.48).lerp(Color(0.55, 0.38, 0.28), i * 0.2), Color(0.08, 0.06, 0.05), lk[2])
+		add_child(h)
+		h.position = base + Vector3(-3.0 + i * 1.6, 0, 4.0)
+		h.rotation.y = PI
+		ppl.append(h)
+	Humanoid.play(ppl[1], "Walk")
+	Humanoid.play(ppl[2], "Idle_Talking")
+	Humanoid.play(ppl[3], "Jog_Fwd")
+	free_cam = true
+	cam.position = base + Vector3(0, 1.5, -0.5)
+	cam.look_at(base + Vector3(0, 1.0, 4.0), Vector3.UP)
+	await get_tree().create_timer(1.5).timeout
+	await _shot("/tmp/person_row.png")
+	cam.position = base + Vector3(-1.4, 1.65, 2.6)
+	cam.look_at(base + Vector3(-1.4, 1.55, 4.0), Vector3.UP)
+	await get_tree().create_timer(0.3).timeout
+	await _shot("/tmp/person_face.png")
+	free_cam = false
+	cam_yaw = 0.0
+	_snap_camera()
+	await get_tree().create_timer(0.5).timeout
+	await _shot("/tmp/person_player.png")
+	print("PERSON ok")
+	get_tree().quit()
+
 ## v0.7 tekshiruvi: to'siqlar va xavfsizlik (182-185).
 func _v11_shots() -> void:
 	start_game(3, true)
