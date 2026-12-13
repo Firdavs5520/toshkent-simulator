@@ -923,6 +923,10 @@ func apply_quality(q: int, vd: float) -> void:
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if q <= 1 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	max_lights = [4, 12, 24, 32][q]
 	RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_LOW if q <= 2 else RenderingServer.ENV_SSAO_QUALITY_HIGH, true, 0.5, 2, 50, 300)
+	# yumshoq soya chetlari (quyosh disk o'lchami bilan): past sifatda ham qattiq "zinapoya" chet bo'lmasin
+	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW,
+		RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][q])
+	sun.light_angular_distance = [0.0, 0.3, 0.5, 0.6][q]
 	if car and car.head_light:
 		car.head_light.shadow_enabled = q >= 2
 
@@ -3918,11 +3922,14 @@ func _perf_guard(delta: float) -> void:
 			if cam:
 				cam.far = view_distance + 300.0
 		2:
-			env.ssao_enabled = false
-			env.ssil_enabled = false
-		3:
+			# avval qimmat GI/effektlar o'chadi; SSAO (yarim o'lchamda arzon) sahnani "uchib turgan"dek
+			# ko'rsatmaslik uchun oxirigacha saqlanadi
 			env.sdfgi_enabled = false
+			env.ssil_enabled = false
 			env.ssr_enabled = false
 			env.volumetric_fog_enabled = false
+		3:
+			if fps < 24.0:
+				env.ssao_enabled = false
 	_pg_step += 1
 	print("PERF guard step ", _pg_step, " fps=", snappedf(fps, 0.1))

@@ -10,6 +10,7 @@ extends "res://scripts/city.gd"
 ## haqiqiy xaritadan to'ldiriladi; yo'l grafi `graph` (road_graph.gd) da.
 
 const RoadGraph = preload("res://scripts/road_graph.gd")
+const StreetKit = preload("res://scripts/street_kit.gd")
 const DATA_PATH := "res://assets/city/tashkent.city"
 const TILE := 256.0
 const LOAD_R := 620.0          # to'liq bo'laklar radiusi
@@ -405,9 +406,13 @@ void fragment() {
 	pm.height = 8.5
 	pm.radial_segments = 6
 	pole_mesh = pm
+	# o'zimiz yasagan ko'cha chirog'i (street_kit.gd): ustun + egilgan qo'l + korpus, linza alohida
+	var lamp: Array = StreetKit.street_lamp()
+	pole_mesh = lamp[0]
 	var hm := BoxMesh.new()
 	hm.size = Vector3(0.45, 0.18, 1.1)
 	head_mesh = hm
+	head_mesh = lamp[1]
 
 
 func _road_shader() -> Shader:
@@ -1082,9 +1087,9 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 						var face: Vector2 = s[1]
 						if _tree_on_road(at, false, e):
 							continue    # ikki qismli ko'chaning qo'shni qatnov qismiga tushdi
-						poles.append(Transform3D(Basis(), Vector3(at.x, 4.25, at.y)))
 						var hb := Basis(Vector3.UP, atan2(face.x, face.y))
-						heads.append(Transform3D(hb, Vector3(at.x, 8.5, at.y) + Vector3(face.x, 0, face.y) * 0.5))
+						poles.append(Transform3D(hb, Vector3(at.x, 4.25, at.y)))
+						heads.append(Transform3D(hb, Vector3(at.x, 4.25, at.y)))
 						lamps_out.append(Vector3(at.x, 0, at.y))
 					d += 32.0
 	# chorrahalar

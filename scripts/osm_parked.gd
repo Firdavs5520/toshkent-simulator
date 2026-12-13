@@ -6,10 +6,13 @@ const RoadGraph = preload("res://scripts/road_graph.gd")
 ## har 30 m siljishda qayta yig'iladi. Har model bitta MultiMesh (sirtlar materiali bo'yicha birlashtirilgan),
 ## kuzov rangi MultiMesh instance rangi bilan -> jami ~25 chizish chaqiruvi. Yaqindagilariga to'qnashuv qutisi.
 
-const MODELS := [["veh_kiri10", 4.3], ["veh_sigil07", 4.4], ["veh_urban10", 4.3], ["veh_compact07", 3.9], ["veh_milano95", 3.9]]
+## Faqat o'zimiz noldan yasagan modellar (internetdan olingan mashinalar olib tashlandi, 2026-12-13).
+## Yangi o'z modelimiz tayyor bo'lsa shu ro'yxatga qo'shiladi: [fayl yo'li, uzunlik].
+const MODELS := [["res://assets/cars/kobra.glb", 4.5]]
 const RING := 170.0       # uzoq halqa: o'sha haqiqiy model, soddalashtirilgan LOD (~15% uchburchak)
+const NEAR_TRIS := 24000
 const NEAR := 35.0        # yaqin halqa: haqiqiy model (to'liq detal faqat yaqinda, RTX 3050 da uchburchaklar 3 mln edi)
-const FAR_TRIS := 900     # uzoq halqa LOD: bir mashinaga taxminan shuncha uchburchak
+const FAR_TRIS := 3000     # uzoq halqa LOD: bir mashinaga taxminan shuncha uchburchak
 const REBUILD := 25.0
 const COL_R := 60.0
 const CELL := 64.0
@@ -36,6 +39,18 @@ func setup(c: Node3D) -> void:
 	for m in MODELS:
 		var mesh := _bake(m[0], m[1])
 		if mesh:
+			# o'z Kobramiz to'liq detalda ~100k uchburchak: to'xtab turgan mashinaga yengil nusxa yetadi
+			var full_t := _tris(mesh["mesh"])
+			var near: ArrayMesh = mesh["mesh"]
+			for step in 3:
+				if _tris(near) <= NEAR_TRIS:
+					break
+				var nx := _lod_mesh(near, 0.15)
+				if _tris(nx) >= _tris(near) * 0.95:
+					break
+				near = nx
+			mesh["mesh"] = near
+			print("[parked] near ", full_t, " -> ", _tris(near))
 			_models.append(mesh)
 	for i in _models.size():
 		var mm := MultiMesh.new()
@@ -64,7 +79,7 @@ func setup(c: Node3D) -> void:
 			if _tris(lm) <= FAR_TRIS:
 				break
 		fm.mesh = lm
-		print("[parked] ", MODELS[i][0], " tris ", full_t, " -> far ", _tris(lm))
+		print("[parked] ", String(MODELS[i][0]).get_file(), " tris ", full_t, " -> far ", _tris(lm))
 		var fmi := MultiMeshInstance3D.new()
 		fmi.multimesh = fm
 		fmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # uzoqdagi soyalar ko'rinmaydi, lekin soya kaskadlarida qayta chiziladi
@@ -82,11 +97,10 @@ func setup(c: Node3D) -> void:
 
 
 ## Model sahnasini bitta ArrayMesh ga: har material uchun bitta sirt, ichki salon va raqamlar tashlanadi.
-func _bake(file: String, L: float) -> Dictionary:
-	var path := "res://assets/vehicles/" + file + ".glb"
+func _bake(path: String, L: float) -> Dictionary:
 	if not ResourceLoader.exists(path) or load(path) == null:
 		return {}
-	var root: Node3D = CarFactory.traffic_model(file, L, Color(1, 1, 1))
+	var root: Node3D = CarFactory.real_model(path, CarFactory.SPECS[0])
 	var meshes: Array[MeshInstance3D] = []
 	CarFactory._collect(root, meshes)
 	var groups := {}    # material -> [verts, normals, uvs, indices]
@@ -94,13 +108,13 @@ func _bake(file: String, L: float) -> Dictionary:
 		if not mi.visible:
 			continue
 		var nm := String(mi.name).to_lower()
-		if nm.contains("interior") or nm.contains("plate"):
+		if nm.contains("interior") or nm.contains("plate") or nm.contains("int_"):
 			continue
 		var xf: Transform3D = CarFactory._rel_xform(mi, root)
 		var nb: Basis = xf.basis.inverse().transposed()
 		for si in mi.mesh.get_surface_count():
 			var mat: Material = mi.get_active_material(si)
-			if mat == null:
+			if mat == null or mat.resource_name.begins_with("int_"):
 				continue
 			var a := mi.mesh.surface_get_arrays(si)
 			var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
@@ -135,7 +149,7 @@ func _bake(file: String, L: float) -> Dictionary:
 		arr[Mesh.ARRAY_INDEX] = g[3]
 		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 		var m2: Material = mat
-		if mat is BaseMaterial3D and (mat as BaseMaterial3D).resource_name.to_lower().contains("bodymat"):
+		if mat is BaseMaterial3D and (mat as BaseMaterial3D).resource_name.to_lower().contains("bodymat") or (mat as BaseMaterial3D).resource_name.to_lower() == "paint":
 			# kuzov: instance rangi (MultiMesh rangi COLOR orqali keladi)
 			var bm: BaseMaterial3D = (mat as BaseMaterial3D).duplicate()
 			bm.vertex_color_use_as_albedo = true
