@@ -480,3 +480,23 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - Sinov: `-- --intertest` (autotest oxirida ham), skrinshotlar `-- --intershots` (INTER_ONLY=dxm,sim ...). Dalil: production/qa/evidence/interiors-v0.9.6/.
 - Keyingi: bozorlar va qolgan xarita ulushi (122-128, 148-151, 175-182, 261-280: bank, dorixona, supermarket, sud, notarius, soliq ...),
   keyin optimizatsiya 44-54, 60-63 va HUD 1-65.
+
+## Xarita oqimi holati (13-dekabr, 18:55) — faqat chindan bitganlari "bitdi"
+
+Raqamlar plan-doc "Bugungi ro'yxat (13-dekabr)" bo'yicha.
+
+**Xarita 1–282, mening ulushim: 213 band** (o'yin oqimiga: 45–62, 79, 122–139, 148–151, 175–182, 261–280)
+- Bitdi (16): 1, 2, 3, 7, 12, 36, 40, 42, 63, 82, 83, 192, 253, 254, 255, 256
+- Qisman (43): 4, 8, 9, 15–25, 27, 29, 31, 33, 37, 41, 44, 64, 66, 70, 77, 78, 86, 88, 94, 104, 109, 157, 158, 159, 164, 183, 185, 188, 189, 190, 258, 259, 282
+- Qolgan (154): 5,6,10,11,13,14,26,28,30,32,34,35,38,39,43,65,67,68,69,71,72,73,74,75,76,80,81,84,85,87,89,90,91,92,93,95,96,97,98,99,100,101,102,103,105,106,107,108,110,111,112,113,114,115,116,117,118,119,120,121,140,141,142,143,144,145,146,147,152,153,154,155,156,160,161,162,163,165,166,167,168,169,170,171,172,173,174,184,186,187,191,193,194,195,196,197,198,199,200,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223,224,225,226,227,228,229,230,231,232,233,234,235,236,237,238,239,240,241,242,243,244,245,246,247,248,249,250,251,252,257,260,281
+
+**Optimizatsiya 1–43, 55–59: 48 band**
+- Bitdi (20): 1, 2, 3, 5, 9, 12, 13, 16, 17, 18, 19, 22, 26, 29, 35, 36, 39, 40, 42, 58
+- Qisman (23): 4, 6, 7, 8, 10, 11, 14, 20, 21, 23, 24, 25, 27, 28, 30, 31, 32, 33, 34, 37, 41, 55, 56
+- Qolgan (5): 15 (okklyuziya), 38 (baked GI), 43, 57 (RTX 3050 da 60 FPS hali yo'q, ~30), 59
+
+**Yangi ro'yxatlar (18:41–18:46), mening ulushim, ish endi boshlandi**
+- Svetoforlar 1–22: bitdi 0, qisman 3 (9, 11, 21), qolgan 19
+- Mashinalar 33–42, 48–49 (12): bitdi 0, qisman 3 (33, 48, 49), qolgan 9
+- NPC (8–19, 23–25, 38–47, 49; 26 band): bitdi 0, qisman 4 (16, 46, 47, 49), qolgan 22
+- O'yin AI (1–19, 29–34, 38–40; 28 band): bitdi 0, qisman 3 (14, 38, 39), qolgan 25
