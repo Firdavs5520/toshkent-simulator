@@ -890,7 +890,125 @@ def build_hazrati_imom():
     return [m, pl]
 
 
-BUILD = {"minor": build_minor, "kokaldosh": build_kokaldosh, "hazrati_imom": build_hazrati_imom}
+# ------------------------------------------------------------------ Alisher Navoi theatre (1947)
+
+STONE = srgb(226, 200, 158)       # warm yellow-cream facing (Bukhara-style brick and ganch)
+STONE2 = srgb(196, 160, 112)      # darker bands, plinth
+
+
+def lantern_tower(m, cx, cz, y0, H, r=2.4):
+    """Corner tower of the theatre front: square shaft, carved band, open octagonal lantern, small dome."""
+    m.prism(sq(cx, cz, r), y0, H, "limestone", STONE)
+    m.prism(sq(cx, cz, r + 0.25), H - 2.2, H - 1.4, "limestone", STONE2)
+    m.prism(sq(cx, cz, r + 0.35), H - 0.4, H, "limestone", STONE)
+    rl = r * 0.78
+    for i in range(8):
+        a = 2 * math.pi * (i + 0.5) / 8
+        m.column(cx + rl * math.cos(a), cz + rl * math.sin(a), H, H + 3.6, 0.18, "limestone", STONE, seg=6, base=False)
+    m.prism(oct_(cx, cz, rl * 0.55), H, H + 3.6, "rubber")        # dark core: reads as open lantern
+    m.prism(oct_(cx, cz, rl * 1.12), H + 3.6, H + 4.2, "limestone", STONE)
+    m.lathe(cx, cz, [(rl * 1.0, 0.0), (rl * 1.02, rl * 0.45), (rl * 0.78, rl * 0.95), (rl * 0.4, rl * 1.25), (0.0, rl * 1.4)], 16,
+            "limestone", STONE, y0=H + 4.2)
+    finial(m, cx, cz, H + 4.2 + rl * 1.4, 0.7)
+
+
+def facade(m, A, B, y0, y1, rows, crown=True, depth=0.6):
+    """One straight theatre facade from A to B (outward to the right): rows of pointed openings,
+    [(n, w, yb, ys, ah, glass, back)], a carved frieze with ochre diamonds and a cornice."""
+    W = math.dist(A, B)
+    part = L("tmp")
+    yb0 = y0
+    for (n, w, yb, ys, ah, glass, back, ytop) in rows:
+        ar = [(-W / 2 + W * (i + 0.5) / n, w, yb, ys, ah) for i in range(n)]
+        arch_wall(part, -W / 2, W / 2, yb0, ytop, 0.0, ar, "limestone", STONE, depth, glass, glass is not None, back)
+        part.box(-W / 2, ytop - 0.25, 0.0, W / 2, ytop + 0.05, 0.25, "limestone", STONE2, skip=("back",))
+        yb0 = ytop
+    if yb0 < y1 - 2.0:
+        part.quad((-W / 2, yb0, 0.0), (W / 2, yb0, 0.0), (W / 2, y1 - 2.0, 0.0), (-W / 2, y1 - 2.0, 0.0), "limestone", STONE)
+        yb0 = y1 - 2.0
+    if crown:
+        part.quad((-W / 2, yb0, 0.0), (W / 2, yb0, 0.0), (W / 2, y1, 0.0), (-W / 2, y1, 0.0), "plaster", STONE)
+        tile_diamonds(part, -W / 2 + 0.4, yb0 + 0.15, W / 2 - 0.4, y1 - 0.5, 0.03, [STONE2, OCHRE], 0.42, 1.25, vertical=False)
+        part.box(-W / 2 - 0.3, y1, -0.3, W / 2 + 0.3, y1 + 0.55, 0.45, "limestone", STONE2, skip=("back",))
+        k = max(3, int(W / 1.6))
+        for i in range(k):
+            x = -W / 2 + (i + 0.5) * W / k
+            part.box(x - 0.3, y1 + 0.55, -0.15, x + 0.3, y1 + 1.35, 0.15, "limestone", STONE)
+    place(m, part, A, B)
+
+
+def build_navoi():
+    m = L("navoi")
+    y0 = 1.5
+    X, Z0, Z1 = 23.0, -48.0, 48.0
+    # podium and the wide front stair
+    m.prism(rect2(-X - 2.0, Z0 - 2.0, X + 2.0, Z1 + 2.0), 0.0, y0, "limestone", STONE2)
+    for k in range(5):
+        m.prism(rect2(-17.0, Z1 + 2.0, 17.0, Z1 + 2.0 + 0.5 * (k + 1)), 0.0, y0 - 0.3 * (k + 1), "limestone", STONE2)
+    # ---- stage tower at the back
+    SX, SZ0, SZ1, SH = 19.0, Z0, -14.0, 31.0
+    tall = [(4, 3.0, y0 + 13.0, y0 + 25.0, 2.2, None, True, SH - 2.5)]
+    for (A, B) in [((SX, SZ1), (SX, SZ0)), ((SX, SZ0), (-SX, SZ0)), ((-SX, SZ0), (-SX, SZ1))]:
+        n = 4 if math.dist(A, B) < 36 else 6
+        facade(m, A, B, y0, SH, [(n, 3.0, y0 + 2.0, y0 + 4.2, 1.2, GLASS_HALL, True, y0 + 7.0),
+                                 (n, 3.2, y0 + 12.0, y0 + 24.0, 2.4, None, True, SH - 2.0)])
+    facade(m, (-SX, SZ1), (SX, SZ1), 20.0, SH, [(6, 3.2, 21.0, 26.0, 1.8, None, True, SH - 2.0)])   # above the auditorium roof
+    m.hpoly(rect2(-SX, SZ0, SX, SZ1), SH, "steps", (0.7, 0.66, 0.58, 0))
+    # ---- auditorium block with arcaded sides
+    MZ0, MZ1, MH = SZ1, 36.0, 20.0
+    side_rows = [(8, 4.0, y0, y0 + 4.6, 1.9, None, "door", y0 + 7.2),
+                 (8, 2.2, y0 + 9.0, y0 + 12.6, 1.2, GLASS_HALL, True, MH - 2.0)]
+    facade(m, (X, MZ1), (X, MZ0), y0, MH, side_rows, depth=1.6)
+    facade(m, (-X, MZ0), (-X, MZ1), y0, MH, side_rows, depth=1.6)
+    for sx in (-1, 1):        # back shoulders beside the stage tower
+        A, B = ((sx * X, MZ0), (sx * SX, MZ0)) if sx > 0 else ((-SX, MZ0), (-X, MZ0))
+        facade(m, A, B, y0, MH, [(1, 1.6, y0 + 9.0, y0 + 12.6, 1.0, GLASS_HALL, True, MH - 2.0)])
+    m.hpoly(rect2(-X, MZ0, X, MZ1), MH, "steps", (0.7, 0.66, 0.58, 0))
+    # low drum over the auditorium (shallow ribbed cupola, as on the real roof)
+    m.prism(oct_(0.0, 10.0, 11.0, 16), MH, MH + 2.2, "limestone", STONE)
+    m.lathe(0.0, 10.0, [(11.0, 0.0), (10.2, 1.4), (7.5, 2.8), (3.5, 3.7), (0.0, 4.0)], 32, "corrugated", srgb(150, 150, 140), y0=MH + 2.2)
+    # ---- front pavilion: three tall loggia arches over five entrance doors
+    FZ0, FZ1, FH = MZ1, Z1, 24.0
+    W = 2 * X
+    part = L("tmp")
+    doors = [(x, 2.6, y0, y0 + 3.4, 1.1) for x in (-12.0, -6.0, 0.0, 6.0, 12.0)]
+    arch_wall(part, -W / 2, W / 2, y0, y0 + 5.2, 0.0, doors, "limestone", STONE, 0.8, None, back="door")
+    part.box(-W / 2, y0 + 5.0, 0.0, W / 2, y0 + 5.4, 0.35, "limestone", STONE2, skip=("back",))
+    loggia = [(x, 6.4, y0 + 5.4, y0 + 13.5, 3.8) for x in (-8.0, 0.0, 8.0)] + [(sx * 17.0, 2.0, y0 + 8.0, y0 + 12.0, 1.1) for sx in (-1, 1)]
+    arch_wall(part, -W / 2, W / 2, y0 + 5.4, FH - 3.0, 0.0, loggia, "limestone", STONE, 3.4, None, back=True)
+    for x in (-8.0, 0.0, 8.0):       # balustrade inside each loggia arch + lit doors at the back
+        part.box(x - 3.2, y0 + 5.4, -0.6, x + 3.2, y0 + 6.5, -0.3, "limestone", STONE2)
+        sub = L("tmp2")
+        arch_wall(sub, x - 3.2, x + 3.2, y0 + 5.4, y0 + 13.0, 0.0, [(x, 2.4, y0 + 5.4, y0 + 9.6, 1.2)], "limestone", STONE, 0.2, GLASS_HALL, True)
+        add_part(part, sub, dz=-3.39)
+    for sx in (-1, 1):       # carved spandrel rosettes between the loggia arches
+        for x in (sx * 4.0, sx * 12.0):
+            part.poly([(px, py, 0.03) for px, py in kit.reg(x, y0 + 16.2, 0.9, 8)], "plaster", OCHRE)
+    part.quad((-W / 2, FH - 3.0, 0.0), (W / 2, FH - 3.0, 0.0), (W / 2, FH, 0.0), (-W / 2, FH, 0.0), "plaster", STONE)
+    tile_diamonds(part, -W / 2 + 0.4, FH - 2.8, W / 2 - 0.4, FH - 0.4, 0.03, [STONE2, OCHRE], 0.5, 1.4, vertical=False)
+    part.box(-W / 2 - 0.3, FH, -0.3, W / 2 + 0.3, FH + 0.6, 0.5, "limestone", STONE2, skip=("back",))
+    for i in range(24):
+        x = -W / 2 + (i + 0.5) * W / 24
+        part.box(x - 0.32, FH + 0.6, -0.15, x + 0.32, FH + 1.5, 0.15, "limestone", STONE)
+    place(m, part, (-X, FZ1), (X, FZ1))
+    front_side = [(2, 2.2, y0 + 1.0, y0 + 4.0, 1.0, GLASS_HALL, True, y0 + 6.0),
+                  (2, 2.2, y0 + 9.0, y0 + 13.0, 1.2, GLASS_HALL, True, FH - 2.5)]
+    facade(m, (X, FZ1), (X, FZ0), y0, FH, front_side)
+    facade(m, (-X, FZ0), (-X, FZ1), y0, FH, front_side)
+    facade(m, (X, FZ0), (-X, FZ0), MH, FH, [], crown=True)    # pavilion back above the auditorium roof
+    m.hpoly(rect2(-X, FZ0, X, FZ1), FH, "steps", (0.7, 0.66, 0.58, 0))
+    for sx in (-1, 1):
+        lantern_tower(m, sx * (X - 2.4), FZ1 - 2.4, FH, FH + 4.0)
+    # ---- theatre square in front (paved, fountain basin)
+    pl = plaza("plaza", -40.0, Z1 + 4.0, 40.0, Z1 + 40.0, "limestone", (0.84, 0.8, 0.72, 0))
+    pl.prism(oct_(0.0, Z1 + 24.0, 7.0, 16), 0.0, 0.7, "marble", WHITE)
+    pl.hpoly(oct_(0.0, Z1 + 24.0, 6.4, 16), 0.45, "glazed", srgb(40, 110, 140))
+    m.col += [(-X - 2.0, 0.0, Z0 - 2.0, X + 2.0, y0, Z1 + 2.0), (-SX, y0, SZ0, SX, SH, SZ1), (-X, y0, MZ0, X, MH, MZ1),
+              (-X, y0, FZ0, X, FH, FZ1 - 3.4), (-X, y0, FZ1 - 3.4, -11.2, FH, FZ1), (11.2, y0, FZ1 - 3.4, X, FH, FZ1)]
+    return [m, pl]
+
+
+BUILD = {"minor": build_minor, "kokaldosh": build_kokaldosh, "hazrati_imom": build_hazrati_imom, "navoi": build_navoi}
 
 
 def main():
