@@ -303,9 +303,19 @@ func _sl_physics_process(delta: float) -> void:
 			grid[gk] = []
 		grid[gk].append(o)
 	var place_left := 1      # bir kadrda ko'pi bilan bitta mashina qayta joylanadi (kadr sakrashlarisiz)
+	var base_d := delta
+	var fr := Engine.get_physics_frames()
+	var ci := -1
 	for c in cars:
+		ci += 1
 		if c["pursuit"]:
 			continue
+		# uzoqdagi mashinalar (150 m dan narida) har 2-kadrda, vaqt yig'ilib boradi
+		delta = base_d + float(c.get("acc", 0.0))
+		if (c["p"] as Vector2).distance_squared_to(p2) > 150.0 * 150.0 and (ci + fr) % 2 != 0:
+			c["acc"] = delta
+			continue
+		c["acc"] = 0.0
 		# crime.gd (mashina o'g'irlash) along ni o'zgartiradi: mashina uzoqqa ko'chadi
 		if float(c["along"]) != 0.0:
 			c["along"] = 0.0
