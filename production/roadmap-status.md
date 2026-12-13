@@ -469,3 +469,14 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
   keyin SIM do'koni, Avtomaktab sinfi, choyxona/osh/kabob/fastfud (o'tirib buyurtma), pochta, kasalxona, militsiya, kiyim, sartarosh.
   Xarita ro'yxatidan ulush: 45-62, 79, 122-139, 148-151, 175-182, 261-280; optimizatsiya 44-54, 60-63; HUD 1-65.
 - Ovoz: ~950 yuklangan fayl /mnt/project-files/toshkent-simulator/assets/audio/ (faqat 23 tasi ulangan). Keyin: fayl asosidagi dvigatel, signal, eshik, to'qnashuv.
+
+## v0.9.6 (2026-12-13): kiriladigan binolar
+- scripts/interiors.gd: 15 xona (dxm, sim, school, choyxona, osh, kabob, fastfud, somsa, post, hospital, police, kiyim, sartarosh, sport, kino),
+  x = 16000 + slot*80. Kirishda xona quriladi, chiqishda o'chiriladi. main.player_pos() ichkarida eshik oldini qaytaradi (saqlash, xarita).
+- DXM to'liq: qo'riqchi, terminal -> chipta, tablo (QUEUE_STEP 3.5 s, o'tirsangiz tezroq), 3-oyna, anketa (tekshiruv), boj, kamera surati
+  (jilmayish qayta), barmoq izi (E ni 1.5 s bosib turish), imzo (scripts/sign_pad.gd), chop etish, ID karta (state.id_card, user://id_photo.png).
+- SIM: ID tekshiruvi, 3 raqam (chiroyli +200 000), shartnoma imzosi, to'lov. Avtomaktab: qabulxona to'lovi, kompyuterda menus.start_quiz().
+- Kafe: o'tirish -> ofitsiant -> menyu -> taom -> hisob (+10% xizmat, choychaqa). Kassa: buyurtma raqami, patnis, stolda yeyish.
+- Sinov: `-- --intertest` (autotest oxirida ham), skrinshotlar `-- --intershots` (INTER_ONLY=dxm,sim ...). Dalil: production/qa/evidence/interiors-v0.9.6/.
+- Keyingi: bozorlar va qolgan xarita ulushi (122-128, 148-151, 175-182, 261-280: bank, dorixona, supermarket, sud, notarius, soliq ...),
+  keyin optimizatsiya 44-54, 60-63 va HUD 1-65.

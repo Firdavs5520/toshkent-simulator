@@ -20,6 +20,7 @@ var _pool3: Array[AudioStreamPlayer3D] = []
 var _amb := {}                       # nom -> AudioStreamPlayer
 var _amb_want := {}                  # nom -> chiziqli balandlik 0..1
 var _duck := 0.0                     # 0..1
+var indoor := false                  # bino ichida: shahar ovozi uzoqdan, bo'g'iq
 var _t := 0.0
 var _step_d := 0.0
 
@@ -199,8 +200,8 @@ func _sl_process(d: float) -> void:
 	var a := AudioServer.get_bus_index("Ambience")
 	var lp := AudioServer.get_bus_effect(a, 0) as AudioEffectLowPassFilter
 	if lp:
-		lp.cutoff_hz = 1400.0 if in_car else 20000.0
-	AudioServer.set_bus_volume_db(a, (-5.0 if in_car else 0.0) + lerpf(0.0, -8.0, _duck))
+		lp.cutoff_hz = 900.0 if indoor else (1400.0 if in_car else 20000.0)
+	AudioServer.set_bus_volume_db(a, (-14.0 if indoor else (-5.0 if in_car else 0.0)) + lerpf(0.0, -8.0, _duck))
 	_fade_amb(d)
 
 func _fade_amb(d: float) -> void:

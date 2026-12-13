@@ -13,6 +13,7 @@ const OsmTraffic = preload("res://scripts/osm_traffic.gd")
 const OsmPeds = preload("res://scripts/osm_peds.gd")
 const Police = preload("res://scripts/police.gd")
 const Weather = preload("res://scripts/weather.gd")
+const Interiors = preload("res://scripts/interiors.gd")
 const Radio = preload("res://scripts/radio.gd")
 const Sound = preload("res://scripts/sound.gd")
 const Jobs = preload("res://scripts/jobs.gd")
@@ -71,6 +72,7 @@ var acts
 var style
 var transport
 var places
+var interiors   # kiriladigan binolar (ichki xonalar)
 var crime
 var safety
 var cinema
@@ -266,6 +268,9 @@ func _boot() -> void:
 	places.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(places)
 	places.setup(self)
+	interiors = Interiors.new()
+	add_child(interiors)
+	interiors.setup(self)
 	decor = Decor.new()
 	add_child(decor)
 	decor.setup(city, self)
@@ -306,6 +311,11 @@ func _boot() -> void:
 	elif "--opentest" in args:
 		await _open_test()
 		get_tree().quit()
+	elif "--intertest" in args:
+		await _inter_test()
+		get_tree().quit()
+	elif "--intershots" in args:
+		await _inter_shots()
 	elif "--shots" in args:
 		_shots()
 	elif "--chilshots" in args:
@@ -878,8 +888,15 @@ func _set_daylight(n: float) -> void:
 	env.ambient_light_color = Color(0.55, 0.65, 0.8).lerp(Color(0.22, 0.27, 0.42), n)
 	env.ambient_light_energy = lerpf(0.75, 1.3, n)
 	env.ambient_light_sky_contribution = lerpf(0.85, 0.3, n)
+	if interiors != null and interiors.inside != "":
+		# ichkarida: iliq, osmonsiz yorug'lik, tuman yo'q
+		env.ambient_light_color = Color(0.92, 0.88, 0.8)
+		env.ambient_light_energy = 0.55
+		env.ambient_light_sky_contribution = 0.0
 	env.fog_light_color = Color(0.75, 0.82, 0.9).lerp(gc, g * 0.5).lerp(Color(0.04, 0.06, 0.13), n)
 	env.fog_density = 0.0015 + (0.012 if bad == 0.4 else bad * 0.004)
+	if interiors != null and interiors.inside != "":
+		env.fog_density = 0.0
 	env.glow_intensity = lerpf(0.3, 0.7, n)
 	if car:
 		car.head_light.light_energy = n * 8.0
@@ -984,6 +1001,8 @@ func _refresh_target() -> void:
 func player_pos() -> Vector3:
 	if car == null:
 		return Vector3.ZERO
+	if interiors != null and interiors.inside != "":
+		return interiors.ret_pos   # ichkarida: xarita, saqlash va shahar eshik oldini ko'radi
 	return car.position if mode == "car" else foot.position
 
 func player_forward() -> Vector3:
@@ -1193,7 +1212,7 @@ func _capture_mouse() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func ui_open() -> bool:
-	return menus.any_open() or hud.bigmap.visible or (story != null and story.dialog_open) or (cinema != null and cinema.busy())
+	return menus.any_open() or hud.bigmap.visible or (story != null and story.dialog_open) or (cinema != null and cinema.busy()) or (interiors != null and interiors.panel_open)
 
 func _snap_camera() -> void:
 	cam.reset_physics_interpolation()
@@ -1298,6 +1317,7 @@ func set_temp_vehicle(idx: int, extra: String) -> void:
 ## Avtomaktab amaliy imtihoni: o'quv mashinasi (Matis) maktab oldidagi yo'lda beriladi.
 const SCHOOL_CAR := 4
 func start_school_car() -> void:
+	interiors.leave_now()
 	if mode == "car" and not temp_vehicle:
 		state.car_pos = car.position
 		state.car_heading = car.heading
@@ -1610,6 +1630,11 @@ func _unhandled_input(e: InputEvent) -> void:
 		else:
 			_try_enter_car(true)
 	elif e.is_action_pressed("interact"):
+		if interiors.interact():
+			return
+		if _poi_near != "" and interiors.has_room(_poi_near) and mode == "foot":
+			interiors.enter(_poi_near)
+			return
 		if life.pay_gang() or econ.change_tire() or acts.interact() or transport.interact() or places.interact() or crime.interact() or world.interact() or story.interact():
 			return
 		if _poi_near != "":
@@ -1716,6 +1741,8 @@ func _sl_physics_process(delta: float) -> void:
 			foot.walk(delta, inp, cam_yaw)
 			foot.position.x = clampf(foot.position.x, prison_pos().x - 32.0, prison_pos().x + 32.0)
 			foot.position.z = clampf(foot.position.z, prison_pos().y - 32.0, prison_pos().y + 32.0)
+		elif interiors.frozen():
+			foot.velocity = Vector3.ZERO
 		else:
 			foot.walk(delta, inp, cam_yaw)
 
@@ -1820,6 +1847,9 @@ func _check_poi() -> void:
 	if in_prison > 0.0:
 		hud.set_prompt("")
 		return
+	if interiors.inside != "":
+		hud.set_prompt(interiors.prompt())
+		return
 	prompt = story.prompt(pp)
 	for pz in poi_list():
 		if prompt != "":
@@ -1828,7 +1858,7 @@ func _check_poi() -> void:
 			continue
 		if p2.distance_to(pz["pos"]) < 9.0:
 			_poi_near = pz["id"]
-			prompt = "E: " + POI_ACTIONS.get(pz["id"], pz["name"])
+			prompt = interiors.door_prompt(_poi_near) if interiors.has_room(_poi_near) else "E: " + POI_ACTIONS.get(pz["id"], pz["name"])
 			break
 	if prompt == "":
 		prompt = acts.prompt(pp)
@@ -3322,6 +3352,7 @@ func _autotest() -> void:
 	print("AUTOTEST load=", st2.load_slot(3), " money=", st2.money, " owned=", st2.owned)
 	print("AUTOTEST slot_info=", GameState.slot_info(3))
 	await _open_test()
+	await _inter_test()
 	print("AUTOTEST DONE")
 	get_tree().quit()
 
@@ -3371,6 +3402,248 @@ func _open_test() -> void:
 	old.load_slot(9)
 	print("OPENTEST migrate 11 -> ", old.mission, " ", story.MISSIONS[old.mission]["t"])
 	DirAccess.remove_absolute("user://slot9.cfg")
+
+## Sinov: ichki xonalar (DXM to'liq pasport jarayoni, SIM, avtomaktab, kafe, kassa, xizmat, ish vaqti).
+func _inter_test() -> void:
+	force_new_start = true
+	start_game(2, true)
+	force_new_start = false
+	interiors.instant = true
+	interiors.no_auto_enter = true
+	state.money = 3000000
+	state.hour = 10.0
+	var ok := true
+	var door: Vector3 = city.poi_nodes["dxm"]
+	_place_on_foot(door + Vector3(2, 0.3, 0))
+	_check_poi()
+	print("INTERTEST door prompt='", hud.prompt_l.text if "prompt_l" in hud else "?", "' near=", _poi_near)
+	interiors.enter("dxm")
+	await get_tree().create_timer(0.3).timeout
+	print("INTERTEST dxm inside=", interiors.inside, " foot=", foot.position, " player_pos=", player_pos(), " seats=", interiors.seats.size(), " spots=", interiors.spots.size(), " stage=", interiors.dx.get("stage"))
+	ok = ok and interiors.inside == "dxm" and player_pos().distance_to(door) < 12.0
+	interiors.take_ticket()
+	for i in 10:
+		if interiors.dx["stage"] != "wait":
+			break
+		interiors._next_call()
+	print("INTERTEST queue stage=", interiors.dx["stage"], " board=", interiors._board.text.replace("\n", " | "))
+	var free: Dictionary = {}
+	for s in interiors.seats:
+		if s["free"]:
+			free = s
+			break
+	interiors.sit(free)
+	print("INTERTEST sit seated=", interiors.seated, " frozen=", interiors.frozen(), " prompt=", interiors.prompt())
+	interiors.stand()
+	interiors._win_cb()
+	_flush_dialog()
+	print("INTERTEST form panel=", interiors.panel_open, " ui_open=", ui_open())
+	interiors._close_panel()
+	var bad: String = interiors.submit_form({"fam": "K", "ism": "Sardor", "ota": "Akmal o'g'li", "day": 30, "mon": 2, "year": 2001, "sex": 0, "place": 0})
+	var bad2: String = interiors.submit_form({"fam": "Karimov", "ism": "Sardor", "ota": "Akmal o'g'li", "day": 30, "mon": 2, "year": 2001, "sex": 0, "place": 0})
+	var good: String = interiors.submit_form({"fam": "Karimov", "ism": "Sardor", "ota": "Akmal o'g'li", "day": 14, "mon": 3, "year": 2001, "sex": 0, "place": 0})
+	print("INTERTEST form bad='", bad, "' bad2='", bad2, "' good='", good, "' stage=", interiors.dx["stage"])
+	var m0: int = state.money
+	_flush_dialog()
+	_press_inter("Naqd")
+	await get_tree().create_timer(0.1).timeout
+	print("INTERTEST paid=", m0 - state.money, " stage=", interiors.dx["stage"])
+	_flush_dialog()
+	await get_tree().create_timer(1.0).timeout
+	print("INTERTEST photo stage=", interiors.dx["stage"], " tries=", interiors.dx.get("tries"), " photo=", interiors.dx.get("photo") is Image, " free_cam=", free_cam)
+	interiors.finger_done()
+	_flush_dialog()
+	_press_inter("Imzolash")
+	await get_tree().create_timer(0.3).timeout
+	print("INTERTEST sign strokes=", (interiors.dx.get("sign", []) as Array).size(), " stage=", interiors.dx["stage"])
+	interiors._win_cb()
+	_press_inter("Kartani olish")
+	_flush_dialog()
+	var idc: Dictionary = state.id_card
+	print("INTERTEST id passport=", state.passport, " card=", idc.get("no"), " pinfl=", idc.get("pinfl"), " len=", String(idc.get("pinfl", "")).length(), " name=", idc.get("fam"), " ", idc.get("ism"), " until=", idc.get("until"))
+	ok = ok and state.passport and String(idc.get("pinfl", "")).length() == 14
+	save_game()
+	print("INTERTEST save inside player_pos=", state.player_pos, " door=", door)
+	interiors.leave_now()
+	print("INTERTEST left inside='", interiors.inside, "' foot=", foot.position, " sun=", sun.visible)
+	# SIM
+	_place_on_foot(city.poi_nodes["sim"] + Vector3(2, 0.3, 0))
+	interiors.enter("sim")
+	interiors._sim_talk()
+	_flush_dialog()
+	_press_inter("+998")
+	_press_inter("Imzolash")
+	_press_inter("Naqd")
+	_flush_dialog()
+	print("INTERTEST sim=", state.sim, " number=", state.phone_number)
+	ok = ok and state.sim
+	interiors.leave_now()
+	# Avtomaktab
+	_place_on_foot(city.poi_nodes["school"] + Vector3(2, 0.3, 0))
+	interiors.enter("school")
+	interiors._school_reg()
+	_flush_dialog()
+	_press_inter("Naqd")
+	var pc: Dictionary = {}
+	for s in interiors.seats:
+		if s["free"] and s["kind"] == "pc":
+			pc = s
+			break
+	interiors.sit(pc)
+	print("INTERTEST school paid_used=", not interiors._school_paid, " menu=", menus.cur, " seated=", interiors.seated)
+	ok = ok and menus.cur == "shop_school"
+	menus.hide_all()
+	interiors.stand()
+	interiors.leave_now()
+	# Kafe (ofitsiant)
+	_place_on_foot(city.poi_nodes["osh"] + Vector3(2, 0.3, 0))
+	interiors.enter("osh")
+	state.hunger = 20.0
+	var cs: Dictionary = {}
+	for s in interiors.seats:
+		if s["free"]:
+			cs = s
+			break
+	var m1: int = state.money
+	interiors.sit(cs)
+	await get_tree().create_timer(0.5).timeout
+	_flush_dialog()
+	print("INTERTEST cafe stage=", interiors.cafe.get("stage"), " panel=", interiors.panel_open)
+	_press_inter("Palov")
+	await get_tree().create_timer(0.8).timeout
+	print("INTERTEST cafe after order stage=", interiors.cafe.get("stage"))
+	_press_inter("To'lash + 5")
+	print("INTERTEST cafe hunger=", state.hunger, " paid=", m1 - state.money, " stage='", interiors.cafe.get("stage", ""), "'")
+	ok = ok and float(state.hunger) > 60.0
+	interiors.stand()
+	interiors.leave_now()
+	# Kassa (fast-fud)
+	_place_on_foot(city.poi_nodes["fastfud"] + Vector3(2, 0.3, 0))
+	interiors.enter("fastfud")
+	state.hunger = 20.0
+	interiors._counter_cb()
+	_press_inter("Lavash")
+	await get_tree().create_timer(0.3).timeout
+	interiors._counter_cb()
+	var fs: Dictionary = {}
+	for s in interiors.seats:
+		if s["free"]:
+			fs = s
+			break
+	interiors.sit(fs)
+	await get_tree().create_timer(0.3).timeout
+	print("INTERTEST fastfud hunger=", state.hunger, " stage='", interiors.cafe.get("stage", ""), "'")
+	ok = ok and float(state.hunger) > 50.0
+	interiors.stand()
+	interiors.leave_now()
+	# xizmatlar
+	for id in ["post", "hospital", "police", "kiyim", "sartarosh", "sport", "kino", "choyxona", "kabob", "somsa"]:
+		_place_on_foot(city.poi_nodes.get(id, door) + Vector3(2, 0.3, 0))
+		state.hour = 12.0
+		var e: bool = interiors.enter(id)
+		var nn: int = interiors.room.get_child_count() if interiors.room else 0
+		if interiors.ROOMS[id]["k"] == "service":
+			interiors._service(id)
+		print("INTERTEST room ", id, " entered=", e, " nodes=", nn, " seats=", interiors.seats.size(), " menu=", menus.cur)
+		ok = ok and e
+		menus.hide_all()
+		interiors.leave_now()
+	# ish vaqti
+	state.hour = 22.0
+	var d0: int = state.day
+	_place_on_foot(door + Vector3(2, 0.3, 0))
+	var pr: String = interiors.door_prompt("dxm")
+	var e2: bool = interiors.enter("dxm")
+	print("INTERTEST closed prompt='", pr, "' entered=", e2, " hour=", state.hour, " day+", state.day - d0)
+	ok = ok and not e2 and float(state.hour) < 9.0
+	interiors.instant = false
+	interiors.no_auto_enter = false
+	print("INTERTEST RESULT ", "OK" if ok else "FAIL")
+
+## Skrinshotlar: har xona o'yin kamerasidan va umumiy ko'rinish, DXM anketa va ID karta.
+func _inter_shots() -> void:
+	start_game(2, true)
+	interiors.instant = true
+	interiors.no_auto_enter = true
+	state.hour = 11.0
+	state.money = 3000000
+	_update_env(true)
+	var only := OS.get_environment("INTER_ONLY")
+	for id in ["dxm", "sim", "school", "choyxona", "osh", "kabob", "fastfud", "somsa", "post", "hospital", "police", "kiyim", "sartarosh", "sport", "kino"]:
+		if only != "" and not id in only.split(","):
+			continue
+		_place_on_foot(city.poi_nodes.get(id, Vector3.ZERO) + Vector3(2, 0.3, 0))
+		state.hour = 11.0
+		interiors.enter(id)
+		foot.position += Vector3(0, 0, 1.5)
+		_snap_camera()
+		for i in 30:
+			await get_tree().process_frame
+		await _shot("/tmp/inter_%s_a.png" % id)
+		var r: Dictionary = interiors.ROOMS[id]
+		free_cam = true
+		cam.global_position = interiors.origin + Vector3(float(r["w"]) / 2.0 - 0.6, 3.3, 0.6)
+		cam.look_at(interiors.origin + Vector3(-1.0, 0.8, float(r["d"]) * 0.62), Vector3.UP)
+		cam.reset_physics_interpolation()
+		for i in 12:
+			await get_tree().process_frame
+		await _shot("/tmp/inter_%s_b.png" % id)
+		free_cam = false
+		if id == "dxm":
+			interiors.take_ticket()
+			interiors.dx["stage"] = "form"
+			interiors.open_form()
+			for i in 8:
+				await get_tree().process_frame
+			await _shot("/tmp/inter_dxm_form.png")
+			interiors._close_panel()
+			interiors.submit_form({"fam": "Karimov", "ism": "Sardor", "ota": "Akmal o'g'li", "day": 14, "mon": 3, "year": 2001, "sex": 0, "place": 0})
+			_flush_dialog()
+			interiors._close_panel()
+			interiors.dx["stage"] = "photo"
+			interiors.take_photo()
+			await get_tree().create_timer(1.5).timeout
+			interiors.finger_done()
+			_flush_dialog()
+			for i in 6:
+				await get_tree().process_frame
+			await _shot("/tmp/inter_dxm_sign.png")
+			_press_inter("Imzolash")
+			await get_tree().create_timer(0.4).timeout
+			interiors._win_cb()
+			for i in 8:
+				await get_tree().process_frame
+			await _shot("/tmp/inter_dxm_card.png")
+			interiors._close_panel()
+		if id == "choyxona":
+			for s in interiors.seats:
+				if s["free"]:
+					interiors.sit(s)
+					break
+			await get_tree().create_timer(0.6).timeout
+			_flush_dialog()
+			interiors._close_panel()
+			_snap_camera()
+			for i in 20:
+				await get_tree().process_frame
+			await _shot("/tmp/inter_choyxona_sit.png")
+			interiors.stand()
+		interiors.leave_now()
+	print("INTERSHOTS DONE")
+	get_tree().quit()
+
+func _press_inter(prefix: String) -> void:
+	if interiors._panel == null:
+		print("INTERTEST   no panel for '", prefix, "'")
+		return
+	var st: Array = [interiors._panel]
+	while not st.is_empty():
+		var n: Node = st.pop_back()
+		if n is Button and String((n as Button).text).begins_with(prefix) and not (n as Button).disabled:
+			(n as Button).pressed.emit()
+			return
+		st.append_array(n.get_children())
+	print("INTERTEST   button not found '", prefix, "'")
 
 func _flush_dialog() -> void:
 	story._lines.clear()

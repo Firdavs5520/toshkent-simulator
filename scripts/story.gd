@@ -96,6 +96,12 @@ const LOOKS := {
 	"Xodima": [Color(0.2, 0.32, 0.55), Color(0.15, 0.17, 0.25), Color(0.82, 0.64, 0.52), Color(0.08, 0.06, 0.05), {"female": true, "long_sleeve": true}],
 	"Instruktor": [Color(0.92, 0.92, 0.9), Color(0.16, 0.2, 0.32), Color(0.76, 0.56, 0.44), Color(0.12, 0.1, 0.08), {"hair_len": 0.15, "beard": 0.3, "long_sleeve": true}],
 	"Botir aka (telefonda)": [Color(0.16, 0.3, 0.26), Color(0.2, 0.2, 0.22), Color(0.72, 0.52, 0.4), Color(0.45, 0.43, 0.42), {"hair_len": 0.2, "beard": 0.95, "long_sleeve": true, "hat": "doppi", "pattern": 2}],
+	"Konsultant": [Color(0.1, 0.62, 0.42), Color(0.12, 0.13, 0.16), Color(0.8, 0.6, 0.46), Color(0.06, 0.05, 0.04), {"hair_len": 0.25, "beard": 0.1, "long_sleeve": true}],
+	"Administrator": [Color(0.15, 0.3, 0.6), Color(0.14, 0.14, 0.18), Color(0.83, 0.65, 0.53), Color(0.1, 0.07, 0.05), {"female": true, "long_sleeve": true}],
+	"Qo'riqchi": [Color(0.12, 0.13, 0.15), Color(0.1, 0.1, 0.12), Color(0.72, 0.52, 0.4), Color(0.04, 0.03, 0.03), {"hair_len": 0.1, "beard": 0.4, "long_sleeve": true}],
+	"Usta": [Color(0.95, 0.95, 0.95), Color(0.15, 0.15, 0.18), Color(0.74, 0.54, 0.4), Color(0.05, 0.04, 0.03), {"hair_len": 0.3, "beard": 0.8}],
+	"Murabbiy": [Color(0.75, 0.2, 0.15), Color(0.12, 0.12, 0.14), Color(0.72, 0.52, 0.4), Color(0.05, 0.04, 0.03), {"hair_len": 0.1, "beard": 0.3}],
+	"Kassir": [Color(0.55, 0.15, 0.3), Color(0.15, 0.12, 0.15), Color(0.82, 0.64, 0.52), Color(0.12, 0.08, 0.05), {"female": true}],
 	"Pochtachi": [Color(0.2, 0.35, 0.6), Color(0.15, 0.15, 0.2), Color(0.8, 0.6, 0.46), Color(0.08, 0.06, 0.05), {"female": true}],
 }
 
@@ -285,7 +291,7 @@ func _rebuild_giver(who: String) -> void:
 
 func _role(who: String) -> String:
 	return {"Jasur": "do'st", "Botir aka": "taksi parki egasi", "Qora Sardor": "ko'cha boshlig'i", "Mahalla raisi": "mahalla",
-		"Leytenant": "militsiya", "Shifokor": "kasalxona", "Onam (telefonda)": "qo'ng'iroq", "Botir aka (telefonda)": "qo'ng'iroq", "Instruktor": "avtomaktab", "Xodima": "davlat xizmatlari", "Siz": "", "Tanlov": ""}.get(who, "")
+		"Leytenant": "militsiya", "Shifokor": "kasalxona", "Onam (telefonda)": "qo'ng'iroq", "Botir aka (telefonda)": "qo'ng'iroq", "Instruktor": "avtomaktab", "Xodima": "davlat xizmatlari", "Konsultant": "aloqa do'koni", "Administrator": "avtomaktab", "Qo'riqchi": "qo'riqlash", "Usta": "sartarosh", "Murabbiy": "sport zali", "Kassir": "kassa", "Siz": "", "Tanlov": ""}.get(who, "")
 
 func say(lines: Array, done: Callable) -> void:
 	_lines = lines.duplicate()
@@ -524,7 +530,12 @@ func _finish() -> void:
 	# suhbatdan keyin kerakli oyna darhol ochiladi (pasport, SIM, imtihon): o'yinchi qidirib yurmaydi
 	var af := String(m.get("after", ""))
 	if (af == "dxm" and not st.passport) or (af == "sim" and not st.sim) or (af == "school" and not st.licence):
-		main.menus.open_shop(af)
+		# oyna emas: binoga kirasiz (ichkarida navbat, xodimlar, bosqichlar)
+		get_tree().create_timer(2.2).timeout.connect(func():
+			var pn = main.city.poi_nodes.get(af)
+			if main.interiors and not main.interiors.no_auto_enter and main.mode == "foot" and main.interiors.inside == "" \
+					and pn != null and main.foot.position.distance_to(pn) < 30.0 and not main.ui_open():
+				main.interiors.enter(af))
 	if not nx.is_empty():
 		st.message(String(nx["giver"]), "Yangi missiya: \"%s\". Xaritadagi sariq ! belgisiga keling." % nx["t"])
 	else:
