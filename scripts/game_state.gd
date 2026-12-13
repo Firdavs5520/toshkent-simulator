@@ -2,6 +2,7 @@ extends RefCounted
 ## O'yinchi holati: pul, hujjatlar, mashinalar, xabarlar. 3 ta saqlash joyi.
 
 const CarFactory = preload("res://scripts/car_factory.gd")
+const Sound = preload("res://scripts/sound.gd")
 
 var slot := 1
 var money := 2000000
@@ -99,6 +100,8 @@ const UNTAXED := ["Promokod", "Kredit", "Sovg'a", "Valyuta", "Jarima", "Sug'urta
 
 func add_money(sum: int, text: String) -> void:
 	money += sum
+	if sum >= 1000:
+		Sound.ui("cash", -9.0)
 	if sum > 0:
 		var taxed := true
 		for u in UNTAXED:

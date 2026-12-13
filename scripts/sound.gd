@@ -44,7 +44,9 @@ func setup(m) -> void:
 	for a in AMB:
 		if bank.has(a):
 			var ap := AudioStreamPlayer.new()
-			ap.stream = bank[a][0]
+			ap.stream = (bank[a][0] as AudioStream).duplicate()
+			if ap.stream is AudioStreamOggVorbis:
+				(ap.stream as AudioStreamOggVorbis).loop = true
 			ap.bus = "Ambience"
 			ap.volume_db = -60.0
 			add_child(ap)
@@ -79,8 +81,6 @@ func _buses() -> void:
 		AudioServer.add_bus_effect(a, lp)
 
 func _scan() -> void:
-	if not DirAccess.dir_exists_absolute(ROOT):
-		return
 	for d in ResourceLoader.list_directory(ROOT):
 		if not d.ends_with("/"):
 			continue

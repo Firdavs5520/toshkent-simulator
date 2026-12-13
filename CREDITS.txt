@@ -61,3 +61,12 @@ Shahar yo'llari, binolar, parklar va suv OpenStreetMap ma'lumotidan (Geofabrik U
 - "121-60-25 panel building" — Randonavt, CC BY 4.0, https://sketchfab.com/3d-models/121-60-25-panel-building-ff12c3fb24c94d908bb9f48227e4b50f
 - "Vagharshyan 24/6 Tower — Tiny Yerevan" — 032zolotarev, CC BY 4.0, https://sketchfab.com/3d-models/b7b6b67c0038403c8ddc2232cfecef49
 - "Stylized Mosque" — ChrisCLP, CC BY 4.0, https://sketchfab.com/3d-models/f18722b66d1e459b94e189fb3f41781f
+
+Ovozlar (assets/audio), hammasi CC0:
+- Shahar shovqini: "High traffic road sounds" — IgnasD (opengameart.org)
+- Chigirtkalar: "Crickets ambient noise loopable" — Wolfgang_ (opengameart.org)
+- Yomg'ir: "Rain loopable" — Ylmir (opengameart.org)
+- Olomon: "Crowd shouting/speaking ambience" — StarNinjas (opengameart.org)
+- Qushlar: "Ambient bird sounds" — isaiah658 (opengameart.org)
+- Qadamlar: "Impact Sounds", tugmalar: "UI Audio" — Kenney (kenney.nl)
+- Telefon, pul, missiya ovozlari: o'yin uchun kod bilan yaratilgan

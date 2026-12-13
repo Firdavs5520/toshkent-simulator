@@ -1,5 +1,12 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.5 (2026-12-13)
+- Yangi o'yin boshlanishi: uyda piyoda boshlaysiz, mashina hali yo'q. Pasport va SIM karta piyoda yoki metroda, keyin Avtomaktabda imtihon (o'quv mashinasida), so'ng Botir aka Kobraning kalitini beradi.
+- Endi guvohnomasiz haydash kerak bo'lgan missiya yo'q. Eski saqlashlar yangi tartibga o'tkaziladi.
+- Ovozlar: shahar shovqini, kechasi chigirtkalar, yomg'ir, Chorsu yonida olomon, qadam tovushi, tugma, telefon, pul va missiya ovozlari. Suhbat paytida musiqa pasayadi, mashina ichida ko'cha ovozi bo'g'iq.
+- Xarita: yo'l ustidagi binolar olib tashlandi, mashina "sakrashi" tuzatildi, ko'proq daraxtlar, avtobus bekatlari, metro kirishlari, rangli panel uylar.
+- Tuzatildi: shaharning uzoq qismlarida o'yinchi yer ostiga tushib ketardi.
+
 ## v0.9.4 (2026-12-13)
 - Yangi Kobra: o'zimiz yasagan model, eshiklari ochiladi, rul aylanadi.
 - 8 GB va kam operativ xotirali kompyuterlar uchun avtomatik yengil rejim.
