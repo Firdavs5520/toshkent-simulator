@@ -16,7 +16,7 @@ Litsenziya: creativecommons.org/licenses/by/4.0
 Quaternius: Universal Animation Library va Ultimate Modular Characters (CC0), quaternius.com
 
 ## Shriftlar (SIL Open Font License 1.1)
-Unbounded (NaN), Manrope (Mikhail Sharanda)
+Unbounded (NaN), Manrope (Mikhail Sharanda), Barlow (Jeremy Tribby), Oswald (Vernon Adams and contributors)
 
 ## Yo'l harakati, ko'cha jihozlari va daraxtlar (Sketchfab)
 O'yinda qayta ishlangan (siqilgan, raqam va belgilar olib tashlangan, ranglari o'zgartirilgan).

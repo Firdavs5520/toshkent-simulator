@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/bld_5storey_0.jpg-c0b730f2977e8fc56efc5ebc4dc
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

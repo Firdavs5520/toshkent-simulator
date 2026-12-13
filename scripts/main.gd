@@ -160,6 +160,13 @@ func _boot() -> void:
 	menus.show_loading(0.08, Lang.t("Shahar qurilmoqda"))
 	await _frames(1)
 	real_map = "--osm" in OS.get_cmdline_user_args() or (not "--oldcity" in OS.get_cmdline_user_args() and bool(settings.data.get("real_map", true)))
+	# xavfsizlik: xarita fayli yo'q bo'lsa yoki oldingi ishga tushish oxiriga yetmagan bo'lsa — eski shahar
+	# (o'yin baribir ochiladi va yangilanish orqali tuzatish kela oladi)
+	if real_map and not FileAccess.file_exists("res://assets/city/tashkent.city"):
+		push_warning("[osm] xarita fayli topilmadi, eski shahar ishlatiladi")
+		real_map = false
+	if real_map and settings.safe_mode and not "--osm" in OS.get_cmdline_user_args():
+		real_map = false
 	city = OsmCity.new() if real_map else City.new()
 	city.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(city)
@@ -351,6 +358,10 @@ func _boot() -> void:
 		_sit_shots()
 	elif "--osmshots" in args:
 		_osm_shots()
+	elif "--cleanshots" in args:
+		_clean_shots()
+	elif "--hudshots" in args:
+		_hud_shots()
 	else:
 		menus.show_main()
 		if updater.REPO != "":
@@ -615,6 +626,45 @@ func _osm_shots() -> void:
 	hud.toggle_bigmap()
 	await get_tree().create_timer(1.0).timeout
 	await _shot("/tmp/osm_game_map.png")
+	get_tree().quit()
+
+## Dizayn maketlari uchun HUD'siz kadrlar (kunduzi, oqshom, tun).
+func _clean_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	for h in [[11.0, "day"], [18.6, "dusk"], [22.5, "night"]]:
+		state.hour = h[0]
+		_update_env(true)
+		hud.visible = false
+		await get_tree().create_timer(4.0).timeout
+		await _shot("/tmp/clean_%s.png" % h[1])
+	get_tree().quit()
+
+## Yangi HUD tekshiruvi: yo'l ko'rsatgich, xabar, tugma, tezlik; kunduzi va tunda.
+func _hud_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	state.hour = 16.5
+	_update_env(true)
+	var cp: Vector3 = car.position
+	set_waypoint(Vector2(cp.x + 300.0, cp.z + 420.0))
+	Input.action_press("gas")
+	await get_tree().create_timer(3.0).timeout
+	hud.toast("Kundalik sovg'a: +50 000 so'm (1 kun ketma-ket)", UI.GOLD)
+	state.money += 50000
+	hud.toast("Dilshod aka: pasportsiz ish yo'q, uka. Avval xizmatlar markaziga bor.", UI.CYAN)
+	hud.overhear("Sotuvchi", "Issiq somsa! Yangi uzilgan!")
+	await get_tree().create_timer(0.6).timeout
+	await _shot("/tmp/hud_day.png")
+	Input.action_release("gas")
+	hud.toast("Qorningiz och! Choyxona yoki somsaxonaga boring", Color(1, 0.75, 0.3))
+	police.wanted = 2
+	state.hour = 22.0
+	_update_env(true)
+	await get_tree().create_timer(2.5).timeout
+	await _shot("/tmp/hud_night.png")
 	get_tree().quit()
 
 func _frames(n: int) -> void:
