@@ -9,6 +9,10 @@ LAT0, LON0 = 41.3111, 69.2797
 KX = 111320.0 * math.cos(math.radians(LAT0))
 KZ = 110540.0
 
+BBOX = (69.17, 41.262, 69.312, 41.356)   # build_city.py bilan bir xil
+# OSM da izi yo'q yoki noto'g'ri: qo'lda (tools/bldkit, 2026-12-13). Qayta yig'ishda shular saqlanadi.
+KEEP_FROM_OLD = ["kokaldosh", "hazrati_imom"]
+
 WANT = {
     "minor": ("Минор", "mosque"),
     "hazrati_imom": ("Hazrati Imom masjidi", "mosque"),
@@ -36,6 +40,9 @@ class H(osmium.SimpleHandler):
             if nm != want or (bt and a.tags.get("building") != bt) or k in self.out:
                 continue
             ring = max(a.outer_rings(), key=lambda r: len(r))
+            n0 = ring[0]
+            if not (BBOX[0] <= n0.lon <= BBOX[2] and BBOX[1] <= n0.lat <= BBOX[3]):
+                continue   # boshqa shahardagi bir xil nomli bino (Buxorodagi Ko'kaldosh)
             pts = [proj(n.lon, n.lat) for n in ring]
             if len(pts) > 1 and pts[0] == pts[-1]:
                 pts = pts[:-1]
@@ -46,6 +53,13 @@ class H(osmium.SimpleHandler):
 
 h = H()
 h.apply_file(sys.argv[1], locations=True)
+try:
+    old = json.load(open(sys.argv[2]))["landmarks"]
+    for k in KEEP_FROM_OLD:
+        if k in old:
+            h.out[k] = old[k]
+except (OSError, ValueError, KeyError):
+    pass
 missing = [k for k in WANT if k not in h.out]
 print("found", sorted(h.out), "missing", missing)
 with open(sys.argv[2], "w") as f:

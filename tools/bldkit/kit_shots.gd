@@ -144,9 +144,9 @@ func _landmarks(keys: PackedStringArray, tag: String) -> void:
 		var views := [
 			["front", C3 + F * (R * 0.5 + 45.0) + Vector3(0, 1.7, 0), C3 + Vector3(0, 14.0, 0)],
 			["close", C3 + F * (R * 0.5 + 12.0) + S * 6.0 + Vector3(0, 1.7, 0), C3 + F * (R * 0.4) + Vector3(0, 9.0, 0)],
-			["quarter", C3 + F * (R * 0.6 + 40.0) + S * (R * 0.6 + 40.0) + Vector3(0, 6.0, 0), C3 + Vector3(0, 12.0, 0)],
+			["quarter", C3 + F * (R * 0.45 + 30.0) + S * (R * 0.45 + 30.0) + Vector3(0, 7.0, 0), C3 + Vector3(0, 11.0, 0)],
 			["air", C3 + F * (R + 50.0) - S * (R * 0.6) + Vector3(0, 55.0, 0), C3],
-			["far", C3 + F * (R + 260.0) + S * 80.0 + Vector3(0, 12.0, 0), C3 + Vector3(0, 15.0, 0)],
+			["far", C3 + F * (R + 240.0) + S * 70.0 + Vector3(0, 75.0, 0), C3 + Vector3(0, 10.0, 0)],
 			["back", C3 - F * (R * 0.5 + 40.0) - S * 20.0 + Vector3(0, 3.0, 0), C3 + Vector3(0, 12.0, 0)],
 		]
 		var only := OS.get_environment("KITVIEWS")
@@ -157,6 +157,7 @@ func _landmarks(keys: PackedStringArray, tag: String) -> void:
 			cam.look_at(v[2], Vector3.UP)
 			for k in 6:
 				await get_tree().process_frame
+			print("[kit] cam ", cam.global_position, " cur=", get_viewport().get_camera_3d() == cam, " tiles=", city.tiles.size(), " kit=", city.get_node_or_null("LandmarkKit_" + key) != null)
 			await main._shot("/tmp/kit/%s_lm_%s_%s.png" % [tag, key, v[0]])
 			print("[kit] lm %s %s tri=%d" % [key, v[0], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
 		if only == "" or "night" in only:

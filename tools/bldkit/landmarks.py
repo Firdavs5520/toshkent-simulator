@@ -520,11 +520,14 @@ def build_minor():
     for x in xs:
         if abs(x) >= 8.5:
             m.col.append((x - 0.5, 1.2, AZ1 - 1.3, x + 0.5, y0 + 7.4, AZ1 - 0.3))
+    # ---- white forecourt (the real mosque stands on a wide marble square by the Ankhor)
+    pl = plaza("plaza", -52.0, -46.0, 52.0, 50.0, "marble", (0.9, 0.9, 0.88, 0), cut=(-PX, PZ0, PX, PZ1))
     # ---- recentre: footprint centre at origin (platform spans z -34..30)
     zc = (PZ0 + PZ1) / 2
-    m.v = [(x, y, z - zc) for (x, y, z) in m.v]
+    for mm in (m, pl):
+        mm.v = [(x, y, z - zc) for (x, y, z) in mm.v]
     m.col = [(a, b, c - zc, d, e, f - zc) for (a, b, c, d, e, f) in m.col]
-    return [m]
+    return [m, pl]
 
 
 def place(m, part, A, B):
@@ -603,6 +606,15 @@ def pishtaq(PW, PH, PD, y0, nw, nh, ah, mat, col, frame=COBALT, frame2=TURQ, doo
     # niche back wall
     bz = -PD
     part.quad((-nw / 2, y0, bz), (nw / 2, y0, bz), (nw / 2, y0 + nh, bz), (-nw / 2, y0 + nh, bz), back_mat or mat, col)
+    # tympanum: closes the pointed arch above the niche back (seen through the stepped vault)
+    ct = arch_curve(0.0, nw, y0 + nh, ah)
+    cb = (0.0, y0 + nh)
+    for j in range(len(ct) - 1):
+        a, b = ct[j], ct[j + 1]
+        tri = [cb, a, b]
+        if (a[0] - cb[0]) * (b[1] - cb[1]) - (a[1] - cb[1]) * (b[0] - cb[0]) < 0:
+            tri = [cb, b, a]
+        part.poly([(x, y, bz + 0.005) for x, y in tri], "glazed", frame2)
     if door:
         dw, dh = min(3.6, nw * 0.4), min(4.6, nh * 0.42)
         part.box(-dw / 2, y0, bz, dw / 2, y0 + dh, bz + 0.15, "wood_boards", (0.55, 0.33, 0.2, 0))
@@ -638,6 +650,30 @@ def pishtaq(PW, PH, PD, y0, nw, nh, ah, mat, col, frame=COBALT, frame2=TURQ, doo
     zb = -PD - 0.5     # back face (seen from the roof and from behind)
     part.quad((PW / 2, y0, zb), (-PW / 2, y0, zb), (-PW / 2, PH, zb), (PW / 2, PH, zb), mat, col)
     return part
+
+
+def plaza(name, x0, z0, x1, z1, mat, base, cut=None, y=0.05):
+    """Paved forecourt as its own mesh (kept out of the model's fit/scale): 4 m stone slabs in two
+    close tones, a darker 1.6 m border band and a low kerb. cut = (x0, z0, x1, z1) left open
+    (the building platform)."""
+    p = L(name)
+    T = 4.0
+    tones = [tuple(c * k for c in base[:3]) + (0,) for k in (1.0, 0.92, 0.97)]
+    edge = tuple(c * 0.72 for c in base[:3]) + (0,)
+    nx, nz = int((x1 - x0) // T), int((z1 - z0) // T)
+    for i in range(nx):
+        for j in range(nz):
+            a, b = x0 + i * T, z0 + j * T
+            c, d = a + T, b + T
+            if cut and a >= cut[0] - 0.01 and c <= cut[2] + 0.01 and b >= cut[1] - 0.01 and d <= cut[3] + 0.01:
+                continue
+            border = i == 0 or j == 0 or i == nx - 1 or j == nz - 1
+            col = edge if border else tones[(i * 7 + j * 3 + (i // 3) * (j // 2)) % 3]
+            p.hpoly([(a, b), (c, b), (c, d), (a, d)], y, mat, col)
+    X1, Z1 = x0 + nx * T, z0 + nz * T
+    for (a, b, c, d) in [(x0 - 0.3, z0 - 0.3, X1 + 0.3, z0), (x0 - 0.3, Z1, X1 + 0.3, Z1 + 0.3), (x0 - 0.3, z0, x0, Z1), (X1, z0, X1 + 0.3, Z1)]:
+        p.prism(rect2(a, b, c, d), 0.0, y + 0.12, mat, edge)
+    return p
 
 
 def guldasta(m, cx, cz, H, r, mat="brick", col=WHITE, dome_col=TURQ):
@@ -845,10 +881,13 @@ def build_hazrati_imom():
     for sx in (-1, 1):
         cx = sx * (PW / 2 + 2.6)
         m.col.append((cx - 2.9, y0, AZ1 - 3.9, cx + 2.9, 53.0, AZ1 + 1.9))
+    # square in front of the mosque (paved, warm limestone)
+    pl = plaza("plaza", -48.0, -32.0, 48.0, 72.0, "limestone", (0.86, 0.8, 0.7, 0), cut=(-PX, PZ0, PX, PZ1))
     zc = (PZ0 + PZ1 + 1.2) / 2
-    m.v = [(x, y, z - zc) for (x, y, z) in m.v]
+    for mm in (m, pl):
+        mm.v = [(x, y, z - zc) for (x, y, z) in mm.v]
     m.col = [(a, b, c - zc, d, e, f - zc) for (a, b, c, d, e, f) in m.col]
-    return [m]
+    return [m, pl]
 
 
 BUILD = {"minor": build_minor, "kokaldosh": build_kokaldosh, "hazrati_imom": build_hazrati_imom}

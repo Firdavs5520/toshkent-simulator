@@ -43,6 +43,11 @@ func build(c) -> void:
 		if poly.size() < 3:
 			continue
 		var o := obb_of(poly)
+		if data[key].has("front"):      # qo'lda berilgan old tomon (maydonga qaraydi)
+			var fq: Array = data[key]["front"]
+			o.append(Vector2(float(fq[0]), float(fq[1])).normalized())
+		for bx in data[key].get("clear", []):   # majmua maydonidagi to'ldiruvchi uylar va daraxtlarni olib tashlash
+			_clear_box(Rect2(Vector2(float(bx[0]), float(bx[1])), Vector2(float(bx[2]) - float(bx[0]), float(bx[3]) - float(bx[1]))))
 		_hide_inside(o, 8.0 if key in ["minor", "hazrati_imom", "kokaldosh"] else 3.0)
 		_body = StaticBody3D.new()
 		_body.name = "LandmarkBody_" + key
@@ -109,6 +114,7 @@ func set_night(nt: float) -> void:
 		kit_glass.set_shader_parameter("night", nt)
 	if kit_mat:
 		kit_mat.set_shader_parameter("bounce", 0.09 * (1.0 - nt))
+		kit_mat.set_shader_parameter("flood", smoothstep(0.4, 0.9, nt))
 
 
 ## Model: lokal X old fasad bo'ylab, +Z old fasaddan ko'chaga, markaz izning o'rtasida. Haqiqiy o'lchamda;
@@ -137,6 +143,10 @@ func _place_kit(key: String, glb: String, o: Array) -> void:
 			var glass := nm.begins_with("glass") or (nm == "" and si == 1)
 			m.set_surface_override_material(si, kit_glass if glass else kit_mat)
 		m.visibility_range_end = 4500.0
+		if m.name.begins_with("plaza"):       # maydon tosh yo'lagi: o'lcham/masshtabga kirmaydi
+			m.visibility_range_end = 900.0
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			continue
 		var bb := m.get_aabb()
 		aabb = bb if first else aabb.merge(bb)
 		first = false
@@ -151,7 +161,7 @@ func _place_kit(key: String, glb: String, o: Array) -> void:
 	var cw := c + Vector2(X.x, X.z) * ac.x + Vector2(Z.x, Z.z) * ac.z
 	_hide_inside([cw.x, cw.y, atan2(X.z, X.x), aabb.size.x * s, aabb.size.z * s], 2.0)
 	if "_tree_clear" in city:      # model ustida/ichida daraxt o'smasin
-		city._tree_clear.append([c, maxf(aabb.size.x, aabb.size.z) * s * 0.55])
+		city._tree_clear.append([c, Vector2(aabb.size.x, aabb.size.z).length() * s * 0.5 + 22.0])   # + maydoncha
 	city.add_child(root)
 	var cf := FileAccess.open(glb.replace(".glb", ".col"), FileAccess.READ)
 	var ang := atan2(X.z, X.x)
@@ -190,11 +200,34 @@ func _hide_inside(o: Array, margin: float) -> void:
 
 
 ## OBB tomonlaridan qaysi biri ko'chaga qaraydi: [old yo'nalish (birlik), shu tomonning uzunligi, chuqurlik]
+func _clear_box(r: Rect2) -> void:
+	var blds: Array = city.doc["buildings"]
+	for i in blds.size():
+		var b: Array = blds[i]
+		var q: Array = b[6]
+		if b.size() > 7 and String(b[7]) != "":
+			continue       # nomli tarixiy binolar qoladi
+		if r.has_point(Vector2(float(q[0]), float(q[1]))):
+			city._hidden_b[i] = true
+	if "_tree_clear" in city:
+		var st := 30.0
+		var x := r.position.x
+		while x <= r.end.x:
+			var z := r.position.y
+			while z <= r.end.y:
+				city._tree_clear.append([Vector2(x, z), st * 0.72])
+				z += st
+			x += st
+
+
 func _front(o: Array) -> Array:
 	var c := Vector2(float(o[0]), float(o[1]))
 	var ax := Vector2(cos(float(o[2])), sin(float(o[2])))
 	var ay := Vector2(-ax.y, ax.x)
 	var L := float(o[3]); var W := float(o[4])
+	if o.size() > 5:
+		var fo: Vector2 = o[5]
+		return [fo, L, W] if absf(fo.dot(ay)) > absf(fo.dot(ax)) else [fo, W, L]
 	var best: Array = [ay, L, W]
 	var bd := INF
 	for s in [[ay, L, W], [-ay, L, W], [ax, W, L], [-ax, W, L]]:
