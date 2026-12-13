@@ -241,6 +241,8 @@ func drive(delta: float, inp: Dictionary, fuel: float, health: float) -> float:
 		(w[1] as Node3D).rotation.x += v * delta / 0.34
 		if w[2]:
 			(w[0] as Node3D).rotation.y = steer * 0.5
+	if model.has_meta("steer_node"):
+		(model.get_meta("steer_node") as Node3D).rotation.z = -steer * 1.4
 	if interior.visible:
 		var sw := interior.get_node("Steer") as Node3D
 		sw.rotation.z = -steer * 1.4
