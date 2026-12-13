@@ -83,6 +83,20 @@ var _count_l: Label
 var _flash: ColorRect
 var _board: Label3D
 var _mats := {}
+var _ent_t := 0.0
+var entrances := {}      # id -> {"door": Vector3, "n": Vector3, "node": Node3D}
+
+## Kirish rangi va peshlavha rangi (har joyning o'z ko'rinishi).
+const ENT_STYLE := {
+	"dxm": [Color(0.05, 0.38, 0.55), Color.WHITE], "sim": [Color(0.0, 0.62, 0.38), Color.WHITE],
+	"school": [Color(0.1, 0.25, 0.6), Color(1.0, 0.85, 0.2)], "choyxona": [Color(0.55, 0.12, 0.1), Color(1.0, 0.86, 0.45)],
+	"osh": [Color(0.75, 0.35, 0.05), Color.WHITE], "kabob": [Color(0.6, 0.08, 0.05), Color(1.0, 0.8, 0.3)],
+	"fastfud": [Color(0.85, 0.12, 0.1), Color(1.0, 0.9, 0.2)], "somsa": [Color(0.5, 0.28, 0.1), Color(1.0, 0.92, 0.7)],
+	"post": [Color(0.05, 0.25, 0.6), Color(1.0, 0.8, 0.1)], "hospital": [Color(0.95, 0.95, 0.95), Color(0.8, 0.1, 0.1)],
+	"police": [Color(0.08, 0.15, 0.4), Color.WHITE], "kiyim": [Color(0.12, 0.12, 0.14), Color(0.95, 0.9, 0.8)],
+	"sartarosh": [Color(0.12, 0.12, 0.14), Color(0.9, 0.2, 0.2)], "sport": [Color(0.1, 0.1, 0.12), Color(1.0, 0.45, 0.1)],
+	"kino": [Color(0.3, 0.05, 0.25), Color(1.0, 0.8, 0.25)],
+}
 static var _tex := {}
 
 func setup(m) -> void:
@@ -97,7 +111,7 @@ func setup(m) -> void:
 	_ui.theme = UI.theme()
 	_layer.add_child(_ui)
 	_ticket_l = UI.lbl("", 20, UI.GOLD)
-	UI.anchor(_ticket_l, 1, 0, 1, 0, -380, 176, -24, 236)
+	UI.anchor(_ticket_l, 1, 0.3, 1, 0.3, -380, 0, -24, 60)
 	_ticket_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_ticket_l.visible = false
 	_ui.add_child(_ticket_l)
@@ -105,7 +119,7 @@ func setup(m) -> void:
 	_count_l.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_count_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_count_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	UI.anchor(_count_l, 0.5, 0.5, 0.5, 0.5, -200, -120, 200, 120)
+	UI.anchor(_count_l, 0.5, 0.78, 0.5, 0.78, -200, -100, 200, 100)
 	_count_l.visible = false
 	_ui.add_child(_count_l)
 	_flash = ColorRect.new()
@@ -325,7 +339,13 @@ func _process(delta: float) -> void:
 	SpikeLog.end()
 
 func _sl_process(delta: float) -> void:
-	if inside == "" or main == null or not main.running:
+	if main == null or not main.running:
+		return
+	_ent_t -= delta
+	if _ent_t <= 0.0 and inside == "":
+		_ent_t = 1.0
+		place_entrances()
+	if inside == "":
 		return
 	if inside == "dxm":
 		_dxm_tick(delta)
@@ -422,7 +442,7 @@ func _box(size: Vector3, pos: Vector3, mat: Material, collide := true, parent: N
 	mi.mesh = bm
 	mi.material_override = mat
 	mi.position = pos
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if collide and size.y < H * 0.8 and size.x < 6.0 and size.z < 6.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.add_child(mi)
 	if collide:
 		var sb := StaticBody3D.new()
@@ -446,7 +466,7 @@ func _cyl(r: float, h: float, pos: Vector3, mat: Material, collide := false, par
 	mi.mesh = cm
 	mi.material_override = mat
 	mi.position = pos
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if collide else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.add_child(mi)
 	if collide:
 		var sb := StaticBody3D.new()
@@ -491,13 +511,14 @@ func _sign(text: String, pos: Vector3, size := 64, col := Color.WHITE, yaw := PI
 	(parent if parent else room).add_child(l)
 	return l
 
-func _light(pos: Vector3, energy := 1.0, rng := 9.0, col := Color(1.0, 0.94, 0.84)) -> void:
+func _light(pos: Vector3, energy := 1.0, rng := 9.0, col := Color(1.0, 0.94, 0.84), shadow := false) -> void:
 	var o := OmniLight3D.new()
 	o.position = pos
 	o.light_energy = energy
 	o.omni_range = rng
 	o.light_color = col
-	o.shadow_enabled = false
+	o.shadow_enabled = shadow and main != null and main.settings != null and int(main.settings.data.get("quality", 2)) >= 2
+	o.shadow_bias = 0.06
 	room.add_child(o)
 
 ## Xona qobig'i: pol, shift, devorlar, panel, eshik, derazalar, chiroqlar.
@@ -520,39 +541,164 @@ func _shell(w: float, d: float, wall: Color, wains: Color, floor_tex: String, fl
 		_box(Vector3(w, 0.06, 0.03), Vector3(0, 1.12, z), trim, false)
 	for x in [-w / 2.0 + 0.045, w / 2.0 - 0.045]:
 		_box(Vector3(0.03, 0.06, d), Vector3(x, 1.12, d / 2.0), trim, false)
-	# eshik: shisha, ramka, CHIQISH yozuvi
+	# eshik: tashqari ko'rinishi, shisha, ramka, tutqich, CHIQISH yozuvi
+	var night: float = clampf(float(main.nt), 0.0, 1.0)
+	var view := _view_mat(night > 0.5)
 	var fr := _m(Color(0.2, 0.21, 0.23), 0.4, 0.6)
-	_box(Vector3(1.9, 2.5, 0.05), Vector3(0, 1.25, 0.04), _m(Color(0.55, 0.7, 0.78, 0.45), 0.05, 0.2), false)
-	_box(Vector3(0.08, 2.6, 0.12), Vector3(-0.98, 1.3, 0.06), fr, false)
-	_box(Vector3(0.08, 2.6, 0.12), Vector3(0.98, 1.3, 0.06), fr, false)
-	_box(Vector3(2.04, 0.1, 0.12), Vector3(0, 2.6, 0.06), fr, false)
-	_box(Vector3(0.04, 2.5, 0.07), Vector3(0, 1.25, 0.07), fr, false)
+	_quad(Vector2(1.9, 2.5), Vector3(0, 1.25, 0.012), view, 0.0)
+	var glass := _m(Color(0.75, 0.85, 0.9, 0.18), 0.04, 0.3)
+	_box(Vector3(1.9, 2.5, 0.02), Vector3(0, 1.25, 0.05), glass, false)
+	_box(Vector3(0.1, 2.62, 0.14), Vector3(-0.99, 1.31, 0.07), fr, false)
+	_box(Vector3(0.1, 2.62, 0.14), Vector3(0.99, 1.31, 0.07), fr, false)
+	_box(Vector3(2.08, 0.12, 0.14), Vector3(0, 2.62, 0.07), fr, false)
+	_box(Vector3(0.06, 2.5, 0.08), Vector3(0, 1.25, 0.07), fr, false)
+	_box(Vector3(1.9, 0.14, 0.06), Vector3(0, 0.07, 0.07), fr, false)
+	var steel := _m(Color(0.78, 0.79, 0.8), 0.25, 0.9)
+	for hx in [-0.12, 0.12]:
+		_box(Vector3(0.03, 0.55, 0.03), Vector3(hx, 1.1, 0.16), steel, false)
+		_box(Vector3(0.03, 0.03, 0.09), Vector3(hx, 1.36, 0.12), steel, false)
+		_box(Vector3(0.03, 0.03, 0.09), Vector3(hx, 0.84, 0.12), steel, false)
+	_box(Vector3(2.6, 0.02, 1.3), Vector3(0, 0.011, 0.75), _m(Color(0.45, 0.43, 0.42), 0.95), false)  # eshik oldi gilamchasi
 	_box(Vector3(0.7, 0.22, 0.04), Vector3(0, 2.95, 0.08), _m(Color(0.1, 0.75, 0.35), 0.5, 0.0, "", 1.0, 2.2), false)
 	_sign("CHIQISH", Vector3(0, 2.95, 0.105), 34, Color.WHITE, 0.0)
 	_spot(Vector3(0, 0, 0.9), 1.3, "E: Chiqish", leave)
-	# derazalar (yon devorlarda): kunduzi yorug', kechasi to'q
-	var night: float = clampf(float(main.nt), 0.0, 1.0)
-	var sky := Color(0.78, 0.88, 1.0).lerp(Color(0.08, 0.1, 0.2), night)
-	var pane := _m(sky, 0.1, 0.0, "", 1.0, lerpf(1.4, 0.4, night))
+	# derazalar (yon devorlarda): chuqur rom, tashqari ko'rinishi, jalyuzi, deraza tokchasi
+	var sill := _m(Color(0.92, 0.92, 0.9), 0.4)
+	var slat := _m(Color(0.93, 0.92, 0.88), 0.6)
 	var nwin := int(d / 4.5)
 	for i in nwin:
 		var z := (float(i) + 0.75) * d / float(nwin + 0.5)
 		for s in [-1.0, 1.0]:
 			var x: float = s * (w / 2.0 - 0.01)
-			_box(Vector3(0.03, 1.7, 2.0), Vector3(x, 2.25, z), pane, false)
-			_box(Vector3(0.06, 0.08, 2.1), Vector3(x - s * 0.02, 1.38, z), fr, false)
-			_box(Vector3(0.06, 0.08, 2.1), Vector3(x - s * 0.02, 3.12, z), fr, false)
-			_box(Vector3(0.06, 1.7, 0.05), Vector3(x - s * 0.02, 2.25, z), fr, false)
-	# shift chiroqlari: yorug' panel + nuqta chiroq
-	var lp := _m(light_c, 0.5, 0.0, "", 1.0, 2.6)
+			_quad(Vector2(2.0, 1.7), Vector3(x, 2.25, z), view, -s * PI / 2.0)
+			_box(Vector3(0.02, 1.7, 2.0), Vector3(x - s * 0.04, 2.25, z), glass, false)
+			# chuqurlik: devor qalinligi (ichkariga chiqib turgan qirralar)
+			_box(Vector3(0.22, 0.1, 2.2), Vector3(x - s * 0.1, 1.35, z), sill, false)
+			_box(Vector3(0.18, 0.08, 2.2), Vector3(x - s * 0.09, 3.14, z), fr, false)
+			_box(Vector3(0.18, 1.8, 0.08), Vector3(x - s * 0.09, 2.25, z - 1.06), fr, false)
+			_box(Vector3(0.18, 1.8, 0.08), Vector3(x - s * 0.09, 2.25, z + 1.06), fr, false)
+			_box(Vector3(0.05, 1.7, 0.05), Vector3(x - s * 0.05, 2.25, z), fr, false)
+			# jalyuzi: yuqori qismi yopiq, pastda ochiq (har xil balandlikda)
+			var drop := 0.35 + 0.45 * float((i * 7 + int(s + 1.0) * 3) % 4) / 3.0
+			var nsl := int(drop / 0.06)
+			for k in nsl:
+				var sl := _box(Vector3(0.012, 0.045, 1.96), Vector3(x - s * 0.13, 3.06 - float(k) * 0.06, z), slat, false)
+				sl.rotation.z = s * 0.5
+			_box(Vector3(0.04, 0.05, 2.0), Vector3(x - s * 0.13, 3.08 - drop, z), slat, false)
+	# shift chiroqlari: ramkali panel (diffuzor) + nuqta chiroq; asosiysi soya tashlaydi
+	var lp := _m(light_c, 0.5, 0.0, "", 1.0, 1.4)
+	var lframe := _m(Color(0.86, 0.86, 0.85), 0.5, 0.3)
 	var nx := maxi(1, int(round(w / 6.0)))
 	var nzc := maxi(1, int(round(d / 6.0)))
+	var first := true
 	for ix in nx:
 		for iz in nzc:
 			var x := (float(ix) + 0.5) * w / float(nx) - w / 2.0
 			var z := (float(iz) + 0.5) * d / float(nzc)
-			_box(Vector3(1.2, 0.04, 1.2), Vector3(x, H - 0.02, z), lp, false)
-			_light(Vector3(x, H - 0.5, z), 1.15, maxf(w, d) * 0.6, light_c)
+			_box(Vector3(1.26, 0.05, 1.26), Vector3(x, H - 0.025, z), lframe, false)
+			_box(Vector3(1.12, 0.02, 1.12), Vector3(x, H - 0.055, z), lp, false)
+			for g in [-0.28, 0.0, 0.28]:
+				_box(Vector3(1.12, 0.03, 0.02), Vector3(x, H - 0.07, z + g), lframe, false)
+				_box(Vector3(0.02, 0.03, 1.12), Vector3(x + g, H - 0.07, z), lframe, false)
+			_light(Vector3(x, H - 0.5, z), 1.0, maxf(w, d) * 0.6, light_c, first)
+			first = false
+	# shift bilan devor orasidagi karniz
+	var cm := _m(Color(0.95, 0.95, 0.93), 0.8)
+	for z in [0.06, d - 0.06]:
+		_box(Vector3(w, 0.12, 0.12), Vector3(0, H - 0.06, z), cm, false)
+	for x in [-w / 2.0 + 0.06, w / 2.0 - 0.06]:
+		_box(Vector3(0.12, 0.12, d), Vector3(x, H - 0.06, d / 2.0), cm, false)
+
+## Tekis yuza (deraza ortidagi ko'cha ko'rinishi uchun). yaw: yuzaning qaragan tomoni.
+func _quad(size: Vector2, pos: Vector3, mat: Material, yaw: float) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = size
+	mi.mesh = qm
+	mi.material_override = mat
+	mi.position = pos
+	mi.rotation.y = yaw
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	room.add_child(mi)
+	return mi
+
+## Deraza ortidagi ko'rinish: osmon, panel uylar, daraxtlar (kun/tun).
+func _view_mat(night: bool) -> StandardMaterial3D:
+	var key := "view_%s" % night
+	if _mats.has(key):
+		return _mats[key]
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_texture = _view_tex(night)
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	m.albedo_color = Color(1, 1, 1) if not night else Color(0.9, 0.9, 1.0)
+	_mats[key] = m
+	return m
+
+static func _view_tex(night: bool) -> ImageTexture:
+	var key := "view_%s" % night
+	if _tex.has(key):
+		return _tex[key]
+	var W := 384
+	var Hh := 320
+	var img := Image.create(W, Hh, false, Image.FORMAT_RGB8)
+	var rg := RandomNumberGenerator.new()
+	rg.seed = 4242
+	var top := Color(0.42, 0.62, 0.9) if not night else Color(0.02, 0.03, 0.08)
+	var hor := Color(0.86, 0.9, 0.95) if not night else Color(0.12, 0.1, 0.16)
+	for y in Hh:
+		var c := top.lerp(hor, clampf(float(y) / (Hh * 0.62), 0.0, 1.0))
+		for x in W:
+			img.set_pixel(x, y, c)
+	# uzoqdagi panel uylar (xira) va yaqinroqdagilar
+	for layer in 2:
+		var x := -rg.randi_range(0, 40)
+		var base := int(Hh * (0.68 if layer == 0 else 0.74))
+		while x < W:
+			var bw := rg.randi_range(50, 110) if layer == 0 else rg.randi_range(70, 150)
+			var bh := rg.randi_range(60, 120) if layer == 0 else rg.randi_range(90, 170)
+			var wall := Color(0.72, 0.72, 0.7) if layer == 0 else Color(0.8, 0.77, 0.7).lerp(Color(0.85, 0.85, 0.82), rg.randf())
+			if night:
+				wall = Color(0.07, 0.07, 0.1) if layer == 0 else Color(0.1, 0.1, 0.13)
+			elif layer == 0:
+				wall = wall.lerp(hor, 0.45)
+			for yy in range(maxi(0, base - bh), base):
+				for xx in range(maxi(0, x), mini(W, x + bw)):
+					var c := wall
+					var lx := (xx - x) % 9
+					var ly := (base - yy) % 11
+					if lx > 2 and lx < 7 and ly > 3 and ly < 9 and yy > base - bh + 4:
+						if night:
+							c = Color(0.95, 0.78, 0.45) if hash(Vector2i(xx / 9, yy / 11)) % 3 == 0 else Color(0.05, 0.05, 0.08)
+						else:
+							c = wall.darkened(0.35 if layer == 1 else 0.15)
+					img.set_pixel(xx, yy, c)
+			x += bw + rg.randi_range(4, 30)
+	# daraxtlar (yumaloq tojlar) va yo'l
+	var ground := int(Hh * 0.74)
+	for y in range(ground, Hh):
+		for x in W:
+			var c := Color(0.5, 0.5, 0.48) if not night else Color(0.08, 0.08, 0.09)
+			if y > ground + 30:
+				c = Color(0.3, 0.3, 0.31) if not night else Color(0.05, 0.05, 0.06)
+			img.set_pixel(x, y, c)
+	for t in 14:
+		var cx := rg.randi_range(0, W)
+		var cy := ground - rg.randi_range(10, 40)
+		var r := rg.randi_range(18, 34)
+		var leaf := Color(0.22, 0.42, 0.2).lerp(Color(0.32, 0.5, 0.24), rg.randf())
+		if night:
+			leaf = Color(0.03, 0.05, 0.04)
+		for yy in range(maxi(0, cy - r), mini(Hh, ground + 10)):
+			for xx in range(maxi(0, cx - r), mini(W, cx + r)):
+				var dd := Vector2(xx - cx, (yy - cy) * 1.2).length()
+				if dd < r or (absi(xx - cx) < 3 and yy > cy):
+					var c := leaf.darkened(0.25 * float(yy - cy + r) / float(2 * r)) if dd < r else Color(0.25, 0.18, 0.12)
+					img.set_pixel(xx, yy, c)
+	img.generate_mipmaps()
+	var tx := ImageTexture.create_from_image(img)
+	_tex[key] = tx
+	return tx
 
 func _plant(pos: Vector3) -> void:
 	_cyl(0.28, 0.5, pos + Vector3(0, 0.25, 0), _m(Color(0.75, 0.42, 0.25), 0.9), true, null, 0.22)
@@ -598,7 +744,7 @@ func _npc(local: Vector3, yaw: float, anim: String, who := "", shirt := Color(0,
 ## Bo'sh o'rindiqqa mehmon o'tqazadi.
 func _seat_guest(s: Dictionary, anims: Array) -> Node3D:
 	var an: String = anims[_rng.randi() % anims.size()]
-	var p := _npc(s["p"] - origin + Vector3(sin(s["yaw"]), 0, cos(s["yaw"])) * -0.04 + Vector3(0, -0.03, 0), s["yaw"], an)
+	var p := _npc(s["p"] - origin + Vector3(sin(s["yaw"]), 0, cos(s["yaw"])) * -0.1 + Vector3(0, -0.03, 0), s["yaw"], an)
 	if an == "M_SitDrink":
 		Humanoid.prop(p, "cup", true)
 	s["free"] = false
@@ -1443,8 +1589,16 @@ func _build_food(id: String, w: float, d: float) -> void:
 				_box(Vector3(0.03, 0.03, 0.5), Vector3(cx - 0.8 + float(i) * 0.32, 0.92, d - 0.7), _m(Color(0.45, 0.22, 0.1), 0.7), false)
 			_light(Vector3(cx, 1.2, d - 0.7), 0.8, 4.0, Color(1.0, 0.5, 0.2))
 		"somsa":
-			_cyl(0.6, 1.1, Vector3(cx, 0.55, d - 0.8), _m(Color(0.78, 0.6, 0.42), 0.95), true, null, 0.75)
-			_cyl(0.3, 0.02, Vector3(cx, 1.11, d - 0.8), _m(Color(0.15, 0.08, 0.05), 0.9))
+			_tandir(Vector3(-w / 2.0 + 1.3, 0, d - 1.4))
+			_tandir(Vector3(-w / 2.0 + 3.0, 0, d - 1.1))
+			# xamir stoli: zuvala, o'qlov, tayyor somsalar patnisda
+			var tb := Vector3(-w / 2.0 + 2.2, 0, d - 3.0)
+			_box(Vector3(1.6, 0.85, 0.8), tb + Vector3(0, 0.425, 0), _m(Color(0.5, 0.33, 0.2), 0.6, 0.0, "wood", 1.0))
+			_box(Vector3(1.5, 0.02, 0.7), tb + Vector3(0, 0.86, 0), _m(Color(0.93, 0.9, 0.85), 0.9), false)
+			for k in 5:
+				_ball(0.06, tb + Vector3(-0.5 + float(k) * 0.12, 0.9, -0.15), _m(Color(0.95, 0.92, 0.86), 0.9)).scale = Vector3(1, 0.6, 1)
+			_cyl(0.025, 0.5, tb + Vector3(0.3, 0.9, 0.1), _m(Color(0.75, 0.55, 0.3), 0.6)).rotation.z = PI / 2.0
+			_npc(tb + Vector3(0, 0, 0.6), PI, "M_IdleShift", "", Color(0.95, 0.95, 0.95))
 			for i in 8:
 				_ball(0.07, Vector3(cx - 1.3 + float(i % 4) * 0.18, 1.12, d - 1.95 + float(i / 4) * 0.15), _m(Color(0.85, 0.6, 0.3), 0.7))
 		"fastfud":
@@ -1470,6 +1624,9 @@ func _build_food(id: String, w: float, d: float) -> void:
 		for iz in nz:
 			var x := -w / 2.0 + 2.0 + float(ix) * 3.2
 			var z := 3.2 + float(iz) * 2.8
+			if id == "choyxona":
+				_suri(Vector3(x + 0.6, 0, z))
+				continue
 			_box(Vector3(1.2, 0.05, 0.8), Vector3(x, 0.75, z), tc, false)
 			var sb := StaticBody3D.new()
 			var cs := CollisionShape3D.new()
@@ -1486,22 +1643,264 @@ func _build_food(id: String, w: float, d: float) -> void:
 			for side in [-1.0, 1.0]:
 				for off in [-0.3, 0.3]:
 					var yaw := 0.0 if side < 0 else PI
-					var s := _chair(Vector3(x + off, 0, z + side * 0.62), yaw, chc, Vector3(x + off, 0.78, z + side * 0.2))
+					var s := _chair(Vector3(x + off, 0, z + side * 0.8), yaw, chc, Vector3(x + off, 0.78, z + side * 0.2))
 					cl.append(s)
 			if busy:
 				var nn := 1 + _rng.randi() % 3
 				for i in nn:
 					var s: Dictionary = cl[[0, 3, 1, 2][i]]
-					_seat_guest(s, ["M_SitTalk", "M_SitLaugh", "M_Sit", "M_SitDrink"])
+					_seat_guest(s, ["M_SitTalk", "M_Sit", "M_Sit", "M_SitDrink"])
 					_plate(s["table"] - origin, id)
 	if id == "choyxona":
-		# tapchan va ko'rpachalar (bezak)
-		var tp := Vector3(-w / 2.0 + 1.6, 0, d - 1.8)
-		_box(Vector3(2.4, 0.45, 2.0), tp + Vector3(0, 0.225, 0), _m(Color(0.42, 0.26, 0.15), 0.6, 0.0, "wood", 1.2))
-		_box(Vector3(2.2, 0.08, 1.8), tp + Vector3(0, 0.49, 0), _m(Color(0.7, 0.15, 0.2), 0.9), false)
-		_box(Vector3(0.9, 0.3, 0.6), tp + Vector3(0, 0.68, 0), _m(Color(0.45, 0.28, 0.16), 0.6), false)
-		_cyl(0.07, 0.12, tp + Vector3(0.1, 0.89, 0), _m(Color(0.15, 0.45, 0.7), 0.3))
+		# samovar, choy javoni, suzana va lagan devorda
+		var sv := Vector3(-w / 2.0 + 1.0, 0, d - 1.0)
+		_box(Vector3(1.4, 0.9, 0.6), sv + Vector3(0.3, 0.45, 0), _m(Color(0.4, 0.24, 0.12), 0.6, 0.0, "wood", 1.0))
+		var brass := _m(Color(0.85, 0.62, 0.25), 0.25, 0.9)
+		_cyl(0.18, 0.42, sv + Vector3(0, 1.11, 0), brass, false, null, 0.22)
+		_cyl(0.08, 0.12, sv + Vector3(0, 1.38, 0), brass)
+		_ball(0.07, sv + Vector3(0, 1.47, 0), _m(Color(0.12, 0.35, 0.7), 0.25))
+		_cyl(0.015, 0.1, sv + Vector3(0.2, 1.0, 0), brass).rotation.z = PI / 2.0
+		for k in 4:
+			_cyl(0.04, 0.05, sv + Vector3(0.45 + float(k) * 0.1, 0.93, 0.1), _m(Color(0.12, 0.35, 0.7), 0.25), false, null, 0.028)
+		var sz := _m(Color(0.75, 0.15, 0.15), 0.95)
+		_box(Vector3(2.2, 1.4, 0.03), Vector3(0, 2.6, d - 0.06), _m(Color(0.95, 0.88, 0.72), 0.95), false)
+		for k in 5:
+			_cyl(0.18, 0.02, Vector3(-0.8 + float(k) * 0.4, 2.6 + (0.3 if k % 2 == 0 else -0.25), d - 0.08), sz).rotation.x = PI / 2.0
+		_cyl(0.42, 0.04, Vector3(w / 2.0 - 0.06, 2.6, d / 2.0), _m(Color(0.15, 0.4, 0.62), 0.3)).rotation.z = PI / 2.0
+		_cyl(0.3, 0.045, Vector3(w / 2.0 - 0.07, 2.6, d / 2.0), _m(Color(0.95, 0.92, 0.85), 0.3)).rotation.z = PI / 2.0
 	_plant(Vector3(-w / 2.0 + 0.7, 0, 0.8))
+
+## So'ri: ko'tarilgan yog'och supa, panjara, ko'rpachalar, xontaxta, choynak-piyola.
+## Mehmonlar xontaxta atrofida o'tiradi (oyoqlar ko'rpacha ostida ko'rinmaydi).
+func _suri(c: Vector3) -> void:
+	var wood := _m(Color(0.42, 0.25, 0.13), 0.55, 0.0, "wood", 0.9)
+	var dark := _m(Color(0.3, 0.17, 0.09), 0.5)
+	var W := 2.3
+	var D := 2.0
+	_box(Vector3(W, 0.4, D), c + Vector3(0, 0.2, 0), wood)
+	_box(Vector3(W + 0.06, 0.06, D + 0.06), c + Vector3(0, 0.42, 0), dark, false)
+	# o'ymakor panjara (orqa va yonlarda)
+	for sx in [-1.0, 1.0]:
+		_box(Vector3(0.05, 0.05, D), c + Vector3(sx * (W / 2.0 - 0.03), 0.95, 0), dark, false)
+		for k in 7:
+			_box(Vector3(0.035, 0.5, 0.035), c + Vector3(sx * (W / 2.0 - 0.03), 0.7, -D / 2.0 + 0.15 + float(k) * (D - 0.3) / 6.0), dark, false)
+	_box(Vector3(W, 0.05, 0.05), c + Vector3(0, 0.95, D / 2.0 - 0.03), dark, false)
+	for k in 9:
+		_box(Vector3(0.035, 0.5, 0.035), c + Vector3(-W / 2.0 + 0.15 + float(k) * (W - 0.3) / 8.0, 0.7, D / 2.0 - 0.03), dark, false)
+	# ko'rpachalar (ikat chiziqli) va yostiqlar
+	var cols := [Color(0.7, 0.12, 0.15), Color(0.12, 0.3, 0.6), Color(0.85, 0.6, 0.15), Color(0.15, 0.45, 0.3)]
+	for side in [-1.0, 1.0]:
+		var base: Color = cols[_rng.randi() % cols.size()]
+		_box(Vector3(W - 0.2, 0.07, 0.6), c + Vector3(0, 0.47, side * 0.62), _m(base, 0.95), false)
+		for st in 5:
+			_box(Vector3(0.08, 0.072, 0.6), c + Vector3(-W / 2.0 + 0.35 + float(st) * 0.4, 0.472, side * 0.62), _m(cols[(st + 1) % cols.size()].lightened(0.15), 0.95), false)
+		for k in 2:
+			var cu := _box(Vector3(0.42, 0.28, 0.14), c + Vector3(-0.5 + float(k) * 1.0, 0.62, side * 0.9), _m(base.lightened(0.1), 0.95), false)
+			cu.rotation.x = side * 0.25
+	# xontaxta (past stol) va dasturxon
+	_box(Vector3(1.1, 0.06, 0.6), c + Vector3(0, 0.74, 0), _m(Color(0.5, 0.3, 0.15), 0.5), false)
+	for lx in [-0.48, 0.48]:
+		for lz in [-0.24, 0.24]:
+			_box(Vector3(0.05, 0.24, 0.05), c + Vector3(lx, 0.6, lz), dark, false)
+	_box(Vector3(0.95, 0.005, 0.5), c + Vector3(0, 0.773, 0), _m(Color(0.92, 0.88, 0.78), 0.9), false)
+	# choynak, piyolalar, non, mayiz
+	var blue := _m(Color(0.12, 0.35, 0.7), 0.25)
+	var tp := c + Vector3(0.3, 0.78, 0.05)
+	_ball(0.075, tp + Vector3(0, 0.06, 0), blue).scale = Vector3(1, 0.85, 1)
+	_cyl(0.012, 0.09, tp + Vector3(0.09, 0.07, 0), blue).rotation.z = -0.9
+	_cyl(0.03, 0.02, tp + Vector3(0, 0.13, 0), blue)
+	for k in 3:
+		_cyl(0.035, 0.04, c + Vector3(-0.1 + float(k) * 0.12, 0.8, -0.15), _m(Color(0.95, 0.95, 0.95), 0.25), false, null, 0.025)
+	_cyl(0.13, 0.025, c + Vector3(-0.3, 0.79, 0.05), _m(Color(0.82, 0.6, 0.32), 0.8))
+	_cyl(0.07, 0.03, c + Vector3(-0.05, 0.79, 0.12), _m(Color(0.35, 0.18, 0.1), 0.8))
+	# o'rindiqlar: har tomonda ikkitadan, xontaxtaga qarab
+	var busy := _rng.randf() < 0.6
+	var cl: Array = []
+	for side in [-1.0, 1.0]:
+		for off in [-0.42, 0.42]:
+			var yaw := 0.0 if side < 0 else PI
+			var sp := c + Vector3(off, 0.13, side * 0.78)
+			var st := {"p": origin + sp, "yaw": yaw, "free": true, "table": origin + c + Vector3(off * 0.6, 0.78, side * 0.18), "kind": "suri"}
+			seats.append(st)
+			cl.append(st)
+	if busy:
+		var nn := 1 + _rng.randi() % 3
+		for i in nn:
+			var st: Dictionary = cl[[0, 3, 1, 2][i]]
+			_seat_guest(st, ["M_SitTalk", "M_Sit", "M_SitDrink"])
+
+const CLOTH := [Color(0.1, 0.14, 0.28), Color(0.92, 0.92, 0.9), Color(0.12, 0.12, 0.13), Color(0.76, 0.68, 0.55),
+	Color(0.25, 0.38, 0.58), Color(0.45, 0.12, 0.14), Color(0.32, 0.38, 0.25), Color(0.6, 0.6, 0.62)]
+
+## Kiyim ilgichi: xrom ramka, ilgichlarda ko'ylak/kurtka yoki shimlar.
+func _rack(c: Vector3, pants := false) -> void:
+	var chrome := _m(Color(0.78, 0.79, 0.8), 0.2, 0.9)
+	for sx in [-0.95, 0.95]:
+		_cyl(0.02, 1.6, c + Vector3(sx, 0.8, 0), chrome)
+		_box(Vector3(0.05, 0.03, 0.5), c + Vector3(sx, 0.02, 0), chrome, false)
+	_cyl(0.015, 1.9, c + Vector3(0, 1.6, 0), chrome).rotation.z = PI / 2.0
+	for k in 9:
+		var x := -0.8 + float(k) * 0.2
+		var gc: Color = CLOTH[(k * 3 + int(c.x * 7.0)) % CLOTH.size()]
+		var mat := _m(gc, 0.95)
+		_cyl(0.008, 0.08, c + Vector3(x, 1.57, 0), chrome)
+		_box(Vector3(0.02, 0.02, 0.42), c + Vector3(x, 1.52, 0), _m(Color(0.25, 0.18, 0.12), 0.6), false)
+		if pants:
+			for lz in [-0.1, 0.1]:
+				_box(Vector3(0.03, 0.85, 0.17), c + Vector3(x, 1.08, lz), mat, false)
+			_box(Vector3(0.035, 0.12, 0.4), c + Vector3(x, 1.46, 0), mat, false)
+		else:
+			_box(Vector3(0.05, 0.66, 0.44), c + Vector3(x, 1.18, 0), mat, false)
+			for lz in [-1.0, 1.0]:
+				var sl := _box(Vector3(0.045, 0.55, 0.1), c + Vector3(x, 1.22, lz * 0.25), mat, false)
+				sl.rotation.x = lz * 0.18
+			_box(Vector3(0.055, 0.05, 0.16), c + Vector3(x, 1.49, 0), _m(gc.darkened(0.25), 0.9), false)
+
+## Maneken: tayanch, tana, bosh; ustida ko'ylak va shim.
+func _mannequin(c: Vector3, yaw: float, top: Color, legs: Color) -> void:
+	var n := Node3D.new()
+	n.position = c
+	n.rotation.y = yaw
+	room.add_child(n)
+	var skin := _m(Color(0.93, 0.92, 0.9), 0.4)
+	_cyl(0.22, 0.03, Vector3(0, 0.015, 0), _m(Color(0.2, 0.2, 0.22), 0.3, 0.8), false, n)
+	_cyl(0.02, 0.5, Vector3(0, 0.27, 0), _m(Color(0.7, 0.7, 0.72), 0.2, 0.9), false, n)
+	for lx in [-0.09, 0.09]:
+		_cyl(0.075, 0.85, Vector3(lx, 0.92, 0), _m(legs, 0.9), false, n, 0.06)
+	_cyl(0.19, 0.6, Vector3(0, 1.62, 0), _m(top, 0.9), false, n, 0.16)
+	_ball(0.16, Vector3(0, 1.95, 0), _m(top, 0.9), n).scale = Vector3(1.25, 0.5, 0.8)
+	for ax in [-1.0, 1.0]:
+		var arm := _cyl(0.05, 0.6, Vector3(ax * 0.24, 1.6, 0), _m(top, 0.9), false, n, 0.045)
+		arm.rotation.z = ax * 0.12
+	_cyl(0.05, 0.1, Vector3(0, 2.02, 0), skin, false, n)
+	_ball(0.11, Vector3(0, 2.18, 0), skin, n).scale = Vector3(0.85, 1.1, 0.95)
+
+## To'liq bo'yli oyna (ramka bilan).
+func _mirror(c: Vector3, yaw: float) -> void:
+	var n := Node3D.new()
+	n.position = c
+	n.rotation.y = yaw
+	room.add_child(n)
+	_box(Vector3(0.9, 2.0, 0.05), Vector3(0, 1.2, 0), _m(Color(0.15, 0.13, 0.12), 0.4, 0.5), false, n)
+	_box(Vector3(0.8, 1.9, 0.02), Vector3(0, 1.2, 0.03), _m(Color(0.82, 0.88, 0.92), 0.02, 1.0), false, n)
+
+## Sartarosh joyi: devorda yoritilgan oyna, tokcha, asboblar.
+func _barber_station(c: Vector3, i: int) -> void:
+	var wz := c.z - 0.06
+	_box(Vector3(1.3, 1.4, 0.04), Vector3(c.x, 1.8, wz), _m(Color(0.12, 0.12, 0.13), 0.4, 0.5), false)
+	_box(Vector3(1.2, 1.3, 0.02), Vector3(c.x, 1.8, wz - 0.03), _m(Color(0.8, 0.86, 0.9), 0.02, 1.0), false)
+	_box(Vector3(1.2, 0.04, 0.03), Vector3(c.x, 2.52, wz - 0.05), _m(Color(1.0, 0.97, 0.9), 0.3, 0.0, "", 1.0, 2.5), false)
+	_box(Vector3(1.4, 0.06, 0.38), Vector3(c.x, 1.0, c.z - 0.22), _m(Color(0.92, 0.92, 0.9), 0.3))
+	_box(Vector3(1.3, 0.94, 0.34), Vector3(c.x, 0.5, c.z - 0.2), _m(Color(0.15, 0.15, 0.17), 0.5), false)
+	var cols := [Color(0.1, 0.35, 0.7), Color(0.85, 0.85, 0.88), Color(0.7, 0.1, 0.1), Color(0.15, 0.55, 0.3)]
+	for k in 4:
+		_cyl(0.035, 0.18 + float(k % 2) * 0.06, Vector3(c.x - 0.45 + float(k) * 0.12, 1.12 + float(k % 2) * 0.03, c.z - 0.2), _m(cols[(k + i) % 4], 0.3))
+	_box(Vector3(0.12, 0.03, 0.05), Vector3(c.x + 0.25, 1.045, c.z - 0.22), _m(Color(0.8, 0.8, 0.82), 0.2, 0.9), false)
+	_cyl(0.04, 0.2, Vector3(c.x + 0.45, 1.13, c.z - 0.22), _m(Color(0.15, 0.15, 0.16), 0.4)).rotation.z = PI / 2.0
+
+## Sartarosh kreslosi: xrom tayanch, charm o'rindiq, suyanchiq, bosh tayanch, oyoq tayanch.
+func _barber_chair(local: Vector3, yaw: float) -> Dictionary:
+	var pv := Node3D.new()
+	pv.position = local
+	pv.rotation.y = yaw
+	room.add_child(pv)
+	var chrome := _m(Color(0.8, 0.8, 0.82), 0.2, 0.95)
+	var leather := _m(Color(0.45, 0.07, 0.08), 0.45)
+	_cyl(0.3, 0.04, Vector3(0, 0.02, 0), chrome, false, pv)
+	_cyl(0.06, 0.35, Vector3(0, 0.2, 0), chrome, false, pv)
+	_box(Vector3(0.55, 0.12, 0.5), Vector3(0, 0.44, 0), leather, false, pv)
+	var back := _box(Vector3(0.55, 0.7, 0.1), Vector3(0, 0.82, -0.27), leather, false, pv)
+	back.rotation.x = -0.15
+	_box(Vector3(0.3, 0.16, 0.08), Vector3(0, 1.3, -0.34), leather, false, pv)
+	for ax in [-0.3, 0.3]:
+		_box(Vector3(0.08, 0.06, 0.45), Vector3(ax, 0.62, 0.0), chrome, false, pv)
+		_box(Vector3(0.03, 0.16, 0.03), Vector3(ax, 0.53, 0.18), chrome, false, pv)
+	_box(Vector3(0.4, 0.03, 0.18), Vector3(0, 0.14, 0.45), chrome, false, pv)
+	var s := {"p": origin + local, "yaw": yaw, "free": true, "table": Vector3.INF, "kind": "chair"}
+	seats.append(s)
+	return s
+
+## Shtanga skameykasi: o'rindiq, tirgaklar, shtanga va disklar.
+func _bench_press(c: Vector3) -> void:
+	var steel := _m(Color(0.15, 0.15, 0.17), 0.35, 0.7)
+	var pad := _m(Color(0.1, 0.1, 0.11), 0.5)
+	_box(Vector3(0.3, 0.1, 1.25), c + Vector3(0, 0.45, 0), pad)
+	_box(Vector3(0.08, 0.4, 0.08), c + Vector3(0, 0.2, 0.5), steel, false)
+	_box(Vector3(0.08, 0.4, 0.08), c + Vector3(0, 0.2, -0.45), steel, false)
+	for sx in [-0.5, 0.5]:
+		_box(Vector3(0.06, 1.15, 0.06), c + Vector3(sx, 0.575, -0.55), steel, false)
+	var bar := _cyl(0.014, 1.9, c + Vector3(0, 1.08, -0.55), _m(Color(0.75, 0.76, 0.78), 0.2, 0.95))
+	bar.rotation.z = PI / 2.0
+	for sx in [-0.72, 0.72]:
+		for k in 2:
+			var pl := _cyl(0.2 - float(k) * 0.05, 0.04, c + Vector3(sx + signf(sx) * float(k) * 0.05, 1.08, -0.55), _m(Color(0.08, 0.08, 0.09), 0.5, 0.3))
+			pl.rotation.z = PI / 2.0
+
+## Yugurish yo'lakchasi: asos, lenta, tutqichlar, ekran.
+func _treadmill(c: Vector3) -> void:
+	var body := _m(Color(0.2, 0.2, 0.22), 0.4, 0.5)
+	_box(Vector3(0.75, 0.18, 1.8), c + Vector3(0.1, 0.09, 0), body)
+	_box(Vector3(0.5, 0.02, 1.5), c + Vector3(0.1, 0.19, 0), _m(Color(0.06, 0.06, 0.07), 0.9), false)
+	for sz in [-0.33, 0.33]:
+		_box(Vector3(0.05, 1.1, 0.05), c + Vector3(0.45, 0.6, sz), body, false)
+		_box(Vector3(0.35, 0.04, 0.04), c + Vector3(0.3, 1.05, sz), body, false)
+	_box(Vector3(0.12, 0.35, 0.75), c + Vector3(0.48, 1.25, 0), body, false)
+	_box(Vector3(0.02, 0.22, 0.4), c + Vector3(0.41, 1.28, 0), _m(Color(0.2, 0.6, 1.0), 0.3, 0.0, "", 1.0, 1.4), false)
+
+## Gantellar javoni (har xil og'irlikdagi juftlar).
+func _dumbbell_rack(c: Vector3) -> void:
+	var steel := _m(Color(0.15, 0.15, 0.17), 0.35, 0.7)
+	_box(Vector3(2.6, 0.06, 0.5), c + Vector3(0, 0.55, 0), steel, false)
+	_box(Vector3(2.6, 0.06, 0.5), c + Vector3(0, 0.95, 0), steel, false)
+	for sx in [-1.25, 1.25]:
+		_box(Vector3(0.06, 1.0, 0.5), c + Vector3(sx, 0.5, 0), steel)
+	var blk := _m(Color(0.07, 0.07, 0.08), 0.5, 0.3)
+	var chrome := _m(Color(0.78, 0.79, 0.8), 0.2, 0.95)
+	for row in 2:
+		for k in 8:
+			var x := -1.1 + float(k) * 0.31
+			var r := 0.045 + float(k) * 0.006
+			var y := 0.62 + float(row) * 0.4
+			_cyl(0.015, 0.25, c + Vector3(x, y + r - 0.04, 0), chrome).rotation.x = PI / 2.0
+			for e in [-0.11, 0.11]:
+				_cyl(r, 0.06, c + Vector3(x, y + r - 0.04, e), blk).rotation.x = PI / 2.0
+	_mirror(Vector3(c.x - 1.8, 0, c.z + 0.5), PI)
+	_mirror(Vector3(c.x + 1.8, 0, c.z + 0.5), PI)
+
+## Shtanga ramasi (squat rack).
+func _squat_rack(c: Vector3) -> void:
+	var red := _m(Color(0.7, 0.12, 0.1), 0.4, 0.6)
+	for sx in [-0.6, 0.6]:
+		for sz in [-0.6, 0.6]:
+			_box(Vector3(0.07, 2.3, 0.07), c + Vector3(sx, 1.15, sz), red)
+		_box(Vector3(0.07, 0.07, 1.27), c + Vector3(sx, 2.3, 0), red, false)
+	_box(Vector3(1.27, 0.07, 0.07), c + Vector3(0, 2.3, -0.6), red, false)
+	_box(Vector3(1.27, 0.07, 0.07), c + Vector3(0, 2.3, 0.6), red, false)
+	_box(Vector3(1.6, 0.03, 1.6), c + Vector3(0, 0.015, 0), _m(Color(0.1, 0.1, 0.11), 0.9), false)
+	var bar := _cyl(0.014, 2.0, c + Vector3(0, 1.4, -0.55), _m(Color(0.75, 0.76, 0.78), 0.2, 0.95))
+	bar.rotation.z = PI / 2.0
+	for sx in [-0.85, 0.85]:
+		_cyl(0.22, 0.05, c + Vector3(sx, 1.4, -0.55), _m(Color(0.08, 0.08, 0.09), 0.5, 0.3)).rotation.z = PI / 2.0
+
+## Tandir: loy gumbaz, og'zida olov, devoriga yopishgan somsalar.
+func _tandir(c: Vector3) -> void:
+	var clay := _m(Color(0.72, 0.52, 0.36), 0.95)
+	_cyl(0.6, 0.7, c + Vector3(0, 0.35, 0), _m(Color(0.6, 0.45, 0.35), 0.95), true, null, 0.65)
+	var dome := _ball(0.6, c + Vector3(0, 0.75, 0), clay)
+	dome.scale = Vector3(1, 0.85, 1)
+	_cyl(0.26, 0.12, c + Vector3(0, 1.25, 0), clay, false, null, 0.3)
+	_cyl(0.2, 0.02, c + Vector3(0, 1.31, 0), _m(Color(1.0, 0.45, 0.1), 0.6, 0.0, "", 1.0, 3.5))
+	var fire := OmniLight3D.new()
+	fire.position = c + Vector3(0, 1.5, 0)
+	fire.light_color = Color(1.0, 0.55, 0.2)
+	fire.light_energy = 0.9
+	fire.omni_range = 3.0
+	room.add_child(fire)
+	for k in 6:
+		var a := TAU * float(k) / 6.0
+		var sp := _ball(0.06, c + Vector3(cos(a) * 0.5, 0.95, sin(a) * 0.5), _m(Color(0.88, 0.6, 0.3), 0.7))
+		sp.scale = Vector3(1.3, 0.8, 1.0)
+	_box(Vector3(1.6, 0.6, 1.6), c + Vector3(0, 0.0, 0), _m(Color(0.55, 0.5, 0.45), 0.9), false)
 
 ## Stolga taom: likop va ustida ovqat (turi joyga qarab).
 func _plate(local: Vector3, id: String) -> Node3D:
@@ -1785,7 +2184,27 @@ func _build_service(id: String, w: float, d: float) -> void:
 				_box(Vector3(0.05, 2.0, 1.4), Vector3(-w / 2.0 + 0.06, 2.0, z), _m(films[i][1], 0.5, 0.0, "", 1.0, 1.2), false)
 				_sign(String(films[i][0]).replace(" ", "\n"), Vector3(-w / 2.0 + 0.1, 2.0, z), 30, Color.WHITE, PI / 2.0)
 			_box(Vector3(0.7, 1.4, 0.6), Vector3(w / 2.0 - 1.0, 0.7, d - 2.0), _m(Color(1.0, 0.85, 0.35, 0.8), 0.2, 0.0, "", 1.0, 1.0))
-			_sign("ZAL 1", Vector3(w / 2.0 - 0.12, 2.8, d / 2.0), 50, Color(1, 1, 1), -PI / 2.0)
+			# 1-zal kirishi: qo'sh eshik, qizil parda, chiroqli yozuv
+			var dz := d / 2.0
+			_box(Vector3(0.12, 2.8, 2.6), Vector3(w / 2.0 - 0.07, 1.4, dz), _m(Color(0.55, 0.42, 0.15), 0.4, 0.7), false)
+			_box(Vector3(0.06, 2.6, 2.3), Vector3(w / 2.0 - 0.12, 1.3, dz), _m(Color(0.5, 0.05, 0.08), 0.95), false)
+			for k in 7:
+				_box(Vector3(0.08, 2.6, 0.06), Vector3(w / 2.0 - 0.16, 1.3, dz - 1.05 + float(k) * 0.35), _m(Color(0.42, 0.03, 0.06), 0.95), false)
+			_box(Vector3(0.05, 0.4, 1.4), Vector3(w / 2.0 - 0.1, 3.1, dz), _m(Color(0.1, 0.05, 0.08), 0.5), false)
+			_sign("ZAL 1 · 14:30", Vector3(w / 2.0 - 0.13, 3.1, dz), 40, Color(1.0, 0.85, 0.3), -PI / 2.0)
+			# baxmal arqonli to'siqlar
+			var brass := _m(Color(0.85, 0.65, 0.25), 0.25, 0.9)
+			for k in 4:
+				var bp := Vector3(w / 2.0 - 1.4, 0, dz - 1.5 + float(k) * 1.0)
+				_cyl(0.18, 0.04, bp + Vector3(0, 0.02, 0), brass)
+				_cyl(0.025, 0.95, bp + Vector3(0, 0.5, 0), brass)
+				_ball(0.045, bp + Vector3(0, 1.0, 0), brass)
+				if k < 3:
+					_cyl(0.02, 1.0, bp + Vector3(0, 0.88, 0.5), _m(Color(0.55, 0.05, 0.08), 0.9)).rotation.x = PI / 2.0
+			# katta ekran: treyler (orqa devorda)
+			_box(Vector3(3.2, 1.8, 0.06), Vector3(-2.6, 2.3, d - 0.08), _m(Color(0.05, 0.05, 0.06), 0.3), false)
+			_box(Vector3(3.0, 1.65, 0.02), Vector3(-2.6, 2.3, d - 0.12), _m(Color(0.25, 0.4, 0.75), 0.3, 0.0, "", 1.0, 1.4), false)
+			_sign("TEZ KUNDA\nTOSHKENT TUNLARI 2", Vector3(-2.6, 2.3, d - 0.14), 46, Color.WHITE)
 		"sport":
 			_shell(w, d, Color(0.85, 0.87, 0.9), Color(0.2, 0.2, 0.25), "wood", Color.WHITE, 2.0)
 			_sign("SPORT ZALI", Vector3(0, 3.7, d - 0.12), 84, Color(0.9, 0.35, 0.1))
@@ -1793,31 +2212,37 @@ func _build_service(id: String, w: float, d: float) -> void:
 				_box(Vector3(2.0, 0.05, 1.0), Vector3(-5.0 + float(i) * 2.6, 0.025, 6.0), _m(Color(0.15, 0.35, 0.75), 0.8), false)
 			for i in 6:
 				_cyl(0.06, 0.32, Vector3(w / 2.0 - 0.5, 0.6 + float(i % 3) * 0.3, 3.0 + float(i / 3) * 0.6), _m(Color(0.1, 0.1, 0.1), 0.4, 0.6)).rotation.x = PI / 2.0
-			_cyl(0.2, 1.1, Vector3(-w / 2.0 + 1.5, 1.6, d - 2.0), _m(Color(0.6, 0.1, 0.1), 0.7), true)
-			_box(Vector3(0.7, 1.2, 1.8), Vector3(-w / 2.0 + 1.2, 0.6, 4.0), _m(Color(0.15, 0.15, 0.17), 0.4, 0.4))
+			_cyl(0.2, 1.1, Vector3(-w / 2.0 + 1.5, 1.4, d - 2.0), _m(Color(0.6, 0.1, 0.1), 0.7), true)
+			_cyl(0.012, 0.9, Vector3(-w / 2.0 + 1.5, 2.4, d - 2.0), _m(Color(0.6, 0.6, 0.62), 0.3, 0.9))
+			_box(Vector3(0.5, 0.06, 0.5), Vector3(-w / 2.0 + 1.5, H - 0.05, d - 2.0), _m(Color(0.2, 0.2, 0.22), 0.4, 0.6), false)
 			_npc(Vector3(-3.0, 0, 6.0), 0.0, "M_IdleShift", "", Color(0.2, 0.2, 0.25))
 			_npc(Vector3(1.6, 0, 6.2), PI / 2.0, "Idle", "", Color(0.75, 0.2, 0.15))
 		"kiyim":
 			_shell(w, d, Color(0.96, 0.94, 0.92), Color(0.3, 0.3, 0.32), "wood", Color.WHITE, 2.0)
 			_sign("KIYIM-KECHAK", Vector3(0, 3.7, d - 0.12), 80, Color(0.2, 0.2, 0.22))
 			for i in 3:
-				var x := -4.0 + float(i) * 3.0
-				_cyl(0.02, 1.8, Vector3(x, 1.55, 5.0), _m(Color(0.75, 0.76, 0.78), 0.3, 0.8)).rotation.z = PI / 2.0
-				for k in 8:
-					_box(Vector3(0.06, 0.75, 0.45), Vector3(x - 0.8 + float(k) * 0.22, 1.1, 5.0), _m(Color.from_hsv(_rng.randf(), 0.5, 0.65), 0.9), false)
-			_box(Vector3(0.05, 1.9, 0.9), Vector3(w / 2.0 - 0.06, 1.2, 3.0), _m(Color(0.85, 0.9, 0.95), 0.02, 0.9), false)
+				_rack(Vector3(-4.0 + float(i) * 3.0, 0, 5.0), i % 2 == 1)
+			_mirror(Vector3(w / 2.0 - 0.06, 0, 3.0), -PI / 2.0)
+			_mannequin(Vector3(-w / 2.0 + 1.2, 0, 1.6), 0.6, Color(0.12, 0.16, 0.3), Color(0.85, 0.82, 0.75))
+			_mannequin(Vector3(w / 2.0 - 1.2, 0, 1.6), -0.6, Color(0.55, 0.12, 0.15), Color(0.15, 0.15, 0.17))
+			# kiyinish xonalari (parda bilan)
+			for k in 2:
+				var fx := w / 2.0 - 0.8 - float(k) * 1.3
+				_box(Vector3(0.05, 2.2, 1.2), Vector3(fx - 0.6, 1.1, d - 0.8), _m(Color(0.3, 0.3, 0.32), 0.5), false)
+				_box(Vector3(1.2, 2.0, 0.03), Vector3(fx, 1.15, d - 1.42), _m(Color(0.45, 0.12, 0.14), 0.95), false)
+				_cyl(0.015, 1.25, Vector3(fx, 2.2, d - 1.42), _m(Color(0.75, 0.76, 0.78), 0.3, 0.8)).rotation.z = PI / 2.0
+			_sign("KIYINISH XONASI", Vector3(w / 2.0 - 1.45, 2.45, d - 1.45), 22, Color(0.2, 0.2, 0.22), PI, false)
 			_npc(Vector3(-1.0, 0, 4.2), 0.3, "M_IdleShift")
 		"sartarosh":
 			_shell(w, d, Color(0.93, 0.92, 0.9), Color(0.2, 0.2, 0.22), "white", Color.WHITE, 1.0)
 			_sign("SARTAROSHXONA", Vector3(0, 3.7, d - 0.12), 74, Color(0.6, 0.12, 0.12))
-			for i in 2:
-				var x := -2.0 + float(i) * 3.2
-				_box(Vector3(1.2, 1.3, 0.04), Vector3(x, 1.75, d - 0.06), _m(Color(0.85, 0.9, 0.95), 0.02, 0.95), false)
-				_box(Vector3(1.3, 0.8, 0.5), Vector3(x, 0.4, d - 0.4), _m(Color(0.9, 0.9, 0.9), 0.3))
-				var s := _chair(Vector3(x, 0, d - 1.6), PI, Color(0.5, 0.08, 0.1))
-				if i == 0:
+			for i in 3:
+				var x := -3.4 + float(i) * 2.6
+				_barber_station(Vector3(x, 0, d), i)
+				var s := _barber_chair(Vector3(x, 0, d - 1.5), PI)
+				if i != 1:
 					_seat_guest(s, ["M_Sit"])
-					_npc(Vector3(x + 0.55, 0, d - 1.4), PI, "M_IdleShift", "", Color(0.95, 0.95, 0.95))
+					_npc(Vector3(x + 0.6, 0, d - 1.3), PI - 0.5, "M_IdleShift", "", Color(0.95, 0.95, 0.95))
 			for i in 3:
 				var s2 := _chair(Vector3(-w / 2.0 + 0.8, 0, 2.0 + float(i) * 0.6), PI / 2.0, Color(0.3, 0.3, 0.32))
 				if i == 1:
@@ -1863,6 +2288,20 @@ func _dress(id: String, w: float, d: float) -> void:
 			_box(Vector3(0.7, 0.6, 1.9), Vector3(w / 2.0 - 1.2, 0.6, 5.5), _m(Color(0.92, 0.94, 0.95), 0.4))
 			_box(Vector3(0.75, 0.04, 1.95), Vector3(w / 2.0 - 1.2, 0.92, 5.5), _m(Color(0.6, 0.8, 0.85), 0.6), false)
 			_npc(Vector3(w / 2.0 - 2.2, 0, 4.5), PI / 2.0, "M_IdleShift", "", Color(0.93, 0.95, 0.96))
+			# kushetka oyoqlari va yostiq, parda, dori shkafi, shifokor xonasi eshigi
+			for lz in [-0.85, 0.85]:
+				for lx in [-0.3, 0.3]:
+					_box(Vector3(0.04, 0.3, 0.04), Vector3(w / 2.0 - 1.2 + lx, 0.15, 5.5 + lz), _m(Color(0.7, 0.7, 0.72), 0.3, 0.8), false)
+			_box(Vector3(0.5, 0.1, 0.35), Vector3(w / 2.0 - 1.2, 1.0, 6.25), _m(Color.WHITE, 0.9), false)
+			_box(Vector3(0.03, 2.0, 2.2), Vector3(w / 2.0 - 1.9, 1.1, 5.5), _m(Color(0.55, 0.8, 0.82), 0.95), false)
+			_box(Vector3(0.45, 1.8, 1.2), Vector3(w / 2.0 - 0.3, 0.9, 8.2), _m(Color(0.95, 0.96, 0.97), 0.3))
+			_box(Vector3(0.02, 1.2, 1.05), Vector3(w / 2.0 - 0.54, 1.2, 8.2), _m(Color(0.7, 0.85, 0.9, 0.35), 0.05, 0.3), false)
+			for k in 8:
+				_box(Vector3(0.15, 0.1, 0.08), Vector3(w / 2.0 - 0.35, 0.8 + float(k / 4) * 0.4, 7.8 + float(k % 4) * 0.25), _m([Color(0.9, 0.9, 0.95), Color(0.85, 0.3, 0.3), Color(0.3, 0.6, 0.85)][k % 3], 0.5), false)
+			_box(Vector3(1.0, 2.2, 0.06), Vector3(-w / 2.0 + 2.0, 1.1, d - 0.05), _m(Color(0.75, 0.82, 0.85), 0.5), false)
+			_sign("SHIFOKOR XONASI\n№ 3", Vector3(-w / 2.0 + 2.0, 2.45, d - 0.1), 22, Color(0.15, 0.4, 0.45), PI, false)
+			_box(Vector3(1.2, 0.7, 0.05), Vector3(-w / 2.0 + 4.5, 2.4, d - 0.06), _m(Color(0.05, 0.08, 0.1), 0.3, 0.0, "", 1.0, 0.3), false)
+			_sign("NAVBAT\nA-12  →  3-xona\nA-13  →  1-xona", Vector3(-w / 2.0 + 4.5, 2.4, d - 0.09), 20, Color(0.3, 1.0, 0.5), PI, false)
 			_sign("Sog'lig'ingiz — boyligingiz", Vector3(-w / 2.0 + 0.1, 2.4, 6.0), 40, Color(0.15, 0.45, 0.48), PI / 2.0, false)
 			_plant(Vector3(-w / 2.0 + 0.7, 0, d - 0.8))
 		"police":
@@ -1871,7 +2310,7 @@ func _dress(id: String, w: float, d: float) -> void:
 			_box(Vector3(1.6, 0.78, 0.8), Vector3(-w / 2.0 + 1.6, 0.39, 5.5), _m(Color(0.35, 0.3, 0.25), 0.6))
 			_npc(Vector3(-w / 2.0 + 1.6, -0.03, 6.2), PI, "M_Write", "", Color(0.22, 0.3, 0.45))
 			_npc(Vector3(2.6, 0, 5.2), -PI / 2.0, "M_IdleShift", "", Color(0.22, 0.3, 0.45))
-			_npc(Vector3(1.8, 0, 5.1), PI / 2.0, "M_Argue")
+			_npc(Vector3(1.8, 0, 5.1), PI / 2.0, "M_Pockets")
 		"post":
 			for i in 3:
 				_npc(Vector3(-0.6 + float(i) * 0.6, 0, d - 3.4 - float(i) * 0.7), 0.0, idles[i % idles.size()])
@@ -1879,21 +2318,26 @@ func _dress(id: String, w: float, d: float) -> void:
 			_sign("POSILKA\nTERMINALI", Vector3(w / 2.0 - 0.8, 1.5, 2.74), 30, Color.WHITE, PI, true)
 		"kiyim":
 			for i in 3:
-				var x := -4.0 + float(i) * 3.0
-				_cyl(0.02, 1.8, Vector3(x, 1.55, 7.0), _m(Color(0.75, 0.76, 0.78), 0.3, 0.8)).rotation.z = PI / 2.0
-				for k in 8:
-					_box(Vector3(0.06, 0.75, 0.45), Vector3(x - 0.8 + float(k) * 0.22, 1.1, 7.0), _m(Color.from_hsv(_rng.randf(), 0.45, 0.6), 0.9), false)
+				_rack(Vector3(-4.0 + float(i) * 3.0, 0, 7.0), i % 2 == 0)
+			# devor javoni: buklangan kiyimlar va poyabzal
 			for k in 4:
-				_box(Vector3(0.5, 0.06, 2.4), Vector3(-w / 2.0 + 0.35, 0.6 + float(k) * 0.45, 4.0), _m(Color(0.6, 0.45, 0.3), 0.6), false)
+				_box(Vector3(0.5, 0.04, 2.4), Vector3(-w / 2.0 + 0.35, 0.6 + float(k) * 0.45, 4.0), _m(Color(0.6, 0.45, 0.3), 0.6), false)
 				for j in 5:
-					_box(Vector3(0.35, 0.12, 0.35), Vector3(-w / 2.0 + 0.35, 0.69 + float(k) * 0.45, 3.0 + float(j) * 0.45), _m(Color.from_hsv(_rng.randf(), 0.4, 0.55), 0.9), false)
+					var gc: Color = CLOTH[(k * 5 + j) % CLOTH.size()]
+					if k == 0:
+						_box(Vector3(0.3, 0.1, 0.12), Vector3(-w / 2.0 + 0.35, 0.67, 3.05 + float(j) * 0.45), _m(gc.darkened(0.3), 0.5), false)
+					else:
+						for f in 3:
+							_box(Vector3(0.34, 0.04, 0.3), Vector3(-w / 2.0 + 0.35, 0.64 + float(k) * 0.45 + float(f) * 0.045, 3.05 + float(j) * 0.45), _m(gc.lightened(float(f) * 0.06), 0.95), false)
 			_npc(Vector3(2.5, 0, 6.2), PI, idles[_rng.randi() % idles.size()])
 			_npc(Vector3(w / 2.0 - 0.9, 0, 3.0), PI / 2.0, "M_LookAround")
 		"sport":
 			for i in 3:
-				_box(Vector3(0.8, 0.45, 1.8), Vector3(4.0 + float(i) * 1.6, 0.225, d - 3.0), _m(Color(0.12, 0.12, 0.14), 0.5))
-			for i in 4:
-				_box(Vector3(0.9, 1.3, 1.9), Vector3(-w / 2.0 + 1.0, 0.65, 7.0 + float(i) * 1.1), _m(Color(0.2, 0.2, 0.22), 0.4, 0.5))
+				_bench_press(Vector3(3.5 + float(i) * 1.9, 0, d - 3.2))
+			for i in 3:
+				_treadmill(Vector3(-w / 2.0 + 1.0, 0, 7.0 + float(i) * 1.2))
+			_dumbbell_rack(Vector3(0, 0, d - 0.6))
+			_squat_rack(Vector3(w / 2.0 - 1.4, 0, 7.5))
 			_box(Vector3(0.04, 2.0, 6.0), Vector3(w / 2.0 - 0.05, 2.0, d / 2.0), _m(Color(0.85, 0.9, 0.95), 0.02, 0.9), false)
 			for i in 3:
 				_npc(Vector3(-1.0 + float(i) * 2.2, 0, 8.5), 0.0, ["M_Cheer", "Idle", "M_IdleShift"][i], "", [Color(0.1, 0.1, 0.12), Color(0.2, 0.4, 0.8), Color(0.85, 0.85, 0.85)][i])
@@ -1907,7 +2351,16 @@ func _dress(id: String, w: float, d: float) -> void:
 			_npc(Vector3(w / 2.0 - 2.6, 0, 5.4), PI + 0.4, "Idle")
 		"sartarosh":
 			_sign("Soch olish · Soqol · Bolalar", Vector3(-w / 2.0 + 0.1, 2.5, 4.0), 40, Color(0.6, 0.12, 0.12), PI / 2.0, false)
-			_box(Vector3(0.6, 0.9, 0.4), Vector3(-1.4 + 3.2, 0.45, d - 0.5), _m(Color(0.95, 0.95, 0.95), 0.3), false)
+			# narxlar taxtasi, sartarosh ustuni, jurnal stolchasi
+			_box(Vector3(0.04, 1.0, 0.8), Vector3(-w / 2.0 + 0.06, 2.3, 6.2), _m(Color(0.1, 0.1, 0.12), 0.5), false)
+			_sign("NARXLAR\nSoch — 60 000\nSoqol — 40 000\nBola — 40 000", Vector3(-w / 2.0 + 0.09, 2.3, 6.2), 20, Color(0.95, 0.9, 0.8), PI / 2.0, false)
+			for k in 6:
+				_cyl(0.09, 0.12, Vector3(-w / 2.0 + 0.2, 1.5 + float(k) * 0.12, 1.2), _m([Color(0.8, 0.1, 0.1), Color(0.95, 0.95, 0.95), Color(0.1, 0.25, 0.7)][k % 3], 0.3))
+			_cyl(0.11, 0.05, Vector3(-w / 2.0 + 0.2, 2.25, 1.2), _m(Color(0.8, 0.8, 0.82), 0.25, 0.9))
+			_cyl(0.3, 0.04, Vector3(-w / 2.0 + 1.0, 0.5, 3.2), _m(Color(0.2, 0.2, 0.22), 0.4))
+			_cyl(0.03, 0.5, Vector3(-w / 2.0 + 1.0, 0.25, 3.2), _m(Color(0.6, 0.6, 0.62), 0.3, 0.8))
+			for k in 3:
+				_box(Vector3(0.22, 0.01, 0.3), Vector3(-w / 2.0 + 0.95 + float(k) * 0.05, 0.53 + float(k) * 0.01, 3.2), _m(CLOTH[k + 2], 0.6), false)
 	if id in ["hospital", "police", "post", "kino", "sartarosh", "kiyim"]:
 		_plant(Vector3(-w / 2.0 + 0.7, 0, 0.8))
 		_light(Vector3(0, H - 0.6, 1.5), 0.5, 6.0)
@@ -1980,3 +2433,143 @@ func _sign_panel(head: String, text: String, on_done: Callable) -> void:
 	pad.changed.connect(func(): ok.disabled = pad.points() < 12)
 	if instant:
 		pad.auto_sign()
+
+
+# ---------- tashqi kirishlar ----------
+
+## Har xizmat joyi uchun eng yaqin binoning devorida eshik, ayvon, zina va peshlavha quradi.
+## Joy belgisi (POI) yo'l o'rtasidan eshik oldiga ko'chadi. Binolar plitkalar bilan asta-sekin
+## yuklanadi, shuning uchun har soniyada o'yinchiga yaqin (300 m) joylar tekshiriladi.
+func place_entrances(force := false) -> void:
+	if main.city == null or not main.real_map or not "real_pois" in main.city:
+		return
+	var obbs: Array = main.city.footprint_obb
+	if obbs.is_empty():
+		return
+	var pp: Vector3 = main.player_pos()
+	for id in ROOMS:
+		if entrances.has(id) or not main.city.real_pois.has(id):
+			continue
+		var q: Vector2 = main.city.real_pois[id]
+		if not force and Vector2(pp.x, pp.z).distance_to(q) > 300.0:
+			continue
+		var e := _find_facade(q, obbs)
+		if e.is_empty():
+			continue
+		entrances[id] = e
+		e["node"] = _build_entrance(id, e)
+		var dp: Vector2 = Vector2(e["door"].x, e["door"].z) + Vector2(e["n"].x, e["n"].z) * 2.2
+		main.city.real_pois[id] = dp
+		if "poi_nodes" in main.city:
+			main.city.poi_nodes[id] = Vector3(dp.x, 0, dp.y)
+
+## Yo'l nuqtasiga eng yaqin (kamida 10x8 m) bino devori: eshik nuqtasi va tashqariga qaragan normal.
+static func _find_facade(q: Vector2, obbs: Array) -> Dictionary:
+	var best := {}
+	var bd := 60.0
+	for o in obbs:
+		var hl: float = float(o[3])
+		var hw: float = float(o[4])
+		if hl < 5.0 or hw < 4.0:
+			continue
+		var cx: float = float(o[0])
+		var cz: float = float(o[1])
+		if absf(cx - q.x) > 120.0 or absf(cz - q.y) > 120.0:
+			continue
+		var c := cos(float(o[2]))
+		var sn := sin(float(o[2]))
+		var dx := q.x - cx
+		var dz := q.y - cz
+		var u := dx * c + dz * sn
+		var v := -dx * sn + dz * c
+		if absf(u) < hl and absf(v) < hw:
+			continue
+		# qaysi devor: tashqariga ko'proq chiqqan o'q
+		var nu := 0.0
+		var nv := 0.0
+		var eu := clampf(u, -hl + 2.0, hl - 2.0)
+		var ev := clampf(v, -hw + 2.0, hw - 2.0)
+		if absf(u) - hl > absf(v) - hw:
+			nu = signf(u)
+			eu = nu * hl
+		else:
+			nv = signf(v)
+			ev = nv * hw
+		var ex := cx + eu * c - ev * sn
+		var ez := cz + eu * sn + ev * c
+		var d := Vector2(ex, ez).distance_to(q)
+		if d < bd:
+			bd = d
+			var n := Vector3(nu * c - nv * sn, 0, nu * sn + nv * c).normalized()
+			best = {"door": Vector3(ex, 0, ez), "n": n}
+	return best
+
+func _build_entrance(id: String, e: Dictionary) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Entrance_" + id
+	main.add_child(root)
+	var n: Vector3 = e["n"]
+	root.position = e["door"] + n * 0.02
+	root.rotation.y = atan2(n.x, n.z)       # +z = ko'chaga
+	var st: Array = ENT_STYLE.get(id, [Color(0.2, 0.2, 0.25), Color.WHITE])
+	var col: Color = st[0]
+	var txt: Color = st[1]
+	var night: bool = float(main.nt) > 0.5
+	var fr := _m(Color(0.16, 0.17, 0.19), 0.35, 0.7)
+	var wall_c := _m(Color(0.86, 0.84, 0.8), 0.85)
+	# eshik atrofidagi qoplama (devor ustida), ichkari yoritilgan shisha
+	_box(Vector3(3.4, 3.4, 0.12), Vector3(0, 1.7, 0.06), _m(Color(0.42, 0.4, 0.38), 0.7, 0.0, "marble", 1.6), false, root)
+	_box(Vector3(2.2, 2.5, 0.04), Vector3(0, 1.25, 0.13), _m(Color(1.0, 0.86, 0.62), 0.1, 0.0, "", 1.0, 0.9 if night else 0.35), false, root)
+	_box(Vector3(2.2, 2.5, 0.02), Vector3(0, 1.25, 0.16), _m(Color(0.5, 0.62, 0.7, 0.45), 0.05, 0.4), false, root)
+	_box(Vector3(0.1, 2.6, 0.12), Vector3(-1.12, 1.3, 0.17), fr, false, root)
+	_box(Vector3(0.1, 2.6, 0.12), Vector3(1.12, 1.3, 0.17), fr, false, root)
+	_box(Vector3(0.07, 2.5, 0.1), Vector3(0, 1.25, 0.17), fr, false, root)
+	_box(Vector3(2.34, 0.12, 0.12), Vector3(0, 2.56, 0.17), fr, false, root)
+	var steel := _m(Color(0.8, 0.8, 0.82), 0.25, 0.9)
+	for hx in [-0.14, 0.14]:
+		_box(Vector3(0.035, 0.7, 0.035), Vector3(hx, 1.1, 0.27), steel, false, root)
+	# ayvon (soyabon) va ostidagi chiroqlar
+	_box(Vector3(3.8, 0.16, 1.6), Vector3(0, 3.05, 0.8), _m(col, 0.5, 0.2), false, root)
+	_box(Vector3(3.8, 0.04, 1.6), Vector3(0, 2.95, 0.8), _m(Color(0.9, 0.9, 0.88), 0.6), false, root)
+	for lx in [-1.2, 1.2]:
+		_box(Vector3(0.22, 0.03, 0.22), Vector3(lx, 2.93, 0.9), _m(Color(1.0, 0.92, 0.75), 0.5, 0.0, "", 1.0, 2.0), false, root)
+	var ol := OmniLight3D.new()
+	ol.position = Vector3(0, 2.6, 1.2)
+	ol.light_energy = 1.6 if night else 0.5
+	ol.omni_range = 6.0
+	ol.light_color = Color(1.0, 0.9, 0.75)
+	root.add_child(ol)
+	# zinalar va pandus yo'lagi (ko'rinish uchun; o'yinchi ustidan o'tadi)
+	var stone := _m(Color(0.62, 0.6, 0.57), 0.8, 0.0, "marble", 1.0)
+	_box(Vector3(3.6, 0.14, 1.7), Vector3(0, 0.07, 0.9), stone, false, root)
+	_box(Vector3(3.6, 0.07, 0.4), Vector3(0, 0.035, 1.95), stone, false, root)
+	_box(Vector3(1.6, 0.02, 0.9), Vector3(0, 0.15, 0.75), _m(Color(0.18, 0.18, 0.2), 0.95), false, root)
+	# peshlavha: ayvon ustida, ichidan yoritilgan
+	var sign_w := clampf(float(String(ROOMS[id]["t"]).length()) * 0.24 + 1.0, 3.0, 7.0)
+	_box(Vector3(sign_w, 0.85, 0.22), Vector3(0, 3.75, 0.2), _m(col.darkened(0.15), 0.4, 0.3), false, root)
+	_box(Vector3(sign_w - 0.12, 0.72, 0.02), Vector3(0, 3.75, 0.32), _m(col, 0.4, 0.0, "", 1.0, 0.6 if night else 0.15), false, root)
+	var lb := _sign(_short_title(id), Vector3(0, 3.75, 0.345), 72, txt, 0.0, true, root)
+	lb.modulate = txt
+	lb.outline_size = 0
+	# yon tomonda ish vaqti taxtachasi
+	var hh: Array = ROOMS[id]["h"]
+	_box(Vector3(0.55, 0.4, 0.03), Vector3(1.55, 1.55, 0.14), _m(Color(0.95, 0.95, 0.93), 0.5), false, root)
+	_sign("%s\n%02d:00 – %02d:00" % [_short_title(id), int(hh[0]), int(hh[1]) % 24 if int(hh[1]) != 24 else 24], Vector3(1.55, 1.55, 0.16), 12, Color(0.15, 0.15, 0.18), 0.0, false, root)
+	# o'simlik tuvaklari
+	for px in [-2.4, 2.4]:
+		_cyl(0.3, 0.6, Vector3(px, 0.3, 0.6), _m(Color(0.35, 0.35, 0.37), 0.8), false, root, 0.24)
+		_ball(0.36, Vector3(px, 0.85, 0.6), _m(Color(0.2, 0.42, 0.2), 0.85), root)
+	return root
+
+static func _short_title(id: String) -> String:
+	var t: String = ROOMS[id]["t"]
+	match id:
+		"dxm":
+			return "DAVLAT XIZMATLARI"
+		"hospital":
+			return "KASALXONA"
+		"police":
+			return "ICHKI ISHLAR BO'LIMI"
+		"sim":
+			return "Aloqa+"
+	return t.to_upper() if t.length() < 18 else t

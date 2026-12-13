@@ -74,6 +74,11 @@ var _phase := 0.0
 var spawn := Vector2.ZERO      # o'yin boshlanadigan joy (Chilonzor)
 var real_pois := {}            # id -> Vector2 (haqiqiy xaritadagi joy)
 var stats := {}
+var landmarks       # osm_landmarks.gd: Minor, Hazrati Imom, Ko'kaldosh, teatr, Ezgulik ...
+
+## Boshqa skriptlar uchun bo'sh _Mesh (ichki sinf tashqaridan ko'rinmaydi).
+func new_mesh() -> _Mesh:
+	return _Mesh.new()
 
 
 # ============================================================ qurish
@@ -97,6 +102,9 @@ func build() -> void:
 	_materials()
 	_osm_ground()
 	_place_landmarks()
+	landmarks = preload("res://scripts/osm_landmarks.gd").new()
+	landmarks.build(self)
+	stats["landmarks"] = landmarks.stats
 	_map_data_osm()
 	_areas_global()
 	_water_global()
@@ -249,6 +257,25 @@ func _materials() -> void:
 	yard.normal_texture = grass.normal_texture
 	area_mats = {"residential": yard, "park": grass, "plaza": plaza, "parking": parking, "cemetery": dry, "sport": sport,
 		"campus": dry, "industrial": gravel_mat, "water": water_mat, "island": grass}
+	# haqiqiy plitkali yer teksturalari (o't, quruq o't + tuproq, tuproq): yaqindan aniq, uzoqdan rang o'zgarishi
+	if ResourceLoader.exists(TEX + "ground_grass/ground_grass_albedo.png"):
+		area_mats["park"] = _ground_mat(0.15, 0.05, Color(1.0, 1.0, 1.0))
+		area_mats["residential"] = _ground_mat(0.3, 0.18, Color(1.0, 0.98, 0.92))
+		area_mats["cemetery"] = _ground_mat(0.85, 0.3, Color(1.05, 1.0, 0.9))
+		area_mats["campus"] = _ground_mat(0.7, 0.25, Color(1.02, 1.0, 0.92))
+		area_mats["island"] = area_mats["park"]
+		area_mats["sport"] = _ground_mat(0.0, 0.0, Color(0.95, 1.05, 0.95))
+		var asf := StandardMaterial3D.new()
+		asf.albedo_texture = load(TEX + "ground_cracked_asphalt/ground_cracked_asphalt_albedo.png")
+		asf.normal_enabled = true
+		asf.normal_texture = load(TEX + "ground_cracked_asphalt/ground_cracked_asphalt_normal_gl.png")
+		asf.roughness_texture = load(TEX + "ground_cracked_asphalt/ground_cracked_asphalt_roughness.png")
+		asf.uv1_triplanar = true
+		asf.uv1_world_triplanar = true
+		asf.uv1_scale = Vector3.ONE * 0.25
+		asf.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		area_mats["parking"] = asf
+		ground_mat = _ground_mat(0.45, 0.25, Color(1.0, 0.97, 0.9))
 	# binolar
 	bmats.resize(8)
 	bmats[KIND_PANEL] = [_wall_mat(Color8(214, 205, 186), 3.6, 2.8, 0), _wall_mat(Color8(196, 192, 182), 3.6, 2.8, 0),
@@ -562,6 +589,71 @@ func _far_tex() -> ImageTexture:
 
 # ============================================================ umumiy qatlam
 
+const TEX := "res://assets/textures/"
+var ground_mat: Material
+var _ground_shader_res: Shader
+
+## Yer: o't / quruq o't + tuproq / tuproq teksturalari dunyo koordinatasida (3.5 m va 13 m qadamda ikki marta,
+## takrorlanish ko'rinmasin), katta dog'lar bilan aralashtiriladi. dryness 0..1, dirt 0..1.
+func _ground_mat(dryness: float, dirt: float, tint: Color) -> ShaderMaterial:
+	if _ground_shader_res == null:
+		_ground_shader_res = Shader.new()
+		_ground_shader_res.code = """
+shader_type spatial;
+render_mode cull_disabled;
+uniform sampler2D g_alb : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D g_nrm : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D d_alb : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D d_nrm : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D t_alb : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D macro : filter_linear, repeat_enable;
+uniform float dryness = 0.4;
+uniform float dirt = 0.2;
+uniform vec3 tint : source_color = vec3(1.0);
+varying vec3 wp;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec2 u1 = wp.xz / 3.5;
+	vec2 u2 = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * wp.xz / 13.0;
+	float m1 = texture(macro, wp.xz / 90.0).r;
+	float m2 = texture(macro, wp.xz / 27.0 + vec2(0.37, 0.11)).r;
+	float m3 = texture(macro, wp.xz / 7.0 + vec2(0.71, 0.53)).r;
+	vec3 g = mix(texture(g_alb, u1).rgb, texture(g_alb, u2).rgb, 0.4);
+	vec3 d = mix(texture(d_alb, u1).rgb, texture(d_alb, u2).rgb, 0.4);
+	vec3 t = texture(t_alb, u1 * 1.3).rgb;
+	float wd = smoothstep(0.35, 0.65, m1 + (dryness - 0.5) * 0.9 + (m3 - 0.5) * 0.25);
+	float wt = smoothstep(0.62, 0.78, m2 + (dirt - 0.3) * 0.6 + (m3 - 0.5) * 0.2);
+	vec3 c = mix(g, d, wd);
+	c = mix(c, t, wt);
+	c *= mix(0.86, 1.1, m2) * tint;
+	ALBEDO = c;
+	vec3 n = mix(texture(g_nrm, u1).rgb, texture(d_nrm, u1).rgb, max(wd, wt));
+	NORMAL_MAP = n;
+	NORMAL_MAP_DEPTH = 0.8;
+	ROUGHNESS = 0.97;
+}
+"""
+	var mt := ShaderMaterial.new()
+	mt.shader = _ground_shader_res
+	mt.set_shader_parameter("g_alb", load(TEX + "ground_grass/ground_grass_albedo.png"))
+	mt.set_shader_parameter("g_nrm", load(TEX + "ground_grass/ground_grass_normal_gl.png"))
+	mt.set_shader_parameter("d_alb", load(TEX + "ground_dry_grass_dirt/ground_dry_grass_dirt_albedo.png"))
+	mt.set_shader_parameter("d_nrm", load(TEX + "ground_dry_grass_dirt/ground_dry_grass_dirt_normal_gl.png"))
+	mt.set_shader_parameter("t_alb", load(TEX + "ground_packed_dirt/ground_packed_dirt_albedo.png"))
+	var nt := NoiseTexture2D.new()
+	nt.width = 256; nt.height = 256
+	nt.seamless = true
+	var fn := FastNoiseLite.new()
+	fn.frequency = 0.012
+	fn.fractal_octaves = 3
+	nt.noise = fn
+	mt.set_shader_parameter("macro", nt)
+	mt.set_shader_parameter("dryness", dryness)
+	mt.set_shader_parameter("dirt", dirt)
+	mt.set_shader_parameter("tint", tint)
+	return mt
+
+
 func _osm_ground() -> void:
 	var ext: Array = doc["meta"]["extent"]
 	var c := Vector2((ext[0] + ext[2]) * 0.5, (ext[1] + ext[3]) * 0.5)
@@ -574,7 +666,7 @@ func _osm_ground() -> void:
 	g.normal_enabled = true
 	g.normal_texture = noise_normal(0.05, 2.0)
 	g.roughness = 1.0
-	plane(Vector3(c.x, 0, c.y), sz, g)
+	plane(Vector3(c.x, 0, c.y), sz, ground_mat if ground_mat else g)
 	# butun xarita ostida tekis yer (plitka hali qurilmagan joyda ham yiqilib ketmaslik uchun)
 	var cs := CollisionShape3D.new()
 	cs.shape = WorldBoundaryShape3D.new()
@@ -1490,6 +1582,14 @@ func _tile_yards(node: Node3D, k: String, td: Dictionary) -> void:
 		return
 	var mesh := _Mesh.new()
 	mesh.flip_caps = true
+	var rub := _Mesh.new()      # qizil rezina qoplama (teksturali)
+	rub.flip_caps = true
+	var rubg := _Mesh.new()     # yashil rezina qoplama
+	rubg.flip_caps = true
+	var placed := {}            # jihoz nomi -> Array[Transform3D]
+	if props == null:
+		props = Props.new()
+	var props_ok: bool = props.has("pg_swing_double")
 	# shu plitkaning eski nuqtalari (qayta yuklanganda) o'chiriladi
 	for yc in _yard_tile_cells.get(k, []):
 		var arr: Array = _yard_pts.get(yc, [])
@@ -1554,23 +1654,34 @@ func _tile_yards(node: Node3D, k: String, td: Dictionary) -> void:
 				_yard_tile_cells[k] = []
 			_yard_tile_cells[k].append(yc)
 			if what <= 1:
-				_playground(mesh, p, ang, seed_v)
+				if props_ok:
+					_playground_props(placed, rubg if seed_v % 3 == 0 else rub, p, ax, seed_v)
+				else:
+					_playground(mesh, p, ang, seed_v)
 			elif what == 2:
 				var n := 4 + seed_v % 5
 				for gi in n:
-					var gp := p + ax * (float(gi) - float(n - 1) / 2.0) * 3.2
-					var gc := Color(0.42, 0.44, 0.42).lerp(Color(0.5, 0.3, 0.2), float((seed_v + gi * 7) % 4) / 6.0)
-					mesh.box_prism(gp, ang, 3.0, 5.5, 0.0, 2.3, gc)
-					mesh.box_prism(gp, ang, 3.15, 5.7, 2.3, 2.42, gc.darkened(0.25))
-					mesh.box_prism(gp - ay * 2.76, ang, 2.5, 0.04, 0.05, 2.15, gc.lightened(0.08))     # darvoza
-					faces.append_array(_box_faces(gp, ang, 3.0, 5.5, 2.3))
+					var gp := p + ax * (float(gi) - float(n - 1) / 2.0) * 3.3
+					var gsel := (seed_v + gi * 7) % 7
+					if props_ok:
+						var gm := "garage_rakushka" if gsel == 6 else ("garage_box_rusty" if gsel % 3 == 0 else "garage_box")
+						_put(placed, gm, Props.xf(gp, ax))
+					else:
+						var gc := Color(0.42, 0.44, 0.42).lerp(Color(0.5, 0.3, 0.2), float(gsel % 4) / 6.0)
+						mesh.box_prism(gp, ang, 3.0, 5.5, 0.0, 2.3, gc)
+					faces.append_array(_box_faces(gp, ang, 3.0, 5.6, 2.4))
 			else:
-				mesh.box_prism(p, ang, 6.0, 2.6, 0.0, 0.12, Color(0.6, 0.59, 0.56))
-				for ci in 3:
-					var cp := p + ax * (float(ci) - 1.0) * 1.8
-					mesh.box_prism(cp, ang, 1.5, 1.1, 0.12, 1.35, Color(0.12, 0.38, 0.62) if ci != 1 else Color(0.2, 0.45, 0.25))
-				mesh.box_prism(p + ay * 1.4, ang, 6.4, 0.08, 0.0, 1.6, Color(0.75, 0.74, 0.7))
-				faces.append_array(_box_faces(p, ang, 6.0, 2.6, 1.35))
+				if props_ok:
+					if seed_v % 2 == 0:
+						_put(placed, "trash_enclosure_3", Props.xf(p, ax))
+					else:
+						mesh.box_prism(p, ang, 6.4, 2.8, 0.0, 0.12, Color(0.62, 0.61, 0.58))
+						for ci in 3:
+							_put(placed, "trash_eurobin_1100" if ci != 1 else "trash_container_075", Props.xf(p + ax * (float(ci) - 1.0) * 1.9, ax, 0.12))
+					faces.append_array(_box_faces(p, ang, 6.0, 2.6, 1.4))
+				else:
+					mesh.box_prism(p, ang, 6.0, 2.6, 0.0, 0.12, Color(0.6, 0.59, 0.56))
+					faces.append_array(_box_faces(p, ang, 6.0, 2.6, 1.35))
 			break
 	node.set_meta("faces", faces)
 	if yard_mat == null:
@@ -1579,11 +1690,73 @@ func _tile_yards(node: Node3D, k: String, td: Dictionary) -> void:
 	var mi := _add_mesh(node, mesh.commit(), yard_mat, true)
 	if mi:
 		mi.visibility_range_end = 260.0
+	if rubber_mat == null:
+		rubber_mat = _rubber("ground_rubber_playground")
+		rubber_g_mat = _rubber("ground_rubber_playground_green")
+	var ri := _add_mesh(node, rub.commit(), rubber_mat, false)
+	if ri:
+		ri.visibility_range_end = 260.0
+	var rg := _add_mesh(node, rubg.commit(), rubber_g_mat, false)
+	if rg:
+		rg.visibility_range_end = 260.0
+	props.emit(node, placed, 240.0)
+
+
+func _rubber(nm: String) -> StandardMaterial3D:
+	var rm := StandardMaterial3D.new()
+	rm.vertex_color_use_as_albedo = true
+	rm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var rt := TEX + nm + "/" + nm + "_albedo.png"
+	if ResourceLoader.exists(rt):
+		rm.albedo_texture = load(rt)
+		rm.normal_enabled = true
+		rm.normal_texture = load(TEX + nm + "/" + nm + "_normal_gl.png")
+	rm.uv1_triplanar = true
+	rm.uv1_world_triplanar = true
+	rm.uv1_scale = Vector3.ONE * 0.3
+	rm.roughness = 0.95
+	return rm
 
 
 ## Qo'shni plitkalardagi hovli jihozlari ham hisobga olinadi (plitka chegarasida ustma-ust tushmasin).
 var _yard_pts := {}
 var yard_mat: StandardMaterial3D
+var rubber_mat: StandardMaterial3D
+var rubber_g_mat: StandardMaterial3D
+const Props = preload("res://scripts/osm_props.gd")
+var props
+
+
+func _put(placed: Dictionary, name: String, t: Transform3D) -> void:
+	if not placed.has(name):
+		placed[name] = []
+	placed[name].append(t)
+
+
+## Bolalar maydonchasi haqiqiy modellardan: rezina qoplama, arg'imchoq, tepalik, qumdon, karusel yoki
+## o'rmalovchi ramka, skameykalar va urna. Joylashuv seed bo'yicha o'zgaradi.
+func _playground_props(placed: Dictionary, rub: _Mesh, p: Vector2, ax: Vector2, seed_v: int) -> void:
+	var ay := Vector2(-ax.y, ax.x)
+	var ang := atan2(ax.y, ax.x)
+	rub.box_prism(p, ang, 15.0, 11.0, 0.0, 0.06, Color(1, 1, 1))
+	var L := func(u: float, v: float) -> Vector2: return p + ax * u + ay * v
+	var flip := 1.0 if seed_v % 2 == 0 else -1.0
+	_put(placed, "pg_swing_double" if seed_v % 4 != 1 else "pg_swing_cradle", Props.xf(L.call(-4.3 * flip, -2.6), ax, 0.06))
+	_put(placed, "pg_slide", Props.xf(L.call(4.2 * flip, -2.4), ax * flip, 0.06))
+	_put(placed, "pg_sandbox_mushroom", Props.xf(L.call(-4.0 * flip, 2.8), ax, 0.06))
+	var mid: String = ["pg_carousel", "pg_climbing_frame", "pg_arch_ladder", "pg_seesaw", "pg_play_house"][(seed_v / 3) % 5]
+	_put(placed, mid, Props.xf(L.call(1.8 * flip, 2.6), ax, 0.06))
+	if seed_v % 5 < 2:
+		_put(placed, "pg_bars_wall", Props.xf(L.call(0.0, -3.6), ax, 0.06))
+	# chetdagi skameykalar maydonchaga qaragan, yonida urna
+	for s: float in [-1.0, 1.0]:
+		var bp: Vector2 = L.call(6.6 * s, 4.4)
+		_put(placed, "bench_soviet_concrete" if seed_v % 2 == 0 else "bench_park_armrest", Props.xf(bp, ax))
+		_put(placed, "trash_urn_concrete", Props.xf(bp + ax * 1.4 * s, ax))
+	if seed_v % 3 == 1:
+		_put(placed, "drying_poles_t", Props.xf(L.call(0.0, -8.5), ax))
+	elif seed_v % 3 == 2:
+		_put(placed, "pg_carpet_beater", Props.xf(L.call(-2.0, -8.5), ax))
 var _yard_tile_cells := {}
 
 func _yard_near(p: Vector2, r: float) -> bool:

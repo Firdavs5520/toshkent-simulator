@@ -164,7 +164,7 @@ func _faint(hungry: bool) -> void:
 	if main.mode == "car":
 		main._exit_car()
 	var hp: Vector3 = main.city.poi_nodes["hospital"]
-	main.foot.position = hp + Vector3(0, 0.3, 4.0)
+	main.foot.position = hp + Vector3(0, 0.3, 0)
 	main.foot.velocity = Vector3.ZERO
 	st.add_money(-150000, "Kasalxona: davolanish")
 	st.hunger = 45.0

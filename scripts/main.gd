@@ -1817,6 +1817,9 @@ func _tutorial() -> void:
 	var t: int = state.tut
 	if t >= 5 or ui_open():
 		return
+	if interiors and interiors.inside != "":
+		hud.set_hint("")
+		return
 	var k := func(a: String) -> String: return settings.key_name(a)
 	match t:
 		0:
@@ -3423,6 +3426,8 @@ func _inter_test() -> void:
 	force_new_start = false
 	interiors.instant = true
 	interiors.no_auto_enter = true
+	interiors.place_entrances(true)
+	print("INTERTEST entrances=%d/%d" % [interiors.entrances.size(), interiors.ROOMS.size()])
 	state.money = 3000000
 	state.hour = 10.0
 	var ok := true
@@ -3591,15 +3596,32 @@ func _inter_shots() -> void:
 	start_game(2, true)
 	interiors.instant = true
 	interiors.no_auto_enter = true
+	interiors.place_entrances(true)
 	state.hour = 11.0
 	state.money = 3000000
 	_update_env(true)
 	var only := OS.get_environment("INTER_ONLY")
+	var pv := OS.get_environment("PREVIEW") != ""
+	if pv:
+		settings.data["quality"] = 3
+		settings.apply()
 	for id in ["dxm", "sim", "school", "choyxona", "osh", "kabob", "fastfud", "somsa", "post", "hospital", "police", "kiyim", "sartarosh", "sport", "kino"]:
 		if only != "" and not id in only.split(","):
 			continue
 		_place_on_foot(city.poi_nodes.get(id, Vector3.ZERO) + Vector3(2, 0.3, 0))
+		if interiors.entrances.has(id):
+			var en: Dictionary = interiors.entrances[id]
+			var nn: Vector3 = en["n"]
+			_place_on_foot(en["door"] + nn * 4.2 + nn.cross(Vector3.UP) * 0.8 + Vector3(0, 0.3, 0))
+			foot.facing = atan2(-nn.x, -nn.z)
+			foot.rotation.y = foot.facing
 		state.hour = 11.0
+		if pv:
+			_snap_camera()
+			for i in 40:
+				_check_poi()
+				await get_tree().process_frame
+			await _shot("/tmp/inter_%s_0out.png" % id)
 		interiors.enter(id)
 		foot.position += Vector3(0, 0, 1.5)
 		_snap_camera()
@@ -3615,6 +3637,26 @@ func _inter_shots() -> void:
 			await get_tree().process_frame
 		await _shot("/tmp/inter_%s_b.png" % id)
 		free_cam = false
+		if id == "dxm" and pv:
+			# terminal va tablo yaqindan
+			free_cam = true
+			cam.global_position = interiors.origin + Vector3(2.6, 1.7, 2.2)
+			cam.look_at(interiors.origin + Vector3(4.5, 1.1, 3.3), Vector3.UP)
+			cam.reset_physics_interpolation()
+			for i in 10:
+				await get_tree().process_frame
+			await _shot("/tmp/inter_dxm_1terminal.png")
+			interiors.take_ticket()
+			interiors._next_call()
+			interiors._next_call()
+			cam.global_position = interiors.origin + Vector3(-5.0, 2.2, 8.6)
+			cam.look_at(interiors.origin + Vector3(-11.0, 2.4, 8.6), Vector3.UP)
+			cam.reset_physics_interpolation()
+			for i in 10:
+				await get_tree().process_frame
+			await _shot("/tmp/inter_dxm_2tablo.png")
+			free_cam = false
+			interiors.dx.clear()
 		if id == "dxm":
 			interiors.take_ticket()
 			interiors.dx["stage"] = "form"
@@ -3627,7 +3669,14 @@ func _inter_shots() -> void:
 			_flush_dialog()
 			interiors._close_panel()
 			interiors.dx["stage"] = "photo"
+			interiors.dx["tries"] = 1
+			interiors.instant = not pv
 			interiors.take_photo()
+			if pv:
+				await get_tree().create_timer(1.25).timeout
+				await _shot("/tmp/inter_dxm_3photo.png")
+				await get_tree().create_timer(3.5).timeout
+			interiors.instant = true
 			await get_tree().create_timer(1.5).timeout
 			interiors.finger_done()
 			_flush_dialog()
@@ -3640,6 +3689,15 @@ func _inter_shots() -> void:
 			for i in 8:
 				await get_tree().process_frame
 			await _shot("/tmp/inter_dxm_card.png")
+			_press_inter("Kartani olish")
+			_flush_dialog()
+			if pv:
+				menus.toggle_phone()
+				menus._open_app("docs")
+				for i in 12:
+					await get_tree().process_frame
+				await _shot("/tmp/inter_dxm_phone.png")
+				menus.hide_all()
 			interiors._close_panel()
 		if id == "choyxona":
 			for s in interiors.seats:
