@@ -3565,6 +3565,19 @@ func _inter_test() -> void:
 	var e2: bool = interiors.enter("dxm")
 	print("INTERTEST closed prompt='", pr, "' entered=", e2, " hour=", state.hour, " day+", state.day - d0)
 	ok = ok and not e2 and float(state.hour) < 9.0
+	# eshik oldiga yo'ldan to'siqsiz borish mumkinmi (hovli devorlari, panjaralar)
+	await get_tree().physics_frame
+	var space := get_world_3d().direct_space_state
+	for id in interiors.ROOMS:
+		if not city.poi_nodes.has(id):
+			continue
+		var pp: Vector3 = city.poi_nodes[id]
+		var rd := on_road(Vector2(pp.x, pp.z))
+		var q := PhysicsRayQueryParameters3D.create(Vector3(rd.x, 1.0, rd.y), Vector3(pp.x, 1.0, pp.z))
+		q.exclude = [foot.get_rid()]
+		var hit := space.intersect_ray(q)
+		print("INTERTEST door ", id, " road->door ", "%.1f m" % Vector2(rd.x, rd.y).distance_to(Vector2(pp.x, pp.z)), " blocked=", not hit.is_empty(),
+			(" by " + str(hit["collider"].get_parent().name if hit["collider"].get_parent() else hit["collider"].name) + " at %.1f m" % Vector3(rd.x, 1.0, rd.y).distance_to(hit["position"])) if not hit.is_empty() else "")
 	interiors.instant = false
 	interiors.no_auto_enter = false
 	print("INTERTEST RESULT ", "OK" if ok else "FAIL")

@@ -1,5 +1,11 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.7 (2026-12-13)
+- Mahallalar: hovli devorlari va darvozalar, maktab va kasalxona panjaralari.
+- Eski asfalt: yamoqlar, yoriqlar, chekka changlari.
+- Hovlilarda va to'xtash joylarida turgan mashinalar.
+- Barcha kiriladigan binolarning eshigiga yo'ldan bemalol borsa bo'ladi (tekshirildi).
+
 ## v0.9.6 (2026-12-13)
 - Binolarga kirish mumkin: 15 ta joyning haqiqiy ichki xonasi bor (xodimlar, odamlar, jihozlar). "Doiraga kirib E" yo'q.
 - Davlat xizmatlari markazi: qo'riqchi, navbat terminali va chipta, tablo, kutish zali, 3-oyna, ariza-anketa, davlat boji, kameraga surat (jilmaysangiz qaytadan), barmoq izi, imzo, chop etish. Natija: suratingiz, JShShIR va karta raqami bilan ID karta, telefondagi "Hujjatlar" da.
