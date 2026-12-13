@@ -146,6 +146,10 @@ func _place_kit(key: String, glb: String, o: Array) -> void:
 	var c := Vector2(float(o[0]), float(o[1]))
 	root.transform = Transform3D(Basis(X * s, Vector3.UP * s, Z * s), Vector3(c.x, 0, c.y))
 	root.name = "LandmarkKit_" + key
+	# model OSM izidan katta bo'lsa, uning ostidagi OSM binolarini ham yashiramiz
+	var ac := aabb.get_center() * s
+	var cw := c + Vector2(X.x, X.z) * ac.x + Vector2(Z.x, Z.z) * ac.z
+	_hide_inside([cw.x, cw.y, atan2(X.z, X.x), aabb.size.x * s, aabb.size.z * s], 2.0)
 	if "_tree_clear" in city:      # model ustida/ichida daraxt o'smasin
 		city._tree_clear.append([c, maxf(aabb.size.x, aabb.size.z) * s * 0.55])
 	city.add_child(root)
