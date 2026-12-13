@@ -1,5 +1,10 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.4 (2026-12-13)
+- Yangi Kobra: o'zimiz yasagan model, eshiklari ochiladi, rul aylanadi.
+- 8 GB va kam operativ xotirali kompyuterlar uchun avtomatik yengil rejim.
+- Teksturalar videokartada siqilgan holda: video xotira ~1065 MB dan ~680 MB ga tushdi.
+
 ## v0.9.3 (2026-12-13)
 - Yangi HUD: katta pul va qidiruv yulduzlari, ko'cha va mahalla nomi, pastda vazifa va gaplar, chapda xabarlar lentasi, yangi shriftlar.
 
