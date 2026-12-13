@@ -52,7 +52,8 @@ func _report() -> void:
 	elif _url == "":
 		_status("Yangi versiya %s bor, lekin fayl topilmadi" % latest)
 	else:
-		_status("Yangi versiya v%s bor. \"Yuklab olish va o'rnatish\" tugmasini bosing." % latest.trim_prefix("v"))
+		# oraliq versiyalar o'tkazib yuboriladi: har doim to'liq eng oxirgi versiya bitta faylda yuklanadi
+		_status("Yangi versiya v%s bor (sizda v%s). Bitta yuklashda to'g'ridan-to'g'ri eng oxirgisiga o'tadi: \"Yuklab olish va o'rnatish\" tugmasini bosing." % [latest.trim_prefix("v"), VERSION])
 
 func _ver(s: String) -> Array:
 	var out := []

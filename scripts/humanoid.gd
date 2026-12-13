@@ -324,6 +324,75 @@ static func build(shirt: Color, pants: Color, skin := Color(0.82, 0.62, 0.48), h
 	root.set_meta("limbs", [])
 	return root
 
+## Qo'ldagi buyum: "phone", "bag", "box", "bottle", "cup". Bir marta yaratiladi, keyin yoqib/o'chiriladi.
+static func prop(model: Node3D, kind: String, on: bool) -> void:
+	var props: Dictionary = model.get_meta("props", {})
+	if not on:
+		for k in props:
+			(props[k] as Node3D).visible = false
+		return
+	if not props.has(kind):
+		var sk: Skeleton3D = model.get_node_or_null("Armature/Skeleton3D")
+		if sk == null:
+			return
+		var att := BoneAttachment3D.new()
+		att.bone_name = "spine_03" if kind == "box" else "hand_r"
+		sk.add_child(att)
+		var mi := MeshInstance3D.new()
+		var m := StandardMaterial3D.new()
+		m.roughness = 0.6
+		match kind:
+			"phone":
+				var b := BoxMesh.new()
+				b.size = Vector3(0.075, 0.15, 0.012)
+				mi.mesh = b
+				m.albedo_color = Color(0.05, 0.05, 0.06)
+				m.metallic = 0.5
+				mi.position = Vector3(0.0, 0.08, 0.03)
+			"bag":
+				var b := BoxMesh.new()
+				b.size = Vector3(0.12, 0.34, 0.3)
+				mi.mesh = b
+				m.albedo_color = [Color(0.85, 0.85, 0.8), Color(0.75, 0.15, 0.15), Color(0.2, 0.45, 0.3)][randi() % 3]
+				m.roughness = 0.9
+				mi.position = Vector3(0.0, 0.24, 0.0)
+			"box":
+				var b := BoxMesh.new()
+				b.size = Vector3(0.5, 0.36, 0.4)
+				mi.mesh = b
+				m.albedo_color = Color(0.62, 0.46, 0.3)
+				m.roughness = 1.0
+				mi.position = Vector3(0.0, 0.02, 0.38)
+			"bottle", "cup":
+				var c := CylinderMesh.new()
+				c.top_radius = 0.03 if kind == "bottle" else 0.04
+				c.bottom_radius = 0.035 if kind == "bottle" else 0.032
+				c.height = 0.22 if kind == "bottle" else 0.1
+				c.radial_segments = 10
+				mi.mesh = c
+				m.albedo_color = Color(0.25, 0.55, 0.35, 0.85) if kind == "bottle" else Color(0.95, 0.95, 0.92)
+				if kind == "bottle":
+					m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				mi.position = Vector3(0.0, 0.08, 0.04)
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		att.add_child(mi)
+		props[kind] = att
+		model.set_meta("props", props)
+	for k in props:
+		(props[k] as Node3D).visible = (k == kind)
+
+## Bir martalik animatsiya uzunligi (soniya), bo'lmasa 0.
+static func anim_len(model: Node3D, anim: String) -> float:
+	var ap: AnimationPlayer = model.get_meta("ap", null)
+	if ap == null or not ap.has_animation(anim):
+		return 0.0
+	return ap.get_animation(anim).length
+
+static func has_anim(model: Node3D, anim: String) -> bool:
+	var ap: AnimationPlayer = model.get_meta("ap", null)
+	return ap != null and ap.has_animation(anim)
+
 ## Animatsiya: nom va tezlik (blend bilan). "Walk" va "Idle" har odamning o'z uslubiga almashadi.
 static func play(model: Node3D, anim: String, spd := 1.0) -> void:
 	var ap: AnimationPlayer = model.get_meta("ap", null)

@@ -510,6 +510,187 @@ static func _rel_xform(n: Node3D, top: Node3D) -> Transform3D:
 		cur = cur.get_parent()
 	return t
 
+## Yo'l harakati uchun tayyor modellar (assets/vehicles): [fayl, uzunlik m, turi, bo'yaladimi]
+const TRAFFIC := {
+	"civil": [["veh_ace11", 4.0, true], ["veh_carter98", 4.9, true], ["veh_compact07", 3.0, true], ["veh_illinois90", 5.0, true],
+		["veh_kiri10", 4.4, true], ["veh_lolita91", 4.0, true], ["veh_milano95", 3.9, true], ["veh_sigil07", 4.4, true],
+		["veh_tozzo98", 4.4, true], ["veh_trinity03", 4.4, true], ["veh_urban10", 4.3, true], ["veh_club90", 2.6, true]],
+	"taxi": [["veh_taxi", 5.0, false]],
+	"police": [["veh_police_sedan", 5.0, false], ["veh_police_suv", 4.4, false]],
+	"ambulance": [["veh_ambulance", 5.2, false]],
+	"work": [["veh_pickup", 5.2, true], ["veh_tow_truck", 5.7, false]],
+	"bus": [["veh_bus", 11.0, false]],
+	"moto": [["veh_motorcycle", 2.1, false]],
+}
+const TRAFFIC_YAW := {"veh_carter98": PI, "veh_illinois90": PI, "veh_sigil07": PI, "veh_trinity03": PI,
+	"veh_police_sedan": PI, "veh_police_suv": PI, "veh_bus": PI}
+const HIDE_MATS := ["numberplate", "carbadge", "badge", "logo", "emblem"]
+
+## Tayyor modelni yo'l harakati uchun moslaydi: uzunligi L, old tomoni +z, g'ildiraklar yerda,
+## asl raqam va nishonlar yashiriladi, o'yinning o'z raqami qo'yiladi. Natijada meta "W", "L", "roof".
+static func traffic_model(file: String, L: float, col := Color(0, 0, 0, 0), livery := "") -> Node3D:
+	var path := "res://assets/vehicles/" + file + ".glb"
+	var scene: PackedScene = _models.get(path, null)
+	if scene == null:
+		scene = load(path)
+		_models[path] = scene
+	var root := Node3D.new()
+	var holder := Node3D.new()
+	root.add_child(holder)
+	var inst: Node3D = scene.instantiate()
+	holder.add_child(inst)
+	var meshes: Array[MeshInstance3D] = []
+	_collect(inst, meshes)
+	var ab := AABB()
+	var wheel_y := 1e9
+	var head_c := Vector3.ZERO
+	var heads := 0
+	var first := true
+	for mi in meshes:
+		var nm := String(mi.name).to_lower()
+		var hide := false
+		for si in mi.mesh.get_surface_count():
+			var m: Material = mi.get_active_material(si)
+			if m:
+				var mn := m.resource_name.to_lower()
+				for w in HIDE_MATS:
+					if mn.contains(w):
+						hide = true
+		for w in HIDE_MATS:
+			if nm.contains(w):
+				hide = true
+		if hide:
+			mi.visible = false
+			continue
+		var b := _rel_xform(mi, root) * mi.get_aabb()
+		if nm.contains("wheel") or nm.contains("tire") or nm.contains("mishelin"):
+			wheel_y = minf(wheel_y, b.position.y)
+		if nm.contains("headlight"):
+			head_c += b.get_center()
+			heads += 1
+		if nm.contains("lightbar") or nm.contains("suspension"):
+			pass
+		ab = b if first else ab.merge(b)
+		first = false
+		mi.visibility_range_end = 190.0
+		mi.visibility_range_end_margin = 15.0
+		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		if nm.contains("interior"):
+			mi.visibility_range_end = 30.0
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# kuzov rangi (bo'yaladigan modellar); militsiya/tez yordam: chet el yozuvlari o'rniga oq kuzov
+		if (col.a > 0.0 or livery != "") and not nm.contains("glass"):
+			for si in mi.mesh.get_surface_count():
+				var bm := mi.get_active_material(si) as BaseMaterial3D
+				if bm and bm.resource_name.to_lower().contains("bodymat"):
+					var nmat: BaseMaterial3D = bm.duplicate()
+					if livery != "":
+						nmat.albedo_texture = null
+						nmat.albedo_color = Color(0.95, 0.95, 0.94)
+					else:
+						nmat.albedo_color = col
+					mi.set_surface_override_material(si, nmat)
+	# uzun o'q z bo'lsin, old tomoni (faralar) +z
+	var yaw := 0.0
+	# faralar (yoki old bamper) qaysi tomonda: butun model markaziga nisbatan
+	if heads == 0:
+		for mi in meshes:
+			var nm3 := String(mi.name).to_lower()
+			if mi.visible and (nm3.contains("bumper_front") or nm3.contains("front_bumper") or nm3.contains("bumper front")):
+				head_c += (_rel_xform(mi, root) * mi.get_aabb()).get_center()
+				heads += 1
+	var long_x := ab.size.x > ab.size.z
+	if long_x:
+		yaw = -PI / 2.0
+		if heads > 0 and head_c.x / heads < ab.get_center().x:
+			yaw = PI / 2.0
+	elif heads > 0 and head_c.z / heads < ab.get_center().z:
+		yaw = PI
+	# skrinshotlar bilan tekshirilgan tuzatishlar (avtomatik aniqlash adashgan modellar)
+	yaw += float(TRAFFIC_YAW.get(file, 0.0))
+	holder.rotation.y = yaw
+	var ln := maxf(ab.size.x, ab.size.z)
+	var k := L / maxf(0.01, ln)
+	holder.scale = Vector3.ONE * k
+	var ground := wheel_y if wheel_y < 1e8 else ab.position.y
+	var c := ab.get_center()
+	# markaz va yerga tushirish (aylantirilgandan keyin)
+	var rc := Basis(Vector3.UP, yaw) * Vector3(c.x, 0, c.z) * k
+	holder.position = Vector3(-rc.x, -ground * k, -rc.z)
+	var W := minf(ab.size.x, ab.size.z) * k
+	root.set_meta("L", L)
+	root.set_meta("W", W)
+	root.set_meta("roof", (ab.end.y - ground) * k)
+	return root
+
+## Yo'l harakati mashinasi tayyor modeldan (raqam lavhasi bilan). Model yo'q bo'lsa null.
+static func build_traffic(kind: String, rng: RandomNumberGenerator, col := Color(0, 0, 0, 0), extra := "") -> Node3D:
+	var list: Array = TRAFFIC.get(kind, [])
+	if list.is_empty():
+		return null
+	var e: Array = list[rng.randi() % list.size()]
+	if not ResourceLoader.exists("res://assets/vehicles/" + String(e[0]) + ".glb"):
+		return null
+	var liv := extra if (extra == "police" or extra == "ambulance") else ""
+	var m := traffic_model(e[0], float(e[1]), col if bool(e[2]) else Color(0, 0, 0, 0), liv)
+	var root := Node3D.new()
+	var body := Node3D.new()
+	body.name = "Body"
+	root.add_child(body)
+	body.add_child(m)
+	var L: float = e[1]
+	if kind != "moto":
+		var txt := plate_text(extra)
+		var py := 0.42 if kind != "bus" else 0.7
+		_plate(body, Vector3(0, py, L / 2.0 + 0.02), 0.0, txt, extra)
+		_plate(body, Vector3(0, py, -L / 2.0 - 0.02), PI, txt, extra)
+		root.set_meta("plate", txt)
+	var roof: float = m.get_meta("roof", 1.5)
+	if liv != "":
+		var W2: float = m.get_meta("W", 1.9)
+		var sc := Color(0.1, 0.32, 0.78) if liv == "police" else Color(0.86, 0.1, 0.1)
+		var sy := 0.78 if liv == "police" else 1.15
+		var word := "POLITSIYA" if liv == "police" else "TEZ YORDAM 103"
+		for sx in [-1.0, 1.0]:
+			_box(body, Vector3(sx * (W2 / 2.0 - 0.02), sy, 0), Vector3(0.03, 0.17, L * 0.8), mat(sc, 0.35))
+			var lb := Label3D.new()
+			lb.text = word
+			lb.font_size = 64
+			lb.pixel_size = 0.0042
+			lb.modulate = sc.darkened(0.25)
+			lb.outline_size = 0
+			lb.position = Vector3(sx * (W2 / 2.0 + 0.005), sy + 0.24, 0)
+			lb.rotation.y = sx * PI / 2.0
+			body.add_child(lb)
+	if extra == "police" or extra == "ambulance":
+		var red := glow(Color(1, 0.1, 0.1), 0.0, false)
+		var blue := glow(Color(0.15, 0.35, 1), 0.0, false)
+		var z := -0.25 if extra == "police" else L * 0.36
+		_box(body, Vector3(-0.28, roof + 0.05, z), Vector3(0.42, 0.1, 0.2), red)
+		_box(body, Vector3(0.28, roof + 0.05, z), Vector3(0.42, 0.1, 0.2), blue)
+		root.set_meta("siren", [red, blue])
+	elif kind == "taxi":
+		_box(body, Vector3(0, roof + 0.1, -0.2), Vector3(0.7, 0.2, 0.3), glow(Color(1.0, 0.8, 0.1), 0.8))
+	elif kind == "bus":
+		# yo'nalish tablosi: raqam va manzil (old va orqada)
+		var routes := ["51 · CHORSU", "67 · CHILONZOR", "11 · YUNUSOBOD", "93 · SERGELI", "45 · BESHYOG'OCH", "28 · OLMAZOR"]
+		var rt: String = routes[rng.randi() % routes.size()]
+		for fz in [1.0, -1.0]:
+			_box(body, Vector3(0, roof - 0.32, fz * (L / 2.0 + 0.015)), Vector3(1.5, 0.26, 0.02), mat(Color(0.03, 0.03, 0.03), 0.4))
+			var lb := Label3D.new()
+			lb.text = rt
+			lb.font_size = 56
+			lb.pixel_size = 0.004
+			lb.modulate = Color(1.0, 0.62, 0.1)
+			lb.outline_size = 0
+			lb.position = Vector3(0, roof - 0.32, fz * (L / 2.0 + 0.03))
+			lb.rotation.y = 0.0 if fz > 0 else PI
+			body.add_child(lb)
+	root.set_meta("wheels", [])
+	root.set_meta("L", L)
+	root.set_meta("W", m.get_meta("W", 1.8))
+	return root
+
 static func build(spec: Dictionary, taxi := false, extra := "", tuning := {}) -> Node3D:
 	if spec.get("two", false):
 		return build_two(spec, tuning)

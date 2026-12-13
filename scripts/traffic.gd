@@ -42,12 +42,37 @@ func setup(c, m, density: float) -> void:
 						if _rng.randf() < 0.8:
 							spec["col"] = colors[_rng.randi() % colors.size()]
 					var taxi: bool = extra == "" and spec["shape"] != "van" and _rng.randf() < 0.2
-					_spawn(spec, taxi, extra, ax, d, g, -480.0 + k * (960.0 / per_lane) + _rng.randf_range(0, 60), cruise)
+					# tayyor 3D modellar: militsiya, tez yordam, taksi, avtobus, ish mashinalari, shahar mashinalari
+					var kind := ""
+					if extra == "police" or extra == "ambulance":
+						kind = extra
+					elif n % 23 == 11:
+						kind = "bus"
+					elif extra == "" and spec["shape"] != "van":
+						var r := _rng.randf()
+						if taxi and r < 0.5:
+							kind = "taxi"
+						elif not taxi and r < 0.1:
+							kind = "work"
+						elif not taxi and r < 0.62:
+							kind = "civil"
+					_spawn(spec, taxi, extra, ax, d, g, -480.0 + k * (960.0 / per_lane) + _rng.randf_range(0, 60), cruise, kind)
 
-func _spawn(spec: Dictionary, taxi: bool, extra: String, ax: bool, d: float, ln: float, a: float, cr: float) -> void:
+func _spawn(spec: Dictionary, taxi: bool, extra: String, ax: bool, d: float, ln: float, a: float, cr: float, kind := "") -> void:
 	var body := AnimatableBody3D.new()
 	body.sync_to_physics = false
-	var model := CarFactory.build(spec, taxi, extra)
+	var model: Node3D = null
+	if kind != "":
+		model = CarFactory.build_traffic(kind, _rng, spec["col"], extra)
+	if model != null:
+		spec = spec.duplicate()
+		spec["L"] = float(model.get_meta("L"))
+		spec["W"] = float(model.get_meta("W"))
+		if kind == "bus":
+			spec["shape"] = "van"
+			cr *= 0.8
+	else:
+		model = CarFactory.build(spec, taxi, extra)
 	body.add_child(model)
 	var cs := CollisionShape3D.new()
 	var b := BoxShape3D.new()

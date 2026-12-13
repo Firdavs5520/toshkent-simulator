@@ -1,15 +1,25 @@
 extends Node3D
-## Piyodalar: trotuarlarda yuradi, mashina yaqinlashsa chetga qochadi.
+## Piyodalar: trotuarlarda yuradi, to'xtab telefonda gaplashadi, tanishlari bilan salomlashib
+## suhbatlashadi, xarid sumkasi yoki quti ko'tarib yuradi, mashina tez o'tsa qo'rqadi yoki so'kinadi,
+## signal chalinsa qaraydi; urib yuborilsa yiqilib, keyin turadi.
 
 const Humanoid = preload("res://scripts/humanoid.gd")
 
 var city
 var main
-var peds: Array = []   # {node, axis_x, line, side, along, dir, spd, phase, dodge, down}
+## {node, axis_x, line, side, along, dir, spd, dodge, st, t, pair, walk_anim, carry, cool}
+var peds: Array = []
 var _rng := RandomNumberGenerator.new()
+var _pair_t := 0.0
 
-const SHIRTS := [Color(0.85, 0.85, 0.85), Color(0.2, 0.3, 0.55), Color(0.6, 0.15, 0.15), Color(0.15, 0.45, 0.3), Color(0.9, 0.7, 0.2), Color(0.1, 0.1, 0.1), Color(0.5, 0.3, 0.6), Color(0.85, 0.5, 0.6)]
-const PANTS := [Color(0.12, 0.12, 0.15), Color(0.2, 0.25, 0.4), Color(0.35, 0.3, 0.25), Color(0.1, 0.1, 0.1)]
+## To'xtab qiladigan ishlar: [animatsiya, qo'ldagi buyum]
+const ACTS := [
+	["M_Phone", "phone"], ["M_PhonePace", "phone"], ["M_Text", "phone"], ["M_Text2", "phone"],
+	["M_Smoke", ""], ["M_LookAround", ""], ["M_Drink", "bottle"], ["M_Think", ""], ["M_Count", ""],
+	["M_Stretch", ""], ["M_Pockets", ""], ["M_Bored", ""], ["M_IdleShift", ""], ["M_LookBehind", ""],
+]
+const GREETS := ["M_Greet", "M_Handshake", "M_Wave"]
+const TALKS := ["M_Argue", "M_Agree", "M_Laugh", "M_Yes", "M_Shrug", "M_Thanks", "M_No", "M_Dismiss", "M_IdleShift"]
 
 func setup(c, m, count: int) -> void:
 	city = c
@@ -20,54 +30,210 @@ func setup(c, m, count: int) -> void:
 		var model := Humanoid.build(lk[0], lk[1], lk[2], lk[3], lk[4])
 		add_child(model)
 		var g: float = city.GL[_rng.randi() % city.GL.size()]
-		peds.append({"node": model, "axis_x": _rng.randf() < 0.5, "line": g, "side": 1.0 if _rng.randf() < 0.5 else -1.0,
-			"along": _rng.randf_range(-470, 470), "dir": 1.0 if _rng.randf() < 0.5 else -1.0, "spd": _rng.randf_range(1.0, 1.6) * (0.75 if int(lk[4]["age"]) == 2 else 1.0),
-			"phase": _rng.randf() * TAU, "dodge": 0.0, "down": 0.0})
+		var old := int(lk[4]["age"]) == 2
+		var p := {"node": model, "axis_x": _rng.randf() < 0.5, "line": g, "side": 1.0 if _rng.randf() < 0.5 else -1.0,
+			"along": _rng.randf_range(-470, 470), "dir": 1.0 if _rng.randf() < 0.5 else -1.0,
+			"spd": _rng.randf_range(1.0, 1.6) * (0.75 if old else 1.0),
+			"dodge": 0.0, "st": "walk", "t": _rng.randf_range(4.0, 30.0), "pair": -1, "carry": "", "cool": 0.0}
+		# ba'zilar qo'lida nimadir ko'tarib yuradi
+		var r := _rng.randf()
+		if r < 0.12 and not old:
+			p["carry"] = "bag"
+			model.set_meta("walk", "M_BagWalk")
+			model.set_meta("walk_k", 0.95)
+		elif r < 0.16 and not old and not lk[4].get("female", false):
+			p["carry"] = "box"
+			model.set_meta("walk", "M_Carry")
+			model.set_meta("walk_k", 0.9)
+			p["spd"] = minf(p["spd"], 1.15)
+		if p["carry"] != "":
+			Humanoid.prop(model, p["carry"], true)
+		peds.append(p)
 
 func ped_pos(p: Dictionary) -> Vector3:
-	var off: float = p["line"] + p["side"] * (11.8 + p["dodge"])
+	var off: float = p["line"] + p["side"] * (11.8 + p["dodge"] + float(p.get("pass", 0.0)))
 	if p["axis_x"]:
 		return Vector3(p["along"], 0, off)
 	return Vector3(off, 0, p["along"])
+
+func _face(p: Dictionary, d: float) -> float:
+	return ((PI / 2.0 * d) if p["axis_x"] else (0.0 if d > 0.0 else PI))
+
+## Holatga o'tish (animatsiya va buyum bilan).
+func _go(p: Dictionary, st: String, anim: String, t: float, prop := "") -> void:
+	p["st"] = st
+	p["t"] = t
+	var node: Node3D = p["node"]
+	Humanoid.play(node, anim)
+	if prop != "":
+		Humanoid.prop(node, prop, true)
+	elif p["carry"] != "":
+		Humanoid.prop(node, p["carry"], true)
+	else:
+		Humanoid.prop(node, "", false)
+
+func _walk(p: Dictionary) -> void:
+	p["st"] = "walk"
+	p["t"] = _rng.randf_range(12.0, 40.0)
+	p["pair"] = -1
+	if p["carry"] != "":
+		Humanoid.prop(p["node"], p["carry"], true)
+	else:
+		Humanoid.prop(p["node"], "", false)
 
 func _physics_process(delta: float) -> void:
 	if main == null or not main.running:
 		return
 	var pp: Vector3 = main.player_pos()
-	var car_v: float = main.car_speed() if main.mode == "car" else 0.0
-	for p in peds:
+	var in_car: bool = main.mode == "car"
+	var car_v: float = main.car_speed() if in_car else 0.0
+	var horn: bool = in_car and main.radio != null and main.radio.horn_on
+	_pair_t -= delta
+	if _pair_t <= 0.0:
+		_pair_t = 0.5
+		_find_pairs(pp)
+	for i in peds.size():
+		var p: Dictionary = peds[i]
 		var node: Node3D = p["node"]
-		if p["down"] > 0.0:
-			p["down"] -= delta
-			if p["down"] <= 0.0:
-				Humanoid.play(node, "Walk")   # o'rnidan turib, yo'lida davom etadi (ko'z oldida paydo bo'lmaydi)
-			continue
 		var cur := ped_pos(p)
 		var dist := cur.distance_to(pp)
+		var near := dist < 110.0
+		p["cool"] = maxf(0.0, float(p["cool"]) - delta)
+		# to'xtab turganlarni aylanib o'tish
+		p["pass_t"] = float(p.get("pass_t", 0.0)) - delta
+		p["pass"] = move_toward(float(p.get("pass", 0.0)), 1.0 if p["pass_t"] > 0.0 else 0.0, delta * 1.5)
+		p["t"] = float(p["t"]) - delta
+		var st: String = p["st"]
+		# urib yuborilgan: yiqilib yotadi, keyin o'rnidan turadi
+		if st == "down":
+			if p["t"] <= 0.0:
+				_go(p, "getup", "M_GetUp" if Humanoid.has_anim(node, "M_GetUp") else "M_StandUp", maxf(1.5, Humanoid.anim_len(node, "M_GetUp")))
+			continue
+		if st == "getup":
+			if p["t"] <= 0.0:
+				_walk(p)
+				Humanoid.play(node, "Walk")
+			continue
 		# mashina yaqinlashsa chetga qochish
-		if main.mode == "car" and dist < 6.0 and absf(car_v) > 2.0:
+		if in_car and dist < 6.0 and absf(car_v) > 2.0:
 			p["dodge"] = minf(p["dodge"] + delta * 6.0, 2.8)
 			if dist < 1.8 and absf(car_v) > 7.0:
-				p["down"] = 8.0
 				Humanoid.set_active(node, true)
-				Humanoid.play(node, "Death01")
+				var fall := "M_KnockDown" if _rng.randf() < 0.6 else "M_SweepFall"
+				_go(p, "down", fall, Humanoid.anim_len(node, fall) + _rng.randf_range(3.0, 6.0))
+				_break_pair(p)
 				main.on_ped_hit()
 				continue
+			# tez o'tib ketsa: qo'rqadi
+			if absf(car_v) > 11.0 and p["cool"] <= 0.0 and st != "scared":
+				_break_pair(p)
+				_go(p, "scared", "M_Scared", 1.4)
+				p["cool"] = 6.0
 		else:
 			p["dodge"] = maxf(p["dodge"] - delta * 1.5, 0.0)
-		# chorrahada ortga qaytish
-		var nxt: float = p["along"] + p["dir"] * p["spd"] * delta
-		for s in [-480.0, -240.0, 0.0, 240.0, 480.0]:
-			if absf(nxt - s) < 15.0 and absf(p["along"] - s) >= 15.0:
+		# signal: yaqindagilar o'girilib qaraydi yoki baqiradi
+		if horn and dist < 16.0 and p["cool"] <= 0.0 and st in ["walk", "act"]:
+			_go(p, "react", "M_Yell" if _rng.randf() < 0.4 else "M_LookBehind", 2.0)
+			p["cool"] = 8.0
+			node.rotation.y = atan2(pp.x - cur.x, pp.z - cur.z)
+		match st:
+			"scared":
+				if p["t"] <= 0.0:
+					# xavf o'tdi: ba'zilar mushtini silkitib so'kinadi
+					if _rng.randf() < 0.45:
+						_go(p, "react", "M_Angry", 2.6)
+						node.rotation.y = atan2(pp.x - cur.x, pp.z - cur.z)
+					else:
+						_walk(p)
+			"react":
+				if p["t"] <= 0.0:
+					_walk(p)
+			"act":
+				if p["t"] <= 0.0:
+					_walk(p)
+			"greet":
+				if p["t"] <= 0.0:
+					_go(p, "chat", TALKS[_rng.randi() % TALKS.size()], _rng.randf_range(2.5, 5.0))
+			"chat":
+				if p["t"] <= 0.0:
+					p["chat_left"] = float(p.get("chat_left", 10.0)) - 4.0
+					if p["chat_left"] <= 0.0:
+						_break_pair(p)
+						_walk(p)
+					else:
+						_go(p, "chat", TALKS[_rng.randi() % TALKS.size()], _rng.randf_range(2.5, 5.0))
+			"walk":
+				if p["t"] <= 0.0 and p["carry"] != "box":
+					var a: Array = ACTS[_rng.randi() % ACTS.size()]
+					_go(p, "act", a[0], _rng.randf_range(5.0, 12.0), a[1])
+					st = "act"
+		if p["st"] == "walk":
+			var nxt: float = p["along"] + p["dir"] * p["spd"] * delta
+			for s in [-480.0, -240.0, 0.0, 240.0, 480.0]:
+				if absf(nxt - s) < 15.0 and absf(p["along"] - s) >= 15.0:
+					p["dir"] = -p["dir"]
+					nxt = p["along"]
+			if absf(nxt) > 470.0:
 				p["dir"] = -p["dir"]
-				nxt = p["along"]
-		if absf(nxt) > 470.0:
-			p["dir"] = -p["dir"]
-		p["along"] = nxt
+			p["along"] = nxt
+			node.rotation.y = _face(p, p["dir"])
+		elif p["st"] in ["greet", "chat"] and int(p["pair"]) >= 0:
+			var q: Dictionary = peds[int(p["pair"])]
+			node.rotation.y = _face(p, signf(float(q["along"]) - float(p["along"])))
 		node.position = ped_pos(p)
-		node.rotation.y = ((PI / 2.0 * p["dir"]) if p["axis_x"] else (0.0 if p["dir"] > 0.0 else PI))
 		var vis := dist < minf(150.0, main.view_distance)
 		node.visible = vis
-		Humanoid.set_active(node, vis and dist < 110.0)
-		if vis and dist < 110.0:
+		Humanoid.set_active(node, vis and near)
+		if vis and near and p["st"] == "walk":
 			Humanoid.play(node, "Walk", p["spd"] / 1.3)
+
+## Bir-biriga qarab kelayotgan ikki piyoda ba'zan to'xtab salomlashadi va gaplashadi.
+func _find_pairs(pp: Vector3) -> void:
+	var cand: Array = []
+	for i in peds.size():
+		var p: Dictionary = peds[i]
+		if p["st"] == "walk" and p["carry"] != "box" and ped_pos(p).distance_to(pp) < 70.0:
+			cand.append(i)
+	# yo'lida to'xtab turgan odam bo'lsa, yon tomondan aylanib o'tadi
+	for a in cand:
+		var p: Dictionary = peds[a]
+		for i in peds.size():
+			var q: Dictionary = peds[i]
+			if i == a or q["st"] == "walk" or q["axis_x"] != p["axis_x"] or q["line"] != p["line"] or q["side"] != p["side"]:
+				continue
+			var d: float = (float(q["along"]) - float(p["along"])) * float(p["dir"])
+			if d > -1.2 and d < 4.0:
+				p["pass_t"] = 1.2
+	for a in cand:
+		var p: Dictionary = peds[a]
+		if p["st"] != "walk":
+			continue
+		for b in cand:
+			if b == a:
+				continue
+			var q: Dictionary = peds[b]
+			if q["st"] != "walk" or q["axis_x"] != p["axis_x"] or q["line"] != p["line"] or q["side"] != p["side"]:
+				continue
+			var d: float = float(q["along"]) - float(p["along"])
+			# bir-biriga qarab kelyapti va yaqin
+			if absf(d) < 1.6 and signf(d) == signf(p["dir"]) and signf(-d) == signf(q["dir"]):
+				if _rng.randf() < 0.55:
+					var g: String = GREETS[_rng.randi() % GREETS.size()]
+					var t := maxf(1.6, Humanoid.anim_len(p["node"], g))
+					p["pair"] = b
+					q["pair"] = a
+					var left := _rng.randf_range(8.0, 18.0)
+					p["chat_left"] = left
+					q["chat_left"] = left
+					_go(p, "greet", g, t)
+					_go(q, "greet", g, t)
+				break
+
+func _break_pair(p: Dictionary) -> void:
+	var o := int(p["pair"])
+	if o >= 0 and o < peds.size():
+		var q: Dictionary = peds[o]
+		q["pair"] = -1
+		if q["st"] in ["greet", "chat"]:
+			_walk(q)
+	p["pair"] = -1

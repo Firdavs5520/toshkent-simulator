@@ -297,6 +297,10 @@ func _boot() -> void:
 		_seq_shots()
 	elif "--playtest" in args:
 		_playtest()
+	elif "--pedshots" in args:
+		_ped_shots()
+	elif "--vehshots" in args:
+		_veh_shots()
 	else:
 		menus.show_main()
 		if updater.REPO != "":
@@ -1625,6 +1629,116 @@ func _pt_stats(tag: String) -> void:
 		Engine.get_frames_per_second(), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
 		car.position.y, cam.global_position.y, car.v, radio.eng.gear, int(radio.eng.rpm), radio.eng.screech, mode])
+
+## Yo'l harakati modellari: qatorga qo'yib, yon va old tomondan suratga olinadi.
+func _veh_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 11.0
+	_update_env(true)
+	_exit_car()
+	traffic.visible = false
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var base := Vector3(60, 0, City.GL[2] + 3.0)
+	var list := []
+	for kind in CarFactory.TRAFFIC:
+		for e in CarFactory.TRAFFIC[kind]:
+			list.append([kind, e])
+	var row := Node3D.new()
+	add_child(row)
+	var x := 0.0
+	var cols := [Color(0.9, 0.9, 0.9), Color(0.6, 0.1, 0.1), Color(0.2, 0.3, 0.6), Color(0.15, 0.15, 0.15)]
+	for i in list.size():
+		var kind: String = list[i][0]
+		var e: Array = list[i][1]
+		var m := CarFactory.traffic_model(e[0], float(e[1]), cols[i % 4] if bool(e[2]) else Color(0, 0, 0, 0))
+		row.add_child(m)
+		var w: float = m.get_meta("W")
+		x += w / 2.0 + 1.2
+		m.position = base + Vector3(x, 0, 0)
+		x += w / 2.0
+		print("VEHROW %s %s W=%.2f roof=%.2f" % [kind, e[0], w, float(m.get_meta("roof"))])
+	free_cam = true
+	foot.position = base + Vector3(0, 0, 30)
+	for m in row.get_children():
+		(m as Node3D).visible = false
+	for m in row.get_children():
+		for o in row.get_children():
+			(o as Node3D).visible = o == m
+		(m as Node3D).position = base + Vector3(0, 0, 30)
+		var mp: Vector3 = (m as Node3D).position
+		var dd: float = maxf(7.5, float(m.get_meta("L")) * 1.3)
+		cam.global_position = mp + Vector3(dd * 0.45, 1.8, dd)
+		cam.look_at(mp + Vector3(0, 0.8, 0), Vector3.UP)
+		await get_tree().create_timer(0.25).timeout
+		await _shot("/tmp/vf_%02d.png" % m.get_index())
+	get_tree().quit()
+
+## Piyodalar hayoti: suhbat, telefon, sumka, quti, yiqilish (skrinshotlar).
+func _ped_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 11.0
+	_update_env(true)
+	_exit_car()
+	await get_tree().create_timer(0.5).timeout
+	var line: float = City.GL[2]
+	var setups := [["chatA", ""], ["chatB", ""], ["act", "M_Phone"], ["bag", ""], ["box", ""], ["act", "M_Smoke"], ["act", "M_Drink"], ["down", ""], ["act", "M_Text"], ["walk", ""]]
+	var used := []
+	var along0 := 40.0
+	for k in setups.size():
+		var want: String = setups[k][0]
+		var idx := -1
+		for i in peds.peds.size():
+			if i in used:
+				continue
+			var c: String = peds.peds[i]["carry"]
+			if (want == "bag" and c == "bag") or (want == "box" and c == "box") or (not want in ["bag", "box"] and c == ""):
+				idx = i
+				break
+		if idx < 0:
+			continue
+		used.append(idx)
+		var p: Dictionary = peds.peds[idx]
+		p["axis_x"] = true
+		p["line"] = line
+		p["side"] = 1.0
+		p["along"] = along0 + k * 2.6
+		p["dir"] = 1.0 if k % 2 == 0 else -1.0
+		match want:
+			"chatA", "chatB":
+				p["along"] = along0 + (0.0 if want == "chatA" else 1.3)
+				p["dir"] = 1.0 if want == "chatA" else -1.0
+				p["st"] = "walk"
+				p["t"] = 99.0
+			"act":
+				peds._go(p, "act", setups[k][1], 99.0, {"M_Phone": "phone", "M_Text": "phone", "M_Drink": "bottle"}.get(setups[k][1], ""))
+			"down":
+				peds._go(p, "down", "M_KnockDown", 99.0)
+			_:
+				p["st"] = "walk"
+				p["t"] = 99.0
+	var foc := Vector3(along0 + 10.0, 0, line + 11.8)
+	foot.position = foc + Vector3(0, 0, 6)
+	free_cam = true
+	for k in 4:
+		await get_tree().create_timer(1.6).timeout
+		var a := -0.5 + k * 0.35
+		cam.global_position = foc + Vector3(sin(a) * 11.0, 2.2, cos(a) * 11.0)
+		cam.look_at(foc + Vector3(0, 1.0, 0), Vector3.UP)
+		await _shot("/tmp/ped_%d.png" % k)
+		for p in peds.peds:
+			if p["st"] in ["greet", "chat"]:
+				print("PED pair st=", p["st"], " pair=", p["pair"])
+	# yaqindan: suhbatlashayotganlar
+	cam.global_position = Vector3(along0 + 0.6, 1.6, line + 11.8 + 2.6)
+	cam.look_at(Vector3(along0 + 0.6, 1.3, line + 11.8), Vector3.UP)
+	await _shot("/tmp/ped_close.png")
+	cam.global_position = Vector3(along0 + 2 * 2.6 + 1.6, 1.6, line + 11.8 + 2.2)
+	cam.look_at(Vector3(along0 + 2 * 2.6, 1.3, line + 11.8), Vector3.UP)
+	await _shot("/tmp/ped_close2.png")
+	get_tree().quit()
 
 func _playtest() -> void:
 	start_game(3, true)
