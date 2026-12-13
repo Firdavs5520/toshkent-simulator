@@ -1200,8 +1200,50 @@ func _shop(id: String) -> void:
 					main.switch_car(idx)
 					_close(), not main.temp_vehicle)
 			_close_btn(vb)
-		"choyxona", "somsa":
+		"choyxona", "somsa", "osh", "kabob", "fastfud":
 			_food(id)
+		"kino":
+			var vb := _dialog("Kinoteatr \"Navro'z\"", 620, 460)
+			var films := [["\"Toshkent tunlari\" (drama)", 45000], ["\"Kulgi ustasi\" (komediya)", 40000], ["\"Tezlik\" (jangari)", 50000]]
+			for f in films:
+				var fn: String = f[0]
+				var fp: int = main.econ.price(int(f[1]))
+				_row(vb, "%s · %s so'm · 1,5 soat" % [fn, UI.fmt(fp)], func():
+					if _pay(fp, "Kino: " + fn):
+						st.hour = fmod(float(st.hour) + 1.5, 24.0)
+						main.style.bump(12.0, "yaxshi film")
+						_close())
+			if main.acts.holiday != "":
+				_row(vb, "Bayram konserti (%s) · %s so'm" % [main.acts.holiday, UI.fmt(main.econ.price(120000))], func():
+					if _pay(main.econ.price(120000), "Konsert"):
+						st.hour = fmod(float(st.hour) + 2.0, 24.0)
+						main.style.bump(20.0, "konsert")
+						_close())
+			_close_btn(vb)
+		"stadion":
+			var vb := _dialog("Markaziy stadion", 600, 420)
+			var res := _text(vb, "Penalti: 5 ta zarba. Qaysi tomonga tepasiz?", 17, UI.GOLD)
+			var hb := HBoxContainer.new()
+			for d in [[0, "Chapga"], [1, "O'rtaga"], [2, "O'ngga"]]:
+				var di: int = d[0]
+				hb.add_child(UI.btn(d[1], func(): res.text = main.places.penalty(di), 18))
+			vb.add_child(hb)
+			if main.places.matchday():
+				_row(vb, "O'yinga chipta (%s so'm, 2 soat)" % UI.fmt(main.econ.price(60000)), func():
+					if _pay(main.econ.price(60000), "Futbol chiptasi"):
+						st.hour = fmod(float(st.hour) + 2.0, 24.0)
+						main.style.bump(15.0, "futbol")
+						_close())
+			else:
+				_text(vb, "O'yinlar har 7 kunda (6-kun) kechqurun bo'ladi.", 14, Color(0.7, 0.75, 0.8))
+			_close_btn(vb)
+		"vokzal":
+			var vb := _dialog("Shimoliy vokzal kassasi", 620, 420)
+			_text(vb, "Tezyurar poyezd \"Burgut\"" + (" hozir platformada." if main.places.train_at_platform() else " har ~2,5 daqiqada keladi."), 16, UI.CYAN)
+			for t in ["Samarqand", "Buxoro", "Chimyon (avtobus bilan)"]:
+				_row(vb, t + ": tez orada", func(): _toast("Viloyatlarga safar keyingi yangilanishda qo'shiladi"), true)
+			_text(vb, "Viloyatlarga safar keyingi katta yangilanishda ochiladi.", 14, Color(0.7, 0.75, 0.8))
+			_close_btn(vb)
 		"ijara":
 			var vb := _dialog("Velosiped va samokat ijarasi", 600, 400)
 			for idx in [CarFactory.BIKE, CarFactory.SAMOKAT]:
@@ -1406,7 +1448,11 @@ func _nard() -> void:
 		_toast("Nard: durrang (%d)" % a, UI.CYAN)
 
 ## Ovqat menyusi (6, 87): ochlik va kuchni tiklaydi.
+const FOOD_TITLES := {"choyxona": "Choyxona \"Chinor\"", "somsa": "Tandir somsa", "osh": "Osh markazi", "kabob": "Kabobxona \"Olov\"", "fastfud": "Fast-fud \"Tez\""}
 const FOOD := {
+	"osh": [["Palov, to'y oshi", 40000, 65.0, 10.0], ["Palov, qazi bilan", 60000, 75.0, 12.0], ["Achchiq-chuchuk salat", 8000, 8.0, 3.0], ["Ko'k choy", 3000, 0.0, 15.0]],
+	"kabob": [["Shashlik, qo'y go'shti (3 six)", 50000, 55.0, 5.0], ["Jigar kabob", 35000, 40.0, 5.0], ["Lula kabob", 38000, 45.0, 5.0], ["Sho'rva", 25000, 40.0, 8.0]],
+	"fastfud": [["Lavash", 28000, 40.0, 0.0], ["Burger va kartoshka", 45000, 55.0, 0.0], ["Hot-dog", 18000, 30.0, 0.0], ["Kola", 9000, 3.0, 20.0]],
 	"choyxona": [["Palov (osh), choy bilan", 35000, 60.0, 10.0], ["Lag'mon", 30000, 50.0, 5.0], ["Shashlik (3 six)", 45000, 55.0, 5.0],
 		["Ko'k choy, non", 9000, 12.0, 25.0], ["Qora choy, novvot", 7000, 5.0, 30.0]],
 	"somsa": [["Tandir somsa", 8000, 20.0, 0.0], ["Somsa x3 va ayron", 25000, 55.0, 5.0], ["Issiq non", 4000, 12.0, 0.0], ["Kofe", 12000, 0.0, 35.0]],
@@ -1414,14 +1460,16 @@ const FOOD := {
 
 func _food(id: String) -> void:
 	var st = main.state
-	var vb := _dialog("Choyxona \"Chinor\"" if id == "choyxona" else "Tandir somsa", 640, 520)
+	var vb := _dialog(FOOD_TITLES.get(id, "Ovqat"), 640, 520)
 	_text(vb, "Ovqat: %d%%   ·   Kuch: %d%%   ·   Balans: %s so'm" % [int(st.hunger), int(st.energy), UI.fmt(st.money)], 17, UI.GOLD)
 	if id == "choyxona":
 		var mg := HBoxContainer.new()
 		mg.add_child(UI.btn("Oshpaz bo'lib ishlash", func(): _seq_game("Osh damlash", ["Yog'ni qizdirish", "Piyoz qovurish", "Go'sht solish", "Sabzi to'g'rash", "Zirvak qaynatish", "Guruch solish", "Damlash"], 60000), 15))
 		mg.add_child(UI.btn("Nard o'ynash", func(): _nard(), 15))
 		vb.add_child(mg)
-	else:
+	elif id == "osh" and main.state.hour >= 12.0 and main.state.hour < 14.0:
+		_text(vb, "Tushlik vaqti: navbat uzun, osh yangi damlangan!", 15, UI.CYAN)
+	elif id == "somsa":
 		vb.add_child(UI.btn("Sotuvchi bo'lib ishlash", func(): _seller_game(), 15))
 	for f in FOOD[id]:
 		var it: Array = f

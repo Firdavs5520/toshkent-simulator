@@ -15,6 +15,10 @@ var EX := [
 	[360.0, 110.0, 95.0],   # Toshkent Siti
 	[360.0, 360.0, 80.0],   # Chorsu bozori
 	[120.0, 380.0, 55.0],   # TV minorasi
+	[-350.0, 140.0, 72.0],  # Markaziy stadion (places.gd)
+	[-130.0, -400.0, 48.0], # Shimoliy vokzal
+	[-120.0, -452.0, 20.0], # temir yo'l
+	[150.0, 150.0, 55.0],   # "Sehrli shahar" bog'i
 ]
 
 var rng := RandomNumberGenerator.new()
@@ -65,6 +69,10 @@ const POIS := [
 	{"id": "sport", "name": "Sport zal \"Polvon\"", "pos": Vector2(300, 265), "col": Color(0.95, 0.3, 0.3)},
 	{"id": "sartarosh", "name": "Sartaroshxona", "pos": Vector2(-420, -35), "col": Color(0.85, 0.85, 0.95)},
 	{"id": "kiyim", "name": "Kiyim do'koni", "pos": Vector2(420, 35), "col": Color(0.95, 0.5, 0.75)},
+	{"id": "osh", "name": "Osh markazi", "pos": Vector2(-300, -35), "col": Color(0.95, 0.65, 0.2)},
+	{"id": "kabob", "name": "Kabobxona \"Olov\"", "pos": Vector2(300, 35), "col": Color(0.9, 0.3, 0.15)},
+	{"id": "fastfud", "name": "Fast-fud \"Tez\"", "pos": Vector2(-300, 35), "col": Color(1.0, 0.8, 0.1)},
+	{"id": "kino", "name": "Kinoteatr \"Navro'z\"", "pos": Vector2(300, -35), "col": Color(0.6, 0.3, 0.95)},
 	{"id": "moyka", "name": "Avtomoyka \"Toza\"", "pos": Vector2(-60, -265), "col": Color(0.2, 0.7, 1.0)},
 	{"id": "prison", "name": "Qamoqxona", "pos": Vector2(-380, -352), "col": Color(0.5, 0.5, 0.55)},
 ]

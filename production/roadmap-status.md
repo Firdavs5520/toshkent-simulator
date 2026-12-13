@@ -273,7 +273,7 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [x] 231. Mototsikl va skuter
 - [x] 232. Velosiped va samokat ijarasi
 - [x] 233. Avtobus va marshrutkada yo'lovchi bo'lish
-- [ ] 234. Tezyurar poyezd (o'z nomi bilan)
+- [~] 234. Tezyurar poyezd (o'z nomi bilan)
 - [ ] 235. Samolyot va aeroport (keyinroq)
 - [x] 236. Yuk mashinalari va yuk tashish ishi (v0.6)
 
@@ -281,8 +281,8 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [x] 237. Bilyard, nard, shaxmat (v0.6)
 - [~] 238. Kafe va choyxonada suhbat (v0.6 qisman)
 - [x] 239. Sport zal
-- [ ] 240. Futbol maydoni va mini-o'yin
-- [ ] 241. Kino va konsert zali
+- [x] 240. Futbol maydoni va mini-o'yin
+- [x] 241. Kino va konsert zali
 
 ## Texnik
 - [ ] 242. Modlar (keyinroq)
@@ -381,33 +381,33 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [x] 311. Tumanni 100% tugatish mukofoti (v0.6)
 
 ## Haqiqiy Toshkent joylari
-- [ ] 312. Magic City va Anhor bo'yi sayr joylari
+- [~] 312. Magic City va Anhor bo'yi sayr joylari
 - [ ] 313. Hayvonot bog'i
 - [ ] 314. Botanika bog'i
-- [ ] 315. Mustaqillik maydonidagi favvoralar
+- [x] 315. Mustaqillik maydonidagi favvoralar
 - [ ] 316. Olay bozori va Chorsu ichki rastalari
 - [ ] 317. Savdo markazlari (o'z nomi bilan)
-- [ ] 318. Stadion
+- [x] 318. Stadion
 - [ ] 319. Aeroport
-- [ ] 320. Shimoliy va Janubiy vokzal
+- [x] 320. Shimoliy va Janubiy vokzal
 - [ ] 321. Ring yo'li va Kichik halqa yo'li
 - [ ] 322. Bodomzor, Mingo'rik, Qo'yliq
 - [ ] 323. Ko'priklar va yer osti o'tish yo'llari
 
 ## Ovqat madaniyati
-- [ ] 324. Osh markazi, tushlikda navbat
+- [x] 324. Osh markazi, tushlikda navbat
 - [x] 325. Somsa tandiri, non do'koni (v0.5)
-- [ ] 326. Shashlik va kabob joylari
-- [ ] 327. Fast-fud kafelari
-- [ ] 328. Har taomning o'z ta'siri
+- [x] 326. Shashlik va kabob joylari
+- [x] 327. Fast-fud kafelari
+- [x] 328. Har taomning o'z ta'siri
 - [x] 329. Uyda qozon osish
 
 ## Bayramlar va tadbirlar
 - [x] 330. Yangi yil: archa va salyut
 - [~] 331. Navro'z: sumalak va ko'pkari mini-o'yini
 - [ ] 332. Ramazonda iftor vaqtida bo'sh ko'chalar
-- [~] 333. Mustaqillik kuni konserti
-- [ ] 334. Futbol kuni stadion atrofida tirbandlik
+- [x] 333. Mustaqillik kuni konserti
+- [x] 334. Futbol kuni stadion atrofida tirbandlik
 - [x] 335. Gap-gashtak va tug'ilgan kunlar
 
 ## Militsiya chuqurroq

@@ -36,6 +36,8 @@ func rush_k() -> float:
 	var h: float = main.state.hour
 	if (h > 7.8 and h < 9.6) or (h > 17.5 and h < 19.6):
 		return 0.45
+	if main.places and main.places.matchday():
+		return 0.55
 	if h > 23.0 or h < 5.5:
 		return 1.25
 	return 1.0

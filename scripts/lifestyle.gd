@@ -81,6 +81,22 @@ func on_eat(food: float) -> void:
 	main.state.weight = float(main.state.weight) + food * 0.004
 	_apply_body()
 
+## Har taomning o'z ta'siri (328).
+func food_effect(name: String) -> void:
+	var st = main.state
+	var n := name.to_lower()
+	if "lavash" in n or "burger" in n or "kola" in n or "hot-dog" in n or "kartoshka" in n:
+		st.weight = float(st.weight) + 0.35
+		bump(3.0)
+	elif "shashlik" in n or "kabob" in n or "jigar" in n:
+		st.energy = minf(100.0, float(st.energy) + 8.0)
+	elif "palov" in n or "osh" in n:
+		bump(4.0)
+	elif "salat" in n or "choy" in n or "sho'rva" in n:
+		st.weight = maxf(58.0, float(st.weight) - 0.1)
+		bump(1.0)
+	_apply_body()
+
 func _apply_body() -> void:
 	var w: float = float(main.state.weight)
 	main.foot.run_mult = clampf(1.12 - (w - 72.0) * 0.012, 0.75, 1.12)

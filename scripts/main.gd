@@ -26,6 +26,7 @@ const PhoneOS = preload("res://scripts/phone_os.gd")
 const Activities = preload("res://scripts/activities.gd")
 const Lifestyle = preload("res://scripts/lifestyle.gd")
 const Transport = preload("res://scripts/transport.gd")
+const Places = preload("res://scripts/places.gd")
 const CarFactory = preload("res://scripts/car_factory.gd")
 const UI = preload("res://scripts/ui_kit.gd")
 const Lang = preload("res://scripts/lang.gd")
@@ -53,6 +54,7 @@ var phone
 var acts
 var style
 var transport
+var places
 var cam: Camera3D
 var sun: DirectionalLight3D
 var env: Environment
@@ -93,6 +95,7 @@ const POI_ACTIONS := {
 	"dxm": "Pasport va hujjatlar", "sim": "SIM karta", "school": "Avtomaktab", "tuning": "Tuning va ta'mir",
 	"fuel": "Yoqilg'i quyish", "gas": "Metan quyish", "hospital": "Kasalxona", "police": "Militsiya bo'limi",
 	"home": "Uy va garaj", "post": "Pochta", "dealer": "Avtosalon", "choyxona": "Choyxona: osh va choy", "somsa": "Somsa sotib olish", "moyka": "Avtomoyka",
+	"osh": "Osh markazi", "kabob": "Kabobxona", "fastfud": "Fast-fud", "kino": "Kinoteatr",
 	"sport": "Sport zal", "sartarosh": "Sartaroshxona", "kiyim": "Kiyim do'koni",
 }
 
@@ -199,6 +202,10 @@ func _boot() -> void:
 	transport.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(transport)
 	transport.setup(self)
+	places = Places.new()
+	places.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(places)
+	places.setup(self)
 	updater = Updater.new()
 	add_child(updater)
 	hud = Hud.new()
@@ -232,6 +239,8 @@ func _boot() -> void:
 		_v7_shots()
 	elif "--v8shots" in args:
 		_v8_shots()
+	elif "--v9shots" in args:
+		_v9_shots()
 	else:
 		menus.show_main()
 		if updater.REPO != "":
@@ -882,7 +891,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		else:
 			_try_enter_car()
 	elif e.is_action_pressed("interact"):
-		if life.pay_gang() or econ.change_tire() or acts.interact() or transport.interact() or world.interact() or story.interact():
+		if life.pay_gang() or econ.change_tire() or acts.interact() or transport.interact() or places.interact() or world.interact() or story.interact():
 			return
 		if _poi_near != "":
 			menus.open_shop(_poi_near)
@@ -1066,6 +1075,8 @@ func _check_poi() -> void:
 		prompt = acts.prompt(pp)
 	if prompt == "":
 		prompt = transport.prompt(pp)
+	if prompt == "":
+		prompt = places.prompt(pp)
 	if prompt == "":
 		prompt = world.prompt(pp)
 	if prompt == "" and mode == "foot" and world.near_cart(pp):
@@ -1290,6 +1301,33 @@ func _world_shots() -> void:
 	await get_tree().create_timer(0.5).timeout
 	await _shot("/tmp/w_dialog.png")
 	print("WORLDSHOTS season=", world.season(), " mission=", story.current().get("t", ""))
+	get_tree().quit()
+
+## v0.7 tekshiruvi: shahar joylari.
+func _v9_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	state.hour = 16.0
+	_update_env(true)
+	free_cam = true
+	var shots := [["stadium", Vector3(-350, 55, 30), Vector3(-350, 0, 140)], ["park", Vector3(150, 14, 92), Vector3(160, 10, 150)],
+		["fountain", Vector3(140, 8, -215), Vector3(140, 3, -182)], ["station", Vector3(-60, 60, -330), Vector3(-130, 0, -430)]]
+	for sh in shots:
+		if sh[0] == "station":
+			places._train_t = 30.0
+		cam.position = sh[1]
+		cam.look_at(sh[2], Vector3.UP)
+		await get_tree().create_timer(1.2).timeout
+		await _shot("/tmp/v9_%s.png" % sh[0])
+	free_cam = false
+	var kp: Vector3 = city.poi_nodes["kabob"]
+	_exit_car()
+	foot.position = kp + Vector3(0, 0.3, 0)
+	menus.open_shop("kabob")
+	await get_tree().create_timer(0.5).timeout
+	await _shot("/tmp/v9_kabob.png")
+	print("V9SHOTS ok")
 	get_tree().quit()
 
 ## v0.7 tekshiruvi: transport.
