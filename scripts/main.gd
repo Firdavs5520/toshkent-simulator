@@ -94,6 +94,7 @@ var waypoint = null
 var view_distance := 700.0
 var max_lights := 24
 var in_prison := 0.0
+var _reset_cd := 0.0   # R (mashinani qaytarish) kutish vaqti
 var temp_vehicle := false
 var temp_fuel := 40.0
 var nt := 0.0
@@ -296,6 +297,10 @@ func _boot() -> void:
 		_v11_shots()
 	elif "--personshots" in args:
 		_person_shots()
+	elif "--crowdshots" in args:
+		_crowd_shots()
+	elif "--charshots" in args:
+		_char_shots()
 	elif "--lookshots" in args:
 		_look_shots()
 	elif "--menushots" in args:
@@ -747,6 +752,14 @@ func start_game(slot: int, fresh: bool) -> void:
 		econ.login_gift()
 	if state.impounded:
 		car.reset_to(IMPOUND, 0.0)
+	if not fresh:
+		# qamoq va piyoda holati yuklashda tiklanadi (qamoqdan "yuklash" bilan qochib bo'lmaydi)
+		if float(state.prison) > 0.0:
+			_place_on_foot(Vector3(City.PRISON.x, 0.3, City.PRISON.y))
+			in_prison = float(state.prison)
+		elif bool(state.on_foot) or state.impounded:
+			_place_on_foot(state.player_pos + Vector3(0, 0.3, 0))
+		_snap_camera()
 	if fresh:
 		save_game()
 	if fresh and _intro_allowed():
@@ -786,6 +799,8 @@ func save_game() -> void:
 		state.car_pos = car.position
 		state.car_heading = car.heading
 	state.player_pos = player_pos()
+	state.prison = in_prison
+	state.on_foot = mode == "foot"
 	state.save()
 
 func pause(on: bool) -> void:
@@ -837,7 +852,7 @@ func _enter_car_mode() -> void:
 
 ## Tushish sahnasi bilan (o'yinchi F bosganda). Skriptlar uchun _exit_car() darhol tushiradi.
 func _exit_car_animated() -> void:
-	if absf(car.v) > 3.0 or (jobs.active() and jobs.kind != "delivery") or car.cabin.is_empty() or car.is_two():
+	if absf(car.v) > 3.0 or (jobs.active() and not (jobs.kind in ["delivery", "story"])) or car.cabin.is_empty() or car.is_two():
 		_exit_car()
 		return
 	car.v = 0.0
@@ -855,7 +870,7 @@ func _exit_car() -> void:
 	if absf(car.v) > 3.0:
 		hud.toast("Avval to'xtang", Color(1, 0.6, 0.3))
 		return
-	if jobs.active() and jobs.kind != "delivery":
+	if jobs.active() and not (jobs.kind in ["delivery", "story"]):
 		hud.toast("Ish davomida mashinadan tushib bo'lmaydi (telefon → Ishni tugatish)", Color(1, 0.6, 0.3))
 		return
 	mode = "foot"
@@ -992,7 +1007,8 @@ func on_ped_hit() -> void:
 	jobs.on_hit(10.0)
 
 func arrest(level: int) -> void:
-	var fine := 500000 * level
+	# jarima hisobdagidan oshmaydi (pul manfiyga tushmasin)
+	var fine := mini(500000 * level, maxi(int(state.money), 0))
 	jobs.stop(true)
 	state.add_money(-fine, "Sud jarimasi")
 	state.stats["prison"] = int(state.stats.get("prison", 0)) + 1
@@ -1012,6 +1028,18 @@ func arrest(level: int) -> void:
 	radio.siren(false)
 	hud.toast("Ushlandingiz! Qamoqxona: %d s" % int(in_prison), Color(1, 0.4, 0.35))
 	save_game()
+
+## O'yinchini berilgan joyga piyoda qo'yadi (mashinadan tashqarida).
+func _place_on_foot(p: Vector3) -> void:
+	mode = "foot"
+	car.driving = false
+	car.v = 0.0
+	car.set_interior(false)
+	foot.position = p
+	foot.velocity = Vector3.ZERO
+	foot.visible = true
+	foot.process_mode = Node.PROCESS_MODE_INHERIT
+	radio.engine_vol = 0.0
 
 func _release() -> void:
 	in_prison = 0.0
@@ -1137,10 +1165,24 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("radio"):
 		hud.toast("" + radio.next_station(), UI.CYAN)
 	elif e.is_action_pressed("reset") and mode == "car":
-		var id: int = nav.nearest(Vector2(car.position.x, car.position.z))
-		var np: Vector2 = nav.pos[id]
-		car.reset_to(Vector3(np.x + 5.0, 0, np.y + 5.0), car.heading)
-		_snap_camera()
+		# faqat tiqilib qolganda: qidiruvda emas, sekin yurganda, 20 s da bir marta, yaqin joyga
+		if int(police.wanted) > 0:
+			hud.toast("Qidiruvda mashinani qaytarib bo'lmaydi", Color(1, 0.6, 0.3))
+		elif absf(car.v) > 2.0:
+			hud.toast("Avval to'xtang", Color(1, 0.6, 0.3))
+		elif _reset_cd > 0.0:
+			hud.toast("Yana %d s kuting" % int(ceil(_reset_cd)), Color(1, 0.6, 0.3))
+		else:
+			var id: int = nav.nearest(Vector2(car.position.x, car.position.z))
+			var np: Vector2 = nav.pos[id]
+			var tgt := Vector3(np.x + 5.0, 0, np.y + 5.0)
+			if tgt.distance_to(car.position) > 30.0:
+				# uzoq bo'lsa, yo'l tomonga faqat 30 m
+				tgt = car.position + (tgt - car.position).normalized() * 30.0
+				tgt.y = 0.0
+			car.reset_to(tgt, car.heading)
+			_reset_cd = 20.0
+			_snap_camera()
 
 func _inp() -> Dictionary:
 	var blocked := ui_open()
@@ -1217,6 +1259,7 @@ func _physics_process(delta: float) -> void:
 func _process(delta: float) -> void:
 	if not booted:
 		return
+	_reset_cd = maxf(_reset_cd - delta, 0.0)
 	if not running:
 		# pauzada kamera joyida qoladi (avval bosh menyu kamerasi uchib ketardi: "mashina osmonda" xatosi)
 		if not in_game:
@@ -2130,6 +2173,79 @@ func _look_shots() -> void:
 		await get_tree().physics_frame
 	await _shot("/tmp/look_drive.png")
 	print("LOOK ok")
+	get_tree().quit()
+
+## Mixamo personajlari qatori (kim kimligini ko'rish uchun).
+func _char_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	state.hour = 15.0
+	_update_env(true)
+	_exit_car()
+	var base: Vector3 = foot.position
+	var names := []
+	for f in DirAccess.get_files_at("res://assets/people/chars"):
+		if f.ends_with(".scn"):
+			names.append(f.get_basename())
+	names.sort()
+	for i in names.size():
+		var h := Humanoid.build(Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE, {"char": names[i]})
+		add_child(h)
+		h.position = base + Vector3(-(names.size() - 1) * 0.6 + i * 1.2, 0, 5.0)
+		h.rotation.y = PI
+		Humanoid.play(h, "Walk" if i % 2 else "Idle")
+		var l := Label3D.new()
+		l.text = names[i]
+		l.pixel_size = 0.004
+		l.position = Vector3(0, 2.1, 0)
+		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		h.add_child(l)
+	free_cam = true
+	foot.visible = false
+	cam.position = base + Vector3(0, 1.3, -2.8)
+	cam.look_at(base + Vector3(0, 1.0, 5.0), Vector3.UP)
+	await get_tree().create_timer(1.5).timeout
+	await _shot("/tmp/chars_all.png")
+	for k in 2:
+		cam.position = base + Vector3(-3.0 + k * 6.0, 1.4, 2.2)
+		cam.look_at(base + Vector3(-3.0 + k * 6.0, 1.2, 5.0), Vector3.UP)
+		await get_tree().create_timer(0.5).timeout
+		await _shot("/tmp/chars_%d.png" % k)
+	print("CHARS ok")
+	get_tree().quit()
+
+## Olomon xilma-xilligi: 2 qator tasodifiy odam (seed bo'yicha), old va yondan.
+func _crowd_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	state.hour = 15.0
+	_update_env(true)
+	_exit_car()
+	var base: Vector3 = foot.position
+	var rng := RandomNumberGenerator.new()
+	for row in 2:
+		for i in 8:
+			rng.seed = 1000 + row * 8 + i
+			var lk: Array = Humanoid.random_look(rng)
+			var h := Humanoid.build(lk[0], lk[1], lk[2], lk[3], lk[4])
+			add_child(h)
+			h.position = base + Vector3(-5.6 + i * 1.6, 0, 5.0 + row * 3.0)
+			h.rotation.y = PI
+			Humanoid.play(h, String(h.get_meta("idle")) if row == 0 else String(h.get_meta("walk")))
+	free_cam = true
+	foot.visible = false
+	for k in 2:
+		cam.position = base + Vector3(0, 1.4, -2.5 + k * 3.0)
+		cam.look_at(base + Vector3(0, 1.0, 5.0 + k * 3.0), Vector3.UP)
+		await get_tree().create_timer(1.2).timeout
+		await _shot("/tmp/crowd_%d.png" % k)
+	cam.position = base + Vector3(-2.4, 1.5, 3.2)
+	cam.look_at(base + Vector3(-2.4, 1.3, 5.0), Vector3.UP)
+	await get_tree().create_timer(0.4).timeout
+	await _shot("/tmp/crowd_close.png")
+	print("CROWD ok")
 	get_tree().quit()
 
 ## Yangi odam modeli tekshiruvi.

@@ -231,6 +231,8 @@ static func _hair() -> Mesh:
 ## shirt/pants: kiyim ranglari. opts: female, long_sleeve, pattern, shoes, hair_len, skin_k
 static func build(shirt: Color, pants: Color, skin := Color(0.82, 0.62, 0.48), hair := Color(0.08, 0.06, 0.05), opts := {}) -> Node3D:
 	var female: bool = opts.get("female", false)
+	if opts.has("char"):
+		return _build_char(opts)
 	var path := FEMALE if female else MALE
 	if not _scenes.has(path):
 		_scenes[path] = load(path)
@@ -312,6 +314,45 @@ static func build(shirt: Color, pants: Color, skin := Color(0.82, 0.62, 0.48), h
 	root.set_meta("walk", opts.get("walk", "Walk"))
 	root.set_meta("idle", opts.get("idle", "Idle"))
 	root.set_meta("walk_k", float(opts.get("walk_k", 1.0)))
+	var ap := AnimationPlayer.new()
+	ap.name = "AP"
+	root.add_child(ap)
+	ap.root_node = NodePath("..")
+	ap.add_animation_library(&"", _anim_lib())
+	ap.playback_default_blend_time = 0.2
+	ap.play(&"Idle")
+	ap.seek(_rng.randf() * 2.0, true)
+	root.set_meta("ap", ap)
+	root.set_meta("limbs", [])
+	return root
+
+## Tayyor personaj (Mixamo, o'yin skeletiga o'tkazilgan): o'z kiyimi, sochi, yuzi bilan.
+static func _build_char(opts: Dictionary) -> Node3D:
+	var path := "res://assets/people/chars/%s.scn" % opts["char"]
+	if not _scenes.has(path):
+		_scenes[path] = load(path)
+	var inst: Node3D = (_scenes[path] as PackedScene).instantiate()
+	var root := Node3D.new()
+	root.name = "Person"
+	var arm: Node3D = inst.get_node("Armature")
+	inst.remove_child(arm)
+	var cs: float = inst.get_meta("char_scale", 1.0)
+	inst.free()
+	root.add_child(arm)
+	var sk: Skeleton3D = arm.get_node("Skeleton3D")
+	for c in sk.get_children():
+		if c is MeshInstance3D:
+			(c as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	var head := BoneAttachment3D.new()
+	head.bone_name = "Head"
+	sk.add_child(head)
+	root.set_meta("head", head)
+	var hs: float = cs * float(opts.get("height", 1.0))
+	arm.scale = Vector3(hs, hs, hs)
+	root.set_meta("walk", opts.get("walk", "Walk"))
+	root.set_meta("idle", opts.get("idle", "Idle"))
+	root.set_meta("walk_k", float(opts.get("walk_k", 1.0)))
+	root.set_meta("char", opts["char"])
 	var ap := AnimationPlayer.new()
 	ap.name = "AP"
 	root.add_child(ap)

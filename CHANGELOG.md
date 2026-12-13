@@ -1,5 +1,14 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.8.1 (2026-12-13)
+- Birinchi missiya tuzatildi: piyoda bosqichlarda mashinadan tushish mumkin (o'yin endi qotib qolmaydi).
+- Grafika: "xavfsiz rejim" faqat bir marta ishlaydi, keyin sizning sozlamangiz qaytadi; RTX 3050 kabi kartalarga mos sozlama yangilangan o'yinchilarga ham qo'llanadi.
+- Qamoqdan "yuklash" bilan qochib bo'lmaydi; piyoda saqlangan joy tiklanadi.
+- R (mashinani qaytarish): qidiruvda ishlamaydi, 20 s kutish, 30 m dan uzoq emas.
+- Saqlash xavfsiz yoziladi (zaxira nusxa bilan); jarima pulni manfiyga tushirmaydi.
+- Yangilanish: fayl xeshi tekshiriladi, kirill/o'zbekcha papka yo'llarida ham ishlaydi.
+- Xato hisobotlari: internet bo'lmasa keyingi safar qayta yuboriladi.
+
 ## v0.8.0 — Tirik ko'chalar va Chorsu
 - Piyodalar endi shunchaki yurmaydi: to'xtab telefonda gaplashadi, yozishma qiladi, chekadi, suv ichadi; tanishlari bilan salomlashib, qo'l berib, kulib suhbatlashadi
 - Ba'zilar xarid sumkasi yoki quti ko'tarib yuradi; mashina tez o'tsa qo'rqadi yoki mushtini silkitib so'kinadi; signal chalsangiz o'girilib qaraydi
