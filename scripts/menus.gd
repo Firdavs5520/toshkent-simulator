@@ -1179,6 +1179,7 @@ func _phone_body(body: Control) -> void:
 			if not st.id_card.is_empty():
 				var idc: Dictionary = st.id_card
 				var cardp := PanelContainer.new()
+				cardp.custom_minimum_size.x = 260
 				var csb := StyleBoxFlat.new()
 				csb.bg_color = Color(0.83, 0.91, 0.93)
 				csb.set_corner_radius_all(12)
@@ -1195,15 +1196,20 @@ func _phone_body(body: Control) -> void:
 						var tr := TextureRect.new()
 						tr.texture = ImageTexture.create_from_image(pimg)
 						tr.custom_minimum_size = Vector2(62, 80)
+						tr.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 						tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 						tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 						chb.add_child(tr)
 				var cvb := VBoxContainer.new()
+				cvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				chb.add_child(cvb)
 				cvb.add_child(UI.lbl("ID KARTA · %s" % idc.get("no", ""), 13, Color(0.1, 0.3, 0.38), false))
 				cvb.add_child(UI.lbl("%s %s" % [idc.get("fam", ""), idc.get("ism", "")], 16, Color(0.05, 0.08, 0.12), false))
 				cvb.add_child(UI.lbl("%s · %s" % [idc.get("ota", ""), idc.get("birth", "")], 12, Color(0.2, 0.25, 0.3), false))
 				cvb.add_child(UI.lbl("JShShIR %s · %s gacha" % [idc.get("pinfl", ""), idc.get("until", "")], 12, Color(0.2, 0.25, 0.3), false))
+				for cl in cvb.get_children():
+					(cl as Label).autowrap_mode = TextServer.AUTOWRAP_OFF
+					(cl as Label).custom_minimum_size.x = 180
 				body.add_child(cardp)
 			_text(body, "%s: %s" % [Lang.t("SIM karta"), st.phone_number if st.sim else Lang.t("yo'q")], 17, Color(0.5, 1, 0.6) if st.sim else Color(1, 0.6, 0.5))
 			_text(body, "%s: %s" % [Lang.t("Haydovchilik guvohnomasi"), Lang.t("bor") if st.licence else Lang.t("yo'q")], 17, Color(0.5, 1, 0.6) if st.licence else Color(1, 0.6, 0.5))

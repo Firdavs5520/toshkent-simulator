@@ -1,5 +1,16 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.9 (2026-12-13)
+- Hovlilarda haqiqiy modellar: bolalar maydonchasi, garajlar, axlat joylari (qutilar o'rniga).
+- Yer: o't va tuproq teksturasi; to'xtagan mashinalar hamma masofada haqiqiy model.
+- 8 ta mashhur bino haqiqiy joyida.
+- 15 ta binoning kirishi endi yo'lda emas, bino devorida: eshik, ayvon, zina, yoritilgan peshlavha.
+- Ichkarida: derazadan ko'cha ko'rinadi, jalyuzi, haqiqiy eshik, chiroqlar, soyalar.
+- Choyxonada so'rilar, ko'rpachalar, xontaxta, choynak-piyola, samovar.
+- Kiyim do'konida ilgichlar, manekenlar, kiyinish xonalari; sartaroshxonada kreslolar va oynalar.
+- Sport zalida shtanga, gantellar, yugurish yo'lakchalari; somsaxonada tandir; kinoda zal kirishi va ekran; kasalxonada shifoxona jihozlari.
+- Osh va kabobxonada mehmonlar endi stol ichiga kirib ketmaydi.
+
 ## v0.9.8 (2026-12-13)
 - Panel uylar orqasida hovlilar: bolalar maydonchalari, garaj qatorlari, axlat joylari.
 - Panel uylarda balkonlar va podyezd kirishlari, past binolar to'g'ri turdagi uy bo'lib chiqadi.
