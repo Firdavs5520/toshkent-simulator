@@ -11,10 +11,10 @@ const CarFactory = preload("res://scripts/car_factory.gd")
 const MISSIONS := [
 	{"t": "Toshkentga xush kelibsiz", "giver": "Jasur", "at": "poi:home",
 		"intro": [["Jasur", "Ha-a, Farg'onalik! Keldingmi? Poyezdda yetti soat, a? Men ham birinchi kelganimda Toshkentni metro deb o'ylagandim."], ["Jasur", "Gap bunday: bu shaharda sen hujjatsiz — hech kimsan. Avval Davlat xizmatlari markaziga bor. Navbatga turib qolsang, kitob olib ol."]],
-		"stages": [["poi:dxm", "Davlat xizmatlari markaziga boring"]], "outro": [["Jasur", "Ikki soatda chiqdingmi? Rekord, bratan! Endi sen ham toshkentliksan... qog'ozda."]], "pay": 100000},
+		"stages": [["poi:dxm", "Davlat xizmatlari markaziga boring", 0.0, 1.5, true, true]], "outro": [["Jasur", "Ikki soatda chiqdingmi? Rekord, bratan! Endi sen ham toshkentliksan... qog'ozda."]], "pay": 100000},
 	{"t": "Yangi raqam", "giver": "Jasur", "at": "poi:dxm",
 		"intro": [["Jasur", "Telefoning yo'qmi?! Toshkentda telefonsiz odam — choyxonasiz mahalladek. Bor, SIM karta ol. Chiroyli raqam so'rama, pulini o'zing to'laysan."]],
-		"stages": [["poi:sim", "Mobil aloqa do'koniga boring"]], "outro": [["Jasur", "Raqamingni Botir akaga berdim. Taksi parki egasi. Ko'p gapirmaydi, lekin gapirsa — gap."]], "pay": 50000},
+		"stages": [["poi:sim", "Mobil aloqa do'koniga boring", 0.0, 1.5, true, true]], "outro": [["Jasur", "Raqamingni Botir akaga berdim. Taksi parki egasi. Ko'p gapirmaydi, lekin gapirsa — gap."]], "pay": 50000},
 	{"t": "Botir akaning taksisi", "giver": "Botir aka", "at": "poi:sim",
 		"intro": [["Botir aka", "Vaalaykum... ha, sen Jasurning odamisan. U seni maqtadi. Jasur hammani maqtaydi, shuning uchun o'zim sinayman."], ["Botir aka", "Mehmonxona oldida yo'lovchi kutyapti. Chorsuga olib bor. Svetoforda ham to'xta — bu Farg'ona emas."]],
 		"stages": [["\"O'zbekiston\" mehmonxonasi", "Yo'lovchini oling"], ["Chorsu bozori", "Yo'lovchini Chorsuga olib boring"]],
@@ -24,7 +24,7 @@ const MISSIONS := [
 		"stages": [["poi:choyxona", "Nonni choyxonaga tez yetkazing", 70.0]], "outro": [["Choyxonachi", "Hali issiq-a! Barakalla, bolam. Bugun osh sizdan... yo'q, pul bizdan, osh ham bizdan. Bo'pti, o'tiring!"]], "pay": 120000},
 	{"t": "Mahalla hashari", "giver": "Mahalla raisi", "at": "Chilonzor",
 		"intro": [["Mahalla raisi", "Yigit, siz yangimisiz? Shanba — hashar. Kelmaganlar ro'yxatini men yozaman, ro'yxat esa... uzun xotiraga ega."]],
-		"stages": [[Vector2(352, -352), "Hovliga boring va yordam bering", 0.0, 8.0]], "outro": [["Mahalla raisi", "Ofarin! Kelasi to'yda sizni birinchi qatorga o'tqazamiz. Bu — mahallada eng katta mukofot."]], "pay": 80000, "rep": 5},
+		"stages": [[Vector2(352, -352), "Hovliga boring va yordam bering", 0.0, 8.0, true, true]], "outro": [["Mahalla raisi", "Ofarin! Kelasi to'yda sizni birinchi qatorga o'tqazamiz. Bu — mahallada eng katta mukofot."]], "pay": 80000, "rep": 5},
 	{"t": "To'yga haydovchi", "giver": "Jasur", "at": "poi:home",
 		"intro": [["Jasur", "Bratan, favqulodda holat! Amakimning o'g'li uylanyapti, kortej haydovchisi esa to'yda osh yeb qo'ydi. Mashina sen bilan, lenta mendan!"]],
 		"stages": [["Amir Temur xiyoboni", "Amir Temur xiyobonida suratga tushishadi"], ["Mustaqillik maydoni", "To'yxonaga olib boring"]],
@@ -40,14 +40,14 @@ const MISSIONS := [
 		"stages": [["Toshkent Siti", "Posilkani Sitiga olib boring", 100.0]], "outro": [["Qora Sardor", "Zo'r. Sen bilan ishlasa bo'ladi."]], "pay": 600000, "rep": -6, "wanted": 1},
 	{"t": "Pochtachi", "giver": "Botir aka", "at": "poi:post", "path": "honest",
 		"intro": [["Botir aka", "Sardorning mashinasi senikidan qimmat, lekin uyqusi senikidan yomon. Uzoqroq yur. Pochtaga odam kerak — kam pul, tinch uyqu."]],
-		"stages": [["poi:post", "Posilkalarni oling"], ["Toshkent Siti", "Sitiga yetkazing", 100.0]], "outro": [["Pochtachi", "Rahmat! Sizday odamlar kam."]], "pay": 200000, "rep": 4},
+		"stages": [["poi:post", "Posilkalarni oling", 0.0, 1.5, true, true], ["Toshkent Siti", "Sitiga yetkazing", 100.0]], "outro": [["Pochtachi", "Rahmat! Sizday odamlar kam."]], "pay": 200000, "rep": 4},
 	{"t": "Tungi poyga", "giver": "Jasur", "at": "Toshkent Siti",
 		"intro": [["Jasur", "Bugun kechasi Siti yonida yigitlar yig'iladi. Hammasi \"men eng tez\" deydi. Bir sen ham ko'rsat, Farg'ona sharafi uchun!"]],
 		"stages": [[Vector2(240, 120), "Poyga: 1-nuqta", 0.0, 0.0, false], [Vector2(480, 360), "Poyga: 2-nuqta", 0.0, 0.0, false], [Vector2(240, -120), "Poyga: marraga!", 0.0, 0.0, false]],
 		"timer": 75.0, "outro": [["Jasur", "Ular hali ham marrani qidiryapti! Bratan, sen afsonasan. Faqat onamga aytma, u meni poygachi deb o'ylamasin."]], "pay": 400000},
 	{"t": "Guvohnoma", "giver": "Botir aka", "at": "poi:home",
 		"intro": [["Botir aka", "Uka, guvohnomang yo'qmi? Hozirgacha qanday haydading? Yo'q, aytma, bilmay qo'ya qolay. Avtomaktabga bor."]],
-		"stages": [["poi:school", "Avtomaktabga boring"]], "outro": [["Botir aka", "Imtihonni telefon yoki Avtomaktab orqali topshirasan."]], "pay": 50000},
+		"stages": [["poi:school", "Avtomaktabga boring", 0.0, 1.5, true, true]], "outro": [["Botir aka", "Imtihon Avtomaktabda. Kompyuterda test, keyin maydonchada haydaysan. Qo'rqma, men ham uchinchi urinishda o'tganman."]], "pay": 50000},
 	{"t": "Bozordagi janjal", "giver": "Sotuvchi", "at": "Chorsu bozori",
 		"intro": [["Sotuvchi", "Aka, aka! Ikki yigit bitta rasta uchun urishyapti! Biri \"otam turgan joy\" deydi, biri \"bobom\". Qovunlarim qo'rqib ketdi!"]],
 		"choice": ["Gaplashib yarashtirish (100 000 so'm)", "Militsiya chaqirish"], "stages": [], "outro": [], "pay": 0},
@@ -63,17 +63,17 @@ const MISSIONS := [
 		"choice": ["Olaman (ko'cha yo'li)", "Militsiyaga xabar beraman"], "stages": [], "outro": [], "pay": 0},
 	{"t": "Militsiyada", "giver": "Leytenant", "at": "poi:police",
 		"intro": [["Leytenant", "O'tiring. Choy? Yo'q, choy keyin. Avval gapiring: Sardor haqida nima bilasiz?"]],
-		"stages": [["poi:police", "Militsiya bo'limiga boring"]], "outro": [["Leytenant", "Rahmat. Ismingizni hech kimga aytmaymiz. Choyni endi ichsangiz bo'ladi."]], "pay": 150000},
+		"stages": [["poi:police", "Militsiya bo'limiga boring", 0.0, 1.5, true, true]], "outro": [["Leytenant", "Rahmat. Ismingizni hech kimga aytmaymiz. Choyni endi ichsangiz bo'ladi."]], "pay": 150000},
 	{"t": "Taksi parki", "giver": "Botir aka", "at": "poi:hospital",
 		"intro": [["Botir aka", "Uka, kasalxonadaman. Shifokorlar \"dam oling\" deyapti, men esa parkni o'ylayapman. Bir hafta sen boshqar. Ikki yo'lovchi kutyapti."]],
 		"stages": [["Paxtakor", "Yo'lovchini oling"], ["Mirobod", "Mirobodga olib boring"], ["Kosmonavtlar", "Ikkinchi yo'lovchi"], ["Shayxontohur", "Shayxontohurga"]],
 		"outro": [["Botir aka", "Kassada pul to'g'ri, mashinalar butun. O'ttiz yilda birinchi marta. Senga ishonsa bo'ladi, uka."]], "pay": 300000},
 	{"t": "Uyga pul", "giver": "Onam", "at": "poi:post",
 		"intro": [["Onam (telefonda)", "O'g'lim, yaxshimisan? Ovqat yeyapsanmi? Ozib ketmadingmi? Otang \"qachon kelarkan\" deb so'rayapti, o'zi esa telefonni bermaydi."], ["Siz", "Yaxshiman, ona. Hozir pul jo'nataman."]],
-		"stages": [["poi:post", "Pochtadan uyga pul jo'nating"]], "outro": [["Onam (telefonda)", "Keldi, bolam! Otang \"keraksiz edi\" dedi, keyin qo'shnilarga uch marta aytib chiqdi. Duo qilib turamiz."]], "pay": -500000, "rep": 5},
+		"stages": [["poi:post", "Pochtadan uyga pul jo'nating", 0.0, 1.5, true, true]], "outro": [["Onam (telefonda)", "Keldi, bolam! Otang \"keraksiz edi\" dedi, keyin qo'shnilarga uch marta aytib chiqdi. Duo qilib turamiz."]], "pay": -500000, "rep": 5},
 	{"t": "Yangi boshlanish", "giver": "Jasur", "at": "TV minorasi",
 		"intro": [["Jasur", "Esingdami, birinchi kun vokzalda adashganding? Endi menga yo'l ko'rsatyapsan. Bratan... sen endi haqiqiy toshkentliksan."]],
-		"stages": [["TV minorasi", "TV minorasiga chiqing"]], "outro": [], "pay": 1000000, "final": true},
+		"stages": [["TV minorasi", "TV minorasi oldiga boring", 0.0, 1.5, true, true]], "outro": [], "pay": 1000000, "final": true},
 ]
 
 ## Missiya beruvchilarning ko'rinishi: ko'ylak, shim, teri, soch, opts (portret va shahardagi odam bir xil).
@@ -441,14 +441,8 @@ func _start(m: Dictionary) -> void:
 		var a: Array = sg
 		var d := {"pos": _pos(a[0]), "name": _pname(a[0]), "text": "Syujet: " + String(a[1]), "stop": a[4] if a.size() > 4 else true,
 			"wait": float(a[3]) if a.size() > 3 else 1.5}
-		# binoga, do'konga, odam oldiga boriladigan bosqichlar piyoda bajariladi (mashinada emas)
-		var txt := String(a[1])
-		var foot_words := ["markaziga boring", "do'koniga boring", "Hovliga", "Avtomaktabga boring", "bo'limiga boring", "Pochtadan", "chiqing", "Posilkalarni oling"]
-		var on_foot := false
-		for w in foot_words:
-			if txt.contains(w):
-				on_foot = true
-		d["foot"] = on_foot and bool(d["stop"]) and not (a.size() > 2 and float(a[2]) > 0.0)
+		# piyoda bajariladigan bosqich: 6-element (true) bilan aniq belgilanadi (matnga bog'liq emas)
+		d["foot"] = a.size() > 5 and bool(a[5])
 		if a.size() > 2 and float(a[2]) > 0.0:
 			d["timer"] = float(a[2])
 		stages.append(d)

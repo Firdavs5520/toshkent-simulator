@@ -33,6 +33,7 @@ func _ready() -> void:
 	var f := FileAccess.open(FLAG, FileAccess.WRITE)
 	if f:
 		f.store_string(Time.get_datetime_string_from_system())
+	_resend_pending()
 	_logger = ErrLogger.new()
 	_logger.owner_node = self
 	OS.add_logger(_logger)
@@ -112,8 +113,46 @@ func _send(msg: String, log_tail: String) -> void:
 		"extra": {"log_tail": log_tail},
 	}
 	var body := JSON.stringify({"event_id": eid, "dsn": DSN}) + "\n" + JSON.stringify({"type": "event"}) + "\n" + JSON.stringify(ev) + "\n"
+	_post(url, ["Content-Type: application/x-sentry-envelope",
+		"X-Sentry-Auth: Sentry sentry_version=7, sentry_key=%s, sentry_client=toshkent/%s" % [key, ver]], body)
+
+const PENDING := "user://pending_reports.json"
+
+## Yuborish; tarmoq bo'lmasa yoki xato qaytsa, keyingi ishga tushirishda qayta yuboriladi.
+func _post(url: String, headers: PackedStringArray, body: String) -> void:
 	var req := HTTPRequest.new()
+	req.timeout = 15.0
 	add_child(req)
-	req.request_completed.connect(func(_r, _c, _h, _b): req.queue_free())
-	req.request(url, ["Content-Type: application/x-sentry-envelope",
-		"X-Sentry-Auth: Sentry sentry_version=7, sentry_key=%s, sentry_client=toshkent/%s" % [key, ver]], HTTPClient.METHOD_POST, body)
+	req.request_completed.connect(func(r, code, _h, _b):
+		req.queue_free()
+		if r != HTTPRequest.RESULT_SUCCESS or code >= 400:
+			print("CrashReport: yuborilmadi (natija %d, kod %d), keyinroq qayta urinamiz" % [r, code])
+			_save_pending(url, headers, body)
+		else:
+			print("CrashReport: yuborildi"))
+	if req.request(url, headers, HTTPClient.METHOD_POST, body) != OK:
+		req.queue_free()
+		_save_pending(url, headers, body)
+
+func _save_pending(url: String, headers: PackedStringArray, body: String) -> void:
+	var arr: Array = []
+	if FileAccess.file_exists(PENDING):
+		var t = JSON.parse_string(FileAccess.get_file_as_string(PENDING))
+		if t is Array:
+			arr = t
+	if arr.size() >= 10:
+		return
+	arr.append({"url": url, "h": Array(headers), "b": body})
+	var f := FileAccess.open(PENDING, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(arr))
+
+func _resend_pending() -> void:
+	if not FileAccess.file_exists(PENDING) or not _enabled():
+		return
+	var t = JSON.parse_string(FileAccess.get_file_as_string(PENDING))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(PENDING))
+	if t is Array:
+		for e in t:
+			if e is Dictionary:
+				_post(String(e["url"]), PackedStringArray(e["h"]), String(e["b"]))
