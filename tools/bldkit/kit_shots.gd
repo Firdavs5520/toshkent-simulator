@@ -27,6 +27,11 @@ func run(m) -> void:
 			lv0 = int(pr[0]); lv1 = int(pr[1])
 	DirAccess.make_dir_recursive_absolute("/tmp/kit")
 	var city = main.city
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--lmshots="):
+			await _landmarks(a.substr(10).split(","), tag)
+			get_tree().quit()
+			return
 	var blds: Array = city.doc["buildings"]
 	var cand: Array = []
 	for i in blds.size():
@@ -107,3 +112,62 @@ func run(m) -> void:
 		print("[kit] building ", bi, " at ", c, " L=", L, " W=", W, " lv=", b[3])
 		done += 1
 	get_tree().quit()
+
+
+## Mashhur bino kadrlari: `-- --kitshots --lmshots=minor,kokaldosh --tag=x` -> /tmp/kit/<tag>_lm_<id>_<view>.png
+func _landmarks(keys: PackedStringArray, tag: String) -> void:
+	var city = main.city
+	var lm = city.landmarks
+	main.hud.visible = false
+	main.free_cam = true
+	var cam: Camera3D = main.cam
+	for key in keys:
+		if not lm.obbs.has(key):
+			print("[kit] no landmark ", key)
+			continue
+		var o: Array = lm.obbs[key]
+		var c := Vector2(float(o[0]), float(o[1]))
+		var fr: Array = lm._front(o)
+		var f: Vector2 = fr[0]
+		var F := Vector3(f.x, 0, f.y)
+		var S := Vector3(f.y, 0, -f.x)
+		var C3 := Vector3(c.x, 0, c.y)
+		var R := maxf(float(o[3]), float(o[4]))
+		main.car.reset_to(C3 + F * (R * 0.5 + 30.0), 0.0)
+		city.set_focus(C3)
+		await get_tree().create_timer(0.5).timeout
+		var guard := 0
+		while (not city._queue.is_empty() or not city._pending.is_empty()) and guard < 3000:
+			await get_tree().process_frame
+			guard += 1
+		await get_tree().create_timer(1.0).timeout
+		var views := [
+			["front", C3 + F * (R * 0.5 + 45.0) + Vector3(0, 1.7, 0), C3 + Vector3(0, 14.0, 0)],
+			["close", C3 + F * (R * 0.5 + 12.0) + S * 6.0 + Vector3(0, 1.7, 0), C3 + F * (R * 0.4) + Vector3(0, 9.0, 0)],
+			["quarter", C3 + F * (R * 0.6 + 40.0) + S * (R * 0.6 + 40.0) + Vector3(0, 6.0, 0), C3 + Vector3(0, 12.0, 0)],
+			["air", C3 + F * (R + 50.0) - S * (R * 0.6) + Vector3(0, 55.0, 0), C3],
+			["far", C3 + F * (R + 260.0) + S * 80.0 + Vector3(0, 12.0, 0), C3 + Vector3(0, 15.0, 0)],
+			["back", C3 - F * (R * 0.5 + 40.0) - S * 20.0 + Vector3(0, 3.0, 0), C3 + Vector3(0, 12.0, 0)],
+		]
+		var only := OS.get_environment("KITVIEWS")
+		for v in views:
+			if only != "" and not String(v[0]) in only.split(","):
+				continue
+			cam.global_position = v[1]
+			cam.look_at(v[2], Vector3.UP)
+			for k in 6:
+				await get_tree().process_frame
+			await main._shot("/tmp/kit/%s_lm_%s_%s.png" % [tag, key, v[0]])
+			print("[kit] lm %s %s tri=%d" % [key, v[0], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
+		if only == "" or "night" in only:
+			main.state.hour = 21.5
+			main._update_env(true)
+			for k in 20:
+				await get_tree().process_frame
+			cam.global_position = views[2][1]
+			cam.look_at(views[2][2], Vector3.UP)
+			for k in 6:
+				await get_tree().process_frame
+			await main._shot("/tmp/kit/%s_lm_%s_night.png" % [tag, key])
+			main.state.hour = 10.5
+			main._update_env(true)

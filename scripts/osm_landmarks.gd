@@ -47,8 +47,12 @@ func build(c) -> void:
 		_body = StaticBody3D.new()
 		_body.name = "LandmarkBody_" + key
 		city.add_child(_body)
-		var fn := Callable(self, "_lm_" + key)
-		fn.call(poly, o, float(data[key]["h"]))
+		var glb := "res://assets/bldkit/lm_%s.glb" % key
+		if ResourceLoader.exists(glb) and not "--lmold" in OS.get_cmdline_user_args():
+			_place_kit(key, glb, o)      # o'zimiz Blenderda noldan yasagan model (tools/bldkit/landmarks.py)
+		else:
+			var fn := Callable(self, "_lm_" + key)
+			fn.call(poly, o, float(data[key]["h"]))
 		city.labels.append([String(it[3]), Vector2(float(o[0]), float(o[1]))])
 		city.footprints.append(city._inner_rect(o))
 		city.footprint_obb.append([float(o[0]), float(o[1]), float(o[2]), float(o[3]) / 2.0, float(o[4]) / 2.0])
@@ -92,6 +96,70 @@ static func obb_of(poly: PackedVector2Array) -> Array:
 				var t := L; L = W; W = t
 			best = [cc.x, cc.y, ang, L, W]
 	return best
+
+
+# ------------------------------------------------------------ o'zimiz yasagan modellar
+
+var kit_mat: ShaderMaterial
+var kit_glass: ShaderMaterial
+
+
+func set_night(nt: float) -> void:
+	if kit_glass:
+		kit_glass.set_shader_parameter("night", nt)
+	if kit_mat:
+		kit_mat.set_shader_parameter("bounce", 0.09 * (1.0 - nt))
+
+
+## Model: lokal X old fasad bo'ylab, +Z old fasaddan ko'chaga, markaz izning o'rtasida. Haqiqiy o'lchamda;
+## OSM izidan katta bo'lsa kichraytiriladi. Yonidagi .col fayli: to'qnashuv qutilari (lokal).
+func _place_kit(key: String, glb: String, o: Array) -> void:
+	if kit_mat == null:
+		kit_mat = ShaderMaterial.new()
+		kit_mat.shader = load("res://scripts/shaders/bldkit_lm.gdshader")
+		kit_mat.set_shader_parameter("albedo_tex", load("res://assets/bldkit/atlas_albedo.png"))
+		kit_mat.set_shader_parameter("normal_tex", load("res://assets/bldkit/atlas_normal.png"))
+		kit_mat.set_shader_parameter("orm_tex", load("res://assets/bldkit/atlas_orm.png"))
+		kit_glass = ShaderMaterial.new()
+		kit_glass.shader = load("res://scripts/shaders/bldkit_glass.gdshader")
+	var fr := _front(o)
+	var f: Vector2 = fr[0]
+	var X := Vector3(f.y, 0, -f.x)
+	var Z := Vector3(f.x, 0, f.y)
+	var root := (load(glb) as PackedScene).instantiate() as Node3D
+	var aabb := AABB()
+	var first := true
+	for mi in root.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		for si in m.mesh.get_surface_count():
+			var sm := m.mesh.surface_get_material(si)
+			var nm := sm.resource_name if sm else ""
+			var glass := nm.begins_with("glass") or (nm == "" and si == 1)
+			m.set_surface_override_material(si, kit_glass if glass else kit_mat)
+		m.visibility_range_end = 4500.0
+		var bb := m.get_aabb()
+		aabb = bb if first else aabb.merge(bb)
+		first = false
+	var s := 1.0
+	if aabb.size.x > 0.1 and aabb.size.z > 0.1:
+		s = clampf(minf(float(fr[1]) / aabb.size.x, float(fr[2]) / aabb.size.z) * 1.02, 0.8, 1.0)
+	var c := Vector2(float(o[0]), float(o[1]))
+	root.transform = Transform3D(Basis(X * s, Vector3.UP * s, Z * s), Vector3(c.x, 0, c.y))
+	root.name = "LandmarkKit_" + key
+	if "_tree_clear" in city:      # model ustida/ichida daraxt o'smasin
+		city._tree_clear.append([c, maxf(aabb.size.x, aabb.size.z) * s * 0.55])
+	city.add_child(root)
+	var cf := FileAccess.open(glb.replace(".glb", ".col"), FileAccess.READ)
+	var ang := atan2(X.z, X.x)
+	while cf and not cf.eof_reached():
+		var p := cf.get_line().split(" ", false)
+		if p.size() < 6:
+			continue
+		var x0 := float(p[0]) * s; var y0 := float(p[1]) * s; var z0 := float(p[2]) * s
+		var x1 := float(p[3]) * s; var y1 := float(p[4]) * s; var z1 := float(p[5]) * s
+		var lc := Vector3((x0 + x1) * 0.5, 0, (z0 + z1) * 0.5)
+		var w := c + Vector2(X.x, X.z) * lc.x + Vector2(Z.x, Z.z) * lc.z
+		_col_box(w, ang, x1 - x0, z1 - z0, y0, y1)
 
 
 # ------------------------------------------------------------ yordamchilar

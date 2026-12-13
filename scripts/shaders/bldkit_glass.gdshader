@@ -38,7 +38,8 @@ void fragment() {
 	vec2 uv = UV;
 	// xona: oyna orqasida, oyna tekisligidan ichkariga
 	vec3 rd = normalize(lp - lcam);
-	float depth = kind > 0.2 && kind < 0.3 ? 1.0 : (kind > 0.9 ? 5.0 : 3.6);
+	bool hall = kind > 0.6 && kind < 0.7;
+	float depth = kind > 0.2 && kind < 0.3 ? 1.0 : (kind > 0.9 ? 5.0 : (hall ? 14.0 : 3.6));
 	vec3 p = vec3(uv * sz, 0.0);
 	vec3 bmin = vec3(-0.7, -0.9, -depth);
 	vec3 bmax = vec3(sz.x + 0.7, sz.y + 0.45, 0.0);
@@ -103,6 +104,15 @@ void fragment() {
 	vec3 tul_col = cur == vec3(0.0) ? vec3(0.82, 0.82, 0.8) : cur;
 	float tul_light = cur == vec3(0.0) ? (0.08 + (lit ? night * 0.7 : 0.0)) : (0.14 + (lit ? night * 0.35 : 0.0));
 	inner = mix(inner, tul_col * tul_light, tul);
+	// katta zal (masjid, teatr): oq devor, ko'k koshin belbog', kechasi qandil yorug'i
+	if (hall) {
+		vec3 hw = vec3(0.92, 0.9, 0.85);
+		if (h.y > 1.2 && h.y < 2.0) hw = vec3(0.12, 0.35, 0.55);
+		if (face == 2.0) hw = vec3(0.5, 0.12, 0.1);
+		float glow = exp(-length(h.xy - vec2(sz.x * 0.5, sz.y + 2.0)) * 0.25);
+		inner = hw * (0.16 * dist_fade + night * (0.6 + glow * 1.5)) * vec3(1.0, 0.92, 0.8);
+		tul = 0.0;
+	}
 	// chiroq (podyezd lampasi)
 	if (kind > 0.7 && kind < 0.8) {
 		inner = mix(vec3(0.5, 0.5, 0.48) * 0.4, vec3(1.0, 0.85, 0.6) * 4.0, night);

@@ -21,7 +21,9 @@ import bpy
 
 REGION = {n: i for i, n in enumerate([
     "panel", "plinth", "paint_white", "paint_brown", "aluminium", "door_steel", "rail_steel", "corrugated",
-    "steps", "bitumen", "brick", "plaster", "rubber", "plastic_white", "wood_boards", "enamel"])}
+    "steps", "bitumen", "brick", "plaster", "rubber", "plastic_white", "wood_boards", "enamel",
+    "marble", "glazed", "gold", "limestone"])}
+ROWS = 5     # atlas is 4 regions wide, 5 high
 PAD = 0.03   # metres kept clear at region edges (mip bleed)
 
 SIMPLE = False   # True while building the light "_lo" variants (seen from LO_D = 90 m to 230 m)
@@ -113,10 +115,10 @@ class Mod:
     def reveal(self, x0, y0, x1, y1, depth, mat="panel", col=(1, 1, 1, 1), z=0.0):
         """Jamb faces of a hole, from the wall plane back to z-depth (facing into the hole)."""
         b = z - depth
-        self.quad((x0, y0, b), (x0, y0, z), (x0, y1, z), (x0, y1, b), mat, col)      # left jamb faces +x
-        self.quad((x1, y0, z), (x1, y0, b), (x1, y1, b), (x1, y1, z), mat, col)      # right jamb faces -x
-        self.quad((x0, y1, z), (x1, y1, z), (x1, y1, b), (x0, y1, b), mat, col)      # head faces -y
-        self.quad((x0, y0, b), (x1, y0, b), (x1, y0, z), (x0, y0, z), mat, col)      # bottom faces +y
+        self.quad((x0, y1, b), (x0, y1, z), (x0, y0, z), (x0, y0, b), mat, col)      # left jamb faces +x
+        self.quad((x1, y1, z), (x1, y1, b), (x1, y0, b), (x1, y0, z), mat, col)      # right jamb faces -x
+        self.quad((x0, y1, b), (x1, y1, b), (x1, y1, z), (x0, y1, z), mat, col)      # head faces -y
+        self.quad((x0, y0, z), (x1, y0, z), (x1, y0, b), (x0, y0, b), mat, col)      # bottom faces +y
         self.quad((x0, y0, b), (x1, y0, b), (x1, y1, b), (x0, y1, b), mat, (0.25, 0.25, 0.25, 0))  # dark back (behind glass)
 
 
@@ -849,7 +851,7 @@ def region_uv(mat, u, v):
     gx, gy = r % 4, r // 4
     u = min(max(u, PAD), 4.0 - PAD)
     v = min(max(v, PAD), 4.0 - PAD)
-    return ((gx + u / 4.0) / 4.0, 1.0 - (gy + 1) / 4.0 + (v / 4.0) / 4.0)
+    return ((gx + u / 4.0) / 4.0, 1.0 - (gy + 1) / ROWS + (v / 4.0) / ROWS)
 
 
 def to_bpy(m, mats):
@@ -1071,4 +1073,5 @@ def main():
         bake_lod(st, objs, out.replace(".glb", ""))
 
 
-main()
+if __name__ == "__main__":
+    main()

@@ -1,6 +1,6 @@
 """Procedural PBR material atlas for the building kit (no downloaded textures, CC0 by construction).
 
-Atlas: 2048 x 2048, 4 x 4 regions of 512 px. Each region is one surface material, seamless, and stands for
+Atlas: 2048 x 2560, 4 x 5 regions of 512 px. Each region is one surface material, seamless, and stands for
 4 x 4 metres (128 px/m). Modules in Blender are UV-mapped by box projection in metres into their region
 (see kit.py REGION), so all opaque parts of a building kit share one texture set and one draw call.
 
@@ -253,6 +253,74 @@ def enamel_blue():
     return alb, np.full_like(v, 0.5), np.full_like(v, 0.3), np.zeros_like(v), 0.2
 
 
+@region(16, "marble")
+def marble():
+    """White marble cladding (Minor, Hazrati Imom, Ezgulik): 1 x 0.5 m slabs with fine joints, soft grey
+    veins running diagonally, slight polish."""
+    sw, sh = R / 4.0, R / 8.0
+    row = np.floor(YY / sh)
+    off = (row % 2) * sw / 2
+    sx = np.floor((XX + off) / sw)
+    joint = ((((XX + off) % sw) < 1.2) | ((YY % sh) < 1.2)).astype(np.float32)
+    rnd = np.sin(sx * 12.9898 + row * 78.233) * 43758.5453
+    rnd = rnd - np.floor(rnd)
+    warp = noise(1.6, 0.003, 0.06) * 9.0
+    vein = np.abs(np.sin((XX + YY) / R * 2 * np.pi * 3 + warp + rnd * 6))
+    vein = np.clip(1.0 - vein * 6.0, 0, 1) * (0.4 + 0.6 * noise(1.0, 0.01, 0.2))
+    v = 0.93 + 0.04 * rnd + 0.02 * noise(1.2, 0.01, 0.3) - vein * 0.16
+    alb = tint(C(246, 244, 240), v)
+    alb = mix(alb, C(205, 202, 196)[None, None, :] * np.ones((R, R, 1)), joint * 0.7)
+    h = 0.6 - joint * 0.4
+    return alb, h, 0.22 + 0.1 * rnd + joint * 0.5, np.zeros_like(h), 1.2
+
+
+@region(17, "glazed")
+def glazed():
+    """Glazed ceramic tiles 12.5 cm (domes, portal frames, friezes): glossy, each tile its own shade,
+    tinted by vertex colour (turquoise, cobalt, white, ochre)."""
+    n = 32
+    t = R / n
+    tx = np.floor(XX / t); ty = np.floor(YY / t)
+    rnd = np.sin(tx * 12.9898 + ty * 78.233) * 43758.5453
+    rnd = rnd - np.floor(rnd)
+    gx = XX % t; gy = YY % t
+    grout = ((gx < 1.5) | (gy < 1.5)).astype(np.float32)
+    v = 0.84 + 0.16 * rnd
+    # glaze pooling: darker near the tile edges, brighter centre
+    e = np.minimum(np.minimum(gx, t - gx), np.minimum(gy, t - gy)) / (t / 2)
+    v = v * (0.9 + 0.1 * np.clip(e * 2, 0, 1))
+    alb = tint(C(250, 250, 250), v)
+    alb = mix(alb, C(210, 204, 192)[None, None, :] * np.ones((R, R, 1)), grout * 0.8)
+    h = 0.6 + 0.05 * np.clip(e * 3, 0, 1) - grout * 0.4
+    return alb, h, 0.12 + 0.08 * rnd + grout * 0.6, np.zeros_like(h), 1.5
+
+
+@region(18, "gold")
+def gold():
+    """Gilded metal (finials, crescents, ornaments)."""
+    v = 0.9 + 0.1 * noise(1.0, 0.01, 0.3)
+    alb = tint(C(232, 180, 80), v)
+    return alb, v * 0.3, 0.28 + 0.1 * noise(1.0, 0.02, 0.3), np.ones_like(v), 0.3
+
+
+@region(19, "limestone")
+def limestone():
+    """Warm sand-yellow dressed stone (Navoi theatre, Soviet public buildings): 0.6 x 0.3 m ashlar with
+    soft weathering."""
+    sw, sh = R / 6.67, R / 13.33
+    row = np.floor(YY / sh)
+    off = (row % 2) * sw / 2
+    sx = np.floor((XX + off) / sw)
+    joint = ((((XX + off) % sw) < 1.5) | ((YY % sh) < 1.5)).astype(np.float32)
+    rnd = np.sin(sx * 12.9898 + row * 78.233) * 43758.5453
+    rnd = rnd - np.floor(rnd)
+    v = 0.86 + 0.1 * rnd + 0.06 * noise(1.4, 0.004, 0.2) + 0.04 * noise(0.5, 0.15, 0.5)
+    alb = tint(C(228, 206, 160), v)
+    alb = mix(alb, C(190, 176, 146)[None, None, :] * np.ones((R, R, 1)), joint * 0.6)
+    h = 0.55 + 0.2 * noise(0.6, 0.1, 0.5) - joint * 0.4
+    return alb, h, np.full_like(h, 0.85), np.zeros_like(h), 2.0
+
+
 def roof():
     """Flat roof of a panel block, 4 x 4 m tile: rolled bitumen felt in 1 m strips with overlapping seams,
     grey gravel dust, darker patched repairs and pale dried puddle rings."""
@@ -281,10 +349,10 @@ def normal_from(h, strength):
 
 def main(out):
     os.makedirs(out, exist_ok=True)
-    A = np.zeros((4 * R, 4 * R, 3), np.float32)
-    N = np.zeros((4 * R, 4 * R, 3), np.float32)
-    O = np.zeros((4 * R, 4 * R, 3), np.float32)
-    for idx in range(16):
+    A = np.zeros((5 * R, 4 * R, 3), np.float32)
+    N = np.zeros((5 * R, 4 * R, 3), np.float32)
+    O = np.zeros((5 * R, 4 * R, 3), np.float32)
+    for idx in range(20):
         name, fn = REGIONS[idx]
         alb, h, rough, metal, ns = fn()
         occ = 0.85 + 0.15 * np.clip((h - h.min()) / (np.ptp(h) + 1e-6), 0, 1)
