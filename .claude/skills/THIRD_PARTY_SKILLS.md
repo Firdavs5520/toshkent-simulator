@@ -1,4 +1,4 @@
-# Third-party skills (98)
+# Third-party skills (162)
 
 Added 2026-12-13 after review (no hooks, no status lines, no prompt-injection text; network calls only to the
 services each skill is about: OpenStreetMap, ElevenLabs, Poly Haven, Wikimedia Commons, GitHub raw for Godot docs/models).
@@ -9,6 +9,8 @@ licence as `LICENSE.upstream`. Some skills were renamed with a prefix to avoid n
 Notes:
 - EL4CTEO Godot skills target Godot 4.8; this project is on 4.7, so check API availability.
 - `audiogen` and `elevenlabs-*` need an `ELEVENLABS_API_KEY` (paid credits). `audiogen` pre-approves running its own script only.
+- `scenario-godot-*` (Godot 4.7, very detailed) mention the Scenario MCP for sibling skills; they work without it. `scenario-godot-expert/scripts/gd_live.py` can write a project-local `.mcp.json` for a Godot editor MCP only when called explicitly.
+- `steam-publish` and `sfxmint` come via sickn33/agentic-awesome-skills; `sfxmint` calls a keyless CC0 sound API. `allowed-tools` lines were removed from the AlterLab skills.
 - `city-3d` asks for photos in its loop; for this project skip that step (owner wants no manual work).
 
 | Skill | Source | Licence |
@@ -111,3 +113,67 @@ Notes:
 | `skill-creator` | [anthropics/skills](https://github.com/anthropics/skills) | Apache-2.0 |
 | `sound-ear` | [thetoyosibello/claude-sound-ear](https://github.com/thetoyosibello/claude-sound-ear) | MIT |
 | `wayfinder-hud` | [MengTo/skills](https://github.com/MengTo/skills) | MIT |
+| `accessibility-design` | [MRCalderon3D/everything-game-dev-code](https://github.com/MRCalderon3D/everything-game-dev-code) | MIT |
+| `ai-behavior-patterns` | [MRCalderon3D/everything-game-dev-code](https://github.com/MRCalderon3D/everything-game-dev-code) | MIT |
+| `animation-state-patterns` | [MRCalderon3D/everything-game-dev-code](https://github.com/MRCalderon3D/everything-game-dev-code) | MIT |
+| `car-garage-tuning` | [MengTo/skills](https://github.com/MengTo/skills) | MIT |
+| `character-selector` | [MengTo/skills](https://github.com/MengTo/skills) | MIT |
+| `cinematic-pipeline` | [MRCalderon3D/everything-game-dev-code](https://github.com/MRCalderon3D/everything-game-dev-code) | MIT |
+| `crash-triage` | [MRCalderon3D/everything-game-dev-code](https://github.com/MRCalderon3D/everything-game-dev-code) | MIT |
+| `dialogue-content-pipeline` | [MRCalderon3D/everything-game-dev-code](https://github.com/MRCalderon3D/everything-game-dev-code) | MIT |
+| `driving-town-layout` | [MengTo/skills](https://github.com/MengTo/skills) | MIT |
+| `economy-balancing` | [MRCalderon3D/everything-game-dev-code](https://github.com/MRCalderon3D/everything-game-dev-code) | MIT |
+| `game-accessibility-specialist` | [AlterLab-IEU/AlterLab_GameForge](https://github.com/AlterLab-IEU/AlterLab_GameForge) | MIT |
+| `game-analytics-setup` | [AlterLab-IEU/AlterLab_GameForge](https://github.com/AlterLab-IEU/AlterLab_GameForge) | MIT |
+| `game-audio-feedback` | [MengTo/skills](https://github.com/MengTo/skills) | MIT |
+| `game-feel-design` | [MRCalderon3D/everything-game-dev-code](https://github.com/MRCalderon3D/everything-game-dev-code) | MIT |
+| `game-foley` | [MengTo/skills](https://github.com/MengTo/skills) | MIT |
+| `game-landscape-textures` | [MengTo/skills](https://github.com/MengTo/skills) | MIT |
+| `game-market-research` | [AlterLab-IEU/AlterLab_GameForge](https://github.com/AlterLab-IEU/AlterLab_GameForge) | MIT |
+| `image-to-rigged-character` | [MengTo/skills](https://github.com/MengTo/skills) | MIT |
+| `input-abstraction` | [MRCalderon3D/everything-game-dev-code](https://github.com/MRCalderon3D/everything-game-dev-code) | MIT |
+| `lens-raindrops` | [MengTo/skills](https://github.com/MengTo/skills) | MIT |
+| `level-design` | [MRCalderon3D/everything-game-dev-code](https://github.com/MRCalderon3D/everything-game-dev-code) | MIT |
+| `lighting-lod-pipeline` | [MRCalderon3D/everything-game-dev-code](https://github.com/MRCalderon3D/everything-game-dev-code) | MIT |
+| `materials-shading-pipeline` | [MRCalderon3D/everything-game-dev-code](https://github.com/MRCalderon3D/everything-game-dev-code) | MIT |
+| `memory-budgeting` | [MRCalderon3D/everything-game-dev-code](https://github.com/MRCalderon3D/everything-game-dev-code) | MIT |
+| `modular-buildings` | [MengTo/skills](https://github.com/MengTo/skills) | MIT |
+| `narrative-design` | [MRCalderon3D/everything-game-dev-code](https://github.com/MRCalderon3D/everything-game-dev-code) | MIT |
+| `onboarding-tutorial-design` | [MRCalderon3D/everything-game-dev-code](https://github.com/MRCalderon3D/everything-game-dev-code) | MIT |
+| `performance-budgeting` | [MRCalderon3D/everything-game-dev-code](https://github.com/MRCalderon3D/everything-game-dev-code) | MIT |
+| `physics-gameplay-patterns` | [MRCalderon3D/everything-game-dev-code](https://github.com/MRCalderon3D/everything-game-dev-code) | MIT |
+| `playtest-analysis` | [MRCalderon3D/everything-game-dev-code](https://github.com/MRCalderon3D/everything-game-dev-code) | MIT |
+| `progression-design` | [MRCalderon3D/everything-game-dev-code](https://github.com/MRCalderon3D/everything-game-dev-code) | MIT |
+| `qa-test-matrix` | [MRCalderon3D/everything-game-dev-code](https://github.com/MRCalderon3D/everything-game-dev-code) | MIT |
+| `quest-design` | [MRCalderon3D/everything-game-dev-code](https://github.com/MRCalderon3D/everything-game-dev-code) | MIT |
+| `realistic-game-interiors` | [MengTo/skills](https://github.com/MengTo/skills) | MIT |
+| `rigging-skinning-pipeline` | [MRCalderon3D/everything-game-dev-code](https://github.com/MRCalderon3D/everything-game-dev-code) | MIT |
+| `scenario-blender-export` | [scenario-labs/skills](https://github.com/scenario-labs/skills) | MIT |
+| `scenario-blender-previs-storyboard` | [scenario-labs/skills](https://github.com/scenario-labs/skills) | MIT |
+| `scenario-blender-retopology` | [scenario-labs/skills](https://github.com/scenario-labs/skills) | MIT |
+| `scenario-godot-3d-world` | [scenario-labs/skills](https://github.com/scenario-labs/skills) | MIT |
+| `scenario-godot-animation` | [scenario-labs/skills](https://github.com/scenario-labs/skills) | MIT |
+| `scenario-godot-architecture` | [scenario-labs/skills](https://github.com/scenario-labs/skills) | MIT |
+| `scenario-godot-audio` | [scenario-labs/skills](https://github.com/scenario-labs/skills) | MIT |
+| `scenario-godot-expert` | [scenario-labs/skills](https://github.com/scenario-labs/skills) | MIT |
+| `scenario-godot-gameplay` | [scenario-labs/skills](https://github.com/scenario-labs/skills) | MIT |
+| `scenario-godot-performance-export` | [scenario-labs/skills](https://github.com/scenario-labs/skills) | MIT |
+| `scenario-godot-pipeline-automation` | [scenario-labs/skills](https://github.com/scenario-labs/skills) | MIT |
+| `scenario-godot-rendering-lighting` | [scenario-labs/skills](https://github.com/scenario-labs/skills) | MIT |
+| `scenario-godot-shaders` | [scenario-labs/skills](https://github.com/scenario-labs/skills) | MIT |
+| `scenario-godot-ui` | [scenario-labs/skills](https://github.com/scenario-labs/skills) | MIT |
+| `scenario-godot-vfx` | [scenario-labs/skills](https://github.com/scenario-labs/skills) | MIT |
+| `sfxmint` | [sickn33/agentic-awesome-skills](https://github.com/sickn33/agentic-awesome-skills) | MIT |
+| `steam-publish` | [sickn33/agentic-awesome-skills](https://github.com/sickn33/agentic-awesome-skills) | MIT |
+| `store-submission` | [MRCalderon3D/everything-game-dev-code](https://github.com/MRCalderon3D/everything-game-dev-code) | MIT |
+| `telemetry-instrumentation` | [MRCalderon3D/everything-game-dev-code](https://github.com/MRCalderon3D/everything-game-dev-code) | MIT |
+| `tune-enemy-ai` | [MengTo/skills](https://github.com/MengTo/skills) | MIT |
+| `ui-animation-pipeline` | [MRCalderon3D/everything-game-dev-code](https://github.com/MRCalderon3D/everything-game-dev-code) | MIT |
+| `ui-hud-patterns` | [MRCalderon3D/everything-game-dev-code](https://github.com/MRCalderon3D/everything-game-dev-code) | MIT |
+| `vfx-pipeline` | [MRCalderon3D/everything-game-dev-code](https://github.com/MRCalderon3D/everything-game-dev-code) | MIT |
+| `vl-godot-47-migration` | [vl4dt/godot-skills](https://github.com/vl4dt/godot-skills) | MIT |
+| `vl-godot-headless-workflow` | [vl4dt/godot-skills](https://github.com/vl4dt/godot-skills) | MIT |
+| `vl-godot-i18n` | [vl4dt/godot-skills](https://github.com/vl4dt/godot-skills) | MIT |
+| `vl-godot-inventory-economy` | [vl4dt/godot-skills](https://github.com/vl4dt/godot-skills) | MIT |
+| `vl-godot-save-systems` | [vl4dt/godot-skills](https://github.com/vl4dt/godot-skills) | MIT |
+| `vl-godot-state-management` | [vl4dt/godot-skills](https://github.com/vl4dt/godot-skills) | MIT |
