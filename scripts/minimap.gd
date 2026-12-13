@@ -19,7 +19,11 @@ const DISTRICTS := [["Yunusobod", Vector2(-360, 360), Color(0.35, 0.6, 1.0)], ["
 	["Olmazor", Vector2(360, 300), Color(1.0, 0.85, 0.3)]]
 const METRO_LINES := [[["Chilonzor", "Mustaqillik maydoni", "Amir Temur xiyoboni", "Yunus Rajabiy"], Color(0.9, 0.2, 0.2)],
 	[["Chorsu", "Paxtakor", "Amir Temur xiyoboni", "Kosmonavtlar"], Color(0.2, 0.45, 0.95)],
-	[["Bodomzor", "Amir Temur xiyoboni"], Color(0.2, 0.7, 0.35)]]
+	[["Bodomzor", "Amir Temur xiyoboni"], Color(0.2, 0.7, 0.35)],
+	# haqiqiy xarita (OpenStreetMap nomlari)
+	[["Chilonzor", "Mirzo Ulugʻbek", "Novza", "Milliy bogʻ", "Xalqlar doʻstligi", "Paxtakor", "Mustaqillik maydoni", "Amir Temur xiyoboni", "Hamid Olimjon", "Pushkin"], Color(0.9, 0.2, 0.2)],
+	[["Beruniy", "Tinchlik", "Chorsu", "Gʻafur Gʻulom", "Alisher Navoiy", "Ozbekiston", "Kosmonavtlar", "Oybek", "Toshkent", "Mashinosozlar"], Color(0.2, 0.45, 0.95)],
+	[["Shahriston", "Bodomzor", "Minor", "Abdulla Qodiriy", "Yunus Rajabiy", "Mingoʻrik"], Color(0.2, 0.7, 0.35)]]
 
 func _unhandled_key_input(e: InputEvent) -> void:
 	if not big or not is_visible_in_tree() or not e.is_pressed():
@@ -44,7 +48,7 @@ func _center() -> Vector2:
 
 func _scale() -> float:
 	if big:
-		return minf(size.x, size.y) / 1050.0 * zoom
+		return minf(size.x, size.y) / (1050.0 if city.get("map_tex") == null else 2600.0) * zoom
 	return size.x / span
 
 ## dunyo -> ekran (shimol tepada, sharq o'ngda: x kamayadi)
@@ -71,7 +75,7 @@ func _gui_input(e: InputEvent) -> void:
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
 			zoom = minf(zoom * 1.2, 6.0)
 		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN and mb.pressed:
-			zoom = maxf(zoom / 1.2, 0.8)
+			zoom = maxf(zoom / 1.2, 0.8 if city.get("map_tex") == null else 0.3)
 		elif mb.button_index == MOUSE_BUTTON_RIGHT:
 			_drag = mb.pressed
 		elif mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
@@ -84,27 +88,32 @@ func _gui_input(e: InputEvent) -> void:
 func _draw() -> void:
 	var k := _scale()
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.36, 0.47, 0.3))
-	draw_rect(rw(Rect2(-500, -500, 1000, 1000)), Color(0.55, 0.52, 0.42))
-	for bx in [-480.0, -240.0, 0.0, 240.0]:
-		for bz in [-480.0, -240.0, 0.0, 240.0]:
-			draw_rect(rw(Rect2(bx + 14, bz + 14, 212, 212)), Color(0.5, 0.6, 0.38))
-	for pl in city.plazas:
-		draw_rect(rw(pl), Color(0.82, 0.78, 0.7))
-	for wt in city.waters:
-		draw_rect(rw(wt), Color(0.25, 0.5, 0.75))
-	var rw_px := maxf(2.0, 20.0 * k)
-	for l in city.road_lines:
-		draw_line(mp(l[0].x, l[0].y), mp(l[1].x, l[1].y), Color(0.24, 0.25, 0.27), rw_px)
-	draw_arc(mp(0, 0), 72.0 * k, 0, TAU, 64, Color(0.24, 0.25, 0.27), rw_px)
-	for pk in city.parks:
-		draw_circle(mp(pk[0].x, pk[0].y), float(pk[1]) * k, Color(0.36, 0.55, 0.28))
-	for r in city.footprints:
-		if absf(r.get_center().x) < 500.0 and absf(r.get_center().y) < 500.0:
-			draw_rect(rw(r), Color(0.88, 0.85, 0.78))
-	draw_circle(mp(360, 360), 32.0 * k, Color(0.12, 0.53, 0.75))
+	if city.get("map_tex") != null:
+		# haqiqiy xarita (OpenStreetMap): oldindan chizilgan rasm
+		var mr: Rect2 = city.map_rect
+		draw_texture_rect(city.map_tex, Rect2(mp(mr.position.x, mr.position.y), mr.size * k), false)
+	else:
+		draw_rect(rw(Rect2(-500, -500, 1000, 1000)), Color(0.55, 0.52, 0.42))
+		for bx in [-480.0, -240.0, 0.0, 240.0]:
+			for bz in [-480.0, -240.0, 0.0, 240.0]:
+				draw_rect(rw(Rect2(bx + 14, bz + 14, 212, 212)), Color(0.5, 0.6, 0.38))
+		for pl in city.plazas:
+			draw_rect(rw(pl), Color(0.82, 0.78, 0.7))
+		for wt in city.waters:
+			draw_rect(rw(wt), Color(0.25, 0.5, 0.75))
+		var rw_px := maxf(2.0, 20.0 * k)
+		for l in city.road_lines:
+			draw_line(mp(l[0].x, l[0].y), mp(l[1].x, l[1].y), Color(0.24, 0.25, 0.27), rw_px)
+		draw_arc(mp(0, 0), 72.0 * k, 0, TAU, 64, Color(0.24, 0.25, 0.27), rw_px)
+		for pk in city.parks:
+			draw_circle(mp(pk[0].x, pk[0].y), float(pk[1]) * k, Color(0.36, 0.55, 0.28))
+		for r in city.footprints:
+			if absf(r.get_center().x) < 500.0 and absf(r.get_center().y) < 500.0:
+				draw_rect(rw(r), Color(0.88, 0.85, 0.78))
+		draw_circle(mp(360, 360), 32.0 * k, Color(0.12, 0.53, 0.75))
 	var font := ThemeDB.fallback_font
 	# tumanlar (156)
-	if big and show_districts:
+	if big and show_districts and city.get("map_tex") == null:
 		for d in DISTRICTS:
 			var dc: Color = d[2]
 			draw_circle(mp(d[1].x, d[1].y), 150.0 * k, Color(dc.r, dc.g, dc.b, 0.16))
@@ -113,7 +122,7 @@ func _draw() -> void:
 		var st_pos := {}
 		for ms in city.metro:
 			st_pos[ms[0]] = ms[1]
-		for ln in METRO_LINES:
+		for ln in (METRO_LINES.slice(3) if city.get("map_tex") != null else METRO_LINES.slice(0, 3)):
 			var lp := PackedVector2Array()
 			for nm in ln[0]:
 				if st_pos.has(nm):
@@ -130,7 +139,7 @@ func _draw() -> void:
 		draw_polyline(pts, Color(0, 0, 0, 0.5), maxf(5.0, 9.0 * k), true)
 		draw_polyline(pts, rc, maxf(3.0, 7.0 * k), true)
 	# xizmat joylari
-	for pz in (city.POIS if show_poi else []):
+	for pz in ((city.poi_list() if city.has_method("poi_list") else city.POIS) if show_poi else []):
 		var p: Vector2 = pz["pos"]
 		var s := mp(p.x, p.y)
 		draw_circle(s, 6.0 if not big else 8.0, pz["col"])

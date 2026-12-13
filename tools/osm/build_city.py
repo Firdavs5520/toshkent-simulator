@@ -1,0 +1,536 @@
+#!/usr/bin/env python3
+"""OpenStreetMap -> Toshkent Simulator shahar ma'lumoti.
+
+Data (c) OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright).
+
+Ishlatish:
+    python3 -I tools/osm/build_city.py uzbekistan-latest.osm.pbf assets/city/tashkent.city
+
+Chiqish fayli (gzip):  [u32 json_len][json][float32 / int32 bloklar]
+  json: meta, tiles, roads, junctions, areas, lines, pois, stations
+  float32 "pts": barcha nuqtalar (x, z) ketma-ket. Har yozuvda [boshi, soni].
+Koordinata: metr, o'yindagidek: shimol = +Z, sharq = -X. Origin = Amir Temur xiyoboni.
+Yer tekis (Toshkent deyarli tekis), balandlik yo'q.
+"""
+import sys, math, json, gzip, struct, zlib
+from collections import defaultdict
+
+import osmium
+from shapely.geometry import Polygon, LineString, Point, MultiPolygon
+from shapely.validation import make_valid
+from shapely import ops as sops
+
+# ---------------------------------------------------------------- sozlamalar
+LAT0, LON0 = 41.31110, 69.27970           # Amir Temur xiyoboni
+# Chilonzor (janubi-g'arb) dan TV minorasi (shimol) gacha, Chorsu va markaz bilan
+BBOX = (69.170, 41.262, 69.312, 41.356)    # lon_min, lat_min, lon_max, lat_max
+TILE = 256.0
+KX = 111320.0 * math.cos(math.radians(LAT0))
+KZ = 110540.0
+
+ROAD_CLASSES = {
+    # sinf: (bir yo'nalishdagi qatorlar (standart), qator eni, trotuar eni, tezlik km/h, daraja)
+    "motorway":      (3, 3.6, 0.0, 90, 6),
+    "trunk":         (3, 3.5, 4.5, 70, 5),
+    "primary":       (3, 3.5, 4.0, 60, 4),
+    "secondary":     (2, 3.4, 3.5, 60, 3),
+    "tertiary":      (1, 3.4, 3.0, 50, 2),
+    "unclassified":  (1, 3.2, 2.0, 40, 1),
+    "residential":   (1, 3.1, 2.0, 40, 1),
+    "living_street": (1, 3.0, 1.5, 20, 0),
+    "service":       (1, 3.0, 0.0, 20, 0),
+}
+LINK_OF = {"motorway_link": "motorway", "trunk_link": "trunk", "primary_link": "primary",
+           "secondary_link": "secondary", "tertiary_link": "tertiary"}
+FOOT = {"pedestrian", "footway", "path", "steps", "cycleway"}
+
+BUILDING_KINDS = ["panel", "mahalla", "low", "commercial", "public", "religious", "industrial", "tower"]
+
+
+def proj(lon, lat):
+    return (-(lon - LON0) * KX, (lat - LAT0) * KZ)
+
+
+def in_bbox(lon, lat, pad=0.0):
+    return BBOX[0] - pad <= lon <= BBOX[2] + pad and BBOX[1] - pad <= lat <= BBOX[3] + pad
+
+
+def hval(s):
+    """'12', '12 m', '12.5' -> float; aks holda None."""
+    if not s:
+        return None
+    try:
+        return float(s.replace("m", "").replace(",", ".").strip().split(";")[0])
+    except ValueError:
+        return None
+
+
+def ival(s):
+    v = hval(s)
+    return None if v is None else int(round(v))
+
+
+def nm(tags):
+    return tags.get("name:uz") or tags.get("name") or tags.get("name:ru") or ""
+
+
+def stable_rand(i, salt=0):
+    """Way id dan barqaror tasodifiy son [0,1)."""
+    return (zlib.crc32(struct.pack("<qq", int(i), salt)) & 0xFFFFFF) / float(0x1000000)
+
+
+# ---------------------------------------------------------------- o'qish
+class H(osmium.SimpleHandler):
+    def __init__(self):
+        super().__init__()
+        self.roads, self.buildings, self.areas, self.lines = [], [], [], []
+        self.signals, self.pois, self.stations, self.trees = [], [], [], []
+        self.crossings = []
+
+    def node(self, n):
+        if not n.location.valid() or not in_bbox(n.location.lon, n.location.lat):
+            return
+        t = n.tags
+        p = proj(n.location.lon, n.location.lat)
+        hw = t.get("highway")
+        if hw == "traffic_signals" or t.get("crossing") == "traffic_signals":
+            self.signals.append(p)
+        if hw == "crossing":
+            self.crossings.append(p)
+        if t.get("natural") == "tree":
+            self.trees.append(p)
+        if t.get("railway") == "station" and t.get("station") == "subway" or t.get("subway") == "yes" and t.get("public_transport") == "station":
+            self.stations.append({"name": nm(t), "kind": "metro", "p": p})
+        elif t.get("railway") == "tram_stop":
+            self.stations.append({"name": nm(t), "kind": "tram", "p": p})
+        elif hw == "bus_stop":
+            self.stations.append({"name": nm(t), "kind": "bus", "p": p})
+        elif t.get("railway") == "subway_entrance":
+            self.stations.append({"name": nm(t), "kind": "metro_entrance", "p": p})
+        name = nm(t)
+        if name:
+            kind = (t.get("tourism") or t.get("historic") or t.get("amenity") or t.get("shop")
+                    or t.get("leisure") or t.get("place") or t.get("man_made") or "")
+            if kind:
+                self.pois.append({"name": name, "kind": kind, "p": p})
+
+    def _coords(self, w):
+        out = []
+        try:
+            for nd in w.nodes:
+                out.append((nd.ref, nd.lon, nd.lat))
+        except osmium.InvalidLocationError:
+            return None
+        return out
+
+    def way(self, w):
+        t = w.tags
+        hw = t.get("highway")
+        rw = t.get("railway")
+        ww = t.get("waterway")
+        if not (hw or rw or ww or t.get("building") or t.get("landuse") or t.get("leisure")
+                or t.get("natural") or t.get("amenity") or t.get("place") == "square"):
+            return
+        c = self._coords(w)
+        if not c or len(c) < 2:
+            return
+        if not any(in_bbox(lon, lat, 0.002) for _, lon, lat in c):
+            return
+        pts = [proj(lon, lat) for _, lon, lat in c]
+        refs = [r for r, _, _ in c]
+        closed = refs[0] == refs[-1] and len(refs) >= 4
+        if hw and (hw in ROAD_CLASSES or hw in LINK_OF) and t.get("area") != "yes":
+            if t.get("access") in ("private", "no") and hw == "service":
+                return
+            self.roads.append({"id": w.id, "hw": hw, "tags": dict(t), "refs": refs, "pts": pts})
+            return
+        if hw in FOOT and not closed:
+            self.lines.append({"kind": "foot", "pts": pts, "w": 2.5 if hw != "steps" else 2.0, "name": nm(t)})
+            return
+        if rw in ("tram", "rail", "light_rail") and t.get("tunnel") != "yes":
+            self.lines.append({"kind": rw, "pts": pts, "w": 3.0, "name": nm(t)})
+            return
+        if rw == "subway":
+            self.lines.append({"kind": "subway", "pts": pts, "w": 0.0, "name": nm(t)})
+            return
+        if ww in ("river", "canal", "stream", "ditch", "drain") and t.get("tunnel") not in ("culvert", "yes"):
+            width = hval(t.get("width")) or {"river": 22.0, "canal": 14.0, "stream": 4.0}.get(ww, 1.2)
+            name = nm(t)
+            if any(k in name for k in ("Anhor", "Анхор", "Ankhor", "Bo'zsuv", "Bozsuv", "Бозсу", "Salor", "Салар")):
+                width = max(width, 16.0)
+            self.lines.append({"kind": "water", "pts": pts, "w": width, "name": name})
+            return
+        if not closed:
+            return
+        b = t.get("building")
+        if b and b not in ("no", "roof", "construction"):
+            self.buildings.append({"id": w.id, "tags": dict(t), "pts": pts})
+            return
+        kind = None
+        lu, le, na, am = t.get("landuse"), t.get("leisure"), t.get("natural"), t.get("amenity")
+        if le in ("park", "garden") or lu in ("grass", "recreation_ground", "village_green", "forest", "meadow") or na in ("wood", "scrub", "grassland"):
+            kind = "park"
+        elif lu == "cemetery" or am == "grave_yard":
+            kind = "cemetery"
+        elif na == "water" or lu in ("reservoir", "basin") or le == "swimming_pool":
+            kind = "water"
+        elif le in ("pitch", "stadium", "track", "playground"):
+            kind = "sport"
+        elif t.get("place") == "square" or (hw == "pedestrian") or am == "parking":
+            kind = "plaza" if am != "parking" else "parking"
+        elif lu in ("industrial", "railway", "garages"):
+            kind = "industrial"
+        elif lu == "residential":
+            kind = "residential"
+        elif am in ("school", "university", "college", "kindergarten", "hospital"):
+            kind = "campus"
+        if kind:
+            self.areas.append({"kind": kind, "pts": pts, "name": nm(t)})
+
+
+# ---------------------------------------------------------------- yo'llar
+def lanes_of(r):
+    """(oldinga, orqaga) qatorlar soni, qator eni, trotuar, tezlik, daraja, bir tomonlama."""
+    hw = r["hw"]
+    t = r["tags"]
+    link = hw in LINK_OF
+    cls = LINK_OF.get(hw, hw)
+    base, lw, sw, spd, rank = ROAD_CLASSES[cls]
+    oneway = t.get("oneway") in ("yes", "1", "-1") or t.get("junction") in ("roundabout", "circular") or hw == "motorway"
+    rev = t.get("oneway") == "-1"
+    total = ival(t.get("lanes"))
+    fw, bw = ival(t.get("lanes:forward")), ival(t.get("lanes:backward"))
+    if oneway:
+        f = fw or total or (1 if link else base)
+        if t.get("junction") in ("roundabout", "circular") and not total:
+            f = max(2, min(base, 3))
+        b = 0
+    else:
+        if fw and bw:
+            f, b = fw, bw
+        elif total:
+            f = max(1, total // 2 + (total % 2))
+            b = max(1, total - f)
+        else:
+            f = b = 1 if link else base
+    if rev:
+        f, b = b, f
+        if f == 0:
+            f, b = b, 0
+    sidewalk = t.get("sidewalk", "")
+    if sidewalk in ("no", "none") or hw in ("motorway", "service") or link:
+        sw = 0.0
+    if hw == "service" and t.get("service") in ("parking_aisle", "driveway"):
+        lw = 2.8
+    spd = ival(t.get("maxspeed")) or spd
+    return f, b, lw, sw, spd, rank, oneway, rev
+
+
+def median_of(r, f, b):
+    if f == 0 or b == 0:
+        return 0.0
+    cls = LINK_OF.get(r["hw"], r["hw"])
+    if cls in ("trunk", "primary") and f + b >= 6:
+        return 4.0       # keng ko'chalarda o'rtada daraxtli bo'lak
+    if cls in ("trunk", "primary", "secondary") and f + b >= 4:
+        return 1.2       # beton bordyur
+    return 0.0
+
+
+def build_roads(h):
+    # tugun -> nechta yo'lda ishlatiladi
+    use = defaultdict(int)
+    for r in h.roads:
+        for i, ref in enumerate(r["refs"]):
+            use[ref] += 2 if i in (0, len(r["refs"]) - 1) else 1
+    pos = {}
+    for r in h.roads:
+        for ref, p in zip(r["refs"], r["pts"]):
+            pos[ref] = p
+    junction_ids = {ref for ref, k in use.items() if k >= 3}
+    # yo'llarni chorrahalarda bo'lish -> qirralar
+    edges = []
+    for r in h.roads:
+        f, b, lw, sw, spd, rank, oneway, rev = lanes_of(r)
+        med = median_of(r, f, b)
+        t = r["tags"]
+        refs, pts = r["refs"], r["pts"]
+        if rev:
+            refs, pts = refs[::-1], pts[::-1]
+        cut = [0] + [i for i in range(1, len(refs) - 1) if refs[i] in junction_ids] + [len(refs) - 1]
+        for a, z in zip(cut, cut[1:]):
+            seg = pts[a:z + 1]
+            ls = LineString(seg)
+            if ls.length < 0.5:
+                continue
+            ls = ls.simplify(0.4)
+            edges.append({
+                "a": refs[a], "b": refs[z], "pts": list(ls.coords), "len": ls.length,
+                "f": f, "bk": b, "lw": lw, "sw": sw, "med": med, "spd": spd, "rank": rank,
+                "hw": r["hw"], "name": nm(t), "ring": t.get("junction") in ("roundabout", "circular"),
+                "bridge": t.get("bridge") not in (None, "no"), "tunnel": t.get("tunnel") not in (None, "no"),
+            })
+    # tugun ma'lumotlari
+    deg = defaultdict(list)
+    for i, e in enumerate(edges):
+        deg[e["a"]].append(i)
+        deg[e["b"]].append(i)
+    sig_pts = h.signals
+    from shapely.strtree import STRtree
+    sig_tree = STRtree([Point(p) for p in sig_pts]) if sig_pts else None
+
+    nodes = {}
+    for ref, lst in deg.items():
+        p = pos[ref]
+        width = max(edge_half_width(edges[i]) for i in lst)
+        maxrank = sorted((edges[i]["rank"] for i in lst), reverse=True)
+        signal = False
+        if sig_tree is not None and len(lst) >= 3:
+            near = sig_tree.query(Point(p).buffer(width + 18.0))
+            signal = len(near) > 0
+        # OSM da belgilanmagan bo'lsa ham: ikki katta ko'cha kesishsa svetofor
+        if not signal and len(lst) >= 3 and len(maxrank) >= 2 and maxrank[1] >= 4 and not any(edges[i]["ring"] for i in lst):
+            signal = True
+        nodes[ref] = {"p": p, "edges": lst, "signal": signal, "ring": any(edges[i]["ring"] for i in lst)}
+    # svetoforlar bir-biriga juda yaqin bo'lsa (ikki qatnov qismli ko'chalar) bitta guruhga
+    return edges, nodes
+
+
+def edge_half_width(e):
+    return (e["f"] + e["bk"]) * e["lw"] / 2.0 + e["med"] / 2.0 + e["sw"]
+
+
+def junction_setbacks(edges, nodes):
+    """Har qirraning boshi/oxirini chorrahadan qancha kesish (m) va chorraha ko'pburchagi."""
+    juncs = []
+    for ref, n in nodes.items():
+        lst = n["edges"]
+        if len(lst) < 3 or n["ring"]:
+            for i in lst:
+                edges[i].setdefault("cut", {})[ref] = 0.0
+            continue
+        hw = max(edge_half_width(edges[i]) - edges[i]["sw"] for i in lst)
+        sb = min(hw + 2.0, 26.0)
+        poly_parts = []
+        for i in lst:
+            e = edges[i]
+            cut = min(sb, e["len"] * 0.45)
+            e.setdefault("cut", {})[ref] = cut
+            ls = LineString(e["pts"])
+            pt_at = ls.interpolate(cut if e["a"] == ref else ls.length - cut)
+            half = edge_half_width(e) - e["sw"]
+            poly_parts.append(LineString([n["p"], (pt_at.x, pt_at.y)]).buffer(half + 0.3, cap_style="flat"))
+        poly = sops.unary_union(poly_parts).buffer(1.5).buffer(-1.5)
+        if poly.geom_type == "MultiPolygon":
+            poly = max(poly.geoms, key=lambda g: g.area)
+        poly = poly.simplify(0.3)
+        juncs.append({"ref": ref, "p": n["p"], "poly": list(poly.exterior.coords)[:-1],
+                      "signal": n["signal"], "edges": lst, "r": sb})
+    return juncs
+
+
+# ---------------------------------------------------------------- binolar
+def classify_building(b, poly):
+    t = b["tags"]
+    bt = t.get("building")
+    area = poly.area
+    mrr = poly.minimum_rotated_rectangle
+    xs = list(mrr.exterior.coords)
+    s1 = math.dist(xs[0], xs[1]); s2 = math.dist(xs[1], xs[2])
+    L, W = max(s1, s2), max(0.1, min(s1, s2))
+    r = stable_rand(b["id"])
+    levels = hval(t.get("building:levels"))
+    height = hval(t.get("height"))
+    am = t.get("amenity", "")
+    if bt in ("mosque", "church", "cathedral", "temple", "synagogue") or am == "place_of_worship" or t.get("historic") in ("madrasa",):
+        kind = "religious"
+    elif bt in ("industrial", "warehouse", "garage", "garages", "hangar", "service", "shed", "factory"):
+        kind = "industrial"
+    elif bt in ("commercial", "office", "retail", "hotel", "supermarket", "mall") or t.get("shop"):
+        kind = "commercial"
+    elif bt in ("school", "university", "college", "hospital", "kindergarten", "public", "government", "civic", "train_station") or am in ("school", "hospital", "university", "college", "townhall"):
+        kind = "public"
+    elif bt in ("apartments", "residential", "dormitory") or (bt == "yes" and L > 40 and 9 < W < 16):
+        kind = "panel"
+    elif bt in ("house", "detached", "semidetached_house", "terrace", "bungalow") or (bt == "yes" and area < 260):
+        kind = "mahalla"
+    else:
+        kind = "low"
+    if levels is None and height is None:
+        if kind == "panel":
+            # Chilonzor: 4-5 qavatli "xrushchyovka", 9 qavatli, kam hollarda 12-16
+            levels = 4 if r < 0.3 else 5 if r < 0.55 else 9 if r < 0.92 else (12 if r < 0.97 else 16)
+            if L < 30:
+                levels = min(levels, 5)
+        elif kind == "mahalla":
+            levels = 1 if r < 0.7 else 2
+        elif kind == "commercial":
+            levels = 2 if area < 400 else (3 + int(r * 6))
+        elif kind == "public":
+            levels = 3 if r < 0.6 else 4
+        elif kind == "industrial":
+            levels = 1
+        elif kind == "religious":
+            levels = 2
+        else:
+            levels = 1 if area < 120 else 2 if area < 500 else 3 + int(r * 3)
+    if height is None:
+        fh = 2.8 if kind in ("panel", "mahalla") else 3.4 if kind in ("commercial", "public") else 4.5 if kind == "industrial" else 3.2
+        height = levels * fh + (0.6 if kind != "mahalla" else 0.0)
+    if levels is None:
+        levels = max(1, int(height / 3.0))
+    if height > 60:
+        kind = "tower"
+    roof = t.get("roof:shape") or ("gabled" if kind == "mahalla" else "dome" if kind == "religious" and area < 900 else "flat")
+    return kind, float(height), int(levels), roof
+
+
+def build_buildings(h):
+    out = []
+    for b in h.buildings:
+        try:
+            poly = Polygon(b["pts"])
+        except Exception:
+            continue
+        if not poly.is_valid:
+            poly = make_valid(poly)
+            if poly.geom_type == "MultiPolygon":
+                poly = max(poly.geoms, key=lambda g: g.area)
+            if poly.geom_type != "Polygon":
+                continue
+        if poly.area < 12:
+            continue
+        poly = poly.simplify(0.35, preserve_topology=True)
+        if poly.is_empty or poly.geom_type != "Polygon":
+            continue
+        from shapely.geometry.polygon import orient
+        poly = orient(poly, 1.0)          # CCW (X sharq, Z janub tekisligida)
+        kind, height, levels, roof = classify_building(b, poly)
+        c = poly.centroid
+        mrr = list(poly.minimum_rotated_rectangle.exterior.coords)
+        e1 = (mrr[1][0] - mrr[0][0], mrr[1][1] - mrr[0][1])
+        e2 = (mrr[2][0] - mrr[1][0], mrr[2][1] - mrr[1][1])
+        l1, l2 = math.hypot(*e1), math.hypot(*e2)
+        ax = e1 if l1 >= l2 else e2
+        obb = [round((mrr[0][0] + mrr[2][0]) / 2, 2), round((mrr[0][1] + mrr[2][1]) / 2, 2),
+               round(math.atan2(ax[1], ax[0]), 4), round(max(l1, l2), 2), round(min(l1, l2), 2)]
+        out.append({"obb": obb, "pts": list(poly.exterior.coords)[:-1], "kind": kind, "h": round(height, 1),
+                    "lv": levels, "roof": roof, "c": (c.x, c.y), "name": nm(b["tags"]),
+                    "seed": int(stable_rand(b["id"], 7) * 65535)})
+    return out
+
+
+# ---------------------------------------------------------------- yozish
+class Blob:
+    def __init__(self):
+        self.f = []
+
+    def add(self, pts):
+        s = len(self.f) // 2
+        for x, z in pts:
+            self.f.append(round(x, 2)); self.f.append(round(z, 2))
+        return [s, len(pts)]
+
+
+def tile_of(p):
+    return f"{int(math.floor(p[0] / TILE))},{int(math.floor(p[1] / TILE))}"
+
+
+def main(src, dst):
+    h = H()
+    h.apply_file(src, locations=True, idx="flex_mem")
+    print(f"yo'l {len(h.roads)}, bino {len(h.buildings)}, maydon {len(h.areas)}, chiziq {len(h.lines)}, "
+          f"svetofor {len(h.signals)}, bekat {len(h.stations)}", file=sys.stderr)
+    edges, nodes = build_roads(h)
+    juncs = junction_setbacks(edges, nodes)
+    blds = build_buildings(h)
+    blob = Blob()
+    tiles = defaultdict(lambda: {"b": [], "e": [], "j": [], "a": [], "l": []})
+
+    node_ids = {}
+    for ref in nodes:
+        node_ids[ref] = len(node_ids)
+    j_out = []
+    for j in juncs:
+        rec = {"n": node_ids[j["ref"]], "p": [round(j["p"][0], 2), round(j["p"][1], 2)],
+               "poly": blob.add(j["poly"]), "sig": j["signal"], "r": round(j["r"], 1)}
+        tiles[tile_of(j["p"])]["j"].append(len(j_out))
+        j_out.append(rec)
+    e_out = []
+    for e in edges:
+        cut = e.get("cut", {})
+        rec = {"a": node_ids[e["a"]], "b": node_ids[e["b"]], "pts": blob.add(e["pts"]),
+               "len": round(e["len"], 1), "f": e["f"], "bk": e["bk"], "lw": e["lw"], "sw": e["sw"],
+               "med": e["med"], "spd": e["spd"], "rk": e["rank"], "hw": e["hw"], "name": e["name"],
+               "ca": round(cut.get(e["a"], 0.0), 2), "cb": round(cut.get(e["b"], 0.0), 2)}
+        if e["ring"]: rec["ring"] = 1
+        if e["bridge"]: rec["br"] = 1
+        if e["tunnel"]: rec["tn"] = 1
+        mid = LineString(e["pts"]).interpolate(0.5, normalized=True)
+        for tk in {tile_of(p) for p in e["pts"]} | {tile_of((mid.x, mid.y))}:
+            tiles[tk]["e"].append(len(e_out))
+        e_out.append(rec)
+    n_out = [None] * len(node_ids)
+    for ref, i in node_ids.items():
+        n = nodes[ref]
+        n_out[i] = [round(n["p"][0], 2), round(n["p"][1], 2), 1 if n["signal"] else 0]
+    b_out = []
+    for b in blds:
+        rec = [blob.add(b["pts"]), BUILDING_KINDS.index(b["kind"]), b["h"], b["lv"], b["roof"], b["seed"], b["obb"]]
+        if b["name"]:
+            rec.append(b["name"])
+        tiles[tile_of(b["c"])]["b"].append(len(b_out))
+        b_out.append(rec)
+    a_out = []
+    for a in h.areas:
+        try:
+            poly = Polygon(a["pts"])
+            if not poly.is_valid:
+                poly = make_valid(poly)
+            polys = list(poly.geoms) if poly.geom_type == "MultiPolygon" else [poly] if poly.geom_type == "Polygon" else []
+        except Exception:
+            continue
+        for pg in polys:
+            if pg.area < 30:
+                continue
+            from shapely.geometry.polygon import orient
+            pg = orient(pg.simplify(0.6, preserve_topology=True), 1.0)
+            if pg.is_empty or pg.geom_type != "Polygon":
+                continue
+            rec = {"k": a["kind"], "pts": blob.add(list(pg.exterior.coords)[:-1]), "name": a["name"]}
+            minx, miny, maxx, maxy = pg.bounds
+            for tx in range(int(math.floor(minx / TILE)), int(math.floor(maxx / TILE)) + 1):
+                for tz in range(int(math.floor(miny / TILE)), int(math.floor(maxy / TILE)) + 1):
+                    tiles[f"{tx},{tz}"]["a"].append(len(a_out))
+            a_out.append(rec)
+    l_out = []
+    for ln in h.lines:
+        ls = LineString(ln["pts"]).simplify(0.5)
+        rec = {"k": ln["kind"], "pts": blob.add(list(ls.coords)), "w": ln["w"], "name": ln["name"]}
+        for tk in {tile_of(p) for p in ls.coords}:
+            tiles[tk]["l"].append(len(l_out))
+        l_out.append(rec)
+    xs = [p for e in edges for p in e["pts"]]
+    meta = {
+        "version": 1, "tile": TILE, "origin_latlon": [LAT0, LON0], "bbox": BBOX,
+        "extent": [min(p[0] for p in xs), min(p[1] for p in xs), max(p[0] for p in xs), max(p[1] for p in xs)],
+        "attribution": "© OpenStreetMap contributors (ODbL)",
+        "kinds": BUILDING_KINDS,
+    }
+    doc = {"meta": meta, "nodes": n_out, "edges": e_out, "junctions": j_out, "buildings": b_out,
+           "areas": a_out, "lines": l_out, "tiles": tiles,
+           "pois": [{"name": p["name"], "kind": p["kind"], "p": [round(p["p"][0], 1), round(p["p"][1], 1)]} for p in h.pois],
+           "stations": [{"name": s["name"], "kind": s["kind"], "p": [round(s["p"][0], 1), round(s["p"][1], 1)]} for s in h.stations],
+           "trees": blob.add(h.trees)}
+    js = json.dumps(doc, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    fl = struct.pack(f"<{len(blob.f)}f", *blob.f)
+    raw = struct.pack("<I", len(js)) + js + fl
+    with open(dst, "wb") as fh:
+        fh.write(gzip.compress(raw, 9))
+    print(f"qirra {len(e_out)}, chorraha {len(j_out)} (svetofor {sum(1 for j in j_out if j['sig'])}), "
+          f"bino {len(b_out)}, maydon {len(a_out)}, chiziq {len(l_out)}, tile {len(tiles)}; "
+          f"{len(raw)/1e6:.1f} MB -> {len(gzip.compress(raw, 9))/1e6:.1f} MB", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1], sys.argv[2])

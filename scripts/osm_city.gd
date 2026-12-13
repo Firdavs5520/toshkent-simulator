@@ -1,0 +1,1515 @@
+extends "res://scripts/city.gd"
+## Haqiqiy Toshkent: OpenStreetMap ma'lumotidan qurilgan shahar.
+## Map data © OpenStreetMap contributors, ODbL 1.0 (CREDITS.txt).
+##
+## Ma'lumot: res://assets/city/tashkent.city (tools/osm/build_city.py yasaydi).
+## Shahar 256 m li bo'laklarga (tile) bo'lingan: o'yinchi atrofidagi bo'laklar to'liq
+## (yo'l chiziqlari, trotuarlar, binolar derazalari, daraxtlar, svetoforlar) quriladi,
+## uzoqdagilari esa arzon "silueti" (baland binolar + katta ko'chalar) bilan ko'rinadi.
+## city.gd ning API si (road_lines, intersections, labels, metro, bus_stops, poi_nodes...)
+## haqiqiy xaritadan to'ldiriladi; yo'l grafi `graph` (road_graph.gd) da.
+
+const RoadGraph = preload("res://scripts/road_graph.gd")
+const DATA_PATH := "res://assets/city/tashkent.city"
+const TILE := 256.0
+const LOAD_R := 620.0          # to'liq bo'laklar radiusi
+const UNLOAD_R := 820.0
+const FAR_R := 3400.0          # silueti ko'rinadigan masofa
+const PIECE := 120.0           # uzun yo'llar shu uzunlikdagi bo'laklarda quriladi
+const Y_AREA := 0.04
+const Y_WATER := 0.03
+const Y_ROAD := 0.09
+const Y_WALK := 0.22
+const KIND_PANEL := 0
+const KIND_MAHALLA := 1
+const KIND_LOW := 2
+const KIND_COMMERCIAL := 3
+const KIND_PUBLIC := 4
+const KIND_RELIGIOUS := 5
+const KIND_INDUSTRIAL := 6
+const KIND_TOWER := 7
+# Joylarning haqiqiy koordinatalari (lat, lon) -> o'yin markerlari shu yerga ko'chiriladi.
+const LANDMARKS := {
+	"hotel": [41.31250, 69.28100], "mustaqillik": [41.30450, 69.27160],
+	"chorsu": [41.32650, 69.23430], "tv": [41.34560, 69.28520], "siti": [41.31400, 69.25000],
+}
+
+var doc: Dictionary = {}
+var F := PackedFloat32Array()
+var graph
+var focus := Vector3.ZERO      # main.gd har kadr o'yinchi joyini beradi
+var focus_set := false
+var tiles := {}                # "x,z" -> Node3D (to'liq)
+var far_tiles := {}            # "x,z" -> MeshInstance3D (silueti)
+var _queue: Array[String] = []
+var _hidden_b := {}            # bino indeksi -> true (qo'lda qurilgan joy o'rnida)
+var _junction_of_node := {}    # tugun -> chorraha yozuvi
+var road_mat: ShaderMaterial
+var walk_mat: StandardMaterial3D
+var curb_mat: StandardMaterial3D
+var median_mat: StandardMaterial3D
+var bank_mat: StandardMaterial3D
+var water_mat: StandardMaterial3D
+var rail_mat: StandardMaterial3D
+var gravel_mat: StandardMaterial3D
+var area_mats := {}
+var bmats: Array = []          # tur -> [material variantlari]
+var roof_flat: StandardMaterial3D
+var roof_tin: StandardMaterial3D
+var dome_mat: StandardMaterial3D
+var far_mat: StandardMaterial3D
+var far_road_mat: StandardMaterial3D
+var pole_mat: StandardMaterial3D
+var sig_mats := {}             # "g0_red" ...
+var trunk_mesh: Mesh
+var crown_meshes: Array = []
+var leaf_mat: ShaderMaterial
+var trunk_mat: StandardMaterial3D
+var pole_mesh: Mesh
+var head_mesh: Mesh
+var _phase := 0.0
+var spawn := Vector2.ZERO      # o'yin boshlanadigan joy (Chilonzor)
+var real_pois := {}            # id -> Vector2 (haqiqiy xaritadagi joy)
+var stats := {}
+
+
+# ============================================================ qurish
+
+func build() -> void:
+	rng.seed = 20261213
+	static_body = StaticBody3D.new()
+	add_child(static_body)
+	plaster_normal = noise_normal(0.08, 1.2)
+	asphalt_normal = noise_normal(0.35, 2.5, 256)
+	roof_mat = m(Color(0.47, 0.46, 0.44))
+	var t0 := Time.get_ticks_msec()
+	_load()
+	graph = RoadGraph.new()
+	graph.setup(doc, F)
+	for j in doc["junctions"]:
+		_junction_of_node[int(j["n"])] = j
+	stats["load_ms"] = Time.get_ticks_msec() - t0
+	_materials()
+	_osm_ground()
+	_place_landmarks()
+	_map_data_osm()
+	_areas_global()
+	_water_global()
+	_lamps_init()
+	build_map_texture()
+	t0 = Time.get_ticks_msec()
+	_far_lod()
+	stats["far_ms"] = Time.get_ticks_msec() - t0
+	focus = Vector3(spawn.x, 0, spawn.y)
+	t0 = Time.get_ticks_msec()
+	_update_tiles(true)
+	stats["near_ms"] = Time.get_ticks_msec() - t0
+	print("[osm] ", stats)
+
+
+func _load() -> void:
+	var raw := FileAccess.get_file_as_bytes(DATA_PATH)
+	if raw.is_empty():
+		push_error("[osm] ma'lumot topilmadi: " + DATA_PATH)
+		return
+	var bytes := raw.decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
+	var jl := bytes.decode_u32(0)
+	var js := bytes.slice(4, 4 + jl).get_string_from_utf8()
+	doc = JSON.parse_string(js)
+	F = bytes.slice(4 + jl).to_float32_array()
+
+
+func P(rng_: Array) -> PackedVector2Array:
+	return RoadGraph.pts(F, rng_)
+
+
+static func tile_key(p: Vector2) -> String:
+	return "%d,%d" % [floori(p.x / TILE), floori(p.y / TILE)]
+
+
+static func tile_center(k: String) -> Vector2:
+	var s := k.split(",")
+	return Vector2((int(s[0]) + 0.5) * TILE, (int(s[1]) + 0.5) * TILE)
+
+
+# ============================================================ materiallar
+
+func _materials() -> void:
+	road_mat = ShaderMaterial.new()
+	road_mat.shader = _road_shader()
+	road_mat.set_shader_parameter("noise", noise_color(0.05, Color(0.24, 0.24, 0.25), Color(0.31, 0.31, 0.32), 512))
+	road_mat.set_shader_parameter("nrm", asphalt_normal)
+	walk_mat = StandardMaterial3D.new()
+	walk_mat.albedo_texture = paver_tex()
+	walk_mat.uv1_triplanar = true
+	walk_mat.uv1_world_triplanar = true
+	walk_mat.uv1_scale = Vector3(0.25, 0.25, 0.25)
+	walk_mat.roughness = 0.95
+	walk_mat.albedo_color = Color(0.78, 0.76, 0.73)
+	walk_mat.normal_enabled = true
+	walk_mat.normal_texture = noise_normal(0.1, 1.5, 256)
+	walk_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	curb_mat = m(Color(0.72, 0.71, 0.68), 0.9)
+	curb_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	median_mat = StandardMaterial3D.new()
+	median_mat.albedo_texture = noise_color(0.08, Color(0.3, 0.42, 0.2), Color(0.42, 0.5, 0.26), 256)
+	median_mat.uv1_triplanar = true
+	median_mat.uv1_world_triplanar = true
+	median_mat.uv1_scale = Vector3(0.15, 0.15, 0.15)
+	median_mat.roughness = 1.0
+	bank_mat = StandardMaterial3D.new()
+	bank_mat.albedo_texture = noise_color(0.06, Color(0.55, 0.54, 0.5), Color(0.7, 0.69, 0.65), 256)
+	bank_mat.uv1_triplanar = true
+	bank_mat.uv1_world_triplanar = true
+	bank_mat.uv1_scale = Vector3(0.2, 0.2, 0.2)
+	bank_mat.roughness = 0.95
+	bank_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	water_mat = StandardMaterial3D.new()
+	water_mat.albedo_color = Color(0.16, 0.3, 0.32)
+	water_mat.roughness = 0.08
+	water_mat.metallic = 0.3
+	water_mat.normal_enabled = true
+	water_mat.normal_texture = noise_normal(0.12, 1.0, 256)
+	water_mat.uv1_triplanar = true
+	water_mat.uv1_world_triplanar = true
+	water_mat.uv1_scale = Vector3(0.12, 0.12, 0.12)
+	rail_mat = m(Color(0.45, 0.43, 0.42), 0.35, 0.9)
+	gravel_mat = StandardMaterial3D.new()
+	gravel_mat.albedo_texture = noise_color(0.4, Color(0.36, 0.33, 0.3), Color(0.52, 0.49, 0.45), 256)
+	gravel_mat.uv1_triplanar = true
+	gravel_mat.uv1_world_triplanar = true
+	gravel_mat.uv1_scale = Vector3(0.3, 0.3, 0.3)
+	gravel_mat.roughness = 1.0
+	var grass := StandardMaterial3D.new()
+	grass.albedo_texture = noise_color(0.04, Color(0.3, 0.42, 0.2), Color(0.45, 0.52, 0.27), 512)
+	grass.uv1_triplanar = true
+	grass.uv1_world_triplanar = true
+	grass.uv1_scale = Vector3(0.05, 0.05, 0.05)
+	grass.roughness = 1.0
+	grass.normal_enabled = true
+	grass.normal_texture = noise_normal(0.2, 1.4, 256)
+	var plaza := walk_mat.duplicate() as StandardMaterial3D
+	plaza.albedo_color = Color(1.05, 1.02, 0.97)
+	var parking := m(Color(0.27, 0.27, 0.28), 0.85)
+	var dry := grass.duplicate() as StandardMaterial3D
+	dry.albedo_color = Color(1.1, 1.0, 0.75)
+	var sport := m(Color(0.25, 0.47, 0.26), 0.9)
+	area_mats = {"park": grass, "plaza": plaza, "parking": parking, "cemetery": dry, "sport": sport,
+		"campus": dry, "industrial": gravel_mat, "water": water_mat}
+	# binolar
+	bmats.resize(8)
+	bmats[KIND_PANEL] = [_wall_mat(Color8(214, 205, 186), 3.6, 2.8, 0), _wall_mat(Color8(196, 192, 182), 3.6, 2.8, 0),
+		_wall_mat(Color8(226, 214, 190), 3.6, 2.8, 0), _wall_mat(Color8(205, 208, 210), 3.6, 2.8, 0)]
+	bmats[KIND_MAHALLA] = [_wall_mat(Color8(232, 222, 200), 4.0, 2.9, 1), _wall_mat(Color8(196, 140, 104), 4.0, 2.9, 1),
+		_wall_mat(Color8(240, 236, 228), 4.0, 2.9, 1)]
+	bmats[KIND_LOW] = [_wall_mat(Color8(224, 216, 198), 4.5, 3.3, 2), _wall_mat(Color8(212, 200, 176), 4.5, 3.3, 2)]
+	bmats[KIND_COMMERCIAL] = [_wall_mat(Color8(150, 170, 186), 3.0, 3.5, 3), _wall_mat(Color8(220, 214, 204), 4.0, 3.5, 2)]
+	bmats[KIND_PUBLIC] = [_wall_mat(Color8(236, 230, 214), 4.8, 3.6, 2), _wall_mat(Color8(226, 206, 170), 4.8, 3.6, 2)]
+	bmats[KIND_RELIGIOUS] = [_wall_mat(Color8(214, 186, 140), 4.0, 4.0, 4)]
+	bmats[KIND_INDUSTRIAL] = [_wall_mat(Color8(170, 172, 170), 6.0, 4.5, 5), _wall_mat(Color8(200, 196, 186), 6.0, 4.5, 5)]
+	bmats[KIND_TOWER] = [_wall_mat(Color8(120, 150, 175), 3.0, 3.6, 3)]
+	roof_flat = StandardMaterial3D.new()
+	roof_flat.albedo_texture = noise_color(0.15, Color(0.24, 0.24, 0.25), Color(0.36, 0.35, 0.34), 256)
+	roof_flat.uv1_triplanar = true
+	roof_flat.uv1_world_triplanar = true
+	roof_flat.uv1_scale = Vector3(0.1, 0.1, 0.1)
+	roof_flat.roughness = 0.95
+	roof_flat.vertex_color_use_as_albedo = true
+	roof_tin = StandardMaterial3D.new()
+	roof_tin.albedo_texture = _tin_tex()
+	roof_tin.vertex_color_use_as_albedo = true
+	roof_tin.metallic = 0.55
+	roof_tin.roughness = 0.45
+	roof_tin.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	dome_mat = StandardMaterial3D.new()
+	dome_mat.albedo_color = Color8(40, 150, 170)
+	dome_mat.metallic = 0.2
+	dome_mat.roughness = 0.3
+	dome_mat.normal_enabled = true
+	dome_mat.normal_texture = noise_normal(0.6, 1.0, 256)
+	far_mat = StandardMaterial3D.new()
+	far_mat.vertex_color_use_as_albedo = true
+	far_mat.roughness = 0.95
+	far_mat.albedo_texture = _far_tex()
+	far_mat.emission_enabled = true
+	far_mat.emission_texture = far_mat.albedo_texture
+	far_mat.emission = Color(1.0, 0.85, 0.55)
+	far_mat.emission_energy_multiplier = 0.0
+	window_mats.append(far_mat)
+	far_road_mat = StandardMaterial3D.new()
+	far_road_mat.vertex_color_use_as_albedo = true
+	far_road_mat.roughness = 0.9
+	pole_mat = m(Color(0.25, 0.27, 0.3), 0.4, 0.7)
+	for g in 2:
+		for c in ["red", "yellow", "green"]:
+			var col: Color = {"red": Color(1, 0.1, 0.05), "yellow": Color(1, 0.75, 0.05), "green": Color(0.1, 1, 0.35)}[c]
+			var sm := StandardMaterial3D.new()
+			sm.albedo_color = col.darkened(0.7)
+			sm.emission_enabled = true
+			sm.emission = col
+			sm.emission_energy_multiplier = 0.2
+			sig_mats["g%d_%s" % [g, c]] = sm
+	# daraxtlar (city.gd dagi barg kartalari)
+	leaf_mat = _card_leaf_mat()
+	crown_meshes = [_crown_mesh(11, 52, Vector3(2.9, 2.3, 2.9), false), _crown_mesh(14, 46, Vector3(3.4, 2.7, 3.4), false),
+		_crown_mesh(12, 40, Vector3(1.4, 4.8, 1.4), false)]
+	var tm := CylinderMesh.new()
+	tm.top_radius = 0.2
+	tm.bottom_radius = 0.38
+	tm.height = 4.0
+	tm.radial_segments = 6
+	trunk_mesh = tm
+	trunk_mat = m(Color(0.4, 0.33, 0.26), 0.95)
+	var pm := CylinderMesh.new()
+	pm.top_radius = 0.08
+	pm.bottom_radius = 0.13
+	pm.height = 8.5
+	pm.radial_segments = 6
+	pole_mesh = pm
+	var hm := BoxMesh.new()
+	hm.size = Vector3(0.45, 0.18, 1.1)
+	head_mesh = hm
+
+
+func _road_shader() -> Shader:
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode cull_disabled;
+// UV.x = chap chetdan qatorlar soni bo'yicha (0..n), UV.y = boshidan metr.
+// UV2.x = qatorlar soni n (0 = chorraha, chiziqsiz), UV2.y = teskari yo'nalishli qatorlar c (+100 = chiziqli).
+// CUSTOM0 = (uzunlik, boshi: 1 zebra 2 stop, oxiri: 1 zebra 2 stop, qator eni)
+uniform sampler2D noise : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D nrm : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform float wet = 0.0;
+varying vec3 wp;
+varying vec4 c0;
+varying vec2 u2;
+void vertex() {
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	c0 = CUSTOM0;
+	u2 = UV2;
+}
+float band(float x, float c, float w) { return step(abs(x - c), w * 0.5); }
+void fragment() {
+	vec3 base = texture(noise, wp.xz * 0.05).rgb;
+	base *= 0.92 + texture(noise, wp.xz * 0.6).r * 0.25;
+	float n = u2.x;
+	float marks = 0.0;
+	float yellow = 0.0;
+	if (n > 0.5) {
+		bool lined = u2.y >= 99.5;
+		float c = lined ? u2.y - 100.0 : u2.y;
+		float lw = c0.w;
+		float L = c0.x;
+		float xm = UV.x * lw;
+		float W = n * lw;
+		float v = UV.y;
+		float lane = fract(UV.x);
+		// g'ildirak izlari
+		base *= 1.0 - 0.06 * (band(lane, 0.27, 0.16) + band(lane, 0.73, 0.16));
+		if (lined) {
+			marks += band(xm, 0.3, 0.14) + band(xm, W - 0.3, 0.14);
+			float near_end = step(v, 22.0) + step(L - 22.0, v);
+			for (int k = 1; k < 8; k++) {
+				if (float(k) >= n) break;
+				if (abs(float(k) - c) < 0.1) continue;
+				float dash = max(step(fract(v / 12.0), 0.28), near_end);
+				marks += band(xm, float(k) * lw, 0.13) * dash;
+			}
+			if (c > 0.1 && c < n - 0.1) {
+				if (n >= 4.0) {
+					marks += band(xm, c * lw - 0.13, 0.12) + band(xm, c * lw + 0.13, 0.12);
+				} else {
+					marks += band(xm, c * lw, 0.13);
+				}
+			}
+		}
+		float sa = c0.y;
+		float sb = c0.z;
+		// zebra (piyoda o'tish joyi) va stop-chiziq
+		if (mod(sa, 2.0) > 0.5 && v > 0.8 && v < 4.4) marks += step(fract(xm / 1.1), 0.5) * step(0.4, xm) * step(xm, W - 0.4);
+		if (mod(sb, 2.0) > 0.5 && v < L - 0.8 && v > L - 4.4) marks += step(fract(xm / 1.1), 0.5) * step(0.4, xm) * step(xm, W - 0.4);
+		if (sa > 1.5 && v > 5.0 && v < 5.45 && xm < c * lw) marks += 1.0;
+		if (sb > 1.5 && v < L - 5.0 && v > L - 5.45 && xm > c * lw) marks += 1.0;
+	}
+	marks = clamp(marks, 0.0, 1.0);
+	float wear = smoothstep(0.35, 0.75, texture(noise, wp.xz * 0.9 + 3.1).g * 1.6);
+	vec3 paint = mix(vec3(0.92, 0.92, 0.88), vec3(0.95, 0.78, 0.2), yellow);
+	ALBEDO = mix(base, paint * (0.75 + 0.25 * wear), marks * (0.65 + 0.35 * wear));
+	ALBEDO *= mix(1.0, 0.62, wet);
+	ROUGHNESS = mix(mix(0.86, 0.6, marks), 0.12, wet);
+	SPECULAR = mix(0.3, 0.55, wet);
+	NORMAL_MAP = texture(nrm, wp.xz * 0.25).rgb;
+	NORMAL_MAP_DEPTH = 0.35 * (1.0 - wet * 0.7);
+}
+"""
+	return sh
+
+
+## Fasad: 4 x 4 katak (eni cw, balandligi fh) li tekstura. style: 0 panel, 1 mahalla uyi, 2 suvoq, 3 shisha, 4 g'isht ravoqli, 5 tunuka.
+func _wall_mat(tint: Color, cw: float, fh: float, style_: int) -> StandardMaterial3D:
+	var day := Image.create(512, 512, false, Image.FORMAT_RGBA8)
+	var lit := Image.create(512, 512, false, Image.FORMAT_RGBA8)
+	lit.fill(Color.BLACK)
+	var curtains := [Color8(196, 170, 120), Color8(150, 60, 55), Color8(220, 215, 200), Color8(90, 120, 150), Color8(170, 140, 90), Color8(120, 150, 110)]
+	day.fill(tint)
+	for i in 4:
+		for j in 4:
+			var x0 := i * 128
+			var y0 := j * 128
+			var pv := rng.randf_range(-0.03, 0.03)
+			var pc := Color(tint.r + pv, tint.g + pv, tint.b + pv * 1.2)
+			if style_ == 5:
+				for x in 128:
+					var s := 0.08 * sin(x * 0.8)
+					day.fill_rect(Rect2i(x0 + x, y0, 1, 128), Color(pc.r + s, pc.g + s, pc.b + s))
+				continue
+			day.fill_rect(Rect2i(x0, y0, 128, 128), pc)
+			for k in 220:
+				var d := rng.randf_range(-0.045, 0.045)
+				day.set_pixel(x0 + rng.randi_range(0, 127), y0 + rng.randi_range(0, 127), Color(pc.r + d, pc.g + d, pc.b + d))
+			if style_ == 0:
+				day.fill_rect(Rect2i(x0, y0, 128, 2), pc.darkened(0.35))
+				day.fill_rect(Rect2i(x0, y0, 2, 128), pc.darkened(0.35))
+			var wx := x0 + 30
+			var wy := y0 + 28
+			var ww := 68
+			var wh := 60
+			if style_ == 1:
+				wx = x0 + 36; ww = 56; wy = y0 + 34; wh = 50
+				if rng.randf() < 0.35:
+					continue  # mahalla uylarida ko'p devor yopiq
+			elif style_ == 3:
+				wx = x0 + 3; ww = 122; wy = y0 + 6; wh = 112
+			elif style_ == 4:
+				wx = x0 + 34; ww = 60; wy = y0 + 22; wh = 80
+			var frame := Color8(236, 234, 228) if rng.randf() < 0.7 else Color8(110, 78, 50)
+			if style_ == 3:
+				frame = Color8(70, 76, 82)
+			day.fill_rect(Rect2i(wx - 4, wy - 4, ww + 8, wh + 8), frame)
+			var glass := Color8(52, 66, 80) if style_ != 3 else Color8(64, 96, 120)
+			for gy in wh:
+				var t := float(gy) / wh
+				day.fill_rect(Rect2i(wx, wy + gy, ww, 1), glass.lerp(Color8(130, 150, 170), (1.0 - t) * 0.45))
+			if style_ == 4:   # ravoq tepasi
+				for ax in ww:
+					var hh := int(14.0 * sqrt(maxf(0.0, 1.0 - pow((ax - ww / 2.0) / (ww / 2.0), 2.0))))
+					day.fill_rect(Rect2i(wx + ax, wy - hh, 1, hh), glass.darkened(0.2))
+			if style_ != 3:
+				var cc: Color = curtains[rng.randi() % curtains.size()]
+				if rng.randf() < 0.7:
+					var cwp := rng.randi_range(10, 26)
+					day.fill_rect(Rect2i(wx, wy, cwp, wh), cc.darkened(0.25))
+					day.fill_rect(Rect2i(wx + ww - cwp, wy, cwp, wh), cc.darkened(0.25))
+				day.fill_rect(Rect2i(wx + ww / 2 - 2, wy, 4, wh), frame)
+				day.fill_rect(Rect2i(wx - 6, wy + wh + 4, ww + 12, 5), pc.darkened(0.2))
+			else:
+				day.fill_rect(Rect2i(x0, y0 + 118, 128, 10), Color8(60, 66, 72))
+			if rng.randf() < 0.4:
+				var lc := Color(1.0, 0.82, 0.52) if rng.randf() < 0.75 else Color(0.78, 0.88, 1.0)
+				lit.fill_rect(Rect2i(wx, wy, ww, wh), lc)
+	day.generate_mipmaps()
+	lit.generate_mipmaps()
+	var s := StandardMaterial3D.new()
+	s.albedo_texture = ImageTexture.create_from_image(day)
+	s.vertex_color_use_as_albedo = true
+	s.emission_enabled = true
+	s.emission_texture = ImageTexture.create_from_image(lit)
+	s.emission = Color.WHITE
+	s.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	s.emission_energy_multiplier = 0.0
+	s.roughness = 0.85 if style_ != 3 else 0.2
+	s.metallic = 0.05 if style_ != 3 else 0.5
+	s.normal_enabled = true
+	s.normal_texture = plaster_normal
+	s.normal_scale = 0.3
+	s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	s.set_meta("cell", Vector2(cw, fh))
+	window_mats.append(s)
+	return s
+
+
+func _tin_tex() -> ImageTexture:
+	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	for x in 64:
+		var s := 0.82 + 0.18 * sin(x * TAU / 8.0)
+		img.fill_rect(Rect2i(x, 0, 1, 64), Color(s, s, s))
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
+func _far_tex() -> ImageTexture:
+	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.86, 0.84, 0.8))
+	for j in 4:
+		for i in 4:
+			var c := Color(0.32, 0.36, 0.42) if rng.randf() < 0.65 else Color(0.95, 0.8, 0.5)
+			img.fill_rect(Rect2i(i * 16 + 4, j * 16 + 4, 8, 8), c)
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
+# ============================================================ umumiy qatlam
+
+func _osm_ground() -> void:
+	var ext: Array = doc["meta"]["extent"]
+	var c := Vector2((ext[0] + ext[2]) * 0.5, (ext[1] + ext[3]) * 0.5)
+	var sz := Vector2(ext[2] - ext[0], ext[3] - ext[1]) + Vector2(3000, 3000)
+	var g := StandardMaterial3D.new()
+	g.albedo_texture = noise_color(0.02, Color(0.34, 0.33, 0.27), Color(0.46, 0.44, 0.36))
+	g.uv1_triplanar = true
+	g.uv1_world_triplanar = true
+	g.uv1_scale = Vector3(0.02, 0.02, 0.02)
+	g.normal_enabled = true
+	g.normal_texture = noise_normal(0.05, 2.0)
+	g.roughness = 1.0
+	plane(Vector3(c.x, 0, c.y), sz, g)
+
+
+## Hamma maydonlar (park, maydon, suv, qabriston...) 512 m li guruhlarda, bir marta.
+func _areas_global() -> void:
+	var groups := {}
+	var tris := 0
+	for a in doc["areas"]:
+		var mt = area_mats.get(a["k"])
+		if mt == null:
+			continue
+		var poly := P(a["pts"])
+		if poly.size() < 3:
+			continue
+		var idx := Geometry2D.triangulate_polygon(poly)
+		if idx.is_empty():
+			continue
+		var c := poly[0]
+		var gk := "%s|%d,%d" % [a["k"], floori(c.x / 512.0), floori(c.y / 512.0)]
+		if not groups.has(gk):
+			groups[gk] = [PackedVector3Array(), mt]
+		var y := Y_AREA if a["k"] != "water" else Y_WATER
+		if a["k"] == "plaza" or a["k"] == "parking":
+			y += 0.015
+		var arr: PackedVector3Array = groups[gk][0]
+		for i in idx:
+			arr.append(Vector3(poly[i].x, y, poly[i].y))
+		groups[gk][0] = arr
+		tris += idx.size() / 3
+	for gk in groups:
+		var verts: PackedVector3Array = groups[gk][0]
+		var nr := PackedVector3Array()
+		nr.resize(verts.size())
+		nr.fill(Vector3.UP)
+		var arrs := []
+		arrs.resize(Mesh.ARRAY_MAX)
+		arrs[Mesh.ARRAY_VERTEX] = verts
+		arrs[Mesh.ARRAY_NORMAL] = nr
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrs)
+		var mi := MeshInstance3D.new()
+		mi.mesh = am
+		mi.material_override = groups[gk][1]
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+	stats["area_tris"] = tris
+
+
+## Kanallar (Anhor, Bo'zsuv, Salor), ariqlar va temir yo'llar: butun shahar bo'yicha, bir marta.
+func _water_global() -> void:
+	var water := _Mesh.new()
+	var bank := _Mesh.new()
+	var grav := _Mesh.new()
+	var rails := _Mesh.new()
+	for l in doc["lines"]:
+		var line := P(l["pts"])
+		if line.size() < 2:
+			continue
+		var k: String = l["k"]
+		var w := float(l["w"])
+		if k == "water":
+			var bw := 1.2 if w > 3.0 else 0.35
+			water.ribbon(line, -w / 2.0, w / 2.0, Y_WATER - 0.6 if w > 3.0 else Y_WATER)
+			bank.ribbon(line, -w / 2.0 - bw, -w / 2.0, 0.12)
+			bank.ribbon(line, w / 2.0, w / 2.0 + bw, 0.12)
+			if w > 3.0:
+				bank.wall(line, -w / 2.0, Y_WATER - 0.6, 0.12, false)
+				bank.wall(line, w / 2.0, Y_WATER - 0.6, 0.12, true)
+		elif k in ["tram", "rail", "light_rail"]:
+			grav.ribbon(line, -1.7, 1.7, 0.06)
+			rails.ribbon(line, -0.8, -0.7, 0.16)
+			rails.ribbon(line, 0.7, 0.8, 0.16)
+	_add_mesh(self, water.commit(), water_mat, false)
+	_add_mesh(self, bank.commit(), bank_mat, false)
+	_add_mesh(self, grav.commit(), gravel_mat, false)
+	_add_mesh(self, rails.commit(), rail_mat, false)
+
+
+func _add_mesh(parent: Node, am: ArrayMesh, mt: Material, shadows := true, vis_end := 0.0) -> MeshInstance3D:
+	if am == null or am.get_surface_count() == 0:
+		return null
+	var mi := MeshInstance3D.new()
+	mi.mesh = am
+	mi.material_override = mt
+	if not shadows:
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if vis_end > 0.0:
+		mi.visibility_range_end = vis_end
+		mi.visibility_range_end_margin = 40.0
+		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	parent.add_child(mi)
+	return mi
+
+
+# ============================================================ uzoq LOD (silueti)
+
+## Uzoq LOD: 1 km li katta bo'laklarda baland binolar (h >= 9 m) va katta ko'chalar, soyasiz.
+## Doim ko'rinadi; yaqin bo'lak yuklanganda uning batafsil binolari biroz kattaroq bo'lgani uchun
+## silueti ichida qoladi (devorlar 0.4 m ichkariga, tom 0.4 m pastga), z-fighting bo'lmaydi.
+const FAR_CELL := 1024.0
+func _far_lod() -> void:
+	var per := {}
+	var blds: Array = doc["buildings"]
+	for i in blds.size():
+		var b: Array = blds[i]
+		var h := float(b[2])
+		if h < 9.0 or _hidden_b.has(i):
+			continue
+		var poly := P(b[0])
+		var o: Array = b[6]
+		var c := Vector2(float(o[0]), float(o[1]))
+		var k := "%d,%d" % [floori(c.x / FAR_CELL), floori(c.y / FAR_CELL)]
+		if not per.has(k):
+			per[k] = [_Mesh.new(), _Mesh.new()]
+		var sh := PackedVector2Array()
+		sh.resize(poly.size())
+		for q in poly.size():
+			var d := poly[q] - c
+			sh[q] = c + d - d.normalized() * minf(0.4, d.length() * 0.2)
+		var col := _tint(int(b[1]), int(b[5])) * Color(0.92, 0.92, 0.92)
+		(per[k][0] as _Mesh).prism(sh, 0.0, h - 0.4, col, 12.0, 12.0)
+	for e in graph.edge_count():
+		if graph.e_rank[e] < 3:
+			continue
+		var line: PackedVector2Array = graph.e_pts[e]
+		var mid: Vector2 = RoadGraph.sample(line, graph.e_len[e] * 0.5)[0]
+		var k := "%d,%d" % [floori(mid.x / FAR_CELL), floori(mid.y / FAR_CELL)]
+		if not per.has(k):
+			per[k] = [_Mesh.new(), _Mesh.new()]
+		var hw: float = graph.carriage_width(e) / 2.0
+		(per[k][1] as _Mesh).ribbon(line, -hw, hw, Y_ROAD - 0.03, Color(0.3, 0.3, 0.31))
+	for k in per:
+		var holder := Node3D.new()
+		holder.name = "far_" + k
+		add_child(holder)
+		_add_mesh(holder, per[k][0].commit(), far_mat, false, FAR_R)
+		_add_mesh(holder, per[k][1].commit(), far_road_mat, false, FAR_R)
+		far_tiles[k] = holder
+	stats["far_tiles"] = far_tiles.size()
+
+
+# ============================================================ bo'laklarni yuklash
+
+func _process(delta: float) -> void:
+	_t += delta
+	_phase += delta
+	_update_signals()
+	if beacon_mat:
+		beacon_mat.emission_energy_multiplier = 4.0 if fmod(_t, 1.4) < 0.5 else 0.2
+	if not focus_set:
+		var cam := get_viewport().get_camera_3d()
+		if cam:
+			focus = cam.global_position
+	_update_tiles(false)
+
+
+func set_focus(p: Vector3) -> void:
+	focus = p
+	focus_set = true
+
+
+func _update_tiles(all_now: bool) -> void:
+	var f := Vector2(focus.x, focus.z)
+	var r := int(ceil(LOAD_R / TILE)) + 1
+	var cx := floori(f.x / TILE)
+	var cz := floori(f.y / TILE)
+	var want: Array = []
+	for dx in range(-r, r + 1):
+		for dz in range(-r, r + 1):
+			var k := "%d,%d" % [cx + dx, cz + dz]
+			var d := tile_center(k).distance_to(f)
+			if d < LOAD_R and not tiles.has(k):
+				want.append([d, k])
+	want.sort_custom(func(a, b): return a[0] < b[0])
+	for w in want:
+		if not w[1] in _queue:
+			_queue.append(w[1])
+	# uzoqlashganlarini o'chirish
+	for k in tiles.keys():
+		if tile_center(k).distance_to(f) > UNLOAD_R:
+			tiles[k].queue_free()
+			tiles.erase(k)
+	var budget := 1 if not all_now else 999
+	var t0 := Time.get_ticks_usec()
+	while not _queue.is_empty() and budget > 0:
+		var k: String = _queue.pop_front()
+		if tiles.has(k) or tile_center(k).distance_to(f) > LOAD_R + 60.0:
+			continue
+		_build_tile(k)
+		budget -= 1
+		if not all_now and Time.get_ticks_usec() - t0 > 6000:
+			break
+
+
+func _build_tile(k: String) -> void:
+	var node := Node3D.new()
+	node.name = "tile_" + k
+	add_child(node)
+	tiles[k] = node
+	var td: Dictionary = doc["tiles"].get(k, {})
+	if td.is_empty():
+		return
+	_tile_roads(node, k, td.get("e", []), td.get("j", []))
+	_tile_buildings(node, td.get("b", []))
+	_tile_trees(node, k, td)
+
+
+## Yo'llar: har qirra qatnov qismlari (o'rtada bo'lak bo'lsa ikkita), trotuarlar, bordyurlar,
+## chorrahalar, svetoforlar, chiroqlar.
+func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
+	var road := _Mesh.new()
+	road.custom = true
+	var walk := _Mesh.new()
+	var curb := _Mesh.new()
+	var med := _Mesh.new()
+	var poles: Array[Transform3D] = []
+	var heads: Array[Transform3D] = []
+	var sig_x := {}               # material kaliti -> [Transform3D]
+	for ei in edges:
+		var e: int = ei
+		var full: PackedVector2Array = graph.e_pts[e]
+		var L: float = graph.e_len[e]
+		var cut: Vector2 = graph.e_cut[e]
+		var s0 := cut.x
+		var s1 := L - cut.y
+		if s1 - s0 < 1.0:
+			continue
+		var f: int = graph.e_f[e]
+		var bk: int = graph.e_bk[e]
+		var lw: float = graph.e_lw[e]
+		var md: float = graph.e_med[e]
+		var sw: float = graph.e_sw[e]
+		var rank: int = graph.e_rank[e]
+		var lined := rank >= 2 or (f + bk) >= 3
+		var a_sig: bool = graph.node_signal[graph.e_a[e]] == 1
+		var b_sig: bool = graph.node_signal[graph.e_b[e]] == 1
+		var a_j := _junction_of_node.has(graph.e_a[e])
+		var b_j := _junction_of_node.has(graph.e_b[e])
+		var zebra := rank >= 2 and sw > 0.0
+		var cw: float = graph.carriage_width(e)
+		var npieces := maxi(1, ceili((s1 - s0) / PIECE))
+		var plen := (s1 - s0) / npieces
+		for pi in npieces:
+			var p0 := s0 + pi * plen
+			var p1 := p0 + plen
+			var mid: Vector2 = RoadGraph.sample(full, (p0 + p1) * 0.5)[0]
+			if tile_key(mid) != k:
+				continue
+			var line := _sub(full, p0, p1)
+			var plen_real := p1 - p0
+			var fa := 0.0
+			var fb := 0.0
+			if pi == 0 and a_j:
+				fa = (1.0 if zebra else 0.0) + (2.0 if a_sig else 0.0)
+			if pi == npieces - 1 and b_j:
+				fb = (1.0 if zebra else 0.0) + (2.0 if b_sig else 0.0)
+			if md > 0.0 and f > 0 and bk > 0:
+				# chap qatnov qismi (b -> a), o'ng (a -> b)
+				road.road_ribbon(line, -cw / 2.0, -md / 2.0, Y_ROAD, bk, bk, lw, lined, plen_real, fa if fa < 2.0 else fa, fb)
+				road.road_ribbon(line, md / 2.0, cw / 2.0, Y_ROAD, f, 0, lw, lined, plen_real, fa, fb)
+				if md >= 3.0:
+					med.ribbon(line, -md / 2.0 + 0.25, md / 2.0 - 0.25, 0.26)
+				curb.ribbon(line, -md / 2.0, -md / 2.0 + 0.25, 0.27)
+				curb.ribbon(line, md / 2.0 - 0.25, md / 2.0, 0.27)
+				if md < 3.0:
+					curb.ribbon(line, -md / 2.0 + 0.25, md / 2.0 - 0.25, 0.27)
+			else:
+				road.road_ribbon(line, -cw / 2.0, cw / 2.0, Y_ROAD, f + bk, bk, lw, lined, plen_real, fa, fb)
+			if sw > 0.0:
+				walk.ribbon(line, cw / 2.0 + 0.2, cw / 2.0 + sw, Y_WALK)
+				walk.ribbon(line, -cw / 2.0 - sw, -cw / 2.0 - 0.2, Y_WALK)
+				curb.ribbon(line, cw / 2.0, cw / 2.0 + 0.2, Y_WALK + 0.01)
+				curb.ribbon(line, -cw / 2.0 - 0.2, -cw / 2.0, Y_WALK + 0.01)
+				curb.wall(line, cw / 2.0, Y_ROAD, Y_WALK + 0.01, true)
+				curb.wall(line, -cw / 2.0, Y_ROAD, Y_WALK + 0.01, false)
+			# ko'cha chiroqlari: katta ko'chalarda har 32 m
+			if rank >= 2:
+				var d := 14.0
+				while d < plen_real - 6.0:
+					var sp: Array = RoadGraph.sample(line, d)
+					var q: Vector2 = sp[0]
+					var dir: Vector2 = sp[1]
+					var rt := Vector2(-dir.y, dir.x)
+					var spots: Array = []
+					if md >= 3.0:
+						spots.append([q, rt])
+					else:
+						spots.append([q + rt * (cw / 2.0 + 0.6), -rt])
+						if rank >= 3:
+							spots.append([q - rt * (cw / 2.0 + 0.6), rt])
+					for s in spots:
+						var at: Vector2 = s[0]
+						var face: Vector2 = s[1]
+						poles.append(Transform3D(Basis(), Vector3(at.x, 4.25, at.y)))
+						var hb := Basis(Vector3.UP, atan2(face.x, face.y))
+						heads.append(Transform3D(hb, Vector3(at.x, 8.5, at.y) + Vector3(face.x, 0, face.y) * 0.5))
+						_lamp_pts.append(Vector3(at.x, 0, at.y))
+					d += 32.0
+	# chorrahalar
+	var jm := _Mesh.new()
+	jm.custom = true
+	for ji in juncs:
+		var j: Dictionary = doc["junctions"][ji]
+		var poly := P(j["poly"])
+		var idx := Geometry2D.triangulate_polygon(poly)
+		if idx.is_empty():
+			continue
+		jm.tris(poly, idx, Y_ROAD - 0.002)
+		if j["sig"]:
+			_signals_for(j, poles, sig_x)
+	var parts := [[road, road_mat, true], [jm, road_mat, true], [walk, walk_mat, true], [curb, curb_mat, true], [med, median_mat, true]]
+	for p in parts:
+		var mi := _add_mesh(node, (p[0] as _Mesh).commit(), p[1], false)
+		if mi:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_mm(node, poles, pole_mesh, pole_mat)
+	_mm(node, heads, head_mesh, lamp_mat)
+	var sbox := BoxMesh.new()
+	sbox.size = Vector3(0.28, 0.28, 0.12)
+	for key in sig_x:
+		_mm(node, sig_x[key], sbox, sig_mats[key])
+
+
+## Svetofor: har kiruvchi yo'lning o'ng tomonida, stop-chiziq oldida ustun va uch chiroq.
+func _signals_for(j: Dictionary, poles: Array[Transform3D], sig_x: Dictionary) -> void:
+	var node: int = int(j["n"])
+	var ref_e: int = graph.node_edges[node][0]
+	var ref_h: float = graph._heading_at(node, ref_e)
+	for e in graph.node_edges[node]:
+		var incoming_lanes: int = graph.e_f[e] if graph.e_b[e] == node else graph.e_bk[e]
+		if incoming_lanes == 0:
+			continue
+		var line: PackedVector2Array = graph.e_pts[e]
+		var at_b: bool = graph.e_b[e] == node
+		var cutd: float = graph.e_cut[e].y if at_b else graph.e_cut[e].x
+		var d: float = (graph.e_len[e] - cutd - 2.0) if at_b else (cutd + 2.0)
+		var sp: Array = RoadGraph.sample(line, d)
+		var q: Vector2 = sp[0]
+		var dir: Vector2 = sp[1] if at_b else -sp[1]   # harakat yo'nalishi (tugun tomon)
+		var rt := Vector2(-dir.y, dir.x)
+		var cw: float = graph.carriage_width(e)
+		var at := q + rt * (cw / 2.0 + 0.7)
+		var group := 0 if absf(sin(graph._heading_at(node, e) - ref_h)) < 0.7071 else 1
+		poles.append(Transform3D(Basis().scaled(Vector3(1, 0.42, 1)), Vector3(at.x, 1.8, at.y)))
+		var face := -dir
+		var b := Basis(Vector3.UP, atan2(face.x, face.y))
+		var cols := ["red", "yellow", "green"]
+		for ci in 3:
+			var key := "g%d_%s" % [group, cols[ci]]
+			if not sig_x.has(key):
+				sig_x[key] = []
+			(sig_x[key] as Array).append(Transform3D(b, Vector3(at.x, 3.5 - ci * 0.32, at.y) + Vector3(face.x, 0, face.y) * 0.15))
+
+
+func _update_signals() -> void:
+	if sig_mats.is_empty():
+		return
+	var cyc := 30.0
+	var t := fmod(_phase, cyc)
+	var half := cyc / 2.0
+	for g in 2:
+		var mine := g == (0 if t < half else 1)
+		var tt := fmod(t, half)
+		var state := "red"
+		if mine:
+			state = "yellow" if tt > half - 3.0 else "green"
+		for c in ["red", "yellow", "green"]:
+			(sig_mats["g%d_%s" % [g, c]] as StandardMaterial3D).emission_energy_multiplier = 4.0 if c == state else 0.05
+
+
+## Transport uchun: shu qirradan tugunga kirishda svetofor rangi (vizual bilan bir xil).
+func signal_state(node: int, edge: int) -> String:
+	if graph.node_signal[node] == 0:
+		return "green"
+	var ref_h: float = graph._heading_at(node, graph.node_edges[node][0])
+	var group := 0 if absf(sin(graph._heading_at(node, edge) - ref_h)) < 0.7071 else 1
+	var cyc := 30.0
+	var t := fmod(_phase, cyc)
+	var half := cyc / 2.0
+	if group == (0 if t < half else 1):
+		return "yellow" if fmod(t, half) > half - 3.0 else "green"
+	return "red"
+
+
+func _sub(line: PackedVector2Array, a: float, b: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	out.append(RoadGraph.sample(line, a)[0])
+	var acc := 0.0
+	for i in line.size() - 1:
+		var L := line[i].distance_to(line[i + 1])
+		if acc + L > a and acc + L < b:
+			out.append(line[i + 1])
+		acc += L
+	out.append(RoadGraph.sample(line, b)[0])
+	return out
+
+
+func _mm(parent: Node, xf: Array, mesh: Mesh, mt: Material, shadows := false) -> void:
+	if xf.is_empty():
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = xf.size()
+	for i in xf.size():
+		mm.set_instance_transform(i, xf[i])
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.material_override = mt
+	if not shadows:
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+
+
+# ============================================================ binolar
+
+func _tint(kind: int, seed_v: int) -> Color:
+	var r := (seed_v % 997) / 997.0
+	var r2 := ((seed_v / 7) % 991) / 991.0
+	match kind:
+		KIND_MAHALLA:
+			return Color(1, 1, 1).lerp(Color(0.93, 0.9, 0.84), r)
+		KIND_PANEL:
+			return Color(1, 1, 1).darkened(r * 0.12).lerp(Color(0.95, 0.97, 1.0), r2 * 0.5)
+		KIND_INDUSTRIAL:
+			return Color(1, 1, 1).darkened(r * 0.25)
+		_:
+			return Color(1, 1, 1).darkened(r * 0.1)
+
+
+func _tile_buildings(node: Node3D, list: Array) -> void:
+	var walls := {}       # material -> _Mesh
+	var roofs := _Mesh.new()
+	var tins := _Mesh.new()
+	var domes := _Mesh.new()
+	var faces := PackedVector3Array()
+	var blds: Array = doc["buildings"]
+	for bi in list:
+		if _hidden_b.has(int(bi)):
+			continue
+		var b: Array = blds[bi]
+		var poly := P(b[0])
+		if poly.size() < 3:
+			continue
+		var kind := int(b[1])
+		var h := float(b[2])
+		var seed_v := int(b[5])
+		var obb: Array = b[6]
+		var variants: Array = bmats[kind]
+		var mt: StandardMaterial3D = variants[seed_v % variants.size()]
+		if not walls.has(mt):
+			walls[mt] = _Mesh.new()
+		var cell: Vector2 = mt.get_meta("cell")
+		var col := _tint(kind, seed_v)
+		var wm: _Mesh = walls[mt]
+		wm.prism(poly, 0.0, h, col, cell.x * 4.0, cell.y * 4.0, false)
+		# to'qnashuv: devorlar
+		var n := poly.size()
+		for i in n:
+			var a := poly[i]
+			var c := poly[(i + 1) % n]
+			var A := Vector3(a.x, 0, a.y)
+			var B := Vector3(c.x, 0, c.y)
+			var Ah := Vector3(a.x, minf(h, 12.0), a.y)
+			var Bh := Vector3(c.x, minf(h, 12.0), c.y)
+			faces.append_array([A, B, Bh, A, Bh, Ah])
+		var roof := String(b[4])
+		if kind == KIND_MAHALLA and roof != "flat":
+			var rc: Color = [Color8(150, 156, 160), Color8(86, 128, 100), Color8(150, 72, 52), Color8(70, 104, 150), Color8(180, 180, 176)][seed_v % 5]
+			tins.hip_roof(obb, h, rc)
+			roofs.cap(poly, h, Color(0.6, 0.6, 0.6))
+		else:
+			var rcol := Color(0.9, 0.9, 0.9).darkened(((seed_v / 3) % 10) * 0.03)
+			roofs.cap(poly, h, rcol)
+			if kind == KIND_PANEL and h > 20.0:
+				# lift mashinaxonasi
+				var cx := float(obb[0]); var cz := float(obb[1]); var ang := float(obb[2])
+				var ax := Vector2(cos(ang), sin(ang))
+				for s in [-0.25, 0.25]:
+					var cpos: Vector2 = Vector2(cx, cz) + ax * float(obb[3]) * s
+					roofs.box_prism(cpos, ang, 4.0, 3.0, h, h + 2.6, Color(0.85, 0.85, 0.83))
+			elif kind == KIND_RELIGIOUS or roof == "dome":
+				var dr := clampf(float(obb[4]) * 0.32, 2.5, 14.0)
+				domes.dome(Vector2(float(obb[0]), float(obb[1])), h, dr)
+	for mt in walls:
+		var mi := _add_mesh(node, (walls[mt] as _Mesh).commit(), mt, true)
+		if mi:
+			mi.visibility_range_end = LOAD_R + 300.0
+	_add_mesh(node, roofs.commit(), roof_flat, true)
+	_add_mesh(node, tins.commit(), roof_tin, true)
+	_add_mesh(node, domes.commit(), dome_mat, true)
+	if not faces.is_empty():
+		var body := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var sh := ConcavePolygonShape3D.new()
+		sh.backface_collision = true
+		sh.set_faces(faces)
+		cs.shape = sh
+		body.add_child(cs)
+		node.add_child(body)
+
+
+# ============================================================ daraxtlar
+
+func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(k)
+	var pts: Array[Vector2] = []
+	var kinds: Array[int] = []
+	# OSM dagi daraxtlar
+	var tr := P(doc["trees"])
+	var c := tile_center(k)
+	for p in tr:
+		if absf(p.x - c.x) <= TILE / 2.0 and absf(p.y - c.y) <= TILE / 2.0:
+			pts.append(p); kinds.append(r.randi() % 2)
+	# ko'cha bo'yidagi chinorlar va teraklar (Toshkent ko'chalari soyali)
+	for ei in td.get("e", []):
+		var e: int = ei
+		var rank: int = graph.e_rank[e]
+		if rank < 1 or rank > 5:
+			continue
+		var line: PackedVector2Array = graph.e_pts[e]
+		var L: float = graph.e_len[e]
+		var cut: Vector2 = graph.e_cut[e]
+		var cw: float = graph.carriage_width(e)
+		var sw: float = graph.e_sw[e]
+		var md: float = graph.e_med[e]
+		var step := 9.0 if rank <= 2 else 11.0
+		var d := cut.x + 6.0 + r.randf() * 4.0
+		var poplar := (e % 5) == 0 and rank >= 3
+		while d < L - cut.y - 6.0:
+			var sp: Array = RoadGraph.sample(line, d)
+			var q: Vector2 = sp[0]
+			if tile_key(q) == k:
+				var dir: Vector2 = sp[1]
+				var rt := Vector2(-dir.y, dir.x)
+				var off := cw / 2.0 + maxf(sw, 2.0) + 1.2
+				for side in [-1.0, 1.0]:
+					if r.randf() < 0.82:
+						pts.append(q + rt * off * side + dir * r.randf_range(-1.5, 1.5))
+						kinds.append(2 if poplar else (r.randi() % 2))
+				if md >= 3.0 and r.randf() < 0.7:
+					pts.append(q); kinds.append(2 if rank >= 4 and (e % 3 == 0) else 1)
+			d += step + r.randf_range(-2.0, 3.0)
+	# parklar: zichroq
+	for ai in td.get("a", []):
+		var a: Dictionary = doc["areas"][ai]
+		if a["k"] != "park" and a["k"] != "cemetery" and a["k"] != "campus":
+			continue
+		var poly := P(a["pts"])
+		var dens := 1.0 / (90.0 if a["k"] == "park" else 220.0)
+		var n := int(TILE * TILE * dens)
+		for i in n:
+			var p := c + Vector2(r.randf_range(-TILE / 2.0, TILE / 2.0), r.randf_range(-TILE / 2.0, TILE / 2.0))
+			if Geometry2D.is_point_in_polygon(p, poly):
+				pts.append(p); kinds.append(r.randi() % 3)
+	if pts.is_empty():
+		return
+	# binolar ichidagi daraxtlarni olib tashlash (OSM daraxtlari bundan mustasno emas)
+	var trunk_x: Array = []
+	var crowns := [[], [], []]
+	var ccols := [[], [], []]
+	for i in pts.size():
+		var p := pts[i]
+		var s := r.randf_range(0.8, 1.3)
+		var kd := kinds[i]
+		if kd == 2:
+			trunk_x.append(Transform3D(Basis().scaled(Vector3(s * 0.7, s * 1.6, s * 0.7)), Vector3(p.x, 3.2 * s, p.y)))
+			crowns[2].append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3(s, s, s)), Vector3(p.x, 9.0 * s, p.y)))
+			ccols[2].append(Color(0.3, 0.46, 0.2).lerp(Color(0.42, 0.52, 0.22), r.randf()))
+		else:
+			trunk_x.append(Transform3D(Basis().scaled(Vector3(s, s, s)), Vector3(p.x, 2.0 * s, p.y)))
+			var base := Color(0.27, 0.45, 0.2).lerp(Color(0.43, 0.56, 0.24), r.randf())
+			for q in 2:
+				var off := Vector3(r.randf_range(-1.4, 1.4), r.randf_range(-0.5, 0.8), r.randf_range(-1.4, 1.4)) * s
+				var cs := s * r.randf_range(0.75, 1.05)
+				crowns[kd].append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3(cs, cs * r.randf_range(0.8, 1.0), cs)), Vector3(p.x, 5.4 * s, p.y) + off))
+				ccols[kd].append(base.darkened(r.randf() * 0.12))
+		tree_points.append(p)
+	_mm(node, trunk_x, trunk_mesh, trunk_mat, true)
+	for kd in 3:
+		if crowns[kd].is_empty():
+			continue
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = crown_meshes[kd]
+		mm.instance_count = crowns[kd].size()
+		for i in crowns[kd].size():
+			mm.set_instance_transform(i, crowns[kd][i])
+			mm.set_instance_color(i, ccols[kd][i])
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.material_override = leaf_mat
+		mi.visibility_range_end = LOAD_R
+		node.add_child(mi)
+
+
+# ============================================================ chiroqlar
+
+func _lamps_init() -> void:
+	lamp_mat = StandardMaterial3D.new()
+	lamp_mat.albedo_color = Color(1.0, 0.85, 0.6)
+	lamp_mat.emission_enabled = true
+	lamp_mat.emission = Color(1.0, 0.8, 0.5)
+	lamp_mat.emission_energy_multiplier = 0.0
+	for i in 32:
+		var l := OmniLight3D.new()
+		l.omni_range = 24.0
+		l.light_color = Color(1.0, 0.8, 0.55)
+		l.light_energy = 0.0
+		l.visible = false
+		add_child(l)
+		lamps.append(l)
+
+
+func set_wet(w: float) -> void:
+	if road_mat:
+		road_mat.set_shader_parameter("wet", w)
+
+
+# ============================================================ joylar va xarita
+
+func _ll(lat: float, lon: float) -> Vector2:
+	var o: Array = doc["meta"]["origin_latlon"]
+	var kx := 111320.0 * cos(deg_to_rad(float(o[0])))
+	return Vector2(-(lon - float(o[1])) * kx, (lat - float(o[0])) * 110540.0)
+
+
+## Qo'lda yasalgan mashhur joylar (city.gd) haqiqiy joyiga ko'chiriladi; u yerdagi OSM binolari olib tashlanadi.
+func _place_landmarks() -> void:
+	var old := {"hotel": Vector2(-140, -120), "mustaqillik": Vector2(140, -150), "chorsu": Vector2(360, 360),
+		"tv": Vector2(120, 380), "siti": Vector2(360, 110)}
+	var rad := {"hotel": 40.0, "mustaqillik": 0.0, "chorsu": 70.0, "tv": 45.0, "siti": 0.0, "amir": 70.0}
+	var fns := {"hotel": _hotel, "chorsu": _chorsu, "tv": _tv_tower}
+	_hide_buildings_near(Vector2.ZERO, rad["amir"])
+	_amir_temur_osm()
+	for key in fns:
+		var to := _ll(LANDMARKS[key][0], LANDMARKS[key][1])
+		_hide_buildings_near(to, rad[key])
+		_shifted(fns[key], to - old[key])
+
+
+func _amir_temur_osm() -> void:
+	# city.gd dagi haykal va bog' (0,0) da: haqiqiy xiyobon ham shu yerda.
+	var c0 := get_child_count()
+	_amir_temur()
+	labels.append(["Amir Temur xiyoboni", Vector2.ZERO])
+	parks.append([Vector2.ZERO, 58.0])
+
+
+func _shifted(fn: Callable, off: Vector2) -> void:
+	var n0 := get_child_count()
+	var s0 := static_body.get_child_count()
+	var l0 := labels.size()
+	fn.call()
+	for i in range(l0, labels.size()):
+		labels[i] = [labels[i][0], labels[i][1] + off]
+	for i in range(n0, get_child_count()):
+		var ch := get_child(i)
+		if ch is Node3D and ch != static_body:
+			(ch as Node3D).position += Vector3(off.x, 0, off.y)
+	for i in range(s0, static_body.get_child_count()):
+		var ch := static_body.get_child(i)
+		if ch is Node3D:
+			(ch as Node3D).position += Vector3(off.x, 0, off.y)
+
+
+func _hide_buildings_near(p: Vector2, r: float) -> void:
+	if r <= 0.0:
+		return
+	var blds: Array = doc["buildings"]
+	for i in blds.size():
+		var o: Array = blds[i][6]
+		if Vector2(o[0], o[1]).distance_to(p) < r:
+			_hidden_b[i] = true
+
+
+## city.gd API ni haqiqiy xaritadan to'ldirish (minimap, transport, joylar shu ma'lumotni o'qiydi).
+func _map_data_osm() -> void:
+	for sgm in graph.segments(2):
+		road_lines.append([sgm[0], sgm[1]])
+	for j in doc["junctions"]:
+		if j["sig"]:
+			intersections.append(Vector2(j["p"][0], j["p"][1]))
+	var seen_metro := {}
+	for s in doc["stations"]:
+		var p := Vector2(s["p"][0], s["p"][1])
+		if s["kind"] == "metro" and s["name"] != "" and not seen_metro.has(s["name"]):
+			seen_metro[s["name"]] = true
+			metro.append([s["name"], p])
+		elif s["kind"] == "bus":
+			bus_stops.append(p)
+	for pz in doc["pois"]:
+		var k: String = pz["kind"]
+		if k in ["suburb", "neighbourhood", "quarter"]:
+			labels.append([pz["name"], Vector2(pz["p"][0], pz["p"][1])])
+	for a in doc["areas"]:
+		if a["k"] == "park" and a["name"] != "":
+			var poly := P(a["pts"])
+			var c := Vector2.ZERO
+			for p in poly:
+				c += p
+			c /= poly.size()
+			var rr := 0.0
+			for p in poly:
+				rr = maxf(rr, p.distance_to(c))
+			parks.append([c, minf(rr, 300.0)])
+	var blds: Array = doc["buildings"]
+	for b in blds:
+		var o: Array = b[6]
+		var L := float(o[3]); var W := float(o[4])
+		footprints.append(Rect2(float(o[0]) - L / 2.0, float(o[1]) - W / 2.0, L, W))
+	_spawn_and_pois()
+
+
+## O'yin boshlanadigan joy: Chilonzor metro bekati yonidagi ko'cha; xizmat joylari eng yaqin haqiqiy joylarga.
+func _spawn_and_pois() -> void:
+	var chil_p := _ll(41.2754, 69.2048)      # Chilonzor
+	for ms in metro:
+		if "Chilonzor" in String(ms[0]) or "Чиланзар" in String(ms[0]):
+			chil_p = ms[1]
+	var n: Dictionary = graph.nearest_road(chil_p, 400.0, 2)
+	spawn = n.get("point", chil_p)
+	var want := {"hospital": ["hospital", "clinic"], "police": ["police"], "fuel": ["fuel"], "post": ["post_office"],
+		"school": ["driving_school", "school"], "choyxona": ["cafe"], "somsa": ["fast_food", "bakery"],
+		"osh": ["restaurant"], "kabob": ["restaurant"], "fastfud": ["fast_food"], "kino": ["cinema"],
+		"sartarosh": ["hairdresser"], "kiyim": ["clothes"], "sim": ["mobile_phone"], "dxm": ["townhall", "public_building"],
+		"sport": ["fitness_centre", "sports_centre"], "moyka": ["car_wash"], "tuning": ["car_repair"], "dealer": ["car"],
+		"gas": ["fuel"]}
+	var used := {}
+	for id in want:
+		var best := Vector2.ZERO
+		var bd := INF
+		for pz in doc["pois"]:
+			if not pz["kind"] in want[id]:
+				continue
+			var p := Vector2(pz["p"][0], pz["p"][1])
+			var key := "%d,%d" % [int(p.x), int(p.y)]
+			if used.has(key):
+				continue
+			var d := p.distance_to(spawn)
+			if d < bd:
+				bd = d
+				best = p
+		if bd < INF:
+			used["%d,%d" % [int(best.x), int(best.y)]] = true
+			var rp: Dictionary = graph.nearest_road(best, 200.0, 1)
+			real_pois[id] = rp.get("point", best)
+	_place_prison()
+	real_pois["home"] = spawn
+	poi_nodes["home"] = Vector3(spawn.x, 0, spawn.y)
+	for id in real_pois:
+		poi_nodes[id] = Vector3(real_pois[id].x, 0, real_pois[id].y)
+
+
+var _prison_at := Vector2.ZERO
+
+## Qamoqxona: markazga eng yaqin katta sanoat maydonida (u yerdagi OSM binolari olinadi).
+func prison_pos() -> Vector2:
+	return _prison_at
+
+
+func _place_prison() -> void:
+	var best := Vector2(1500, -1500)
+	var bd := INF
+	for a in doc["areas"]:
+		if a["k"] != "industrial":
+			continue
+		var poly := P(a["pts"])
+		var c := Vector2.ZERO
+		for p in poly:
+			c += p
+		c /= poly.size()
+		if not Geometry2D.is_point_in_polygon(c, poly):
+			continue
+		var ok := true
+		for q in [Vector2(45, 0), Vector2(-45, 0), Vector2(0, 45), Vector2(0, -45)]:
+			if not Geometry2D.is_point_in_polygon(c + q, poly):
+				ok = false
+		var d := c.length()
+		if ok and d > 800.0 and d < bd:
+			bd = d
+			best = c
+	_prison_at = best + Vector2(0, -48)
+	_hide_buildings_near(best, 60.0)
+	_shifted(_prison, _prison_at - PRISON)
+	real_pois["prison"] = best
+
+
+## POIS ro'yxati haqiqiy joylar bilan (minimap/missiyalar uchun).
+func poi_list() -> Array:
+	var out := []
+	for pz in POIS:
+		var d: Dictionary = pz.duplicate()
+		if real_pois.has(pz["id"]):
+			d["pos"] = real_pois[pz["id"]]
+		out.append(d)
+	return out
+
+
+# ============================================================ xarita teksturasi (minimap)
+
+const MAP_RES := 3.0               # metr / piksel
+var map_tex: Texture2D             # minimap shu rasmni chizadi
+var map_rect := Rect2()            # dunyo: x0 = eng katta x (g'arb), y0 = eng katta z (shimol)
+var _map_vp: SubViewport
+
+## Butun shahar xaritasi bir marta GPU da chiziladi (binolar, yo'llar, parklar, suv).
+func build_map_texture() -> void:
+	var ext: Array = doc["meta"]["extent"]
+	var x0 := float(ext[0]) - 200.0
+	var z0 := float(ext[1]) - 200.0
+	var x1 := float(ext[2]) + 200.0
+	var z1 := float(ext[3]) + 200.0
+	map_rect = Rect2(x1, z1, x1 - x0, z1 - z0)
+	_map_vp = SubViewport.new()
+	_map_vp.size = Vector2i(int((x1 - x0) / MAP_RES), int((z1 - z0) / MAP_RES))
+	_map_vp.transparent_bg = false
+	_map_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_map_vp.disable_3d = true
+	var drawer := _MapDrawer.new()
+	drawer.city = self
+	_map_vp.add_child(drawer)
+	add_child(_map_vp)
+	map_tex = _map_vp.get_texture()
+
+
+class _MapDrawer extends Node2D:
+	var city
+
+	func mp(p: Vector2) -> Vector2:
+		return Vector2((city.map_rect.position.x - p.x) / city.MAP_RES, (city.map_rect.position.y - p.y) / city.MAP_RES)
+
+	func _draw() -> void:
+		var R: float = city.MAP_RES
+		draw_rect(Rect2(Vector2.ZERO, Vector2(city._map_vp.size)), Color(0.53, 0.51, 0.43))
+		var cols := {"park": Color(0.36, 0.55, 0.28), "cemetery": Color(0.45, 0.52, 0.36), "sport": Color(0.33, 0.58, 0.33),
+			"water": Color(0.25, 0.5, 0.75), "plaza": Color(0.78, 0.74, 0.66), "parking": Color(0.42, 0.42, 0.44),
+			"campus": Color(0.55, 0.56, 0.44), "industrial": Color(0.5, 0.47, 0.45)}
+		for a in city.doc["areas"]:
+			if not cols.has(a["k"]):
+				continue
+			var poly: PackedVector2Array = city.P(a["pts"])
+			var sp := PackedVector2Array()
+			for q in poly:
+				sp.append(mp(q))
+			if Geometry2D.triangulate_polygon(sp).size() > 0:
+				draw_colored_polygon(sp, cols[a["k"]])
+		for l in city.doc["lines"]:
+			if l["k"] != "water":
+				continue
+			var line: PackedVector2Array = city.P(l["pts"])
+			var sp := PackedVector2Array()
+			for q in line:
+				sp.append(mp(q))
+			draw_polyline(sp, Color(0.25, 0.5, 0.75), maxf(1.0, float(l["w"]) / R))
+		for b in city.doc["buildings"]:
+			var poly: PackedVector2Array = city.P(b[0])
+			var sp := PackedVector2Array()
+			for q in poly:
+				sp.append(mp(q))
+			if Geometry2D.triangulate_polygon(sp).size() > 0:
+				draw_colored_polygon(sp, Color(0.86, 0.83, 0.76) if int(b[1]) != 1 else Color(0.8, 0.74, 0.64))
+		var g = city.graph
+		for pass_ in 2:
+			for e in g.edge_count():
+				var sp := PackedVector2Array()
+				for q in g.e_pts[e]:
+					sp.append(mp(q))
+				var w: float = g.carriage_width(e) / R
+				if pass_ == 0:
+					draw_polyline(sp, Color(0.2, 0.2, 0.22), w + 2.0)
+				else:
+					var c := Color(0.36, 0.37, 0.4) if g.e_rank[e] < 3 else Color(0.48, 0.48, 0.5)
+					if g.e_rank[e] >= 4:
+						c = Color(0.62, 0.56, 0.38)
+					draw_polyline(sp, c, maxf(1.0, w))
+
+
+# ============================================================ mesh yig'uvchi
+
+class _Mesh:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var uv2 := PackedVector2Array()
+	var cu := PackedFloat32Array()
+	var col := PackedColorArray()
+	var custom := false
+	var colored := false
+
+	func _push(p: Vector3, nr: Vector3, t: Vector2, c := Color.WHITE, t2 := Vector2.ZERO, c0 := Vector4.ZERO) -> void:
+		v.append(p); n.append(nr); uv.append(t); col.append(c)
+		if custom:
+			uv2.append(t2)
+			cu.append_array([c0.x, c0.y, c0.z, c0.w])
+
+	func ribbon(line: PackedVector2Array, l: float, r: float, y: float, c := Color.WHITE) -> void:
+		var L := RoadGraph.offset_line(line, l)
+		var R := RoadGraph.offset_line(line, r)
+		var acc := 0.0
+		for i in line.size() - 1:
+			var seg := line[i].distance_to(line[i + 1])
+			var a0 := Vector3(L[i].x, y, L[i].y); var b0 := Vector3(R[i].x, y, R[i].y)
+			var a1 := Vector3(L[i + 1].x, y, L[i + 1].y); var b1 := Vector3(R[i + 1].x, y, R[i + 1].y)
+			var t0 := Vector2(0, acc); var t1 := Vector2(r - l, acc); var t2 := Vector2(0, acc + seg); var t3 := Vector2(r - l, acc + seg)
+			for q in [[a0, t0], [b1, t3], [b0, t1], [a0, t0], [a1, t2], [b1, t3]]:
+				_push(q[0], Vector3.UP, q[1], c)
+			acc += seg
+
+	func road_ribbon(line: PackedVector2Array, l: float, r: float, y: float, lanes: int, back: int, lw: float, lined: bool, total: float, za: float, zb: float) -> void:
+		var L := RoadGraph.offset_line(line, l)
+		var R := RoadGraph.offset_line(line, r)
+		var acc := 0.0
+		var u1 := float(lanes)
+		var t2 := Vector2(float(lanes), float(back) + (100.0 if lined else 0.0))
+		var c0 := Vector4(total, za, zb, (r - l) / maxf(1.0, float(lanes)))
+		for i in line.size() - 1:
+			var seg := line[i].distance_to(line[i + 1])
+			var a0 := Vector3(L[i].x, y, L[i].y); var b0 := Vector3(R[i].x, y, R[i].y)
+			var a1 := Vector3(L[i + 1].x, y, L[i + 1].y); var b1 := Vector3(R[i + 1].x, y, R[i + 1].y)
+			var q := [[a0, Vector2(0, acc)], [b1, Vector2(u1, acc + seg)], [b0, Vector2(u1, acc)],
+				[a0, Vector2(0, acc)], [a1, Vector2(0, acc + seg)], [b1, Vector2(u1, acc + seg)]]
+			for e in q:
+				_push(e[0], Vector3.UP, e[1], Color.WHITE, t2, c0)
+			acc += seg
+
+	func tris(poly: PackedVector2Array, idx: PackedInt32Array, y: float) -> void:
+		for i in idx:
+			_push(Vector3(poly[i].x, y, poly[i].y), Vector3.UP, Vector2.ZERO, Color.WHITE, Vector2.ZERO, Vector4.ZERO)
+
+	## Vertikal devor chiziq bo'ylab (bordyur, kanal qirg'og'i). face_right: normal o'ngga.
+	func wall(line: PackedVector2Array, off: float, y0: float, y1: float, face_right: bool) -> void:
+		var P := RoadGraph.offset_line(line, off)
+		for i in P.size() - 1:
+			var d := (P[i + 1] - P[i]).normalized()
+			var nr := Vector2(-d.y, d.x) * (-1.0 if face_right else 1.0)
+			var N := Vector3(nr.x, 0, nr.y)
+			var a := Vector3(P[i].x, y0, P[i].y); var b := Vector3(P[i + 1].x, y0, P[i + 1].y)
+			var at := Vector3(P[i].x, y1, P[i].y); var bt := Vector3(P[i + 1].x, y1, P[i + 1].y)
+			for p in [a, b, bt, a, bt, at]:
+				_push(p, N, Vector2(p.x + p.z, p.y))
+
+	## Bino devorlari: tashqi tomonga qaragan, UV = (perimetr / ux, balandlik / vy).
+	func prism(poly: PackedVector2Array, y0: float, y1: float, c: Color, ux: float, vy: float, top := true) -> void:
+		var cnt := poly.size()
+		var area := 0.0
+		for i in cnt:
+			area += poly[i].x * poly[(i + 1) % cnt].y - poly[(i + 1) % cnt].x * poly[i].y
+		var sgn := 1.0 if area > 0.0 else -1.0
+		var acc := 0.0
+		for i in cnt:
+			var a := poly[i]
+			var b := poly[(i + 1) % cnt]
+			var L := a.distance_to(b)
+			if L < 0.05:
+				continue
+			var d := (b - a) / L
+			var nr := Vector2(d.y, -d.x) * sgn
+			var N := Vector3(nr.x, 0, nr.y)
+			var A0 := Vector3(a.x, y0, a.y); var B0 := Vector3(b.x, y0, b.y)
+			var A1 := Vector3(a.x, y1, a.y); var B1 := Vector3(b.x, y1, b.y)
+			var u0 := acc / ux; var u1 := (acc + L) / ux
+			var v0 := -y0 / vy; var v1 := -y1 / vy
+			var q := [[A0, Vector2(u0, v0)], [B1, Vector2(u1, v1)], [B0, Vector2(u1, v0)], [A0, Vector2(u0, v0)], [A1, Vector2(u0, v1)], [B1, Vector2(u1, v1)]]
+			if sgn < 0.0:
+				q = [[A0, Vector2(u0, v0)], [B0, Vector2(u1, v0)], [B1, Vector2(u1, v1)], [A0, Vector2(u0, v0)], [B1, Vector2(u1, v1)], [A1, Vector2(u0, v1)]]
+			for e in q:
+				_push(e[0], N, e[1], c)
+			acc += L
+		if top:
+			cap(poly, y1, c)
+
+	func cap(poly: PackedVector2Array, y: float, c: Color) -> void:
+		var idx := Geometry2D.triangulate_polygon(poly)
+		for i in range(0, idx.size(), 3):
+			var p0 := poly[idx[i]]; var p1 := poly[idx[i + 1]]; var p2 := poly[idx[i + 2]]
+			var cr := (p1 - p0).cross(p2 - p0)
+			var order := [p0, p1, p2] if cr < 0.0 else [p0, p2, p1]
+			for p in order:
+				_push(Vector3(p.x, y, p.y), Vector3.UP, p * 0.25, c)
+
+	func box_prism(c: Vector2, ang: float, L: float, W: float, y0: float, y1: float, col_: Color) -> void:
+		var ax := Vector2(cos(ang), sin(ang))
+		var ay := Vector2(-ax.y, ax.x)
+		var poly := PackedVector2Array([c - ax * L / 2 - ay * W / 2, c + ax * L / 2 - ay * W / 2, c + ax * L / 2 + ay * W / 2, c - ax * L / 2 + ay * W / 2])
+		prism(poly, y0, y1, col_, 4.0, 4.0, true)
+
+	## Mahalla uyi tomi: OBB ustida to'rt nishabli tunuka tom.
+	func hip_roof(obb: Array, h: float, c: Color) -> void:
+		var cx := float(obb[0]); var cz := float(obb[1]); var ang := float(obb[2])
+		var L := float(obb[3]) + 0.8; var W := float(obb[4]) + 0.8
+		var ax := Vector2(cos(ang), sin(ang)); var ay := Vector2(-ax.y, ax.x)
+		var c2 := Vector2(cx, cz)
+		var rh := clampf(W * 0.28, 0.8, 3.0)
+		var p := [c2 - ax * L / 2 - ay * W / 2, c2 + ax * L / 2 - ay * W / 2, c2 + ax * L / 2 + ay * W / 2, c2 - ax * L / 2 + ay * W / 2]
+		var rl := maxf(0.0, L / 2 - W / 2)
+		var r0: Vector2 = c2 - ax * rl
+		var r1: Vector2 = c2 + ax * rl
+		var P0 := Vector3(p[0].x, h, p[0].y); var P1 := Vector3(p[1].x, h, p[1].y)
+		var P2 := Vector3(p[2].x, h, p[2].y); var P3 := Vector3(p[3].x, h, p[3].y)
+		var R0 := Vector3(r0.x, h + rh, r0.y); var R1 := Vector3(r1.x, h + rh, r1.y)
+		for t in [[P0, P1, R1], [P0, R1, R0], [P2, P3, R0], [P2, R0, R1], [P1, P2, R1], [P3, P0, R0]]:
+			var nr: Vector3 = (t[1] - t[0]).cross(t[2] - t[0]).normalized()
+			if nr.y < 0.0:
+				t = [t[0], t[2], t[1]]
+				nr = -nr
+			for q in t:
+				_push(q, nr, Vector2(q.x + q.z, q.y * 3.0) * 0.5, c)
+
+	## Gumbaz (masjid, madrasa): baraban ustida yarim shar.
+	func dome(c: Vector2, h: float, r: float) -> void:
+		var seg := 16
+		var rings := 6
+		var drum := r * 0.35
+		for i in seg:
+			var a0 := TAU * i / seg; var a1 := TAU * (i + 1) / seg
+			var d0 := Vector3(cos(a0), 0, sin(a0)); var d1 := Vector3(cos(a1), 0, sin(a1))
+			var b := Vector3(c.x, h, c.y)
+			for q in [b + d0 * r, b + d1 * r + Vector3.UP * drum, b + d1 * r, b + d0 * r, b + d0 * r + Vector3.UP * drum, b + d1 * r + Vector3.UP * drum]:
+				_push(q, ((q - b) * Vector3(1, 0, 1)).normalized(), Vector2.ZERO)
+			for k in rings:
+				var e0 := PI / 2.0 * k / rings; var e1 := PI / 2.0 * (k + 1) / rings
+				var top := b + Vector3.UP * drum
+				var q00 := top + (d0 * cos(e0) + Vector3.UP * sin(e0) * 1.15) * r
+				var q10 := top + (d1 * cos(e0) + Vector3.UP * sin(e0) * 1.15) * r
+				var q01 := top + (d0 * cos(e1) + Vector3.UP * sin(e1) * 1.15) * r
+				var q11 := top + (d1 * cos(e1) + Vector3.UP * sin(e1) * 1.15) * r
+				for q in [q00, q11, q10, q00, q01, q11]:
+					_push(q, (q - top).normalized(), Vector2.ZERO)
+
+	func commit() -> ArrayMesh:
+		if v.is_empty():
+			return null
+		var arrs := []
+		arrs.resize(Mesh.ARRAY_MAX)
+		arrs[Mesh.ARRAY_VERTEX] = v
+		arrs[Mesh.ARRAY_NORMAL] = n
+		arrs[Mesh.ARRAY_TEX_UV] = uv
+		arrs[Mesh.ARRAY_COLOR] = col
+		var flags := 0
+		if custom:
+			arrs[Mesh.ARRAY_TEX_UV2] = uv2
+			arrs[Mesh.ARRAY_CUSTOM0] = cu
+			flags = Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrs, [], {}, flags)
+		return am

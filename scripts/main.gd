@@ -4,6 +4,7 @@ extends Node3D
 ## ob-havo, radio, telefon, menyular, saqlash va avto-yangilanish.
 
 const City = preload("res://scripts/city.gd")
+const OsmCity = preload("res://scripts/osm_city.gd")   # haqiqiy Toshkent (OpenStreetMap)
 const Nav = preload("res://scripts/nav.gd")
 const Traffic = preload("res://scripts/traffic.gd")
 const Peds = preload("res://scripts/pedestrians.gd")
@@ -42,6 +43,7 @@ const Lang = preload("res://scripts/lang.gd")
 
 var city
 var nav
+var real_map := false      # true: shahar OpenStreetMap dan (osm_city.gd), nav = city.graph
 var traffic
 var peds
 var police
@@ -150,14 +152,19 @@ func _boot() -> void:
 	_env()
 	menus.show_loading(0.08, Lang.t("Shahar qurilmoqda"))
 	await _frames(1)
-	city = City.new()
+	real_map = "--osm" in OS.get_cmdline_user_args() or bool(settings.data.get("real_map", false))
+	city = OsmCity.new() if real_map else City.new()
 	city.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(city)
 	city.build()
 	menus.show_loading(0.45, Lang.t("Shahar qurilmoqda"))
 	await _frames(1)
-	nav = Nav.new()
-	nav.build(City.GL)
+	if real_map:
+		nav = city.graph
+		_osm_fix_car_pos()
+	else:
+		nav = Nav.new()
+		nav.build(City.GL)
 	var floor_body := StaticBody3D.new()
 	var floor_cs := CollisionShape3D.new()
 	floor_cs.shape = WorldBoundaryShape3D.new()
@@ -315,10 +322,60 @@ func _boot() -> void:
 		_decor_shots()
 	elif "--bazaarshots" in args:
 		_bazaar_shots()
+	elif "--osmshots" in args:
+		_osm_shots()
 	else:
 		menus.show_main()
 		if updater.REPO != "":
 			updater.check()
+
+## Xizmat joylari: haqiqiy xaritada eng yaqin haqiqiy joylarga ko'chirilgan.
+func poi_list() -> Array:
+	return city.poi_list() if real_map else City.POIS
+
+func prison_pos() -> Vector2:
+	return city.prison_pos() if real_map else City.PRISON
+
+## Haqiqiy xaritada saqlangan mashina joyi yo'lda bo'lmasa, Chilonzordagi boshlang'ich joyga.
+func _osm_fix_car_pos() -> void:
+	var near: Dictionary = city.graph.nearest_road(Vector2(state.car_pos.x, state.car_pos.z), 30.0, 1)
+	if not near.is_empty() and absf(float(near["off"])) < city.graph.carriage_width(near["edge"]) * 0.5:
+		return
+	var r: Dictionary = city.graph.nearest_road(city.spawn, 200.0, 2)
+	var p: Vector2 = city.spawn
+	var h := 0.0
+	if not r.is_empty():
+		var d: Vector2 = r["dir"]
+		var e: int = r["edge"]
+		p = r["point"] + Vector2(-d.y, d.x) * float(city.graph.e_lw[e]) * (float(city.graph.e_med[e]) * 0.5 / maxf(0.1, float(city.graph.e_lw[e])) + 0.5)
+		h = atan2(-d.x, -d.y)
+	state.car_pos = Vector3(p.x, 0, p.y)
+	state.car_heading = h
+
+## Haqiqiy xarita sinovi: o'yin ichidan kadrlar (ko'cha, mashina ichidan, havodan, minimap).
+func _osm_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 11.0
+	_update_env(true)
+	await get_tree().create_timer(2.0).timeout
+	await _shot("/tmp/osm_game_0.png")
+	free_cam = true
+	var s: Vector2 = city.spawn
+	var views := [[Vector3(s.x + 120, 90, s.y + 120), Vector3(s.x, 0, s.y)], [Vector3(30, 4, -120), Vector3(0, 8, 0)]]
+	var k := 1
+	for v in views:
+		cam.global_position = v[0]
+		cam.look_at(v[1], Vector3.UP)
+		city.set_focus(Vector3(v[0].x, 0, v[0].z))
+		await get_tree().create_timer(2.0).timeout
+		await _shot("/tmp/osm_game_%d.png" % k)
+		k += 1
+	free_cam = false
+	hud.toggle_bigmap()
+	await get_tree().create_timer(1.0).timeout
+	await _shot("/tmp/osm_game_map.png")
+	get_tree().quit()
 
 func _frames(n: int) -> void:
 	for i in n:
@@ -617,7 +674,7 @@ func free_task_text() -> String:
 func where_text() -> String:
 	var pp := player_pos()
 	var p2 := Vector2(pp.x, pp.z)
-	for pz in City.POIS:
+	for pz in poi_list():
 		if p2.distance_to(pz["pos"]) < 30.0:
 			return "" + Lang.t(pz["name"])
 	var best := ""
@@ -673,6 +730,8 @@ func start_game(slot: int, fresh: bool) -> void:
 	waypoint = null
 	clear_target()
 	_apply_car()
+	if real_map:
+		_osm_fix_car_pos()
 	car.reset_to(state.car_pos, state.car_heading)
 	_enter_car_mode()
 	weather.set_weather("Ochiq")
@@ -948,7 +1007,7 @@ func arrest(level: int) -> void:
 	car.driving = false
 	foot.visible = true
 	foot.process_mode = Node.PROCESS_MODE_INHERIT
-	foot.position = Vector3(City.PRISON.x, 0.3, City.PRISON.y)
+	foot.position = Vector3(prison_pos().x, 0.3, prison_pos().y)
 	foot.velocity = Vector3.ZERO
 	radio.siren(false)
 	hud.toast("Ushlandingiz! Qamoqxona: %d s" % int(in_prison), Color(1, 0.4, 0.35))
@@ -956,7 +1015,7 @@ func arrest(level: int) -> void:
 
 func _release() -> void:
 	in_prison = 0.0
-	foot.position = Vector3(City.PRISON.x, 0.3, City.PRISON.y + 44.0)
+	foot.position = Vector3(prison_pos().x, 0.3, prison_pos().y + 44.0)
 	hud.toast("Ozodsiz! Mashinangiz jarima maydonchasida (Militsiya bo'limi)", UI.NEON)
 	waypoint = Vector2(car.position.x, car.position.z)
 	_refresh_target()
@@ -1150,8 +1209,8 @@ func _physics_process(delta: float) -> void:
 		if in_prison > 0.0:
 			# qamoqxona hovlisidan chiqib bo'lmaydi
 			foot.walk(delta, inp, cam_yaw)
-			foot.position.x = clampf(foot.position.x, City.PRISON.x - 32.0, City.PRISON.x + 32.0)
-			foot.position.z = clampf(foot.position.z, City.PRISON.y - 32.0, City.PRISON.y + 32.0)
+			foot.position.x = clampf(foot.position.x, prison_pos().x - 32.0, prison_pos().x + 32.0)
+			foot.position.z = clampf(foot.position.z, prison_pos().y - 32.0, prison_pos().y + 32.0)
 		else:
 			foot.walk(delta, inp, cam_yaw)
 
@@ -1247,7 +1306,7 @@ func _check_poi() -> void:
 		hud.set_prompt("")
 		return
 	prompt = story.prompt(pp)
-	for pz in City.POIS:
+	for pz in poi_list():
 		if prompt != "":
 			break
 		if pz["id"] == "prison":
@@ -2383,7 +2442,7 @@ func _v6_shots() -> void:
 	state.dirt[state.car] = 1.0
 	acts.apply_dirt()
 	var mp: Vector2 = Vector2(-60, -265)
-	for pz in City.POIS:
+	for pz in poi_list():
 		if pz["id"] == "moyka":
 			mp = pz["pos"]
 	car.reset_to(Vector3(mp.x, 0, mp.y + 8.0), 0.0)

@@ -50,3 +50,6 @@ Litsenziya: creativecommons.org/licenses/by/4.0 (CC0 modellar uchun mualliflik k
 
 ## Animatsiyalar
 Mixamo (Adobe) animatsiyalari, Adobe shartlari asosida o'yinga qayta ishlangan holda kiritilgan.
+
+Xarita / Map data: © OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright).
+Shahar yo'llari, binolar, parklar va suv OpenStreetMap ma'lumotidan (Geofabrik Uzbekistan extract) tools/osm/build_city.py bilan yasalgan.

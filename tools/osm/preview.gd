@@ -1,0 +1,71 @@
+extends Node3D
+## Haqiqiy xarita shahrini alohida ko'rish va skrinshot olish (sinov uchun).
+## godot --path . res://tools/osm/preview.tscn -- --out=/tmp/osm
+const OsmCity = preload("res://scripts/osm_city.gd")
+
+var city
+var cam: Camera3D
+var shots := []
+var out_dir := "/tmp/osm"
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--out="):
+			out_dir = a.substr(6)
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	var sm := ProceduralSkyMaterial.new()
+	sm.sky_top_color = Color(0.32, 0.5, 0.78)
+	sm.sky_horizon_color = Color(0.62, 0.7, 0.78)
+	sm.ground_horizon_color = Color(0.75, 0.8, 0.85)
+	sky.sky_material = sm
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.tonemap_white = 6.0
+	env.ambient_light_sky_contribution = 0.85
+	env.fog_enabled = true
+	env.fog_density = 0.0006
+	env.fog_aerial_perspective = 0.55
+	env.fog_light_color = Color(0.78, 0.82, 0.86)
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-48, 35, 0)
+	sun.light_energy = 1.25
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 300.0
+	add_child(sun)
+	cam = Camera3D.new()
+	cam.far = 5000.0
+	cam.fov = 62.0
+	add_child(cam)
+	var t0 := Time.get_ticks_msec()
+	city = OsmCity.new()
+	add_child(city)
+	city.build()
+	print("[preview] build ms ", Time.get_ticks_msec() - t0)
+	var s: Vector2 = city.spawn
+	# [nomi, kamera joyi, qarash nuqtasi]
+	shots = [
+		["chilonzor_street", Vector3(s.x + 6, 2.2, s.y + 6), Vector3(s.x - 60, 1.5, s.y - 40)],
+		["chilonzor_air", Vector3(s.x + 160, 120, s.y + 160), Vector3(s.x, 0, s.y)],
+		["center_air", Vector3(260, 260, -320), Vector3(0, 0, 0)],
+		["amir_temur", Vector3(40, 3, -110), Vector3(0, 6, 0)],
+	]
+	_run()
+
+func _run() -> void:
+	for sh in shots:
+		cam.position = sh[1]
+		cam.look_at(sh[2])
+		city.set_focus(Vector3(sh[1].x, 0, sh[1].z))
+		for i in 40:
+			await get_tree().process_frame
+		var img := get_viewport().get_texture().get_image()
+		img.save_png(out_dir + "/" + sh[0] + ".png")
+		print("[preview] saved ", sh[0], " tiles=", city.tiles.size())
+	get_tree().quit()

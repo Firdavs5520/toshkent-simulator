@@ -1,0 +1,314 @@
+extends RefCounted
+## Haqiqiy Toshkent yo'l grafi (OpenStreetMap, © OpenStreetMap contributors, ODbL).
+## Transport, piyodalar, GPS va minimap shu API dan foydalanadi (eski City.GL to'ri o'rniga).
+##
+## Tugun (node): chorraha yoki yo'l uchi. Qirra (edge): ikki tugun orasidagi yo'l bo'lagi.
+## Qirra yo'nalishi a -> b. f = a->b yo'nalishdagi qatorlar, bk = b->a qatorlar (0 = bir tomonlama).
+## O'ng tomonlama harakat: a->b qatorlar polilinyaning o'ng tomonida.
+## Koordinata: Vector2(x, z) metr, o'yindagidek (shimol = +Z, sharq = -X).
+
+const CELL := 64.0
+
+var node_pos := PackedVector2Array()
+var pos := PackedVector2Array()      # nav.gd bilan mos: pos[id] (= node_pos)
+var node_signal := PackedByteArray()
+var node_edges: Array = []          # tugun -> [qirra indekslari]
+var e_a := PackedInt32Array()
+var e_b := PackedInt32Array()
+var e_pts: Array[PackedVector2Array] = []
+var e_len := PackedFloat32Array()
+var e_f := PackedInt32Array()
+var e_bk := PackedInt32Array()
+var e_lw := PackedFloat32Array()
+var e_med := PackedFloat32Array()
+var e_sw := PackedFloat32Array()
+var e_spd := PackedFloat32Array()   # m/s
+var e_rank := PackedInt32Array()     # 0 xizmat yo'li ... 6 avtomagistral
+var e_name: Array[String] = []
+var e_ring := PackedByteArray()      # halqa (aylanma) yo'l
+var e_cut := PackedVector2Array()    # chorrahadan kesilgan masofa (boshi, oxiri)
+var _grid := {}                      # Vector2i -> [qirra]
+
+
+## doc: tashkent.city JSON qismi, F: nuqtalar massivi (x, z ketma-ket).
+func setup(doc: Dictionary, F: PackedFloat32Array) -> void:
+	var nodes: Array = doc["nodes"]
+	node_pos.resize(nodes.size())
+	node_signal.resize(nodes.size())
+	node_edges.resize(nodes.size())
+	for i in nodes.size():
+		var n: Array = nodes[i]
+		node_pos[i] = Vector2(n[0], n[1])
+		node_signal[i] = int(n[2])
+		node_edges[i] = []
+	pos = node_pos
+	for e in doc["edges"]:
+		var i := e_a.size()
+		e_a.append(int(e["a"]))
+		e_b.append(int(e["b"]))
+		e_pts.append(pts(F, e["pts"]))
+		e_len.append(float(e["len"]))
+		e_f.append(int(e["f"]))
+		e_bk.append(int(e["bk"]))
+		e_lw.append(float(e["lw"]))
+		e_med.append(float(e["med"]))
+		e_sw.append(float(e["sw"]))
+		e_spd.append(float(e["spd"]) / 3.6)
+		e_rank.append(int(e["rk"]))
+		e_name.append(str(e.get("name", "")))
+		e_ring.append(int(e.get("ring", 0)))
+		e_cut.append(Vector2(float(e.get("ca", 0.0)), float(e.get("cb", 0.0))))
+		(node_edges[e_a[i]] as Array).append(i)
+		(node_edges[e_b[i]] as Array).append(i)
+		var seen := {}
+		for p in e_pts[i]:
+			var k := Vector2i(floori(p.x / CELL), floori(p.y / CELL))
+			if not seen.has(k):
+				seen[k] = true
+				if not _grid.has(k):
+					_grid[k] = []
+				(_grid[k] as Array).append(i)
+
+
+static func pts(F: PackedFloat32Array, rng: Array) -> PackedVector2Array:
+	var s := int(rng[0])
+	var n := int(rng[1])
+	var out := PackedVector2Array()
+	out.resize(n)
+	for k in n:
+		out[k] = Vector2(F[(s + k) * 2], F[(s + k) * 2 + 1])
+	return out
+
+
+func edge_count() -> int:
+	return e_a.size()
+
+
+## Qirraning umumiy eni (trotuarsiz), metr.
+func carriage_width(e: int) -> float:
+	return (e_f[e] + e_bk[e]) * e_lw[e] + e_med[e]
+
+
+## Yaqin atrofdagi qirralar.
+func edges_near(p: Vector2, r: float) -> Array:
+	var out := {}
+	var k0 := Vector2i(floori((p.x - r) / CELL), floori((p.y - r) / CELL))
+	var k1 := Vector2i(floori((p.x + r) / CELL), floori((p.y + r) / CELL))
+	for x in range(k0.x, k1.x + 1):
+		for y in range(k0.y, k1.y + 1):
+			var k := Vector2i(x, y)
+			if _grid.has(k):
+				for e in _grid[k]:
+					out[e] = true
+	return out.keys()
+
+
+## nav.gd bilan mos: eng yaqin tugun (chorraha) id si. Kamida 2-darajali ko'chalar afzal.
+func nearest(p: Vector2) -> int:
+	var r := nearest_road(p, 250.0, 2)
+	if r.is_empty():
+		r = nearest_road(p, 2000.0)
+	if r.is_empty():
+		return 0
+	var e: int = r["edge"]
+	return e_a[e] if r["dist"] < e_len[e] * 0.5 else e_b[e]
+
+
+## Eng yaqin yo'l nuqtasi: {edge, dist (boshidan, m), point, off (markazdan, o'ngga +), d2}
+func nearest_road(p: Vector2, r := 200.0, min_rank := 0) -> Dictionary:
+	var best := {}
+	var bd := INF
+	for e in edges_near(p, r):
+		if e_rank[e] < min_rank:
+			continue
+		var line := e_pts[e]
+		var acc := 0.0
+		for i in line.size() - 1:
+			var a := line[i]
+			var b := line[i + 1]
+			var ab := b - a
+			var L := ab.length()
+			if L < 0.01:
+				continue
+			var t := clampf((p - a).dot(ab) / (L * L), 0.0, 1.0)
+			var q := a + ab * t
+			var d2 := p.distance_squared_to(q)
+			if d2 < bd:
+				bd = d2
+				var dir := ab / L
+				var right := Vector2(-dir.y, dir.x)
+				best = {"edge": e, "dist": acc + L * t, "point": q, "off": (p - q).dot(right), "d2": d2, "dir": dir}
+			acc += L
+	return best
+
+
+## Polilinyada masofa bo'yicha nuqta va yo'nalish: [Vector2 nuqta, Vector2 yo'nalish]
+static func sample(line: PackedVector2Array, d: float) -> Array:
+	var acc := 0.0
+	for i in line.size() - 1:
+		var a := line[i]
+		var b := line[i + 1]
+		var L := a.distance_to(b)
+		if acc + L >= d or i == line.size() - 2:
+			var t := clampf((d - acc) / maxf(L, 0.001), 0.0, 1.0)
+			return [a.lerp(b, t), (b - a) / maxf(L, 0.001)]
+		acc += L
+	return [line[0], Vector2.RIGHT]
+
+
+## Polilinyani o'ngga off metrga suradi (burchaklarda miter).
+static func offset_line(line: PackedVector2Array, off: float) -> PackedVector2Array:
+	var n := line.size()
+	var out := PackedVector2Array()
+	out.resize(n)
+	for i in n:
+		var d0 := (line[i] - line[maxi(i - 1, 0)]).normalized() if i > 0 else Vector2.ZERO
+		var d1 := (line[mini(i + 1, n - 1)] - line[i]).normalized() if i < n - 1 else Vector2.ZERO
+		var d := (d0 + d1).normalized()
+		if d == Vector2.ZERO:
+			d = d0 if d0 != Vector2.ZERO else d1
+		var r := Vector2(-d.y, d.x)
+		var k := 1.0
+		if d0 != Vector2.ZERO and d1 != Vector2.ZERO:
+			k = 1.0 / maxf(0.35, r.dot(Vector2(-d0.y, d0.x)))
+		out[i] = line[i] + r * off * k
+	return out
+
+
+## Qator markazining polilinyasi. forward = a->b yo'nalishda, lane 0 = o'ng chetdagi emas, o'rtaga yaqin qator.
+## Natija harakat yo'nalishida tartiblangan.
+func lane_line(e: int, forward: bool, lane: int) -> PackedVector2Array:
+	var n := e_f[e] if forward else e_bk[e]
+	lane = clampi(lane, 0, maxi(n - 1, 0))
+	var base := 0.0
+	if e_bk[e] == 0 or e_f[e] == 0:
+		base = -(n * e_lw[e]) / 2.0     # bir tomonlama: qatorlar markaz atrofida
+	else:
+		base = e_med[e] / 2.0
+	var off := base + (lane + 0.5) * e_lw[e]
+	var line := e_pts[e]
+	if not forward:
+		line = line.duplicate()
+		line.reverse()
+	return offset_line(line, off)
+
+
+## Trotuar chizig'i (piyodalar uchun). side = +1 o'ng, -1 chap (a->b ga nisbatan).
+func sidewalk_line(e: int, side: int) -> PackedVector2Array:
+	var half := carriage_width(e) / 2.0 + e_sw[e] * 0.5
+	if e_sw[e] <= 0.0:
+		half = carriage_width(e) / 2.0 + 1.0
+	return offset_line(e_pts[e], half * side)
+
+
+## Tugundan chiqib ketish mumkin bo'lgan qirralar: [[qirra, forward]]
+func exits(node: int, from_edge := -1) -> Array:
+	var out := []
+	for e in node_edges[node]:
+		if e == from_edge and node_edges[node].size() > 1:
+			continue
+		if e_a[e] == node and e_f[e] > 0:
+			out.append([e, true])
+		elif e_b[e] == node and e_bk[e] > 0:
+			out.append([e, false])
+	return out
+
+
+## Svetofor holati: tugundagi qirralar yo'nalish bo'yicha ikki guruhga bo'linadi.
+## phase: o'yin vaqti (soniya). Natija "green" / "yellow" / "red".
+func light_state(node: int, edge: int, phase: float, cycle := 30.0) -> String:
+	if node_signal[node] == 0:
+		return "green"
+	var ref := _heading_at(node, node_edges[node][0])
+	var h := _heading_at(node, edge)
+	var group := 0 if absf(sin(h - ref)) < 0.7071 else 1
+	var t := fmod(phase + float(node % 7) * 3.0, cycle)
+	var half := cycle / 2.0
+	var mine := group == (0 if t < half else 1)
+	var tt := fmod(t, half)
+	if mine:
+		return "yellow" if tt > half - 3.0 else "green"
+	return "red"
+
+
+func _heading_at(node: int, e: int) -> float:
+	var line := e_pts[e]
+	var d: Vector2
+	if e_a[e] == node:
+		d = line[mini(1, line.size() - 1)] - line[0]
+	else:
+		d = line[line.size() - 2] - line[line.size() - 1]
+	return d.angle()
+
+
+## GPS: A* tugunlar bo'yicha (bir tomonlama yo'llar hisobga olinadi). Natija nuqtalar.
+func route(from: Vector2, to: Vector2) -> PackedVector2Array:
+	var s := nearest_road(from, 300.0)
+	var g := nearest_road(to, 300.0)
+	if s.is_empty() or g.is_empty():
+		return PackedVector2Array([from, to])
+	var start_nodes := [e_b[s["edge"]], e_a[s["edge"]]]
+	var goal_edge: int = g["edge"]
+	var goal := {e_a[goal_edge]: true, e_b[goal_edge]: true}
+	var open := {}
+	var gs := {}
+	var came := {}
+	for n in start_nodes:
+		gs[n] = node_pos[n].distance_to(from)
+		open[n] = gs[n] + node_pos[n].distance_to(to)
+		came[n] = -1
+	var reached := -1
+	var guard := 0
+	while not open.is_empty() and guard < 60000:
+		guard += 1
+		var cur := -1
+		var cf := INF
+		for k in open:
+			if open[k] < cf:
+				cf = open[k]
+				cur = k
+		open.erase(cur)
+		if goal.has(cur):
+			reached = cur
+			break
+		for ex in exits(cur):
+			var e: int = ex[0]
+			var nb: int = e_b[e] if ex[1] else e_a[e]
+			# katta ko'chalar biroz afzal (haqiqiy haydovchidek)
+			var w := e_len[e] * (1.0 + 0.12 * (4 - mini(e_rank[e], 4)))
+			var ng: float = gs[cur] + w
+			if not gs.has(nb) or ng < gs[nb]:
+				gs[nb] = ng
+				came[nb] = [cur, e]
+				open[nb] = ng + node_pos[nb].distance_to(to)
+	var out := PackedVector2Array()
+	if reached < 0:
+		return PackedVector2Array([from, to])
+	var chain := []
+	var c = reached
+	while came.has(c) and came[c] is Array:
+		chain.push_front(came[c])
+		c = came[c][0]
+	out.append(s["point"])
+	for st in chain:
+		var e: int = st[1]
+		var line := e_pts[e]
+		if e_a[e] != st[0]:
+			line = line.duplicate()
+			line.reverse()
+		out.append_array(line)
+	out.append(g["point"])
+	out.append(to)
+	return out
+
+
+## Minimap uchun: [[a, b, en]] segmentlar.
+func segments(min_rank := 0) -> Array:
+	var out := []
+	for e in e_a.size():
+		if e_rank[e] < min_rank:
+			continue
+		var line := e_pts[e]
+		for i in line.size() - 1:
+			out.append([line[i], line[i + 1], carriage_width(e)])
+	return out
