@@ -4,6 +4,7 @@ const SpikeLog = preload("res://scripts/spike_log.gd")
 ## Binolar, bog'lar, suv, metro, xizmat joylari, navigator yo'li ko'rinadi.
 
 const UI = preload("res://scripts/ui_kit.gd")
+const LineIcons = preload("res://scripts/line_icons.gd")
 
 var city
 var main
@@ -61,6 +62,10 @@ func _center() -> Vector2:
 	return Vector2(p.x, p.z)
 
 func _scale() -> float:
+	if vector and not big:
+		return size.x * VIS / span   # chetlari so'nadi: ko'rinadigan doira ~ span metr
+	if vector and big:
+		return minf(size.x, size.y) / 2600.0 * zoom
 	if big:
 		return minf(size.x, size.y) / (1050.0 if city.get("map_tex") == null else 2600.0) * zoom
 	return size.x / span
@@ -147,6 +152,12 @@ const RECOLOR_SHADER := """
 shader_type canvas_item;
 uniform int mode = 0;          // 0 mini-xarita (Toshkent ko'chasi ranglari), 1 qog'oz xarita
 uniform float night = 0.0;
+uniform float big_a = 1.0;     // mode 2 (shisha): katta xaritada qatlam quyuqroq
+uniform vec2 vp = vec2(1920.0, 1080.0);
+uniform vec2 fc = vec2(0.0);
+uniform vec2 fhb = vec2(100.0);
+uniform float fcircle = 1.0;
+uniform float fsoft = 0.0;     // > 0: chetga qarab so'nadi (ramkasiz)
 // osm_city.build_map_texture() ranglari -> eng yaqin rang sinfi -> o'z palitramiz
 const vec3 SRC[15] = vec3[15](
 	vec3(0.53, 0.51, 0.43), vec3(0.36, 0.55, 0.28), vec3(0.45, 0.52, 0.36), vec3(0.33, 0.58, 0.33),
@@ -163,6 +174,16 @@ const vec3 PAPR[15] = vec3[15](
 	vec3(0.52, 0.67, 0.8), vec3(0.91, 0.84, 0.71), vec3(0.87, 0.81, 0.7), vec3(0.9, 0.84, 0.7),
 	vec3(0.88, 0.82, 0.71), vec3(0.83, 0.68, 0.55), vec3(0.79, 0.63, 0.5), vec3(0.52, 0.39, 0.27),
 	vec3(0.99, 0.97, 0.92), vec3(0.99, 0.95, 0.85), vec3(0.94, 0.65, 0.4));
+// mode 2 "shisha": och, yarim shaffof, rangsizroq; orqadagi xira dunyo ko'rinib turadi
+const vec4 ICE[15] = vec4[15](
+	vec4(1.0, 1.0, 1.0, 0.04), vec4(0.62, 0.9, 0.62, 0.22), vec4(0.7, 0.85, 0.7, 0.14), vec4(0.62, 0.92, 0.62, 0.22),
+	vec4(0.55, 0.8, 1.0, 0.45), vec4(1.0, 1.0, 1.0, 0.1), vec4(1.0, 1.0, 1.0, 0.06), vec4(1.0, 1.0, 1.0, 0.05),
+	vec4(1.0, 1.0, 1.0, 0.05), vec4(1.0, 1.0, 1.0, 0.2), vec4(1.0, 0.96, 0.9, 0.18), vec4(1.0, 1.0, 1.0, 0.08),
+	vec4(1.0, 1.0, 1.0, 0.5), vec4(1.0, 1.0, 1.0, 0.72), vec4(1.0, 0.9, 0.7, 0.85));
+float sd_round(vec2 p, vec2 b, float r) {
+	vec2 q = abs(p) - b + r;
+	return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
 void fragment() {
 	vec4 t = texture(TEXTURE, UV);
 	float best = 9.0;
@@ -172,13 +193,25 @@ void fragment() {
 		float e = dot(d, d);
 		if (e < best) { best = e; bi = i; }
 	}
-	vec3 o = mode == 0 ? MINI[bi] : PAPR[bi];
-	if (mode == 0) {
-		o = mix(o, o * vec3(0.55, 0.62, 0.9), night * 0.7);
-	} else {
-		o = mix(o, o * vec3(0.62, 0.68, 0.92), night * 0.55);
+	float fa = 1.0;
+	if (fsoft > 0.0) {
+		vec2 p = SCREEN_UV * vp - fc;
+		float d = fcircle > 0.5 ? length(p) - fhb.x : sd_round(p, fhb, 40.0);
+		fa = clamp(-d / fsoft, 0.0, 1.0);
 	}
-	COLOR = vec4(o, t.a * COLOR.a);
+	if (mode == 2) {
+		vec4 q = ICE[bi];
+		vec3 qc = mix(q.rgb, q.rgb * vec3(0.75, 0.8, 1.0), night * 0.5);
+		COLOR = vec4(qc, clamp(q.a * big_a, 0.0, 1.0) * t.a * COLOR.a * fa);
+	} else {
+		vec3 o = mode == 0 ? MINI[bi] : PAPR[bi];
+		if (mode == 0) {
+			o = mix(o, o * vec3(0.55, 0.62, 0.9), night * 0.7);
+		} else {
+			o = mix(o, o * vec3(0.62, 0.68, 0.92), night * 0.55);
+		}
+		COLOR = vec4(o, t.a * COLOR.a * fa);
+	}
 }
 """
 
@@ -200,6 +233,9 @@ func update_rot() -> void:
 	rot = lerp_angle(rot, -PI / 2.0 - f.angle(), 0.25)
 
 func _draw() -> void:
+	if vector and city.get("graph") != null:
+		_draw_vector()
+		return
 	var k := _scale()
 	if not external_tex:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.36, 0.47, 0.3) if big else Color(0.05, 0.08, 0.16))
@@ -321,3 +357,238 @@ func _draw() -> void:
 			draw_circle(cs + Vector2(-5, 6), 2.5, Color(0.05, 0.06, 0.1))
 			draw_circle(cs + Vector2(5, 6), 2.5, Color(0.05, 0.06, 0.1))
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.3, 0.19, 0.1, 0.25), false, 2.0)
+
+
+# ---------------------------------------------------------------------------
+# Vektor xarita (muzli shisha HUD): yo'llar grafdan, binolar OBB dan, aniq va silliq chiziladi.
+# Rasm (map_tex) ishlatilmaydi: kichik xaritada piksellar ko'rinmaydi. Geometriya o'yinchi atrofida
+# keshlanadi va faqat ancha siljiganda yangilanadi; har kadr faqat Transform2D * massiv.
+# ---------------------------------------------------------------------------
+const VIS := 0.62                 # kichik xaritaning so'nmaydigan qismi (diametr ulushi)
+const BCELL := 128.0
+const ICE := Color(0.62, 0.88, 1.0)
+## daraja -> [eni px, oq shaffofligi]
+const RANK_W := [[2.0, 0.34], [2.6, 0.48], [3.2, 0.56], [4.2, 0.66], [4.8, 0.72], [6.0, 0.86], [7.0, 0.92]]
+var vector := false
+var _vc_c := Vector2(INF, INF)
+var _vc_r := 0.0
+var _vc_e: Array = []             # [PackedVector2Array, rank, markaz, radius]
+var _vc_b: Array = []             # [PackedVector2Array, markaz]
+var _bgrid := {}
+var _bcount := 0
+
+func _bld_index() -> void:
+	var obbs: Array = city.footprint_obb
+	if obbs.size() == _bcount:
+		return
+	if obbs.size() < _bcount:
+		_bgrid.clear()
+		_bcount = 0
+	for i in range(_bcount, obbs.size()):
+		var o: Array = obbs[i]
+		var hx: float = float(o[3])
+		var hz: float = float(o[4])
+		if hx < 2.0 or hz < 2.0:
+			continue
+		var cx: float = float(o[0])
+		var cz: float = float(o[1])
+		var cs := cos(float(o[2]))
+		var sn := sin(float(o[2]))
+		var u := Vector2(cs, sn)
+		var v := Vector2(-sn, cs)
+		var ce := Vector2(cx, cz)
+		var poly := PackedVector2Array([ce + u * hx + v * hz, ce - u * hx + v * hz, ce - u * hx - v * hz, ce + u * hx - v * hz])
+		var key := Vector2i(floori(cx / BCELL), floori(cz / BCELL))
+		if not _bgrid.has(key):
+			_bgrid[key] = []
+		(_bgrid[key] as Array).append([poly, ce])
+	_bcount = obbs.size()
+
+func _vec_cache(c: Vector2, r: float) -> void:
+	if c.distance_to(_vc_c) < r * 0.3 and absf(r - _vc_r) < _vc_r * 0.25:
+		return
+	_vc_c = c
+	_vc_r = r
+	var rr := r * 1.6
+	_vc_e.clear()
+	var g = city.graph
+	for e in g.edges_near(c, rr):
+		var pts: PackedVector2Array = g.e_pts[e]
+		var lo := pts[0]
+		var hi := pts[0]
+		for q in pts:
+			lo = Vector2(minf(lo.x, q.x), minf(lo.y, q.y))
+			hi = Vector2(maxf(hi.x, q.x), maxf(hi.y, q.y))
+		_vc_e.append([pts, int(g.e_rank[e]), (lo + hi) * 0.5, (hi - lo).length() * 0.5])
+	_vc_e.sort_custom(func(a, b): return a[1] < b[1])
+	_vc_b.clear()
+	_bld_index()
+	var k0 := Vector2i(floori((c.x - rr) / BCELL), floori((c.y - rr) / BCELL))
+	var k1 := Vector2i(floori((c.x + rr) / BCELL), floori((c.y + rr) / BCELL))
+	for x in range(k0.x, k1.x + 1):
+		for y in range(k0.y, k1.y + 1):
+			var cell = _bgrid.get(Vector2i(x, y))
+			if cell != null:
+				_vc_b.append_array(cell)
+
+## dunyo -> ekran (mp() bilan bir xil): s = size/2 + R(rot) * (-k) * (p - c)
+func _xf() -> Transform2D:
+	var k := _scale()
+	var c := _center()
+	var r := 0.0 if big else rot
+	var t := Transform2D(r, Vector2(-k, -k), 0.0, Vector2.ZERO)
+	t.origin = size / 2.0 - t.basis_xform(c)
+	return t
+
+func _draw_vector() -> void:
+	var k := _scale()
+	var c := _center()
+	var vr := size.length() * 0.5 / k          # ko'rinadigan radius (m)
+	if big:
+		# katta xarita: kesh ekrandagi hududga qarab (har siljishda emas)
+		_vec_cache(c, maxf(vr, 300.0))
+	else:
+		_vec_cache(c, maxf(vr, 120.0))
+	var xf := _xf()
+	var night: float = clampf(night_k, 0.0, 1.0)
+	# binolar: juda xira oq dog'lar (kichik masshtabda chizilmaydi)
+	if k > 0.16:
+		var bc := Color(1, 1, 1, (0.09 if big else 0.13) * (1.0 - 0.3 * night))
+		var lim := vr * 1.05
+		for b in _vc_b:
+			if (b[1] as Vector2).distance_to(c) < lim:
+				draw_colored_polygon(xf * (b[0] as PackedVector2Array), bc)
+	# yo'llar: avval yupqa qorong'i soya (yorug' fonda ham ko'rinadi), keyin oq
+	var wmul := 0.8 if big else 0.85
+	var zk := clampf(k / (1.0 if not big else 0.45), 0.75, 1.35) if big else 1.0
+	var vis: Array = []
+	for e in _vc_e:
+		var rk: int = e[1]
+		if big and k < 0.22 and rk == 0:
+			continue
+		if (e[2] as Vector2).distance_to(c) - float(e[3]) > vr:
+			continue
+		vis.append(e)
+	var shade := Color(0.04, 0.06, 0.09, 0.16)
+	for e in vis:
+		var rw: Array = RANK_W[clampi(e[1], 0, 6)]
+		draw_polyline(xf * (e[0] as PackedVector2Array), shade, float(rw[0]) * wmul * zk + 1.6, true)
+	for e in vis:
+		var rw2: Array = RANK_W[clampi(e[1], 0, 6)]
+		draw_polyline(xf * (e[0] as PackedVector2Array), Color(1, 1, 1, float(rw2[1])), float(rw2[0]) * wmul * zk, true)
+	# metro chiziqlari (katta xaritada, ingichka rangli)
+	if big and show_metro:
+		var st_pos := {}
+		for ms in city.metro:
+			st_pos[ms[0]] = ms[1]
+		for ln in METRO_LINES.slice(3):
+			var lp := PackedVector2Array()
+			for nm in ln[0]:
+				if st_pos.has(nm):
+					lp.append(st_pos[nm])
+			if lp.size() >= 2:
+				draw_polyline(xf * lp, Color(ln[1].r, ln[1].g, ln[1].b, 0.55), 2.5, true)
+	# navigator yo'li: muzli ko'k nur
+	var path: PackedVector2Array = main.route
+	if path.size() >= 2:
+		var pts := xf * path
+		var rc := Color(1.0, 0.85, 0.1) if main.settings.data.get("colorblind", false) else ICE
+		draw_polyline(pts, Color(rc, 0.16), 14.0, true)
+		draw_polyline(pts, Color(rc, 0.3), 9.0, true)
+		draw_polyline(pts, rc, 4.4, true)
+		draw_polyline(pts, Color(1, 1, 1, 0.9), 1.4, true)
+	var cen := size / 2.0
+	var rr2 := minf(size.x, size.y) * 0.5 * VIS if not big else INF
+	# joylar: faqat belgi (nomi katta xaritada sichqoncha ustida, kartada)
+	if show_poi:
+		for pz in (city.poi_list() if city.has_method("poi_list") else city.POIS):
+			var p: Vector2 = pz["pos"]
+			var sp: Vector2 = xf * p
+			if not big and sp.distance_to(cen) > rr2:
+				continue
+			if big and not Rect2(Vector2.ZERO, size).grow(-20).has_point(sp):
+				continue
+			var id: String = pz.get("id", "")
+			var shut: bool = closed.has(id)
+			var hv: bool = big and hover.get("id", "") == id
+			var rad := (19.0 if hv else 16.0) if big else 11.0
+			draw_circle(sp, rad + (6.0 if hv else 0.0), Color(1, 1, 1, 0.1) if hv else Color(0, 0, 0, 0))
+			draw_circle(sp, rad, Color(0.05, 0.07, 0.1, 0.55 if big else 0.45))
+			LineIcons.draw(self, poi_icon(id), sp, (18.0 if hv else 16.0) if big else 14.0, Color(1, 1, 1, 0.45 if shut else 1.0), 1.8)
+			if big:
+				var pc: Color = pz["col"]
+				draw_circle(sp + Vector2(rad * 0.68, rad * 0.68), 3.6, Color(pc, 0.95 if not shut else 0.4))
+	if big and show_districts:
+		var lf := UI.body_font(300)
+		for lb in city.labels:
+			var s3: Vector2 = xf * (lb[1] as Vector2)
+			if Rect2(Vector2.ZERO, size).has_point(s3):
+				var tt := String(lb[0]).to_upper()
+				draw_string(lf, s3 - Vector2(120, 0), tt, HORIZONTAL_ALIGNMENT_CENTER, 240, 15, Color(1, 1, 1, 0.42))
+	# manzil: muzli ko'k doira, ichida bayroqcha; kichik xaritada chetga yopishadi
+	var tp = main.target
+	if tp != null:
+		var ts: Vector2 = xf * (tp as Vector2)
+		if not big and ts.distance_to(cen) > rr2 - 4.0:
+			ts = cen + (ts - cen).normalized() * (rr2 - 4.0)
+		var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 260.0)
+		draw_circle(ts, 18.0 + 4.0 * pulse, Color(ICE, 0.18))
+		draw_circle(ts, 13.0 if not big else 16.0, ICE)
+		LineIcons.draw(self, "flag", ts, 15.0 if not big else 18.0, Color(0.05, 0.13, 0.19), 2.2)
+	# militsiya
+	for p in main.police.pursuers:
+		var bn: Node3D = p["body"]
+		var ps: Vector2 = xf * Vector2(bn.position.x, bn.position.z)
+		draw_circle(ps, 5.0, Color(1, 0.25, 0.3) if fmod(Time.get_ticks_msec() / 250.0, 2.0) < 1.0 else Color(0.3, 0.5, 1))
+	if not big:
+		return
+	# katta xaritada o'yinchi: oq o'q + yengil ko'k nur; mashina belgisi
+	var pp: Vector3 = main.player_pos()
+	var pc2: Vector2 = xf * Vector2(pp.x, pp.z)
+	for i in 4:
+		draw_circle(pc2, 30.0 - i * 6.0, Color(ICE, 0.06))
+	var h: float = main.player_heading()
+	var f := Vector2(-sin(h), -cos(h))
+	var fs := xf.basis_xform(f).normalized()
+	arrow(self, pc2, fs, 1.3)
+	if main.mode != "car" and main.car != null and not bool(main.state.get("car_locked")):
+		var cs: Vector2 = xf * Vector2(main.car.position.x, main.car.position.z)
+		draw_circle(cs, 15.0, Color(0.05, 0.07, 0.1, 0.55))
+		LineIcons.draw(self, "car", cs, 17.0, Color.WHITE, 1.8)
+
+var night_k := 0.0
+
+## Oq o'q (o'yinchi): f oldinga yo'nalish (ekranda), yumshoq soya bilan.
+static func arrow(ci: CanvasItem, c: Vector2, f: Vector2, s := 1.0) -> void:
+	var r := Vector2(-f.y, f.x)
+	var pts := PackedVector2Array([c + f * 11.0 * s, c - f * 7.5 * s + r * 7.8 * s, c - f * 3.6 * s, c - f * 7.5 * s - r * 7.8 * s])
+	var sh := PackedVector2Array()
+	for q in pts:
+		sh.append(q + Vector2(0, 1.6))
+	ci.draw_colored_polygon(sh, Color(0, 0, 0, 0.35))
+	ci.draw_colored_polygon(pts, Color.WHITE)
+
+## Joy turi -> chiziqli belgi.
+static func poi_icon(id: String) -> String:
+	match id:
+		"dxm", "police", "post", "notary", "tax", "court", "bank":
+			return "gov"
+		"sim":
+			return "chat"
+		"school":
+			return "cap"
+		"tuning", "dealer", "moyka":
+			return "car"
+		"fuel":
+			return "fuel"
+		"hospital", "sport", "pharmacy":
+			return "health"
+		"home":
+			return "pin"
+		"choyxona", "somsa", "osh", "kabob", "fastfud", "cafe":
+			return "food"
+		"kiyim":
+			return "shirt"
+		"sartarosh", "market", "shop":
+			return "bag"
+	return "pin"

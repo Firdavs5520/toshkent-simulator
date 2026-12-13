@@ -31,7 +31,7 @@ var data := {
 	"hud_speedo": true,
 	"hud_signal": true,
 	"map_rotate": true,
-	"hud_style": "tablo",
+	"hud_style": "shisha",
 	"hud_help": true,
 	"hud_fade": true,
 	"colorblind": false,

@@ -1,5 +1,14 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.14 (2026-12-13)
+- Yangi HUD: muzli shisha (ma'qullangan maket bo'yicha). Ramka yo'q, chetlari xiralashib dunyoga qo'shilib ketadi. Ingichka oq belgilar, kam matn.
+- Mini-xarita endi rasm emas, yo'l grafidan chiziladi: aniq va silliq yo'llar (katta yo'l qalinroq), xira binolar, ko'k nurli marshrut, oq o'q, chetga yopishadigan manzil bayroqchasi. Mashinada yurish tomoniga buriladi.
+- Hammasi chap pastda, xarita atrofida: ustida pul va soat, undan yuqorida vazifa (bayroqcha + masofa) va bitta xabar (3 soniyada yo'qoladi).
+- Spidometr ramkasiz: katta yengil raqam, ostida tezlik chegarasi (oshirsangiz qizaradi), uzatma va benzin.
+- Ochlik piyolada: choy qancha kam bo'lsa, shuncha ochsiz. Halqalar olib tashlandi.
+- M xarita: butun ekran muzli shisha ustida vektor xarita, chapda qatlam belgilari, o'ng pastda masshtab tugmalari, tepada tuman nomi, joy ustida ish vaqti va masofa kartasi.
+- Tuzatildi: ikki shader kompilyatsiya xatosi (xotira to'lib ketishiga sabab bo'lardi).
+
 ## v0.9.13 (2026-12-13)
 - HUD qaytadan, 3 ta o'z uslubimiz (sozlamalar > HUD uslubi): "Metro tablosi" (asosiy: qora taxta, sariq LED raqamlar), "Dasturxon" (pastda ikat tasma, Chorsu gumbazi xarita), "Ko'rinmas" (tepada kompas tasmasi, hammasi faqat kerak bo'lganda).
 - Matn o'rniga belgilar: tanga, soat, kalendar, piyola (ochlik), yostiq (uyqu), yurak (sog'liq), militsiya furajkalari (qidiruv), benzin, kalit (shikast), g'ildirak (teshik shina). Xabarlarda sarlavha so'zi o'rniga turi belgisi.

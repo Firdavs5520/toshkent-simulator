@@ -386,6 +386,8 @@ func _boot() -> void:
 		var mt: Node = load("res://tools/osm/map_tour.gd").new()
 		add_child(mt)
 		mt.run(self)
+	elif "--mockframes" in args:
+		_mock_frames.call_deferred()
 	elif "--cleanshots" in args:
 		_clean_shots()
 	elif "--hudshots" in args:
@@ -699,6 +701,72 @@ func _clean_shots() -> void:
 		await _shot("/tmp/clean_%s.png" % h[1])
 	get_tree().quit()
 
+## Dizayn maketi uchun: HUD siz haqiqiy xarita kadrlari + atrofdagi yo'l/bino/joy ma'lumotlari (JSON).
+func _mock_frames() -> void:
+	force_new_start = true
+	start_game(3, true)
+	force_new_start = false
+	state.tut = 5
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	state.hour = 10.5
+	_update_env(true)
+	await get_tree().create_timer(3.0).timeout
+	var home: Vector3 = foot.position
+	_place_on_foot(home + Vector3(30, 0.3, 10))
+	Input.action_press("gas")
+	await get_tree().create_timer(2.0).timeout
+	hud.visible = false
+	await get_tree().process_frame
+	await _shot("/tmp/mf_foot.png")
+	_mock_dump("/tmp/mf_foot.json", 420.0)
+	Input.action_release("gas")
+	hud.visible = true
+	state.car_locked = false
+	sync_car_lock()
+	var fq: Vector2 = safety.free_point(Vector2(foot.position.x + 6.0, foot.position.z))
+	car.reset_to(Vector3(fq.x, 0, fq.y), 0.0)
+	_enter_car_mode()
+	var cp: Vector3 = car.position
+	set_waypoint(Vector2(cp.x + 300.0, cp.z + 420.0))
+	Input.action_press("gas")
+	await get_tree().create_timer(3.5).timeout
+	hud.visible = false
+	await get_tree().process_frame
+	await _shot("/tmp/mf_car.png")
+	_mock_dump("/tmp/mf_car.json", 520.0)
+	Input.action_release("gas")
+	_mock_dump("/tmp/mf_big.json", 1500.0)
+	get_tree().quit()
+
+func _mock_dump(path: String, r: float) -> void:
+	var pp := player_pos()
+	var c := Vector2(pp.x, pp.z)
+	var out := {"c": [c.x, c.y], "rot": hud.map.rot, "kmh": absf(car.v) * 3.6, "edges": [], "blds": [], "pois": [], "route": [], "target": null, "district": story.district(c) if story != null else "", "street": hud.where_l.text}
+	if real_map and city.get("graph") != null:
+		var g = city.graph
+		for e in g.edges_near(c, r):
+			var pts := []
+			for q in g.e_pts[e]:
+				pts.append([snappedf(q.x - c.x, 0.1), snappedf(q.y - c.y, 0.1)])
+			out["edges"].append({"r": g.e_rank[e], "w": g.carriage_width(e), "p": pts})
+		for o in city.footprint_obb:
+			var dx: float = float(o[0]) - c.x
+			var dz: float = float(o[1]) - c.y
+			if absf(dx) < r and absf(dz) < r:
+				out["blds"].append([snappedf(dx, 0.1), snappedf(dz, 0.1), o[2], o[3], o[4]])
+	for pz in poi_list():
+		var pv: Vector2 = pz["pos"]
+		if pv.distance_to(c) < r * 1.2:
+			out["pois"].append({"n": Lang.t(pz["name"]), "id": pz.get("id", ""), "d": [pv.x - c.x, pv.y - c.y], "col": pz["col"].to_html(false)})
+	for q in route:
+		out["route"].append([snappedf(q.x - c.x, 0.1), snappedf(q.y - c.y, 0.1)])
+	if target != null:
+		var t: Vector2 = target
+		out["target"] = [t.x - c.x, t.y - c.y]
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(JSON.stringify(out))
+	f.close()
+
 ## HUD tekshiruvi: 6 holat (piyoda, mashina, missiya, ichkari, tun, katta xarita) -> /tmp/hud_<n>.png
 func _hud_shots() -> void:
 	force_new_start = true
@@ -710,7 +778,7 @@ func _hud_shots() -> void:
 	_update_env(true)
 	await get_tree().create_timer(3.0).timeout
 	var only := OS.get_environment("HUD_ONLY")
-	var styles: Array = ["tablo", "dasturxon", "minimal"] if only == "" else Array(only.split(","))
+	var styles: Array = ["shisha"] if only == "" else Array(only.split(","))
 	var home: Vector3 = foot.position
 	for st: String in styles:
 		hud.set_style(st)
