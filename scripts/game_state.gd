@@ -22,6 +22,7 @@ var bank_log: Array = []         # [{text, sum}]
 var stats := {"taxi": 0, "delivery": 0, "damoq": 0, "ambulance": 0, "wedding": 0, "fines": 0, "prison": 0}
 var car_pos := Vector3(60, 0, -258)
 var car_heading := 0.0
+var map_ver := ""               # "osm" = koordinatalar haqiqiy xaritada (eski saqlashlar bo'sh)
 var player_pos := Vector3(60, 0, -262)
 var prison := 0.0               # qolgan qamoq vaqti (yuklashda tiklanadi)
 var on_foot := false            # saqlanganda piyoda edimi
@@ -124,7 +125,7 @@ func save(s := -1) -> void:
 		slot = s
 	var cf := ConfigFile.new()
 	saved_at = Time.get_datetime_string_from_system(false, true)
-	for k in ["money", "passport", "sim", "phone_number", "licence", "owned", "car", "fuel", "health", "tuning", "hour", "day", "messages", "bank_log", "stats", "car_pos", "car_heading", "player_pos", "saved_at", "promos", "fines", "hunger", "energy", "plate", "price_k", "usd", "loan", "bills", "unpaid", "tax_due", "tax_late", "fine_day", "licence_back", "strikes", "sick", "daily", "achievements", "rep", "last_login", "streak", "oil", "flat", "furniture", "pet", "impounded", "tut", "mission", "life_path", "collected", "districts_done", "secret_done", "battery", "phone_wall", "phone_case", "skills", "dirt", "mood", "weight", "hair_days", "beard_days", "clothes_dirt", "home_clean", "look", "properties", "business", "followers", "key_lost", "alarm", "gang_rep", "agent", "agent_info", "prison", "on_foot"]:
+	for k in ["money", "passport", "sim", "phone_number", "licence", "owned", "car", "fuel", "health", "tuning", "hour", "day", "messages", "bank_log", "stats", "car_pos", "car_heading", "player_pos", "saved_at", "promos", "fines", "hunger", "energy", "plate", "price_k", "usd", "loan", "bills", "unpaid", "tax_due", "tax_late", "fine_day", "licence_back", "strikes", "sick", "daily", "achievements", "rep", "last_login", "streak", "oil", "flat", "furniture", "pet", "impounded", "tut", "mission", "life_path", "collected", "districts_done", "secret_done", "battery", "phone_wall", "phone_case", "skills", "dirt", "mood", "weight", "hair_days", "beard_days", "clothes_dirt", "home_clean", "look", "properties", "business", "followers", "key_lost", "alarm", "gang_rep", "agent", "agent_info", "prison", "on_foot", "map_ver"]:
 		cf.set_value("g", k, get(k))
 	cf.set_value("g", "save_ver", 2)
 	# avval vaqtinchalik faylga, keyin almashtirish: yozish paytida o'chsa slot buzilmaydi

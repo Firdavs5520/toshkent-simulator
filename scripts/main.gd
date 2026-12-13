@@ -188,6 +188,7 @@ func _boot() -> void:
 	foot = OnFoot.new()
 	if real_map:
 		foot.bound = 60000.0
+		car.bound = 60000.0
 	add_child(foot)
 	foot.visible = false
 	foot.process_mode = Node.PROCESS_MODE_DISABLED
@@ -479,19 +480,26 @@ func prison_pos() -> Vector2:
 
 ## Haqiqiy xaritada saqlangan mashina joyi yo'lda bo'lmasa, Chilonzordagi boshlang'ich joyga.
 func _osm_fix_car_pos() -> void:
-	var near: Dictionary = city.graph.nearest_road(Vector2(state.car_pos.x, state.car_pos.z), 30.0, 1)
-	if not near.is_empty() and absf(float(near["off"])) < city.graph.carriage_width(near["edge"]) * 0.5:
-		return
+	# eski (o'yinchoq shahar) koordinatalari haqiqiy xaritada ma'nosiz: bir marta boshlang'ich joyga
+	if state.map_ver == "osm":
+		var near: Dictionary = city.graph.nearest_road(Vector2(state.car_pos.x, state.car_pos.z), 30.0, 1)
+		if not near.is_empty() and absf(float(near["off"])) < city.graph.carriage_width(near["edge"]) * 0.5:
+			return
 	var r: Dictionary = city.graph.nearest_road(city.spawn, 200.0, 2)
 	var p: Vector2 = city.spawn
 	var h := 0.0
 	if not r.is_empty():
 		var d: Vector2 = r["dir"]
 		var e: int = r["edge"]
+		if int(city.graph.e_f[e]) == 0:
+			d = -d       # faqat teskari yo'nalishli bir tomonlama ko'cha
 		p = r["point"] + Vector2(-d.y, d.x) * float(city.graph.e_lw[e]) * (float(city.graph.e_med[e]) * 0.5 / maxf(0.1, float(city.graph.e_lw[e])) + 0.5)
-		h = atan2(-d.x, -d.y)
+		h = atan2(d.x, d.y)   # o'yinchi mashinasi yo'l yo'nalishida (qarama-qarshi oqimga emas)
 	state.car_pos = Vector3(p.x, 0, p.y)
 	state.car_heading = h
+	if state.map_ver != "osm":
+		state.player_pos = state.car_pos + Vector3(cos(h), 0, -sin(h)) * 2.5
+		state.map_ver = "osm"
 
 ## Haqiqiy xarita sinovi: o'yin ichidan kadrlar (ko'cha, mashina ichidan, havodan, minimap).
 ## Haqiqiy xaritadagi qo'lda qurilgan joylar: bozor, vokzal, stadion, bog', skameykalar.
