@@ -250,6 +250,13 @@ func _sl_process(_d: float) -> void:
 	var gen_on := station in [1, 2]
 	if pb:
 		var n := pb.get_frames_available()
+		if not _menu and not gen_on and _ping_t < 0.0 and _sting_t < 0.0:
+			# jim: namuna-namuna hisoblamaymiz, bir martada sukut beriladi
+			if n > 0:
+				var z := PackedVector2Array()
+				z.resize(n)
+				pb.push_buffer(z)
+			n = 0
 		for i in n:
 			var v := 0.0
 			if _menu:

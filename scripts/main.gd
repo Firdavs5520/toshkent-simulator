@@ -283,6 +283,7 @@ func _boot() -> void:
 	settings.boot_end()
 	if settings.safe_mode:
 		hud.toast(Lang.t("Oldingi safar o'yin oxirigacha ochilmadi: grafika pasaytirildi (Sozlamalarda o'zgartirsa bo'ladi)"), UI.GOLD)
+	safety._fp_index()   # bino izlari indeksi yuklash paytida (o'yinda 100 ms qotmasin)
 	Engine.max_fps = int(settings.data["fps_limit"])
 	var args := OS.get_cmdline_user_args()
 	if "--autotest" in args:
@@ -329,6 +330,8 @@ func _boot() -> void:
 		_cabin_shots()
 	elif "--seqshots" in args:
 		_seq_shots()
+	elif "--spiketest" in args:
+		_spike_test()
 	elif "--playtest" in args:
 		_playtest()
 	elif "--pedshots" in args:
@@ -2174,6 +2177,38 @@ func _ped_shots() -> void:
 	cam.global_position = Vector3(along0 + 2 * 2.6 + 1.6, 1.6, line + 11.8 + 2.2)
 	cam.look_at(Vector3(along0 + 2 * 2.6, 1.3, line + 11.8), Vector3.UP)
 	await _shot("/tmp/ped_close2.png")
+	get_tree().quit()
+
+## Qotish testi: turib, piyoda va mashinada; har bosqichda 33 ms+ kadrlar soni.
+func _spike_test() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 10.0
+	_update_env(true)
+	var sl: Node = get_node("SpikeLog")
+	await get_tree().create_timer(3.0).timeout
+	for ph in [["stand", 30.0, ""], ["drive", 60.0, "gas"], ["walk", 30.0, "gas"]]:
+		if ph[0] == "walk":
+			Input.action_release("gas")
+			_exit_car()
+			await get_tree().create_timer(2.0).timeout
+		var s0: int = sl.spikes
+		var f0 := Engine.get_process_frames()
+		var t0 := Time.get_ticks_msec()
+		if ph[2] != "":
+			Input.action_press(ph[2])
+		var el := 0.0
+		while el < float(ph[1]):
+			await get_tree().create_timer(2.0).timeout
+			el += 2.0
+			if ph[0] == "drive" and int(el) % 8 == 0:
+				Input.action_press("left" if int(el) % 16 == 0 else "right")
+				await get_tree().create_timer(0.6).timeout
+				Input.action_release("left")
+				Input.action_release("right")
+		Input.action_release("gas")
+		var fr := Engine.get_process_frames() - f0
+		print("SPIKETEST %s frames=%d avg_ms=%.1f spikes=%d worst=%.1f pos=%s" % [ph[0], fr, float(Time.get_ticks_msec() - t0) / maxf(1.0, fr), sl.spikes - s0, sl.worst_ms, player_pos()])
 	get_tree().quit()
 
 func _playtest() -> void:

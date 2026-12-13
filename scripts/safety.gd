@@ -182,12 +182,40 @@ func _repair(delta: float) -> void:
 
 # ---------- bino ichida qolib ketish (183, 185) ----------
 
+## Binolar izi bo'yicha 64 m katakli indeks: har tekshiruvda o'n minglab izni aylanib chiqmaymiz (21 ms qotish edi).
+const FP_CELL := 64.0
+var _fp_grid := {}
+var _fp_count := -1
+
+func _fp_index() -> void:
+	var fps: Array = main.city.footprints
+	if fps.size() == _fp_count:
+		return
+	var from := _fp_count
+	if fps.size() < _fp_count or _fp_count < 0:
+		_fp_grid.clear()
+		from = 0
+	_fp_count = fps.size()
+	for i in range(from, fps.size()):   # yangi qo'shilganlarnigina (plitkalar asta-sekin keladi)
+		var rr: Rect2 = fps[i]
+		if rr.size.x <= 6.0 or rr.size.y <= 6.0:
+			continue
+		var g := rr.grow(-1.0)
+		for cx in range(int(floor(g.position.x / FP_CELL)), int(floor(g.end.x / FP_CELL)) + 1):
+			for cz in range(int(floor(g.position.y / FP_CELL)), int(floor(g.end.y / FP_CELL)) + 1):
+				var k := Vector2i(cx, cz)
+				if not _fp_grid.has(k):
+					_fp_grid[k] = []
+				(_fp_grid[k] as Array).append(g)
+
 func _inside(p: Vector3) -> bool:
 	if p.y > 2.0:
 		return false
-	for r in main.city.footprints:
-		var rr: Rect2 = r
-		if rr.size.x > 6.0 and rr.size.y > 6.0 and rr.grow(-1.0).has_point(Vector2(p.x, p.z)):
+	_fp_index()
+	var q := Vector2(p.x, p.z)
+	var cell: Array = _fp_grid.get(Vector2i(int(floor(q.x / FP_CELL)), int(floor(q.y / FP_CELL))), [])
+	for r in cell:
+		if (r as Rect2).has_point(q):
 			return true
 	return false
 
