@@ -1,5 +1,11 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.7.1 — O'rnatish dasturi
+- Endi o'yin chiroyli o'rnatish dasturi bilan keladi: ish stolida va Pusk menyusida yorliq
+- O'yinning o'z ikonkasi (exe, yorliq, oyna)
+- O'chirish dasturi (Windows "Programmalar" ro'yxatida ko'rinadi)
+- Admin huquqi kerak emas, avto-yangilanish o'rnatilgan joyda ham ishlaydi
+
 ## v0.7.0 — Yangi ko'rinish va kino
 - O'yin boshi: kinematik intro (tong, "Burgut" poyezdi, Shimoliy vokzal, Jasur kutib oladi), o'tkazib yuborish mumkin
 - Yangi bosh menyu: jonli 3D shahar kadrlari, katta logotip, ikat naqshi, menyu musiqasi
