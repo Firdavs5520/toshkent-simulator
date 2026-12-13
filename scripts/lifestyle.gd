@@ -388,7 +388,7 @@ func _friend_help() -> void:
 	var st = main.state
 	if not _help.is_empty() or not st.sim or main.jobs.active():
 		return
-	var id: int = main.nav.nearest(Vector2(randf_range(-420, 420), randf_range(-420, 420)))
+	var id: int = main.nav.nearest(main.random_city_point(420.0))
 	var p: Vector2 = main.nav.pos[id]
 	var kinds := [["Sardor", "Oshna, mashinam yo'lda o'chib qoldi, akkumulyatorni ulab yuborasanmi?"],
 		["Jasur", "Uka, bozordan katta yuk oldim, uyga olib borishga yordam berasanmi?"],

@@ -7,10 +7,11 @@ const CarFactory = preload("res://scripts/car_factory.gd")
 const Humanoid = preload("res://scripts/humanoid.gd")
 const UI = preload("res://scripts/ui_kit.gd")
 
-const STADIUM := Vector2(-350, 140)
-const STATION := Vector2(-130, -395)
-const PARK := Vector2(150, 150)
-const RAIL_Z := -452.0
+var STADIUM := Vector2(-350, 140)
+var STATION := Vector2(-130, -395)
+var PARK := Vector2(150, 150)
+var RAIL_Z := -452.0
+var RAIL_DX := 0.0   # relslar va poyezd stansiya bilan birga suriladi
 const TRAIN_PERIOD := 160.0
 
 var main
@@ -25,6 +26,15 @@ var _pens := {}
 func setup(m) -> void:
 	main = m
 	c = m.city
+	STADIUM = m.remap(STADIUM)
+	var st0 := STATION
+	STATION = m.remap(STATION)
+	PARK = m.remap(PARK)
+	RAIL_Z = STATION.y - 57.0
+	RAIL_DX = STATION.x - st0.x
+	m.clear_area(STADIUM, 85.0)
+	m.clear_area(STATION + Vector2(0, -20), 130.0)
+	m.clear_area(PARK, 70.0)
 	_stadium()
 	_station()
 	_park()
@@ -120,8 +130,8 @@ func _station() -> void:
 	c.box(Vector3(s.x, 0.5, RAIL_Z + 7.0), Vector3(150, 1.0, 6), c.m(Color(0.6, 0.6, 0.6)), true)
 	var rail: StandardMaterial3D = c.m(Color(0.45, 0.42, 0.4), 0.4, 0.8)
 	for dz in [-0.75, 0.75]:
-		c.box(Vector3(-120, 0.12, RAIL_Z + dz), Vector3(230, 0.12, 0.08), rail, false)
-	c.box(Vector3(-120, 0.04, RAIL_Z), Vector3(230, 0.06, 3.2), c.m(Color(0.32, 0.28, 0.24)), false)
+		c.box(Vector3(-120 + RAIL_DX, 0.12, RAIL_Z + dz), Vector3(230, 0.12, 0.08), rail, false)
+	c.box(Vector3(-120 + RAIL_DX, 0.04, RAIL_Z), Vector3(230, 0.06, 3.2), c.m(Color(0.32, 0.28, 0.24)), false)
 	main.city.labels.append(["Shimoliy vokzal", s])
 	_station_square()
 	# tezyurar poyezd "Burgut": lokomotiv va 4 vagon
@@ -144,7 +154,7 @@ func _station() -> void:
 	lb.modulate = Color(0.1, 0.4, 0.8)
 	lb.position = Vector3(0, 2.2, 1.55)
 	train.add_child(lb)
-	train.position = Vector3(-600, 0, RAIL_Z)
+	train.position = Vector3(-600 + RAIL_DX, 0, RAIL_Z)
 	train.visible = false
 
 ## Vokzal oldi maydoni: tosh plitka, kirish eshiklari va soyabon, ustunlar, gulzorlar,
@@ -237,7 +247,7 @@ func _train(delta: float) -> void:
 		train.visible = false
 		return
 	train.visible = true
-	train.position = Vector3(x, 0, RAIL_Z)
+	train.position = Vector3(x + RAIL_DX, 0, RAIL_Z)
 
 func train_at_platform() -> bool:
 	var t := fmod(_train_t, TRAIN_PERIOD)

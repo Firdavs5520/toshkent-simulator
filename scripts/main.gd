@@ -335,6 +335,115 @@ func _boot() -> void:
 			updater.check()
 
 ## Xizmat joylari: haqiqiy xaritada eng yaqin haqiqiy joylarga ko'chirilgan.
+# ---------- eski (1 km li o'yinchoq shahar) koordinatalarini haqiqiy xaritaga o'tkazish ----------
+var _anchors: Array = []
+## eski joy -> haqiqiy (kenglik, uzunlik)
+const REAL_PLACES := {"stadium": [Vector2(-350, 140), 41.3178, 69.2602], "station": [Vector2(-130, -395), 41.2925, 69.2865],
+	"park": [Vector2(150, 150), 41.3036, 69.2463]}   # [[eski Vector2, yangi Vector2], ...]
+
+## Eski shahardagi joy -> haqiqiy xaritadagi joy. Eng yaqin tayanch nuqta (mashhur joy, xizmat joyi,
+## tuman) topiladi va undan bir xil siljish bilan qo'yiladi. Eski xaritada o'zgarishsiz qaytadi.
+func remap(p: Vector2) -> Vector2:
+	if not real_map:
+		return p
+	if _anchors.is_empty():
+		_build_anchors()
+	var best: Array = _anchors[0]
+	var bd := INF
+	for a in _anchors:
+		var d: float = p.distance_squared_to(a[0])
+		if d < bd:
+			bd = d
+			best = a
+	return (best[1] as Vector2) + (p - (best[0] as Vector2))
+
+func remap3(v: Vector3) -> Vector3:
+	var q := remap(Vector2(v.x, v.z))
+	return Vector3(q.x, v.y, q.y)
+
+## Eng yaqin yo'l ustidagi nuqta (haqiqiy xaritada); eski xaritada o'zi.
+func on_road(p: Vector2, min_rank := 1) -> Vector2:
+	if not real_map:
+		return p
+	var r: Dictionary = city.graph.nearest_road(p, 400.0, min_rank)
+	return r.get("point", p)
+
+## Haqiqiy xaritada: o'yin markazi (spawn) atrofida tasodifiy yo'l nuqtasi; eski xaritada ±r kvadrat.
+func random_city_point(r: float, rng: RandomNumberGenerator = null) -> Vector2:
+	var x := (rng.randf_range(-r, r) if rng else randf_range(-r, r))
+	var z := (rng.randf_range(-r, r) if rng else randf_range(-r, r))
+	if not real_map:
+		return Vector2(x, z)
+	return on_road(city.spawn + Vector2(x, z) * 2.0)
+
+## Haqiqiy xarita: spawn atrofida (r metr) tasodifiy ko'cha joyi. where: "sidewalk" (trotuar o'rtasi)
+## yoki "lane" (chetki qatnov bo'lagi). Qaytaradi [Vector2 joy, Vector2 yo'nalish (yo'l bo'ylab), Vector2 tashqi normal].
+func random_road_spot(rng: RandomNumberGenerator, r: float, where := "sidewalk", center := Vector2.INF) -> Array:
+	var g = city.graph
+	var c0: Vector2 = city.spawn if center == Vector2.INF else center
+	for attempt in 40:
+		var q := c0 + Vector2(rng.randf_range(-r, r), rng.randf_range(-r, r))
+		var near: Array = g.edges_near(q, 150.0)
+		if near.is_empty():
+			continue
+		var e: int = near[rng.randi() % near.size()]
+		if int(g.e_rank[e]) < 2 or float(g.e_len[e]) < 60.0:
+			continue
+		if where == "sidewalk" and float(g.e_sw[e]) <= 0.0:
+			continue
+		var pts: PackedVector2Array = g.e_pts[e]
+		var d := rng.randf_range(25.0, float(g.e_len[e]) - 25.0)
+		var i := 0
+		while i < pts.size() - 2 and d > pts[i].distance_to(pts[i + 1]):
+			d -= pts[i].distance_to(pts[i + 1])
+			i += 1
+		var t := (pts[i + 1] - pts[i]).normalized()
+		var mid := pts[i] + t * minf(d, pts[i].distance_to(pts[i + 1]))
+		var side := 1.0 if rng.randf() < 0.5 else -1.0
+		var n := Vector2(-t.y, t.x) * side
+		var cw: float = g.carriage_width(e)
+		var off := (cw / 2.0 + float(g.e_sw[e]) * 0.5) if where == "sidewalk" else maxf(cw / 2.0 - 1.7, 1.5)
+		return [mid + n * off, t, n]
+	return [on_road(c0), Vector2.RIGHT, Vector2.UP]
+
+## Joyni bo'shatish: haqiqiy xaritada shu doiradagi OSM binolari olib tashlanadi (qo'lda qurilgan joy uchun).
+func clear_area(p: Vector2, r: float) -> void:
+	if not real_map:
+		return
+	city._hide_buildings_near(p, r)
+	# allaqachon qurilgan plitkalar qayta quriladi
+	for k in city.tiles.keys():
+		if city.tile_center(k).distance_to(p) < r + city.TILE:
+			city.tiles[k].queue_free()
+			city.tiles.erase(k)
+
+func _build_anchors() -> void:
+	_anchors = [[Vector2.ZERO, Vector2.ZERO]]
+	var old := {"hotel": Vector2(-140, -120), "mustaqillik": Vector2(140, -150), "chorsu": Vector2(360, 360),
+		"tv": Vector2(120, 380), "siti": Vector2(360, 110)}
+	for k in old:
+		_anchors.append([old[k], city._ll(city.LANDMARKS[k][0], city.LANDMARKS[k][1])])
+	for pz in City.POIS:
+		if city.real_pois.has(pz["id"]):
+			_anchors.append([pz["pos"], city.real_pois[pz["id"]]])
+	_anchors.append([City.PRISON, city.prison_pos()])
+	# qo'lda qurilgan joylar (places.gd) haqiqiy joylarida
+	for k in REAL_PLACES:
+		_anchors.append([REAL_PLACES[k][0], city._ll(REAL_PLACES[k][1], REAL_PLACES[k][2])])
+	# tumanlar: nomi bo'yicha haqiqiy yorliq yoki metro bekati
+	var districts := {"Yunusobod": Vector2(-360, 245), "Chilonzor": Vector2(360, -245), "Mirobod": Vector2(-360, -245),
+		"Shayxontohur": Vector2(120, 235), "Paxtakor": Vector2(240, 60), "Kosmonavtlar": Vector2(-240, -60),
+		"Olmazor": Vector2(360, 300)}
+	for nm in districts:
+		var found = null
+		for l in city.metro + city.labels:
+			var ln := String(l[0])
+			if ln.begins_with(nm) or ln.to_lower().contains(nm.to_lower()):
+				found = l[1]
+				break
+		if found != null:
+			_anchors.append([districts[nm], found])
+
 func poi_list() -> Array:
 	return city.poi_list() if real_map else City.POIS
 
@@ -684,7 +793,7 @@ func where_text() -> String:
 			return "" + Lang.t(pz["name"])
 	var best := ""
 	var bd := 1e9
-	for pl in Jobs.PLACES:
+	for pl in jobs.PLACES:
 		var d: float = p2.distance_to(pl[1])
 		if d < bd:
 			bd = d
@@ -751,11 +860,11 @@ func start_game(slot: int, fresh: bool) -> void:
 	if not "--autotest" in OS.get_cmdline_user_args():
 		econ.login_gift()
 	if state.impounded:
-		car.reset_to(IMPOUND, 0.0)
+		car.reset_to(impound_pos(), 0.0)
 	if not fresh:
 		# qamoq va piyoda holati yuklashda tiklanadi (qamoqdan "yuklash" bilan qochib bo'lmaydi)
 		if float(state.prison) > 0.0:
-			_place_on_foot(Vector3(City.PRISON.x, 0.3, City.PRISON.y))
+			_place_on_foot(Vector3(prison_pos().x, 0.3, prison_pos().y))
 			in_prison = float(state.prison)
 		elif bool(state.on_foot) or state.impounded:
 			_place_on_foot(state.player_pos + Vector3(0, 0.3, 0))
@@ -974,6 +1083,13 @@ func switch_car(idx: int) -> void:
 
 const IMPOUND := Vector3(-112, 0, 263)   # jarima maydonchasi (militsiya bo'limi yonida)
 
+## Jarima maydonchasi: haqiqiy xaritada militsiya bo'limi yonidagi yo'l.
+func impound_pos() -> Vector3:
+	if not real_map:
+		return IMPOUND
+	var q := on_road(remap(Vector2(IMPOUND.x, IMPOUND.z)))
+	return Vector3(q.x, 0, q.y)
+
 ## Qiyinlik koeffitsienti (248): jarimalar, ochlik tezligi.
 func diff() -> float:
 	return [0.6, 1.0, 1.4][clampi(int(settings.data.get("difficulty", 1)), 0, 2)]
@@ -1017,7 +1133,7 @@ func arrest(level: int) -> void:
 	# mashina jarima maydonchasiga olib ketiladi (337)
 	state.impounded = not temp_vehicle
 	state.rep = int(state.rep) - 5
-	car.reset_to(IMPOUND, 0.0)
+	car.reset_to(impound_pos(), 0.0)
 	car.set_interior(false)
 	mode = "foot"
 	car.driving = false

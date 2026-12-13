@@ -38,6 +38,9 @@ func setup(c, m) -> void:
 	city = c
 	main = m
 	_rng.seed = 4242
+	if main.real_map:
+		_setup_osm()
+		return
 	var grid := [-480.0, -240.0, 0.0, 240.0, 480.0]
 	var benches := 0
 	for g in city.GL:
@@ -61,14 +64,78 @@ func setup(c, m) -> void:
 					a += _rng.randf_range(38.0, 75.0)
 	print("DECOR benches=", benches, " sitters=", sitters.size())
 
+## Haqiqiy xarita: o'yin boshlanadigan joy (Chilonzor) va Chorsu atrofidagi ko'chalar trotuari bo'ylab.
+var _osm := false
+var _o_base := Vector3.ZERO   # trotuarning tashqi cheti
+var _o_n := Vector2.ZERO      # yo'ldan tashqariga normal
+
+func _setup_osm() -> void:
+	_osm = true
+	var g = city.graph
+	var benches := 0
+	var placed := 0
+	var centers := [city.spawn, main.remap(Vector2(360, 360)), Vector2.ZERO]
+	var seen := {}
+	for ci in centers.size():
+		var cpos: Vector2 = centers[ci]
+		var edges: Array = g.edges_near(cpos, 1400.0 if ci == 0 else 600.0)
+		for e in edges:
+			if seen.has(e) or int(g.e_rank[e]) < 2 or float(g.e_sw[e]) <= 0.0 or float(g.e_len[e]) < 70.0:
+				continue
+			seen[e] = true
+			for side in [1, -1]:
+				var half := float(g.carriage_width(e)) / 2.0 + float(g.e_sw[e])
+				var line: PackedVector2Array = g.offset_line(g.e_pts[e], half * side)
+				var L := 0.0
+				for i in line.size() - 1:
+					L += line[i].distance_to(line[i + 1])
+				var a := 26.0 + _rng.randf_range(0.0, 30.0)
+				while a < L - 26.0:
+					var r := _rng.randf()
+					var pd := _along(line, a)
+					_o_base = Vector3(pd[0].x, 0, pd[0].y)
+					var t: Vector2 = pd[1]
+					_o_n = Vector2(-t.y, t.x) * float(side)
+					# yo'lning chap/o'ng tomoni offset_line belgisiga bog'liq: normal yo'l markazidan uzoqlashsin
+					var mid: Vector2 = _along(g.e_pts[e], minf(a, float(g.e_len[e]) - 1.0))[0]
+					if (pd[0] - mid).dot(_o_n) < 0.0:
+						_o_n = -_o_n
+					if r < 0.5 and benches < 220:
+						_bench(true, 0.0, 1.0, 0.0)
+						benches += 1
+					elif r < 0.62:
+						_kiosk(true, 0.0, 1.0, 0.0)
+					elif r < 0.85:
+						_tree(true, 0.0, 1.0, 0.0)
+					placed += 1
+					a += _rng.randf_range(40.0, 80.0)
+				if placed > 700:
+					break
+	print("DECOR(osm) benches=", benches, " sitters=", sitters.size(), " placed=", placed)
+
+## Siniq chiziq bo'ylab d masofadagi nuqta va yo'nalish: [Vector2, Vector2]
+func _along(line: PackedVector2Array, d: float) -> Array:
+	for i in line.size() - 1:
+		var sl := line[i].distance_to(line[i + 1])
+		if d <= sl or i == line.size() - 2:
+			var t := (line[i + 1] - line[i]).normalized()
+			return [line[i] + t * minf(d, sl), t]
+		d -= sl
+	return [line[0], Vector2.RIGHT]
+
 ## Ko'cha chizig'idan (g) chetga (side) off metr, along bo'ylab: dunyo nuqtasi
 func _pt(ax: bool, g: float, side: float, along: float, off: float) -> Vector3:
+	if _osm:
+		var k := off - 13.6
+		return _o_base + Vector3(_o_n.x, 0, _o_n.y) * k
 	if ax:
 		return Vector3(along, 0, g + side * off)
 	return Vector3(g + side * off, 0, along)
 
 ## Yo'lga qarab turadigan burchak
 func _face_road(ax: bool, side: float) -> float:
+	if _osm:
+		return atan2(-_o_n.x, -_o_n.y)
 	if ax:
 		return 0.0 if side < 0.0 else PI
 	return PI / 2.0 if side < 0.0 else -PI / 2.0

@@ -22,6 +22,14 @@ var _started := -1
 var _actors: Array[Node3D] = []
 var _hint: Label
 
+## Menyu kadrlari hozirgi xaritaga moslab (har kadr qaragan joyi bo'yicha suriladi).
+func menu_shots() -> Array:
+	var out := []
+	for sh in MENU_SHOTS:
+		var off: Vector3 = main.remap3(sh[2]) - (sh[2] as Vector3)
+		out.append([sh[0] + off, sh[1] + off, sh[2] + off, sh[3] + off, sh[4]])
+	return out
+
 ## Bosh menyu orqa foni: Chilonzor, xiyobon, TV minorasi, Chorsu ustidan sekin kadrlar.
 const MENU_SHOTS := [
 	[Vector3(-11, 2.2, -260), Vector3(-11, 2.6, -170), Vector3(-6, 3, -150), Vector3(-6, 4, -60), 14.0],
@@ -188,11 +196,17 @@ func stop() -> void:
 
 # ---------- o'yin boshidagi intro ----------
 
-const ST := Vector3(-130, 0, -395)     # Shimoliy vokzal
+const ST0 := Vector3(-130, 0, -395)    # Shimoliy vokzal (eski xaritada)
+var ST := ST0                           # haqiqiy xaritada vokzalning haqiqiy joyi
+
+## Eski vokzal atrofidagi nuqtani hozirgi vokzalga nisbatan joylaydi.
+func _st(v: Vector3) -> Vector3:
+	return ST + (v - ST0)
 
 ## Yangi o'yin boshida: poyezd keladi, qahramon vokzaldan chiqadi, Jasur kutib oladi, shahar ko'rinishi.
 ## Tugagach `done` chaqiriladi. Enter yoki Esc bilan o'tkazib yuborish mumkin.
 func play_intro(done: Callable) -> void:
+	ST = main.remap3(ST0)
 	intro = true
 	_hint.visible = true
 	letterbox(true, 0.01)
@@ -240,9 +254,9 @@ func play_intro(done: Callable) -> void:
 	_jasur = jasur
 	var shots := [
 		# 1. Tong: poyezd kirib keladi
-		[Vector3(-160, 2.6, -446.5), Vector3(-152, 2.8, -446.0), Vector3(-60, 2.2, -452), Vector3(-90, 2.2, -452), 7.0, _beat1],
+		[_st(Vector3(-160, 2.6, -446.5)), _st(Vector3(-152, 2.8, -446.0)), _st(Vector3(-60, 2.2, -452)), _st(Vector3(-90, 2.2, -452)), 7.0, _beat1],
 		# 2. Vokzal tepasidan shahar tomonga
-		[Vector3(-200, 45, -430), Vector3(-175, 52, -380), Vector3(-120, 4, -370), Vector3(-60, 0, -260), 6.5, _beat2],
+		[_st(Vector3(-200, 45, -430)), _st(Vector3(-175, 52, -380)), _st(Vector3(-120, 4, -370)), _st(Vector3(-60, 0, -260)), 6.5, _beat2],
 		# 3. Qahramon vokzaldan chiqadi
 		[ST + Vector3(-9, 1.6, 40), ST + Vector3(-7, 1.6, 36), ST + Vector3(0, 6.0, 9), ST + Vector3(0.2, 3.0, 18), 6.5, _beat3],
 		# 4. Jasur kutib oladi
@@ -250,7 +264,7 @@ func play_intro(done: Callable) -> void:
 		# 5. Qahramonning javobi
 		[ST + Vector3(2.6, 1.62, 28.6), ST + Vector3(2.4, 1.6, 28.0), ST + Vector3(0.1, 1.5, 23.6), ST + Vector3(0.1, 1.5, 23.6), 4.5, _beat5],
 		# 6. Shahar panoramasi va o'yin nomi
-		[ST + Vector3(4, 2.5, 30), ST + Vector3(30, 70, 70), ST + Vector3(0, 1.5, 24), Vector3(60, 10, -200), 8.0, _beat6],
+		[ST + Vector3(4, 2.5, 30), ST + Vector3(30, 70, 70), ST + Vector3(0, 1.5, 24), main.remap3(Vector3(60, 10, -200)), 8.0, _beat6],
 	]
 	_skip_cb = done
 	play_shots(shots, false, func(): _end_intro(done))

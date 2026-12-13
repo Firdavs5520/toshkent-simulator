@@ -5,7 +5,7 @@ extends Node3D
 
 const Humanoid = preload("res://scripts/humanoid.gd")
 
-const C := Vector3(360, 0, 360)
+var C := Vector3(360, 0, 360)   # haqiqiy xaritada Chorsu gumbazi yoniga ko'chiriladi
 var main
 var _rng := RandomNumberGenerator.new()
 var people: Array = []   # {node, anims, lines, bubble, t, said}
@@ -36,6 +36,8 @@ const BUYER_LINES := [
 
 func setup(m) -> void:
 	main = m
+	C = main.remap3(Vector3(360, 0, 360))
+	main.clear_area(Vector2(C.x, C.z), 80.0)
 	_rng.seed = 1953
 	# bozor maydoni: eski tosh plitka (o'tdan emas)
 	var floor_mi := MeshInstance3D.new()

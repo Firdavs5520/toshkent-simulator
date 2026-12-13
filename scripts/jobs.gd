@@ -2,7 +2,7 @@ extends Node
 ## Ishlar va missiyalar: taksi, yetkazib berish, Damoq yo'nalishi, tez yordam, to'y korteji,
 ## avtomaktab imtihoni.
 
-const PLACES := [
+var PLACES := [
 	["Amir Temur xiyoboni", Vector2(0, -72)],
 	["\"O'zbekiston\" mehmonxonasi", Vector2(-140, -90)],
 	["Mustaqillik maydoni", Vector2(140, -140)],
@@ -32,6 +32,11 @@ var fire: GPUParticles3D = null
 
 func setup(m) -> void:
 	main = m
+	if main.real_map:
+		var out := []
+		for pl in PLACES:
+			out.append([pl[0], main.on_road(main.remap(pl[1]))])
+		PLACES = out
 
 func active() -> bool:
 	return kind != ""
@@ -98,7 +103,7 @@ func start(k: String) -> void:
 		"race":
 			# ko'cha poygasi (77): kechasi Siti atrofida, nazorat nuqtalari, vaqtga
 			for p in [Vector2(240, 120), Vector2(240, 360), Vector2(480, 360), Vector2(480, 0), Vector2(240, -120), Vector2(240, 0)]:
-				stages.append({"pos": p + Vector2(-5, 5), "name": "Nazorat", "text": "Poyga: keyingi nazorat nuqtasi!", "stop": false, "wait": 0.0})
+				stages.append({"pos": main.on_road(main.remap(p + Vector2(-5, 5))), "name": "Nazorat", "text": "Poyga: keyingi nazorat nuqtasi!", "stop": false, "wait": 0.0})
 			timer = 95.0
 			pay = 350000
 		"drift":
@@ -118,8 +123,8 @@ func start(k: String) -> void:
 		"truck":
 			# yuk tashish (236): Chorsudan chekka hududlarga
 			main.set_temp_vehicle(3, "")
-			var dst: Vector2 = [Vector2(-470, 470), Vector2(470, -470), Vector2(-470, -300), Vector2(470, 300)][randi() % 4]
-			stages = [{"pos": Vector2(360, 305), "name": "Chorsu bozori", "text": "Yuk: Chorsu bozoridan mahsulot oling", "stop": true, "wait": 4.0, "msg": "Yuk ortildi. Ehtiyot haydang!"},
+			var dst: Vector2 = main.on_road(main.remap([Vector2(-470, 470), Vector2(470, -470), Vector2(-470, -300), Vector2(470, 300)][randi() % 4]))
+			stages = [{"pos": main.on_road(main.remap(Vector2(360, 305))), "name": "Chorsu bozori", "text": "Yuk: Chorsu bozoridan mahsulot oling", "stop": true, "wait": 4.0, "msg": "Yuk ortildi. Ehtiyot haydang!"},
 				{"pos": dst, "name": "Ombor", "text": "Yukni omborga yetkazing (urilsangiz pul kamayadi)", "stop": true, "wait": 3.0}]
 			pay = 220000
 		"patrol":
@@ -133,11 +138,11 @@ func start(k: String) -> void:
 			# jurnalist (266): voqea joyidan surat
 			var jp := _rand_place(pp, 100.0)
 			stages = [{"pos": jp[1], "name": jp[0], "text": "Tahririyat: %sdan surat oling (to'xtab kuting)" % jp[0], "stop": true, "wait": 4.0, "msg": "📷 Surat olindi!"},
-				{"pos": Vector2(-200, -35), "name": "Tahririyat", "text": "Suratni tahririyatga olib boring", "stop": true, "wait": 2.0}]
+				{"pos": main.on_road(main.remap(Vector2(-200, -35))), "name": "Tahririyat", "text": "Suratni tahririyatga olib boring", "stop": true, "wait": 2.0}]
 			pay = 90000
 		"school":
 			for p in [Vector2(-360, 245), Vector2(-475, 300), Vector2(-475, 455), Vector2(-300, 475), Vector2(-245, 360), Vector2(-300, 260)]:
-				stages.append({"pos": p, "name": "Nazorat nuqtasi", "text": "Imtihon: nazorat nuqtasiga boring (urilmang, qizil chiroqdan o'tmang)", "stop": false, "wait": 0.0})
+				stages.append({"pos": main.on_road(main.remap(p)), "name": "Nazorat nuqtasi", "text": "Imtihon: nazorat nuqtasiga boring (urilmang, qizil chiroqdan o'tmang)", "stop": false, "wait": 0.0})
 			timer = 170.0
 			pay = 0
 	_start_t = Time.get_ticks_msec() / 1000.0

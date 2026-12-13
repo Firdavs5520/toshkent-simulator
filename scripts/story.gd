@@ -92,7 +92,7 @@ const LOOKS := {
 	"Pochtachi": [Color(0.2, 0.35, 0.6), Color(0.15, 0.15, 0.2), Color(0.8, 0.6, 0.46), Color(0.08, 0.06, 0.05), {"female": true}],
 }
 
-const PLAQUES := [
+var PLAQUES := [
 	["Amir Temur xiyoboni", Vector2(10, -64), "1882-yilda bog' sifatida barpo etilgan. Markazdagi Amir Temur haykali 1993-yilda o'rnatilgan. Atrofdagi chinorlar shaharning eng keksa daraxtlaridan."],
 	["\"O'zbekiston\" mehmonxonasi", Vector2(-128, -92), "1974-yilda qurilgan 17 qavatli mehmonxona. Fasaddagi sharqona panjara naqshi uni shaharning ramziga aylantirgan."],
 	["Mustaqillik maydoni", Vector2(150, -132), "Toshkentning bosh maydoni. Bu yerda Mustaqillik monumenti va laylaklar tasvirlangan Ezgulik arkasi joylashgan."],
@@ -122,6 +122,9 @@ var hide_giver := false     # suhbat sahnasi paytida shahardagi odam yashiriladi
 
 func setup(m) -> void:
 	main = m
+	if main.real_map:
+		for pq in PLAQUES:
+			pq[1] = main.remap(pq[1])
 	_build_ui()
 	_build_anors()
 	_build_plaques()
@@ -344,7 +347,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func _pos(p) -> Vector2:
 	if p is Vector2:
-		return p
+		return main.remap(p)
 	var s := String(p)
 	if s.begins_with("poi:"):
 		var v: Vector3 = main.city.poi_nodes[s.substr(4)]
@@ -443,6 +446,8 @@ func _start(m: Dictionary) -> void:
 			"wait": float(a[3]) if a.size() > 3 else 1.5}
 		# piyoda bajariladigan bosqich: 6-element (true) bilan aniq belgilanadi (matnga bog'liq emas)
 		d["foot"] = a.size() > 5 and bool(a[5])
+		if not bool(d["stop"]):
+			d["pos"] = main.on_road(d["pos"])   # poyga nuqtalari yo'l ustida
 		if a.size() > 2 and float(a[2]) > 0.0:
 			d["timer"] = float(a[2])
 		stages.append(d)
@@ -516,6 +521,8 @@ func _build_anors() -> void:
 		var a := r.randf_range(-470, 470)
 		var side := 12.5 if r.randf() < 0.5 else -12.5
 		var p := Vector2(a, g + side) if r.randf() < 0.5 else Vector2(g + side, a)
+		if main.real_map:
+			p = main.random_road_spot(r, 2500.0, "sidewalk")[0]
 		var n := MeshInstance3D.new()
 		n.mesh = mesh
 		n.material_override = mat
@@ -527,6 +534,13 @@ func _build_anors() -> void:
 func district(p: Vector2) -> String:
 	var best := ""
 	var bd := 1e9
+	if main.real_map:
+		for l in main.city.labels:
+			var dd: float = p.distance_to(l[1])
+			if dd < bd:
+				bd = dd
+				best = String(l[0])
+		return best
 	for d in main.hud.map.DISTRICTS:
 		var dd: float = p.distance_to(d[1])
 		if dd < bd:
@@ -573,7 +587,7 @@ func _secret() -> void:
 	var st = main.state
 	if st.collected.size() < 25 or st.secret_done:
 		return
-	if (st.hour >= 23.5 or st.hour < 1.0) and Vector2(main.player_pos().x, main.player_pos().z).distance_to(Vector2(120, 345)) < 10.0:
+	if (st.hour >= 23.5 or st.hour < 1.0) and Vector2(main.player_pos().x, main.player_pos().z).distance_to(main.remap(Vector2(120, 345))) < 10.0:
 		st.secret_done = true
 		say([["Sirli chol", "Anorlarni yig'ayotgan sen ekansan..."], ["Sirli chol", "Bu shaharning eng eski chinori tagida xazina bor, deyishadi. Mana, bu sening ulushing."]], func():
 			st.add_money(main.econ.price(5000000), "Afsona: chinor xazinasi")

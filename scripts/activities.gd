@@ -194,7 +194,7 @@ func _holiday_text(h: String) -> String:
 
 func _yard() -> Vector3:
 	var o: Vector2 = Chilonzor.ORIGIN
-	return Vector3(o.x + 95.0, 0, o.y + 70.0)
+	return main.remap3(Vector3(o.x + 95.0, 0, o.y + 70.0))
 
 func _event_open() -> bool:
 	var h: float = main.state.hour

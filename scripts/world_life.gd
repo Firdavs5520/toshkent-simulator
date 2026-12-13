@@ -225,6 +225,10 @@ func _road_works() -> void:
 		var base := Vector3(a, 0, g + 8.5) if along_x else Vector3(g - 8.5, 0, a)
 		root.position = base
 		root.rotation.y = PI / 2.0 if along_x else 0.0
+		if main.real_map:
+			var sp: Array = main.random_road_spot(r, 1500.0, "lane")
+			root.position = Vector3(sp[0].x, 0, sp[0].y)
+			root.rotation.y = atan2(sp[1].x, sp[1].y)
 		for k in 7:
 			c.cyl(Vector3(0, 0.35, -9.0 + k * 3.0), 0.04, 0.2, 0.7, cone_m, root, 10)
 		c.box(Vector3(0, 0.6, -10.5), Vector3(2.6, 1.0, 0.15), bar_m, false, root)

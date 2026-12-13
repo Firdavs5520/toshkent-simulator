@@ -8,12 +8,12 @@ const Humanoid = preload("res://scripts/humanoid.gd")
 const UI = preload("res://scripts/ui_kit.gd")
 
 ## [tuman, to'da nomi, xo'jayin, markaz]
-const GANGS := [["Chilonzor", "Qora mushuklar", "Bahodir aka", Vector2(360, -360)], ["Yunusobod", "Shimol yigitlari", "Rustam Shaxsiy", Vector2(-360, 360)],
+var GANGS := [["Chilonzor", "Qora mushuklar", "Bahodir aka", Vector2(360, -360)], ["Yunusobod", "Shimol yigitlari", "Rustam Shaxsiy", Vector2(-360, 360)],
 	["Mirobod", "Temir panjalar", "Akrom Polvon", Vector2(-360, -120)], ["Olmazor", "Bozor qo'riqchilari", "Sobir Qassob", Vector2(360, 300)]]
-const MEET := Vector2(375, 205)        # Siti yonidagi tungi yig'ilish maydoni
-const SHOW := Vector2(330, 205)
-const GARAGE := Vector3(78, 0, -270)   # uy yonidagi kolleksiya qatori
-const BUYER := Vector2(395, 395)       # Chorsu orqasidagi "ustaxona"
+var MEET := Vector2(375, 205)        # Siti yonidagi tungi yig'ilish maydoni
+var SHOW := Vector2(330, 205)
+var GARAGE := Vector3(78, 0, -270)   # uy yonidagi kolleksiya qatori
+var BUYER := Vector2(395, 395)       # Chorsu orqasidagi "ustaxona"
 
 var main
 var stolen := false
@@ -30,6 +30,16 @@ var _task := ""                   # hozirgi crime vazifasi turi
 
 func setup(m) -> void:
 	main = m
+	# haqiqiy xaritada: guruhlar o'z tumanida, maydon Siti yonida, garaj uy yonida
+	if main.real_map:
+		for g in GANGS:
+			g[3] = main.remap(g[3])
+		MEET = main.remap(MEET)
+		SHOW = main.remap(SHOW)
+		BUYER = main.on_road(main.remap(BUYER))
+		GARAGE = main.remap3(GARAGE)
+		main.clear_area((MEET + SHOW) / 2.0, 50.0)
+		main.clear_area(Vector2(GARAGE.x, GARAGE.z), 20.0)
 	_lot()
 	for g in GANGS:
 		var p: Vector2 = g[3] + Vector2(14, 14)

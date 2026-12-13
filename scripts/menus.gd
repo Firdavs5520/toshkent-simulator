@@ -244,7 +244,7 @@ func show_main() -> void:
 	_show("main", false)
 	if main.cinema and not main.cinema.active:
 		main.state.hour = 17.7
-		main.cinema.play_shots(main.cinema.MENU_SHOTS, true)
+		main.cinema.play_shots(main.cinema.menu_shots(), true)
 		main.radio.menu_music(true)
 
 func _main_menu() -> void:
