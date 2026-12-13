@@ -1,138 +1,750 @@
 extends Control
 const SpikeLog = preload("res://scripts/spike_log.gd")
-## O'yin ekrani: katta ochiq dunyo o'yinlaridagi "klassik" joylashuv (Firdavs tanlovi, 2026-12-13).
-## Chap past: to'rtburchak radar (qorong'i, faqat yo'l va belgilar rangli), ostida sog'liq / kuch / ovqat
-## chiziqlari. Radar ustida telefon xabarlari tasmasi. Chap tepa: yordam qutisi (tugmalar, maslahatlar).
-## O'ng tepa: katta pul, o'zgarganda "+50 000", qidiruv yulduzlari, soat va ob-havo.
-## Past markaz: vazifa subtitr kabi (joy nomi rangli), ustida tugma. O'ng past: tezlik, mashina, ko'cha va tuman.
-## Shriftlar: Oswald (raqamlar), Barlow (matn), Barlow Condensed kursiv (ko'cha nomi). Hammasi OFL.
+## O'yin ekrani (v0.9.13, 2026-12-13). Uchta o'z uslubimiz, sozlamada tanlanadi (hud_style):
+##   "tablo"     : metro tablosi. Qora taxta, sariq LED raqamlar, yumaloq burchakli kvadrat xarita.
+##   "dasturxon" : dasturxon cheti. Pastda ingichka ikat tasma, Chorsu gumbazi shaklidagi doira xarita.
+##   "minimal"   : deyarli ko'rinmas. Tepada kompas tasmasi, hamma narsa faqat kerak bo'lganda chiqadi.
+## Tamoyillar (Firdavs 20:11, "biznikini ham shunaqa qil"): ekranning ~90% bo'sh; asosiy ma'lumot
+## bitta burchakda xarita atrofida (pul, soat, ehtiyoj, qidiruv); pul faqat o'zgarganda ko'zga
+## tashlanadi; qidiruv faqat bo'lganda; yumshoq harakat; matn o'rniga belgi (20:07); juft ovoz.
+## Katta xarita (M): stol ustidagi eski qog'oz xarita (bukilgan burchaklar, choynak izi, qalam belgilari).
+## Shriftlar: Unbounded (raqam, sarlavha), Manrope (matn), Barlow Condensed kursiv (qalam yozuvi). OFL.
 
 const UI = preload("res://scripts/ui_kit.gd")
 const MiniMap = preload("res://scripts/minimap.gd")
 const Lang = preload("res://scripts/lang.gd")
+const Sound = preload("res://scripts/sound.gd")
 
-const WHITE := Color(0.96, 0.96, 0.96)
-const GREEN := Color(0.31, 0.68, 0.31)
-const MONEY_G := Color(0.45, 0.82, 0.43)
-const RED := Color(0.86, 0.27, 0.22)
-const BLUE := Color(0.35, 0.69, 0.94)
-const YELLOW := Color(0.94, 0.78, 0.31)
-const BOX := Color(0, 0, 0, 0.72)
+const WHITE := Color(0.97, 0.97, 0.95)
+const GOLD := Color(0.96, 0.77, 0.34)
+const GOLD_D := Color(0.72, 0.55, 0.2)
+const LAPIS := Color(0.07, 0.16, 0.42)
+const GLASS := Color(0.025, 0.05, 0.13, 0.64)
+const BLUE := Color(0.48, 0.72, 1.0)
+const GREEN := Color(0.4, 0.88, 0.55)
+const RED := Color(0.95, 0.3, 0.26)
+const MUTED := Color(0.75, 0.8, 0.9)
+const BRICK := Color(0.66, 0.33, 0.22)
+const DOME := Color(0.13, 0.5, 0.78)
+const AMBER := Color(1.0, 0.78, 0.16)
+const CREAM := Color(0.98, 0.94, 0.84)
+const INKB := Color(0.3, 0.19, 0.1)
+const PAPER := Color(0.95, 0.9, 0.78, 0.98)
+const MAP_PX := 250.0
+const STYLES := ["tablo", "dasturxon", "minimal"]
 
-static var _fonts := {}
+## Joriy uslub (sozlamadagi "hud_style").
+static var STYLE := "tablo"
+
+## Uslub ranglari: bg fon, edge chegara, acc urg'u, txt matn, muted ikkinchi darajali matn.
+static func P(k: String) -> Color:
+	if STYLE == "tablo":
+		match k:
+			"bg": return Color(0.012, 0.012, 0.018, 0.9)
+			"edge": return AMBER
+			"acc": return AMBER
+			"txt": return Color(1.0, 0.88, 0.45)
+			"muted": return Color(0.85, 0.7, 0.38)
+	elif STYLE == "dasturxon":
+		match k:
+			"bg": return Color(0.3, 0.07, 0.07, 0.86)
+			"edge": return GOLD
+			"acc": return GOLD
+			"txt": return CREAM
+			"muted": return Color(0.93, 0.8, 0.66)
+	else:
+		match k:
+			"bg": return Color(0, 0, 0, 0)
+			"edge": return Color(1, 1, 1, 0.55)
+			"acc": return GOLD
+			"txt": return WHITE
+			"muted": return Color(0.88, 0.88, 0.86)
+	return WHITE
+
 static func font(k: String) -> Font:
-	if not _fonts.has(k):
-		var path: String = {"num": "res://assets/fonts/Oswald-600.ttf", "body": "res://assets/fonts/Barlow-500.ttf",
-			"bold": "res://assets/fonts/Barlow-700.ttf", "semi": "res://assets/fonts/Barlow-600.ttf",
-			"cond": "res://assets/fonts/BarlowCondensed-700.ttf", "street": "res://assets/fonts/BarlowCondensed-700i.ttf"}[k]
-		var f: FontFile = load(path)
-		var fb: Font = load("res://assets/fonts/Manrope.ttf")   # kirill va boshqa yo'q harflar uchun
-		if f and fb and f.fallbacks.is_empty():
-			f.fallbacks = [fb]
-		_fonts[k] = f
-	return _fonts[k]
+	return UI.hud_font(k)
 
-## Qora chegarali oq matn (har qanday fon ustida o'qiladi).
-static func lbl(text: String, size: int, k := "body", color := WHITE, outline := 4) -> Label:
+static var _pencil: Font = null
+## Qalam yozuvi shrifti (qog'oz xaritadagi belgilar uchun).
+static func pencil_font() -> Font:
+	if _pencil == null:
+		_pencil = load("res://assets/fonts/BarlowCondensed-700i.ttf")
+	return _pencil
+
+## Soyali matn (har qanday fon ustida o'qiladi).
+static func lbl(text: String, size: int, k := "body", color := WHITE, outline := 0) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_override("font", font(k))
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.75))
+	l.add_theme_constant_override("shadow_offset_x", 0)
+	l.add_theme_constant_override("shadow_offset_y", 2)
 	if outline > 0:
-		l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.92))
+		l.add_theme_color_override("font_outline_color", Color(0.01, 0.02, 0.06, 0.9))
 		l.add_theme_constant_override("outline_size", outline)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
 
-static func rich(size: int, k := "semi", outline := 4) -> RichTextLabel:
+## Qog'oz ustidagi matn (soyasiz, siyoh rangi).
+static func plbl(text: String, size: int, k := "semi", color := INKB) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_override("font", font(k))
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+static func rich(size: int, k := "semi", outline := 0, color := WHITE, shadow := true) -> RichTextLabel:
 	var r := RichTextLabel.new()
 	r.bbcode_enabled = true
 	r.fit_content = true
 	r.scroll_active = false
 	r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	r.add_theme_font_override("normal_font", font(k))
-	r.add_theme_font_override("bold_font", font("bold"))
+	r.add_theme_font_override("bold_font", UI.hud_font("bold"))
 	r.add_theme_font_size_override("normal_font_size", size)
 	r.add_theme_font_size_override("bold_font_size", size)
-	r.add_theme_color_override("default_color", WHITE)
+	r.add_theme_color_override("default_color", color)
+	if shadow:
+		r.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.75))
+		r.add_theme_constant_override("shadow_offset_y", 2)
 	if outline > 0:
-		r.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.92))
+		r.add_theme_color_override("font_outline_color", Color(0.01, 0.02, 0.06, 0.9))
 		r.add_theme_constant_override("outline_size", outline)
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return r
 
-static func box(pad := Vector4(16, 12, 16, 12), col := BOX) -> PanelContainer:
+## Panel joriy uslubda: tablo = qora LED taxta (chiziqlar, parchinlar), dasturxon = to'q qizil mato
+## va oltin girih, minimal = fon yo'q. col berilsa (alpha >= 0) shu fon ishlatiladi.
+static func glass(pad := Vector4(16, 12, 16, 12), col := Color(0, 0, 0, -1), girih := true) -> PanelContainer:
 	var p := PanelContainer.new()
 	var s := StyleBoxFlat.new()
-	s.bg_color = col
+	s.bg_color = P("bg") if col.a < 0.0 else col
 	s.content_margin_left = pad.x
 	s.content_margin_top = pad.y
 	s.content_margin_right = pad.z
 	s.content_margin_bottom = pad.w
+	if STYLE == "tablo":
+		s.set_corner_radius_all(4)
+		s.border_color = Color(AMBER, 0.7)
+		s.set_border_width_all(2)
+		s.shadow_color = Color(0, 0, 0, 0.35)
+		s.shadow_size = 5
+	elif STYLE == "dasturxon":
+		s.set_corner_radius_all(14)
+		s.corner_detail = 6
+		s.border_color = Color(GOLD, 0.65)
+		s.set_border_width_all(1)
+		s.border_width_bottom = 3
+		s.shadow_color = Color(0, 0, 0, 0.3)
+		s.shadow_size = 6
+	p.add_theme_stylebox_override("panel", s)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if STYLE == "tablo":
+		p.draw.connect(func(): _scan(p))
+	elif STYLE == "dasturxon" and girih:
+		p.draw.connect(func(): UI.girih_star(p, Vector2(11, 11), 5.5, GOLD))
+	return p
+
+## LED tablo chiziqlari va burchak parchinlari.
+static func _scan(ci: Control) -> void:
+	var y := 4.0
+	while y < ci.size.y - 3.0:
+		ci.draw_line(Vector2(4, y), Vector2(ci.size.x - 4, y), Color(1, 0.8, 0.2, 0.035), 1.0)
+		y += 3.0
+	for pt in [Vector2(7, 7), Vector2(ci.size.x - 7, 7), Vector2(7, ci.size.y - 7), Vector2(ci.size.x - 7, ci.size.y - 7)]:
+		ci.draw_circle(pt, 1.7, Color(AMBER, 0.5))
+
+## Qog'oz karta (katta xarita yon paneli, joy kartasi).
+static func paper(pad := Vector4(18, 14, 18, 14)) -> PanelContainer:
+	var p := PanelContainer.new()
+	var s := StyleBoxFlat.new()
+	s.bg_color = PAPER
+	s.set_corner_radius_all(3)
+	s.border_color = Color(INKB, 0.3)
+	s.set_border_width_all(1)
+	s.content_margin_left = pad.x
+	s.content_margin_top = pad.y
+	s.content_margin_right = pad.z
+	s.content_margin_bottom = pad.w
+	s.shadow_color = Color(0, 0, 0, 0.4)
+	s.shadow_size = 10
+	s.shadow_offset = Vector2(4, 6)
 	p.add_theme_stylebox_override("panel", s)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return p
 
-## Radar ostidagi uchta chiziq: sog'liq (yashil, keng), kuch (ko'k), ovqat (sariq). Kam bo'lsa qizil miltillaydi.
-class Bars extends Control:
-	var vals := [1.0, 1.0, 1.0]
-	var colorblind := false
-	func _ready() -> void:
+# ------------------------------------------------------------------ chizilgan qismlar
+
+## Belgi (o'z to'plamimiz, UI.draw_icon).
+class Icon extends Control:
+	var kind := "info"
+	var col := Color.WHITE
+	func _init(k := "info", c := Color.WHITE, px := 24.0) -> void:
+		kind = k
+		col = c
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		custom_minimum_size = Vector2(px, px)
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	func _draw() -> void:
+		UI.draw_icon(self, kind, size / 2.0, minf(size.x, size.y) * 0.92, col)
+
+## Belgili tugma (katta xarita): nomi faqat sichqoncha ustida (tooltip).
+class IconBtn extends Button:
+	var kind := "pin"
+	var cross := false
+	func _init(k := "pin", tip := "", toggle := false) -> void:
+		kind = k
+		tooltip_text = tip
+		toggle_mode = toggle
+		flat = true
+		focus_mode = Control.FOCUS_NONE
+		custom_minimum_size = Vector2(48, 48)
+		mouse_entered.connect(queue_redraw)
+		mouse_exited.connect(queue_redraw)
+		toggled.connect(func(_b): queue_redraw())
+	func _draw() -> void:
+		var c := size / 2.0
+		var on := button_pressed if toggle_mode else is_hovered()
+		var a := 1.0 if (on or not toggle_mode) else 0.45
+		draw_circle(c, 21.0, Color(INKB, 0.16 if on else 0.05))
+		draw_arc(c, 21.0, 0, TAU, 32, Color(INKB, 0.8 if on else 0.35), 1.5, true)
+		match kind:
+			"metro":
+				draw_circle(c, 11.0, Color(0.12, 0.35, 0.8, a))
+				var f := UI.hud_font("title")
+				var w := f.get_string_size("M", HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+				draw_string(f, c + Vector2(-w * 0.5, 5), "M", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, CREAM)
+			"dist":
+				UI.girih_star(self, c, 12.0, Color(INKB, a))
+			_:
+				UI.draw_icon(self, kind, c, 24.0, Color(INKB, a))
+		if cross:
+			draw_line(c + Vector2(-11, -11), c + Vector2(11, 11), RED, 2.5, true)
+
+## Xarita niqobi: tablo uslubida yumaloq burchakli kvadrat, boshqalarida doira.
+class MapMask extends Control:
+	var shape := "circle"
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		clip_children = CanvasItem.CLIP_CHILDREN_ONLY
+	func _draw() -> void:
+		if shape == "square":
+			var sb := StyleBoxFlat.new()
+			sb.bg_color = Color.WHITE
+			sb.set_corner_radius_all(24)
+			sb.corner_detail = 8
+			draw_style_box(sb, Rect2(Vector2.ZERO, size))
+		else:
+			draw_circle(size / 2.0, minf(size.x, size.y) * 0.5, Color.WHITE)
+
+## Xarita ramkasi. "tablo": qora ramka, sariq ichki chiziq, chetda "Sh" yorlig'i.
+## "dome": Chorsu gumbazi (g'isht halqa, ko'k koshin halqa, oq qovurg'alar, oltin chiziq).
+## "ring": ingichka oq halqa. Hammasida o'yinchi strelkasi va ko'rish konusi.
+class MapFrame extends Control:
+	var rot := 0.0
+	var wanted := 0
+	var kind := "tablo"
+	var acc := GOLD
+	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
-		var cols := [GREEN, BLUE, YELLOW] if not colorblind else [Color.WHITE, Color(0.2, 0.5, 1), Color(1, 0.85, 0.1)]
-		var ws := [0.5, 0.25, 0.25]
-		var x := 0.0
-		var g := 4.0
-		var blink := fmod(Time.get_ticks_msec() / 260.0, 2.0) < 1.0
-		for i in 3:
-			var w: float = (size.x - g * 2.0) * ws[i]
-			var r := Rect2(Vector2(x, 0), Vector2(w, size.y))
-			draw_rect(r.grow(1.0), Color(0, 0, 0, 0.85))
-			var c: Color = cols[i]
-			draw_rect(r, Color(c.r * 0.28, c.g * 0.28, c.b * 0.28, 0.9))
-			var v: float = clampf(vals[i], 0.0, 1.0)
-			var fc := c if v > 0.25 or not blink else RED
-			draw_rect(Rect2(r.position, Vector2(w * v, size.y)), fc)
-			x += w + g
+		var c := size / 2.0
+		var r := minf(size.x, size.y) * 0.5
+		var flash := wanted > 0 and fmod(Time.get_ticks_msec() / 300.0, 2.0) < 1.0
+		var nd := Vector2(cos(rot - PI / 2.0), sin(rot - PI / 2.0))
+		var f := UI.hud_font("title")
+		if kind == "tablo":
+			var sb := StyleBoxFlat.new()
+			sb.draw_center = false
+			sb.set_corner_radius_all(24)
+			sb.corner_detail = 8
+			sb.border_color = Color(0.015, 0.015, 0.02, 0.96)
+			sb.set_border_width_all(9)
+			draw_style_box(sb, Rect2(Vector2.ZERO, size))
+			var sb2 := StyleBoxFlat.new()
+			sb2.draw_center = false
+			sb2.set_corner_radius_all(16)
+			sb2.border_color = (RED if flash else BLUE) if wanted > 0 else AMBER
+			sb2.set_border_width_all(2)
+			draw_style_box(sb2, Rect2(Vector2(9, 9), size - Vector2(18, 18)))
+			# to'rt tomon belgilari kvadrat chetida
+			for i in 4:
+				var a := rot - PI / 2.0 + float(i) * PI / 2.0
+				var d := Vector2(cos(a), sin(a))
+				var t := (r - 4.5) / maxf(absf(d.x), absf(d.y))
+				var p := c + d * t
+				if i == 0:
+					draw_rect(Rect2(p - Vector2(15, 11), Vector2(30, 22)), Color(0.015, 0.015, 0.02))
+					draw_rect(Rect2(p - Vector2(15, 11), Vector2(30, 22)), AMBER, false, 1.5)
+					var w := f.get_string_size("Sh", HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+					draw_string(f, p + Vector2(-w * 0.5, 5), "Sh", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, AMBER)
+				else:
+					draw_circle(p, 2.5, Color(AMBER, 0.7))
+		elif kind == "dome":
+			draw_arc(c, r - 1.0, 0, TAU, 72, Color(0, 0, 0, 0.5), 3.0, true)
+			var bc := ((RED if flash else BLUE) if wanted > 0 else BRICK)
+			draw_arc(c, r - 5.5, 0, TAU, 72, bc, 8.0, true)
+			for i in 40:   # g'isht choklari
+				var a := float(i) * TAU / 40.0 + (0.05 if i % 2 == 0 else 0.0)
+				var d := Vector2(cos(a), sin(a))
+				draw_line(c + d * (r - 9.5), c + d * (r - 1.5), Color(0.25, 0.1, 0.06, 0.6), 1.0)
+			draw_arc(c, r - 16.0, 0, TAU, 72, DOME, 12.0, true)
+			for i in 32:   # gumbaz qovurg'alari
+				var a := rot + float(i) * TAU / 32.0
+				var d := Vector2(cos(a), sin(a))
+				draw_line(c + d * (r - 21.5), c + d * (r - 10.5), Color(1, 1, 1, 0.75), 1.4, true)
+			draw_arc(c, r - 23.0, 0, TAU, 72, GOLD, 1.5, true)
+			var np := c + nd * (r - 15.0)
+			draw_circle(np, 14.0, BRICK)
+			draw_arc(np, 14.0, 0, TAU, 24, GOLD, 1.6, true)
+			var w2 := f.get_string_size("Sh", HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+			draw_string(f, np + Vector2(-w2 * 0.5, 4.5), "Sh", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, CREAM)
+		else:
+			draw_arc(c, r - 2.0, 0, TAU, 72, Color(0, 0, 0, 0.35), 4.0, true)
+			draw_arc(c, r - 2.0, 0, TAU, 72, (RED if flash else BLUE) if wanted > 0 else Color(1, 1, 1, 0.55), 1.5, true)
+			var np2 := c + nd * (r - 12.0)
+			var tri := PackedVector2Array([np2 + nd * 7.0, np2 + nd.orthogonal() * 5.0 - nd * 3.0, np2 - nd.orthogonal() * 5.0 - nd * 3.0])
+			draw_colored_polygon(tri, WHITE)
+		# o'yinchi: ko'rish konusi va strelka (doim tepaga)
+		var cone := PackedVector2Array([c])
+		for i in 9:
+			var a := -PI / 2.0 - 0.42 + 0.84 * float(i) / 8.0
+			cone.append(c + Vector2(cos(a), sin(a)) * 52.0)
+		draw_colored_polygon(cone, Color(acc, 0.16))
+		var arrow := PackedVector2Array([c + Vector2(0, -11), c + Vector2(8, 8), c + Vector2(0, 4), c + Vector2(-8, 8)])
+		draw_colored_polygon(arrow, acc)
+		arrow.append(arrow[0])
+		draw_polyline(arrow, Color(0.02, 0.04, 0.1), 1.6, true)
 
-## Qidiruv yulduzlari: to'la oq yoki bo'sh (chiziqli). Qidiruv boshlanganda miltillaydi.
-class Stars extends Control:
+## Ehtiyoj belgisi (yurak = sog'liq, yostiq = uyqu, piyola = ochlik): faqat kam bo'lganda chiqadi.
+class Need extends Control:
+	var kind := "heart"
+	var v := 1.0
+	var bg := Color(0.03, 0.06, 0.15, 0.82)
+	var acc := GOLD
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		custom_minimum_size = Vector2(44, 44)
+	func _draw() -> void:
+		var c := size / 2.0
+		var low := v <= 0.15
+		var col := (RED if fmod(Time.get_ticks_msec() / 280.0, 2.0) < 1.0 else acc) if low else acc
+		if bg.a > 0.01:
+			draw_circle(c, 20.0, bg)
+		draw_arc(c, 18.0, -PI / 2.0, -PI / 2.0 + TAU, 40, Color(1, 1, 1, 0.14), 3.0, true)
+		draw_arc(c, 18.0, -PI / 2.0, -PI / 2.0 + TAU * clampf(v, 0.0, 1.0), 40, col, 3.0, true)
+		UI.draw_icon(self, kind, c, 20.0, WHITE if not low else col)
+
+## Spidometr. kind "tablo": metro tablosi (40 ta LED ustun, katta sariq raqam, cheklov, uzatma, benzin).
+## Boshqalari: yarim doira, har 20 km/soatda teleminora shaklidagi belgi.
+class Speedo extends Control:
+	var kmh := 0.0
+	var limit := 70
+	var fuel := 1.0
+	var gear := 1
+	var dmg := false
+	var flat := false
+	var kind := "tablo"
+	var bg := Color(0.025, 0.05, 0.13, 0.6)
+	var acc := GOLD
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _sign(lc: Vector2, rad: float, nf: Font) -> void:
+		draw_circle(lc, rad, WHITE)
+		draw_arc(lc, rad - 2.0, 0, TAU, 32, Color(0.85, 0.1, 0.1), rad * 0.2, true)
+		var lt := str(limit)
+		var fs := int(rad * 0.75)
+		var lw := nf.get_string_size(lt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		draw_string(nf, lc + Vector2(-lw * 0.5, fs * 0.38), lt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.05, 0.05, 0.08))
+	func _draw() -> void:
+		var nf := UI.hud_font("num")
+		var vmax := 200.0
+		if kind == "tablo":
+			var b := Rect2(Vector2(size.x - 340.0, size.y - 156.0), Vector2(340, 156))
+			var sb := StyleBoxFlat.new()
+			sb.bg_color = Color(0.012, 0.012, 0.018, 0.9)
+			sb.set_corner_radius_all(4)
+			sb.border_color = Color(AMBER, 0.7)
+			sb.set_border_width_all(2)
+			draw_style_box(sb, b)
+			var y := b.position.y + 4.0
+			while y < b.end.y - 3.0:
+				draw_line(Vector2(b.position.x + 4, y), Vector2(b.end.x - 4, y), Color(1, 0.8, 0.2, 0.035), 1.0)
+				y += 3.0
+			# LED qatori: har ustun 5 km/soat
+			var x0 := b.position.x + 18.0
+			var y0 := b.position.y + 16.0
+			var lit := int(clampf(kmh / vmax, 0.0, 1.0) * 40.0 + 0.5)
+			for i in 40:
+				var over := float(i) * 5.0 >= float(limit)
+				var on := i < lit
+				var col := (RED if over else AMBER) if on else Color(AMBER, 0.09)
+				var hh := 20.0 if i % 10 != 0 else 24.0
+				draw_rect(Rect2(x0 + float(i) * 7.6, y0 + 24.0 - hh, 5.4, hh), col)
+			# katta raqam
+			var txt := str(int(round(kmh)))
+			var col2 := RED if kmh > float(limit) + 2.0 else AMBER
+			var w := nf.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x
+			draw_string(nf, Vector2(b.end.x - 22.0 - w, b.position.y + 112.0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 64, col2)
+			var bf := UI.hud_font("semi")
+			var u := "km/soat"
+			var uw := bf.get_string_size(u, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+			draw_string(bf, Vector2(b.end.x - 22.0 - uw, b.position.y + 132.0), u, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(AMBER, 0.6))
+			_sign(Vector2(b.position.x + 44.0, b.position.y + 82.0), 24.0, nf)
+			# uzatma
+			var gr := Rect2(Vector2(b.position.x + 82.0, b.position.y + 60.0), Vector2(38, 44))
+			draw_rect(gr, Color(AMBER, 0.08))
+			draw_rect(gr, Color(AMBER, 0.6), false, 1.5)
+			var gt := str(gear) if gear > 0 else "R"
+			var gw := nf.get_string_size(gt, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+			draw_string(nf, gr.position + Vector2(19.0 - gw * 0.5, 32.0), gt, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, AMBER)
+			# benzin: belgi va 10 bo'lak
+			var fy := b.end.y - 26.0
+			UI.draw_icon(self, "fuel", Vector2(b.position.x + 28.0, fy + 4.0), 18.0, RED if fuel < 0.15 else AMBER)
+			for i in 10:
+				var on2 := float(i) < fuel * 10.0
+				draw_rect(Rect2(b.position.x + 44.0 + float(i) * 13.0, fy, 10, 9), (RED if fuel < 0.15 else AMBER) if on2 else Color(AMBER, 0.1))
+			var ix := b.position.x + 186.0
+			if dmg:
+				UI.draw_icon(self, "wrench", Vector2(ix, fy + 4.0), 20.0, RED)
+				ix += 28.0
+			if flat:
+				UI.draw_icon(self, "tyre", Vector2(ix, fy + 4.0), 20.0, RED)
+			return
+		var c := Vector2(size.x * 0.5, size.y - 26.0)
+		var r := 118.0
+		if bg.a > 0.01:
+			var bgp := PackedVector2Array()
+			for i in 33:
+				var a := PI + PI * float(i) / 32.0
+				bgp.append(c + Vector2(cos(a), sin(a)) * (r + 14.0))
+			for i in 33:
+				var a := TAU - PI * float(i) / 32.0
+				bgp.append(c + Vector2(cos(a), sin(a)) * (r - 34.0))
+			draw_colored_polygon(bgp, bg)
+			draw_arc(c, r + 14.0, PI, TAU, 48, Color(acc, 0.5), 1.0, true)
+		for k in 21:
+			var sp := float(k) * 10.0
+			var a := PI + PI * sp / vmax
+			var d := Vector2(cos(a), sin(a))
+			var tc := Color(RED, 0.8) if sp > float(limit) else Color(1, 1, 1, 0.75)
+			if k % 2 == 0:
+				draw_line(c + d * (r - 18.0), c + d * (r + 8.0), tc, 2.0, true)
+				draw_circle(c + d * (r - 2.0), 2.6, tc)
+				if k % 4 == 0:
+					var f := UI.hud_font("body")
+					var t := str(int(sp))
+					var tw := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+					draw_string(f, c + d * (r - 30.0) + Vector2(-tw * 0.5, 4), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.6))
+			else:
+				draw_line(c + d * (r - 8.0), c + d * (r + 2.0), Color(tc, 0.5), 1.2, true)
+		var v := clampf(kmh / vmax, 0.0, 1.0)
+		var lim_a := clampf(float(limit) / vmax, 0.0, 1.0)
+		if v > 0.002:
+			draw_arc(c, r + 8.0, PI, PI + PI * minf(v, lim_a), 48, acc, 4.0, true)
+		if v > lim_a:
+			draw_arc(c, r + 8.0, PI + PI * lim_a, PI + PI * v, 24, RED, 4.0, true)
+		var na := PI + PI * v
+		draw_circle(c + Vector2(cos(na), sin(na)) * (r + 8.0), 5.0, WHITE)
+		var txt2 := str(int(round(kmh)))
+		var cc := RED if kmh > float(limit) + 2.0 else WHITE
+		var w3 := nf.get_string_size(txt2, HORIZONTAL_ALIGNMENT_LEFT, -1, 50).x
+		draw_string(nf, c + Vector2(-w3 * 0.5, -14), txt2, HORIZONTAL_ALIGNMENT_LEFT, -1, 50, cc)
+		_sign(c + Vector2(r + 26.0, -r + 6.0), 19.0, nf)
+		var bw := 110.0
+		var bx := c.x - bw * 0.5
+		var by := c.y + 14.0
+		UI.draw_icon(self, "fuel", Vector2(bx - 14.0, by + 2.0), 14.0, RED if fuel < 0.15 else acc)
+		draw_rect(Rect2(bx, by, bw, 4), Color(1, 1, 1, 0.15))
+		draw_rect(Rect2(bx, by, bw * clampf(fuel, 0.0, 1.0), 4), RED if fuel < 0.15 else acc)
+		var gc := c + Vector2(62.0, -34.0)
+		draw_circle(gc, 13.0, Color(0.03, 0.06, 0.15, 0.9))
+		draw_arc(gc, 13.0, 0, TAU, 24, Color(acc, 0.7), 1.2, true)
+		var gt2 := str(gear) if gear > 0 else "R"
+		var gw2 := nf.get_string_size(gt2, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		draw_string(nf, gc + Vector2(-gw2 * 0.5, 5.5), gt2, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, acc)
+		var ix2 := c.x - 70.0
+		if dmg:
+			UI.draw_icon(self, "wrench", Vector2(ix2, c.y - 40.0), 18.0, RED)
+		if flat:
+			UI.draw_icon(self, "tyre", Vector2(ix2, c.y - 64.0), 18.0, RED)
+
+## Qidiruv darajasi: 5 ta militsiya furajkasi; boshlanganda qizil-ko'k miltillaydi.
+class Caps extends Control:
 	var n := 0
 	var flash := 0.0
-	func _ready() -> void:
+	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
 		if n <= 0:
 			return
 		for i in 5:
-			var c := Vector2(size.x - 16.0 - (4 - i) * 32.0, size.y * 0.5)
-			var pts := PackedVector2Array()
-			for k in 10:
-				var a := -PI * 0.5 + k * PI / 5.0
-				var r := 14.0 if k % 2 == 0 else 6.0
-				pts.append(c + Vector2(cos(a), sin(a)) * r)
+			var c := Vector2(16.0 + float(i) * 32.0, size.y * 0.5)
 			var on := i < n
-			var e := pts.duplicate()
-			e.append(pts[0])
-			draw_polyline(e, Color(0, 0, 0, 0.9), 4.0, true)
+			var blink := flash > 0.0 and fmod(flash, 0.5) < 0.25
 			if on:
-				var col := Color.WHITE if fmod(flash, 0.5) < 0.25 or flash <= 0.0 else Color(0.35, 0.6, 1.0)
-				draw_colored_polygon(pts, col)
+				draw_circle(c, 15.0, Color(0, 0, 0, 0.45))
+			UI.draw_icon(self, "cap", c, 26.0, ((BLUE if blink else RED) if on else Color(1, 1, 1, 0.3)))
+
+## Ob-havo belgisi (qo'lda chizilgan): quyosh, oy, bulut, yomg'ir, qor, tuman.
+class WeatherIcon extends Control:
+	var w := "Ochiq"
+	var night := false
+	var acc := GOLD
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		custom_minimum_size = Vector2(26, 22)
+	func _draw() -> void:
+		var c := size / 2.0
+		if w == "Ochiq":
+			if night:
+				draw_circle(c, 7.0, Color(0.95, 0.92, 0.8))
+				draw_circle(c + Vector2(3.5, -2.5), 6.0, Color(0.03, 0.06, 0.15))
 			else:
-				draw_colored_polygon(pts, Color(0, 0, 0, 0.45))
-				draw_polyline(e, Color(1, 1, 1, 0.85), 1.4, true)
+				draw_circle(c, 5.5, acc)
+				for i in 8:
+					var a := float(i) * TAU / 8.0
+					draw_line(c + Vector2(cos(a), sin(a)) * 8.0, c + Vector2(cos(a), sin(a)) * 10.5, acc, 1.6, true)
+			return
+		draw_circle(c + Vector2(-4, 1), 5.0, WHITE)
+		draw_circle(c + Vector2(2, -2), 6.5, WHITE)
+		draw_circle(c + Vector2(7, 2), 4.0, WHITE)
+		draw_rect(Rect2(c + Vector2(-9, 1), Vector2(19, 5)), WHITE)
+		if w == "Yomg'ir":
+			for x in [-5.0, 0.0, 5.0]:
+				draw_line(c + Vector2(x, 9), c + Vector2(x - 2, 14), BLUE, 1.6, true)
+		elif w == "Qor":
+			for x in [-5.0, 0.0, 5.0]:
+				draw_circle(c + Vector2(x, 11), 1.5, WHITE)
+		elif w == "Tuman":
+			for y in [9.0, 13.0]:
+				draw_line(c + Vector2(-9, y), c + Vector2(9, y), Color(1, 1, 1, 0.6), 1.6, true)
+
+## Vazifa qadami belgisi: bo'sh kvadrat yoki yashil belgi.
+class Check extends Control:
+	var done := false
+	var acc := GOLD
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		custom_minimum_size = Vector2(18, 18)
+		size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	func _draw() -> void:
+		var r := Rect2(Vector2(1, 4), Vector2(14, 14))
+		if done:
+			draw_rect(r, GREEN)
+			draw_polyline(PackedVector2Array([Vector2(4, 11), Vector2(7, 14.5), Vector2(13, 7)]), Color(0.02, 0.1, 0.05), 2.2, true)
+		else:
+			draw_rect(r, Color(acc, 0.9), false, 1.6)
+
+## "minimal" uslub: tepada kompas tasmasi (shimol = girih yulduzi), manzil bayroqcha va masofa.
+class Ribbon extends Control:
+	var rot := 0.0
+	var tgt := 99.0
+	var dist := 0.0
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		var w := size.x
+		var cx := w * 0.5
+		var ppr := w / 2.5
+		for i in 12:
+			var x := cx + (float(i) - 5.5) / 5.5 * (w * 0.5 - 10.0)
+			draw_line(Vector2(x - 18.0, 20), Vector2(x + 18.0, 20), Color(1, 1, 1, 0.16 * (1.0 - absf(float(i) - 5.5) / 6.0)), 1.0)
+		for k in 24:
+			var b := float(k) * TAU / 24.0
+			var rel := wrapf(rot + b, -PI, PI)
+			if absf(rel) > 1.2:
+				continue
+			var x := cx + rel * ppr
+			var al := 1.0 - absf(rel) / 1.25
+			if k == 0:
+				UI.girih_star(self, Vector2(x, 20), 9.0, Color(GOLD, al))
+			elif k % 6 == 0:
+				draw_line(Vector2(x, 11), Vector2(x, 29), Color(1, 1, 1, 0.85 * al), 2.0, true)
+			else:
+				draw_line(Vector2(x, 15), Vector2(x, 25), Color(1, 1, 1, 0.45 * al), 1.4, true)
+		draw_colored_polygon(PackedVector2Array([Vector2(cx - 6, 0), Vector2(cx + 6, 0), Vector2(cx, 7)]), WHITE)
+		if tgt < 9.0:
+			var tx := cx + clampf(tgt, -1.2, 1.2) * ppr
+			UI.draw_icon(self, "flag", Vector2(tx, 46), 22.0, GOLD)
+			var f := UI.hud_font("num")
+			var t := ("%d m" % int(dist)) if dist < 1000.0 else ("%.1f km" % (dist / 1000.0))
+			var tw := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+			draw_string_outline(f, Vector2(tx - tw * 0.5, 74), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 0.6))
+			draw_string(f, Vector2(tx - tw * 0.5, 74), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, WHITE)
+
+## "dasturxon" uslub: ekran pastidagi ingichka mato tasma (ikat rombchalar, oltin chiziqlar).
+class Strip extends Control:
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		var h := size.y
+		draw_rect(Rect2(0, 12, size.x, h - 12), Color(0.3, 0.07, 0.07, 0.82))
+		var cols := [GOLD, CREAM, DOME, CREAM]
+		var x := 0.0
+		var i := 0
+		while x < size.x:
+			var c := Vector2(x + 9.0, 12.0)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -7), c + Vector2(9, 0), c + Vector2(0, 7), c + Vector2(-9, 0)]), Color(cols[i % 4], 0.9))
+			draw_circle(c, 2.0, Color(0.3, 0.07, 0.07))
+			x += 18.0
+			i += 1
+		draw_line(Vector2(0, 21), Vector2(size.x, 21), GOLD, 1.5)
+		draw_line(Vector2(0, h - 6), Vector2(size.x, h - 6), Color(GOLD, 0.55), 1.0)
+		var y := 28.0
+		while y < h - 10.0:
+			draw_line(Vector2(0, y), Vector2(size.x, y), Color(1, 0.85, 0.6, 0.03), 1.0)
+			y += 4.0
+
+## Qog'oz xarita shakli: ikki burchagi bukilgan (o'ng tepa, chap past). Bolalari shu shakl ichida.
+class PaperMask extends Control:
+	const C := 54.0
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		clip_children = CanvasItem.CLIP_CHILDREN_ONLY
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		draw_colored_polygon(PackedVector2Array([Vector2(0, 0), Vector2(w - C, 0), Vector2(w, C), Vector2(w, h), Vector2(C, h), Vector2(0, h - C)]), Color.WHITE)
+
+## Qog'oz soyasi (stol ustida yotgandek).
+class PaperShadow extends Control:
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		var cc := PaperMask.C
+		for i in 6:
+			var o := Vector2(6.0 + float(i) * 2.0, 9.0 + float(i) * 2.0)
+			draw_colored_polygon(PackedVector2Array([o + Vector2(0, 0), o + Vector2(w - cc, 0), o + Vector2(w, cc), o + Vector2(w, h), o + Vector2(cc, h), o + Vector2(0, h - cc)]), Color(0, 0, 0, 0.09))
+
+## Qog'oz ustidagi izlar: bukilish chiziqlari, bukilgan burchaklar, sarg'aygan chetlar,
+## choynak izi va qalam belgilari ("osh 13:00?").
+class PaperFolds extends Control:
+	var night := 0.0
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		var cc := PaperMask.C
+		for i in 18:
+			var t := float(i) / 18.0
+			draw_rect(Rect2(float(i), float(i), w - 2.0 * float(i), h - 2.0 * float(i)), Color(0.55, 0.38, 0.12, 0.07 * (1.0 - t)), false, 1.0)
+		for fx in [w / 3.0, w * 2.0 / 3.0]:
+			draw_line(Vector2(fx, 0), Vector2(fx, h), Color(0.3, 0.2, 0.1, 0.14), 2.0)
+			draw_line(Vector2(fx + 2.0, 0), Vector2(fx + 2.0, h), Color(1, 1, 1, 0.13), 1.0)
+		draw_line(Vector2(0, h * 0.5), Vector2(w, h * 0.5), Color(0.3, 0.2, 0.1, 0.14), 2.0)
+		draw_line(Vector2(0, h * 0.5 + 2.0), Vector2(w, h * 0.5 + 2.0), Color(1, 1, 1, 0.13), 1.0)
+		# bukilgan burchaklar (qog'ozning orqa tomoni)
+		var back := Color(0.86, 0.79, 0.64)
+		draw_colored_polygon(PackedVector2Array([Vector2(w - cc, 0), Vector2(w - cc, cc), Vector2(w, cc)]), back)
+		draw_line(Vector2(w - cc, 0), Vector2(w, cc), Color(0.3, 0.2, 0.1, 0.35), 1.5, true)
+		draw_colored_polygon(PackedVector2Array([Vector2(0, h - cc), Vector2(cc, h - cc), Vector2(cc, h)]), back)
+		draw_line(Vector2(0, h - cc), Vector2(cc, h), Color(0.3, 0.2, 0.1, 0.35), 1.5, true)
+		# choynak izi (piyola tagi halqasi)
+		var tc := Vector2(w * 0.83, h * 0.74)
+		draw_arc(tc, 48.0, 0.3, 2.6, 40, Color(0.45, 0.24, 0.08, 0.22), 5.0, true)
+		draw_arc(tc, 48.0, 2.9, 5.6, 40, Color(0.45, 0.24, 0.08, 0.16), 4.0, true)
+		draw_arc(tc + Vector2(3, 2), 43.0, 0.0, 4.4, 40, Color(0.45, 0.24, 0.08, 0.1), 2.0, true)
+		# qalam belgilari
+		var pc := Color(0.22, 0.22, 0.26, 0.6)
+		var pf := HUD_PENCIL.font()
+		var pp := Vector2(w * 0.62, h * 0.2)
+		var ring := PackedVector2Array()
+		for i in 26:
+			var a := float(i) / 24.0 * TAU
+			var rr := 30.0 + sin(a * 3.0) * 2.5
+			ring.append(pp + Vector2(cos(a) * rr * 1.5, sin(a) * rr))
+		draw_polyline(ring, pc, 1.6, true)
+		draw_string(pf, pp + Vector2(52, -26), "osh 13:00?", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, pc)
+		draw_line(pp + Vector2(50, -20), pp + Vector2(36, -10), pc, 1.6, true)
+		var xp := Vector2(w * 0.18, h * 0.82)
+		draw_line(xp + Vector2(-8, -8), xp + Vector2(8, 8), pc, 2.0, true)
+		draw_line(xp + Vector2(-8, 8), xp + Vector2(8, -8), pc, 2.0, true)
+		draw_string(pf, xp + Vector2(14, 6), "Botir aka", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, pc)
+		if night > 0.01:
+			draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.08, 0.2, 0.25 * night))
+
+## Ichki klasslar tashqi static funksiyani chaqira olmaydi: qalam shrifti shu kichik yordamchi orqali.
+class HUD_PENCIL:
+	static var _f: Font = null
+	static func font() -> Font:
+		if _f == null:
+			_f = load("res://assets/fonts/BarlowCondensed-700i.ttf")
+		return _f
+
+const EDGE_SHADER := """
+shader_type canvas_item;
+uniform sampler2D scr : hint_screen_texture, filter_linear;
+uniform float hurt = 0.0;    // sog'liq kam: ranglar oqaradi, chetlar qizaradi, yurak urishi
+uniform float tired = 0.0;   // charchoq yoki ochlik: chetlar qorayadi
+uniform float beat = 0.0;
+void fragment() {
+	vec3 s = texture(scr, SCREEN_UV).rgb;
+	float g = dot(s, vec3(0.3, 0.59, 0.11));
+	vec3 c = mix(s, vec3(g) * vec3(1.02, 0.98, 0.96), clamp(hurt * 0.8, 0.0, 0.8));
+	vec2 d = abs(UV - 0.5) * 2.0;
+	float e = smoothstep(0.5, 1.2, max(d.x * 0.9, d.y) + length(d) * 0.25);
+	c = mix(c, vec3(0.55, 0.02, 0.02), e * hurt * (0.5 + 0.35 * beat));
+	c = mix(c, vec3(0.0), e * tired * 0.75);
+	COLOR = vec4(c, 1.0);
+}
+"""
+
+## Katta xarita ostidagi yog'och stol.
+const TABLE_SHADER := """
+shader_type canvas_item;
+uniform float night = 0.0;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+void fragment() {
+	float pl = floor(UV.y * 6.0);
+	vec2 q = vec2(UV.x * 2.0 + pl * 3.7, UV.y * 6.0);
+	float n = noise(q * vec2(3.0, 1.0)) * 0.6 + noise(q * vec2(9.0, 3.0)) * 0.3;
+	float grain = sin((UV.y * 6.0 + n * 0.8) * 70.0) * 0.5 + 0.5;
+	vec3 a = vec3(0.4, 0.23, 0.12);
+	vec3 b = vec3(0.24, 0.13, 0.07);
+	vec3 col = mix(a, b, grain * 0.45 + n * 0.45);
+	col *= 0.85 + 0.15 * hash(vec2(pl, 3.0));
+	float seam = 1.0 - smoothstep(0.0, 0.006, abs(fract(UV.y * 6.0) - 0.5) - 0.494);
+	col *= 1.0 - seam * 0.5;
+	vec2 d = UV - 0.5;
+	col *= 1.0 - dot(d, d) * 1.4;
+	col = mix(col, col * vec3(0.5, 0.58, 0.85), night * 0.6);
+	COLOR = vec4(col, 1.0);
+}
+"""
+
+# ------------------------------------------------------------------ holat
 
 var main
+var _city
 var money_l: Label
 var money_add: Label
+var money_row: HBoxContainer
+var coin_icon: Icon
 var _add_t := 0.0
-var task_l: RichTextLabel     # past markazdagi vazifa (subtitr)
+var _money_shown := -1.0
+var task_l: RichTextLabel
+var task_check: Check
+var done_row: HBoxContainer
+var done_l: RichTextLabel
+var _done_t := 0.0
+var _last_task := ""
+var _task_t := 0.0
 var nav_l: Label
-var where_l: Label            # o'ng pastda ko'cha nomi
-var area_l: Label             # tuman
-var hint_l: Label             # yordam qutisida
+var where_l: Label
+var area_l: Label
+var hint_l: Label
 var help_box: PanelContainer
 var help_l: Label
 var talk_box: Control
@@ -140,297 +752,713 @@ var talk_who: Label
 var talk_l: RichTextLabel
 var _talk_t := 0.0
 var car_l: Label
-var spd_l: Label
+var spd: Speedo
+var spd_box: Control
 var sig_icon: SigIcon
-var spd_u: Label
-var stars: Stars
+var stars: Caps
 var clock_l: Label
-var toast_l: Label            # oxirgi xabar matni (boshqa skriptlar uchun)
+var day_l: Label
+var clock_row: HBoxContainer
+var wx: WeatherIcon
+var toast_l: Label
 var feed: VBoxContainer
 var prompt_box: HBoxContainer
 var prompt_key: Label
+var prompt_icon: Icon
 var prompt_l: Label
 var prison_l: Label
 var fps_l: Label
 var _fast_t := 0.0
 var map: Control
+var map_tex: Control
 var bigmap: Control
-var rings: Bars
 var map_box: Control
+var map_frame: MapFrame
+var cluster: VBoxContainer
+var ribbon: Ribbon
+var strip: Strip
+var big_back: ColorRect
+var big_shadow: Control
+var big_mask: Control
+var big_tex: Control
+var big_folds: PaperFolds
+var big_ui: Control
+var big_search: LineEdit
+var big_results: VBoxContainer
+var big_task: RichTextLabel
+var big_zoom_l: Label
+var big_card: PanelContainer
+var big_card_t: Label
+var big_card_s: Label
+var needs_box: HBoxContainer
+var needs := {}
 var task_panel: Control
+var edge: ColorRect
+var street_box: Control
+var right_top: VBoxContainer
 var toast_t := 0.0
 var _hint_t := 0.0
 var _idle_t := 0.0
+var _still_t := 0.0
 var _fade := 1.0
+var _dlg_fade := 1.0
+var _beat_t := 0.0
+var _snd_t := 0.0
 var _last_money := -1
 var _street_t := 0.0
 var _poi_names: Array = []
+var _span := 150.0
+var _scale_ui := 1.0
 
 func setup(m, city) -> void:
 	main = m
+	_city = city
+	STYLE = String(m.settings.data.get("hud_style", "tablo"))
+	if not STYLE in STYLES:
+		STYLE = "tablo"
+	_build_all()
+
+## Uslubni almashtirish: HUD qaytadan quriladi (sozlamadan yoki rasm olish sinovidan).
+func set_style(st: String) -> void:
+	if not st in STYLES:
+		st = "tablo"
+	if st == STYLE and map_box != null:
+		return
+	STYLE = st
+	for c in get_children():
+		remove_child(c)
+		c.queue_free()
+	needs = {}
+	_last_money = -1
+	_money_shown = -1.0
+	_last_task = ""
+	_build_all()
+
+func _build_all() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_build_radar(m, city)
+	edge = ColorRect.new()
+	var em := ShaderMaterial.new()
+	var es := Shader.new()
+	es.code = EDGE_SHADER
+	em.shader = es
+	edge.material = em
+	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	edge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	edge.visible = false
+	add_child(edge)
+	strip = null
+	if STYLE == "dasturxon":
+		strip = Strip.new()
+		UI.anchor(strip, 0, 1, 1, 1, 0, -64, 0, 0)
+		add_child(strip)
+	_build_map(main, _city)
+	_build_cluster()
+	_build_left_top()
 	_build_right()
 	_build_center()
-	bigmap = MiniMap.new()
-	bigmap.city = city
-	bigmap.main = m
-	bigmap.big = true
-	bigmap.clip_contents = true
-	UI.anchor(bigmap, 0, 0, 1, 1, 60, 40, -60, -40)
-	bigmap.visible = false
-	add_child(bigmap)
+	ribbon = null
+	if STYLE == "minimal":
+		ribbon = Ribbon.new()
+		UI.anchor(ribbon, 0.5, 0, 0.5, 0, -260, 16, 260, 96)
+		add_child(ribbon)
+	_build_big(main, _city)
+	_build_bigui()
 
-## Radar: qorong'i kulrang, rangli narsalar (yo'l, belgilar, suv) o'z rangida qoladi.
-const RADAR_SHADER := """
-shader_type canvas_item;
-uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
-void fragment() {
-	vec3 c = texture(screen_tex, SCREEN_UV).rgb;
-	float mx = max(c.r, max(c.g, c.b));
-	float mn = min(c.r, min(c.g, c.b));
-	float sat = (mx - mn) / max(mx, 0.001);
-	float l = dot(c, vec3(0.3, 0.59, 0.11));
-	vec3 grey = vec3(0.13 + l * 0.42) * vec3(0.94, 0.98, 1.04);
-	float keep = smoothstep(0.42, 0.62, sat) * step(0.25, mx);
-	COLOR = vec4(mix(grey, c, keep), 1.0);
-}
-"""
-
-func _build_radar(m, city) -> void:
+## Chap past: xarita (tablo: kvadrat, dasturxon: Chorsu gumbazi, minimal: ingichka halqa), ustida ko'cha nomi.
+func _build_map(m, city) -> void:
 	map_box = Control.new()
 	map_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UI.anchor(map_box, 0, 1, 0, 1, 36, -246, 336, -50)
+	var lift := 30.0 if STYLE == "dasturxon" else 0.0
+	UI.anchor(map_box, 0, 1, 0, 1, 34, -34 - MAP_PX - lift, 34 + MAP_PX, -34 - lift)
+	map_box.pivot_offset = Vector2(0, MAP_PX)
 	add_child(map_box)
-	var frame := ColorRect.new()
-	frame.color = Color(0, 0, 0, 0.75)
-	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	frame.offset_left = -2
-	frame.offset_top = -2
-	frame.offset_right = 2
-	frame.offset_bottom = 2
-	map_box.add_child(frame)
-	var clip := Control.new()
-	clip.clip_contents = true
-	clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	clip.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	map_box.add_child(clip)
+	var mask := MapMask.new()
+	mask.shape = "square" if STYLE == "tablo" else "circle"
+	mask.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	map_box.add_child(mask)
+	var ground := ColorRect.new()
+	ground.color = Color(0.27, 0.19, 0.14)
+	ground.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ground.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mask.add_child(ground)
+	map_tex = null
+	if city.get("map_tex") != null:
+		map_tex = MiniMap.TexLayer.new()
+		map_tex.material = MiniMap.recolor_material(0)
+		map_tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		mask.add_child(map_tex)
 	map = MiniMap.new()
 	map.city = city
 	map.main = m
 	map.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# radar kengroq: kvadrat xarita markazi o'yinchida qoladi, ust-pasti kesiladi
-	UI.anchor(map, 0, 0.5, 1, 0.5, 0, -150, 0, 150)
-	clip.add_child(map)
-	var grade := ColorRect.new()
-	var sm := ShaderMaterial.new()
-	var sh := Shader.new()
-	sh.code = RADAR_SHADER
-	sm.shader = sh
-	grade.material = sm
-	grade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	grade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	clip.add_child(grade)
-	# o'yinchi strelkasi va shimol belgisi (xarita ustida, rang filtridan keyin)
-	var top := Control.new()
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	top.draw.connect(func():
-		var c := top.size * 0.5
-		top.draw_circle(Vector2(c.x, 13), 10.0, Color(0, 0, 0, 0.7))
-		var f := font("bold")
-		var w := f.get_string_size("Sh", HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-		top.draw_string(f, Vector2(c.x - w * 0.5, 17.5), "Sh", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE))
-	map_box.add_child(top)
-	rings = Bars.new()
-	UI.anchor(rings, 0, 1, 0, 1, 36, -40, 336, -32)
-	add_child(rings)
-	# telefon xabarlari: radar ustida, pastdan yuqoriga
+	map.radius = MAP_PX * 0.5 - 8.0
+	map.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	map.external_tex = map_tex != null
+	map.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mask.add_child(map)
+	if map_tex != null:
+		map_tex.mm = map
+	map_frame = MapFrame.new()
+	map_frame.kind = {"tablo": "tablo", "dasturxon": "dome"}.get(STYLE, "ring")
+	map_frame.acc = P("acc")
+	map_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	map_box.add_child(map_frame)
+	# ko'cha va tuman nomi xarita ustida
+	street_box = VBoxContainer.new()
+	street_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	street_box.add_theme_constant_override("separation", 2)
+	street_box.alignment = BoxContainer.ALIGNMENT_END
+	UI.anchor(street_box, 0, 1, 0, 1, 36, -34 - lift - MAP_PX - 96, 560, -34 - lift - MAP_PX - 10)
+	add_child(street_box)
+	var holder: Control = street_box
+	if STYLE == "tablo":
+		var sp := glass(Vector4(14, 6, 14, 8))
+		sp.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		street_box.add_child(sp)
+		var sv := VBoxContainer.new()
+		sv.add_theme_constant_override("separation", 0)
+		sp.add_child(sv)
+		holder = sv
+	area_l = lbl("", 12, "title", P("acc"))
+	holder.add_child(area_l)
+	where_l = lbl("", 21 if STYLE == "tablo" else 22, "bold", P("txt"), 0 if STYLE == "tablo" else 3)
+	holder.add_child(where_l)
+	if STYLE == "dasturxon":
+		var rib := UI.ikat_strip(4)
+		rib.custom_minimum_size = Vector2(120, 4)
+		rib.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		street_box.add_child(rib)
+
+## Xarita yonidagi guruh (GTA tamoyili: asosiy ma'lumot bitta burchakda): qidiruv furajkalari,
+## ehtiyojlar, pul (+/- suzib chiqadi), soat, kun va ob-havo.
+func _build_cluster() -> void:
+	var lift := 30.0 if STYLE == "dasturxon" else 0.0
+	cluster = VBoxContainer.new()
+	cluster.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cluster.alignment = BoxContainer.ALIGNMENT_END
+	cluster.add_theme_constant_override("separation", 6)
+	var bot := -9.0 if STYLE == "dasturxon" else -34.0
+	UI.anchor(cluster, 0, 1, 0, 1, 34 + MAP_PX + 16, -34 - lift - MAP_PX - 40, 34 + MAP_PX + 16 + 380, bot)
+	add_child(cluster)
+	stars = Caps.new()
+	stars.custom_minimum_size = Vector2(170, 34)
+	stars.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	cluster.add_child(stars)
+	needs_box = HBoxContainer.new()
+	needs_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	needs_box.add_theme_constant_override("separation", 6)
+	cluster.add_child(needs_box)
+	for k in ["heart", "pillow", "piyola"]:
+		var n := Need.new()
+		n.kind = k
+		n.acc = P("acc")
+		n.bg = Color(0.03, 0.06, 0.15, 0.82) if STYLE != "tablo" else Color(0.012, 0.012, 0.018, 0.9)
+		if STYLE == "dasturxon":
+			n.bg = Color(0.3, 0.07, 0.07, 0.9)
+		n.visible = false
+		needs_box.add_child(n)
+		needs[k] = n
+	money_add = lbl("", 20, "num", GREEN, 3)
+	money_add.modulate.a = 0.0
+	cluster.add_child(money_add)
+	var box: Control = cluster
+	if STYLE == "tablo":
+		var bp := glass(Vector4(14, 8, 16, 8))
+		bp.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		cluster.add_child(bp)
+		var bv := VBoxContainer.new()
+		bv.add_theme_constant_override("separation", 4)
+		bp.add_child(bv)
+		box = bv
+	if STYLE == "dasturxon":
+		var one := HBoxContainer.new()
+		one.add_theme_constant_override("separation", 22)
+		one.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cluster.add_child(one)
+		box = one
+	money_row = HBoxContainer.new()
+	money_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	money_row.add_theme_constant_override("separation", 10)
+	box.add_child(money_row)
+	coin_icon = Icon.new("coin", P("acc") if STYLE != "minimal" else GOLD, 28.0)
+	money_row.add_child(coin_icon)
+	money_l = lbl("", 28, "num", P("txt"), 0 if STYLE == "tablo" else 3)
+	money_row.add_child(money_l)
+	clock_row = HBoxContainer.new()
+	clock_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clock_row.add_theme_constant_override("separation", 7)
+	box.add_child(clock_row)
+	var oc := 0 if STYLE == "tablo" else 2
+	clock_row.add_child(Icon.new("clock", P("muted"), 18.0))
+	clock_l = lbl("", 17, "num", P("txt"), oc)
+	clock_row.add_child(clock_l)
+	var gap := Control.new()
+	gap.custom_minimum_size.x = 6
+	clock_row.add_child(gap)
+	clock_row.add_child(Icon.new("calendar", P("muted"), 18.0))
+	day_l = lbl("", 17, "num", P("txt"), oc)
+	clock_row.add_child(day_l)
+	wx = WeatherIcon.new()
+	wx.acc = P("acc")
+	clock_row.add_child(wx)
+
+## Chap tepa: yordam qutisi va xabarlar (bir ustunda, ustma-ust tushmaydi).
+func _build_left_top() -> void:
+	var col := VBoxContainer.new()
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_theme_constant_override("separation", 8)
+	var top := 110.0 if STYLE == "minimal" else 34.0
+	UI.anchor(col, 0, 0, 0, 0, 34, top, 434, 640)
+	add_child(col)
+	help_box = glass(Vector4(26, 10, 16, 11))
+	col.add_child(help_box)
+	var hv := VBoxContainer.new()
+	hv.add_theme_constant_override("separation", 3)
+	help_box.add_child(hv)
+	var oc := 2 if STYLE == "minimal" else 0
+	hint_l = lbl("", 16, "semi", P("txt"), oc)
+	hint_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint_l.custom_minimum_size.x = 330
+	hv.add_child(hint_l)
+	help_l = lbl("", 14, "body", P("muted"), oc)
+	help_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	help_l.custom_minimum_size.x = 330
+	hv.add_child(help_l)
 	feed = VBoxContainer.new()
-	feed.alignment = BoxContainer.ALIGNMENT_END
-	feed.add_theme_constant_override("separation", 6)
+	feed.add_theme_constant_override("separation", 8)
 	feed.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UI.anchor(feed, 0, 1, 0, 1, 36, -560, 356, -262)
-	add_child(feed)
+	col.add_child(feed)
 	toast_l = Label.new()
 	toast_l.visible = false
 	add_child(toast_l)
-	# chap tepa: yordam qutisi
-	help_box = box(Vector4(16, 11, 16, 12))
-	help_box.position = Vector2(36, 36)
-	help_box.custom_minimum_size.x = 0
-	add_child(help_box)
-	var hv := VBoxContainer.new()
-	hv.add_theme_constant_override("separation", 4)
-	help_box.add_child(hv)
-	hint_l = lbl("", 16, "body", WHITE, 0)
-	hint_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint_l.custom_minimum_size.x = 340
-	hv.add_child(hint_l)
-	help_l = lbl("", 15, "body", Color(0.85, 0.85, 0.85), 0)
-	help_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	help_l.custom_minimum_size.x = 340
-	hv.add_child(help_l)
-	task_panel = help_box
 
-## O'ng tepa: pul, qo'shilgan pul, yulduzlar, soat. O'ng past: tezlik, mashina, ko'cha, tuman.
+## O'ng tepa: vazifa paneli (bayroqcha belgisi). O'ng past: spidometr va svetofor belgisi.
 func _build_right() -> void:
-	money_l = lbl("", 46, "num", WHITE, 8)
-	money_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	UI.anchor(money_l, 1, 0, 1, 0, -700, 22, -42, 86)
-	add_child(money_l)
-	money_add = lbl("", 30, "num", MONEY_G, 7)
-	money_add.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	UI.anchor(money_add, 1, 0, 1, 0, -700, 80, -42, 122)
-	money_add.modulate.a = 0.0
-	add_child(money_add)
-	stars = Stars.new()
-	UI.anchor(stars, 1, 0, 1, 0, -230, 128, -38, 162)
-	add_child(stars)
-	clock_l = lbl("", 19, "cond", Color(0.92, 0.92, 0.92), 4)
-	clock_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	UI.anchor(clock_l, 1, 0, 1, 0, -500, 168, -44, 194)
-	add_child(clock_l)
-	var rb := VBoxContainer.new()
-	rb.alignment = BoxContainer.ALIGNMENT_END
-	rb.add_theme_constant_override("separation", -4)
-	rb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UI.anchor(rb, 1, 1, 1, 1, -620, -320, -42, -36)
-	add_child(rb)
-	spd_l = lbl("", 46, "num", WHITE, 6)
-	spd_u = lbl("KM/SOAT", 15, "cond", Color(0.82, 0.82, 0.82), 4)
-	car_l = lbl("", 19, "cond", YELLOW, 4)
-	where_l = lbl("", 28, "street", WHITE, 6)
-	area_l = lbl("", 20, "street", Color(0.85, 0.85, 0.85), 5)
-	for l in [spd_l, spd_u, car_l, where_l, area_l]:
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		rb.add_child(l)
-	var sp := Control.new()       # tezlik va mashina nomi orasida bo'shliq
-	sp.custom_minimum_size.y = 10
-	rb.add_child(sp)
-	rb.move_child(sp, 2)
+	right_top = VBoxContainer.new()
+	right_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	right_top.add_theme_constant_override("separation", 8)
+	UI.anchor(right_top, 1, 0, 1, 0, -454, 30, -34, 600)
+	add_child(right_top)
+	task_panel = glass(Vector4(22, 10, 16, 12))
+	task_panel.custom_minimum_size.x = 380
+	task_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
+	right_top.add_child(task_panel)
+	var tv := VBoxContainer.new()
+	tv.add_theme_constant_override("separation", 6)
+	task_panel.add_child(tv)
+	var oc := 3 if STYLE == "minimal" else 0
+	done_row = HBoxContainer.new()
+	done_row.add_theme_constant_override("separation", 8)
+	done_row.visible = false
+	tv.add_child(done_row)
+	var dc := Check.new()
+	dc.done = true
+	done_row.add_child(dc)
+	done_l = rich(15, "semi", oc)
+	done_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	done_l.add_theme_color_override("default_color", Color(0.75, 0.85, 0.78))
+	done_row.add_child(done_l)
+	var trow := HBoxContainer.new()
+	trow.add_theme_constant_override("separation", 10)
+	tv.add_child(trow)
+	trow.add_child(Icon.new("flag", P("acc"), 22.0))
+	task_check = Check.new()
+	task_check.acc = P("acc")
+	task_check.visible = false
+	trow.add_child(task_check)
+	task_l = rich(17, "semi", oc, P("txt"))
+	task_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	trow.add_child(task_l)
+	nav_l = lbl("", 14, "semi", BLUE if STYLE != "tablo" else Color(AMBER, 0.8), oc)
+	nav_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tv.add_child(nav_l)
+	# spidometr
+	spd_box = Control.new()
+	spd_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var lift := 30.0 if STYLE == "dasturxon" else 0.0
+	UI.anchor(spd_box, 1, 1, 1, 1, -400, -230 - lift, -34, -24 - lift)
+	add_child(spd_box)
+	spd = Speedo.new()
+	spd.kind = STYLE
+	spd.acc = P("acc")
+	spd.bg = Color(0.3, 0.07, 0.07, 0.75) if STYLE == "dasturxon" else Color(0, 0, 0, 0)
+	spd.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	spd_box.add_child(spd)
+	car_l = lbl("", 14, "semi", P("acc"), 2)
+	car_l.visible = false
+	spd_box.add_child(car_l)
 	sig_icon = SigIcon.new()
-	UI.anchor(sig_icon, 1, 1, 1, 1, -330, -330, -262, -150)
+	UI.anchor(sig_icon, 1, 1, 1, 1, -480, -230 - lift, -412, -50 - lift)
 	sig_icon.visible = false
 	add_child(sig_icon)
 
-## Past markaz: atrofdagi gaplar (subtitr), vazifa, tugma. Markaz: qamoq.
+## Past markaz: tugma (kalit + harakat belgisi + qisqa yozuv), atrofdagi gaplar (subtitr). Markaz: qamoq.
 func _build_center() -> void:
 	var vb := VBoxContainer.new()
 	vb.alignment = BoxContainer.ALIGNMENT_END
-	vb.add_theme_constant_override("separation", 8)
+	vb.add_theme_constant_override("separation", 10)
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UI.anchor(vb, 0.5, 1, 0.5, 1, -520, -330, 520, -96)
+	var lift := 34.0 if STYLE == "dasturxon" else 0.0
+	UI.anchor(vb, 0.5, 1, 0.5, 1, -460, -300 - lift, 460, -60 - lift)
 	add_child(vb)
 	prompt_box = HBoxContainer.new()
 	prompt_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	prompt_box.add_theme_constant_override("separation", 10)
 	prompt_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(prompt_box)
-	var kp := box(Vector4(8, 1, 8, 2), Color(0.94, 0.94, 0.94))
+	var kp := PanelContainer.new()
+	var ks := StyleBoxFlat.new()
+	ks.bg_color = P("acc")
+	ks.set_corner_radius_all(4 if STYLE == "tablo" else 8)
+	ks.content_margin_left = 9
+	ks.content_margin_right = 9
+	ks.content_margin_top = 1
+	ks.content_margin_bottom = 2
+	kp.add_theme_stylebox_override("panel", ks)
 	kp.custom_minimum_size = Vector2(32, 32)
+	kp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	prompt_box.add_child(kp)
-	prompt_key = lbl("E", 18, "bold", Color(0.07, 0.07, 0.07), 0)
+	prompt_key = lbl("E", 16, "title", Color(0.05, 0.07, 0.15))
+	prompt_key.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0))
 	prompt_key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	prompt_key.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	kp.add_child(prompt_key)
-	prompt_l = lbl("", 20, "semi", WHITE, 4)
+	prompt_icon = Icon.new("hand", WHITE, 30.0)
+	prompt_box.add_child(prompt_icon)
+	prompt_l = lbl("", 18, "bold", WHITE, 3)
 	prompt_box.add_child(prompt_l)
-	var gap := Control.new()
-	gap.custom_minimum_size.y = 14
-	vb.add_child(gap)
 	talk_box = VBoxContainer.new()
 	talk_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(talk_box)
-	talk_who = Label.new()   # nom subtitr ichida rangli
-	talk_l = rich(21, "semi", 4)
+	talk_who = Label.new()
+	talk_l = rich(20, "semi", 3)
 	talk_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	talk_box.add_child(talk_l)
-	task_l = rich(23, "semi", 4)
-	task_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(task_l)
-	nav_l = lbl("", 16, "semi", Color(0.86, 0.86, 0.86), 4)
-	nav_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(nav_l)
-	prison_l = lbl("", 44, "num", WHITE, 8)
+	prison_l = lbl("", 40, "num", WHITE, 6)
 	prison_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UI.anchor(prison_l, 0, 0.5, 1, 0.5, 100, -170, -100, -100)
 	add_child(prison_l)
-	fps_l = lbl("", 14, "cond", Color(0.6, 1.0, 0.6), 3)
+	fps_l = lbl("", 13, "semi", GREEN, 2)
 	UI.anchor(fps_l, 0.5, 0, 0.5, 0, -60, 6, 60, 26)
 	fps_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(fps_l)
 
+## Katta xarita: yog'och stol, uning ustida bukilgan qog'oz xarita (OSM rasmi qog'oz ranglariga bo'yalgan).
+func _build_big(m, city) -> void:
+	big_back = ColorRect.new()
+	var tm := ShaderMaterial.new()
+	var ts := Shader.new()
+	ts.code = TABLE_SHADER
+	tm.shader = ts
+	big_back.material = tm
+	big_back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	big_back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	big_back.visible = false
+	add_child(big_back)
+	big_shadow = PaperShadow.new()
+	UI.anchor(big_shadow, 0, 0, 1, 1, 60, 40, -60, -40)
+	big_shadow.visible = false
+	add_child(big_shadow)
+	big_mask = PaperMask.new()
+	UI.anchor(big_mask, 0, 0, 1, 1, 60, 40, -60, -40)
+	big_mask.visible = false
+	add_child(big_mask)
+	var base := ColorRect.new()
+	base.color = Color(0.93, 0.87, 0.74)
+	base.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	base.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	big_mask.add_child(base)
+	big_tex = null
+	if city.get("map_tex") != null:
+		big_tex = MiniMap.TexLayer.new()
+		big_tex.material = MiniMap.recolor_material(1)
+		big_tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		big_mask.add_child(big_tex)
+	bigmap = MiniMap.new()
+	bigmap.city = city
+	bigmap.main = m
+	bigmap.big = true
+	bigmap.clip_contents = true
+	bigmap.external_tex = big_tex != null
+	bigmap.visible = false
+	bigmap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	big_mask.add_child(bigmap)
+	if big_tex != null:
+		big_tex.mm = bigmap
+	big_folds = PaperFolds.new()
+	UI.anchor(big_folds, 0, 0, 1, 1, 60, 40, -60, -40)
+	big_folds.visible = false
+	add_child(big_folds)
+
+## Katta xarita yon kartasi (qog'oz): qidiruv, qatlam belgilari, faol vazifa, markazga qaytish.
+func _build_bigui() -> void:
+	big_ui = Control.new()
+	big_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	big_ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	big_ui.visible = false
+	add_child(big_ui)
+	var p := paper(Vector4(22, 16, 20, 16))
+	p.mouse_filter = Control.MOUSE_FILTER_STOP
+	p.rotation = -0.012
+	UI.anchor(p, 0, 0, 0, 0, 96, 78, 420, 78)
+	big_ui.add_child(p)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	p.add_child(v)
+	var th := HBoxContainer.new()
+	th.add_theme_constant_override("separation", 10)
+	v.add_child(th)
+	th.add_child(plbl("TOSHKENT", 19, "title", INKB))
+	big_zoom_l = plbl("", 13, "semi", Color(INKB, 0.6))
+	big_zoom_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	big_zoom_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	th.add_child(big_zoom_l)
+	var sr := HBoxContainer.new()
+	sr.add_theme_constant_override("separation", 8)
+	v.add_child(sr)
+	sr.add_child(Icon.new("search", INKB, 22.0))
+	big_search = LineEdit.new()
+	big_search.placeholder_text = Lang.t("Joy qidirish...")
+	big_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	big_search.add_theme_font_override("font", UI.hud_font("semi"))
+	big_search.add_theme_font_size_override("font_size", 16)
+	big_search.add_theme_color_override("font_color", INKB)
+	big_search.add_theme_color_override("font_placeholder_color", Color(INKB, 0.45))
+	big_search.add_theme_color_override("caret_color", INKB)
+	var ls := StyleBoxFlat.new()
+	ls.bg_color = Color(1, 1, 1, 0.35)
+	ls.border_color = Color(INKB, 0.5)
+	ls.border_width_bottom = 2
+	ls.content_margin_left = 8
+	ls.content_margin_top = 5
+	ls.content_margin_bottom = 5
+	big_search.add_theme_stylebox_override("normal", ls)
+	big_search.add_theme_stylebox_override("focus", ls)
+	big_search.text_changed.connect(func(_t): _big_search_update())
+	big_search.text_submitted.connect(func(_t):
+		if big_results.get_child_count() > 0:
+			(big_results.get_child(0) as Button).pressed.emit())
+	sr.add_child(big_search)
+	big_results = VBoxContainer.new()
+	big_results.add_theme_constant_override("separation", 2)
+	v.add_child(big_results)
+	var lr := HBoxContainer.new()
+	lr.add_theme_constant_override("separation", 6)
+	v.add_child(lr)
+	for it in [["pin", "Joylar", "show_poi"], ["metro", "Metro", "show_metro"], ["dist", "Tumanlar", "show_districts"]]:
+		var b := IconBtn.new(it[0], Lang.t(it[1]), true)
+		b.button_pressed = bool(bigmap.get(it[2]))
+		var key: String = it[2]
+		b.toggled.connect(func(on): bigmap.set(key, on); bigmap.queue_redraw())
+		lr.add_child(b)
+	var sep := Control.new()
+	sep.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lr.add_child(sep)
+	var me := IconBtn.new("pin", Lang.t("Men qayerdaman"))
+	me.pressed.connect(func():
+		var pp: Vector3 = main.player_pos()
+		bigmap.pan = Vector2(pp.x, pp.z))
+	lr.add_child(me)
+	var clr := IconBtn.new("flag", Lang.t("Belgini o'chirish"))
+	clr.cross = true
+	clr.pressed.connect(func():
+		if main.waypoint != null:
+			main.set_waypoint(main.waypoint))
+	lr.add_child(clr)
+	var line := ColorRect.new()
+	line.color = Color(INKB, 0.25)
+	line.custom_minimum_size = Vector2(0, 1)
+	v.add_child(line)
+	var tr := HBoxContainer.new()
+	tr.add_theme_constant_override("separation", 10)
+	v.add_child(tr)
+	tr.add_child(Icon.new("flag", Color(0.72, 0.2, 0.12), 22.0))
+	big_task = rich(15, "semi", 0, INKB, false)
+	big_task.custom_minimum_size.x = 250
+	big_task.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tr.add_child(big_task)
+	var osm := plbl("© OpenStreetMap", 12, "semi", Color(INKB, 0.7))
+	UI.anchor(osm, 1, 1, 1, 1, -330, -70, -80, -50)
+	osm.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	big_ui.add_child(osm)
+	# joy kartasi (sichqoncha ostida): nomi + ochiq/yopiq va ish vaqti
+	big_card = paper(Vector4(14, 8, 14, 9))
+	big_card.visible = false
+	big_ui.add_child(big_card)
+	var cv := VBoxContainer.new()
+	cv.add_theme_constant_override("separation", 1)
+	big_card.add_child(cv)
+	big_card_t = plbl("", 16, "bold", INKB)
+	cv.add_child(big_card_t)
+	big_card_s = plbl("", 13, "semi", GREEN)
+	cv.add_child(big_card_s)
+
+func _big_btn(t: String, cb: Callable) -> Button:
+	var b := Button.new()
+	b.text = Lang.t(t)
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.add_theme_font_override("font", UI.hud_font("semi"))
+	b.add_theme_font_size_override("font_size", 14)
+	b.add_theme_color_override("font_color", INKB)
+	b.add_theme_color_override("font_hover_color", Color(0.6, 0.18, 0.08))
+	var bs := StyleBoxFlat.new()
+	bs.bg_color = Color(INKB, 0.06)
+	bs.set_corner_radius_all(3)
+	bs.content_margin_left = 10
+	bs.content_margin_right = 10
+	bs.content_margin_top = 4
+	bs.content_margin_bottom = 4
+	b.add_theme_stylebox_override("normal", bs)
+	var bh := bs.duplicate() as StyleBoxFlat
+	bh.bg_color = Color(INKB, 0.15)
+	b.add_theme_stylebox_override("hover", bh)
+	b.add_theme_stylebox_override("pressed", bh)
+	b.pressed.connect(cb)
+	return b
+
+func _big_search_update() -> void:
+	for c in big_results.get_children():
+		big_results.remove_child(c)
+		c.queue_free()
+	var q := big_search.text.strip_edges().to_lower()
+	if q.length() < 2:
+		return
+	var n := 0
+	for pz in main.poi_list():
+		var nm: String = Lang.t(pz["name"])
+		if q in nm.to_lower():
+			var pos: Vector2 = pz["pos"]
+			big_results.add_child(_big_btn("•  " + nm, func():
+				bigmap.pan = pos
+				bigmap.zoom = maxf(bigmap.zoom, 2.0)
+				main.set_waypoint(pos)
+				big_search.release_focus()))
+			n += 1
+			if n >= 6:
+				break
+
+func _big_update() -> void:
+	var z: float = bigmap.zoom
+	big_zoom_l.text = Lang.t("Shahar") if z < 1.6 else (Lang.t("Tuman") if z < 3.5 else Lang.t("Mahalla"))
+	big_task.text = "%s\n[color=#8a3a1a]%s[/color]" % [_task_bb(_last_task, "#1d4f8a")[0] if _last_task != "" else Lang.t("Hozircha vazifa yo'q"), main.nav_text()]
+	var night: float = main.weather.night_factor(main.state.hour)
+	if big_tex != null:
+		(big_tex.material as ShaderMaterial).set_shader_parameter("night", night)
+	(big_back.material as ShaderMaterial).set_shader_parameter("night", night)
+	big_folds.night = night
+	var cl := {}
+	if main.interiors != null:
+		for pz in main.poi_list():
+			var id: String = pz.get("id", "")
+			if main.interiors.has_room(id) and not main.interiors.is_open(id):
+				cl[id] = true
+	bigmap.closed = cl
+	var h: Dictionary = bigmap.hover
+	big_card.visible = not h.is_empty()
+	if not h.is_empty():
+		var id: String = h.get("id", "")
+		big_card_t.text = Lang.t(h["name"])
+		if main.interiors != null and main.interiors.has_room(id):
+			var hr: Array = main.interiors.ROOMS[id]["h"]
+			var op: bool = main.interiors.is_open(id)
+			big_card_s.text = "%s  %02d:00–%02d:00" % ["●" if op else "○", int(hr[0]), int(hr[1]) % 24]
+			big_card_s.add_theme_color_override("font_color", Color(0.15, 0.5, 0.22) if op else Color(0.7, 0.15, 0.1))
+		else:
+			big_card_s.text = "→ " + Lang.t("yo'l")
+			big_card_s.add_theme_color_override("font_color", Color(0.12, 0.3, 0.55))
+		big_card.position = bigmap.global_position - big_ui.global_position + bigmap.hover_pos + Vector2(18, 12)
+
 func toggle_bigmap() -> bool:
-	bigmap.visible = not bigmap.visible
-	if bigmap.visible:
+	var on: bool = not big_mask.visible
+	for n in [big_back, big_shadow, big_mask, big_folds, big_ui]:
+		(n as CanvasItem).visible = on
+	bigmap.visible = on
+	if not on:
+		big_search.release_focus()
+	for n in [map_box, street_box, cluster, right_top, spd_box, sig_icon, help_box, feed]:
+		(n as CanvasItem).visible = not on
+	if strip != null:
+		strip.visible = not on
+	if ribbon != null:
+		ribbon.visible = not on
+	if on:
 		var p: Vector3 = main.player_pos()
 		bigmap.pan = Vector2(p.x, p.z)
 		bigmap.zoom = 1.0
-		bigmap.modulate.a = 0.0
-		create_tween().tween_property(bigmap, "modulate:a", 1.0, 0.2)
-	return bigmap.visible
+		for n in [big_mask, big_folds, big_shadow, big_ui]:
+			(n as CanvasItem).modulate.a = 0.0
+			create_tween().tween_property(n, "modulate:a", 1.0, 0.22)
+		Sound.ui("ui_open", -8.0)
+	return on
 
-## Xabar: radar ustidagi tasmaga qo'shiladi (eng ko'pi 3 ta, 5 soniyada yo'qoladi).
-## Rang turini bildiradi: yashil/firuza oddiy, sariq eslatma, qizil diqqat, ko'k ma'lumot.
+## Xabar: chap tepada chapdan suzib kiradi (eng ko'pi 3 ta, 4 soniyada yo'qoladi).
+## Sarlavha so'z emas, turi belgisi: tanga (pul), SMS (yuboruvchi ismi), ogohlantirish, bayroq (vazifa), ma'lumot.
 func toast(t: String, color := UI.NEON) -> void:
 	toast_l.text = t
 	toast_t = 3.5
-	_idle_t = 0.0
-	var head := "XABAR"
-	var ic := Color(0.18, 0.49, 0.31)
-	var letter := "!"
+	_still_t = 4.0
+	var kind := "info"
+	var ic := P("acc")
+	var who := ""
 	if color.r > 0.9 and color.g < 0.6:
-		head = "DIQQAT"
-		ic = Color(0.72, 0.2, 0.16)
-	elif color.r > 0.9 and color.g < 0.85:
-		head = "ESLATMA"
-		ic = Color(0.78, 0.56, 0.12)
+		kind = "warn"
+		ic = RED
 	elif color.b > 0.9 and color.g < 0.9:
-		head = "MA'LUMOT"
-		ic = Color(0.17, 0.4, 0.78)
-		letter = "i"
+		ic = BLUE
 	if "so'm" in t and ("+" in t or "sovg'a" in t.to_lower()):
-		head = "BANK"
-		ic = Color(0.18, 0.49, 0.31)
-		letter = "$"
+		kind = "coin"
+		ic = GREEN
 	elif t.begins_with("\""):
-		head = "KIMDIR"
-		letter = "…"
-	# bir xil xabar ketma-ket kelsa, qayta qo'shmaymiz
+		kind = "talk"
+		ic = MUTED
+	elif t.begins_with("Vazifa") or t.begins_with("Missiya"):
+		kind = "flag"
+	elif t.find(": ") > 0 and t.find(": ") < 22:
+		kind = "sms"
+		who = t.substr(0, t.find(": "))
+		t = t.substr(t.find(": ") + 2)
+		ic = BLUE
 	for c in feed.get_children():
 		if c.get_meta("text", "") == t:
-			c.set_meta("t", 5.0)
+			c.set_meta("t", 4.0)
 			return
-	var item := box(Vector4(9, 9, 14, 9), Color(0, 0, 0, 0.78))
-	item.set_meta("text", t)
-	item.set_meta("t", 5.0)
-	item.custom_minimum_size.x = 320
+	if _snd_t <= 0.0:
+		if kind == "sms":
+			Sound.ui("phone_ping", -9.0)
+			_snd_t = 0.8
+		elif kind == "warn":
+			Sound.ui("ui_error", -12.0)
+			_snd_t = 0.8
+	var wrap := MarginContainer.new()
+	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrap.set_meta("text", t)
+	wrap.set_meta("t", 4.0)
+	var item := glass(Vector4(14, 9, 14, 10), Color(0, 0, 0, 0.42) if STYLE == "minimal" else Color(0, 0, 0, -1), false)
+	item.custom_minimum_size.x = 360
+	wrap.add_child(item)
 	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 10)
+	hb.add_theme_constant_override("separation", 12)
 	item.add_child(hb)
-	var av := box(Vector4(0, 0, 0, 0), ic)
-	av.custom_minimum_size = Vector2(44, 44)
-	av.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	hb.add_child(av)
-	var al := lbl(letter, 22, "num", Color.WHITE, 0)
-	al.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	al.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	av.add_child(al)
+	var ib := Icon.new(kind, ic, 28.0)
+	ib.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	hb.add_child(ib)
 	var tv := VBoxContainer.new()
-	tv.add_theme_constant_override("separation", 0)
+	tv.add_theme_constant_override("separation", 1)
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hb.add_child(tv)
-	tv.add_child(lbl(head, 12, "cond", Color(0.68, 0.68, 0.68), 0))
-	var tl := lbl(t, 15, "semi", WHITE, 0)
+	if who != "":
+		tv.add_child(lbl(who, 13, "bold", ic))
+	var tl := lbl(t, 15, "semi", P("txt") if STYLE != "minimal" else WHITE)
 	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tl.custom_minimum_size.x = 240
+	tl.custom_minimum_size.x = 290
 	tv.add_child(tl)
-	item.modulate.a = 0.0
-	feed.add_child(item)
-	create_tween().tween_property(item, "modulate:a", 1.0, 0.2)
+	wrap.modulate.a = 0.0
+	wrap.add_theme_constant_override("margin_left", -60)
+	feed.add_child(wrap)
+	var tw := wrap.create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(wrap, "modulate:a", 1.0, 0.2)
+	tw.tween_method(func(v: float): if is_instance_valid(wrap): wrap.add_theme_constant_override("margin_left", int(v)), -60.0, 0.0, 0.22)
 	while feed.get_child_count() > 3:
 		var old := feed.get_child(0)
 		feed.remove_child(old)
@@ -440,19 +1468,19 @@ func set_hint(t: String) -> void:
 	hint_l.text = t
 	_hint_t = 0.5
 
-## Yaqindagi odamning gapi: past markazda subtitr, kim gapirgani sariq. Bir vaqtda bitta.
+## Yaqindagi odamning gapi: past markazda subtitr, kim gapirgani oltin. Bir vaqtda bitta.
 func overhear(who: String, text: String, dur := 3.6) -> bool:
-	if _talk_t > dur - 1.4:   # oldingi gap endi boshlangan bo'lsa, ustiga yozmaymiz
+	if _talk_t > dur - 1.4:
 		return false
 	talk_who.text = who
-	talk_l.text = "[color=#f0c850]%s:[/color] %s" % [who, _esc(text)]
+	talk_l.text = "[color=#f5c457]%s:[/color] %s" % [who, _esc(text)]
 	_talk_t = dur
 	return true
 
 static func _esc(s: String) -> String:
 	return s.replace("[", "(").replace("]", ")")
 
-## "E: Uy va garaj" -> kalit E, yozuv "Uy va garaj".
+## "E: Uy va garaj" -> kalit E, harakat belgisi (eshik, o'rindiq, mashina, gap, pul, qo'l), qisqa yozuv.
 func set_prompt(t: String) -> void:
 	var k := ""
 	var s := t
@@ -463,13 +1491,30 @@ func set_prompt(t: String) -> void:
 	prompt_key.text = k
 	prompt_key.get_parent().visible = k != ""
 	prompt_l.text = s
+	var low := s.to_lower()
+	var ik := "hand"
+	if "o'tir" in low or "joy" in low and "yot" in low:
+		ik = "seat"
+	elif "mashina" in low or "haydash" in low or "rul" in low:
+		ik = "car"
+	elif "kirish" in low or "eshik" in low or "chiqish" in low or "kir" == low.substr(0, 3):
+		ik = "door"
+	elif "gapla" in low or "salom" in low or "so'ra" in low:
+		ik = "talk"
+	elif "sotib" in low or "to'la" in low or "pul" in low or "narx" in low:
+		ik = "coin"
+	prompt_icon.kind = ik
+	prompt_icon.col = P("acc") if STYLE != "minimal" else WHITE
+	prompt_icon.queue_redraw()
 	prompt_box.visible = t != ""
 
 func _key(a: String) -> String:
 	return main.settings.key_name(a)
 
-## Vazifa matni: "Vazifa:" olib tashlanadi, qavsdagi izoh yordam qutisiga ketadi, joy nomi ko'k bo'ladi.
-func _task_bb(t: String) -> Array:
+## Vazifa matni: "Vazifa:" olib tashlanadi, qavsdagi izoh yordam qutisiga ketadi, joy nomi ajralib turadi.
+func _task_bb(t: String, place_col := "") -> Array:
+	if place_col == "":
+		place_col = "#7ab8ff" if STYLE != "tablo" else "#ffffff"
 	var s := t
 	for pre in ["Vazifa: ", "Задание: "]:
 		if s.begins_with(pre):
@@ -488,16 +1533,39 @@ func _task_bb(t: String) -> Array:
 		_poi_names.sort_custom(func(a, b): return a.length() > b.length())
 	var low := s.to_lower()
 	for n in _poi_names:
-		# "Davlat xizmatlari markazi" -> "Davlat xizmatlari markazidan" ham topiladi
 		var stem: String = n.to_lower().trim_suffix("i") if n.length() > 6 else n.to_lower()
 		var j := low.find(stem)
 		if j >= 0:
 			var e := j + stem.length()
 			while e < s.length() and s[e] != " " and s[e] != "," and s[e] != ".":
 				e += 1
-			s = s.substr(0, j) + "[color=#5ab0f0]" + s.substr(j, e - j) + "[/color]" + s.substr(e)
+			s = s.substr(0, j) + "[color=" + place_col + "]" + s.substr(j, e - j) + "[/color]" + s.substr(e)
 			break
 	return [s, note]
+
+## Ko'cha turiga qarab tezlik cheklovi (km/soat): hovli yo'llari 40, shahar 70, katta yo'l 80.
+func _limit_here() -> int:
+	if main.real_map and main.city.get("graph") != null:
+		var p: Vector3 = main.player_pos()
+		var r: Dictionary = main.city.graph.nearest_road(Vector2(p.x, p.z), 30.0, 0)
+		if not r.is_empty():
+			var rk: int = main.city.graph.e_rank[int(r["edge"])]
+			return 40 if rk <= 1 else (80 if rk >= 5 else 70)
+	return 70
+
+var _limit := 70
+var _limit_t := 0.0
+
+## Hamyon "qimirlashi": pul o'zgarganda tanga belgisi silkinadi.
+func _wiggle() -> void:
+	if coin_icon == null:
+		return
+	coin_icon.pivot_offset = coin_icon.size / 2.0
+	var tw := coin_icon.create_tween()
+	tw.tween_property(coin_icon, "rotation", 0.35, 0.07)
+	tw.tween_property(coin_icon, "rotation", -0.28, 0.1)
+	tw.tween_property(coin_icon, "rotation", 0.12, 0.08)
+	tw.tween_property(coin_icon, "rotation", 0.0, 0.08)
 
 func refresh() -> void:
 	var st = main.state
@@ -505,55 +1573,108 @@ func refresh() -> void:
 	if st.money != _last_money:
 		if _last_money >= 0:
 			var d: int = st.money - _last_money
-			money_add.text = ("+" if d > 0 else "-") + UI.fmt(absi(d))
-			money_add.add_theme_color_override("font_color", MONEY_G if d > 0 else RED)
+			money_add.text = ("+" if d > 0 else "−") + UI.fmt(absi(d))
+			money_add.add_theme_color_override("font_color", GREEN if d > 0 else RED)
 			_add_t = 3.0
+			_wiggle()
+		else:
+			_money_shown = float(st.money)
 		_last_money = st.money
-	money_l.text = UI.fmt(st.money) + " " + Lang.t("so'm")
+	money_l.text = UI.fmt(int(round(_money_shown)))
 	var jt: String = main.jobs.task_text()
-	var tb := _task_bb(jt if jt != "" else main.free_task_text())
+	var raw: String = jt if jt != "" else main.free_task_text()
+	var tb := _task_bb(raw)
+	if raw != _last_task:
+		if _last_task != "" and raw != "":
+			done_l.text = "[s]" + String(_task_bb(_last_task)[0]) + "[/s]"
+			_done_t = 3.5
+		_last_task = raw
+		_task_t = 6.0
 	task_l.text = tb[0]
 	nav_l.text = main.nav_text()
 	var w: int = main.police.wanted
 	if w > stars.n:
 		stars.flash = 2.0
 	stars.n = w
+	stars.visible = w > 0
 	stars.queue_redraw()
+	map_frame.wanted = w
 	var h := int(st.hour)
 	var mi := int((st.hour - h) * 60.0)
-	clock_l.text = "%02d:%02d  ·  %d-KUN  ·  %s" % [h, mi, st.day, Lang.t(main.weather.weather).to_upper()]
+	clock_l.text = "%02d:%02d" % [h, mi]
+	day_l.text = str(st.day)
+	wx.w = String(main.weather.weather)
+	wx.night = main.weather.night_factor(st.hour) > 0.5
+	wx.queue_redraw()
 	var in_car: bool = main.mode == "car"
-	var show_spd: bool = in_car and hs.get("hud_speedo", true)
-	spd_l.visible = show_spd
-	spd_u.visible = show_spd
+	var inside: bool = main.interiors != null and main.interiors.inside != ""
+	var cockpit: bool = in_car and int(main.cam_mode) == 2
+	spd_box.visible = in_car and hs.get("hud_speedo", true) and not inside and not bigmap.visible and not cockpit
 	_update_sig(in_car and hs.get("hud_signal", true))
+	var health := 1.0
 	if in_car:
-		spd_l.text = str(int(round(absf(main.car.v) * 3.6)))
-		var hp := int(main.cur_health())
-		var fuel: float = main.cur_fuel() / float(main.car.spec["tank"])
-		car_l.text = "%s%s%s%s" % [main.car.spec["name"], "  ·  SHINA!" if st.flat else "",
-			("  ·  shikast %d%%" % hp) if hp < 60 else "", "  ·  BENZIN KAM" if fuel < 0.15 else ""]
-		car_l.add_theme_color_override("font_color", YELLOW if hp >= 60 and fuel >= 0.15 and not st.flat else Color(1, 0.5, 0.4))
-		rings.vals[0] = main.cur_health() / 100.0
+		spd.kmh = absf(main.car.v) * 3.6
+		spd.limit = _limit
+		spd.fuel = main.cur_fuel() / float(main.car.spec["tank"])
+		spd.gear = int(main.radio.eng.gear) if main.radio != null and main.radio.get("eng") != null else 1
+		if main.car.v < -0.5:
+			spd.gear = 0
+		spd.dmg = int(main.cur_health()) < 60
+		spd.flat = bool(st.flat)
+		spd.queue_redraw()
+		health = main.cur_health() / 100.0
 	else:
-		car_l.text = "Kasal" if int(st.sick) > 0 else ""
-		rings.vals[0] = 1.0 - 0.3 * float(st.sick)
-	rings.vals[1] = float(st.energy) / 100.0
-	rings.vals[2] = float(st.hunger) / 100.0
-	rings.colorblind = hs.get("colorblind", false)
-	rings.queue_redraw()
-	map_box.visible = hs.get("hud_map", true)
-	rings.visible = map_box.visible
+		health = 1.0 - 0.3 * float(st.sick)
+	var energy := float(st.energy) / 100.0
+	var food := float(st.hunger) / 100.0
+	var vals := {"heart": health, "pillow": energy, "piyola": food}
+	for k in needs:
+		var n: Need = needs[k]
+		n.v = vals[k]
+		n.visible = vals[k] < 0.35
+		n.queue_redraw()
+	# sog'liq kam: ranglar oqaradi, yurak urishi; charchoq/ochlik: chetlar qorayadi
+	var hurt := clampf((0.45 - health) / 0.45, 0.0, 1.0) if not in_car else 0.0
+	var tired := maxf(clampf((0.25 - energy) / 0.25, 0.0, 1.0), clampf((0.18 - food) / 0.18, 0.0, 1.0) * 0.6)
+	var em := edge.material as ShaderMaterial
+	em.set_shader_parameter("hurt", hurt)
+	em.set_shader_parameter("tired", tired)
+	em.set_shader_parameter("beat", pow(maxf(0.0, sin(_beat_t * TAU * 1.25)), 6.0))
+	edge.visible = (hurt > 0.01 or tired > 0.01) and not bigmap.visible
+	var night: float = main.weather.night_factor(st.hour)
+	if map_tex != null:
+		(map_tex.material as ShaderMaterial).set_shader_parameter("night", night)
+	var still := _still_t > 3.0
+	if not bigmap.visible:
+		var show_map: bool = hs.get("hud_map", true)
+		if STYLE == "minimal":
+			show_map = show_map and (in_car or main.target != null or still)
+		map_box.visible = show_map
+		street_box.visible = hs.get("hud_map", true) and (STYLE != "minimal" or still or _street_t > 0.0 and in_car)
+		if STYLE == "minimal":
+			money_row.visible = _add_t > 0.0 or still
+			clock_row.visible = still
+			task_panel.visible = raw != "" and (_task_t > 0.0 or still)
+		else:
+			money_row.visible = true
+			clock_row.visible = true
+			task_panel.visible = raw != ""
+	map.rotate_map = hs.get("map_rotate", true)
 	prison_l.text = "%s\n%d s" % [Lang.t("Qamoqxonada").to_upper(), int(main.in_prison)] if main.in_prison > 0.0 else ""
 	fps_l.text = ("%d FPS" % Engine.get_frames_per_second()) if hs.get("show_fps", false) else ""
 	var tut: bool = hs.get("hud_help", true) and int(main.state.tut) < 5
-	help_l.text = "%s telefon   %s xarita   %s mashina   %s harakat   %s kamera   %s radio   %s menyu" % [
+	help_l.text = "%s telefon · %s xarita · %s mashina · %s harakat · %s kamera · %s radio · %s menyu" % [
 		_key("phone"), _key("map"), _key("enter_car"), _key("interact"), _key("camera"), _key("radio"), _key("menu")] if tut else ""
 	if tb[1] != "" and hint_l.text == "":
 		help_l.text = String(tb[1]).substr(0, 1).to_upper() + String(tb[1]).substr(1) + ("\n" + help_l.text if help_l.text != "" else "")
-	help_box.visible = hint_l.text != "" or help_l.text != ""
+	help_box.visible = (hint_l.text != "" or help_l.text != "") and not bigmap.visible
 	help_l.visible = help_l.text != ""
 	hint_l.visible = hint_l.text != ""
+	# kechasi xiraroq; dialog, menyu va sahnalarda HUD butunlay yashirinadi; ichkarida xarita kichikroq
+	modulate = Color(1, 1, 1, (1.0 - 0.12 * night) * _dlg_fade)
+	var want_scale := 0.8 if inside else 1.0
+	_scale_ui = move_toward(_scale_ui, want_scale, 0.05)
+	map_box.scale = Vector2.ONE * _scale_ui
 
 ## Ko'cha va tuman nomi (yarim soniyada bir marta: yo'l grafidan eng yaqin ko'cha).
 func _street() -> void:
@@ -570,7 +1691,7 @@ func _street() -> void:
 	var a := ""
 	if main.story != null:
 		a = main.story.district(p2)
-	area_l.text = a if a != s else ""
+	area_l.text = a.to_upper() if a != s else ""
 
 func _process(delta: float) -> void:
 	SpikeLog.begin("hud:p")
@@ -578,13 +1699,18 @@ func _process(delta: float) -> void:
 	SpikeLog.end()
 
 func _sl_process(delta: float) -> void:
+	if map_box == null:
+		return
 	if toast_t > 0.0:
 		toast_t -= delta
+	_snd_t = maxf(0.0, _snd_t - delta)
+	_beat_t += delta
+	_task_t = maxf(0.0, _task_t - delta)
 	for c in feed.get_children():
 		var t: float = float(c.get_meta("t", 0.0)) - delta
 		c.set_meta("t", t)
-		if t < 0.4:
-			c.modulate.a = clampf(t / 0.4, 0.0, 1.0)
+		if t < 0.3:
+			c.modulate.a = clampf(t / 0.3, 0.0, 1.0)
 		if t <= 0.0:
 			feed.remove_child(c)
 			c.queue_free()
@@ -593,6 +1719,7 @@ func _sl_process(delta: float) -> void:
 	var dlg := false
 	if main and main.menus:
 		dlg = main.menus.any_open() or not main.running or (main.story != null and main.story.dialog_open)
+	_dlg_fade = move_toward(_dlg_fade, 0.0 if dlg and not bigmap.visible else 1.0, delta * 5.0)
 	var ta := 0.0 if dlg else clampf(minf(_talk_t / 0.4, (3.6 - _talk_t) / 0.2), 0.0, 1.0)
 	talk_box.modulate.a = ta
 	talk_box.visible = ta > 0.01
@@ -601,28 +1728,69 @@ func _sl_process(delta: float) -> void:
 		if _hint_t <= 0.0:
 			hint_l.text = ""
 	prison_l.visible = not dlg
-	feed.visible = not dlg
+	feed.visible = not dlg and not bigmap.visible
 	if dlg:
 		prompt_box.visible = false
 	_add_t = maxf(0.0, _add_t - delta)
 	money_add.modulate.a = clampf(_add_t / 0.5, 0.0, 1.0)
+	if _last_money >= 0:
+		# pul sanab o'zgaradi (0.6 soniyada)
+		var tgt := float(_last_money)
+		var step := maxf(absf(tgt - _money_shown) * delta * 6.0, 1.0)
+		_money_shown = move_toward(_money_shown, tgt, step)
+	_done_t = maxf(0.0, _done_t - delta)
+	done_row.visible = _done_t > 0.0
+	done_row.modulate.a = clampf(_done_t / 0.4, 0.0, 1.0)
 	if stars.flash > 0.0:
 		stars.flash = maxf(0.0, stars.flash - delta)
+	if bigmap.visible and main:
+		_big_update()
 	if main and main.running:
+		# xarita: piyoda yaqin (150 m), mashinada tezlikka qarab uzoqlashadi (420 m gacha)
+		var sp := absf(main.player_speed())
+		var want_span := 150.0 if main.mode != "car" else lerpf(200.0, 420.0, clampf(sp / 25.0, 0.0, 1.0))
+		_span = lerpf(_span, want_span, clampf(delta * 1.5, 0.0, 1.0))
+		map.span = _span
+		map.update_rot()
+		map_frame.rot = map.rot
+		map_frame.queue_redraw()
+		if ribbon != null:
+			ribbon.rot = map.rot
+			ribbon.tgt = 99.0
+			var tp = main.target
+			if tp != null:
+				var tv: Vector2 = tp
+				var s2: Vector2 = map.mp(tv.x, tv.y) - map.size / 2.0
+				ribbon.tgt = wrapf(s2.angle() + PI / 2.0, -PI, PI)
+				var pp: Vector3 = main.player_pos()
+				ribbon.dist = Vector2(pp.x, pp.z).distance_to(tv)
+			ribbon.queue_redraw()
 		refresh()
+		# manzil ustidagi masofa (nom emas: belgilar qoidasi)
+		if main.marker != null and main.marker.visible and main.marker_label != null:
+			var mp3: Vector3 = main.player_pos()
+			var dd: float = Vector2(mp3.x, mp3.z).distance_to(Vector2(main.marker.position.x, main.marker.position.z))
+			main.marker_label.text = ("%d m" % int(dd)) if dd < 1000.0 else ("%.1f km" % (dd / 1000.0))
 		_street_t -= delta
 		if _street_t <= 0.0:
 			_street_t = 0.5
 			_street()
-		# harakatsiz yoki tez haydaganda yordam qutisi va vazifa xiralashadi
-		var moving: bool = absf(main.player_speed()) > 0.5
+		_limit_t -= delta
+		if _limit_t <= 0.0:
+			_limit_t = 1.0
+			if main.mode == "car":
+				_limit = _limit_here()
+		var moving: bool = sp > 0.5
+		_still_t = 0.0 if moving else _still_t + delta
 		_idle_t = 0.0 if not moving or main.police.wanted > 0 else _idle_t + delta
-		_fast_t = _fast_t + delta if absf(main.player_speed()) > 9.0 else 0.0
-		var want := 0.45 if (_idle_t > 12.0 or _fast_t > 4.0) and main.settings.data.get("hud_fade", true) else 1.0
+		_fast_t = _fast_t + delta if sp > 9.0 else 0.0
+		# 5 soniya bir xil harakatdan keyin yordam va vazifa xiralashadi (GTA tamoyili: ekran bo'sh)
+		var want := 0.45 if (_idle_t > 5.0 or _fast_t > 4.0) and main.settings.data.get("hud_fade", true) else 1.0
 		_fade = move_toward(_fade, want, delta * 2.0)
 		help_box.modulate.a = _fade
-		task_l.modulate.a = 0.55 + 0.45 * _fade
-		nav_l.modulate.a = _fade
+		task_panel.modulate.a = 0.6 + 0.4 * _fade
+		if strip != null:
+			strip.modulate.a = 0.75 + 0.25 * _fade
 
 
 ## Spidometr yonidagi svetofor belgisi: o'yinchi polosasidagi chorrahaning chirog'i (100 m ichida).
@@ -632,7 +1800,7 @@ func _update_sig(on: bool) -> void:
 		var p: Vector3 = main.car.global_position
 		var f: Vector3 = main.car.forward()
 		d = main.city.light_state_for(Vector2(p.x, p.z), Vector2(f.x, f.z), 100.0)
-	sig_icon.visible = not d.is_empty()
+	sig_icon.visible = not d.is_empty() and not bigmap.visible
 	if not d.is_empty():
 		sig_icon.state = String(d["state"])
 		sig_icon.secs = float(d["secs"])
@@ -671,7 +1839,7 @@ class SigIcon extends Control:
 			else:
 				draw_circle(cen, 13.0, col.darkened(0.8))
 			i += 1
-		var font := get_theme_default_font()
+		var font := UI.hud_font("num")
 		var t := "%d" % int(ceil(secs))
-		draw_string(font, Vector2(0, 140), t, HORIZONTAL_ALIGNMENT_CENTER, w, 24, COLS[state])
-		draw_string(font, Vector2(0, 162), "%d m" % int(dist), HORIZONTAL_ALIGNMENT_CENTER, w, 15, Color(0.85, 0.85, 0.85))
+		draw_string(font, Vector2(0, 140), t, HORIZONTAL_ALIGNMENT_CENTER, w, 22, COLS[state])
+		draw_string(UI.hud_font("semi"), Vector2(0, 162), "%d m" % int(dist), HORIZONTAL_ALIGNMENT_CENTER, w, 15, Color(0.85, 0.85, 0.85))

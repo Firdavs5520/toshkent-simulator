@@ -84,6 +84,7 @@ var sky_mat: ProceduralSkyMaterial
 var marker: Node3D
 var marker_mat: StandardMaterial3D
 var marker_label: Label3D
+var marker_icon: Sprite3D
 var ui_root: Control
 
 var running := false
@@ -313,6 +314,9 @@ func _boot() -> void:
 		get_tree().quit()
 	elif "--intertest" in args:
 		await _inter_test()
+		get_tree().quit()
+	elif "--maptest" in args:
+		await _map_test()
 		get_tree().quit()
 	elif "--intershots" in args:
 		await _inter_shots()
@@ -695,30 +699,86 @@ func _clean_shots() -> void:
 		await _shot("/tmp/clean_%s.png" % h[1])
 	get_tree().quit()
 
-## Yangi HUD tekshiruvi: yo'l ko'rsatgich, xabar, tugma, tezlik; kunduzi va tunda.
+## HUD tekshiruvi: 6 holat (piyoda, mashina, missiya, ichkari, tun, katta xarita) -> /tmp/hud_<n>.png
 func _hud_shots() -> void:
+	force_new_start = true
 	start_game(3, true)
+	force_new_start = false
 	state.tut = 5
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	state.hour = 16.5
+	state.hour = 10.5
 	_update_env(true)
-	var cp: Vector3 = car.position
-	set_waypoint(Vector2(cp.x + 300.0, cp.z + 420.0))
-	Input.action_press("gas")
 	await get_tree().create_timer(3.0).timeout
-	hud.toast("Kundalik sovg'a: +50 000 so'm (1 kun ketma-ket)", UI.GOLD)
-	state.money += 50000
-	hud.toast("Dilshod aka: pasportsiz ish yo'q, uka. Avval xizmatlar markaziga bor.", UI.CYAN)
-	hud.overhear("Sotuvchi", "Issiq somsa! Yangi uzilgan!")
-	await get_tree().create_timer(0.6).timeout
-	await _shot("/tmp/hud_day.png")
-	Input.action_release("gas")
-	hud.toast("Qorningiz och! Choyxona yoki somsaxonaga boring", Color(1, 0.75, 0.3))
-	police.wanted = 2
-	state.hour = 22.0
+	var only := OS.get_environment("HUD_ONLY")
+	var styles: Array = ["tablo", "dasturxon", "minimal"] if only == "" else Array(only.split(","))
+	var home: Vector3 = foot.position
+	for st: String in styles:
+		hud.set_style(st)
+		await get_tree().process_frame
+		# 1 piyoda: ochlik kam, sotuvchi gapi, vazifa
+		if mode == "car":
+			_exit_car()
+		state.hunger = 18.0
+		state.energy = 70.0
+		state.hour = 10.5
+		_update_env(true)
+		_place_on_foot(home + Vector3(30, 0.3, 10))
+		Input.action_press("gas")
+		hud.overhear("Sotuvchi", "Issiq somsa! Yangi uzilgan!")
+		await get_tree().create_timer(2.0).timeout
+		await _shot("/tmp/hud_%s_1_piyoda.png" % st)
+		Input.action_release("gas")
+		state.hunger = 80.0
+		# 2 mashina: yo'l ko'rsatgich, pul o'zgarishi
+		state.car_locked = false
+		sync_car_lock()
+		var fq: Vector2 = safety.free_point(Vector2(foot.position.x + 6.0, foot.position.z))
+		car.reset_to(Vector3(fq.x, 0, fq.y), 0.0)
+		_enter_car_mode()
+		var cp: Vector3 = car.position
+		set_waypoint(Vector2(cp.x + 300.0, cp.z + 420.0))
+		Input.action_press("gas")
+		await get_tree().create_timer(3.0).timeout
+		hud.toast("Kundalik sovg'a: +50 000 so'm", UI.GOLD)
+		state.money += 50000
+		await get_tree().create_timer(0.6).timeout
+		await _shot("/tmp/hud_%s_2_mashina.png" % st)
+		Input.action_release("gas")
+		# 3 missiya: kechqurun, SMS, qidiruv, sog'liq kam
+		_exit_car()
+		state.hour = 20.5
+		_update_env(true)
+		police.wanted = 2
+		state.sick = 2
+		hud.toast("Jasur: Avval pasport, keyin hamma narsa. Xizmatlar markaziga bor!", UI.CYAN)
+		await get_tree().create_timer(1.6).timeout
+		await _shot("/tmp/hud_%s_3_missiya.png" % st)
+		police.wanted = 0
+		state.sick = 0
+		if waypoint != null:
+			set_waypoint(waypoint)
+	state.hour = 12.0
 	_update_env(true)
-	await get_tree().create_timer(2.5).timeout
-	await _shot("/tmp/hud_night.png")
+	# 4 katta xarita (qog'oz)
+	hud.toggle_bigmap()
+	hud.bigmap.zoom = 1.8
+	hud.big_search.text = "choy"
+	hud._big_search_update()
+	var hp: Dictionary = poi_list()[0]
+	hud.bigmap.hover = hp
+	await get_tree().process_frame
+	hud.bigmap.hover_pos = hud.bigmap.mp(hp["pos"].x, hp["pos"].y)
+	await get_tree().create_timer(1.0).timeout
+	await _shot("/tmp/hud_xarita.png")
+	hud.toggle_bigmap()
+	if OS.get_environment("HUD_INSIDE") != "":
+		interiors.instant = true
+		interiors.place_entrances(true)
+		var door: Vector3 = city.poi_nodes["dxm"]
+		_place_on_foot(door + Vector3(2, 0.3, 0))
+		interiors.enter("dxm")
+		await get_tree().create_timer(2.0).timeout
+		await _shot("/tmp/hud_ichkari.png")
 	get_tree().quit()
 
 func _frames(n: int) -> void:
@@ -856,8 +916,7 @@ func apply_quality(q: int, vd: float) -> void:
 	env.ssil_enabled = q >= 3
 	env.volumetric_fog_enabled = q >= 3
 	env.sdfgi_enabled = q >= 3
-	get_viewport().msaa_3d = Viewport.MSAA_2X if q >= 3 else Viewport.MSAA_DISABLED
-	get_viewport().use_taa = q >= 1
+	settings._apply_aa(get_viewport(), q)
 	env.glow_enabled = q >= 1
 	sun.shadow_enabled = q >= 1
 	sun.directional_shadow_max_distance = [90.0, 140.0, 200.0, 300.0][q]
@@ -951,9 +1010,30 @@ func _marker() -> void:
 	marker_label.font_size = 96
 	marker_label.pixel_size = 0.03
 	marker_label.outline_size = 16
-	marker_label.position.y = 13.0
+	marker_label.position.y = 11.2
 	marker_label.no_depth_test = true
+	marker_label.font_size = 64
 	marker.add_child(marker_label)
+	# manzil belgisi: matn o'rniga bayroqcha (o'z belgilar to'plamimiz), ostida masofa
+	var ivp := SubViewport.new()
+	ivp.size = Vector2i(128, 128)
+	ivp.transparent_bg = true
+	ivp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var ic := Control.new()
+	ic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ic.draw.connect(func():
+		ic.draw_circle(Vector2(64, 64), 58.0, Color(0.02, 0.02, 0.03, 0.85))
+		ic.draw_arc(Vector2(64, 64), 58.0, 0, TAU, 48, Color(1.0, 0.78, 0.16), 5.0, true)
+		UI.draw_icon(ic, "flag", Vector2(64, 64), 70.0, Color(1.0, 0.78, 0.16)))
+	ivp.add_child(ic)
+	marker.add_child(ivp)
+	marker_icon = Sprite3D.new()
+	marker_icon.texture = ivp.get_texture()
+	marker_icon.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	marker_icon.no_depth_test = true
+	marker_icon.pixel_size = 0.022
+	marker_icon.position.y = 14.0
+	marker.add_child(marker_icon)
 
 func set_target(pos: Vector2, nm: String, c: Color) -> void:
 	job_target = pos
@@ -993,8 +1073,8 @@ func _refresh_target() -> void:
 		var t: Vector2 = target
 		marker.position = Vector3(t.x, 0, t.y)
 		marker_mat.albedo_color = Color(target_color.r, target_color.g, target_color.b, 0.35)
-		marker_label.text = target_name
-		marker_label.modulate = target_color
+		marker_label.text = ""
+		marker_label.modulate = Color.WHITE
 
 # ---------- o'yinchi ma'lumotlari ----------
 
@@ -1036,14 +1116,14 @@ func free_task_text() -> String:
 	if in_prison > 0.0:
 		return "Qamoq muddati tugashini kuting"
 	if not state.passport:
-		return "Vazifa: Davlat xizmatlari markazidan pasport oling (xaritada ko'k belgi, E tugmasi)"
+		return "Vazifa: Davlat xizmatlari markazidan pasport oling"
 	if not state.sim:
-		return "Vazifa: Mobil aloqa do'konidan SIM karta oling (pushti belgi)"
+		return "Vazifa: Mobil aloqa do'konidan SIM karta oling"
 	if not state.licence:
-		return "Vazifa: Avtomaktabda imtihon topshirib, guvohnoma oling (sariq belgi)"
+		return "Vazifa: Avtomaktabda imtihon topshirib, guvohnoma oling"
 	if state.car_locked:
 		return "Vazifa: Botir aka Avtomaktab oldida kutyapti: mashina kalitini oling"
-	return "Telefon (TAB) → Ishlar: taksi, yetkazib berish, Damoq, tez yordam, to'y"
+	return "Telefondan ish tanlang: taksi, yetkazish, tez yordam, to'y"
 
 func where_text() -> String:
 	var pp := player_pos()
@@ -1754,6 +1834,7 @@ func _process(delta: float) -> void:
 func _sl_process(delta: float) -> void:
 	if not booted:
 		return
+	_perf_guard(delta)
 	_reset_cd = maxf(_reset_cd - delta, 0.0)
 	if not running:
 		# pauzada kamera joyida qoladi (avval bosh menyu kamerasi uchib ketardi: "mashina osmonda" xatosi)
@@ -3768,3 +3849,80 @@ func _run_stages() -> void:
 			car.reset_to(Vector3(p.x, 0, p.y), car.heading)
 		_snap_camera()
 		await get_tree().create_timer(float(jobs.stages[jobs.cur].get("wait", 1.0)) + 0.6).timeout
+
+
+## HUD radari o'yinchini kuzatadimi: piyoda yurib, keyin rasmni solishtiradi (xvfb bilan ishga tushiring).
+func _map_test() -> void:
+	force_new_start = true
+	start_game(2, true)
+	force_new_start = false
+	await get_tree().create_timer(1.0).timeout
+	var a: Vector3 = foot.position
+	var shots := []
+	var centers := []
+	for step in 3:
+		_place_on_foot(a + Vector3(float(step) * 60.0, 0.3, float(step) * 25.0))
+		foot.facing = float(step) * 1.2
+		for i in 20:
+			await get_tree().process_frame
+		var c: Vector2 = hud.map._center()
+		centers.append(c)
+		var img := get_viewport().get_texture().get_image()
+		var r: Rect2 = hud.map_box.get_global_rect()
+		img = img.get_region(Rect2i(r))
+		shots.append(img)
+		if OS.get_environment("MAPSHOT") != "":
+			img.save_png("/tmp/maptest_%d.png" % step)
+	var ok := true
+	for i in range(1, shots.size()):
+		var diff := 0.0
+		var A: Image = shots[i - 1]
+		var B: Image = shots[i]
+		var n := 0
+		for y in range(0, A.get_height(), 4):
+			for x in range(0, A.get_width(), 4):
+				var ca := A.get_pixel(x, y)
+				var cb := B.get_pixel(x, y)
+				diff += absf(ca.r - cb.r) + absf(ca.g - cb.g) + absf(ca.b - cb.b)
+				n += 1
+		diff /= maxf(1.0, float(n))
+		var moved: float = (centers[i] as Vector2).distance_to(centers[i - 1])
+		print("MAPTEST step=", i, " center_moved=", snappedf(moved, 0.1), " pixel_diff=", snappedf(diff, 0.0001))
+		ok = ok and moved > 30.0 and diff > 0.01
+	print("MAPTEST RESULT ", "OK" if ok else "FAIL")
+
+
+var _pg_t := 0.0
+var _pg_frames := 0
+var _pg_step := 0
+## FPS 30 dan past bo'lsa (5 soniya o'rtacha) avval soya, keyin ko'rish masofasi, SSAO, qimmat effektlar
+## pasayadi. Anti-aliasing hech qachon pasaymaydi. Sozlamalar faylga yozilmaydi (keyingi ochilishda qayta tekshiriladi).
+func _perf_guard(delta: float) -> void:
+	if not running or _pg_step >= 4 or "--autotest" in OS.get_cmdline_user_args():
+		return
+	_pg_t += delta
+	_pg_frames += 1
+	if _pg_t < 5.0:
+		return
+	var fps := float(_pg_frames) / _pg_t
+	_pg_t = 0.0
+	_pg_frames = 0
+	if fps >= 30.0:
+		return
+	match _pg_step:
+		0:
+			sun.directional_shadow_max_distance = minf(sun.directional_shadow_max_distance, 110.0)
+			RenderingServer.directional_shadow_atlas_set_size(2048, true)
+		1:
+			view_distance = maxf(300.0, view_distance - 150.0)
+			if cam:
+				cam.far = view_distance + 300.0
+		2:
+			env.ssao_enabled = false
+			env.ssil_enabled = false
+		3:
+			env.sdfgi_enabled = false
+			env.ssr_enabled = false
+			env.volumetric_fog_enabled = false
+	_pg_step += 1
+	print("PERF guard step ", _pg_step, " fps=", snappedf(fps, 0.1))

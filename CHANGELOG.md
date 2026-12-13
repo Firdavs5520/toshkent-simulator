@@ -1,5 +1,29 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.13 (2026-12-13)
+- HUD qaytadan, 3 ta o'z uslubimiz (sozlamalar > HUD uslubi): "Metro tablosi" (asosiy: qora taxta, sariq LED raqamlar), "Dasturxon" (pastda ikat tasma, Chorsu gumbazi xarita), "Ko'rinmas" (tepada kompas tasmasi, hammasi faqat kerak bo'lganda).
+- Matn o'rniga belgilar: tanga, soat, kalendar, piyola (ochlik), yostiq (uyqu), yurak (sog'liq), militsiya furajkalari (qidiruv), benzin, kalit (shikast), g'ildirak (teshik shina). Xabarlarda sarlavha so'zi o'rniga turi belgisi.
+- Pul, soat va ehtiyojlar xarita yonida bitta burchakda. Pul o'zgarsa tanga silkinadi va +/- suzib chiqadi.
+- Mini-xarita shahar ranglarida: g'isht binolar, qumrang ko'chalar, chinor yashili, gumbaz ko'k suv. Kechasi to'qroq.
+- Katta xarita (M): stol ustidagi eski qog'oz xarita, bukilgan burchaklar, choynak izi, qalam belgilari. Joy ustiga borsangiz nomi va ish vaqti chiqadi; qatlamlar belgili tugmalar.
+- Manzil ustida endi uzun yozuv emas, bayroqcha belgisi va masofa.
+- Sog'liq kam bo'lsa ranglar oqaradi va yurak urishi seziladi; charchoq yoki ochlikda ekran chetlari qorayadi. Dialog va menyularda HUD yashirinadi; salon kamerasida spidometr yashirinadi.
+- Anti-aliasing hamma presetlarda maksimal (MSAA 4x + TAA, ultra 8x, anizotropik 16x). FPS 30 dan tushsa, avval soya, ko'rish masofasi va effektlar kamayadi, AA hech qachon pasaymaydi.
+
+## v0.9.12 (2026-12-13)
+- Yangi HUD, butunlay o'z uslubimiz ("Lojuvard"): ko'k shisha panellar, oltin chegara, girih yulduzchasi, Unbounded va Manrope shriftlari.
+- Mini-xarita sakkiz burchakli, o'yinchi bilan birga harakatlanadi va buriladi, kompas va oltin "Sh" belgisi bor. Piyoda yaqindan ko'rsatadi, mashinada tezlikka qarab uzoqlashadi. Maqsad xaritadan tashqarida bo'lsa, chetida o'q chiqadi. Sozlamada "shimol tepada" rejimi.
+- Yarim doira spidometr: teleminora shaklidagi belgilar, tezlik cheklovi belgisi, oshirib yuborsangiz raqam qizaradi, benzin va uzatma.
+- Pul sanab o'zgaradi, soat yonida ob-havo belgisi, qidiruvda militsiya qalqonlari.
+- Ochlik, charchoq, sog'liq belgilari faqat kam bo'lganda chiqadi; sog'liq kamaysa ekran chetlari qizaradi.
+- Xabarlar chapdan suzib kiradi; vazifa paneli bajarilgan qadamni belgilab ko'rsatadi.
+- Katta xarita ochilganda boshqa HUD yashirinadi. Kechasi HUD xiraroq, ichkarida xarita kichikroq.
+
+## v0.9.11 (2026-12-13)
+- Svetoforlar endi aniq ko'rinadi: korpus, soyabon, yo'l ustidagi ustunlar, yonib turgan chiroq yorqin; yashil o'chishdan oldin 3 marta miltillaydi.
+- Spidometr yonida o'z yo'lagingiz svetofori belgisi (sozlamada "Svetofor belgisi" bilan o'chirsa bo'ladi).
+- Kiosklar va skameykalar endi chorraha va yo'l ustiga qo'yilmaydi.
+
 ## v0.9.10 (2026-12-13)
 - Hamma 15 joy endi bitta katta zal emas: yon tomonda yo'lak va alohida xonalar (eshiklar, devorlar).
 - Har joyga mos xonalar: WC (rakovina, ko'zgu, quritgich), rahbar va xodimlar xonasi, ombor, oshxona (qozon, tandir, mangal, bug'), shifokor xonalari va palata, sinfxona, kamera, kiyinish va dush xonalari, kinoda 2 ta zal.

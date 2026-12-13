@@ -163,9 +163,13 @@ func _bench(ax: bool, g: float, side: float, a: float) -> void:
 	var b := _inst("prop_bench")
 	if b == null:
 		return
+	var bp := _pt(ax, g, side, a, 13.9 + _rng.randf_range(-0.15, 0.2))
+	if _osm and not _clear_of_roads(Vector2(bp.x, bp.z), 1.2):
+		b.queue_free()
+		return
 	var root := Node3D.new()
 	add_child(root)
-	root.position = _pt(ax, g, side, a, 13.9 + _rng.randf_range(-0.15, 0.2))
+	root.position = bp
 	root.rotation.y = _face_road(ax, side) + _rng.randf_range(-0.06, 0.06)
 	b.scale = Vector3.ONE * (1.8 / 205.0)
 	b.position.y = 0.465 * 1.8 / 205.0 * 0.0
@@ -198,13 +202,33 @@ func _bench(ax: bool, g: float, side: float, a: float) -> void:
 				Humanoid.prop(p, "cup", true)
 			sitters.append({"node": p, "anim": an, "said": 0.0, "cool": _rng.randf_range(0.0, 6.0), "bubble": null})
 
+## Nuqta hech bir ko'chaning qatnov qismi (va margin) ichida emasmi: chorrahalarda boshqa yo'llar ham tekshiriladi
+func _clear_of_roads(p: Vector2, margin: float) -> bool:
+	var g = city.graph
+	for e in g.edges_near(p, 45.0):
+		var lim := float(g.carriage_width(e)) / 2.0 + margin
+		var line: PackedVector2Array = g.e_pts[e]
+		for i in line.size() - 1:
+			var ab: Vector2 = line[i + 1] - line[i]
+			var L2 := ab.length_squared()
+			if L2 < 0.0001:
+				continue
+			var t := clampf((p - line[i]).dot(ab) / L2, 0.0, 1.0)
+			if p.distance_to(line[i] + ab * t) < lim:
+				return false
+	return true
+
 func _kiosk(ax: bool, g: float, side: float, a: float) -> void:
 	var k := _inst("prop_rusty_kiosk")
 	if k == null:
 		return
+	var kp := _pt(ax, g, side, a, 14.7 + _rng.randf_range(0.0, 0.4))
+	if _osm and not _clear_of_roads(Vector2(kp.x, kp.z), 2.8):
+		k.queue_free()   # chorraha yoki boshqa ko'chaning yo'li ustiga tushdi
+		return
 	var root := Node3D.new()
 	add_child(root)
-	root.position = _pt(ax, g, side, a, 14.7 + _rng.randf_range(0.0, 0.4))
+	root.position = kp
 	root.rotation.y = _face_road(ax, side) + _rng.randf_range(-0.12, 0.12)
 	k.rotation.y = 0.0
 	root.add_child(k)
