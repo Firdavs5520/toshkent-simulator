@@ -1,4 +1,4 @@
-# Third-party skills (162)
+# Third-party skills (179)
 
 Added 2026-12-13 after review (no hooks, no status lines, no prompt-injection text; network calls only to the
 services each skill is about: OpenStreetMap, ElevenLabs, Poly Haven, Wikimedia Commons, GitHub raw for Godot docs/models).
@@ -11,6 +11,7 @@ Notes:
 - `audiogen` and `elevenlabs-*` need an `ELEVENLABS_API_KEY` (paid credits). `audiogen` pre-approves running its own script only.
 - `scenario-godot-*` (Godot 4.7, very detailed) mention the Scenario MCP for sibling skills; they work without it. `scenario-godot-expert/scripts/gd_live.py` can write a project-local `.mcp.json` for a Godot editor MCP only when called explicitly.
 - `steam-publish` and `sfxmint` come via sickn33/agentic-awesome-skills; `sfxmint` calls a keyless CC0 sound API. `allowed-tools` lines were removed from the AlterLab skills.
+- Map round (2026-12-13): OSM/GIS skills (`open-map-stack`, `geomaster`, `geopandas`, `geospatial-*`, `city2graph`, `spatial-sql`) call public OSM/Overpass and GIS services only when their scripts are run; `city2graph` text comes via sickn33 from c2g-dev/city2graph. `allowed-tools` lines removed.
 - `city-3d` asks for photos in its loop; for this project skip that step (owner wants no manual work).
 
 | Skill | Source | Licence |
@@ -177,3 +178,20 @@ Notes:
 | `vl-godot-inventory-economy` | [vl4dt/godot-skills](https://github.com/vl4dt/godot-skills) | MIT |
 | `vl-godot-save-systems` | [vl4dt/godot-skills](https://github.com/vl4dt/godot-skills) | MIT |
 | `vl-godot-state-management` | [vl4dt/godot-skills](https://github.com/vl4dt/godot-skills) | MIT |
+| `blender-environment-artist` | [arjun988/blender-skills](https://github.com/arjun988/blender-skills) | MIT |
+| `blender-geometry-nodes` | [EL4CTEO/blender-skills](https://github.com/EL4CTEO/blender-skills) | MIT |
+| `blender-procedural-modeling` | [arjun988/blender-skills](https://github.com/arjun988/blender-skills) | MIT |
+| `blender-time-of-day` | [EL4CTEO/blender-skills](https://github.com/EL4CTEO/blender-skills) | MIT |
+| `city2graph` | [sickn33/agentic-awesome-skills](https://github.com/sickn33/agentic-awesome-skills) | MIT |
+| `district-from-road-layout` | [MengTo/skills](https://github.com/MengTo/skills) | MIT |
+| `game-map-editor` | [MengTo/skills](https://github.com/MengTo/skills) | MIT |
+| `geomaster` | [k-dense-ai/scientific-agent-skills](https://github.com/k-dense-ai/scientific-agent-skills) | MIT |
+| `geopandas` | [k-dense-ai/scientific-agent-skills](https://github.com/k-dense-ai/scientific-agent-skills) | MIT |
+| `geospatial-data-discovery` | [jaakla/openmapstack-skills](https://github.com/jaakla/openmapstack-skills) | MIT |
+| `geospatial-data-pipeline` | [curiositech/some_claude_skills](https://github.com/curiositech/some_claude_skills) | MIT |
+| `geospatial-python` | [sickn33/agentic-awesome-skills](https://github.com/sickn33/agentic-awesome-skills) | MIT |
+| `gp-ai-navigation` | [jame581/GodotPrompter](https://github.com/jame581/GodotPrompter) | MIT |
+| `gp-procedural-generation` | [jame581/GodotPrompter](https://github.com/jame581/GodotPrompter) | MIT |
+| `open-map-stack` | [jaakla/openmapstack-skills](https://github.com/jaakla/openmapstack-skills) | MIT |
+| `scenario-blender-geometry-nodes` | [scenario-labs/skills](https://github.com/scenario-labs/skills) | MIT |
+| `spatial-sql` | [jaakla/openmapstack-skills](https://github.com/jaakla/openmapstack-skills) | MIT |
