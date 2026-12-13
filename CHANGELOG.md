@@ -1,5 +1,14 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.0 (2026-12-13)
+- Haqiqiy Toshkent xaritasi (OpenStreetMap) endi asosiy shahar: real ko'chalar, metro, mahallalar. Chorsu, vokzal, stadion, park va boshqa joylar haqiqiy o'rnida.
+- Odamlarning gapi o'yinchi ustida emas, pastki alohida qatorda chiqadi.
+- O'yinchi: oddiy gavda, haqiqiy kiyim; kiyim do'konida 6 xil to'plam.
+- Shahar odamlari: ko'pchiligi realistik erkak va ayollar, har xil kiyimda.
+- Skameykada o'tirish va balkonlar tuzatildi.
+- Qotishlar: doimiy 21 ms qotish sababi tuzatildi, transport va piyodalar yengillashtirildi; qotishlar jurnali.
+- Sinov promokodi BOYVACHCHA (do'konga chiqishdan oldin olib tashlanadi).
+
 ## v0.8.2 (2026-12-13)
 - Yangilanish tuzatildi: yuklangan versiya endi haqiqatan o'rnatiladi. O'yin ichida almashtiriladi (bat faylsiz), keyin yangi versiya o'zi ochiladi.
 - Eski versiyadan qolgan vaqtinchalik fayllar avtomatik o'chiriladi.

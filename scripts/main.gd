@@ -159,7 +159,7 @@ func _boot() -> void:
 	_env()
 	menus.show_loading(0.08, Lang.t("Shahar qurilmoqda"))
 	await _frames(1)
-	real_map = "--osm" in OS.get_cmdline_user_args() or bool(settings.data.get("real_map", false))
+	real_map = "--osm" in OS.get_cmdline_user_args() or (not "--oldcity" in OS.get_cmdline_user_args() and bool(settings.data.get("real_map", true)))
 	city = OsmCity.new() if real_map else City.new()
 	city.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(city)
