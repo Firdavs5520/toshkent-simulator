@@ -274,6 +274,8 @@ func _boot() -> void:
 		_intro_shots()
 	elif "--phoneshots" in args:
 		_phone_shots()
+	elif "--carshots" in args:
+		_car_shots()
 	else:
 		menus.show_main()
 		if updater.REPO != "":
@@ -1512,6 +1514,33 @@ func _phone_shots() -> void:
 	await get_tree().create_timer(0.5).timeout
 	await _shot("/tmp/phone_call.png")
 	print("PHONE ok")
+	get_tree().quit()
+
+## Haqiqiy mashina modellari: har biri yonidan va old tomonidan.
+func _car_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 14.0
+	_update_env(true)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	free_cam = true
+	for i in 5:
+		var spec: Dictionary = CarFactory.SPECS[i]
+		var m: Node3D = CarFactory.build(spec)
+		add_child(m)
+		var p := Vector3(-60 + i * 7.0, 0, -150)
+		m.position = p
+		print("CAR %s plates=%s len=%s" % [spec["name"], m.get_node("Body").get_child(0).get_meta("plates", []), m.get_node("Body").get_child(0).get_meta("len", 0)])
+	await get_tree().create_timer(1.0).timeout
+	for i in 5:
+		var x := -60 + i * 7.0
+		cam.position = Vector3(x + 2.2, 1.3, -150 + 5.0)
+		cam.look_at(Vector3(x, 0.7, -150), Vector3.UP)
+		await _shot("/tmp/car_%d_f.png" % i)
+		cam.position = Vector3(x - 2.2, 1.3, -150 - 5.0)
+		cam.look_at(Vector3(x, 0.7, -150), Vector3.UP)
+		await _shot("/tmp/car_%d_r.png" % i)
+	print("CARS ok")
 	get_tree().quit()
 
 func _menu_shots() -> void:

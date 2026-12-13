@@ -102,6 +102,7 @@ func _show(nm: String, push := true) -> void:
 		"phone": _phone()
 		"save": _save_slots()
 		"changelog": _changelog()
+		"credits": _changelog("Mualliflar", "res://CREDITS.txt")
 		"seq": _seq_ui()
 		"seller": _seller_ui()
 		_:
@@ -304,6 +305,7 @@ func _main_menu() -> void:
 	items.append([Lang.t("Sozlamalar"), func(): _show("settings")])
 	items.append([Lang.t("Yangilanishni tekshirish"), func(): _show("update")])
 	items.append(["Nima yangi", func(): _show("changelog")])
+	items.append(["Mualliflar", func(): _show("credits")])
 	items.append([Lang.t("Chiqish"), func(): get_tree().quit()])
 	for i in items.size():
 		var it: Array = items[i]
@@ -328,8 +330,8 @@ func _main_menu() -> void:
 		root.add_child(nb)
 
 ## O'zgarishlar ro'yxati (211)
-func _changelog() -> void:
-	var vb := _dialog("Nima yangi", 760, 640)
+func _changelog(title := "Nima yangi", path := "res://CHANGELOG.md") -> void:
+	var vb := _dialog(title, 760, 640)
 	var sc := ScrollContainer.new()
 	sc.custom_minimum_size = Vector2(700, 470)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -337,7 +339,7 @@ func _changelog() -> void:
 	var inner := VBoxContainer.new()
 	inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(inner)
-	var f := FileAccess.open("res://CHANGELOG.md", FileAccess.READ)
+	var f := FileAccess.open(path, FileAccess.READ)
 	var txt := f.get_as_text() if f else "Ro'yxat topilmadi."
 	for line in txt.split("\n"):
 		if line.begins_with("## "):

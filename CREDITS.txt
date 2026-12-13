@@ -1,0 +1,19 @@
+# Mualliflar va litsenziyalar
+
+## O'yin
+Toshkent Simulator jamoasi. Shahar, tizimlar, musiqa va interfeys kod bilan yaratilgan.
+
+## 3D mashina modellari (Sketchfab, CC BY 4.0)
+O'yinda nomlari o'zgartirilgan, brend belgilari olib tashlangan va qayta ishlangan (siqilgan).
+Kobra: "Chevrolet Cobalt LTZ 2014", muallif Q.SARDOR (qsardor57913), CC BY 4.0, sketchfab.com/3d-models/chevrolet-cobalt-ltz-2014-f91cbef731444f939e263041400216ca
+Neksus: "Daewoo - Nexia/Cielo", muallif sMoKi (vsevolod_smoki), CC BY 4.0, sketchfab.com/3d-models/daewoo-nexiacielo-90006f59fd594d2b95f1469f651491f1
+Uchqun: "Chevrolet Spark", muallif BHP3D, CC BY 4.0, sketchfab.com/3d-models/chevrolet-spark-70342145bcad4441be1827322a8c8879
+Matis: "Daewoo_matiz_full_interior", muallif iamsolskin, CC BY 4.0, sketchfab.com/3d-models/daewoo-matiz-full-interior-6a1a6ff1542347148043fa7487297031
+Damoq: "Daewoo Damas 1", muallif ItsDiyor, CC BY 4.0, sketchfab.com/3d-models/daewoo-damas-1-bf0bdb9b48e74bed9771c2f25f137f1e
+Litsenziya: creativecommons.org/licenses/by/4.0
+
+## Odamlar va animatsiyalar
+Quaternius: Universal Animation Library va Ultimate Modular Characters (CC0), quaternius.com
+
+## Shriftlar (SIL Open Font License 1.1)
+Unbounded (NaN), Manrope (Mikhail Sharanda)

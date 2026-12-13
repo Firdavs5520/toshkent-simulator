@@ -251,6 +251,187 @@ static func build_two(spec: Dictionary, tuning := {}) -> Node3D:
 
 ## tuning: {"color": Color, "rim": Color, "tint": 0..1, "low": metr, "neon": Color}
 ## extra: "" | "police" | "ambulance" | "wedding"
+## Haqiqiy model sozlamalari: burilish (old tomon +z bo'lishi uchun), logotip/nishon mesh nomlari.
+const MODEL_FIX := {
+	"kobra": {"yaw": PI, "own_wheels": 0.305, "badges": [0.54, 0.8], "plates": [0.4, 0.62]},
+	"neksus": {"yaw": 0.0, "badges": [0.62, 0.9], "plates": [0.4, 0.56]},
+	"uchqun": {"yaw": PI, "badges": [0.49, 1.06], "plates": [0.36, 0.88]},
+	"damoq": {"yaw": PI, "badges": [0.8, 1.0], "plates": [0.55, 0.84]},
+	"matis": {"yaw": PI, "badges": [0.6, 0.86], "plates": [0.4, 0.55]},
+}
+const LOGO_WORDS := ["logo", "badge", "emblem", "chevrolet", "daewoo", "chevy", "znachok", "emblema"]
+static var _models := {}
+
+## .glb mashinani o'yinga moslaydi: uzunligi spec["L"] ga, old tomoni +z ga, g'ildiraklar yerga.
+## Logotiplar yashiriladi, kuzov rangi tuning/spec rangiga bo'yaladi.
+static func real_model(path: String, spec: Dictionary) -> Node3D:
+	var key := path.get_file().get_basename()
+	var scene: PackedScene = _models.get(path, null)
+	if scene == null:
+		scene = load(path)
+		_models[path] = scene
+	var inst: Node3D = scene.instantiate()
+	var holder := Node3D.new()
+	holder.add_child(inst)
+	var fix: Dictionary = MODEL_FIX.get(key, {})
+	inst.rotation.y = float(fix.get("yaw", 0.0))
+	# umumiy chegaralar
+	var aabb := AABB()
+	var first := true
+	var meshes: Array[MeshInstance3D] = []
+	_collect(inst, meshes)
+	for mi in meshes:
+		var nm := String(mi.name).to_lower()
+		var hide := false
+		for w in LOGO_WORDS:
+			if nm.contains(w):
+				hide = true
+		if hide:
+			mi.visible = false
+			continue
+		mi.visibility_range_end = 190.0       # uzoqdagi yo'l harakati chizilmaydi (tuman ortida)
+		mi.visibility_range_end_margin = 15.0
+		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		var t := _rel_xform(mi, holder)
+		var b := t * mi.get_aabb()
+		aabb = b if first else aabb.merge(b)
+		first = false
+	# eng uzun gorizontal o'q z bo'lsin
+	if aabb.size.x > aabb.size.z * 1.2:
+		inst.rotation.y += PI / 2.0
+		aabb = AABB()
+		first = true
+		for mi in meshes:
+			if not mi.visible:
+				continue
+			var b2 := _rel_xform(mi, holder) * mi.get_aabb()
+			aabb = b2 if first else aabb.merge(b2)
+			first = false
+	var L: float = spec["L"]
+	var k := L / maxf(0.01, aabb.size.z)
+	inst.scale = Vector3.ONE * k
+	var c := aabb.get_center() * k
+	inst.position = Vector3(-c.x, -aabb.position.y * k, -c.z)
+	# nishon va asl raqam lavhalari: old/orqa markazidagi kichik yassi bo'laklar (o'yin o'z raqamini qo'yadi)
+	var Wm: float = spec["W"]
+	for mi in meshes:
+		if not mi.visible:
+			continue
+		var b3 := _rel_xform(mi, holder) * mi.get_aabb()
+		var cc := b3.get_center()
+		var mx := maxf(b3.size.x, maxf(b3.size.y, b3.size.z))
+		var thin := minf(b3.size.x, minf(b3.size.y, b3.size.z))
+		if absf(cc.x) < Wm * 0.18 and absf(cc.z) > L * 0.36 and mx < 0.62 and thin < 0.08 and cc.y < 1.3:
+			mi.visible = false
+	holder.set_meta("len", L)
+	holder.set_meta("roof", aabb.size.y * k)
+	holder.set_meta("wheels", [])
+	# asl g'ildiraklari yo'q yoki noto'g'ri modelga o'zimizniki (aylanadi)
+	if fix.has("own_wheels"):
+		for mi in meshes:
+			if String(mi.name).to_lower().begins_with("roda"):
+				mi.visible = false
+		var wl := []
+		var rim := mat(Color(0.75, 0.76, 0.78), 0.25, 0.9)
+		var wz: float = L * float(fix["own_wheels"])
+		for sx in [-1.0, 1.0]:
+			for fz in [-1.0, 1.0]:
+				_wheel(holder, Vector3(sx * (Wm / 2.0 - 0.1), 0.31, fz * wz), fz > 0, wl, rim)
+		holder.set_meta("wheels", wl)
+	# asl brend nishonlari o'rniga o'yinning o'z belgisi (old va orqa markazda)
+	var bys: Array = fix.get("badges", [])
+	var pys: Array = fix.get("plates", [])
+	var bz: Array = _badge_z(key, meshes, holder, bys)
+	for j in bz.size():
+		_emblem(holder, Vector3(0, float(bys[j]), float(bz[j])), j == 0)
+	var pz: Array = _badge_z(key + "_p", meshes, holder, pys)
+	if pz.size() == 2:
+		holder.set_meta("plates", [Vector3(0, float(pys[0]), float(pz[0]) + 0.02), Vector3(0, float(pys[1]), float(pz[1]) - 0.02)])
+	return holder
+
+static var _bz_cache := {}
+
+## Old (+z) va orqa (-z) yuzaning o'rta chizig'idagi z ni topadi: berilgan balandlikdagi eng chetki uchlar.
+static func _badge_z(key: String, meshes: Array[MeshInstance3D], top: Node3D, ys: Array) -> Array:
+	if ys.size() < 2:
+		return []
+	if _bz_cache.has(key):
+		return _bz_cache[key]
+	# old va orqa tomondan markaz chizig'i bo'ylab nur: birinchi uchragan yuza
+	var best := [-1e9, 1e9]
+	for mi in meshes:
+		if not mi.visible or mi.mesh == null:
+			continue
+		var t := _rel_xform(mi, top)
+		var inv := t.affine_inverse()
+		var tm: TriangleMesh = mi.mesh.generate_triangle_mesh()
+		if tm == null:
+			continue
+		for j in 2:
+			var from := Vector3(0, float(ys[j]), 20.0 if j == 0 else -20.0)
+			var dir := Vector3(0, 0, -1.0 if j == 0 else 1.0)
+			var hit: Dictionary = tm.intersect_ray(inv * from, (inv.basis * dir).normalized())
+			if hit.is_empty():
+				continue
+			var w: Vector3 = t * Vector3(hit["position"])
+			if j == 0 and w.z > best[0]:
+				best[0] = w.z
+			elif j == 1 and w.z < best[1]:
+				best[1] = w.z
+	var res := []
+	if best[0] > -1e8 and best[1] < 1e8:
+		res = [best[0] + 0.012, best[1] - 0.012]
+	_bz_cache[key] = res
+	return res
+
+## O'yinning o'z belgisi: xrom oval ichida firuza "T" shakli (hech bir real brendga o'xshamaydi).
+static func _emblem(parent: Node3D, pos: Vector3, front: bool) -> void:
+	var e := Node3D.new()
+	e.position = pos
+	e.rotation.y = 0.0 if front else PI
+	parent.add_child(e)
+	var oval := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.085
+	cm.bottom_radius = 0.085
+	cm.height = 0.02
+	cm.radial_segments = 20
+	oval.mesh = cm
+	oval.rotation.x = PI / 2.0
+	oval.scale = Vector3(1.55, 1.0, 1.0)
+	oval.material_override = mat(Color(0.82, 0.83, 0.85), 0.15, 1.0, "chrome")
+	e.add_child(oval)
+	var inner := MeshInstance3D.new()
+	var im := CylinderMesh.new()
+	im.top_radius = 0.07
+	im.bottom_radius = 0.07
+	im.height = 0.022
+	im.radial_segments = 20
+	inner.mesh = im
+	inner.rotation.x = PI / 2.0
+	inner.scale = Vector3(1.55, 1.0, 1.0)
+	inner.position.z = 0.002
+	inner.material_override = mat(Color(0.05, 0.06, 0.08), 0.3, 0.2, "emb_dark")
+	e.add_child(inner)
+	var mark := glow(Color(0.2, 0.88, 0.78), 0.6)
+	_box(e, Vector3(0, 0.025, 0.014), Vector3(0.12, 0.022, 0.01), mark)
+	_box(e, Vector3(0, -0.01, 0.014), Vector3(0.024, 0.07, 0.01), mark)
+
+static func _collect(n: Node, out: Array[MeshInstance3D]) -> void:
+	if n is MeshInstance3D:
+		out.append(n)
+	for ch in n.get_children():
+		_collect(ch, out)
+
+static func _rel_xform(n: Node3D, top: Node3D) -> Transform3D:
+	var t := Transform3D.IDENTITY
+	var cur: Node = n
+	while cur != null and cur != top:
+		if cur is Node3D:
+			t = (cur as Node3D).transform * t
+		cur = cur.get_parent()
+	return t
+
 static func build(spec: Dictionary, taxi := false, extra := "", tuning := {}) -> Node3D:
 	if spec.get("two", false):
 		return build_two(spec, tuning)
@@ -266,9 +447,17 @@ static func build(spec: Dictionary, taxi := false, extra := "", tuning := {}) ->
 	root.add_child(body_root)
 	var glb := "res://assets/cars/" + String(spec["name"]).to_lower() + ".glb"
 	if extra == "" and ResourceLoader.exists(glb):
-		var scene: PackedScene = load(glb)
-		body_root.add_child(scene.instantiate())
-		root.set_meta("wheels", wheels)
+		var model := real_model(glb, spec)
+		body_root.add_child(model)
+		var ptxt0: String = tuning.get("plate", "") if tuning.get("plate", "") != "" else plate_text(extra)
+		var hl0: float = float(model.get_meta("len", spec["L"])) / 2.0
+		var pl: Array = model.get_meta("plates", [Vector3(0, 0.4, hl0 + 0.03), Vector3(0, 0.44, -hl0 - 0.03)])
+		_plate(body_root, pl[1], PI, ptxt0, extra)
+		_plate(body_root, pl[0], 0.0, ptxt0, extra)
+		root.set_meta("plate", ptxt0)
+		if taxi:
+			_box(body_root, Vector3(0, float(model.get_meta("roof", 1.4)) + 0.1, -0.2), Vector3(0.7, 0.22, 0.3), glow(Color(1.0, 0.8, 0.1), 0.8))
+		root.set_meta("wheels", model.get_meta("wheels", []))
 		return root
 	var low: float = tuning.get("low", 0.0)
 	body_root.position.y = -low
