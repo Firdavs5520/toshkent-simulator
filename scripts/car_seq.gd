@@ -86,7 +86,14 @@ func skip() -> void:
 	if kind != "":
 		_finish()
 
+## Haydovchi eshigi: 0 yopiq, 1 to'liq ochiq (~60 daraja, ilgak oldinda).
+func _door(open: float) -> void:
+	var dd: Dictionary = main.car.model.get_meta("doors", {})
+	if dd.has("door_fl"):
+		(dd["door_fl"] as Node3D).rotation.y = -1.05 * open
+
 func _finish() -> void:
+	_door(0.0)
 	var k := kind
 	kind = ""
 	var end_world := Vector3.ZERO
@@ -131,6 +138,11 @@ func _sl_process(delta: float) -> void:
 	t += delta * SPEED
 	var ap2: AnimationPlayer = actor.get_meta("ap")
 	var L: float = ap2.current_animation_length if ap2.current_animation != "" else 5.5
+	# haydovchi eshigi ochilib-yopiladi (eshigi alohida bo'lgan modellarda)
+	if kind == "enter":
+		_door(smoothstep(0.8, 1.5, t) * (1.0 - smoothstep(L - 1.4, L - 0.5, t)))
+	else:
+		_door(smoothstep(0.1, 0.7, t) * (1.0 - smoothstep(L - 1.2, L - 0.3, t)))
 	if kind == "enter":
 		# o'tirish qismida (2.6..4.2 s) tos o'rindiq balandligiga tushadi
 		var k := smoothstep(2.6, 4.2, t)

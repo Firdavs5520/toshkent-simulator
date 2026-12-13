@@ -336,6 +336,8 @@ func _boot() -> void:
 		_car_shots()
 	elif "--talkshots" in args:
 		_talk_shots()
+	elif "--kobrashots" in args:
+		_kobra_shots()
 	elif "--cabinshots" in args:
 		_cabin_shots()
 	elif "--seqshots" in args:
@@ -2072,6 +2074,68 @@ func _pt_stats(tag: String) -> void:
 		Engine.get_frames_per_second(), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
 		car.position.y, cam.global_position.y, car.v, radio.eng.gear, int(radio.eng.rpm), radio.eng.screech, mode])
+
+## Kobra modeli: tashqaridan 5 burchak, eshik ochiq, haydash va salon (--kobrashots --tag=new). Rasmlar /tmp/ks_<tag>_*.png
+func _kobra_shots() -> void:
+	var tag := "x"
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--tag="):
+			tag = a.substr(6)
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 15.0
+	_update_env(true)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	car.set_spec(0, {})
+	var p := Vector3(5, 0, -150)
+	car.reset_to(p, 0.0)
+	_snap_camera()
+	await get_tree().create_timer(1.5).timeout
+	Input.action_press("gas")
+	await get_tree().create_timer(1.6).timeout
+	Input.action_release("gas")
+	await get_tree().create_timer(0.3).timeout
+	await _shot("/tmp/ks_%s_drive.png" % tag)
+	Input.action_press("brake")
+	await get_tree().create_timer(1.5).timeout
+	Input.action_release("brake")
+	cam_mode = 2
+	car.set_interior(true)
+	await get_tree().create_timer(0.8).timeout
+	await _shot("/tmp/ks_%s_cabin.png" % tag)
+	cam_mode = 0
+	car.set_interior(false)
+	car.v = 0.0
+	car.reset_to(p, 0.0)
+	car.show_driver(true)
+	free_cam = true
+	traffic.visible = false
+	await get_tree().create_timer(0.5).timeout
+	var views := {"fl": [Vector3(2.7, 1.25, 4.3), Vector3(0, 0.7, 0.2), 50.0], "rl": [Vector3(-2.9, 1.4, -4.5), Vector3(0, 0.7, -0.3), 50.0],
+		"side": [Vector3(6.0, 1.0, 0.0), Vector3(0, 0.72, 0.0), 45.0], "front": [Vector3(0.6, 1.0, 5.6), Vector3(0, 0.7, 0), 42.0],
+		"rear": [Vector3(-0.6, 1.1, -5.6), Vector3(0, 0.75, 0), 42.0], "close": [Vector3(1.7, 0.95, 3.4), Vector3(0.45, 0.7, 1.8), 50.0]}
+	for k in views:
+		var v: Array = views[k]
+		cam.fov = v[2]
+		cam.global_position = car.to_global(v[0])
+		cam.look_at(car.to_global(v[1]), Vector3.UP)
+		await get_tree().create_timer(0.3).timeout
+		await _shot("/tmp/ks_%s_%s.png" % [tag, k])
+	var doors: Dictionary = car.model.get_meta("doors", {})
+	print("KOBRA wheels=%d doors=%s steer=%s" % [car.model.get_meta("wheels", []).size(), doors.keys(), car.model.has_meta("steer_node")])
+	for n in car.model.find_children("*door*", "", true, false):
+		print("  node ", n.name, " ", n.get_class())
+	if doors.has("door_fl"):
+		(doors["door_fl"] as Node3D).rotation.y = -1.05
+		(doors["door_rl"] as Node3D).rotation.y = -0.95
+		car.show_driver(false)
+		cam.fov = 50.0
+		cam.global_position = car.to_global(Vector3(3.6, 1.5, 2.2))
+		cam.look_at(car.to_global(Vector3(0.3, 0.8, -0.2)), Vector3.UP)
+		await get_tree().create_timer(0.3).timeout
+		await _shot("/tmp/ks_%s_doors.png" % tag)
+	print("KOBRA ok")
+	get_tree().quit()
 
 ## Yo'l harakati modellari: qatorga qo'yib, yon va old tomondan suratga olinadi.
 func _veh_shots() -> void:

@@ -253,7 +253,9 @@ static func build_two(spec: Dictionary, tuning := {}) -> Node3D:
 ## extra: "" | "police" | "ambulance" | "wedding"
 ## Haqiqiy model sozlamalari: burilish (old tomon +z bo'lishi uchun), logotip/nishon mesh nomlari.
 const MODEL_FIX := {
-	"kobra": {"yaw": PI, "own_wheels": 0.305, "cabin": {"hip": Vector3(0.37, 0.4, -0.22), "eye": Vector3(0.37, 1.1, -0.1)}, "wheel_a": 0.6, "badges": [0.54, 0.8], "plates": [0.4, 0.62]},
+	# kobra: o'zimiz noldan chizgan model (tools/carmodel, Blender skripti): g'ildiraklar, eshiklar va rul alohida tugunlar
+	"kobra": {"yaw": 0.0, "glb_wheels": true, "cabin_fixed": true, "cabin": {"hip": Vector3(0.37, 0.53, -0.15), "eye": Vector3(0.37, 1.22, -0.26),
+		"wheel": Vector3(0.37, 0.90, 0.323), "wheel_tilt": -0.42}, "badges": [0.735, 0.95], "plates": [0.44, 0.565]},
 	"neksus": {"yaw": 0.0, "cabin": {"hip": Vector3(0.36, 0.48, -0.25)}, "badges": [0.62, 0.9], "plates": [0.4, 0.56]},
 	"uchqun": {"yaw": PI, "cabin": {"hip": Vector3(0.34, 0.52, -0.1)}, "badges": [0.49, 1.06], "plates": [0.36, 0.88]},
 	"damoq": {"yaw": PI, "cabin": {"hip": Vector3(0.32, 0.85, 0.95)}, "wheel_a": 0.0, "badges": [0.8, 1.0], "plates": [0.55, 0.84]},
@@ -339,6 +341,24 @@ static func real_model(path: String, spec: Dictionary) -> Node3D:
 	holder.set_meta("len", L)
 	holder.set_meta("roof", aabb.size.y * k)
 	holder.set_meta("wheels", [])
+	# modelning o'z g'ildiraklari (wheel_fl > wheel_fl_spin), eshiklari (door_fl ... ilgak nuqtasida) va ruli (steer_wheel)
+	if fix.get("glb_wheels", false):
+		var wl2 := []
+		for wk in ["fl", "fr", "rl", "rr"]:
+			var piv := inst.find_child("wheel_" + wk, true, false) as Node3D
+			if piv:
+				var sp := piv.find_child("wheel_" + wk + "_spin", true, false) as Node3D
+				wl2.append([piv, sp if sp else piv, wk.begins_with("f")])
+		holder.set_meta("wheels", wl2)
+	var dd := {}
+	for dk in ["door_fl", "door_fr", "door_rl", "door_rr"]:
+		var dn := inst.find_child(dk, true, false)
+		if dn:
+			dd[dk] = dn
+	holder.set_meta("doors", dd)
+	var sn := inst.find_child("steerwheel", true, false)
+	if sn:
+		holder.set_meta("steer_node", sn)
 	# asl g'ildiraklari yo'q yoki noto'g'ri modelga o'zimizniki (aylanadi)
 	if fix.has("own_wheels"):
 		for mi in meshes:
@@ -399,6 +419,8 @@ static func _cabin(key: String, meshes: Array[MeshInstance3D], top: Node3D, spec
 	var c := {"hip": hip, "eye": hip + Vector3(0, 0.64, 0.1), "wheel": hip + Vector3(0, 0.3, 0.52)}
 	for k in fix.get("cabin", {}):
 		c[k] = fix["cabin"][k]
+	if fix.get("cabin_fixed", false):
+		return c
 	# rul markazi: ko'zdan oldinga-pastga nurlar; yaqin (0.85 m gacha) urilgan burchaklar oralig'ining o'rtasi
 	var eye: Vector3 = c["eye"]
 	if fix.has("wheel_a"):
@@ -717,6 +739,9 @@ static func build(spec: Dictionary, taxi := false, extra := "", tuning := {}) ->
 		if taxi:
 			_box(body_root, Vector3(0, float(model.get_meta("roof", 1.4)) + 0.1, -0.2), Vector3(0.7, 0.22, 0.3), glow(Color(1.0, 0.8, 0.1), 0.8))
 		root.set_meta("wheels", model.get_meta("wheels", []))
+		root.set_meta("doors", model.get_meta("doors", {}))
+		if model.has_meta("steer_node"):
+			root.set_meta("steer_node", model.get_meta("steer_node"))
 		return root
 	var low: float = tuning.get("low", 0.0)
 	body_root.position.y = -low
