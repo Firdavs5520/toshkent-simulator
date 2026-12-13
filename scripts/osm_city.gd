@@ -10,6 +10,7 @@ extends "res://scripts/city.gd"
 ## haqiqiy xaritadan to'ldiriladi; yo'l grafi `graph` (road_graph.gd) da.
 
 const RoadGraph = preload("res://scripts/road_graph.gd")
+const StreetKit = preload("res://scripts/street_kit.gd")
 const DATA_PATH := "res://assets/city/tashkent.city"
 const TILE := 256.0
 const LOAD_R := 620.0          # to'liq bo'laklar radiusi
@@ -405,9 +406,13 @@ void fragment() {
 	pm.height = 8.5
 	pm.radial_segments = 6
 	pole_mesh = pm
+	# o'zimiz yasagan ko'cha chirog'i (street_kit.gd): ustun + egilgan qo'l + korpus, linza alohida
+	var lamp: Array = StreetKit.street_lamp()
+	pole_mesh = lamp[0]
 	var hm := BoxMesh.new()
 	hm.size = Vector3(0.45, 0.18, 1.1)
 	head_mesh = hm
+	head_mesh = lamp[1]
 
 
 func _road_shader() -> Shader:
@@ -494,8 +499,12 @@ void fragment() {
 	ALBEDO *= mix(1.0, 0.62, wet);
 	ROUGHNESS = mix(mix(0.86, 0.6, marks), 0.12, wet);
 	SPECULAR = mix(0.3, 0.55, wet);
-	NORMAL_MAP = texture(nrm, wp.xz * 0.25).rgb;
-	NORMAL_MAP_DEPTH = 0.35 * (1.0 - wet * 0.7);
+	// normal dunyo koordinatasida: ustma-ust tushgan lentalar (chorraha, kesishgan ko'chalar) bir xil
+	// yoritiladi, shuning uchun z-fighting oq chiziqli bant bo'lib ko'rinmaydi (tangent mesh ga bog'liq emas)
+	vec2 nt = texture(nrm, wp.xz * 0.25).rg * 2.0 - 1.0;
+	float ns = 0.35 * (1.0 - wet * 0.7);
+	vec3 wn = normalize(vec3(nt.x * ns, 1.0, nt.y * ns));
+	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 }
 """
 	return sh
@@ -776,7 +785,9 @@ func _add_mesh(parent: Node, am: ArrayMesh, mt: Material, shadows := true, vis_e
 	var mi := MeshInstance3D.new()
 	mi.mesh = am
 	mi.material_override = mt
-	if not shadows:
+	# yassi yer qatlamlari (yo'l, maydon, suv, plitka) soya tashlamaydi: ular bir-birining ustida
+	# yotgani uchun soya xaritasida chiziqli "acne" bantlar berardi
+	if not shadows or am.get_aabb().size.y < 0.6:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if vis_end > 0.0:
 		mi.visibility_range_end = vis_end
@@ -1027,9 +1038,9 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 			var fa := 0.0
 			var fb := 0.0
 			if pi == 0 and a_j:
-				fa = (1.0 if zebra else 0.0) + (2.0 if a_sig else 0.0)
+				fa = (1.0 if zebra and _zebra_ok(full, s0 + 1.5, e) else 0.0) + (2.0 if a_sig else 0.0)
 			if pi == npieces - 1 and b_j:
-				fb = (1.0 if zebra else 0.0) + (2.0 if b_sig else 0.0)
+				fb = (1.0 if zebra and _zebra_ok(full, s1 - 1.5, e) else 0.0) + (2.0 if b_sig else 0.0)
 			if md > 0.0 and f > 0 and bk > 0:
 				# chap qatnov qismi (b -> a), o'ng (a -> b)
 				road.road_ribbon(line, -cw / 2.0, -md / 2.0, Y_ROAD, bk, bk, lw, lined, plen_real, fa if fa < 2.0 else fa, fb)
@@ -1043,12 +1054,19 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 			else:
 				road.road_ribbon(line, -cw / 2.0, cw / 2.0, Y_ROAD, f + bk, bk, lw, lined, plen_real, fa, fb)
 			if sw > 0.0:
-				walk.ribbon(line, cw / 2.0 + 0.2, cw / 2.0 + sw, Y_WALK)
-				walk.ribbon(line, -cw / 2.0 - sw, -cw / 2.0 - 0.2, Y_WALK)
-				curb.ribbon(line, cw / 2.0, cw / 2.0 + 0.2, Y_WALK + 0.01)
-				curb.ribbon(line, -cw / 2.0 - 0.2, -cw / 2.0, Y_WALK + 0.01)
-				curb.wall(line, cw / 2.0, Y_ROAD, Y_WALK + 0.01, true)
-				curb.wall(line, -cw / 2.0, Y_ROAD, Y_WALK + 0.01, false)
+				# trotuar faqat boshqa ko'chaning qatnov qismiga tushmagan bo'laklarda (ikki qismli ko'chalar,
+				# yaqin parallel yo'llar): ilgari to'g'ri yo'l ustida baland trotuar paydo bo'lardi
+				for side: float in [1.0, -1.0]:
+					for run in _walk_runs(line, side * (cw / 2.0 + sw * 0.5), side * (cw / 2.0 + 0.1), side * (cw / 2.0 + sw), e):
+						var sl := _sub(line, run.x, run.y)
+						if side > 0.0:
+							walk.ribbon(sl, cw / 2.0 + 0.2, cw / 2.0 + sw, Y_WALK)
+							curb.ribbon(sl, cw / 2.0, cw / 2.0 + 0.2, Y_WALK + 0.01)
+							curb.wall(sl, cw / 2.0, Y_ROAD, Y_WALK + 0.01, true)
+						else:
+							walk.ribbon(sl, -cw / 2.0 - sw, -cw / 2.0 - 0.2, Y_WALK)
+							curb.ribbon(sl, -cw / 2.0 - 0.2, -cw / 2.0, Y_WALK + 0.01)
+							curb.wall(sl, -cw / 2.0, Y_ROAD, Y_WALK + 0.01, false)
 			# ko'cha chiroqlari: katta ko'chalarda har 32 m
 			if rank >= 2:
 				var d := 14.0
@@ -1069,9 +1087,9 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 						var face: Vector2 = s[1]
 						if _tree_on_road(at, false, e):
 							continue    # ikki qismli ko'chaning qo'shni qatnov qismiga tushdi
-						poles.append(Transform3D(Basis(), Vector3(at.x, 4.25, at.y)))
 						var hb := Basis(Vector3.UP, atan2(face.x, face.y))
-						heads.append(Transform3D(hb, Vector3(at.x, 8.5, at.y) + Vector3(face.x, 0, face.y) * 0.5))
+						poles.append(Transform3D(hb, Vector3(at.x, 4.25, at.y)))
+						heads.append(Transform3D(hb, Vector3(at.x, 4.25, at.y)))
 						lamps_out.append(Vector3(at.x, 0, at.y))
 					d += 32.0
 	# chorrahalar
@@ -1087,9 +1105,11 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 		jm.tris(poly, idx, Y_ROAD - 0.002)
 		var corner := _junction_corners(int(j["n"]))
 		if corner.size() >= 3:
-			var cidx := Geometry2D.triangulate_polygon(corner)
-			if not cidx.is_empty():
-				pave.tris(corner, cidx, Y_ROAD - 0.012)
+			# burchak plitkasi = qobiq minus barcha qatnov qismlari (yo'l ustida plitka qolmasin, z-fighting bo'lmasin)
+			for cp in _corner_pave(corner, poly):
+				var ci := Geometry2D.triangulate_polygon(cp)
+				if not ci.is_empty():
+					pave.tris(cp, ci, Y_ROAD - 0.012)
 		if j["sig"]:
 			_signals_for(j, poles, sig_x)
 	var parts := [[road, road_mat, true], [jm, road_mat, true], [walk, walk_mat, true], [pave, walk_mat, true], [curb, curb_mat, true], [med, median_mat, true]]
@@ -2320,6 +2340,112 @@ func _tree_on_road(p: Vector2, walk := true, skip := -1) -> bool:
 	return false
 
 
+## Chorraha burchak plitkasi: qavariq qobiqdan yaqin atrofdagi har bir ko'chaning qatnov qismi
+## va chorraha asfalti kesib tashlanadi. Teshik chiqadigan kesish (kesuvchi butunlay ichida) o'tkazib yuboriladi.
+func _corner_pave(hull: PackedVector2Array, jpoly: PackedVector2Array) -> Array:
+	var c := Vector2.ZERO
+	for q in hull:
+		c += q
+	c /= float(hull.size())
+	var R := 0.0
+	for q in hull:
+		R = maxf(R, q.distance_to(c))
+	var cutters: Array = []
+	for e in graph.edges_near(c, R + 10.0):
+		var line: PackedVector2Array = graph.e_pts[e]
+		var L: float = graph.e_len[e]
+		var s := _proj_on(line, c)
+		var sub := _sub(line, maxf(0.0, s - R - 25.0), minf(L, s + R + 25.0))
+		if sub.size() < 2:
+			continue
+		var hw: float = graph.carriage_width(e) / 2.0 + 0.05
+		var lft := RoadGraph.offset_line(sub, hw)
+		var rgt := RoadGraph.offset_line(sub, -hw)
+		rgt.reverse()
+		var cp := lft + rgt
+		if cp.size() >= 3:
+			cutters.append(cp)
+	cutters.append(jpoly)
+	var polys: Array = [hull]
+	for cut in cutters:
+		var nxt: Array = []
+		for pg in polys:
+			var res := Geometry2D.clip_polygons(pg, cut)
+			var hole := false
+			if res.size() >= 2:
+				for a in res.size():
+					for b in res.size():
+						if a != b and Geometry2D.is_point_in_polygon((res[a] as PackedVector2Array)[0], res[b]):
+							hole = true
+			if hole:
+				nxt.append(pg)
+			else:
+				for r in res:
+					if (r as PackedVector2Array).size() >= 3 and absf(_area(r)) > 0.5:
+						nxt.append(r)
+		polys = nxt
+	return polys
+
+
+static func _area(pg: PackedVector2Array) -> float:
+	var a := 0.0
+	for i in pg.size():
+		var p0 := pg[i]
+		var p1 := pg[(i + 1) % pg.size()]
+		a += p0.x * p1.y - p1.x * p0.y
+	return a * 0.5
+
+
+
+## Zebra faqat o'z qatnov qismida: chorraha murakkab bo'lib, zebra joyi boshqa ko'chaning ustiga tushsa chizilmaydi.
+func _zebra_ok(line: PackedVector2Array, d: float, e: int) -> bool:
+	var sp: Array = RoadGraph.sample(line, d)
+	var q: Vector2 = sp[0]
+	var rt := Vector2(-(sp[1] as Vector2).y, (sp[1] as Vector2).x)
+	var hw: float = graph.carriage_width(e) * 0.5
+	for o: float in [0.0, hw * 0.8, -hw * 0.8]:
+		if _tree_on_road(q + rt * o, false, e):
+			return false
+	return true
+
+
+## Trotuar bo'laklari: chiziq bo'ylab 2 m qadam, trotuarning ichki/o'rta/tashqi nuqtasi boshqa qirraning
+## qatnov qismiga tushsa o'sha joy kesiladi. Natija: [boshi, oxiri] juftlari (chiziq uzunligi bo'yicha).
+func _walk_runs(line: PackedVector2Array, off_mid: float, off_in: float, off_out: float, e: int) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var L := 0.0
+	for i in line.size() - 1:
+		L += line[i].distance_to(line[i + 1])
+	if L < 0.5:
+		return out
+	var n := maxi(1, ceili(L / 2.0))
+	var step := L / n
+	var ok := PackedByteArray()
+	ok.resize(n + 1)
+	for i in n + 1:
+		var sp: Array = RoadGraph.sample(line, minf(i * step, L))
+		var q: Vector2 = sp[0]
+		var rt := Vector2(-(sp[1] as Vector2).y, (sp[1] as Vector2).x)
+		var bad := false
+		for o: float in [off_in, off_mid, off_out]:
+			if _tree_on_road(q + rt * o, false, e):
+				bad = true
+				break
+		ok[i] = 0 if bad else 1
+	var start := -1.0
+	for i in n + 1:
+		if ok[i] == 1 and start < 0.0:
+			start = maxf(0.0, (i - 0.5) * step) if i > 0 else 0.0
+		elif ok[i] == 0 and start >= 0.0:
+			var en := (i - 0.5) * step
+			if en - start > 1.2:
+				out.append(Vector2(start, en))
+			start = -1.0
+	if start >= 0.0 and L - start > 1.2:
+		out.append(Vector2(start, L))
+	return out
+
+
 func _in_obbs(p: Vector2, rects: Array, pad: float) -> bool:
 	for o in rects:
 		var d := p - Vector2(float(o[0]), float(o[1]))
@@ -2720,8 +2846,13 @@ class _Mesh:
 			acc += seg
 
 	func tris(poly: PackedVector2Array, idx: PackedInt32Array, y: float) -> void:
-		for i in idx:
-			_push(Vector3(poly[i].x, y, poly[i].y), Vector3.UP, Vector2.ZERO, Color.WHITE, Vector2.ZERO, Vector4.ZERO)
+		# har bir uchburchak yuqoriga qaratiladi (cap bilan bir xil qoida): teskari uchburchak
+		# cull_disabled materialda pastga qaragan normal bilan oqarib, chorrahalarda chiziqli bant berardi
+		for t in range(0, idx.size() - 2, 3):
+			var p0 := poly[idx[t]]; var p1 := poly[idx[t + 1]]; var p2 := poly[idx[t + 2]]
+			var order := [p0, p1, p2] if (p1 - p0).cross(p2 - p0) >= 0.0 else [p0, p2, p1]
+			for q: Vector2 in order:
+				_push(Vector3(q.x, y, q.y), Vector3.UP, Vector2.ZERO, Color.WHITE, Vector2.ZERO, Vector4.ZERO)
 
 	## Vertikal devor chiziq bo'ylab (bordyur, kanal qirg'og'i). face_right: normal o'ngga.
 	func wall(line: PackedVector2Array, off: float, y0: float, y1: float, face_right: bool) -> void:

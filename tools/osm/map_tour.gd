@@ -16,6 +16,9 @@ func run(m) -> void:
 	main._update_env(true)
 	await get_tree().create_timer(2.0).timeout
 	DirAccess.make_dir_recursive_absolute("/tmp/tour")
+	if "--tourkiosk" in OS.get_cmdline_user_args():
+		await _kiosk_shots()
+		return
 	var city = main.city
 	var g = city.graph
 	var pts: Array = []
@@ -50,6 +53,21 @@ func run(m) -> void:
 			if not ob.is_empty():
 				pts.append([String(it[0]), Vector2(float(ob[0]), float(ob[1])), float(ob[3])])
 		only = -1
+	if "--roadcheck" in OS.get_cmdline_user_args():     # trotuar boshqa yo'lning qatnov qismida: hamma qirralar bo'yicha
+		var cells := _roadcheck(city, g)
+		pts = []
+		for c in cells.slice(0, 12):
+			pts.append(["trotuar_xato_%d" % int(c[0]), c[1], -1.0, c[2]])
+		only = -1
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--tourpts="):     # --tourpts=x,z;x,z : xato joylari (yaqin + yuqoridan)
+			pts = []
+			var i := 0
+			for xz in a.substr(10).split(";"):
+				var c := xz.split(",")
+				pts.append(["joy_%d" % i, Vector2(float(c[0]), float(c[1])), -1.0, ""])
+				i += 1
+			only = -1
 	var look := Vector2(INF, INF)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--tourlook="):    # --tourlook=x,z : qo'shimcha kadr shu nuqtaga qaratilgan
@@ -99,7 +117,11 @@ func run(m) -> void:
 			["side", P + Vector3(0, 2.0, 0), P + R * 40.0 + F * 10.0 + Vector3(0, 6.0, 0)],
 			["air", P - F * 50.0 + R * 30.0 + Vector3(0, 45.0, 0), P + F * 30.0],
 		]
-		if pts[pi].size() > 2:
+		if pts[pi].size() > 3:
+			var Q: Vector2 = pts[pi][1]
+			var Q3 := Vector3(Q.x, 0, Q.y)
+			views = [["yaqin", _clear_cam(Q3, d, 14.0, 3.0), Q3], ["yuqori", Q3 + Vector3(0.1, 38, 10), Q3]]
+		elif pts[pi].size() > 2:
 			var T: Vector2 = pts[pi][1]
 			var T3 := Vector3(T.x, 0, T.y)
 			var away := (P - T3).normalized()
@@ -138,6 +160,13 @@ func run(m) -> void:
 				print("[tour] ba ", kind, " ", T2, " d=", best[kind][0])
 			var gT: Vector3 = P + R * (float(g.carriage_width(e)) * 0.5 + 25.0)
 			views.append(["yer", _clear_cam(gT, d, 18.0, 1.7), gT + Vector3(0, 0.3, 0)])
+		if "--tourperf" in OS.get_cmdline_user_args():     # kim qancha uchburchak: guruhlarni birma-bir o'chirib o'lchaydi
+			cam.global_position = Vector3(p.x, 1.8, p.y)
+			cam.look_at(Vector3(p.x + 1.0, 60.0, p.y), Vector3.UP)
+			await _perf_round("osmon", main)
+			cam.look_at(Vector3(p.x + 50.0, 1.5, p.y + 20.0), Vector3.UP)
+			await _perf_round("ko'cha", main)
+			views = []
 		if "--toursig" in OS.get_cmdline_user_args():     # svetofor: haydovchi ko'zidan 90/45/20 m oldin
 			views = []
 			var bn := -1
@@ -190,10 +219,14 @@ func run(m) -> void:
 				var nd: Node = stack.pop_back()
 				for ch in nd.get_children():
 					stack.append(ch)
-				if nd is MeshInstance3D and (nd as MeshInstance3D).mesh != null:
-					var ab: AABB = (nd as MeshInstance3D).global_transform * (nd as MeshInstance3D).get_aabb()
-					if ab.size.x < 200 and ab.size.z < 200 and ab.grow(5).has_point(Vector3(look.x, 2.0, look.y)):
-						print("[whomesh] ", nd.get_path(), " ", ab)
+				if nd is GeometryInstance3D and nd.is_visible_in_tree():
+					var gi := nd as GeometryInstance3D
+					var ab: AABB = gi.global_transform * gi.get_aabb()
+					if ab.position.y < 0.5 and ab.end.y > -0.2 and ab.grow(1).has_point(Vector3(look.x, ab.get_center().y, look.y)):
+						var mt: Variant = gi.material_override
+						if mt == null and gi is MeshInstance3D and (gi as MeshInstance3D).mesh:
+							mt = (gi as MeshInstance3D).mesh.surface_get_material(0)
+						print("[whomesh] ", nd.get_path(), " ", nd.get_class(), " ", ab, " ", mt)
 		if look.x != INF:
 			var L3 := Vector3(look.x, 0, look.y)
 			views.append(["look", L3 + Vector3(9, 4, 7), L3])
@@ -241,3 +274,139 @@ func _clear_cam(T: Vector3, a: Vector2, dist: float, h: float) -> Vector3:
 		if hit.is_empty() and (down.is_empty() or float(down["position"].y) < 0.6):
 			return c
 	return best
+
+
+func _tri() -> Vector2i:
+	for f in 3:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	return Vector2i(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+
+
+func _perf_round(tag: String, main: Node) -> void:
+	var base: Vector2i = await _tri()
+	print("[perf] ", tag, " jami tri=", base.x, " draws=", base.y)
+	var groups := {}
+	var stack: Array[Node] = [main]
+	while not stack.is_empty():
+		var nd: Node = stack.pop_back()
+		for ch in nd.get_children():
+			stack.append(ch)
+		if nd is GeometryInstance3D and (nd as GeometryInstance3D).visible:
+			var gi := nd as GeometryInstance3D
+			var key := ""
+			if gi is MultiMeshInstance3D and (gi as MultiMeshInstance3D).multimesh != null and (gi as MultiMeshInstance3D).multimesh.mesh != null:
+				key = "MM:" + str((gi as MultiMeshInstance3D).multimesh.mesh.resource_name) + ":" + str(gi.material_override.resource_name if gi.material_override else "")
+				key = "MM " + String(gi.get_parent().name).substr(0, 5) + " " + str((gi as MultiMeshInstance3D).multimesh.mesh.get_class()) + " n=" + str(int((gi as MultiMeshInstance3D).multimesh.instance_count / 100) * 100)
+			else:
+				key = String(gi.get_parent().name).substr(0, 8) + "/" + gi.get_class()
+			if gi.get_parent().name.begins_with("tile_"):
+				key = "tile/" + gi.get_class() + ("/shadow" if gi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF else "")
+			if not groups.has(key):
+				groups[key] = []
+			groups[key].append(gi)
+	var res := []
+	for k in groups:
+		for gi in groups[k]:
+			(gi as GeometryInstance3D).visible = false
+		var t: Vector2i = await _tri()
+		for gi in groups[k]:
+			(gi as GeometryInstance3D).visible = true
+		res.append([base.x - t.x, base.y - t.y, k, (groups[k] as Array).size()])
+	res.sort_custom(func(a, b): return a[0] > b[0])
+	for r in res.slice(0, 25):
+		print("[perf] ", tag, " -", r[0], " tri  -", r[1], " draws  ", r[2], " x", r[3])
+
+
+## Yo'l xatolari: har qirraning trotuar o'rta chizig'i bo'ylab 3 m da nuqta, boshqa qirraning qatnov
+## qismiga tushsa xato. Natija: 30 m kataklar bo'yicha guruhlangan, eng ko'p xatoli joylar avval.
+func _roadcheck(city, g) -> Array:
+	var cells := {}
+	var total := 0
+	var checked := 0
+	for e in g.e_len.size():
+		var sw: float = g.e_sw[e]
+		if sw <= 0.0:
+			continue
+		var cw: float = g.carriage_width(e)
+		var line: PackedVector2Array = g.e_pts[e]
+		var s0: float = g.e_cut[e].x
+		var s1: float = float(g.e_len[e]) - g.e_cut[e].y
+		if s1 - s0 < 1.0:
+			continue
+		var cl: PackedVector2Array = city._sub(line, s0, s1)
+		for side in [1.0, -1.0]:
+			var P := RoadGraph.offset_line(cl, side * (cw / 2.0 + sw * 0.5))
+			var runs: Array = [Vector2(0, s1 - s0)] if "--rawcheck" in OS.get_cmdline_user_args() else city._walk_runs(cl, side * (cw / 2.0 + sw * 0.5), side * (cw / 2.0 + 0.1), side * (cw / 2.0 + sw), e)
+			var d := 1.5
+			while d < s1 - s0 - 1.5:
+				var inrun := false
+				for r in runs:
+					if d >= (r as Vector2).x and d <= (r as Vector2).y:
+						inrun = true
+				if not inrun:
+					d += 3.0
+					continue
+				var q: Vector2 = RoadGraph.sample(P, d)[0]
+				checked += 1
+				if city._tree_on_road(q, false, e):
+					total += 1
+					var ck := Vector2i(floori(q.x / 30.0), floori(q.y / 30.0))
+					if not cells.has(ck):
+						cells[ck] = [0, q, String(g.e_name[e])]
+					cells[ck][0] += 1
+				d += 3.0
+	var arr: Array = cells.values()
+	arr.sort_custom(func(a, b): return a[0] > b[0])
+	var fo := FileAccess.open("/tmp/tour/roadcheck.txt", FileAccess.WRITE)
+	fo.store_line("trotuar nuqtalari: %d, qatnov qismida: %d (%.2f%%), joylar: %d" % [checked, total, 100.0 * total / maxf(checked, 1), arr.size()])
+	for c in arr.slice(0, 60):
+		fo.store_line("%d nuqta  %s  %s" % [c[0], c[1], c[2]])
+	fo.close()
+	print("[roadcheck] checked=", checked, " bad=", total, " places=", arr.size())
+	return arr
+
+
+## --tourkiosk: o'yin boshlanadigan joyga eng yaqin kiosklar (har turdan bittadan), ko'cha darajasida
+## old, yon va orqa tomondan. Eski versiyada ham ishlaydi (Label3D farzandi bor decor tugunlari).
+func _kiosk_shots() -> void:
+	var cam: Camera3D = main.get_viewport().get_camera_3d()
+	main.free_cam = true
+	main.hud.visible = false
+	var sp: Vector2 = main.city.spawn
+	var ks: Array = []
+	for n in main.decor.get_children():
+		for c in n.get_children():
+			if c is Label3D:
+				ks.append(n)
+				break
+	ks.sort_custom(func(a, b): return Vector2(a.global_position.x, a.global_position.z).distance_to(sp) < Vector2(b.global_position.x, b.global_position.z).distance_to(sp))
+	var seen := {}
+	var idx := FileAccess.open("/tmp/tour/index.txt", FileAccess.WRITE)
+	var shot := 0
+	for k in ks:
+		var kn: Node3D = k
+		var kind := String(kn.get_meta("kiosk_kind", "eski_%d" % shot))
+		if seen.has(kind) or shot >= 6:
+			continue
+		seen[kind] = true
+		var f: Vector3 = kn.global_transform.basis.z
+		var r: Vector3 = kn.global_transform.basis.x
+		var c: Vector3 = kn.global_position + Vector3(0, 1.3, 0)
+		var views := [["old", c + f * 5.5 + Vector3(0, 0.4, 0)], ["yon", c + f * 4.2 + r * 3.6 + Vector3(0, 0.3, 0)], ["orqa", c - f * 5.0 + r * 1.5 + Vector3(0, 0.4, 0)]]
+		main.car.reset_to(kn.global_position + f * 30.0, 0.0)
+		for fr in 30:
+			await get_tree().process_frame
+		for v in views:
+			cam.global_position = v[1]
+			cam.look_at(c, Vector3.UP)
+			for fr in 6:
+				await get_tree().process_frame
+			var fn := "/tmp/tour/k%02d_%s_%s.png" % [shot, kind, v[0]]
+			await main._shot(fn)
+			idx.store_line("%s at %s" % [fn, kn.global_position])
+		shot += 1
+	idx.close()
+	print("[tour] kiosk shots ", shot)
+	get_tree().quit()

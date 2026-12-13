@@ -241,6 +241,11 @@ func _apply_aa(vp: Viewport, q: int) -> void:
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 	vp.anisotropic_filtering_level = Viewport.ANISOTROPY_16X
 	vp.use_debanding = true
+	if "--cloudshot" in OS.get_cmdline_user_args():
+		# bulutdagi dasturiy render (llvmpipe) uchun: MSAA tizim xotirasini to'ldirib jarayonni o'ldiradi
+		vp.msaa_3d = Viewport.MSAA_DISABLED
+		vp.use_taa = false
+		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
 
 func _headless() -> bool:
 	return DisplayServer.get_name() == "headless"
