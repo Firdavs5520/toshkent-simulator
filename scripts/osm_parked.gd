@@ -6,7 +6,7 @@ const RoadGraph = preload("res://scripts/road_graph.gd")
 ## har 30 m siljishda qayta yig'iladi. Har model bitta MultiMesh (sirtlar materiali bo'yicha birlashtirilgan),
 ## kuzov rangi MultiMesh instance rangi bilan -> jami ~25 chizish chaqiruvi. Yaqindagilariga to'qnashuv qutisi.
 
-const MODELS := [["veh_club90", 3.4], ["veh_kiri10", 4.3], ["veh_sigil07", 4.4], ["veh_urban10", 4.3], ["veh_compact07", 3.9]]
+const MODELS := [["veh_kiri10", 4.3], ["veh_sigil07", 4.4], ["veh_urban10", 4.3], ["veh_compact07", 3.9], ["veh_milano95", 3.9]]
 const RING := 150.0       # uzoq halqa: past poligonli qutisimon mashina, soyasiz
 const NEAR := 60.0        # yaqin halqa: haqiqiy model
 const REBUILD := 25.0

@@ -404,9 +404,9 @@ void fragment() {
 		base *= 1.0 - 0.06 * (band(lane, 0.27, 0.16) + band(lane, 0.73, 0.16));
 		// yamoqlar: qator bo'ylab to'rtburchak ta'mirlangan asfalt (yangiroq = to'qroq)
 		vec2 cell = floor(vec2(UV.x * 1.5, v / 4.5));
-		float pr = nz(cell * 0.173 + 0.31);
+		float pr = fract(sin(dot(cell + floor(wp.xz / 97.0), vec2(12.9898, 78.233))) * 43758.5453);
 		vec2 fc = fract(vec2(UV.x * 1.5, v / 4.5));
-		float inpatch = step(0.62, pr) * step(0.08, fc.x) * step(fc.x, 0.92) * step(0.1, fc.y) * step(fc.y, 0.9);
+		float inpatch = step(0.86, pr) * step(0.08, fc.x) * step(fc.x, 0.92) * step(0.1, fc.y) * step(fc.y, 0.9);
 		base = mix(base, base * vec3(0.78, 0.79, 0.82), inpatch);
 		// bordyur yonidagi chang va qum
 		float edge = min(xm, W - xm);
@@ -866,6 +866,7 @@ func _fill_tile(node: Node3D, k: String) -> void:
 	_tile_trees(node, k, td)
 	_tile_stops(node, k)
 	_tile_walls(node, k, td.get("l", []))
+	_tile_yards(node, k, td)
 
 
 ## Yo'llar: har qirra qatnov qismlari (o'rtada bo'lak bo'lsa ikkita), trotuarlar, bordyurlar,
@@ -1273,6 +1274,7 @@ func _tile_buildings(node: Node3D, list: Array) -> void:
 	var roofs := _Mesh.new()
 	var tins := _Mesh.new()
 	var domes := _Mesh.new()
+	var balc := _Mesh.new()
 	var faces := PackedVector3Array()
 	var mx := {}          # model indeksi -> [Transform3D]
 	var blds: Array = doc["buildings"]
@@ -1322,6 +1324,8 @@ func _tile_buildings(node: Node3D, list: Array) -> void:
 			var Bh := Vector3(c.x, minf(h, 12.0), c.y)
 			faces.append_array([A, B, Bh, A, Bh, Ah])
 		var roof := String(b[4])
+		if kind == KIND_PANEL and int(b[3]) >= 4 and _rectness(poly, obb) > 0.86:
+			_panel_details(balc, obb, int(b[3]), cell, seed_v)
 		if kind == KIND_MAHALLA and roof != "flat" and _rectness(poly, obb) > 0.86:
 			var rc: Color = [Color8(152, 156, 158), Color8(104, 126, 106), Color8(128, 76, 62), Color8(112, 120, 128), Color8(172, 172, 168)][seed_v % 5]
 			tins.hip_roof(obb, h, rc)
@@ -1358,8 +1362,235 @@ func _tile_buildings(node: Node3D, list: Array) -> void:
 	_add_mesh(node, roofs.commit(), roof_flat, true)
 	_add_mesh(node, tins.commit(), roof_tin, true)
 	_add_mesh(node, domes.commit(), dome_mat, true)
+	var bmi := _add_mesh(node, balc.commit(), stop_mat, true)
+	if bmi:
+		bmi.visibility_range_end = 320.0
 	# to'qnashuv jismi asosiy oqimda yaratiladi (_merge_tile)
 	node.set_meta("faces", faces)
+
+
+## Panel uy tafsilotlari: uzun tomonlarida balkonlar (ochiq panjarali yoki oynalangan, har xonadon o'zicha),
+## birinchi qavatda podyezd eshiklari va beton soyabonlar. Toshkent panel uylarining asosiy belgisi.
+const BALC_COLS := [Color(0.88, 0.87, 0.83), Color(0.8, 0.78, 0.72), Color(0.7, 0.74, 0.76), Color(0.9, 0.86, 0.74), Color(0.62, 0.6, 0.56)]
+const GLAZE_COLS := [Color(0.55, 0.64, 0.7), Color(0.62, 0.7, 0.74), Color(0.48, 0.55, 0.6), Color(0.72, 0.74, 0.7)]
+
+func _panel_details(mesh: _Mesh, obb: Array, levels: int, cell: Vector2, seed_v: int) -> void:
+	var c := Vector2(float(obb[0]), float(obb[1]))
+	var ang := float(obb[2])
+	var L := float(obb[3]); var W := float(obb[4])
+	if L < 12.0:
+		return
+	var ax := Vector2(cos(ang), sin(ang))
+	var ay := Vector2(-ax.y, ax.x)
+	var fh := cell.y
+	var cw := cell.x
+	var ncol := int(floor(L / cw))
+	var u0 := -float(ncol) * cw / 2.0
+	var r := RandomNumberGenerator.new()
+	r.seed = seed_v * 7919 + 17
+	var stride := 2 + (seed_v % 2)          # har 2 yoki 3 ustunda balkon
+	var phase := seed_v % stride
+	for side in [-1.0, 1.0]:
+		var sd: float = side
+		var face: Vector2 = c + ay * sd * (W / 2.0)
+		var out: Vector2 = ay * sd
+		var bang := ang
+		# balkonlar: orqa tomonda (side > 0) zichroq
+		if side > 0.0 or (seed_v % 3) != 0:
+			for ci in ncol:
+				if (ci + phase) % stride != 0:
+					continue
+				var u := u0 + (float(ci) + 0.5) * cw
+				for f in range(1, levels):
+					var y0 := float(f) * fh
+					var bc: Vector2 = face + ax * u + out * 0.55
+					var glazed := r.randf() < 0.55
+					var col: Color = BALC_COLS[r.randi() % BALC_COLS.size()]
+					# beton plita
+					mesh.box_prism(face + ax * u + out * 0.6, bang, cw * 0.82, 1.2, y0 - 0.12, y0 + 0.02, Color(0.7, 0.69, 0.66))
+					if glazed:
+						var gc: Color = GLAZE_COLS[r.randi() % GLAZE_COLS.size()]
+						mesh.box_prism(bc, bang, cw * 0.8, 1.0, y0 + 0.02, y0 + 1.0, col)
+						mesh.box_prism(bc + out * 0.02, bang, cw * 0.78, 0.96, y0 + 1.0, y0 + fh - 0.25, gc)
+						mesh.box_prism(bc, bang, cw * 0.8, 1.0, y0 + fh - 0.25, y0 + fh - 0.12, col.darkened(0.1))
+					else:
+						# ochiq: past devorcha (parapet)
+						mesh.box_prism(bc + out * 0.45, bang, cw * 0.8, 0.08, y0 + 0.02, y0 + 1.05, col)
+						mesh.box_prism(bc + ax * (cw * 0.39), bang, 0.08, 1.0, y0 + 0.02, y0 + 1.05, col)
+						mesh.box_prism(bc - ax * (cw * 0.39), bang, 0.08, 1.0, y0 + 0.02, y0 + 1.05, col)
+		# podyezdlar: old tomonda (side < 0), har ~18 m
+		if side < 0.0:
+			var nent := maxi(1, roundi(L / 18.0))
+			for ei in nent:
+				var u := -L / 2.0 + (float(ei) + 0.5) * L / float(nent)
+				var dc: Vector2 = face + ax * u
+				mesh.box_prism(dc + out * 0.02, bang, 1.3, 0.06, 0.0, 2.15, Color(0.28, 0.2, 0.14))      # eshik
+				mesh.box_prism(dc + out * 0.75, bang, 2.4, 1.5, 2.45, 2.62, Color(0.74, 0.73, 0.7))      # soyabon
+				mesh.box_prism(dc + out * 0.75, bang, 2.6, 1.9, 0.0, 0.16, Color(0.6, 0.59, 0.57))       # zinapoya
+				mesh.box_prism(dc + out * 0.06 + ax * 0.9, bang, 0.3, 0.05, 1.8, 2.0, Color(0.15, 0.3, 0.6)) # raqam lavhasi
+
+
+## Panel uylar hovlisi: bolalar maydonchasi (arg'imchoq, tepalik, qumdon, o'rindiq), temir garajlar qatori,
+## axlat konteynerlari maydonchasi. Har panel uyning orqa tomonida, bo'sh joy bo'lsa.
+const PLAY_COLS := [Color(0.85, 0.2, 0.15), Color(0.95, 0.75, 0.1), Color(0.15, 0.45, 0.8), Color(0.2, 0.62, 0.3)]
+
+func _tile_yards(node: Node3D, k: String, td: Dictionary) -> void:
+	if stop_mat == null:
+		return
+	var mesh := _Mesh.new()
+	mesh.flip_caps = true
+	# shu plitkaning eski nuqtalari (qayta yuklanganda) o'chiriladi
+	for yc in _yard_tile_cells.get(k, []):
+		var arr: Array = _yard_pts.get(yc, [])
+		for i in range(arr.size() - 1, -1, -1):
+			if arr[i][1] == k:
+				arr.remove_at(i)
+	_yard_tile_cells.erase(k)
+	var rects: Array = []
+	for bi in td.get("b", []):
+		rects.append(doc["buildings"][bi][6])
+	var busy: Array = []      # turargoh, maydon, sport: hovli jihozlari qo'yilmaydi
+	for ai in td.get("a", []):
+		var a: Dictionary = doc["areas"][ai]
+		if a["k"] in ["parking", "plaza", "sport", "water", "cemetery"]:
+			busy.append(P(a["pts"]))
+	var faces: PackedVector3Array = node.get_meta("faces", PackedVector3Array())
+	for bi in td.get("b", []):
+		if _hidden_b.has(int(bi)):
+			continue
+		var b: Array = doc["buildings"][bi]
+		if int(b[1]) != KIND_PANEL or int(b[3]) < 4:
+			continue
+		var o: Array = b[6]
+		var L := float(o[3]); var W := float(o[4])
+		if L < 20.0:
+			continue
+		var seed_v := int(b[5])
+		var c := Vector2(float(o[0]), float(o[1]))
+		var ang := float(o[2])
+		var ax := Vector2(cos(ang), sin(ang))
+		var ay := Vector2(-ax.y, ax.x)
+		var what := seed_v % 5     # 0,1: o'yin maydonchasi, 2: garajlar, 3: axlat, 4: hech narsa
+		if what == 4:
+			continue
+		for tries in 3:
+			var off := 14.0 + tries * 6.0
+			var p := c + ay * (W / 2.0 + off) + ax * (float((seed_v / 5) % 5) - 2.0) * L * 0.12
+			if tile_key(p) != k:
+				break
+			var need := 9.0 if what <= 1 else (7.0 if what == 2 else 3.0)
+			if _tree_on_road(p) or _in_obbs(p, rects, need) or _tree_blocked(p):
+				continue
+			var hit_road := false
+			for cq in [ax * need, -ax * need, ay * need * 0.7, -ay * need * 0.7]:
+				if _tree_on_road(p + cq):
+					hit_road = true
+			if hit_road:
+				continue
+			var in_busy := false
+			for bp in busy:
+				if Geometry2D.is_point_in_polygon(p, bp):
+					in_busy = true
+			if in_busy:
+				continue
+			if _yard_near(p, need + 9.0):
+				continue
+			var yc := Vector2i(floori(p.x / 32.0), floori(p.y / 32.0))
+			if not _yard_pts.has(yc):
+				_yard_pts[yc] = []
+			_yard_pts[yc].append([p, k])
+			if not _yard_tile_cells.has(k):
+				_yard_tile_cells[k] = []
+			_yard_tile_cells[k].append(yc)
+			if what <= 1:
+				_playground(mesh, p, ang, seed_v)
+			elif what == 2:
+				var n := 4 + seed_v % 5
+				for gi in n:
+					var gp := p + ax * (float(gi) - float(n - 1) / 2.0) * 3.2
+					var gc := Color(0.42, 0.44, 0.42).lerp(Color(0.5, 0.3, 0.2), float((seed_v + gi * 7) % 4) / 6.0)
+					mesh.box_prism(gp, ang, 3.0, 5.5, 0.0, 2.3, gc)
+					mesh.box_prism(gp, ang, 3.15, 5.7, 2.3, 2.42, gc.darkened(0.25))
+					mesh.box_prism(gp - ay * 2.76, ang, 2.5, 0.04, 0.05, 2.15, gc.lightened(0.08))     # darvoza
+					faces.append_array(_box_faces(gp, ang, 3.0, 5.5, 2.3))
+			else:
+				mesh.box_prism(p, ang, 6.0, 2.6, 0.0, 0.12, Color(0.6, 0.59, 0.56))
+				for ci in 3:
+					var cp := p + ax * (float(ci) - 1.0) * 1.8
+					mesh.box_prism(cp, ang, 1.5, 1.1, 0.12, 1.35, Color(0.12, 0.38, 0.62) if ci != 1 else Color(0.2, 0.45, 0.25))
+				mesh.box_prism(p + ay * 1.4, ang, 6.4, 0.08, 0.0, 1.6, Color(0.75, 0.74, 0.7))
+				faces.append_array(_box_faces(p, ang, 6.0, 2.6, 1.35))
+			break
+	node.set_meta("faces", faces)
+	if yard_mat == null:
+		yard_mat = stop_mat.duplicate()
+		yard_mat.cull_mode = BaseMaterial3D.CULL_DISABLED     # yupqa qutilar har tomondan ko'rinsin
+	var mi := _add_mesh(node, mesh.commit(), yard_mat, true)
+	if mi:
+		mi.visibility_range_end = 260.0
+
+
+## Qo'shni plitkalardagi hovli jihozlari ham hisobga olinadi (plitka chegarasida ustma-ust tushmasin).
+var _yard_pts := {}
+var yard_mat: StandardMaterial3D
+var _yard_tile_cells := {}
+
+func _yard_near(p: Vector2, r: float) -> bool:
+	var c := Vector2i(floori(p.x / 32.0), floori(p.y / 32.0))
+	for dx in [-1, 0, 1]:
+		for dy in [-1, 0, 1]:
+			for q in _yard_pts.get(c + Vector2i(dx, dy), []):
+				if (q[0] as Vector2).distance_to(p) < r:
+					return true
+	return false
+
+
+func _box_faces(c: Vector2, ang: float, L: float, W: float, h: float) -> PackedVector3Array:
+	var ax := Vector2(cos(ang), sin(ang)) * L / 2.0
+	var ay := Vector2(-sin(ang), cos(ang)) * W / 2.0
+	var q := [c - ax - ay, c + ax - ay, c + ax + ay, c - ax + ay]
+	var out := PackedVector3Array()
+	for i in 4:
+		var a: Vector2 = q[i]
+		var b: Vector2 = q[(i + 1) % 4]
+		var A := Vector3(a.x, 0, a.y); var B := Vector3(b.x, 0, b.y)
+		var U := Vector3(0, h, 0)
+		out.append_array([A, B, B + U, A, B + U, A + U])
+	return out
+
+
+func _playground(mesh: _Mesh, p: Vector2, ang: float, seed_v: int) -> void:
+	var ax := Vector2(cos(ang), sin(ang))
+	var ay := Vector2(-ax.y, ax.x)
+	var c1: Color = PLAY_COLS[seed_v % 4]
+	var c2: Color = PLAY_COLS[(seed_v / 4 + 1) % 4]
+	var metal := Color(0.3, 0.32, 0.33)
+	# rezina qoplama
+	mesh.box_prism(p, ang, 14.0, 10.0, 0.0, 0.2, Color(0.55, 0.3, 0.25) if seed_v % 2 == 0 else Color(0.3, 0.45, 0.35))
+	# arg'imchoq: ikki A-ustun, to'sin, ikki o'rindiq
+	var s0 := p - ax * 4.0 - ay * 2.0
+	for sx in [-1.6, 1.6]:
+		for sy in [-0.55, 0.55]:
+			mesh.box_prism(s0 + ax * sx + ay * sy, ang, 0.09, 0.09, 0.0, 2.4, c1)
+	mesh.box_prism(s0, ang, 3.4, 0.1, 2.35, 2.48, c1)
+	for sx in [-0.7, 0.7]:
+		mesh.box_prism(s0 + ax * sx, ang, 0.03, 0.03, 0.55, 2.35, metal)
+		mesh.box_prism(s0 + ax * sx, ang, 0.5, 0.22, 0.5, 0.56, Color(0.35, 0.22, 0.12))
+	# tepalik (slide): zina minorasi + nishab
+	var t0 := p + ax * 3.5 - ay * 1.5
+	mesh.box_prism(t0, ang, 1.2, 1.2, 0.0, 1.5, c2)
+	mesh.box_prism(t0, ang, 1.4, 1.4, 1.5, 1.6, c1)
+	for si in 6:
+		var f := float(si) / 6.0
+		mesh.box_prism(t0 + ay * (0.9 + f * 2.4), ang, 0.6, 0.45, 0.0, 1.45 * (1.0 - f) + 0.05, c2.lightened(0.15))
+	# qumdon
+	var q0 := p + ay * 2.8
+	mesh.box_prism(q0, ang, 3.0, 3.0, 0.0, 0.45, Color(0.55, 0.42, 0.28))
+	mesh.box_prism(q0, ang, 2.6, 2.6, 0.0, 0.4, Color(0.86, 0.78, 0.58))
+	# o'rindiqlar
+	for bx in [-5.0, 5.0]:
+		mesh.box_prism(p + ax * bx + ay * 4.0, ang, 1.8, 0.45, 0.42, 0.48, Color(0.5, 0.36, 0.22))
+		mesh.box_prism(p + ax * bx + ay * 4.0, ang, 1.6, 0.35, 0.0, 0.42, metal)
 
 
 # ============================================================ daraxtlar
@@ -2132,6 +2363,9 @@ class _Mesh:
 	var custom := false
 	var colored := false
 
+	## Hovli jihozlari (stop_mat) uchun qopqoqlar teskari aylanadi: tekshirilgan, aks holda ustki yuzalar ko'rinmaydi.
+	var flip_caps := false
+
 	func _push(p: Vector3, nr: Vector3, t: Vector2, c := Color.WHITE, t2 := Vector2.ZERO, c0 := Vector4.ZERO) -> void:
 		v.append(p); n.append(nr); uv.append(t); col.append(c)
 		if custom:
@@ -2220,6 +2454,8 @@ class _Mesh:
 			var p0 := poly[idx[i]]; var p1 := poly[idx[i + 1]]; var p2 := poly[idx[i + 2]]
 			var cr := (p1 - p0).cross(p2 - p0)
 			var order := [p0, p1, p2] if cr < 0.0 else [p0, p2, p1]
+			if flip_caps:
+				order = [order[0], order[2], order[1]]
 			for p in order:
 				_push(Vector3(p.x, y, p.y), Vector3.UP, p * 0.25, c)
 
