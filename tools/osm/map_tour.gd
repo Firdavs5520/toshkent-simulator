@@ -41,6 +41,13 @@ func run(m) -> void:
 			var xz := a.substr(9).split(",")
 			pts = [["at", Vector2(float(xz[0]), float(xz[1]))]]
 			only = 0
+	if "--tourlm" in OS.get_cmdline_user_args():     # mashhur binolar: har biriga yaqin va uzoq kadr
+		pts = []
+		for it in city.landmarks.LIST:
+			var ob: Array = city.landmarks.obbs.get(String(it[0]), [])
+			if not ob.is_empty():
+				pts.append([String(it[0]), Vector2(float(ob[0]), float(ob[1])), float(ob[3])])
+		only = -1
 	var look := Vector2(INF, INF)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--tourlook="):    # --tourlook=x,z : qo'shimcha kadr shu nuqtaga qaratilgan
@@ -90,6 +97,13 @@ func run(m) -> void:
 			["side", P + Vector3(0, 2.0, 0), P + R * 40.0 + F * 10.0 + Vector3(0, 6.0, 0)],
 			["air", P - F * 50.0 + R * 30.0 + Vector3(0, 45.0, 0), P + F * 30.0],
 		]
+		if pts[pi].size() > 2:
+			var T: Vector2 = pts[pi][1]
+			var T3 := Vector3(T.x, 0, T.y)
+			var away := (P - T3).normalized()
+			var sz: float = pts[pi][2]
+			views = [["lmnear", T3 + away * (sz * 0.6 + 30.0) + Vector3(0, 4, 0), T3 + Vector3(0, 12, 0)],
+				["lmfar", T3 + away.rotated(Vector3.UP, 0.7) * (sz * 1.2 + 70.0) + Vector3(0, 40, 0), T3 + Vector3(0, 8, 0)]]
 		if look.x != INF:
 			var L3 := Vector3(look.x, 0, look.y)
 			views.append(["look", L3 + Vector3(9, 4, 7), L3])
