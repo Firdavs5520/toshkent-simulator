@@ -21,7 +21,7 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [ ] 11. Haqiqiy fizika, drift
 - [ ] 12. Urilganda pachoqlanish
 - [ ] 13. Eshik animatsiyasi
-- [ ] 14. Haydovchini tushirib mashina olish
+- [x] 14. Haydovchini tushirib mashina olish (v0.7, crime.gd)
 - [x] 15. Davlat raqamlari (v0.5)
 - [ ] 16. Dvigatel va urilish ovozlari
 - [ ] 17. Har bir mashinaning o'z saloni
@@ -94,7 +94,7 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [x] 68. Obro' tizimi (v0.5)
 - [x] 69. Ko'nikmalar darajasi
 - [x] 70. Tasodifiy voqealar (v0.6)
-- [ ] 71. Har tumanning o'z xo'jayini
+- [x] 71. Har tumanning o'z xo'jayini (v0.7, crime.gd)
 - [x] 72. Missiyada 2–3 xil yo'l (v0.6)
 - [~] 73. Missiya bahosi (v0.6 qisman)
 - [~] 74. Katta o'g'irlik missiyalari (v0.6 qisman)
@@ -346,17 +346,17 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [x] 286. Ko'cha musiqachilari va sotuvchilar (v0.6)
 
 ## Jinoyat dunyosi
-- [ ] 287. Yashirin to'dalar va hududlar
-- [ ] 288. Mashina o'g'irlash buyurtmalari
-- [ ] 289. Qarz undirish (urishsiz, gaplashib)
+- [x] 287. Yashirin to'dalar va hududlar (v0.7, crime.gd)
+- [x] 288. Mashina o'g'irlash buyurtmalari (v0.7, crime.gd)
+- [x] 289. Qarz undirish (urishsiz, gaplashib) (v0.7, crime.gd)
 - [x] 290. Halol biznes orqali boyish yo'li
-- [ ] 291. Militsiya agenti bo'lib to'daga kirish
+- [x] 291. Militsiya agenti bo'lib to'daga kirish (v0.7, crime.gd)
 
 ## Mashina madaniyati
-- [ ] 292. Kechasi Siti yonida mashina yig'ilishlari
-- [ ] 293. Avtoshou va ko'rgazmalar
-- [ ] 294. Mashina kolleksiyasi va garaj
-- [ ] 295. Retro mashinalar (o'z nomi bilan)
+- [x] 292. Kechasi Siti yonida mashina yig'ilishlari (v0.7, crime.gd)
+- [x] 293. Avtoshou va ko'rgazmalar (v0.7, crime.gd)
+- [x] 294. Mashina kolleksiyasi va garaj (v0.7, crime.gd)
+- [x] 295. Retro mashinalar (o'z nomi bilan) (v0.7, crime.gd)
 - [x] 296. Glushitel tuningi
 - [x] 297. Fara va gabarit ranglari
 

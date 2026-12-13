@@ -16,6 +16,9 @@ const SPECS := [
 	{"name": "Chumoli", "kind": "skuter", "col": Color(0.92, 0.72, 0.18), "L": 1.8, "W": 0.7, "max": 17.0, "acc": 7.0, "shape": "scooter", "price": 6000000, "tank": 7.0, "two": true},
 	{"name": "Velosiped", "kind": "velosiped (ijara)", "col": Color(0.15, 0.55, 0.85), "L": 1.75, "W": 0.6, "max": 8.5, "acc": 3.2, "shape": "bike", "price": -1, "tank": 1.0, "two": true, "rent": true},
 	{"name": "Samokat", "kind": "elektr samokat (ijara)", "col": Color(0.2, 0.8, 0.4), "L": 1.1, "W": 0.5, "max": 7.5, "acc": 3.0, "shape": "samokat", "price": -1, "tank": 1.0, "two": true, "rent": true},
+	# retro mashinalar: faqat avtoshou kunida sotiladi (293)
+	{"name": "Oqqush", "kind": "retro sedan (kolleksiya)", "col": Color(0.86, 0.82, 0.7), "L": 4.7, "W": 1.8, "max": 29.0, "acc": 6.5, "shape": "sedan", "price": 35000000, "tank": 55.0, "show": true},
+	{"name": "Lochin", "kind": "retro sedan (kolleksiya)", "col": Color(0.22, 0.32, 0.5), "L": 4.5, "W": 1.72, "max": 27.0, "acc": 6.0, "shape": "sedan", "price": 25000000, "tank": 50.0, "show": true},
 ]
 ## Tasodifiy yo'l harakati va to'xtab turgan mashinalar faqat shu birinchi N tadan olinadi (to'rt g'ildirakli).
 const CARS := 5
@@ -23,6 +26,8 @@ const MOTO := 5
 const SCOOTER := 6
 const BIKE := 7
 const SAMOKAT := 8
+const RETRO1 := 9
+const RETRO2 := 10
 
 # Yon profil (z, y), metrda.
 const PROFILES := {

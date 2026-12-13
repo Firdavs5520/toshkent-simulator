@@ -19,6 +19,7 @@ var EX := [
 	[-130.0, -400.0, 48.0], # Shimoliy vokzal
 	[-120.0, -452.0, 20.0], # temir yo'l
 	[150.0, 150.0, 55.0],   # "Sehrli shahar" bog'i
+	[352.0, 208.0, 46.0],   # avtoshou va tungi yig'ilish maydoni (crime.gd)
 ]
 
 var rng := RandomNumberGenerator.new()

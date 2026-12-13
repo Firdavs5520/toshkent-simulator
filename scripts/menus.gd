@@ -1117,6 +1117,12 @@ func _shop(id: String) -> void:
 					_refresh())
 			if int(st.licence_back) > 0:
 				_text(vb, "Guvohnoma %d-kuni qaytariladi." % int(st.licence_back), 16, Color(1, 0.7, 0.4))
+			if not st.agent:
+				_row(vb, "Maxfiy agent bo'lish (to'dalarga qarshi)", func():
+					_toast(main.crime.become_agent(), Color(0.5, 0.9, 1))
+					_refresh())
+			else:
+				_text(vb, "Siz maxfiy agentsiz. Ma'lumot: %d / 3" % int(st.agent_info), 16, Color(0.5, 0.9, 1))
 			_text(vb, "Oxirgi jarimalar:", 16, UI.CYAN)
 			for f in st.fines.slice(0, 8):
 				_text(vb, "-%s so'm · %s" % [UI.fmt(int(f["sum"])), f["text"]], 15, Color(1, 0.7, 0.6))
@@ -1499,6 +1505,8 @@ func _dealer() -> void:
 	_text(left, "Balans: %s so'm" % UI.fmt(st.money), 18, UI.GOLD)
 	for i in CarFactory.SPECS.size():
 		if i == 0 or int(CarFactory.SPECS[i]["price"]) < 0:
+			continue
+		if CarFactory.SPECS[i].get("show", false) and not (main.crime and main.crime.show_day()) and not (i in st.owned):
 			continue
 		var idx: int = i
 		var sp: Dictionary = CarFactory.SPECS[i]

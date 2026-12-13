@@ -27,6 +27,7 @@ const Activities = preload("res://scripts/activities.gd")
 const Lifestyle = preload("res://scripts/lifestyle.gd")
 const Transport = preload("res://scripts/transport.gd")
 const Places = preload("res://scripts/places.gd")
+const Crime = preload("res://scripts/crime.gd")
 const CarFactory = preload("res://scripts/car_factory.gd")
 const UI = preload("res://scripts/ui_kit.gd")
 const Lang = preload("res://scripts/lang.gd")
@@ -55,6 +56,7 @@ var acts
 var style
 var transport
 var places
+var crime
 var cam: Camera3D
 var sun: DirectionalLight3D
 var env: Environment
@@ -206,6 +208,10 @@ func _boot() -> void:
 	places.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(places)
 	places.setup(self)
+	crime = Crime.new()
+	crime.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(crime)
+	crime.setup(self)
 	updater = Updater.new()
 	add_child(updater)
 	hud = Hud.new()
@@ -241,6 +247,8 @@ func _boot() -> void:
 		_v8_shots()
 	elif "--v9shots" in args:
 		_v9_shots()
+	elif "--v10shots" in args:
+		_v10_shots()
 	else:
 		menus.show_main()
 		if updater.REPO != "":
@@ -673,6 +681,8 @@ func _try_enter_car() -> void:
 			return
 		_enter_car_mode()
 		_snap_camera()
+	elif crime.try_carjack():
+		return
 	else:
 		hud.toast("Mashinangiz uzoqda. Xaritada oq strelka bilan ko'rsatilgan", Color(1, 0.6, 0.3))
 
@@ -891,7 +901,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		else:
 			_try_enter_car()
 	elif e.is_action_pressed("interact"):
-		if life.pay_gang() or econ.change_tire() or acts.interact() or transport.interact() or places.interact() or world.interact() or story.interact():
+		if life.pay_gang() or econ.change_tire() or acts.interact() or transport.interact() or places.interact() or crime.interact() or world.interact() or story.interact():
 			return
 		if _poi_near != "":
 			menus.open_shop(_poi_near)
@@ -1077,6 +1087,8 @@ func _check_poi() -> void:
 		prompt = transport.prompt(pp)
 	if prompt == "":
 		prompt = places.prompt(pp)
+	if prompt == "":
+		prompt = crime.prompt(pp)
 	if prompt == "":
 		prompt = world.prompt(pp)
 	if prompt == "" and mode == "foot" and world.near_cart(pp):
@@ -1304,6 +1316,71 @@ func _world_shots() -> void:
 	get_tree().quit()
 
 ## v0.7 tekshiruvi: shahar joylari.
+## v0.7 tekshiruvi: ko'cha dunyosi (to'dalar, tungi yig'ilish, avtoshou, kolleksiya, o'g'irlash).
+func _v10_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.rep = 10
+	state.money = 90000000
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	state.hour = 21.0
+	_update_env(true)
+	_exit_car()
+	var bp: Vector2 = crime._boss[0]["pos"]
+	foot.position = Vector3(bp.x + 2.6, 0.3, bp.y + 1.6)
+	cam_yaw = PI * 0.33
+	_snap_camera()
+	await get_tree().create_timer(0.6).timeout
+	await _shot("/tmp/v10_boss.png")
+	crime.interact()
+	await get_tree().create_timer(0.4).timeout
+	await _shot("/tmp/v10_bossmenu.png")
+	story.dialog_open = false
+	story.box.visible = false
+	menus.hide_all()
+	state.hour = 23.0
+	_update_env(true)
+	foot.position = Vector3(crime.MEET.x, 0.3, crime.MEET.y + 14.0)
+	crime._events()
+	free_cam = true
+	cam.position = Vector3(crime.MEET.x, 9, crime.MEET.y + 22)
+	cam.look_at(Vector3(crime.MEET.x, 0, crime.MEET.y), Vector3.UP)
+	await get_tree().create_timer(1.0).timeout
+	await _shot("/tmp/v10_meet.png")
+	state.day = 5
+	state.hour = 12.0
+	_update_env(true)
+	crime._events()
+	cam.position = Vector3(crime.SHOW.x, 8, crime.SHOW.y + 20)
+	cam.look_at(Vector3(crime.SHOW.x, 0, crime.SHOW.y), Vector3.UP)
+	await get_tree().create_timer(1.0).timeout
+	await _shot("/tmp/v10_show.png")
+	for i in [1, 2, 4, CarFactory.MOTO, CarFactory.RETRO1]:
+		state.owned.append(i)
+	crime._collection()
+	cam.position = crime.GARAGE + Vector3(8, 5, 10)
+	cam.look_at(crime.GARAGE + Vector3(8, 0, 0), Vector3.UP)
+	await get_tree().create_timer(1.0).timeout
+	await _shot("/tmp/v10_garage.png")
+	free_cam = false
+	var c: Dictionary = {}
+	for tc in traffic.cars:
+		if tc["extra"] == "":
+			c = tc
+			break
+	var cp: Vector3 = traffic.pos_of(c)
+	foot.position = cp + Vector3(2.5, 0.3, 0)
+	print("CARJACK: ", crime.try_carjack(), " mode=", mode, " wanted=", police.wanted)
+	_snap_camera()
+	await get_tree().create_timer(0.8).timeout
+	await _shot("/tmp/v10_carjack.png")
+	print("AGENT: ", crime.become_agent(), " agent=", state.agent)
+	print("ORDER: ", crime.new_order(), " ", crime.order)
+	crime.debt_task(0)
+	print("DEBT: ", crime._debt)
+	print("V10SHOTS ok achv=", state.achievements)
+	get_tree().quit()
+
 func _v9_shots() -> void:
 	start_game(3, true)
 	state.tut = 5
