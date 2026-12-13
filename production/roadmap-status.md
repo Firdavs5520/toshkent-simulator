@@ -6,7 +6,7 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 ## Tezlik
 - [x] 1. Godot 4.7, Jolt, qotishni yo'qotish (v0.3.0) (v0.3)
 - [x] 2. Kuchsiz noutbuklar uchun "Juda past" rejim (v0.3.0) (v0.3)
-- [ ] 3. Uzoqdagi binolarni soddalashtirish, qismlab yuklash
+- [~] 3. Uzoqdagi binolarni soddalashtirish, qismlab yuklash (v0.9 xarita: qismlab yuklash bor, LOD qisman)
 
 ## Qahramon va odamlar
 - [x] 4. Yuzli 3D odam va animatsiyalar (v0.7)
@@ -18,13 +18,13 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 
 ## Mashinalar
 - [x] 10. Har xil 3D mashinalar (v0.7)
-- [ ] 11. Haqiqiy fizika, drift
+- [~] 11. Haqiqiy fizika, drift (qisman)
 - [ ] 12. Urilganda pachoqlanish
-- [ ] 13. Eshik animatsiyasi
+- [~] 13. Eshik animatsiyasi (minish-tushish animatsiyasi bor, eshik ochilmaydi)
 - [x] 14. Haydovchini tushirib mashina olish (v0.7, crime.gd)
 - [x] 15. Davlat raqamlari (v0.5)
-- [ ] 16. Dvigatel va urilish ovozlari
-- [ ] 17. Har bir mashinaning o'z saloni
+- [~] 16. Dvigatel va urilish ovozlari (sintez dvigatel bor)
+- [~] 17. Har bir mashinaning o'z saloni (qisman)
 
 ## Militsiya va qonun
 - [ ] 18. YPX, PPS, IIB uniformalari
@@ -39,17 +39,17 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [ ] 25. Qo'l jangi, jarohat, kasalxona
 
 ## Haqiqiy Toshkent
-- [ ] 26. OpenStreetMap ko'chalari
-- [ ] 27. Nest One, Hilton, Siti va boshqa binolar
+- [x] 26. OpenStreetMap ko'chalari (v0.9)
+- [x] 27. Nest One, Hilton, Siti va boshqa binolar (v0.9, 8 ta landmark)
 - [~] 28. Tumanlar (v0.4 qisman)
-- [ ] 29. Ichiga kiriladigan binolar
+- [x] 29. Ichiga kiriladigan binolar (v0.9.6-0.9.10: 15 joy, xonalarga bo'lingan)
 - [~] 30. O'z uyingiz va garaj (oldin qisman)
 - [x] 31. Ariq, chinor, bozor, metro kirishlari (v0.4)
 
 ## O'yin jarayoni
 - [x] 32. Syujet va 20+ missiya (v0.6)
 - [x] 33. Ko'proq ishlar (v0.6)
-- [ ] 34. Yangi xarita
+- [x] 34. Yangi xarita (v0.9, haqiqiy Toshkent)
 - [x] 35. To'liq telefon
 - [~] 36. Har bir harakatga animatsiya (v0.7 qisman)
 
@@ -480,6 +480,26 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - Sinov: `-- --intertest` (autotest oxirida ham), skrinshotlar `-- --intershots` (INTER_ONLY=dxm,sim ...). Dalil: production/qa/evidence/interiors-v0.9.6/.
 - Keyingi: bozorlar va qolgan xarita ulushi (122-128, 148-151, 175-182, 261-280: bank, dorixona, supermarket, sud, notarius, soliq ...),
   keyin optimizatsiya 44-54, 60-63 va HUD 1-65.
+
+## Holat: 2026-12-13 19:10 (v0.9.10 oldidan)
+Asosiy ro'yxat 1–363: tayyor 222 · qisman 28 · qolgan 92 · onlayn, keyinga 21.
+Yangi belgilangan: 26, 27, 29, 34 tayyor; 3, 11, 13, 16, 17 qisman.
+
+### Bugungi ro'yxatlar (o'yin threadi ulushi)
+Faqat haqiqatan ishlaydiganlar "tayyor" deb sanaldi.
+
+| Ro'yxat | Jami | Tayyor | Qisman | Qolgan |
+|---|---|---|---|---|
+| Missiyalar 1–80 | 80 | 5 (pasport, SIM, avtomaktab, birinchi mashina, taksi) | 9 | 66 |
+| Ichki joylar 81–115 | 35 | 5 (restoran, choyxona, ish vaqti, xodimlar, navbat) | 10 | 20 |
+| Kundalik hayot 116–184 | 69 | 8 (ochlik, charchoq, ijara, kommunal, inflyatsiya, radio, fasl/ob-havo, GPS) | 12 | 49 |
+| Optimizatsiya 44–54, 60–63 | 15 | 4 (45 FSR, 60 Sentry, 61 rejimlar, 63 FPS chegarasi) | 6 | 5 |
+| HUD 1–65 | 65 | 13 | 12 | 40 |
+| Ichki realizm 1–25 (bugun) | 25 | 12 (WC, xodimlar va rahbar xonasi, ombor, eshiklar/qulflar, derazalar, xona chiroqlari, konditsioner/radiator/soat, oshxona+bug', ish vaqti, xodimlar, tozalovchi+belgi, sinfxona) | 6 | 7 |
+| Ichki joylar 26–200 (bugun) | 175 | 0 | 10 | 165 |
+| NPC (ulush, 17 ta) | 17 | 0 | 5 | 12 |
+| Mashinalar (ulush, 40 ta) | 40 | 3 (taksi, avtomaktab, yoqilg'i) | 10 | 27 |
+| AI (ulush, 13 ta) | 13 | 0 | 2 | 11 |
 
 ## Xarita oqimi holati (13-dekabr, 18:55) — faqat chindan bitganlari "bitdi"
 

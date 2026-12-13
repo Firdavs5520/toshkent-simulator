@@ -1,5 +1,12 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.10 (2026-12-13)
+- Hamma 15 joy endi bitta katta zal emas: yon tomonda yo'lak va alohida xonalar (eshiklar, devorlar).
+- Har joyga mos xonalar: WC (rakovina, ko'zgu, quritgich), rahbar va xodimlar xonasi, ombor, oshxona (qozon, tandir, mangal, bug'), shifokor xonalari va palata, sinfxona, kamera, kiyinish va dush xonalari, kinoda 2 ta zal.
+- Xodimlar xonalari qulflangan yoki ichida odamlar ishlaydi.
+- Xonalarda deraza, radiator, konditsioner, soat; yo'lakda o't o'chirgich, evakuatsiya rejasi, e'lonlar taxtasi, pol yuvayotgan farrosh va "HO'L POL!" belgisi.
+- Xaritada tekis tomlar endi to'g'ri ko'rinadi.
+
 ## v0.9.9 (2026-12-13)
 - Hovlilarda haqiqiy modellar: bolalar maydonchasi, garajlar, axlat joylari (qutilar o'rniga).
 - Yer: o't va tuproq teksturasi; to'xtagan mashinalar hamma masofada haqiqiy model.

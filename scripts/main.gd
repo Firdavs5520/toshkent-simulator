@@ -3632,6 +3632,33 @@ func _inter_shots() -> void:
 		for i in 12:
 			await get_tree().process_frame
 		await _shot("/tmp/inter_%s_b.png" % id)
+		if pv:
+			# har bir xona ichidan va yuqoridan reja (shiftsiz)
+			for k in interiors.annex_rooms.size():
+				var ar: Dictionary = interiors.annex_rooms[k]
+				var sx: float = ar["side"]
+				var dx: float = absf((ar["door"] as Vector3).x)
+				var z0: float = ar["z0"]
+				var z1: float = ar["z1"]
+				var gz: float = (ar["door"] as Vector3).z
+				var cz := z1 - 0.3 if gz - z0 < z1 - gz else z0 + 0.3
+				cam.global_position = interiors.origin + Vector3(sx * (dx + 0.3), 2.4, cz)
+				cam.look_at(interiors.origin + Vector3(sx * (dx + float(ar["deep"]) * 0.75), 0.6, (z0 + z1) / 2.0), Vector3.UP)
+				cam.reset_physics_interpolation()
+				for i in 8:
+					await get_tree().process_frame
+				await _shot("/tmp/inter_%s_r%d.png" % [id, k + 1])
+			for c in interiors.ceilings:
+				c.visible = false
+			var span := float(r["w"]) + 16.0
+			cam.global_position = interiors.origin + Vector3(0, span * 0.62, float(r["d"]) * 0.5 - span * 0.22)
+			cam.look_at(interiors.origin + Vector3(0, 0, float(r["d"]) * 0.5), Vector3.UP)
+			cam.reset_physics_interpolation()
+			for i in 8:
+				await get_tree().process_frame
+			await _shot("/tmp/inter_%s_plan.png" % id)
+			for c in interiors.ceilings:
+				c.visible = true
 		free_cam = false
 		if id == "dxm" and pv:
 			# terminal va tablo yaqindan
