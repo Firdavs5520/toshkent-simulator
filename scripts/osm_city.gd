@@ -30,7 +30,7 @@ const KIND_INDUSTRIAL := 6
 const KIND_TOWER := 7
 # Joylarning haqiqiy koordinatalari (lat, lon) -> o'yin markerlari shu yerga ko'chiriladi.
 const LANDMARKS := {
-	"hotel": [41.31250, 69.28100], "mustaqillik": [41.30450, 69.27160],
+	"hotel": [41.31250, 69.28100], "mustaqillik": [41.31350, 69.27150],
 	"chorsu": [41.32650, 69.23430], "tv": [41.34560, 69.28520], "siti": [41.31400, 69.25000],
 }
 
@@ -89,6 +89,8 @@ func build() -> void:
 	for j in doc["junctions"]:
 		_junction_of_node[int(j["n"])] = j
 	stats["load_ms"] = Time.get_ticks_msec() - t0
+	for rs in _reserved:
+		_hide_buildings_near(rs[0], rs[1])
 	_materials()
 	_osm_ground()
 	_place_landmarks()
@@ -119,6 +121,35 @@ func _load() -> void:
 	F = bytes.slice(4 + jl).to_float32_array()
 
 
+## Chorraha burchaklari: yondashuv trotuarlarining tashqi uchlari qavariq qobig'i (burchaklar yalang yer bo'lib qolmasin).
+func _junction_corners(n: int) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	var any_walk := false
+	for e in graph.node_edges[n]:
+		var line: PackedVector2Array = graph.e_pts[e]
+		var L: float = graph.e_len[e]
+		var cut: Vector2 = graph.e_cut[e]
+		var at_a: bool = graph.e_a[e] == n
+		var d := cut.x if at_a else L - cut.y
+		d = clampf(d, 0.0, L)
+		var sp: Array = RoadGraph.sample(line, d)
+		var q: Vector2 = sp[0]
+		var dir: Vector2 = sp[1]
+		var rt := Vector2(-dir.y, dir.x)
+		var sw: float = graph.e_sw[e]
+		if sw > 0.0:
+			any_walk = true
+		var half: float = graph.carriage_width(e) / 2.0 + sw
+		pts.append(q + rt * half)
+		pts.append(q - rt * half)
+	if not any_walk or pts.size() < 6:
+		return PackedVector2Array()
+	var hull := Geometry2D.convex_hull(pts)
+	if hull.size() > 1 and hull[0] == hull[hull.size() - 1]:
+		hull.remove_at(hull.size() - 1)
+	return hull
+
+
 func P(rng_: Array) -> PackedVector2Array:
 	return RoadGraph.pts(F, rng_)
 
@@ -145,7 +176,7 @@ func _materials() -> void:
 	walk_mat.uv1_world_triplanar = true
 	walk_mat.uv1_scale = Vector3(0.25, 0.25, 0.25)
 	walk_mat.roughness = 0.95
-	walk_mat.albedo_color = Color(0.78, 0.76, 0.73)
+	walk_mat.albedo_color = Color(0.62, 0.61, 0.59)
 	walk_mat.normal_enabled = true
 	walk_mat.normal_texture = noise_normal(0.1, 1.5, 256)
 	walk_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
@@ -777,6 +808,7 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 	# chorrahalar
 	var jm := _Mesh.new()
 	jm.custom = true
+	var pave := _Mesh.new()
 	for ji in juncs:
 		var j: Dictionary = doc["junctions"][ji]
 		var poly := P(j["poly"])
@@ -784,9 +816,14 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 		if idx.is_empty():
 			continue
 		jm.tris(poly, idx, Y_ROAD - 0.002)
+		var corner := _junction_corners(int(j["n"]))
+		if corner.size() >= 3:
+			var cidx := Geometry2D.triangulate_polygon(corner)
+			if not cidx.is_empty():
+				pave.tris(corner, cidx, Y_ROAD - 0.012)
 		if j["sig"]:
 			_signals_for(j, poles, sig_x)
-	var parts := [[road, road_mat, true], [jm, road_mat, true], [walk, walk_mat, true], [curb, curb_mat, true], [med, median_mat, true]]
+	var parts := [[road, road_mat, true], [jm, road_mat, true], [walk, walk_mat, true], [pave, walk_mat, true], [curb, curb_mat, true], [med, median_mat, true]]
 	for p in parts:
 		var mi := _add_mesh(node, (p[0] as _Mesh).commit(), p[1], false)
 		if mi:
@@ -1206,8 +1243,25 @@ func _hide_buildings_near(p: Vector2, r: float) -> void:
 	var blds: Array = doc["buildings"]
 	for i in blds.size():
 		var o: Array = blds[i][6]
-		if Vector2(o[0], o[1]).distance_to(p) < r:
+		# bino izi (OBB) doiraga tegsa yashiriladi (markazi emas, izi bo'yicha)
+		var d := p - Vector2(o[0], o[1])
+		if d.length() > r + (o[3] as float) * 0.5 + 1.0:
+			continue
+		var ax := Vector2(cos(o[2]), sin(o[2]))
+		var ay := Vector2(-ax.y, ax.x)
+		var lx := clampf(d.dot(ax), -(o[3] as float) * 0.5, (o[3] as float) * 0.5)
+		var ly := clampf(d.dot(ay), -(o[4] as float) * 0.5, (o[4] as float) * 0.5)
+		if (d - ax * lx - ay * ly).length() < r:
 			_hidden_b[i] = true
+
+
+## Qo'lda quriladigan joy uchun bo'sh joy: build() dan OLDIN chaqiring.
+## Izi shu doiraga tegadigan OSM binolari na yaqin plitkalarda, na uzoq LOD'da, na xaritada chiziladi.
+var _reserved: Array = []
+func reserve(p: Vector2, r: float) -> void:
+	_reserved.append([p, r])
+	if not doc.is_empty():
+		_hide_buildings_near(p, r)
 
 
 ## city.gd API ni haqiqiy xaritadan to'ldirish (minimap, transport, joylar shu ma'lumotni o'qiydi).
@@ -1241,8 +1295,10 @@ func _map_data_osm() -> void:
 				rr = maxf(rr, p.distance_to(c))
 			parks.append([c, minf(rr, 300.0)])
 	var blds: Array = doc["buildings"]
-	for b in blds:
-		var o: Array = b[6]
+	for bi in blds.size():
+		if _hidden_b.has(bi):
+			continue
+		var o: Array = blds[bi][6]
 		var L := float(o[3]); var W := float(o[4])
 		footprints.append(Rect2(float(o[0]) - L / 2.0, float(o[1]) - W / 2.0, L, W))
 	_spawn_and_pois()
@@ -1392,7 +1448,11 @@ class _MapDrawer extends Node2D:
 			for q in line:
 				sp.append(mp(q))
 			draw_polyline(sp, Color(0.25, 0.5, 0.75), maxf(1.0, float(l["w"]) / R))
-		for b in city.doc["buildings"]:
+		var blds: Array = city.doc["buildings"]
+		for bi in blds.size():
+			if city._hidden_b.has(bi):
+				continue
+			var b: Array = blds[bi]
 			var poly: PackedVector2Array = city.P(b[0])
 			var sp := PackedVector2Array()
 			for q in poly:
@@ -1543,7 +1603,8 @@ class _Mesh:
 			if nr.y < 0.0:
 				t = [t[0], t[2], t[1]]
 				nr = -nr
-			for q in t:
+			# Godot: old yuz yuqoridan qaraganda soat strelkasi bo'yicha (CW)
+			for q in [t[0], t[2], t[1]]:
 				_push(q, nr, Vector2(q.x + q.z, q.y * 3.0) * 0.5, c)
 
 	## Gumbaz (masjid, madrasa): baraban ustida yarim shar.

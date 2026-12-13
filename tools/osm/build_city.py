@@ -420,6 +420,160 @@ def build_buildings(h):
     return out
 
 
+def fill_gaps(h, edges, blds):
+    """OSM'da chizilmagan bo'sh turar-joy kvartallarini to'ldirish: panel uylar yoki mahalla hovlilari.
+    Faqat landuse=residential ichida, yo'llar, binolar, parklar va suvdan uzoqda."""
+    from shapely.strtree import STRtree
+    from shapely.ops import unary_union
+    from shapely import affinity
+    obst = []
+    for e in edges:
+        half = e["lw"] * (e["f"] + e["bk"]) / 2.0 + e["med"] / 2.0 + e["sw"] + 6.0
+        obst.append(LineString(e["pts"]).buffer(half, cap_style="flat"))
+    for b in blds:
+        pg = Polygon(b["pts"])
+        obst.append(pg.buffer(9.0 if pg.area > 300 else 3.0))
+    for a in h.areas:
+        if a["kind"] in ("residential",) or len(a["pts"]) < 3:
+            continue
+        try:
+            obst.append(Polygon(a["pts"]).buffer(3.0))
+        except Exception:
+            pass
+    for ln in h.lines:
+        if ln["kind"] in ("subway",) or len(ln["pts"]) < 2:
+            continue
+        pad = 1.0 if ln["kind"] == "foot" else 5.0
+        obst.append(LineString(ln["pts"]).buffer(max(ln["w"], 2.0) / 2.0 + pad))
+    obst = [o for o in obst if o.is_valid and not o.is_empty]
+    tree = STRtree(obst)
+    btree = STRtree([Point(b["c"]) for b in blds])
+    out = []
+    gid = 0
+    placed = {}
+    dbg = {"empty": 0, "free": 0.0}
+    cands = []
+    for a in h.areas:
+        if a["kind"] != "residential" or len(a["pts"]) < 3:
+            continue
+        try:
+            res = Polygon(a["pts"])
+            if not res.is_valid:
+                res = make_valid(res)
+        except Exception:
+            continue
+        cands.append((res, None))
+    # ko'chalar bilan o'ralgan kvartallar: atrofi panel uylar bo'lsa (Chilonzor), bo'sh joyga panel uylar
+    from shapely.ops import polygonize
+    blocks = list(polygonize(unary_union([LineString(e["pts"]) for e in edges if e["rank"] >= 1])))
+    pidx = [i for i, b in enumerate(blds) if b["kind"] == "panel"]
+    hidx = [i for i, b in enumerate(blds) if b["kind"] == "mahalla"]
+    ptree = STRtree([Point(blds[i]["c"]) for i in pidx])
+    htree = STRtree([Point(blds[i]["c"]) for i in hidx])
+    for bk in blocks:
+        if bk.area < 10000 or bk.area > 900000:
+            continue
+        zone = bk.centroid.buffer(450)
+        npn = len(ptree.query(zone, predicate="contains"))
+        nhs = len(htree.query(zone, predicate="contains"))
+        if npn + nhs < 15:
+            continue           # shahar chekkasi / dala
+        cands.append((bk, npn * 4 >= nhs))
+    print(f"kvartal nomzodlari: panel {sum(1 for c in cands if c[1] is True)}, mahalla {sum(1 for c in cands if c[1] is False)}", file=sys.stderr)
+    cands.sort(key=lambda c: 0 if c[1] is True else 1)   # avval panel kvartallar
+    for res, force in cands:
+        if res.area < 6000 or res.area > 3_000_000:
+            continue
+        near = [obst[i] for i in tree.query(res)]
+        free = res.difference(unary_union(near)) if near else res
+        if free.is_empty or free.area < 1500:
+            if force is not None:
+                dbg["empty"] += 1
+            continue
+        if force is not None:
+            dbg["free"] += free.area
+        # uslub: atrofdagi mavjud binolarga qarab
+        idx = btree.query(res)
+        npanel = sum(1 for i in idx if blds[i]["kind"] == "panel")
+        nhouse = sum(1 for i in idx if blds[i]["kind"] == "mahalla")
+        panel = force if force is not None else npanel * 3 >= nhouse
+        # yo'nalish: eng uzun yaqin yo'lning yo'nalishi
+        mrr = list(res.minimum_rotated_rectangle.exterior.coords)
+        e1 = (mrr[1][0] - mrr[0][0], mrr[1][1] - mrr[0][1])
+        e2 = (mrr[2][0] - mrr[1][0], mrr[2][1] - mrr[1][1])
+        ax = e1 if math.hypot(*e1) >= math.hypot(*e2) else e2
+        ang = math.atan2(ax[1], ax[0])
+        c = res.centroid
+        fr = affinity.rotate(free, -ang, origin=c, use_radians=True)
+        minx, miny, maxx, maxy = fr.bounds
+        if panel:
+            BL, BW, GX, GY = 60.0, 12.5, 16.0, 30.0
+        else:
+            BL, BW, GX, GY = 12.0, 10.0, 4.0, 9.0
+        y = miny + 2.0
+        row = 0
+        while y + BW <= maxy and len(out) < 50000:
+            x = minx + 2.0 + (row % 2) * (BL * 0.3 if panel else 3.0)
+            short = False
+            while x + BL <= maxx:
+                hsh = (int(x * 7.3) * 92837111 ^ int(y * 3.1) * 689287499 ^ gid * 283923481) & 0x7fffffff
+                rj = (hsh % 1000) / 1000.0
+                rj2 = ((hsh // 1000) % 1000) / 1000.0
+                if panel:
+                    bl, bw, dy = (BL - (12.0 if rj < 0.3 else 0.0)) if not short else 36.0, BW, 0.0
+                else:
+                    bl, bw, dy = 9.0 + rj * 5.0, 8.0 + rj2 * 3.0, (rj2 - 0.5) * 1.6
+                    if rj2 < 0.1:          # bo'sh hovli / bog'
+                        x += bl + GX
+                        continue
+                rect = Polygon([(x, y + dy), (x + bl, y + dy), (x + bl, y + dy + bw), (x, y + dy + bw)])
+                g = affinity.rotate(rect, ang, origin=c, use_radians=True) if fr.contains(rect) else None
+                if g is not None:
+                    gb = g.buffer(6.0)
+                    gx, gy = int(g.centroid.x // 60), int(g.centroid.y // 60)
+                    for ddx in (-1, 0, 1):
+                        for ddy in (-1, 0, 1):
+                            for o in placed.get((gx + ddx, gy + ddy), ()):
+                                if gb.intersects(o):
+                                    g = None
+                                    break
+                            if g is None:
+                                break
+                        if g is None:
+                            break
+                if g is not None:
+                    placed.setdefault((gx, gy), []).append(g)
+                    gid += 1
+                    seed = (int(round(g.centroid.x)) * 73856093 ^ int(round(g.centroid.y)) * 19349663) & 0x7fffffff
+                    r = (seed % 10000) / 10000.0
+                    if panel:
+                        lv = 4 if r < 0.3 else 5 if r < 0.6 else 9
+                        kind, hgt, roof = "panel", lv * 2.8 + 0.6, "flat"
+                    else:
+                        lv = 1 if r < 0.75 else 2
+                        kind, hgt, roof = "mahalla", lv * 2.8, "gabled"
+                    from shapely.geometry.polygon import orient
+                    g = orient(g, 1.0)
+                    gc = g.centroid
+                    out.append({"obb": [round(gc.x, 2), round(gc.y, 2), round(ang, 4), round(bl, 2), round(bw, 2)],
+                                "pts": list(g.exterior.coords)[:-1], "kind": kind, "h": round(hgt, 1), "lv": lv,
+                                "roof": roof, "c": (gc.x, gc.y), "name": "", "seed": seed & 0xffff})
+                    x += bl + GX + (rj2 * 2.0 if not panel else 0.0)
+                    short = False
+                elif panel and not short:
+                    short = True
+                    continue
+                else:
+                    x += 6.0 if panel else 3.0
+                    short = False
+            y += BW + GY
+            row += 1
+    print(f"panel kvartallar: bo'sh joy yo'q {dbg['empty']}, bo'sh maydon {dbg['free'] / 1e4:.0f} ga", file=sys.stderr)
+    print(f"bo'sh kvartallarga qo'shilgan binolar: {len(out)} "
+          f"(panel {sum(1 for b in out if b['kind'] == 'panel')})", file=sys.stderr)
+    return out
+
+
 # ---------------------------------------------------------------- yozish
 class Blob:
     def __init__(self):
@@ -469,6 +623,7 @@ def main(src, dst):
     add_islands(h, edges)
     juncs = junction_setbacks(edges, nodes)
     blds = build_buildings(h)
+    blds += fill_gaps(h, edges, blds)
     blob = Blob()
     tiles = defaultdict(lambda: {"b": [], "e": [], "j": [], "a": [], "l": []})
 
