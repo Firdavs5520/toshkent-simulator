@@ -478,7 +478,7 @@ func _building(base: Vector3, size: Vector3, mt: StandardMaterial3D, collide := 
 		var along_x := size.x > size.z
 		var long := size.x if along_x else size.z
 		var n := int(long / 8.0)
-		var fy := 4.0
+		var fy := 7.2   # 1-qavatda balkon yo'q (bosh balandligida quti bo'lib turardi)
 		while fy < size.y - 2.0:
 			for i in n:
 				if (i + int(fy)) % 3 == 0:
@@ -914,9 +914,16 @@ func set_season(tint: Color) -> void:
 func _balconies() -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	var bm := BoxMesh.new()
-	bm.size = Vector3(5.0, 1.1, 1.4)
-	mm.mesh = bm
+	# haqiqiy balkon: pol plitasi + old to'siq + yon to'siqlar (ichi ochiq), yaxlit quti emas
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for part in [[Vector3(5.0, 0.16, 1.4), Vector3(0, -0.47, 0)], [Vector3(5.0, 0.95, 0.07), Vector3(0, 0.0, 0.67)],
+			[Vector3(0.07, 0.95, 1.4), Vector3(-2.47, 0.0, 0)], [Vector3(0.07, 0.95, 1.4), Vector3(2.47, 0.0, 0)],
+			[Vector3(5.0, 0.06, 0.12), Vector3(0, 0.5, 0.67)]]:
+		var bx := BoxMesh.new()
+		bx.size = part[0]
+		st.append_from(bx, 0, Transform3D(Basis(), part[1]))
+	mm.mesh = st.commit()
 	mm.instance_count = balconies.size()
 	for i in balconies.size():
 		mm.set_instance_transform(i, balconies[i])

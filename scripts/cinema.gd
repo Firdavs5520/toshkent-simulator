@@ -213,9 +213,7 @@ func play_intro(done: Callable) -> void:
 	fade.color.a = 1.0
 	fade_to(0.0, 1.4)
 	main.radio.menu_music(true)
-	var lk: Dictionary = main.state.look
-	var hero: Node3D = Humanoid.build(lk.get("shirt", Color(0.85, 0.85, 0.82)), lk.get("pants", Color(0.18, 0.22, 0.35)),
-		Color(0.8, 0.6, 0.46), Color(0.06, 0.045, 0.04), {"hair_len": 0.5, "beard": 0.2, "long_sleeve": true})
+	var hero: Node3D = main.foot.clone_model()
 	var jasur: Node3D = Humanoid.build(Color(0.12, 0.42, 0.5), Color(0.1, 0.1, 0.12), Color(0.76, 0.56, 0.42),
 		Color(0.05, 0.04, 0.03), {"hair_len": 0.35, "beard": 0.6, "pattern": 1})
 	# sumka o'ng qo'lda: qo'l suyagiga bog'langan, osilib turadi (havoda suzmaydi)

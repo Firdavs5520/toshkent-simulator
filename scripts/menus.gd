@@ -6,6 +6,7 @@ const UI = preload("res://scripts/ui_kit.gd")
 const PhoneIcon = preload("res://scripts/phone_icon.gd")
 const Lang = preload("res://scripts/lang.gd")
 const CarFactory = preload("res://scripts/car_factory.gd")
+const Humanoid = preload("res://scripts/humanoid.gd")
 const GameState = preload("res://scripts/game_state.gd")
 
 var main
@@ -1661,23 +1662,16 @@ func _shop(id: String) -> void:
 			var vb := _dialog("Kiyim do'koni", 680, 600)
 			_text(vb, "Kiyim iflosligi: %d%%. Yangi kiyim toza bo'ladi." % int(float(st.clothes_dirt) * 100.0), 16, UI.GOLD)
 			var sh := HFlowContainer.new()
-			sh.add_child(UI.lbl("Ko'ylak / kurtka (150 000):", 16, Color.WHITE, false))
-			for o in [["Qora", Color(0.08, 0.08, 0.1)], ["Oq", Color(0.92, 0.92, 0.9)], ["Ko'k", Color(0.12, 0.3, 0.6)], ["Bordo", Color(0.45, 0.08, 0.12)], ["Yashil", Color(0.15, 0.35, 0.2)], ["Chapon", Color(0.35, 0.12, 0.35)]]:
-				var c: Color = o[1]
-				var b := UI.btn(o[0], func():
-					_toast(main.style.set_cloth("shirt", c, main.econ.price(150000)))
-					_refresh(), 15)
-				b.add_theme_color_override("font_color", c.lightened(0.35))
-				sh.add_child(b)
-			vb.add_child(sh)
-			var pn := HFlowContainer.new()
-			pn.add_child(UI.lbl("Shim (120 000):", 16, Color.WHITE, false))
-			for o in [["Jinsi", Color(0.18, 0.22, 0.35)], ["Qora", Color(0.07, 0.07, 0.08)], ["Kulrang", Color(0.4, 0.4, 0.42)], ["Bej", Color(0.7, 0.62, 0.48)]]:
-				var c2: Color = o[1]
-				pn.add_child(UI.btn(o[0], func():
-					_toast(main.style.set_cloth("pants", c2, main.econ.price(120000)))
+			sh.add_child(UI.lbl("Kiyim to'plami (%s):" % UI.fmt(main.econ.price(250000)), 16, Color.WHITE, false))
+			var cur_o := String(st.look.get("outfit", ""))
+			if cur_o == "":
+				cur_o = main.foot.DEFAULT_OUTFIT
+			for o in Humanoid.PLAYER_OUTFITS:
+				var on: String = o[1]
+				sh.add_child(UI.btn(String(o[0]) + (" ✓" if on == cur_o else ""), func():
+					_toast(main.style.set_cloth("outfit", on, main.econ.price(250000) if on != cur_o else 0))
 					_refresh(), 15))
-			vb.add_child(pn)
+			vb.add_child(sh)
 			var ht := HFlowContainer.new()
 			ht.add_child(UI.lbl("Bosh kiyim (60 000):", 16, Color.WHITE, false))
 			for o in [["Yo'q", ""], ["Do'ppi", "doppi"], ["Kepka", "kepka"]]:

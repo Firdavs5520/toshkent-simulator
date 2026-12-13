@@ -68,6 +68,10 @@ var money_l: Label
 var task_l: Label
 var where_l: Label
 var hint_l: Label
+var talk_box: PanelContainer
+var talk_who: Label
+var talk_l: Label
+var _talk_t := 0.0
 var nav_l: Label
 var car_l: Label
 var stars_l: Label
@@ -164,6 +168,33 @@ func setup(m, city) -> void:
 	hint_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UI.anchor(hint_l, 0, 1, 1, 1, 300, -200, -300, -164)
 	add_child(hint_l)
+	# atrofdagi gaplar: o'yinchi ustida emas, pastki markazdagi alohida yo'lakda
+	talk_box = PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.04, 0.05, 0.08, 0.62)
+	sb.set_corner_radius_all(14)
+	sb.border_width_left = 4
+	sb.border_color = UI.GOLD
+	sb.content_margin_left = 16
+	sb.content_margin_right = 16
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 6
+	talk_box.add_theme_stylebox_override("panel", sb)
+	talk_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	talk_box.modulate.a = 0.0
+	UI.anchor(talk_box, 0.5, 1, 0.5, 1, -380, -262, 380, -214)
+	talk_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	talk_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	add_child(talk_box)
+	var thb := HBoxContainer.new()
+	thb.add_theme_constant_override("separation", 10)
+	thb.alignment = BoxContainer.ALIGNMENT_CENTER
+	talk_box.add_child(thb)
+	talk_who = UI.lbl("", 17, UI.GOLD, false)
+	talk_who.add_theme_font_override("font", UI.body_font(800))
+	thb.add_child(talk_who)
+	talk_l = UI.lbl("", 19, Color(0.95, 0.95, 0.92), false)
+	thb.add_child(talk_l)
 	prompt_l = UI.lbl("", 22, UI.NEON)
 	prompt_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UI.anchor(prompt_l, 0, 1, 1, 1, 300, -160, -300, -128)
@@ -214,6 +245,15 @@ func toast(t: String, color := UI.NEON) -> void:
 func set_hint(t: String) -> void:
 	hint_l.text = t
 	_hint_t = 0.5
+
+## Yaqindagi odamning gapi: pastki "gap yo'lagi"da, kim gapirgani bilan. Bir vaqtda bitta.
+func overhear(who: String, text: String, dur := 3.6) -> bool:
+	if _talk_t > dur - 1.4:   # oldingi gap endi boshlangan bo'lsa, ustiga yozmaymiz
+		return false
+	talk_who.text = who.to_upper()
+	talk_l.text = "«" + text + "»"
+	_talk_t = dur
+	return true
 
 func set_prompt(t: String) -> void:
 	prompt_l.text = t
@@ -266,6 +306,14 @@ func _process(delta: float) -> void:
 	if toast_t > 0.0:
 		toast_t -= delta
 		toast_l.modulate.a = clampf(toast_t, 0.0, 1.0)
+	if _talk_t > 0.0:
+		_talk_t -= delta
+	var talk_dlg := false
+	if main and main.menus:
+		talk_dlg = main.menus.any_open() or not main.running or (main.story != null and main.story.dialog_open)
+	var ta := 0.0 if talk_dlg else clampf(minf(_talk_t / 0.4, (3.6 - _talk_t) / 0.2), 0.0, 1.0)
+	talk_box.modulate.a = ta
+	talk_box.visible = ta > 0.01
 	if _hint_t > 0.0:
 		_hint_t -= delta
 		if _hint_t <= 0.0:

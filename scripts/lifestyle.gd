@@ -128,7 +128,7 @@ func apply_look() -> void:
 	var st = main.state
 	var lk: Dictionary = st.look
 	main.foot.set_look(lk.get("shirt", Color(0.1, 0.12, 0.14)), lk.get("pants", Color(0.18, 0.22, 0.35)),
-		String(lk.get("hat", "")), clampf(float(st.hair_days) / 20.0, 0.0, 1.0), int(st.beard_days) >= 4 and not bool(lk.get("shaved", false)))
+		String(lk.get("hat", "")), clampf(float(st.hair_days) / 20.0, 0.0, 1.0), int(st.beard_days) >= 4 and not bool(lk.get("shaved", false)), String(lk.get("outfit", "")))
 	_apply_body()
 
 func haircut(shave: bool) -> String:

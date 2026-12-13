@@ -9,6 +9,8 @@ var phase := 0.0
 var facing := 0.0
 var speed := 0.0
 var run_mult := 1.0
+## Xarita chegarasi (eski shahar 495 m; real xaritada main kattalashtiradi)
+var bound := 495.0
 const WALK := 2.2
 const RUN := 6.5
 const JUMP := 4.6
@@ -22,24 +24,34 @@ func _ready() -> void:
 	cs.shape = cap
 	cs.position.y = 0.88
 	add_child(cs)
-	model = Humanoid.build(Color(0.1, 0.12, 0.14), Color(0.18, 0.22, 0.35))
+	model = Humanoid.build(Color(0.1, 0.12, 0.14), Color(0.18, 0.22, 0.35), Color(0.8, 0.6, 0.46), Color(0.06, 0.045, 0.04), {"char": DEFAULT_OUTFIT})
 	add_child(model)
 
 ## Tashqi ko'rinish: kiyim ranglari, bosh kiyim ("doppi", "kepka" yoki ""), soch uzunligi 0..1, soqol.
-var _look := [Color(0.1, 0.12, 0.14), Color(0.18, 0.22, 0.35), "", 0.5, false]
+var _look := [Color(0.1, 0.12, 0.14), Color(0.18, 0.22, 0.35), "", 0.5, false, ""]
+## Odatiy kiyim to'plami: oddiy gavdali yigit, haqiqiy kiyimda (eski "polvon" model o'rniga).
+const DEFAULT_OUTFIT := "ch42"
+
+## O'yinchi modeli uchun opts: kiyim to'plami (realistik model) bo'lsa o'sha.
+func _opts(hair: float, beard: bool, outfit: String) -> Dictionary:
+	if outfit == "":
+		outfit = DEFAULT_OUTFIT
+	if outfit != "classic" and ResourceLoader.exists("res://assets/people/chars/%s.scn" % outfit):
+		return {"char": outfit}
+	return {"hair_len": maxf(hair, 0.3), "beard": 0.85 if beard else 0.15, "long_sleeve": true}
 ## O'yinchining aynan o'zi kabi kiyingan nusxa (mashinaga o'tirish sahnasi, haydovchi).
 func clone_model() -> Node3D:
-	return Humanoid.build(_look[0], _look[1], Color(0.8, 0.6, 0.46), Color(0.06, 0.045, 0.04),
-		{"hair_len": maxf(float(_look[3]), 0.3), "beard": 0.85 if _look[4] else 0.15, "long_sleeve": true, "hat": _look[2]})
+	var o := _opts(float(_look[3]), bool(_look[4]), String(_look[5]))
+	o["hat"] = _look[2]
+	return Humanoid.build(_look[0], _look[1], Color(0.8, 0.6, 0.46), Color(0.06, 0.045, 0.04), o)
 
-func set_look(shirt: Color, pants: Color, hat: String, hair: float, beard: bool) -> void:
-	_look = [shirt, pants, hat, hair, beard]
+func set_look(shirt: Color, pants: Color, hat: String, hair: float, beard: bool, outfit := "") -> void:
+	_look = [shirt, pants, hat, hair, beard, outfit]
 	var sc := model.scale if model else Vector3.ONE
 	var rot := model.rotation.y if model else 0.0
 	if model:
 		model.queue_free()
-	model = Humanoid.build(shirt, pants, Color(0.8, 0.6, 0.46), Color(0.06, 0.045, 0.04),
-		{"hair_len": maxf(hair, 0.3), "beard": 0.85 if beard else 0.15, "long_sleeve": true})
+	model = Humanoid.build(shirt, pants, Color(0.8, 0.6, 0.46), Color(0.06, 0.045, 0.04), _opts(hair, beard, outfit))
 	model.scale = sc
 	model.rotation.y = rot
 	add_child(model)
@@ -112,8 +124,8 @@ func walk(delta: float, inp: Dictionary, cam_yaw: float) -> void:
 	else:
 		velocity.y -= GRAV * delta
 	move_and_slide()
-	position.x = clampf(position.x, -495.0, 495.0)
-	position.z = clampf(position.z, -495.0, 495.0)
+	position.x = clampf(position.x, -bound, bound)
+	position.z = clampf(position.z, -bound, bound)
 	model.rotation.y = facing
 	phase += delta * speed * 3.2
 	Humanoid.locomote(model, speed, not is_on_floor() and velocity.y > 0.5)

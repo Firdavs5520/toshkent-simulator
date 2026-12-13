@@ -95,7 +95,7 @@ func setup(m) -> void:
 			Humanoid.prop(n, "phone", true)
 		elif _rng.randf() < 0.5:
 			Humanoid.prop(n, "bag", true)
-		people.append({"node": n, "anims": [an], "lines": BUYER_LINES, "bubble": null, "t": _rng.randf_range(2, 8), "said": 0.0})
+		people.append({"node": n, "anims": [an], "lines": BUYER_LINES, "who": "Xaridor", "bubble": null, "t": _rng.randf_range(2, 8), "said": 0.0})
 	# kirishdagi katta yozuv
 	var gate := Label3D.new()
 	gate.text = "CHORSU BOZORI"
@@ -180,7 +180,7 @@ func _stall(p: Vector3, out: Vector3, row: Array) -> void:
 	if an == "M_Point":
 		an = "M_HandRaise"
 	Humanoid.play(n, an)
-	people.append({"node": n, "anims": [an, "M_Wave", "M_Count"], "lines": SELLER_LINES, "bubble": null, "t": _rng.randf_range(2, 9), "said": 0.0})
+	people.append({"node": n, "anims": [an, "M_Wave", "M_Count"], "lines": SELLER_LINES, "who": "Sotuvchi", "bubble": null, "t": _rng.randf_range(2, 9), "said": 0.0})
 
 func _box(parent: Node3D, pos: Vector3, size: Vector3, mt: Material) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
@@ -264,22 +264,13 @@ func _pile(parent: Node3D, kind: String) -> void:
 ## Yaqindagi odam gapiradi: tepasida qisqa matn chiqadi va so'nadi.
 func _say(p: Dictionary) -> void:
 	var n: Node3D = p["node"]
+	var lines: Array = p["lines"]
+	if main.hud == null or not main.hud.overhear(p.get("who", "Bozorda"), lines[_rng.randi() % lines.size()]):
+		return
 	var b: Label3D = p["bubble"]
 	if b == null:
-		b = Label3D.new()
-		b.font_size = 46
-		b.pixel_size = 0.004
-		b.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		b.outline_size = 12
-		b.outline_modulate = Color(0.05, 0.05, 0.08)
-		b.modulate = Color(1, 1, 1)
-		b.position = Vector3(0, 2.15, 0)
-		b.no_depth_test = false
-		n.add_child(b)
+		b = Humanoid.talk_mark(n)
 		p["bubble"] = b
-	var lines: Array = p["lines"]
-	b.text = lines[_rng.randi() % lines.size()]
-	b.modulate.a = 1.0
 	b.visible = true
 	p["said"] = 3.2
 	var anims: Array = p["anims"]
@@ -297,7 +288,6 @@ func _process(delta: float) -> void:
 			p["said"] = float(p["said"]) - delta
 			var b: Label3D = p["bubble"]
 			if b:
-				b.modulate.a = clampf(float(p["said"]) / 0.6, 0.0, 1.0)
 				b.visible = p["said"] > 0.0
 	if _t > 0.0:
 		return

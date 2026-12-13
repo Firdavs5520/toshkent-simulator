@@ -256,9 +256,8 @@ func _portrait(who: String) -> void:
 func make_person(who: String) -> Node3D:
 	var lk: Array
 	if who == "Siz":
-		var pl: Dictionary = main.state.look
-		lk = [pl.get("shirt", Color(0.85, 0.85, 0.82)), pl.get("pants", Color(0.18, 0.22, 0.35)), Color(0.8, 0.6, 0.46), Color(0.06, 0.045, 0.04), {"hair_len": 0.5, "beard": 0.2, "long_sleeve": true}]
-	elif LOOKS.has(who):
+		return main.foot.clone_model()
+	if LOOKS.has(who):
 		lk = LOOKS[who]
 	else:
 		var h := absi(hash(who))

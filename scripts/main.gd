@@ -182,6 +182,8 @@ func _boot() -> void:
 	car.set_spec(0, {})
 	car.reset_to(state.car_pos, state.car_heading)
 	foot = OnFoot.new()
+	if real_map:
+		foot.bound = 60000.0
 	add_child(foot)
 	foot.visible = false
 	foot.process_mode = Node.PROCESS_MODE_DISABLED
@@ -335,6 +337,8 @@ func _boot() -> void:
 		_bazaar_shots()
 	elif "--placeshots" in args:
 		_place_shots()
+	elif "--sitshots" in args:
+		_sit_shots()
 	elif "--osmshots" in args:
 		_osm_shots()
 	else:
@@ -511,6 +515,49 @@ func _place_shots() -> void:
 		await get_tree().create_timer(1.5).timeout
 		await _shot("/tmp/place_%s.png" % v[0])
 	print("PLACES ok bazaar=", bz, " station=", st, " stadium=", sd, " park=", pk, " bench=", bench)
+	get_tree().quit()
+
+## Skameykada o'tirganlar yaqindan + gap yo'lagi o'yin kamerasida.
+func _sit_shots() -> void:
+	start_game(3, true)
+	state.tut = 1
+	state.hour = 11.0
+	_update_env(true)
+	await get_tree().create_timer(1.0).timeout
+	var k := 0
+	for s in decor.sitters:
+		if k >= 3:
+			break
+		var n: Node3D = s["node"]
+		var bn: Node3D = n.get_parent()
+		var fw: Vector3 = bn.global_transform.basis.z
+		var c := n.global_position + Vector3(0, 0.9, 0)
+		_place_on_foot(bn.global_position + fw * 5.0 + Vector3(0, 0.3, 0))
+		free_cam = true
+		for v in [["front", fw * 2.4 + Vector3(0, 0.3, 0)], ["side", bn.global_transform.basis.x * 2.4 + Vector3(0, 0.2, 0)]]:
+			cam.global_position = c + v[1]
+			cam.look_at(c, Vector3.UP)
+			if city.has_method("set_focus"):
+				city.set_focus(c)
+			for i in 20:
+				await get_tree().process_frame
+			await get_tree().create_timer(0.8).timeout
+			var skd: Skeleton3D = n.get_node_or_null("Armature/Skeleton3D")
+			print("SIT ", k, " vis=", n.is_visible_in_tree(), " pos=", n.global_position, " player=", player_pos(), " mode=", mode, " hips=", skd.get_bone_global_pose(0).origin if skd else Vector3.ZERO, " anim=", s["anim"], " char=", n.get_meta("char", ""))
+			await _shot("/tmp/sit_%d_%s.png" % [k, v[0]])
+		k += 1
+	# o'yin kamerasi: o'yinchi skameyka yonida, maslahat + gap yo'lagi
+	var s0: Dictionary = decor.sitters[0]
+	var bn0: Node3D = (s0["node"] as Node3D).get_parent()
+	free_cam = false
+	_place_on_foot(bn0.global_position + bn0.global_transform.basis.z * 3.0 + Vector3(0, 0.3, 0))
+	foot.facing = atan2(-bn0.global_transform.basis.z.x, -bn0.global_transform.basis.z.z) + 2.6
+	s0["cool"] = 0.0
+	for i in 90:
+		hud.set_hint("O'rgatish 2/5: M bilan katta xaritani oching, manzilni belgilang")
+		await get_tree().process_frame
+	await _shot("/tmp/sit_game.png")
+	print("SITSHOTS ok sitters=", decor.sitters.size())
 	get_tree().quit()
 
 func _osm_shots() -> void:
@@ -2359,7 +2406,7 @@ func _char_shots() -> void:
 	start_game(3, true)
 	state.tut = 5
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	state.hour = 15.0
+	state.hour = 13.0
 	_update_env(true)
 	_exit_car()
 	var base: Vector3 = foot.position
@@ -2368,30 +2415,32 @@ func _char_shots() -> void:
 		if f.ends_with(".scn"):
 			names.append(f.get_basename())
 	names.sort()
-	for i in names.size():
-		var h := Humanoid.build(Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE, {"char": names[i]})
-		add_child(h)
-		h.position = base + Vector3(-(names.size() - 1) * 0.6 + i * 1.2, 0, 5.0)
-		h.rotation.y = PI
-		Humanoid.play(h, "Walk" if i % 2 else "Idle")
-		var l := Label3D.new()
-		l.text = names[i]
-		l.pixel_size = 0.004
-		l.position = Vector3(0, 2.1, 0)
-		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		h.add_child(l)
 	free_cam = true
 	foot.visible = false
-	cam.position = base + Vector3(0, 1.3, -2.8)
-	cam.look_at(base + Vector3(0, 1.0, 5.0), Vector3.UP)
-	await get_tree().create_timer(1.5).timeout
-	await _shot("/tmp/chars_all.png")
-	for k in 2:
-		cam.position = base + Vector3(-3.0 + k * 6.0, 1.4, 2.2)
-		cam.look_at(base + Vector3(-3.0 + k * 6.0, 1.2, 5.0), Vector3.UP)
-		await get_tree().create_timer(0.5).timeout
-		await _shot("/tmp/chars_%d.png" % k)
-	print("CHARS ok")
+	var g := 0
+	while g * 7 < names.size():
+		var made := []
+		for i in range(g * 7, mini(g * 7 + 7, names.size())):
+			var h := Humanoid.build(Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE, {"char": names[i]})
+			add_child(h)
+			h.position = base + Vector3(-3.6 + (i - g * 7) * 1.2, 0, 5.0)
+			h.rotation.y = PI
+			Humanoid.play(h, "Idle")
+			var l := Label3D.new()
+			l.text = names[i]
+			l.pixel_size = 0.003
+			l.position = Vector3(0, 0.15, -0.5)
+			l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			h.add_child(l)
+			made.append(h)
+		cam.position = base + Vector3(0, 1.2, 0.6)
+		cam.look_at(base + Vector3(0, 0.95, 5.0), Vector3.UP)
+		await get_tree().create_timer(1.0).timeout
+		await _shot("/tmp/chars_g%d.png" % g)
+		for h in made:
+			h.queue_free()
+		g += 1
+	print("CHARS ok ", names.size())
 	get_tree().quit()
 
 ## Olomon xilma-xilligi: 2 qator tasodifiy odam (seed bo'yicha), old va yondan.

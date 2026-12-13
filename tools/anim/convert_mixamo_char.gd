@@ -7,8 +7,8 @@ extends SceneTree
 ## Xom FBX repoga qo'shilmaydi (Mixamo litsenziyasi).
 
 const TARGET := "res://assets/people/Regular_Male_FullBody.gltf"
-const TEX_MAX := 1024
-const NRM_MAX := 512
+const TEX_MAX := 512
+const NRM_MAX := 256
 
 func _map() -> Dictionary:
 	var m := {"Hips": "pelvis", "Spine": "spine_01", "Spine1": "spine_02", "Spine2": "spine_03", "Neck": "neck_01", "Head": "Head"}
@@ -59,6 +59,7 @@ func _tex(t: Texture2D, mx: int, normal: bool) -> Texture2D:
 		var k := float(mx) / maxi(s.x, s.y)
 		img.resize(maxi(4, int(s.x * k)), maxi(4, int(s.y * k)), Image.INTERPOLATE_LANCZOS)
 	var p := PortableCompressedTexture2D.new()
+	p.keep_compressed_buffer = true   # saqlash uchun siqilgan ma'lumot xotirada qolsin
 	p.create_from_image(img, PortableCompressedTexture2D.COMPRESSION_MODE_LOSSY, normal, 0.82)
 	return p
 
@@ -67,6 +68,8 @@ func _material(src: Material) -> Material:
 		return src
 	var m: BaseMaterial3D = src.duplicate()
 	m.albedo_texture = _tex(m.albedo_texture, TEX_MAX, false)
+	if m.albedo_texture:
+		m.albedo_color = Color(1, 1, 1, 1)   # FBX dan 0.9 kulrang va 0.8 shaffoflik keladi
 	m.normal_texture = _tex(m.normal_texture, NRM_MAX, true)
 	m.roughness_texture = _tex(m.roughness_texture, NRM_MAX, false)
 	m.metallic_texture = null

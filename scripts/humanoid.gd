@@ -635,7 +635,20 @@ static func random_look(rng: RandomNumberGenerator) -> Array:
 	o["walk"] = walks[rng.randi() % walks.size()]
 	o["idle"] = idles[rng.randi() % idles.size()]
 	o["age"] = age
+	# ko'pchilik: haqiqiy kiyimli realistik odamlar (Mixamo). Ro'mol, do'ppi, keksalar — o'zimizning model.
+	if not o.has("hat") and age < 2 and rng.randf() < CHAR_SHARE:
+		var pool: Array = CHARS_F if fem else CHARS_M
+		if not pool.is_empty():
+			o["char"] = pool[rng.randi() % pool.size()]
+			o["height"] = (rng.randf_range(0.94, 1.0) if fem else rng.randf_range(0.97, 1.05))
 	return [shirt, pants, skin, hair, o]
+
+## Realistik shahar odamlari (assets/people/chars/<nom>.scn). Multfilm/kostyumlilari olib tashlangan.
+const CHARS_M := ["ch01", "ch06", "ch08", "ch18", "ch21", "ch23", "ch31", "ch33", "ch38", "ch42"]
+const CHARS_F := ["ch02", "ch07", "ch13", "ch26", "ch27", "ch37"]
+const CHAR_SHARE := 0.7
+## O'yinchi uchun kiyim to'plamlari: [nom, ko'rinish]
+const PLAYER_OUTFITS := [["Qizil futbolka", "ch42"], ["Qora sviter", "ch31"], ["Qora xudi", "ch06"], ["Polo", "ch01"], ["Sport kostyum", "ch08"], ["Kostyum-shim", "ch33"]]
 
 static var _crowd_rng := RandomNumberGenerator.new()
 ## Tasodifiy odam yasaydi; shirt berilsa (alfa > 0) kiyim rangi o'sha bo'ladi (jamoa formasi, sotuvchi xalati).
@@ -646,3 +659,19 @@ static func random_person(shirt := Color(0, 0, 0, 0), seed := -1) -> Node3D:
 	if shirt.a > 0.0:
 		lk[0] = shirt
 	return build(lk[0], lk[1], lk[2], lk[3], lk[4])
+
+
+## Gapirayotgan odam boshi tepasidagi kichik "..." belgisi (matnning o'zi HUD gap yo'lagida).
+static func talk_mark(n: Node3D, h := 1.95) -> Label3D:
+	var b := Label3D.new()
+	b.text = "• • •"
+	b.font_size = 40
+	b.pixel_size = 0.0035
+	b.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	b.modulate = Color(1.0, 0.85, 0.4)
+	b.outline_size = 10
+	b.outline_modulate = Color(0.05, 0.05, 0.08)
+	b.position = Vector3(0, h, 0)
+	b.visibility_range_end = 25.0
+	n.add_child(b)
+	return b

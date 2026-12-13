@@ -175,7 +175,7 @@ func _bench(ax: bool, g: float, side: float, a: float) -> void:
 		var t := _inst("prop_trashcan")
 		if t:
 			t.scale = Vector3.ONE * (0.9 / 2.58)
-			t.position = Vector3(1.35 * (1.0 if _rng.randf() < 0.5 else -1.0), 0.661 * 0.9 / 2.58, 0.1)
+			t.position = Vector3(2.1 * (1.0 if _rng.randf() < 0.5 else -1.0), 0.661 * 0.9 / 2.58, 0.25)
 			t.rotation.y = _rng.randf() * TAU
 			if _rng.randf() < 0.15:
 				t.rotation.z = PI / 2.0
@@ -189,7 +189,7 @@ func _bench(ax: bool, g: float, side: float, a: float) -> void:
 			var p := Humanoid.build(lk[0], lk[1], lk[2], lk[3], lk[4])
 			root.add_child(p)
 			var x := (-0.45 + k * 0.9) if n == 2 else _rng.randf_range(-0.4, 0.4)
-			p.position = Vector3(x, 0.0, 0.18)
+			p.position = Vector3(x, -0.03, -0.06)   # suyanchiqqa yaqin, o'rindiq ustida (oldinroqda osilib turardi)
 			p.rotation.y = 0.0 + _rng.randf_range(-0.15, 0.15) + (0.35 * (1.0 if k == 0 else -1.0) if n == 2 else 0.0)
 			var anims := ["M_SitTalk", "M_SitLaugh", "M_Sit"] if n == 2 else ["M_Sit", "M_SitDrink", "M_Sit", "M_SitAngry"]
 			var an: String = anims[_rng.randi() % anims.size()]
@@ -268,21 +268,11 @@ func _process(delta: float) -> void:
 		var b: Label3D = s["bubble"]
 		if b and b.visible:
 			s["said"] = float(s["said"]) - 0.5
-			b.modulate.a = clampf(float(s["said"]) / 1.0, 0.0, 1.0)
 			b.visible = s["said"] > 0.0
-		if d < 11.0 and s["cool"] <= 0.0:
+		if d < 11.0 and s["cool"] <= 0.0 and main.hud and main.hud.overhear("Skameykada", BENCH_LINES[_rng.randi() % BENCH_LINES.size()]):
 			if b == null:
-				b = Label3D.new()
-				b.font_size = 42
-				b.pixel_size = 0.004
-				b.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-				b.outline_size = 12
-				b.outline_modulate = Color(0.05, 0.05, 0.08)
-				b.position = Vector3(0, 1.75, 0)
-				n.add_child(b)
+				b = Humanoid.talk_mark(n, 1.45)
 				s["bubble"] = b
-			b.text = BENCH_LINES[_rng.randi() % BENCH_LINES.size()]
 			b.visible = true
-			b.modulate.a = 1.0
-			s["said"] = 4.0
+			s["said"] = 3.5
 			s["cool"] = _rng.randf_range(9.0, 16.0)
