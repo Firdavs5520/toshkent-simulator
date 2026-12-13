@@ -1,5 +1,8 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.3 (2026-12-13)
+- Yangi HUD: katta pul va qidiruv yulduzlari, ko'cha va mahalla nomi, pastda vazifa va gaplar, chapda xabarlar lentasi, yangi shriftlar.
+
 ## v0.9.2 (2026-12-13)
 - Real xaritada haqiqiy uy modellari: 5 va 9 qavatli panel uylar, minoralar, masjidlar (oddiy qutilar o'rniga).
 - Uzoqdagi transport va piyodalar yengilroq hisoblanadi: kamroq qotish.
