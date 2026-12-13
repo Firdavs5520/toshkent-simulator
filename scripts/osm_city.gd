@@ -63,6 +63,9 @@ var pole_mat: StandardMaterial3D
 var sig_mats := {}             # "g0_red" ...
 var trunk_mesh: Mesh
 var crown_meshes: Array = []
+var crown_far: Array = []
+const TREE_NEAR := 140.0
+const TREE_FAR := 600.0
 var leaf_mat: ShaderMaterial
 var trunk_mat: StandardMaterial3D
 var pole_mesh: Mesh
@@ -292,6 +295,9 @@ func _materials() -> void:
 	leaf_mat = _card_leaf_mat()
 	crown_meshes = [_crown_mesh(11, 52, Vector3(2.9, 2.3, 2.9), false), _crown_mesh(14, 46, Vector3(3.4, 2.7, 3.4), false),
 		_crown_mesh(12, 40, Vector3(1.4, 4.8, 1.4), false)]
+	# uzoq LOD: kamroq barg kartalari (RTX 3050 uchun uchburchaklar 4 barobar kam)
+	crown_far = [_crown_mesh(11, 12, Vector3(2.9, 2.3, 2.9), false), _crown_mesh(14, 12, Vector3(3.4, 2.7, 3.4), false),
+		_crown_mesh(12, 10, Vector3(1.4, 4.8, 1.4), false)]
 	var tm := CylinderMesh.new()
 	tm.top_radius = 0.2
 	tm.bottom_radius = 0.38
@@ -1123,6 +1129,8 @@ func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 		var p := pts[i]
 		var s := r.randf_range(0.8, 1.3)
 		var kd := kinds[i]
+		if _tree_blocked(p):
+			continue
 		if kd == 2:
 			trunk_x.append(Transform3D(Basis().scaled(Vector3(s * 0.7, s * 1.6, s * 0.7)), Vector3(p.x, 3.2 * s, p.y)))
 			crowns[2].append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3(s, s, s)), Vector3(p.x, 9.0 * s, p.y)))
@@ -1137,24 +1145,52 @@ func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 				ccols[kd].append(base.darkened(r.randf() * 0.12))
 		tree_points.append(p)
 	_mm(node, trunk_x, trunk_mesh, trunk_mat, true)
+	var tmi := node.get_child(node.get_child_count() - 1) as GeometryInstance3D
+	if tmi and not trunk_x.is_empty():
+		tmi.visibility_range_end = TREE_FAR
+		tmi.visibility_range_end_margin = 40.0
+		tmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	for kd in 3:
 		if crowns[kd].is_empty():
 			continue
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = true
-		mm.mesh = crown_meshes[kd]
-		mm.instance_count = crowns[kd].size()
-		for i in crowns[kd].size():
-			mm.set_instance_transform(i, crowns[kd][i])
-			mm.set_instance_color(i, ccols[kd][i])
-		var mi := MultiMeshInstance3D.new()
-		mi.multimesh = mm
-		mi.material_override = leaf_mat
-		mi.visibility_range_end = 380.0
-		mi.visibility_range_end_margin = 30.0
-		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-		node.add_child(mi)
+		for lod in 2:
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_colors = true
+			mm.mesh = crown_meshes[kd] if lod == 0 else crown_far[kd]
+			mm.instance_count = crowns[kd].size()
+			for i in crowns[kd].size():
+				mm.set_instance_transform(i, crowns[kd][i])
+				mm.set_instance_color(i, ccols[kd][i])
+			var mi := MultiMeshInstance3D.new()
+			mi.multimesh = mm
+			mi.material_override = leaf_mat
+			if lod == 0:
+				mi.visibility_range_end = TREE_NEAR
+				mi.visibility_range_end_margin = 20.0
+			else:
+				mi.visibility_range_begin = TREE_NEAR
+				mi.visibility_range_begin_margin = 20.0
+				mi.visibility_range_end = TREE_FAR
+				mi.visibility_range_end_margin = 40.0
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+			node.add_child(mi)
+
+
+## Maydonlar (Amir Temur haykali atrofi) va qo'lda quriladigan joylarda daraxt o'smaydi.
+var _tree_clear: Array = []
+func _tree_blocked(p: Vector2) -> bool:
+	# Amir Temur xiyobonlari: haykaldan 8 ta radial yo'lak (daraxtsiz, 7 m eni)
+	var dl := p.length()
+	if dl < 175.0:
+		var a := fposmod(p.angle() + PI / 8.0, PI / 4.0) - PI / 8.0
+		if absf(sin(a)) * dl < 3.5:
+			return true
+	for c in _tree_clear:
+		if p.distance_to(c[0]) < c[1]:
+			return true
+	return false
 
 
 func _in_obbs(p: Vector2, rects: Array, pad: float) -> bool:
@@ -1205,6 +1241,9 @@ func _place_landmarks() -> void:
 	var rad := {"hotel": 40.0, "mustaqillik": 0.0, "chorsu": 70.0, "tv": 45.0, "siti": 0.0, "amir": 70.0}
 	var fns := {"hotel": _hotel, "chorsu": _chorsu, "tv": _tv_tower}
 	_hide_buildings_near(Vector2.ZERO, rad["amir"])
+	_tree_clear.append([Vector2.ZERO, 38.0])
+	for rs in _reserved:
+		_tree_clear.append([rs[0], rs[1]])
 	_amir_temur_osm()
 	for key in fns:
 		var to := _ll(LANDMARKS[key][0], LANDMARKS[key][1])
@@ -1218,6 +1257,12 @@ func _amir_temur_osm() -> void:
 	_amir_temur()
 	labels.append(["Amir Temur xiyoboni", Vector2.ZERO])
 	parks.append([Vector2.ZERO, 58.0])
+	# 8 ta radial xiyobon (tosh yotqizilgan yo'lak)
+	var al := _Mesh.new()
+	for i in 8:
+		var d := Vector2.from_angle(i * PI / 4.0)
+		al.ribbon(PackedVector2Array([d * 30.0, d * 172.0]), -3.0, 3.0, Y_AREA + 0.035)
+	_add_mesh(self, al.commit(), walk_mat, false)
 
 
 func _shifted(fn: Callable, off: Vector2) -> void:
