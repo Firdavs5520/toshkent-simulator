@@ -1530,11 +1530,8 @@ func _tile_yards(node: Node3D, k: String, td: Dictionary) -> void:
 	if stop_mat == null:
 		return
 	var mesh := _Mesh.new()
-	mesh.flip_caps = true
 	var rub := _Mesh.new()      # qizil rezina qoplama (teksturali)
-	rub.flip_caps = true
 	var rubg := _Mesh.new()     # yashil rezina qoplama
-	rubg.flip_caps = true
 	var placed := {}            # jihoz nomi -> Array[Transform3D]
 	if props == null:
 		props = Props.new()
@@ -1598,7 +1595,7 @@ func _tile_yards(node: Node3D, k: String, td: Dictionary) -> void:
 			var yc := Vector2i(floori(p.x / 32.0), floori(p.y / 32.0))
 			if not _yard_pts.has(yc):
 				_yard_pts[yc] = []
-			_yard_pts[yc].append([p, k])
+			_yard_pts[yc].append([p, k, what, ax])
 			if not _yard_tile_cells.has(k):
 				_yard_tile_cells[k] = []
 			_yard_tile_cells[k].append(yc)
@@ -2623,11 +2620,27 @@ class _Mesh:
 
 	func cap(poly: PackedVector2Array, y: float, c: Color) -> void:
 		var idx := Geometry2D.triangulate_polygon(poly)
+		if idx.is_empty():
+			# OSM shakli ba'zan takroriy/bir chiziqdagi nuqtali yoki o'zini kesadi: tozalab qayta urinamiz,
+			# bo'lmasa qavariq bo'laklarga ajratib yopamiz (tomsiz "ichi bo'sh" bino qolmasin)
+			var cl := PackedVector2Array()
+			for p in poly:
+				if cl.is_empty() or cl[cl.size() - 1].distance_to(p) > 0.05:
+					cl.append(p)
+			if cl.size() > 2 and cl[0].distance_to(cl[cl.size() - 1]) < 0.05:
+				cl.remove_at(cl.size() - 1)
+			var cl2 := PackedVector2Array()
+			for i in cl.size():
+				var a := cl[(i - 1 + cl.size()) % cl.size()]; var b := cl[i]; var d := cl[(i + 1) % cl.size()]
+				if absf((b - a).cross(d - b)) > 0.01:
+					cl2.append(b)
+			poly = cl2
+			idx = Geometry2D.triangulate_polygon(poly)
 		for i in range(0, idx.size(), 3):
 			var p0 := poly[idx[i]]; var p1 := poly[idx[i + 1]]; var p2 := poly[idx[i + 2]]
 			var cr := (p1 - p0).cross(p2 - p0)
 			var order := [p0, p1, p2] if cr < 0.0 else [p0, p2, p1]
-			if flip_caps:
+			if not flip_caps:     # Godot: old tomoni soat strelkasi bo'yicha; avvalgi tartib tomni pastga qaratib qo'yardi
 				order = [order[0], order[2], order[1]]
 			for p in order:
 				_push(Vector3(p.x, y, p.y), Vector3.UP, p * 0.25, c)
