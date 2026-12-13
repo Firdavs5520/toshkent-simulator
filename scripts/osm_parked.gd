@@ -61,7 +61,8 @@ func setup(c: Node3D) -> void:
 
 ## Model sahnasini bitta ArrayMesh ga: har material uchun bitta sirt, ichki salon va raqamlar tashlanadi.
 func _bake(file: String, L: float) -> Dictionary:
-	if not ResourceLoader.exists("res://assets/vehicles/" + file + ".glb"):
+	var path := "res://assets/vehicles/" + file + ".glb"
+	if not ResourceLoader.exists(path) or load(path) == null:
 		return {}
 	var root: Node3D = CarFactory.traffic_model(file, L, Color(1, 1, 1))
 	var meshes: Array[MeshInstance3D] = []
