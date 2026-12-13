@@ -8,6 +8,7 @@ const RoadGraph = preload("res://scripts/road_graph.gd")
 const KEEP_R := 230.0
 
 var graph
+var _resp_frame := -1
 
 
 func setup(c, m, count: int) -> void:
@@ -82,8 +83,12 @@ func _face(p: Dictionary, d: float) -> float:
 func _advance(p: Dictionary, delta: float, pp: Vector3) -> void:
 	var here := ped_pos(p)
 	if Vector2(here.x, here.z).distance_to(Vector2(pp.x, pp.z)) > KEEP_R:
-		_respawn(p, Vector2(pp.x, pp.z), 70.0, 190.0)
-		return
+		# bir fizika kadrida ko'pi bilan bitta piyoda qayta joylanadi
+		var fr := Engine.get_physics_frames()
+		if fr != _resp_frame:
+			_resp_frame = fr
+			_respawn(p, Vector2(pp.x, pp.z), 70.0, 190.0)
+			return
 	var step: float = p["spd"] * delta
 	var cr: PackedVector2Array = p.get("cross", PackedVector2Array())
 	if not cr.is_empty():

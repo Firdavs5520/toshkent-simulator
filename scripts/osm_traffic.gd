@@ -294,6 +294,15 @@ func _sl_physics_process(delta: float) -> void:
 	var pp: Vector3 = main.player_pos()
 	var p2 := Vector2(pp.x, pp.z)
 	var rush: float = main.world.rush_k() if main.get("world") != null else 1.0
+	# qo'shni mashinalar uchun to'r (O(n²) o'rniga), 32 m katak
+	var grid := {}
+	for o in cars:
+		var op: Vector2 = o["p"]
+		var gk := Vector2i(floori(op.x / 32.0), floori(op.y / 32.0))
+		if not grid.has(gk):
+			grid[gk] = []
+		grid[gk].append(o)
+	var place_left := 1      # bir kadrda ko'pi bilan bitta mashina qayta joylanadi (kadr sakrashlarisiz)
 	for c in cars:
 		if c["pursuit"]:
 			continue
@@ -302,7 +311,8 @@ func _sl_physics_process(delta: float) -> void:
 			c["along"] = 0.0
 			_place(c, false)
 			continue
-		if (c["p"] as Vector2).distance_to(p2) > RADIUS:
+		if (c["p"] as Vector2).distance_to(p2) > RADIUS and place_left > 0:
+			place_left -= 1
 			_place(c, false)
 			continue
 		var in_turn := not (c["turn"] as PackedVector2Array).is_empty()
@@ -311,7 +321,14 @@ func _sl_physics_process(delta: float) -> void:
 		var mp: Vector2 = c["p"]
 		# oldidagi mashina (yo'nalish konusida)
 		var gap_need := 9.0 if c["style"] == 2 else 12.0
-		for o in cars:
+		var gc := Vector2i(floori(mp.x / 32.0), floori(mp.y / 32.0))
+		var near_cars: Array = []
+		for gx in range(-1, 2):
+			for gz in range(-1, 2):
+				var cell = grid.get(gc + Vector2i(gx, gz))
+				if cell != null:
+					near_cars.append_array(cell)
+		for o in near_cars:
 			if o == c:
 				continue
 			var d: Vector2 = (o["p"] as Vector2) - mp

@@ -231,8 +231,8 @@ func drive(delta: float, inp: Dictionary, fuel: float, health: float) -> float:
 		else:
 			v = get_real_velocity().dot(fwd)
 	position.y = 0.0
-	position.x = clampf(position.x, -492.0, 492.0)
-	position.z = clampf(position.z, -492.0, 492.0)
+	position.x = clampf(position.x, -bound, bound)
+	position.z = clampf(position.z, -bound, bound)
 	var lean := 0.42 if is_two() else 0.06
 	model.rotation.z = lerpf(model.rotation.z, -steer * minf(1.0, sp / mx) * lean, minf(1.0, delta * 6.0))
 	var pitch := 0.03 if inp["down"] and v > 1.0 else (-0.02 if inp["up"] else 0.0)
@@ -251,6 +251,9 @@ func drive(delta: float, inp: Dictionary, fuel: float, health: float) -> float:
 func idle(delta: float) -> void:
 	v = move_toward(v, 0.0, 10.0 * delta)
 	smoke.emitting = false
+
+## Xarita chegarasi (eski shahar 492 m; haqiqiy xaritada main.gd kattalashtiradi).
+var bound := 492.0
 
 func reset_to(p: Vector3, h: float) -> void:
 	position = p

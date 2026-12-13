@@ -513,6 +513,7 @@ func _osm_ground() -> void:
 	# butun xarita ostida tekis yer (plitka hali qurilmagan joyda ham yiqilib ketmaslik uchun)
 	var cs := CollisionShape3D.new()
 	cs.shape = WorldBoundaryShape3D.new()
+	cs.position.y = -0.6     # yo'ldan pastroq: mashinani yuqoriga itarmaydi, faqat yiqilishni to'xtatadi
 	static_body.add_child(cs)
 
 
@@ -1432,11 +1433,17 @@ func _spawn_and_pois() -> void:
 	for ms in metro:
 		if "Chilonzor" in String(ms[0]) or "Чиланзар" in String(ms[0]):
 			chil_p = ms[1]
-	var n: Dictionary = graph.nearest_road(chil_p, 400.0, 2)
-	spawn = n.get("point", chil_p)
-	if not n.is_empty():
-		var e: int = n["edge"]
-		spawn = RoadGraph.sample(graph.e_pts[e], graph.e_len[e] * 0.5)[0]
+	# metro yonidagi eng yaqin UZUN ko'cha (chorraha ichidagi qisqa bog'lovchilar emas)
+	spawn = chil_p
+	var bsp := INF
+	for e in graph.edges_near(chil_p, 400.0):
+		if graph.e_rank[e] < 2 or graph.e_len[e] < 80.0 or graph.e_ring[e]:
+			continue
+		var mid: Vector2 = RoadGraph.sample(graph.e_pts[e], graph.e_len[e] * 0.5)[0]
+		var dd := mid.distance_to(chil_p)
+		if dd < bsp:
+			bsp = dd
+			spawn = mid
 	var want := {"hospital": ["hospital", "clinic"], "police": ["police"], "fuel": ["fuel"], "post": ["post_office"],
 		"school": ["driving_school", "school"], "choyxona": ["cafe"], "somsa": ["fast_food", "bakery"],
 		"osh": ["restaurant"], "kabob": ["restaurant"], "fastfud": ["fast_food"], "kino": ["cinema"],

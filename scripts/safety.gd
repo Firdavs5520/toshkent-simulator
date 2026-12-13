@@ -92,8 +92,9 @@ func _car_obstacles() -> void:
 			car.v = float(car.v) * 0.6
 			main.apply_impact(sp * 0.45)
 		else:
-			# qattiq to'siq: orqaga qaytarish
-			car.position = _prev_car
+			# qattiq to'siq: orqaga qaytarish (teleportdan keyingi eski joyga emas)
+			if _prev_car.distance_to(car.position) < 10.0:
+				car.position = _prev_car
 			if sp > 3.0:
 				main.apply_impact(sp * 0.8)
 			car.v = -float(car.v) * 0.2
