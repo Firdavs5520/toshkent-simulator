@@ -1,5 +1,14 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.12 (2026-12-13)
+- Yangi HUD, butunlay o'z uslubimiz ("Lojuvard"): ko'k shisha panellar, oltin chegara, girih yulduzchasi, Unbounded va Manrope shriftlari.
+- Mini-xarita sakkiz burchakli, o'yinchi bilan birga harakatlanadi va buriladi, kompas va oltin "Sh" belgisi bor. Piyoda yaqindan ko'rsatadi, mashinada tezlikka qarab uzoqlashadi. Maqsad xaritadan tashqarida bo'lsa, chetida o'q chiqadi. Sozlamada "shimol tepada" rejimi.
+- Yarim doira spidometr: teleminora shaklidagi belgilar, tezlik cheklovi belgisi, oshirib yuborsangiz raqam qizaradi, benzin va uzatma.
+- Pul sanab o'zgaradi, soat yonida ob-havo belgisi, qidiruvda militsiya qalqonlari.
+- Ochlik, charchoq, sog'liq belgilari faqat kam bo'lganda chiqadi; sog'liq kamaysa ekran chetlari qizaradi.
+- Xabarlar chapdan suzib kiradi; vazifa paneli bajarilgan qadamni belgilab ko'rsatadi.
+- Katta xarita ochilganda boshqa HUD yashirinadi. Kechasi HUD xiraroq, ichkarida xarita kichikroq.
+
 ## v0.9.11 (2026-12-13)
 - Svetoforlar endi aniq ko'rinadi: korpus, soyabon, yo'l ustidagi ustunlar, yonib turgan chiroq yorqin; yashil o'chishdan oldin 3 marta miltillaydi.
 - Spidometr yonida o'z yo'lagingiz svetofori belgisi (sozlamada "Svetofor belgisi" bilan o'chirsa bo'ladi).

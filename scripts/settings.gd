@@ -30,6 +30,7 @@ var data := {
 	"hud_map": true,
 	"hud_speedo": true,
 	"hud_signal": true,
+	"map_rotate": true,
 	"hud_help": true,
 	"hud_fade": true,
 	"colorblind": false,

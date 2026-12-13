@@ -200,3 +200,35 @@ static func fmt(n: int) -> String:
 		out = " " + s.substr(s.length() - 3) + out
 		s = s.substr(0, s.length() - 3)
 	return ("-" if n < 0 else "") + s + out
+
+## HUD shriftlari: "num"/"title" Unbounded, qolgani Manrope.
+static func hud_font(k: String) -> Font:
+	match k:
+		"num":
+			return title_font(600)
+		"title":
+			return title_font(700)
+		"bold":
+			return body_font(800)
+		"semi":
+			return body_font(700)
+		_:
+			return body_font(600)
+
+## Muntazam sakkizburchak nuqtalari.
+static func octagon(c: Vector2, r: float, rot := PI / 8.0) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in 8:
+		var a := rot + float(i) * TAU / 8.0
+		pts.append(c + Vector2(cos(a), sin(a)) * r)
+	return pts
+
+## Sakkiz uchli girih yulduzi (ikki kvadrat 45° burilgan).
+static func girih_star(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void:
+	var pts := PackedVector2Array()
+	for i in 16:
+		var a := float(i) * PI / 8.0 - PI / 2.0
+		var rr := r if i % 2 == 0 else r * 0.58
+		pts.append(c + Vector2(cos(a), sin(a)) * rr)
+	ci.draw_colored_polygon(pts, col)
+	ci.draw_circle(c, r * 0.28, Color(0.03, 0.06, 0.15))

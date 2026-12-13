@@ -15,6 +15,10 @@ var _drag := false
 var show_poi := true        # filtrlar (157): 1 joylar, 2 metro, 3 tumanlar
 var show_metro := true
 var show_districts := true
+var rot := 0.0              # kichik xarita burilishi (o'yinchi oldinga = tepaga)
+var rotate_map := true      # false: shimol doim tepada
+var radius := 0.0           # kichik xaritaning ko'rinadigan radiusi (px), HUD beradi
+var tint := Color(0.62, 0.72, 0.92)   # lojuvard rang berish (kechasi to'qroq)
 const DISTRICTS := [["Yunusobod", Vector2(-360, 360), Color(0.35, 0.6, 1.0)], ["Chilonzor", Vector2(360, -360), Color(1.0, 0.55, 0.25)],
 	["Mirobod", Vector2(-360, -120), Color(0.75, 0.45, 1.0)], ["Shayxontohur", Vector2(120, 120), Color(0.3, 0.9, 0.6)],
 	["Olmazor", Vector2(360, 300), Color(1.0, 0.85, 0.3)]]
@@ -61,12 +65,17 @@ func _scale() -> float:
 func mp(x: float, z: float) -> Vector2:
 	var c := _center()
 	var k := _scale()
-	return size / 2.0 + Vector2((c.x - x) * k, (c.y - z) * k)
+	var d := Vector2((c.x - x) * k, (c.y - z) * k)
+	if not big:
+		d = d.rotated(rot)
+	return size / 2.0 + d
 
 func screen_to_world(s: Vector2) -> Vector2:
 	var c := _center()
 	var k := _scale()
 	var d := (s - size / 2.0) / k
+	if not big:
+		d = d.rotated(-rot)
 	return Vector2(c.x - d.x, c.y - d.y)
 
 func rw(r: Rect2) -> Rect2:
@@ -91,13 +100,29 @@ func _gui_input(e: InputEvent) -> void:
 		var mm := e as InputEventMouseMotion
 		pan += mm.relative / _scale()
 
+## Kichik xarita: o'yinchi oldinga qarab turgan tomon tepada bo'ladi.
+func update_rot() -> void:
+	if big or not rotate_map:
+		rot = 0.0
+		return
+	var h: float = main.player_heading()
+	var f := Vector2(-sin(h), -cos(h))
+	rot = lerp_angle(rot, -PI / 2.0 - f.angle(), 0.25)
+
 func _draw() -> void:
 	var k := _scale()
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.36, 0.47, 0.3))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.36, 0.47, 0.3) if big else Color(0.05, 0.08, 0.16))
 	if city.get("map_tex") != null:
 		# haqiqiy xarita (OpenStreetMap): oldindan chizilgan rasm
 		var mr: Rect2 = city.map_rect
-		draw_texture_rect(city.map_tex, Rect2(mp(mr.position.x, mr.position.y), mr.size * k), false)
+		var c0 := _center()
+		var tl := Vector2((c0.x - mr.position.x) * k, (c0.y - mr.position.y) * k)
+		if big:
+			draw_texture_rect(city.map_tex, Rect2(size / 2.0 + tl, mr.size * k), false)
+		else:
+			draw_set_transform(size / 2.0, rot, Vector2.ONE)
+			draw_texture_rect(city.map_tex, Rect2(tl, mr.size * k), false, tint)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	else:
 		draw_rect(rw(Rect2(-500, -500, 1000, 1000)), Color(0.55, 0.52, 0.42))
 		for bx in [-480.0, -240.0, 0.0, 240.0]:
@@ -167,14 +192,25 @@ func _draw() -> void:
 	if tp != null:
 		var pulse := 6.0 + 2.0 * sin(Time.get_ticks_msec() / 160.0)
 		var ts := mp(tp.x, tp.y)
-		if not big:
-			ts = ts.clamp(Vector2(8, 8), size - Vector2(8, 8))
-		draw_circle(ts, pulse, main.target_color)
-		draw_arc(ts, pulse, 0, TAU, 24, Color.BLACK, 1.5)
+		var cen := size / 2.0
+		var rr := radius if radius > 0.0 else minf(size.x, size.y) * 0.5
+		if not big and ts.distance_to(cen) > rr - 14.0:
+			# xaritadan tashqarida: chetda oltin o'q maqsad tomonga qaraydi
+			var dir := (ts - cen).normalized()
+			var tip := cen + dir * (rr - 6.0)
+			var side := Vector2(-dir.y, dir.x)
+			var tri := PackedVector2Array([tip, tip - dir * 14.0 + side * 8.0, tip - dir * 14.0 - side * 8.0])
+			draw_colored_polygon(tri, main.target_color)
+			draw_polyline(PackedVector2Array([tri[0], tri[1], tri[2], tri[0]]), Color(0, 0, 0, 0.6), 1.5, true)
+		else:
+			draw_circle(ts, pulse, main.target_color)
+			draw_arc(ts, pulse, 0, TAU, 24, Color.BLACK, 1.5)
 	# militsiya
 	for p in main.police.pursuers:
 		var b: Node3D = p["body"]
 		draw_circle(mp(b.position.x, b.position.z), 5.0, Color(1, 0.2, 0.2) if fmod(Time.get_ticks_msec() / 250.0, 2.0) < 1.0 else Color(0.2, 0.4, 1))
+	if not big:
+		return   # o'yinchi strelkasi, kompas va ramka HUD ustida chiziladi
 	# o'yinchi
 	var h: float = main.player_heading()
 	var pp: Vector3 = main.player_pos()
@@ -187,5 +223,5 @@ func _draw() -> void:
 	draw_polyline(pts2, Color.BLACK, 1.5)
 	draw_string(font, Vector2(size.x / 2.0 - 8.0, 18.0), "Sh", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
 	if big:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.35, 1, 0.45, 0.6), false, 2.0)
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.96, 0.77, 0.34, 0.85), false, 2.0)
 		draw_string(font, Vector2(16, size.y - 16), "Chap tugma: manzil · G'ildirak: kattalashtirish · O'ng tugma: surish · 1 joylar, 2 metro, 3 tumanlar · M: yopish", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)

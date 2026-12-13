@@ -314,6 +314,9 @@ func _boot() -> void:
 	elif "--intertest" in args:
 		await _inter_test()
 		get_tree().quit()
+	elif "--maptest" in args:
+		await _map_test()
+		get_tree().quit()
 	elif "--intershots" in args:
 		await _inter_shots()
 	elif "--shots" in args:
@@ -695,30 +698,68 @@ func _clean_shots() -> void:
 		await _shot("/tmp/clean_%s.png" % h[1])
 	get_tree().quit()
 
-## Yangi HUD tekshiruvi: yo'l ko'rsatgich, xabar, tugma, tezlik; kunduzi va tunda.
+## HUD tekshiruvi: 6 holat (piyoda, mashina, missiya, ichkari, tun, katta xarita) -> /tmp/hud_<n>.png
 func _hud_shots() -> void:
+	force_new_start = true
 	start_game(3, true)
+	force_new_start = false
 	state.tut = 5
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	state.hour = 16.5
+	state.hour = 10.5
 	_update_env(true)
+	await get_tree().create_timer(3.0).timeout
+	# 1 missiya: yangi o'yin, birinchi vazifa piyoda
+	hud.toast("Jasur: Avval pasport, keyin hamma narsa. Xizmatlar markaziga bor!", UI.CYAN)
+	await get_tree().create_timer(1.0).timeout
+	await _shot("/tmp/hud_1_mission.png")
+	# 2 piyoda, ochlik kam
+	state.hunger = 18.0
+	var fp: Vector3 = foot.position
+	_place_on_foot(fp + Vector3(30, 0.3, 10))
+	Input.action_press("gas")
+	hud.overhear("Sotuvchi", "Issiq somsa! Yangi uzilgan!")
+	await get_tree().create_timer(1.5).timeout
+	await _shot("/tmp/hud_2_foot.png")
+	Input.action_release("gas")
+	state.hunger = 80.0
+	# 3 mashina: yo'l ko'rsatgich bilan
+	state.car_locked = false
+	sync_car_lock()
+	var fq: Vector2 = safety.free_point(Vector2(foot.position.x + 6.0, foot.position.z))
+	car.reset_to(Vector3(fq.x, 0, fq.y), 0.0)
+	_enter_car_mode()
 	var cp: Vector3 = car.position
 	set_waypoint(Vector2(cp.x + 300.0, cp.z + 420.0))
 	Input.action_press("gas")
 	await get_tree().create_timer(3.0).timeout
-	hud.toast("Kundalik sovg'a: +50 000 so'm (1 kun ketma-ket)", UI.GOLD)
+	hud.toast("Kundalik sovg'a: +50 000 so'm", UI.GOLD)
 	state.money += 50000
-	hud.toast("Dilshod aka: pasportsiz ish yo'q, uka. Avval xizmatlar markaziga bor.", UI.CYAN)
-	hud.overhear("Sotuvchi", "Issiq somsa! Yangi uzilgan!")
 	await get_tree().create_timer(0.6).timeout
-	await _shot("/tmp/hud_day.png")
+	await _shot("/tmp/hud_3_car.png")
 	Input.action_release("gas")
-	hud.toast("Qorningiz och! Choyxona yoki somsaxonaga boring", Color(1, 0.75, 0.3))
+	# 4 tun, qidiruv
 	police.wanted = 2
 	state.hour = 22.0
 	_update_env(true)
 	await get_tree().create_timer(2.5).timeout
-	await _shot("/tmp/hud_night.png")
+	await _shot("/tmp/hud_4_night.png")
+	police.wanted = 0
+	state.hour = 12.0
+	_update_env(true)
+	# 5 katta xarita
+	hud.toggle_bigmap()
+	await get_tree().create_timer(1.0).timeout
+	await _shot("/tmp/hud_5_bigmap.png")
+	hud.toggle_bigmap()
+	# 6 ichkari
+	_exit_car()
+	interiors.instant = true
+	interiors.place_entrances(true)
+	var door: Vector3 = city.poi_nodes["dxm"]
+	_place_on_foot(door + Vector3(2, 0.3, 0))
+	interiors.enter("dxm")
+	await get_tree().create_timer(2.0).timeout
+	await _shot("/tmp/hud_6_inside.png")
 	get_tree().quit()
 
 func _frames(n: int) -> void:
@@ -3768,3 +3809,44 @@ func _run_stages() -> void:
 			car.reset_to(Vector3(p.x, 0, p.y), car.heading)
 		_snap_camera()
 		await get_tree().create_timer(float(jobs.stages[jobs.cur].get("wait", 1.0)) + 0.6).timeout
+
+
+## HUD radari o'yinchini kuzatadimi: piyoda yurib, keyin rasmni solishtiradi (xvfb bilan ishga tushiring).
+func _map_test() -> void:
+	force_new_start = true
+	start_game(2, true)
+	force_new_start = false
+	await get_tree().create_timer(1.0).timeout
+	var a: Vector3 = foot.position
+	var shots := []
+	var centers := []
+	for step in 3:
+		_place_on_foot(a + Vector3(float(step) * 60.0, 0.3, float(step) * 25.0))
+		foot.facing = float(step) * 1.2
+		for i in 20:
+			await get_tree().process_frame
+		var c: Vector2 = hud.map._center()
+		centers.append(c)
+		var img := get_viewport().get_texture().get_image()
+		var r: Rect2 = hud.map_box.get_global_rect()
+		img = img.get_region(Rect2i(r))
+		shots.append(img)
+		if OS.get_environment("MAPSHOT") != "":
+			img.save_png("/tmp/maptest_%d.png" % step)
+	var ok := true
+	for i in range(1, shots.size()):
+		var diff := 0.0
+		var A: Image = shots[i - 1]
+		var B: Image = shots[i]
+		var n := 0
+		for y in range(0, A.get_height(), 4):
+			for x in range(0, A.get_width(), 4):
+				var ca := A.get_pixel(x, y)
+				var cb := B.get_pixel(x, y)
+				diff += absf(ca.r - cb.r) + absf(ca.g - cb.g) + absf(ca.b - cb.b)
+				n += 1
+		diff /= maxf(1.0, float(n))
+		var moved: float = (centers[i] as Vector2).distance_to(centers[i - 1])
+		print("MAPTEST step=", i, " center_moved=", snappedf(moved, 0.1), " pixel_diff=", snappedf(diff, 0.0001))
+		ok = ok and moved > 30.0 and diff > 0.01
+	print("MAPTEST RESULT ", "OK" if ok else "FAIL")
