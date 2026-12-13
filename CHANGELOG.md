@@ -1,5 +1,13 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.7.2 — Ochilishda qotish tuzatildi
+- Yuklash paytida kadrlar 30 bilan cheklanadi, shaderlarni tayyorlash yengillashtirildi: kompyuter qotmaydi
+- O'yin protsessorning hamma yadrosini band qilmaydi (4 ta ishchi oqim), tizim javob berib turadi
+- Windowsda barqarorroq Vulkan grafikasi (kerak bo'lsa D3D12 ga o'tadi)
+- Birinchi ishga tushishda RTX 3050, GTX 1650 kabi kartalar va noutbuklar uchun "o'rta" sifat
+- Himoya: o'yin oxirigacha ochilmasa, keyingi safar o'zi past grafikada ochiladi
+- Boshlang'ich soya va silliqlash sozlamalari yengillashtirildi
+
 ## v0.7.1 — O'rnatish dasturi va o'ynab tekshirilgan tuzatishlar
 - Yangi dvigatel ovozi: aylanish (RPM), 6 ta uzatma, uzatma almashish, shina chiyillashi, eshik, o't oldirish, ikki tonli signal
 - Mashinaga o'tirish va tushish animatsiyasi: eshik oldiga borib, egilib o'tiradi; haydovchi o'rindiqda ko'rinadi

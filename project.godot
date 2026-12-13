@@ -27,15 +27,20 @@ common/physics_interpolation=true
 
 [rendering]
 
+rendering_device/driver.windows="vulkan"
+rendering_device/fallback_to_d3d12=true
 rendering_device/fallback_to_opengl3=true
-anti_aliasing/quality/msaa_3d=2
 textures/vram_compression/import_etc2_astc=true
-anti_aliasing/quality/use_taa=true
 environment/ssao/quality=2
-lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/directional_shadow/size=2048
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2
 
 [autoload]
 
 DebugMenu="*res://addons/debug_menu/debug_menu.tscn"
 CrashReport="*res://scripts/crash_report.gd"
+
+[threading]
+
+worker_pool/max_threads=4
+worker_pool/low_priority_thread_ratio=0.5

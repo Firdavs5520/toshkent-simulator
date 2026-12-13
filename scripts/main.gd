@@ -137,6 +137,10 @@ func _ready() -> void:
 
 ## Yuklash: har bosqichdan keyin bir kadr kutamiz, shunda yuklanish ekrani yangilanadi.
 func _boot() -> void:
+	# Yuklash paytida kadrlar 30 bilan cheklanadi: GPU va protsessor 100% band bo'lib,
+	# butun kompyuter qotib qolmasin (shaderlar shu paytda kompilyatsiya qilinadi).
+	Engine.max_fps = 30
+	settings.boot_begin()
 	menus.show_loading(0.02, Lang.t("Yuklanmoqda"))
 	await _frames(2)
 	_env()
@@ -246,6 +250,10 @@ func _boot() -> void:
 	menus.show_loading(1.0, "Tayyor")
 	await _frames(1)
 	booted = true
+	settings.boot_end()
+	if settings.safe_mode:
+		hud.toast(Lang.t("Oldingi safar o'yin oxirigacha ochilmadi: grafika pasaytirildi (Sozlamalarda o'zgartirsa bo'ladi)"), UI.GOLD)
+	Engine.max_fps = int(settings.data["fps_limit"])
 	var args := OS.get_cmdline_user_args()
 	if "--autotest" in args:
 		_autotest()
@@ -308,15 +316,15 @@ func _warmup() -> void:
 	weather.snow.emitting = true
 	car.set_interior(true)
 	foot.visible = true
-	var steps := spots.size() * 4 * 2
+	var steps := spots.size() * 2 * 2
 	var k := 0
 	for night in [0.0, 1.0]:
 		_set_daylight(night)
 		city.set_night(night)
 		for sp in spots:
 			foot.position = sp + Vector3(3, 0, 3)
-			for r in 4:
-				var a := TAU * r / 4.0
+			for r in 2:
+				var a := TAU * r / 2.0 + 0.6
 				cam.position = sp + Vector3(0, 6, 0)
 				cam.rotation = Vector3(-0.15, a, 0)
 				weather.rain.global_position = cam.position + Vector3(0, 10, 0)
@@ -324,7 +332,7 @@ func _warmup() -> void:
 				city.update_lamps(sp, max_lights)
 				k += 1
 				menus.show_loading(0.65 + 0.33 * float(k) / steps, Lang.t("Grafika tayyorlanmoqda"))
-				await _frames(2)
+				await _frames(3)
 	weather.rain.emitting = false
 	weather.snow.emitting = false
 	car.set_interior(false)

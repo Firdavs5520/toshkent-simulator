@@ -117,6 +117,14 @@ func load_cfg() -> void:
 func _auto_detect() -> void:
 	var gpu := RenderingServer.get_video_adapter_name().to_lower()
 	var weak := false
+	# o'rta toifadagi va noutbuk kartalari: "o'rta" sifat bilan boshlaymiz
+	var mid := "laptop" in gpu or "mobile" in gpu
+	for w in ["3050", "2050", "1650", "1660", "1050", "1060", "rx 5500", "rx 6500", "rx 6400", "arc a3"]:
+		if w in gpu:
+			mid = true
+	if mid:
+		data["quality"] = 1
+		data["view_distance"] = 550.0
 	for w in ["intel", "uhd", "iris", "radeon(tm) graphics", "radeon graphics", "vega", "mx1", "mx2", "mx3"]:
 		if w in gpu:
 			weak = true
@@ -129,6 +137,29 @@ func _auto_detect() -> void:
 		data["traffic"] = 0.6
 	print("GPU: ", gpu, " kuchsiz=", weak)
 	save_cfg()
+
+const BOOT_LOCK := "user://boot.lock"
+var safe_mode := false   # oldingi ishga tushish oxiriga yetmagan bo'lsa
+
+## Ishga tushish boshlanishi: oldingi safar yuklash tugamagan bo'lsa (qotgan/yopilgan),
+## bu safar xavfsiz (past) grafikada boshlaymiz.
+func boot_begin() -> void:
+	if FileAccess.file_exists(BOOT_LOCK):
+		safe_mode = true
+		data["quality"] = 0
+		data["render_scale"] = minf(float(data["render_scale"]), 0.75)
+		data["view_distance"] = minf(float(data["view_distance"]), 450.0)
+		data["traffic"] = minf(float(data["traffic"]), 0.6)
+		save_cfg()
+		print("BOOT: oldingi yuklash tugamagan, xavfsiz grafika yoqildi")
+	var f := FileAccess.open(BOOT_LOCK, FileAccess.WRITE)
+	if f:
+		f.store_string(Time.get_datetime_string_from_system())
+		f.close()
+
+func boot_end() -> void:
+	if FileAccess.file_exists(BOOT_LOCK):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(BOOT_LOCK))
 
 func save_cfg() -> void:
 	var cf := ConfigFile.new()
@@ -145,7 +176,8 @@ func set_value(k: String, v) -> void:
 
 ## Hamma sozlamani o'yinga qo'llaydi.
 func apply() -> void:
-	Engine.max_fps = int(data["fps_limit"])
+	# yuklash tugamaguncha 30 kadr chegarasi saqlanadi
+	Engine.max_fps = 30 if (main and not main.booted) else int(data["fps_limit"])
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if data["vsync"] else DisplayServer.VSYNC_DISABLED)
 	var fs: bool = data["fullscreen"]
 	var cur := DisplayServer.window_get_mode()
