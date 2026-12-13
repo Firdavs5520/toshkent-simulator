@@ -13,12 +13,14 @@ const RATE := 22050.0
 const STATIONS := ["O'chiq", "Toshkent FM (doira)", "Retro FM", "Mening musiqam"]
 var station := 0
 var volume := 0.6
+var sfx := 0.8          # effektlar balandligi (206)
 var _files: Array[String] = []
 var _file_i := 0
 var _t := 0.0       # musiqa vaqti (namunalar)
 var _seed := 1
 # dvigatel
 var engine_freq := 40.0
+var exhaust := 0           # glushitel: 0 standart, 1 sport, 2 to'g'ri oqim (296)
 var engine_vol := 0.0
 var _ephase := 0.0
 var _elp := 0.0
@@ -87,6 +89,108 @@ func _next_file() -> void:
 	file_player.volume_db = linear_to_db(maxf(0.001, volume))
 	file_player.play()
 
+## Bosh menyu mavzusi: sekin, sharqona garmonik minor, doira va dutorga o'xshash chertish, uzun akkord fon.
+var _menu := false
+var _mt := 0.0
+func menu_music(on: bool) -> void:
+	_menu = on
+	_mt = 0.0
+
+func _sample_theme() -> float:
+	var sec := _mt / RATE
+	var bpm := 84.0
+	var beat := sec * bpm / 60.0
+	var step := int(beat * 2.0)
+	var frac := beat * 2.0 - floorf(beat * 2.0)
+	var bar := int(beat / 4.0)
+	var prog := [0, -4, -2, -5]          # i - VI - VII - v
+	var root: int = prog[bar % 4]
+	var s := 0.0
+	# uzun akkord fon (pad): kvinta va oktava, sekin tebranish
+	for semi in [0, 7, 12, 15]:
+		var f := _note_freq(110.0, root + semi)
+		s += sin(TAU * f * sec + sin(sec * 0.7 + semi) * 0.6) * 0.035
+	# doira: bum ... tak-tak
+	var pat := [2, 0, 1, 0, 2, 1, 0, 1]
+	var hit: int = pat[step % 8]
+	if hit == 2:
+		s += sin(TAU * (60.0 + 50.0 * exp(-frac * 25.0)) * sec) * exp(-frac * 14.0) * 0.42
+	elif hit == 1:
+		s += (randf() * 2.0 - 1.0) * exp(-frac * 35.0) * 0.1
+	# dutor kuyi: sharqona garmonik minor, har 2-takt ibora
+	var h := (step * 5 + bar * 3) % 12
+	if h < 8 and bar >= 2:
+		var semis: int = SCALE_A[(h * 2 + bar) % SCALE_A.size()] + root
+		var mf := _note_freq(220.0, semis)
+		var env := exp(-frac * 5.0)
+		var ph := fmod(sec * mf, 1.0)
+		s += (sin(ph * TAU) * 0.6 + sin(ph * TAU * 2.0) * 0.3 + sin(ph * TAU * 3.0) * 0.12) * env * 0.17
+	return s
+
+## Missiya musiqiy belgisi: boshlanishida doira zarbi va dutor arpedjiosi, tugaganda yorqin akkord.
+var _sting_t := -1.0
+var _sting_win := false
+
+## Telefon tovushi: xabar (ikki nota) yoki qo'ng'iroq (uch marta).
+var _ping_t := -1.0
+var _ping_ring := false
+
+func ping(ring := false) -> void:
+	_ping_t = 0.0
+	_ping_ring = ring
+
+func _sample_ping() -> float:
+	var sec := _ping_t / RATE
+	var dur := 2.4 if _ping_ring else 0.5
+	if sec > dur:
+		_ping_t = -1.0
+		return 0.0
+	var f := 0.0
+	var local := sec
+	if _ping_ring:
+		local = fmod(sec, 0.8)
+		if local > 0.5:
+			return 0.0
+		f = 1318.5 if fmod(local, 0.1) < 0.05 else 1046.5
+	else:
+		f = 1568.0 if sec < 0.12 else 2093.0
+		local = fmod(sec, 0.12) if sec < 0.24 else sec - 0.12
+	return sin(TAU * f * sec) * exp(-local * 9.0) * 0.12
+
+func sting(start: bool) -> void:
+	_sting_t = 0.0
+	_sting_win = not start
+
+func _sample_sting() -> float:
+	var sec := _sting_t / RATE
+	if sec > 2.6:
+		_sting_t = -1.0
+		return 0.0
+	var s := 0.0
+	if not _sting_win:
+		# ikki og'ir doira zarbi va ko'tariluvchi garmonik minor ibora
+		for hit in [0.0, 0.32]:
+			var f: float = sec - hit
+			if f >= 0.0:
+				s += sin(TAU * (58.0 + 60.0 * exp(-f * 22.0)) * f) * exp(-f * 9.0) * 0.5
+		var notes := [0, 3, 7, 8, 11, 12]
+		for i in notes.size():
+			var f2 := sec - 0.55 - i * 0.11
+			if f2 >= 0.0:
+				var mf: float = _note_freq(220.0, notes[i])
+				var ph := fmod(f2 * mf, 1.0)
+				s += (sin(ph * TAU) * 0.6 + sin(ph * TAU * 2.0) * 0.3) * exp(-f2 * 4.0) * 0.16
+	else:
+		# g'alaba: major akkord, karnay kabi
+		for semi in [0, 4, 7, 12, 16]:
+			var f3: float = sec - 0.05 * semi / 4.0
+			if f3 >= 0.0:
+				var fr: float = _note_freq(261.6, semi)
+				var ph2 := fmod(f3 * fr, 1.0)
+				s += ((ph2 * 2.0 - 1.0) * 0.35 + sin(ph2 * TAU) * 0.5) * minf(1.0, f3 * 20.0) * exp(-f3 * 1.6) * 0.07
+		s += sin(TAU * (60.0 + 40.0 * exp(-sec * 25.0)) * sec) * exp(-sec * 10.0) * 0.4
+	return s
+
 func siren(on: bool) -> void:
 	_siren = on
 
@@ -135,18 +239,31 @@ func _process(_d: float) -> void:
 		var n := pb.get_frames_available()
 		for i in n:
 			var v := 0.0
-			if gen_on:
+			if _menu:
+				v = _sample_theme() * volume
+				_mt += 1.0
+			elif gen_on:
 				v = _sample_music() * volume
 				_t += 1.0
+			if _ping_t >= 0.0:
+				v += _sample_ping() * sfx
+				if _ping_t >= 0.0:
+					_ping_t += 1.0
+			if _sting_t >= 0.0:
+				v += _sample_sting() * sfx
+				if _sting_t >= 0.0:
+					_sting_t += 1.0
 			pb.push_frame(Vector2(v, v))
 	if epb:
 		var n2 := epb.get_frames_available()
 		for i in n2:
 			_ephase = fmod(_ephase + engine_freq / RATE, 1.0)
 			var e := (_ephase * 2.0 - 1.0) + 0.5 * sin(_ephase * TAU * 2.0)
-			_elp += (e - _elp) * 0.12
+			var lp_k: float = [0.12, 0.07, 0.05][exhaust]
+			_elp += (e - _elp) * lp_k * (1.0 if exhaust < 2 or randf() > 0.002 else 6.0)
 			_ev += (engine_vol - _ev) * 0.002
-			var out := _elp * _ev
+			var ex_k: float = [1.0, 1.35, 1.6][exhaust]
+			var out: float = _elp * _ev * sfx * ex_k
 			if horn_on:
 				_hphase = fmod(_hphase + 415.0 / RATE, 1.0)
 				out += (1.0 if _hphase < 0.5 else -1.0) * 0.08

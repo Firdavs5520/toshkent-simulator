@@ -5,6 +5,10 @@ static var lang := "uz"
 
 const RU := {
 	"Boshlash": "Начать",
+	"Ovqat": "Еда",
+	"Kuch": "Силы",
+	"FPS hisoblagichini ko'rsatish": "Показывать FPS",
+	"Sichqonchani teskari (Y o'qi)": "Инвертировать мышь (ось Y)",
 	"Davom etish": "Продолжить",
 	"Yangi o'yin": "Новая игра",
 	"Sozlamalar": "Настройки",

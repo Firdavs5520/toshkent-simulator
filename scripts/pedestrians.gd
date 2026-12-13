@@ -16,8 +16,12 @@ func setup(c, m, count: int) -> void:
 	main = m
 	_rng.seed = 99
 	for i in count:
+		var fem := _rng.randf() < 0.42
+		var hairs := [Color(0.05, 0.04, 0.035), Color(0.12, 0.08, 0.05), Color(0.25, 0.17, 0.1), Color(0.55, 0.55, 0.55)]
 		var model := Humanoid.build(SHIRTS[_rng.randi() % SHIRTS.size()], PANTS[_rng.randi() % PANTS.size()],
-			Color(0.82, 0.62, 0.48).lerp(Color(0.55, 0.38, 0.28), _rng.randf()))
+			Color(0.82, 0.62, 0.48).lerp(Color(0.55, 0.38, 0.28), _rng.randf()), hairs[_rng.randi() % (4 if _rng.randf() < 0.15 else 3)],
+			{"female": fem, "long_sleeve": _rng.randf() < 0.55, "pattern": 1 if _rng.randf() < 0.08 else 0,
+			"beard": _rng.randf() * 0.7 if not fem else 0.0, "shoes": [Color(0.06, 0.05, 0.05), Color(0.85, 0.85, 0.85), Color(0.3, 0.2, 0.12)][_rng.randi() % 3]})
 		add_child(model)
 		var g: float = city.GL[_rng.randi() % city.GL.size()]
 		peds.append({"node": model, "axis_x": _rng.randf() < 0.5, "line": g, "side": 1.0 if _rng.randf() < 0.5 else -1.0,
@@ -40,8 +44,7 @@ func _physics_process(delta: float) -> void:
 		if p["down"] > 0.0:
 			p["down"] -= delta
 			if p["down"] <= 0.0:
-				node.rotation.x = 0.0
-				p["along"] = -p["along"]
+				Humanoid.play(node, "Walk")   # o'rnidan turib, yo'lida davom etadi (ko'z oldida paydo bo'lmaydi)
 			continue
 		var cur := ped_pos(p)
 		var dist := cur.distance_to(pp)
@@ -50,7 +53,8 @@ func _physics_process(delta: float) -> void:
 			p["dodge"] = minf(p["dodge"] + delta * 6.0, 2.8)
 			if dist < 1.8 and absf(car_v) > 7.0:
 				p["down"] = 8.0
-				node.rotation.x = -PI / 2.0
+				Humanoid.set_active(node, true)
+				Humanoid.play(node, "Death01")
 				main.on_ped_hit()
 				continue
 		else:
@@ -68,6 +72,6 @@ func _physics_process(delta: float) -> void:
 		node.rotation.y = ((PI / 2.0 * p["dir"]) if p["axis_x"] else (0.0 if p["dir"] > 0.0 else PI))
 		var vis := dist < minf(220.0, main.view_distance)
 		node.visible = vis
-		if vis and dist < 90.0:
-			p["phase"] += delta * p["spd"] * 5.0
-			Humanoid.animate(node, p["phase"], 0.5)
+		Humanoid.set_active(node, vis and dist < 110.0)
+		if vis and dist < 110.0:
+			Humanoid.play(node, "Walk", p["spd"] / 1.3)

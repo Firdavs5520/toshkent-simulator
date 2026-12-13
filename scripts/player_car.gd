@@ -2,6 +2,7 @@ extends CharacterBody3D
 ## O'yinchi mashinasi: arkada fizikasi, yoqilg'i, shikastlanish, salon.
 
 const CarFactory = preload("res://scripts/car_factory.gd")
+const Humanoid = preload("res://scripts/humanoid.gd")
 
 var spec: Dictionary
 var idx := 0
@@ -16,6 +17,11 @@ var shape: CollisionShape3D
 var head_light: SpotLight3D
 var smoke: GPUParticles3D
 var power := 1.0
+var flat := false        # shina yorilgan (342)
+var grip := 1.0          # yo'l ilashuvi: 1 quruq, 0.5 muz (53, 99)
+var nitro_have := false  # tuningda nitro (79)
+var nitro := 1.0         # 0..1 zaxira
+var nitro_on := false
 var driving := false
 
 func _ready() -> void:
@@ -64,17 +70,50 @@ func set_spec(i: int, tuning: Dictionary, extra := "") -> void:
 		interior.queue_free()
 	model = CarFactory.build(spec, false, extra, tuning)
 	add_child(model)
+	if spec.get("two", false):
+		_add_rider()
 	interior = CarFactory.build_interior(spec)
 	interior.visible = false
 	add_child(interior)
 	power = 1.0 + 0.08 * float(tuning.get("engine", 0))
+	head_light.light_color = tuning.get("lamp", Color(1.0, 0.97, 0.9))
 	(shape.shape as BoxShape3D).size = Vector3(spec["W"], 1.2, spec["L"])
 	shape.position = Vector3(0, 0.9, 0)
 
 func forward() -> Vector3:
 	return Vector3(sin(heading), 0, cos(heading))
 
+## Ikki g'ildirakli transportda haydovchi ko'rinadi (o'yinchi kiyimida).
+var rider_shirt := Color(0.1, 0.12, 0.14)
+var rider_pants := Color(0.18, 0.22, 0.35)
+func _add_rider() -> void:
+	var h := Humanoid.build(rider_shirt, rider_pants)
+	var kind: String = spec["shape"]
+	var sit := kind in ["moto", "scooter", "bike"]
+	h.position = Vector3(0, 0.0 if not sit else -0.42, -0.25 if sit else -0.05)
+	Humanoid.play(h, "Driving" if sit else "Idle")
+	if kind in ["moto", "scooter"]:
+		var hm := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.16
+		sm.height = 0.3
+		hm.mesh = sm
+		hm.material_override = CarFactory.paint(Color(0.1, 0.1, 0.12) if kind == "moto" else Color(0.95, 0.95, 0.95))
+		hm.position = Vector3(0, 0.1, 0)
+		(h.get_meta("head") as Node3D).add_child(hm)
+	h.name = "Rider"
+	model.get_node("Body").add_child(h)
+
+func set_rider(shirt: Color, pants: Color) -> void:
+	rider_shirt = shirt
+	rider_pants = pants
+
+func is_two() -> bool:
+	return bool(spec.get("two", false))
+
 func set_interior(on: bool) -> void:
+	if is_two():
+		on = false
 	interior.visible = on
 	# kuzov ko'rinib turadi: ichkaridan kapot va oynalar ko'rinadi
 
@@ -86,6 +125,16 @@ func drive(delta: float, inp: Dictionary, fuel: float, health: float) -> float:
 		mx = 3.0
 	elif health < 30.0:
 		mx *= 0.7
+	if flat:
+		mx *= 0.5
+	# nitro: Shift bosilganda 4 soniyagacha
+	nitro_on = nitro_have and inp.get("run", false) and inp["up"] and nitro > 0.0 and v > 3.0
+	if nitro_on:
+		nitro = maxf(0.0, nitro - delta / 4.0)
+		mx *= 1.3
+		acc *= 1.8
+	else:
+		nitro = minf(1.0, nitro + delta / 20.0)
 	var can_go := fuel > 0.0
 	var used := 0.0
 	if inp["up"] and can_go:
@@ -93,7 +142,7 @@ func drive(delta: float, inp: Dictionary, fuel: float, health: float) -> float:
 		used = delta * 0.012 * (1.0 + absf(v) / 15.0)
 	elif inp["down"]:
 		if v > 0.0:
-			v -= 16.0 * delta
+			v -= 16.0 * grip * delta
 		elif can_go:
 			v -= 5.0 * delta
 			used = delta * 0.006
@@ -105,8 +154,14 @@ func drive(delta: float, inp: Dictionary, fuel: float, health: float) -> float:
 		v -= v * 2.5 * delta
 	v = clampf(v, -9.0, mx)
 	used += delta * 0.0008  # salt ishlashi
+	if spec.get("rent", false):
+		used = 0.0
+	elif is_two():
+		used *= 0.35
 	var st := (1.0 if inp["left"] else 0.0) - (1.0 if inp["right"] else 0.0)
-	steer = lerpf(steer, st, minf(1.0, delta * 8.0))
+	if flat:
+		st += 0.18 * minf(1.0, absf(v) / 8.0)   # yorilgan shina tortadi
+	steer = lerpf(steer, st, minf(1.0, delta * 8.0 * lerpf(0.45, 1.0, grip)))
 	var sp := absf(v)
 	var turn := steer * 1.9 * minf(1.0, sp / 6.0) * (1.0 - 0.45 * minf(1.0, sp / mx)) * (1.5 if inp["hb"] else 1.0)
 	heading += turn * delta * signf(v)
@@ -128,7 +183,8 @@ func drive(delta: float, inp: Dictionary, fuel: float, health: float) -> float:
 	position.y = 0.0
 	position.x = clampf(position.x, -492.0, 492.0)
 	position.z = clampf(position.z, -492.0, 492.0)
-	model.rotation.z = lerpf(model.rotation.z, -steer * minf(1.0, sp / mx) * 0.06, minf(1.0, delta * 6.0))
+	var lean := 0.42 if is_two() else 0.06
+	model.rotation.z = lerpf(model.rotation.z, -steer * minf(1.0, sp / mx) * lean, minf(1.0, delta * 6.0))
 	var pitch := 0.03 if inp["down"] and v > 1.0 else (-0.02 if inp["up"] else 0.0)
 	model.rotation.x = lerpf(model.rotation.x, pitch, minf(1.0, delta * 5.0))
 	for w in model.get_meta("wheels"):

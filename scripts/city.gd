@@ -15,6 +15,11 @@ var EX := [
 	[360.0, 110.0, 95.0],   # Toshkent Siti
 	[360.0, 360.0, 80.0],   # Chorsu bozori
 	[120.0, 380.0, 55.0],   # TV minorasi
+	[-350.0, 140.0, 72.0],  # Markaziy stadion (places.gd)
+	[-130.0, -400.0, 48.0], # Shimoliy vokzal
+	[-120.0, -452.0, 20.0], # temir yo'l
+	[150.0, 150.0, 55.0],   # "Sehrli shahar" bog'i
+	[352.0, 208.0, 46.0],   # avtoshou va tungi yig'ilish maydoni (crime.gd)
 ]
 
 var rng := RandomNumberGenerator.new()
@@ -23,6 +28,8 @@ var window_mats: Array[StandardMaterial3D] = []
 var footprints: Array[Rect2] = []
 var road_lines: Array = []
 var tree_points: Array[Vector2] = []
+var tree_mm := {}                        # trunk/crown/poplar/pine MultiMesh (safety.gd sindiradi)
+var lamp_mm: Array = []                  # [ustun, chiroq boshi]
 var poplar_points: Array[Vector2] = []   # teraklar (baland, ingichka)
 var pine_points: Array[Vector2] = []     # archalar
 var chil
@@ -60,6 +67,16 @@ const POIS := [
 	{"id": "home", "name": "Uy va garaj", "pos": Vector2(60, -265), "col": Color(0.3, 0.8, 0.5)},
 	{"id": "post", "name": "Pochta", "pos": Vector2(60, 265), "col": Color(0.95, 0.75, 0.2)},
 	{"id": "dealer", "name": "Avtosalon", "pos": Vector2(-420, 35), "col": Color(0.3, 0.85, 0.95)},
+	{"id": "choyxona", "name": "Choyxona \"Chinor\"", "pos": Vector2(-60, 265), "col": Color(0.85, 0.55, 0.2)},
+	{"id": "somsa", "name": "Tandir somsa", "pos": Vector2(420, -35), "col": Color(0.95, 0.6, 0.25)},
+	{"id": "sport", "name": "Sport zal \"Polvon\"", "pos": Vector2(300, 265), "col": Color(0.95, 0.3, 0.3)},
+	{"id": "sartarosh", "name": "Sartaroshxona", "pos": Vector2(-420, -35), "col": Color(0.85, 0.85, 0.95)},
+	{"id": "kiyim", "name": "Kiyim do'koni", "pos": Vector2(420, 35), "col": Color(0.95, 0.5, 0.75)},
+	{"id": "osh", "name": "Osh markazi", "pos": Vector2(-300, -35), "col": Color(0.95, 0.65, 0.2)},
+	{"id": "kabob", "name": "Kabobxona \"Olov\"", "pos": Vector2(300, 35), "col": Color(0.9, 0.3, 0.15)},
+	{"id": "fastfud", "name": "Fast-fud \"Tez\"", "pos": Vector2(-300, 35), "col": Color(1.0, 0.8, 0.1)},
+	{"id": "kino", "name": "Kinoteatr \"Navro'z\"", "pos": Vector2(300, -35), "col": Color(0.6, 0.3, 0.95)},
+	{"id": "moyka", "name": "Avtomoyka \"Toza\"", "pos": Vector2(-60, -265), "col": Color(0.2, 0.7, 1.0)},
 	{"id": "prison", "name": "Qamoqxona", "pos": Vector2(-380, -352), "col": Color(0.5, 0.5, 0.55)},
 ]
 const PRISON := Vector2(-380, -400)
@@ -327,19 +344,54 @@ func rough_tex(diamond: bool) -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 func road_tex() -> ImageTexture:
-	var img := Image.create(256, 1024, false, Image.FORMAT_RGBA8)
-	img.fill(Color8(52, 54, 58))
-	for i in 30000:
-		var v := rng.randi_range(38, 92)
-		img.set_pixel(rng.randi_range(0, 255), rng.randi_range(0, 1023), Color8(v, v, v + 3))
-	for i in 40:  # yamoqlar va dog'lar
-		var c := rng.randi_range(40, 70)
-		img.fill_rect(Rect2i(rng.randi_range(10, 200), rng.randi_range(0, 980), rng.randi_range(10, 40), rng.randi_range(10, 40)), Color8(c, c, c + 2, 255))
-	img.fill_rect(Rect2i(122, 0, 12, 480), Color8(236, 234, 224))
-	img.fill_rect(Rect2i(8, 0, 6, 1024), Color8(220, 218, 208))
-	img.fill_rect(Rect2i(242, 0, 6, 1024), Color8(220, 218, 208))
-	img.fill_rect(Rect2i(0, 0, 4, 1024), Color8(120, 118, 110))
-	img.fill_rect(Rect2i(252, 0, 4, 1024), Color8(120, 118, 110))
+	# 512 px = 20 m (3.9 sm/piksel): mayda shag'al donalari, g'ildirak izlari, yamoqlar, chiziqlar
+	var W := 512
+	var H := 1024
+	var img := Image.create(W, H, false, Image.FORMAT_RGBA8)
+	var noise := FastNoiseLite.new()
+	noise.seed = 31
+	noise.frequency = 0.012
+	for y in H:
+		for x in W:
+			var n := noise.get_noise_2d(x, y) * 0.5 + 0.5
+			var v := 50.0 + n * 10.0 + rng.randf_range(-5.0, 5.0)
+			# g'ildirak izlari: silliqroq va biroz to'qroq
+			for tx in [70.0, 180.0, 332.0, 442.0]:
+				var d := absf(x - tx)
+				if d < 26.0:
+					v -= (1.0 - d / 26.0) * 6.0
+			img.set_pixel(x, y, Color8(int(v), int(v), int(v + 2.0)))
+	for i in 14000:
+		var c := rng.randi_range(70, 110)
+		img.set_pixel(rng.randi_range(0, W - 1), rng.randi_range(0, H - 1), Color8(c, c, c + 2))
+	for i in 24:  # yamoqlar
+		var c2 := rng.randi_range(36, 46)
+		var px := rng.randi_range(20, W - 90)
+		var py := rng.randi_range(0, H - 90)
+		img.fill_rect(Rect2i(px, py, rng.randi_range(30, 80), rng.randi_range(30, 80)), Color8(c2, c2, c2 + 2))
+	for i in 60:  # yoriqlar
+		var x0 := float(rng.randi_range(0, W - 1))
+		var y0 := float(rng.randi_range(0, H - 1))
+		var ang := rng.randf() * TAU
+		for k in rng.randi_range(20, 70):
+			x0 += cos(ang)
+			y0 += sin(ang)
+			ang += rng.randf_range(-0.4, 0.4)
+			if x0 >= 0 and x0 < W and y0 >= 0 and y0 < H:
+				img.set_pixel(int(x0), int(y0), Color8(30, 30, 32))
+	# chiziqlar: o'rtada uzuq, chetlarda yaxlit (biroz eskirgan)
+	for y in H:
+		var worn := 0.75 + 0.25 * noise.get_noise_2d(y * 3.0, 11.0)
+		var lc := Color8(232, 230, 220).lerp(Color8(60, 60, 62), 1.0 - worn)
+		if y < 480:
+			for x in range(244, 268):
+				img.set_pixel(x, y, lc)
+		for x in range(16, 28):
+			img.set_pixel(x, y, lc)
+		for x in range(484, 496):
+			img.set_pixel(x, y, lc)
+	img.fill_rect(Rect2i(0, 0, 8, H), Color8(120, 118, 110))
+	img.fill_rect(Rect2i(504, 0, 8, H), Color8(120, 118, 110))
 	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
 
@@ -362,7 +414,7 @@ func _road(c: Vector3, length: float, along_x: bool, tex: Texture2D, side: Mater
 	mt.metallic_specular = 0.25
 	mt.normal_enabled = true
 	mt.normal_texture = asphalt_normal
-	mt.normal_scale = 0.8
+	mt.normal_scale = 0.3
 	road_mats.append(mt)
 	mt.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	var ry := PI / 2.0 if along_x else 0.0
@@ -694,25 +746,25 @@ func _trees() -> void:
 	tm.bottom_radius = 0.42
 	tm.height = 3.4
 	tm.radial_segments = 7
-	_tree_mm(trunk_x, [], tm, m(Color(0.4, 0.33, 0.26), 0.95))
+	tree_mm["trunk"] = _tree_mm(trunk_x, [], tm, m(Color(0.4, 0.33, 0.26), 0.95))
 	var sm := SphereMesh.new()
 	sm.radius = 2.6
 	sm.height = 4.6
 	sm.radial_segments = 9
 	sm.rings = 5
-	var leaf := _leaf_mat()
-	_tree_mm(crown_x, crown_c, sm, leaf)
-	_tree_mm(pop_x, pop_c, sm, leaf)
+	var leaf := _card_leaf_mat()
+	tree_mm["crown"] = _tree_mm(crown_x, crown_c, _crown_mesh(11, 52, Vector3(2.9, 2.3, 2.9), false), leaf)
+	tree_mm["poplar"] = _tree_mm(pop_x, pop_c, _crown_mesh(12, 40, Vector3(2.6, 2.6, 2.6), false), leaf)
 	var cone := CylinderMesh.new()
 	cone.top_radius = 0.0
 	cone.bottom_radius = 2.2
 	cone.height = 4.0
 	cone.radial_segments = 9
-	_tree_mm(pine_x, pine_c, cone, leaf)
+	tree_mm["pine"] = _tree_mm(pine_x, pine_c, _crown_mesh(13, 34, Vector3(2.2, 2.2, 2.2), true), leaf)
 
-func _tree_mm(xf: Array[Transform3D], cols: Array[Color], mesh: Mesh, mt: Material) -> void:
+func _tree_mm(xf: Array[Transform3D], cols: Array[Color], mesh: Mesh, mt: Material) -> MultiMesh:
 	if xf.is_empty():
-		return
+		return null
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = not cols.is_empty()
@@ -726,8 +778,77 @@ func _tree_mm(xf: Array[Transform3D], cols: Array[Color], mesh: Mesh, mt: Materi
 	mi.multimesh = mm
 	mi.material_override = mt
 	add_child(mi)
+	return mm
 
 ## Barg materiali: rang MultiMesh'dan, shamolda yengil tebranish, g'adir-budur yuza.
+## Daraxt toji: ko'plab barg kartalari (shaffof tekstura), normallari sharsimon:
+## uzoqdan yumshoq, yaqindan har bir barg ko'rinadi (6, 112: "shar" daraxtlar o'rniga).
+func _crown_mesh(seed_v: int, cards: int, rad: Vector3, cone: bool) -> ArrayMesh:
+	var r := RandomNumberGenerator.new()
+	r.seed = seed_v
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in cards:
+		var d := Vector3(r.randf_range(-1, 1), r.randf_range(-1, 1), r.randf_range(-1, 1))
+		if d.length() > 1.0:
+			d = d.normalized()
+		d.y = d.y * 0.9
+		var c := Vector3(d.x * rad.x, d.y * rad.y, d.z * rad.z) * 0.66
+		if cone:
+			var hh := r.randf_range(-1.0, 1.0)
+			var w := (1.0 - (hh + 1.0) * 0.5) * 0.9 + 0.1
+			c = Vector3(d.x * rad.x * w, hh * rad.y * 1.1, d.z * rad.z * w) * 0.62
+		var size := r.randf_range(2.0, 2.9) * (0.8 if cone else 1.0)
+		var b := Basis.from_euler(Vector3(r.randf_range(-1.2, 1.2), r.randf() * TAU, r.randf_range(-0.6, 0.6)))
+		var ax := b.x * size * 0.5
+		var ay := b.y * size * 0.5
+		var corners := [c - ax - ay, c + ax - ay, c + ax + ay, c - ax + ay]
+		var uvs := [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
+		for k in [0, 1, 2, 0, 2, 3]:
+			var p: Vector3 = corners[k]
+			var nrm := Vector3(p.x / rad.x, p.y / rad.y, p.z / rad.z).normalized()
+			if cone:
+				nrm = Vector3(p.x, 0.35, p.z).normalized()
+			st.set_normal(nrm)
+			st.set_uv(uvs[k])
+			st.add_vertex(p)
+	return st.commit()
+
+func _card_leaf_mat() -> ShaderMaterial:
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode cull_disabled, depth_prepass_alpha;
+uniform sampler2D leaf_tex : source_color, filter_linear_mipmap;
+uniform float wind = 1.0;
+uniform vec3 season = vec3(1.0);
+varying vec3 wpos;
+void vertex() {
+	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float h = clamp(VERTEX.y * 0.3 + 0.6, 0.0, 1.0);
+	float t = TIME * 1.4 + w.x * 0.11 + w.z * 0.07;
+	VERTEX.x += (sin(t) * 0.1 + sin(t * 3.7 + VERTEX.z) * 0.03) * h * wind;
+	VERTEX.z += (cos(t * 0.8) * 0.08 + cos(t * 4.1 + VERTEX.x) * 0.03) * h * wind;
+	wpos = w;
+}
+void fragment() {
+	vec4 tx = texture(leaf_tex, UV);
+	ALPHA = tx.a;
+	ALPHA_SCISSOR_THRESHOLD = 0.5;
+	vec3 tint = mix(vec3(1.0), COLOR.rgb / vec3(0.36, 0.5, 0.23), 0.55);
+	ALBEDO = tx.rgb * tint * mix(vec3(1.0), season, 0.85);
+	ROUGHNESS = 0.8;
+	SPECULAR = 0.3;
+	BACKLIGHT = vec3(0.35, 0.45, 0.15);
+	AO = 0.9;
+}
+"""
+	var sm := ShaderMaterial.new()
+	sm.shader = sh
+	sm.set_shader_parameter("leaf_tex", load("res://assets/leaves.png"))
+	leaf_mats.append(sm)
+	return sm
+
 func _leaf_mat() -> ShaderMaterial:
 	var sh := Shader.new()
 	sh.code = """
@@ -735,6 +856,7 @@ shader_type spatial;
 render_mode cull_back;
 uniform sampler2D leaf_noise : hint_normal;
 uniform float wind = 1.0;
+uniform vec3 season = vec3(1.0);
 varying vec3 wpos;
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -746,7 +868,7 @@ void vertex() {
 }
 void fragment() {
 	float n = texture(leaf_noise, wpos.xz * 0.35 + wpos.y * 0.2).r;
-	ALBEDO = COLOR.rgb * (0.82 + n * 0.3);
+	ALBEDO = mix(COLOR.rgb, COLOR.rgb * season, 0.85) * (0.82 + n * 0.3);
 	NORMAL_MAP = texture(leaf_noise, UV * 3.0).rgb;
 	NORMAL_MAP_DEPTH = 1.6;
 	ROUGHNESS = 0.85;
@@ -757,7 +879,14 @@ void fragment() {
 	var sm := ShaderMaterial.new()
 	sm.shader = sh
 	sm.set_shader_parameter("leaf_noise", noise_normal(0.25, 6.0, 256))
+	leaf_mats.append(sm)
 	return sm
+
+var leaf_mats: Array[ShaderMaterial] = []
+## Fasl rangi (356, 357): bahor gullari, yoz, kuz sariq-qizil, qish xira.
+func set_season(tint: Color) -> void:
+	for sm in leaf_mats:
+		sm.set_shader_parameter("season", Vector3(tint.r, tint.g, tint.b))
 
 func _balconies() -> void:
 	var mm := MultiMesh.new()
@@ -824,6 +953,7 @@ func _street_lamps() -> void:
 		l.visible = false
 		add_child(l)
 		lamps.append(l)
+	lamp_mm = [pole_mm, head_mm]
 	var a1 := MultiMeshInstance3D.new()
 	a1.multimesh = pole_mm
 	a1.material_override = pole
@@ -869,6 +999,9 @@ func set_wet(w: float) -> void:
 	for mt in road_mats:
 		mt.roughness = lerpf(0.82, 0.18, w)
 		mt.albedo_color = Color(1, 1, 1).lerp(Color(0.6, 0.6, 0.62), w)
+	# ko'lmaklar asta quriydi (358)
+	if chil and chil.puddle_mat:
+		chil.puddle_mat.albedo_color.a = clampf(0.15 + w, 0.0, 1.0)
 
 
 # ---------- 2-versiya: xizmat joylari, svetoforlar, bekatlar, metro ----------
@@ -960,6 +1093,35 @@ func _pois() -> void:
 		if pz["id"] == "hospital":
 			box(bpos + Vector3(0, h + 2.0, 0), Vector3(1.2, 4.0, 1.2), m(Color(0.9, 0.1, 0.1)), false)
 			box(bpos + Vector3(0, h + 2.0, 0), Vector3(4.0, 1.2, 1.2), m(Color(0.9, 0.1, 0.1)), false)
+		if pz["id"] == "choyxona":
+			# so'ri (tapchan), gilam, xontaxta va samovar
+			var wood := m(Color(0.42, 0.26, 0.14), 0.8)
+			var rug := m(Color(0.62, 0.1, 0.12), 0.95)
+			for i in 3:
+				var tp := Vector3(p.x - 11.0 + i * 11.0, 0, p.y + aw * 13.5)
+				box(tp + Vector3(0, 0.45, 0), Vector3(3.2, 0.12, 2.6), wood, true)
+				for cx in [-1.4, 1.4]:
+					for cz in [-1.1, 1.1]:
+						box(tp + Vector3(cx, 0.2, cz), Vector3(0.12, 0.4, 0.12), wood, false)
+				box(tp + Vector3(0, 0.53, 0), Vector3(2.9, 0.04, 2.3), rug, false)
+				box(tp + Vector3(0, 0.75, 0), Vector3(1.1, 0.35, 0.8), wood, false)
+				box(tp + Vector3(0, 0.95, -aw * 1.25), Vector3(3.2, 0.8, 0.08), wood, false)
+			cyl(Vector3(p.x + 15.0, 0.9, p.y + aw * 15.0), 0.3, 0.35, 0.9, m(Color(0.75, 0.6, 0.3), 0.3, 0.8), null, 16)
+		if pz["id"] == "moyka":
+			# yuvish ramkasi: ikki ustun, tepa to'sin, aylanuvchi cho'tkalar
+			var steel := m(Color(0.78, 0.8, 0.83), 0.35, 0.8)
+			var brush := m(Color(0.15, 0.45, 0.95), 0.9)
+			for sx in [-3.2, 3.2]:
+				box(Vector3(p.x + sx, 2.4, p.y), Vector3(0.4, 4.8, 0.6), steel, true)
+				cyl(Vector3(p.x + sx * 0.62, 1.6, p.y), 0.55, 0.55, 2.8, brush, null, 12)
+			box(Vector3(p.x, 4.9, p.y), Vector3(7.0, 0.4, 0.8), steel, false)
+			box(Vector3(p.x, 5.4, p.y), Vector3(5.0, 0.7, 0.2), m(c, 0.4), false)
+		if pz["id"] == "somsa":
+			# tandir: loydan yasalgan o'choq
+			var clay := m(Color(0.72, 0.55, 0.38), 0.95)
+			cyl(Vector3(p.x + 10.0, 0.75, p.y + aw * 14.0), 0.55, 0.85, 1.5, clay, null, 18)
+			cyl(Vector3(p.x + 10.0, 1.52, p.y + aw * 14.0), 0.42, 0.42, 0.04, m(Color(0.08, 0.05, 0.04), 0.9), null, 18)
+			box(Vector3(p.x + 4.0, 0.5, p.y + aw * 13.0), Vector3(2.4, 1.0, 0.8), m(Color(0.85, 0.82, 0.75), 0.6), true)
 		if pz["id"] == "school":
 			# avtomaktab maydonchasi: konuslar
 			for i in 8:

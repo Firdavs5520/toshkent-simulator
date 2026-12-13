@@ -11,7 +11,23 @@ const SPECS := [
 	{"name": "Uchqun", "kind": "kichik xetchbek", "col": Color(0.82, 0.21, 0.18), "L": 3.6, "W": 1.6, "max": 28.0, "acc": 8.5, "shape": "hatch", "price": 45000000, "tank": 35.0},
 	{"name": "Damoq", "kind": "mikroavtobus", "col": Color(0.95, 0.95, 0.93), "L": 3.7, "W": 1.45, "max": 24.0, "acc": 6.5, "shape": "van", "price": 50000000, "tank": 38.0},
 	{"name": "Matis", "kind": "juda kichik mashina", "col": Color(0.44, 0.69, 0.29), "L": 3.5, "W": 1.5, "max": 26.0, "acc": 8.0, "shape": "hatch", "price": 30000000, "tank": 35.0},
+	# ikki g'ildirakli (231, 232)
+	{"name": "Shamol", "kind": "mototsikl", "col": Color(0.08, 0.08, 0.1), "L": 2.1, "W": 0.8, "max": 38.0, "acc": 12.0, "shape": "moto", "price": 15000000, "tank": 14.0, "two": true},
+	{"name": "Chumoli", "kind": "skuter", "col": Color(0.92, 0.72, 0.18), "L": 1.8, "W": 0.7, "max": 17.0, "acc": 7.0, "shape": "scooter", "price": 6000000, "tank": 7.0, "two": true},
+	{"name": "Velosiped", "kind": "velosiped (ijara)", "col": Color(0.15, 0.55, 0.85), "L": 1.75, "W": 0.6, "max": 8.5, "acc": 3.2, "shape": "bike", "price": -1, "tank": 1.0, "two": true, "rent": true},
+	{"name": "Samokat", "kind": "elektr samokat (ijara)", "col": Color(0.2, 0.8, 0.4), "L": 1.1, "W": 0.5, "max": 7.5, "acc": 3.0, "shape": "samokat", "price": -1, "tank": 1.0, "two": true, "rent": true},
+	# retro mashinalar: faqat avtoshou kunida sotiladi (293)
+	{"name": "Oqqush", "kind": "retro sedan (kolleksiya)", "col": Color(0.86, 0.82, 0.7), "L": 4.7, "W": 1.8, "max": 29.0, "acc": 6.5, "shape": "sedan", "price": 35000000, "tank": 55.0, "show": true},
+	{"name": "Lochin", "kind": "retro sedan (kolleksiya)", "col": Color(0.22, 0.32, 0.5), "L": 4.5, "W": 1.72, "max": 27.0, "acc": 6.0, "shape": "sedan", "price": 25000000, "tank": 50.0, "show": true},
 ]
+## Tasodifiy yo'l harakati va to'xtab turgan mashinalar faqat shu birinchi N tadan olinadi (to'rt g'ildirakli).
+const CARS := 5
+const MOTO := 5
+const SCOOTER := 6
+const BIKE := 7
+const SAMOKAT := 8
+const RETRO1 := 9
+const RETRO2 := 10
 
 # Yon profil (z, y), metrda.
 const PROFILES := {
@@ -157,11 +173,268 @@ static func _wheel(parent: Node3D, pos: Vector3, front: bool, wheels: Array, rim
 	wheels.append([piv, spin, front])
 
 static func roof_height(spec: Dictionary) -> float:
+	if not PROFILES.has(spec["shape"]):
+		return 1.3
 	return float(PROFILES[spec["shape"]]["roof"])
+
+## Mototsikl, skuter, velosiped va samokat: oddiy shakllardan, g'ildiraklari aylanadi.
+static func build_two(spec: Dictionary, tuning := {}) -> Node3D:
+	var root := Node3D.new()
+	var body := Node3D.new()
+	body.name = "Body"
+	root.add_child(body)
+	var kind: String = spec["shape"]
+	var L: float = spec["L"]
+	var col: Color = tuning.get("color", spec["col"])
+	var paint_m := paint(col)
+	var metal := mat(Color(0.7, 0.72, 0.75), 0.3, 0.9)
+	var dark := mat(Color(0.05, 0.05, 0.06), 0.8)
+	var r := 0.33 if kind in ["moto", "bike"] else (0.22 if kind == "scooter" else 0.1)
+	var wheels := []
+	for k in [1.0, -1.0]:
+		var piv := Node3D.new()
+		piv.position = Vector3(0, r, k * (L / 2.0 - r))
+		var spin := Node3D.new()
+		var t := MeshInstance3D.new()
+		var tm := CylinderMesh.new()
+		tm.top_radius = r
+		tm.bottom_radius = r
+		tm.height = 0.09 if kind in ["bike", "samokat"] else 0.16
+		tm.radial_segments = 18
+		t.mesh = tm
+		t.material_override = dark
+		t.rotation.z = PI / 2.0
+		spin.add_child(t)
+		var hub := MeshInstance3D.new()
+		var hm := CylinderMesh.new()
+		hm.top_radius = r * 0.7
+		hm.bottom_radius = r * 0.7
+		hm.height = tm.height + 0.01
+		hm.radial_segments = 8
+		hub.mesh = hm
+		hub.material_override = metal
+		hub.rotation.z = PI / 2.0
+		spin.add_child(hub)
+		piv.add_child(spin)
+		body.add_child(piv)
+		wheels.append([piv, spin, k > 0.0])
+	match kind:
+		"moto":
+			_box(body, Vector3(0, 0.62, 0.05), Vector3(0.32, 0.36, 1.0), paint_m)      # bak va rama
+			_box(body, Vector3(0, 0.82, -0.35), Vector3(0.3, 0.1, 0.7), dark)          # o'rindiq
+			_box(body, Vector3(0, 0.45, -0.1), Vector3(0.28, 0.3, 0.5), metal)        # dvigatel
+			_box(body, Vector3(0.18, 0.35, -0.6), Vector3(0.08, 0.08, 0.7), metal)    # glushitel
+			_box(body, Vector3(0, 1.0, 0.72), Vector3(0.7, 0.04, 0.04), metal)        # rul
+			_box(body, Vector3(0, 0.85, 0.78), Vector3(0.22, 0.2, 0.12), glow(tuning.get("lamp", Color(1, 0.95, 0.8)), 2.5))
+		"scooter":
+			_box(body, Vector3(0, 0.38, -0.25), Vector3(0.42, 0.36, 0.8), paint_m)
+			_box(body, Vector3(0, 0.62, -0.3), Vector3(0.36, 0.1, 0.6), dark)
+			_box(body, Vector3(0, 0.3, 0.3), Vector3(0.36, 0.08, 0.5), paint_m)       # oyoq qo'yish
+			_box(body, Vector3(0, 0.65, 0.62), Vector3(0.36, 0.7, 0.12), paint_m)     # old qalqon
+			_box(body, Vector3(0, 1.05, 0.65), Vector3(0.6, 0.05, 0.05), metal)
+			_box(body, Vector3(0, 0.88, 0.7), Vector3(0.16, 0.14, 0.06), glow(Color(1, 0.95, 0.8), 2.0))
+		"bike":
+			for seg in [[Vector3(0, 0.55, 0.15), Vector3(0.05, 0.05, 0.75), 0.45], [Vector3(0, 0.62, -0.22), Vector3(0.05, 0.05, 0.6), -0.9],
+					[Vector3(0, 0.42, -0.32), Vector3(0.05, 0.05, 0.55), 0.0], [Vector3(0, 0.62, 0.55), Vector3(0.05, 0.05, 0.6), 0.35]]:
+				var b := _box(body, seg[0], seg[1], paint_m)
+				b.rotation.x = seg[2]
+			_box(body, Vector3(0, 0.9, -0.3), Vector3(0.14, 0.05, 0.24), dark)       # egar
+			_box(body, Vector3(0, 0.95, 0.62), Vector3(0.55, 0.03, 0.03), metal)     # rul
+		"samokat":
+			_box(body, Vector3(0, 0.14, 0), Vector3(0.16, 0.05, 0.9), dark)           # taxta
+			var st := _box(body, Vector3(0, 0.6, 0.47), Vector3(0.04, 0.95, 0.04), paint_m)
+			st.rotation.x = -0.12
+			_box(body, Vector3(0, 1.07, 0.53), Vector3(0.45, 0.03, 0.03), metal)
+	root.set_meta("wheels", wheels)
+	root.set_meta("two", true)
+	return root
 
 ## tuning: {"color": Color, "rim": Color, "tint": 0..1, "low": metr, "neon": Color}
 ## extra: "" | "police" | "ambulance" | "wedding"
+## Haqiqiy model sozlamalari: burilish (old tomon +z bo'lishi uchun), logotip/nishon mesh nomlari.
+const MODEL_FIX := {
+	"kobra": {"yaw": PI, "own_wheels": 0.305, "badges": [0.54, 0.8], "plates": [0.4, 0.62]},
+	"neksus": {"yaw": 0.0, "badges": [0.62, 0.9], "plates": [0.4, 0.56]},
+	"uchqun": {"yaw": PI, "badges": [0.49, 1.06], "plates": [0.36, 0.88]},
+	"damoq": {"yaw": PI, "badges": [0.8, 1.0], "plates": [0.55, 0.84]},
+	"matis": {"yaw": PI, "badges": [0.6, 0.86], "plates": [0.4, 0.55]},
+}
+const LOGO_WORDS := ["logo", "badge", "emblem", "chevrolet", "daewoo", "chevy", "znachok", "emblema"]
+static var _models := {}
+
+## .glb mashinani o'yinga moslaydi: uzunligi spec["L"] ga, old tomoni +z ga, g'ildiraklar yerga.
+## Logotiplar yashiriladi, kuzov rangi tuning/spec rangiga bo'yaladi.
+static func real_model(path: String, spec: Dictionary) -> Node3D:
+	var key := path.get_file().get_basename()
+	var scene: PackedScene = _models.get(path, null)
+	if scene == null:
+		scene = load(path)
+		_models[path] = scene
+	var inst: Node3D = scene.instantiate()
+	var holder := Node3D.new()
+	holder.add_child(inst)
+	var fix: Dictionary = MODEL_FIX.get(key, {})
+	inst.rotation.y = float(fix.get("yaw", 0.0))
+	# umumiy chegaralar
+	var aabb := AABB()
+	var first := true
+	var meshes: Array[MeshInstance3D] = []
+	_collect(inst, meshes)
+	for mi in meshes:
+		var nm := String(mi.name).to_lower()
+		var hide := false
+		for w in LOGO_WORDS:
+			if nm.contains(w):
+				hide = true
+		if hide:
+			mi.visible = false
+			continue
+		mi.visibility_range_end = 190.0       # uzoqdagi yo'l harakati chizilmaydi (tuman ortida)
+		mi.visibility_range_end_margin = 15.0
+		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		var t := _rel_xform(mi, holder)
+		var b := t * mi.get_aabb()
+		aabb = b if first else aabb.merge(b)
+		first = false
+	# eng uzun gorizontal o'q z bo'lsin
+	if aabb.size.x > aabb.size.z * 1.2:
+		inst.rotation.y += PI / 2.0
+		aabb = AABB()
+		first = true
+		for mi in meshes:
+			if not mi.visible:
+				continue
+			var b2 := _rel_xform(mi, holder) * mi.get_aabb()
+			aabb = b2 if first else aabb.merge(b2)
+			first = false
+	var L: float = spec["L"]
+	var k := L / maxf(0.01, aabb.size.z)
+	inst.scale = Vector3.ONE * k
+	var c := aabb.get_center() * k
+	inst.position = Vector3(-c.x, -aabb.position.y * k, -c.z)
+	# nishon va asl raqam lavhalari: old/orqa markazidagi kichik yassi bo'laklar (o'yin o'z raqamini qo'yadi)
+	var Wm: float = spec["W"]
+	for mi in meshes:
+		if not mi.visible:
+			continue
+		var b3 := _rel_xform(mi, holder) * mi.get_aabb()
+		var cc := b3.get_center()
+		var mx := maxf(b3.size.x, maxf(b3.size.y, b3.size.z))
+		var thin := minf(b3.size.x, minf(b3.size.y, b3.size.z))
+		if absf(cc.x) < Wm * 0.18 and absf(cc.z) > L * 0.36 and mx < 0.62 and thin < 0.08 and cc.y < 1.3:
+			mi.visible = false
+	holder.set_meta("len", L)
+	holder.set_meta("roof", aabb.size.y * k)
+	holder.set_meta("wheels", [])
+	# asl g'ildiraklari yo'q yoki noto'g'ri modelga o'zimizniki (aylanadi)
+	if fix.has("own_wheels"):
+		for mi in meshes:
+			if String(mi.name).to_lower().begins_with("roda"):
+				mi.visible = false
+		var wl := []
+		var rim := mat(Color(0.75, 0.76, 0.78), 0.25, 0.9)
+		var wz: float = L * float(fix["own_wheels"])
+		for sx in [-1.0, 1.0]:
+			for fz in [-1.0, 1.0]:
+				_wheel(holder, Vector3(sx * (Wm / 2.0 - 0.1), 0.31, fz * wz), fz > 0, wl, rim)
+		holder.set_meta("wheels", wl)
+	# asl brend nishonlari o'rniga o'yinning o'z belgisi (old va orqa markazda)
+	var bys: Array = fix.get("badges", [])
+	var pys: Array = fix.get("plates", [])
+	var bz: Array = _badge_z(key, meshes, holder, bys)
+	for j in bz.size():
+		_emblem(holder, Vector3(0, float(bys[j]), float(bz[j])), j == 0)
+	var pz: Array = _badge_z(key + "_p", meshes, holder, pys)
+	if pz.size() == 2:
+		holder.set_meta("plates", [Vector3(0, float(pys[0]), float(pz[0]) + 0.02), Vector3(0, float(pys[1]), float(pz[1]) - 0.02)])
+	return holder
+
+static var _bz_cache := {}
+
+## Old (+z) va orqa (-z) yuzaning o'rta chizig'idagi z ni topadi: berilgan balandlikdagi eng chetki uchlar.
+static func _badge_z(key: String, meshes: Array[MeshInstance3D], top: Node3D, ys: Array) -> Array:
+	if ys.size() < 2:
+		return []
+	if _bz_cache.has(key):
+		return _bz_cache[key]
+	# old va orqa tomondan markaz chizig'i bo'ylab nur: birinchi uchragan yuza
+	var best := [-1e9, 1e9]
+	for mi in meshes:
+		if not mi.visible or mi.mesh == null:
+			continue
+		var t := _rel_xform(mi, top)
+		var inv := t.affine_inverse()
+		var tm: TriangleMesh = mi.mesh.generate_triangle_mesh()
+		if tm == null:
+			continue
+		for j in 2:
+			var from := Vector3(0, float(ys[j]), 20.0 if j == 0 else -20.0)
+			var dir := Vector3(0, 0, -1.0 if j == 0 else 1.0)
+			var hit: Dictionary = tm.intersect_ray(inv * from, (inv.basis * dir).normalized())
+			if hit.is_empty():
+				continue
+			var w: Vector3 = t * Vector3(hit["position"])
+			if j == 0 and w.z > best[0]:
+				best[0] = w.z
+			elif j == 1 and w.z < best[1]:
+				best[1] = w.z
+	var res := []
+	if best[0] > -1e8 and best[1] < 1e8:
+		res = [best[0] + 0.012, best[1] - 0.012]
+	_bz_cache[key] = res
+	return res
+
+## O'yinning o'z belgisi: xrom oval ichida firuza "T" shakli (hech bir real brendga o'xshamaydi).
+static func _emblem(parent: Node3D, pos: Vector3, front: bool) -> void:
+	var e := Node3D.new()
+	e.position = pos
+	e.rotation.y = 0.0 if front else PI
+	parent.add_child(e)
+	var oval := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.085
+	cm.bottom_radius = 0.085
+	cm.height = 0.02
+	cm.radial_segments = 20
+	oval.mesh = cm
+	oval.rotation.x = PI / 2.0
+	oval.scale = Vector3(1.55, 1.0, 1.0)
+	oval.material_override = mat(Color(0.82, 0.83, 0.85), 0.15, 1.0, "chrome")
+	e.add_child(oval)
+	var inner := MeshInstance3D.new()
+	var im := CylinderMesh.new()
+	im.top_radius = 0.07
+	im.bottom_radius = 0.07
+	im.height = 0.022
+	im.radial_segments = 20
+	inner.mesh = im
+	inner.rotation.x = PI / 2.0
+	inner.scale = Vector3(1.55, 1.0, 1.0)
+	inner.position.z = 0.002
+	inner.material_override = mat(Color(0.05, 0.06, 0.08), 0.3, 0.2, "emb_dark")
+	e.add_child(inner)
+	var mark := glow(Color(0.2, 0.88, 0.78), 0.6)
+	_box(e, Vector3(0, 0.025, 0.014), Vector3(0.12, 0.022, 0.01), mark)
+	_box(e, Vector3(0, -0.01, 0.014), Vector3(0.024, 0.07, 0.01), mark)
+
+static func _collect(n: Node, out: Array[MeshInstance3D]) -> void:
+	if n is MeshInstance3D:
+		out.append(n)
+	for ch in n.get_children():
+		_collect(ch, out)
+
+static func _rel_xform(n: Node3D, top: Node3D) -> Transform3D:
+	var t := Transform3D.IDENTITY
+	var cur: Node = n
+	while cur != null and cur != top:
+		if cur is Node3D:
+			t = (cur as Node3D).transform * t
+		cur = cur.get_parent()
+	return t
+
 static func build(spec: Dictionary, taxi := false, extra := "", tuning := {}) -> Node3D:
+	if spec.get("two", false):
+		return build_two(spec, tuning)
 	var root := Node3D.new()
 	var L: float = spec["L"]
 	var W: float = spec["W"]
@@ -174,9 +447,17 @@ static func build(spec: Dictionary, taxi := false, extra := "", tuning := {}) ->
 	root.add_child(body_root)
 	var glb := "res://assets/cars/" + String(spec["name"]).to_lower() + ".glb"
 	if extra == "" and ResourceLoader.exists(glb):
-		var scene: PackedScene = load(glb)
-		body_root.add_child(scene.instantiate())
-		root.set_meta("wheels", wheels)
+		var model := real_model(glb, spec)
+		body_root.add_child(model)
+		var ptxt0: String = tuning.get("plate", "") if tuning.get("plate", "") != "" else plate_text(extra)
+		var hl0: float = float(model.get_meta("len", spec["L"])) / 2.0
+		var pl: Array = model.get_meta("plates", [Vector3(0, 0.4, hl0 + 0.03), Vector3(0, 0.44, -hl0 - 0.03)])
+		_plate(body_root, pl[1], PI, ptxt0, extra)
+		_plate(body_root, pl[0], 0.0, ptxt0, extra)
+		root.set_meta("plate", ptxt0)
+		if taxi:
+			_box(body_root, Vector3(0, float(model.get_meta("roof", 1.4)) + 0.1, -0.2), Vector3(0.7, 0.22, 0.3), glow(Color(1.0, 0.8, 0.1), 0.8))
+		root.set_meta("wheels", model.get_meta("wheels", []))
 		return root
 	var low: float = tuning.get("low", 0.0)
 	body_root.position.y = -low
@@ -194,14 +475,18 @@ static func build(spec: Dictionary, taxi := false, extra := "", tuning := {}) ->
 	_box(body_root, Vector3(0, 0.42, L / 2.0 - 0.02), Vector3(W + 0.02, 0.22, 0.12), plastic)
 	_box(body_root, Vector3(0, 0.42, -L / 2.0 + 0.02), Vector3(W + 0.02, 0.22, 0.12), plastic)
 	_box(body_root, Vector3(0, 0.3, 0), Vector3(W - 0.1, 0.12, L - 0.4), plastic)
-	var hl := glow(Color(1.0, 0.96, 0.85), 3.0)
+	var hl := glow(tuning.get("lamp", Color(1.0, 0.96, 0.85)), 3.0)
 	var tl := glow(Color(0.9, 0.05, 0.05), 2.0)
 	var front_y: float = 0.72 if kind != "van" else 0.9
 	for s in [-1.0, 1.0]:
 		_box(body_root, Vector3(s * W * 0.34, front_y, L / 2.0 + 0.005), Vector3(0.38, 0.12, 0.05), hl)
 		_box(body_root, Vector3(s * W * 0.36, front_y + 0.1, -L / 2.0 - 0.005), Vector3(0.32, 0.14, 0.05), tl)
 	_box(body_root, Vector3(0, front_y - 0.02, L / 2.0 + 0.01), Vector3(W * 0.4, 0.14, 0.04), plastic)
-	_box(body_root, Vector3(0, 0.5, -L / 2.0 - 0.02), Vector3(0.52, 0.11, 0.02), mat(Color(0.95, 0.95, 0.95), 0.4))
+	# davlat raqamlari (15): oldi va orqasi
+	var ptxt: String = tuning.get("plate", "") if tuning.get("plate", "") != "" else plate_text(extra)
+	_plate(body_root, Vector3(0, 0.44, -L / 2.0 - 0.055), PI, ptxt, extra)
+	_plate(body_root, Vector3(0, 0.42, L / 2.0 + 0.055), 0.0, ptxt, extra)
+	root.set_meta("plate", ptxt)
 	if kind != "van":
 		for s in [-1.0, 1.0]:
 			_box(body_root, Vector3(s * (W / 2.0 + 0.06), 1.02, 1.1 * sz), Vector3(0.14, 0.1, 0.18), paint(col))
@@ -247,10 +532,50 @@ static func build(spec: Dictionary, taxi := false, extra := "", tuning := {}) ->
 		_box(body_root, Vector3(0, roof_y + 0.05, 0), Vector3(0.08, 0.04, 1.6), mat(Color(0.95, 0.3, 0.45), 0.4))
 	return root
 
+static var _plate_rng := RandomNumberGenerator.new()
+const PLATE_LETTERS := "ABCDEHKMOPTXY"
+const REGIONS := ["01", "01", "01", "10", "20", "25", "30", "40", "50", "60", "70", "75", "80", "90", "95"]
+
+## O'zbekiston formati: "01 A 123 BC" (shaxsiy). Militsiya: "01 1234 M"-ga o'xshash, alohida.
+static func plate_text(extra := "") -> String:
+	var r := _plate_rng
+	var L := PLATE_LETTERS
+	if extra == "police":
+		return "01 %04d M" % r.randi_range(1, 9999)
+	return "%s %s %03d %s%s" % [REGIONS[r.randi() % REGIONS.size()], L[r.randi() % L.length()], r.randi_range(1, 999),
+		L[r.randi() % L.length()], L[r.randi() % L.length()]]
+
+static func _plate(parent: Node3D, pos: Vector3, rot_y: float, txt: String, extra: String) -> void:
+	var back := Color(0.95, 0.95, 0.93) if extra != "police" else Color(0.15, 0.3, 0.75)
+	var b := _box(parent, pos, Vector3(0.52, 0.12, 0.02), mat(back, 0.4))
+	b.visibility_range_end = 60.0
+	var flag := _box(parent, pos + Vector3(0.22 * (1.0 if rot_y == 0.0 else -1.0), 0, 0.012 * (1.0 if rot_y == 0.0 else -1.0)), Vector3(0.06, 0.1, 0.005), mat(Color(0.1, 0.55, 0.8), 0.5))
+	flag.visibility_range_end = 40.0
+	var l := Label3D.new()
+	l.text = txt
+	l.font_size = 40
+	l.pixel_size = 0.0016
+	l.outline_size = 0
+	l.modulate = Color(0.05, 0.05, 0.05) if extra != "police" else Color(1, 1, 1)
+	l.position = pos + Vector3(-0.035 * (1.0 if rot_y == 0.0 else -1.0), 0, 0.013 * (1.0 if rot_y == 0.0 else -1.0))
+	l.rotation.y = rot_y
+	l.visibility_range_end = 35.0
+	l.no_depth_test = false
+	l.shaded = true
+	parent.add_child(l)
+
 ## Salon: rul chap tomonda (O'zbekistondagidek).
 static func build_interior(spec: Dictionary) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Interior"
+	if spec.get("two", false):
+		var s := Node3D.new()
+		s.name = "Steer"
+		root.add_child(s)
+		var l := Label3D.new()
+		l.name = "Speedo"
+		root.add_child(l)
+		return root
 	var W: float = spec["W"]
 	var L: float = spec["L"]
 	var roof := roof_height(spec)

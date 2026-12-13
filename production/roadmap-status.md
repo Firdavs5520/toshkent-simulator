@@ -1,0 +1,463 @@
+# Ro'yxat holati (1–363)
+
+Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (egasi 2026-12-12).
+
+
+## Tezlik
+- [x] 1. Godot 4.7, Jolt, qotishni yo'qotish (v0.3.0) (v0.3)
+- [x] 2. Kuchsiz noutbuklar uchun "Juda past" rejim (v0.3.0) (v0.3)
+- [ ] 3. Uzoqdagi binolarni soddalashtirish, qismlab yuklash
+
+## Qahramon va odamlar
+- [x] 4. Yuzli 3D odam va animatsiyalar (v0.7)
+- [x] 5. Qahramonni sozlash, kiyim do'koni
+- [x] 6. Ochlik, charchoq, ovqat, uyqu (v0.5)
+- [~] 7. Aholi bilan gaplashish (v0.6 qisman)
+- [ ] 8. Turtsangiz janjal qilish
+- [ ] 9. Har bir odamning o'z hayoti
+
+## Mashinalar
+- [x] 10. Har xil 3D mashinalar (v0.7)
+- [ ] 11. Haqiqiy fizika, drift
+- [ ] 12. Urilganda pachoqlanish
+- [ ] 13. Eshik animatsiyasi
+- [x] 14. Haydovchini tushirib mashina olish (v0.7, crime.gd)
+- [x] 15. Davlat raqamlari (v0.5)
+- [ ] 16. Dvigatel va urilish ovozlari
+- [ ] 17. Har bir mashinaning o'z saloni
+
+## Militsiya va qonun
+- [ ] 18. YPX, PPS, IIB uniformalari
+- [ ] 19. Yo'l to'sish va vertolyot
+- [ ] 20. Qurolli militsiya
+- [x] 21. Radar va kameralar (v0.5)
+- [ ] 22. Ochilib-yopiladigan qamoqxona, qochish
+- [x] 23. Militsiya va davlat ishiga kirish (v0.6)
+
+## Qurol va jang
+- [ ] 24. To'pponcha, qurol do'koni
+- [ ] 25. Qo'l jangi, jarohat, kasalxona
+
+## Haqiqiy Toshkent
+- [ ] 26. OpenStreetMap ko'chalari
+- [ ] 27. Nest One, Hilton, Siti va boshqa binolar
+- [~] 28. Tumanlar (v0.4 qisman)
+- [ ] 29. Ichiga kiriladigan binolar
+- [~] 30. O'z uyingiz va garaj (oldin qisman)
+- [x] 31. Ariq, chinor, bozor, metro kirishlari (v0.4)
+
+## O'yin jarayoni
+- [x] 32. Syujet va 20+ missiya (v0.6)
+- [x] 33. Ko'proq ishlar (v0.6)
+- [ ] 34. Yangi xarita
+- [x] 35. To'liq telefon
+- [~] 36. Har bir harakatga animatsiya (v0.7 qisman)
+
+## Onlayn
+- [o] 37. Onlayn rejim va server
+- [o] 38. Do'stlar, chat, ovozli aloqa
+- [o] 39. Klanlar va hudud urushlari
+- [o] 40. Sevishish, oila, to'y
+- [o] 41. Biznes va savdo
+
+## Milliy ruh va o'yin ichi
+- [ ] 42. O'zbekcha ovozli dialoglar
+- [x] 43. Navro'z, Ramazon, Mustaqillik
+- [x] 44. Mahalla: to'y, osh, hashar
+- [x] 45. Tirbandlik soatlari (v0.6)
+- [x] 46. Yashirin missiyalar (v0.6)
+- [ ] 47. Telefon va kompyuterda o'ynash
+- [x] 48. Taksi ilovasi
+- [~] 49. Metro poyezdlari
+- [~] 50. O'zgaruvchan bozor narxlari (v0.5 qisman)
+- [x] 51. Kredit, bank kartasi (v0.5)
+- [~] 52. Avtomaktab va texosmotr (oldin qisman)
+- [x] 53. Qish va muzli yo'llar (v0.6)
+- [x] 54. Tungi shahar chiroqlari (v0.6)
+- [x] 55. Fotorejim
+- [x] 56. Yutuqlar va kundalik vazifalar (v0.5)
+- [ ] 57. Sergeli mashina bozori
+- [x] 58. Ko'cha hayvonlari (v0.6)
+
+## Rivojlanish jarayoni
+- [ ] 59. Oylik sinovchilar
+- [ ] 60. Har versiya GitHub Release orqali
+- [ ] 61. PostHog analitikasi
+- [x] 62. Avtomatik xato hisobotlari
+- [ ] 63. Telegram va TikTok'da auditoriya
+- [ ] 64. Faqat kosmetik narsalar sotish
+- [ ] 65. Avval Steam yoki itch.io, keyin do'konlar
+
+## Gameplay
+- [x] 66. Har 5–10 daqiqada yangi maqsad
+- [ ] 67. Pul doim biror narsaga kerak
+- [x] 68. Obro' tizimi (v0.5)
+- [x] 69. Ko'nikmalar darajasi
+- [x] 70. Tasodifiy voqealar (v0.6)
+- [x] 71. Har tumanning o'z xo'jayini (v0.7, crime.gd)
+- [x] 72. Missiyada 2–3 xil yo'l (v0.6)
+- [~] 73. Missiya bahosi (v0.6 qisman)
+- [~] 74. Katta o'g'irlik missiyalari (v0.6 qisman)
+- [x] 75. Tanlovli syujet (v0.6)
+- [x] 76. Qahramonlar hikoyalari (v0.6)
+- [x] 77. Ko'cha poygalari (v0.6)
+- [x] 78. Drift musobaqalari (v0.6)
+- [x] 79. Nitro va tezlik effektlari (v0.6)
+- [ ] 80. Kaskadyor sakrashlari
+- [~] 81. Benzin tugasa itarish yoki evakuator (oldin qisman)
+- [x] 82. 1 dan 5 gacha qidiruv yulduzlari (v0.5)
+- [x] 83. Yashirinish usullari
+- [x] 84. Pora o'yinda yo'q (urinish qo'shimcha jazo beradi)
+- [x] 85. Militsiya bo'lib o'ynash (v0.6)
+- [~] 86. Ish jadvali (v0.5 qisman)
+- [x] 87. Kasallik va dorixona (v0.5)
+- [x] 88. Kommunal to'lovlar (v0.5)
+- [x] 89. Uy jihozlari (v0.5)
+- [~] 90. Uy hayvoni (v0.5 qisman)
+- [o] 91. Kooperativ missiyalar
+- [o] 92. Klan bazasi
+- [o] 93. Onlayn poyga reytingi
+- [o] 94. Haftalik tadbirlar
+- [o] 95. O'yinchilar savdosi
+- [x] 96. Kamera tebranishi, sekin avariya (v0.6)
+- [ ] 97. Har harakatga ovoz
+- [ ] 98. O'zbekcha va ruscha gaplar
+- [x] 99. Ob-havo o'yinga ta'sir qiladi (v0.6)
+- [~] 100. Qiziqarli birinchi 10 daqiqa (v0.7 qisman)
+
+## Dizayn
+- [x] 101. Realistik, biroz yorqin uslub (v0.4)
+- [x] 102. Detallar bir xil darajada (v0.4)
+- [x] 103. Toshkent referens rasmlari (v0.4)
+- [x] 104. Har tumanning o'z kayfiyati (v0.4 Chilonzor)
+- [x] 105. Notekis yer, bordyur, ariq (v0.4)
+- [x] 106. Balkon, konditsioner, kir (v0.4)
+- [x] 107. Ko'cha mebeli (v0.4)
+- [x] 108. Shamolda tebranadigan daraxtlar (v0.4)
+- [x] 109. Har xil yonadigan derazalar (v0.4)
+- [x] 110. Uzoqda tuman (v0.4)
+- [x] 111. Kunning vaqtiga qarab rang (v0.4)
+- [x] 112. Global yoritish (v0.7)
+- [ ] 113. Ho'l yo'lda aks
+- [x] 114. Bloom va rang gradatsiyasi (v0.7)
+- [ ] 115. Chang, tutun, bug', fara nuri
+- [ ] 116. Har mashinaning xarakteri
+- [ ] 117. Metallik bo'yoq va chang
+- [x] 118. Mashina moykasi
+- [ ] 119. Tuning detallari
+- [x] 120. Har xil odamlar (v0.7)
+- [~] 121. Milliy kiyimlar
+- [ ] 122. Guruh bo'lib turgan odamlar
+- [x] 123. Kam narsali HUD (v0.5)
+- [x] 124. Lotin va kirill shrifti (v0.7)
+- [x] 125. Bir xil uslubdagi menyular (v0.7)
+- [x] 126. Tugma animatsiyalari (v0.5)
+- [x] 127. Haqiqiy telefon interfeysi
+- [ ] 128. Chiroyli xarita
+- [x] 129. Jonli asosiy menyu foni (v0.7)
+- [ ] 130. Yuklanish ekrani rasmlari
+- [ ] 131. Tumanlar ovoz foni
+- [ ] 132. Radio stansiyalari
+- [ ] 133. Vaziyatga mos musiqa
+- [ ] 134. Oddiy, taniqli ikonka
+- [ ] 135. Trailer uchun joylar
+
+## Interfeys
+- [x] 136. Rang palitrasi (v0.7)
+- [x] 137. Shriftlar va o'zbek harflari (v0.7)
+- [x] 138. Bir xil burchak va oraliqlar (v0.7)
+- [~] 139. Shishasimon panellar (v0.5 qisman)
+- [x] 140. Silliq oyna animatsiyasi (v0.5)
+- [x] 141. Doira mini-xarita, sog'liq va ochlik (v0.5)
+- [x] 142. Pul, soat, ob-havo (v0.5)
+- [x] 143. Qidiruv yulduzlari (v0.5)
+- [x] 144. Spidometr (v0.5)
+- [x] 145. Missiya maqsadi (v0.5)
+- [x] 146. Telefon bildirishnomalari
+- [x] 147. HUD xiralashishi (v0.5)
+- [x] 148. HUD sozlamalari (v0.5)
+- [x] 149. Asosiy menyu kamerasi va logotip (v0.7)
+- [x] 150. Katta menyu tugmalari (v0.7)
+- [~] 151. Neon hover effekti (v0.5 qisman)
+- [x] 152. Versiya va yangilanish belgisi (v0.5)
+- [x] 153. Pauza menyusi yorliqlari
+- [x] 154. Statistika (v0.5)
+- [x] 155. Kattalashadigan xarita (v0.5)
+- [x] 156. Rangli tumanlar (v0.5)
+- [x] 157. Xarita belgilari va filtr (v0.5)
+- [x] 158. O'z belgisi va GPS chizig'i (v0.5)
+- [x] 159. Metro chiziqlari (v0.5)
+- [x] 160. Smartfon ko'rinishi
+- [x] 161. Telefon ilovalari
+- [x] 162. Fon rasmi va g'ilof
+- [x] 163. Qo'ng'iroq oynasi
+- [x] 164. Aylanadigan mashina ko'rinishi (v0.5)
+- [x] 165. Sinab ko'rish (v0.5)
+- [x] 166. Xususiyat chiziqlari (v0.5)
+- [x] 167. Dialog oynasi (v0.6)
+- [x] 168. Katta subtitrlar (v0.6)
+- [ ] 169. Geympad va klaviatura belgilari
+- [x] 170. Rang ko'rmaydiganlar rejimi (v0.5)
+- [x] 171. Esc har doim "Orqaga" (oldin)
+- [x] 172. Yuklanishda faktlar (v0.5)
+- [x] 173. Birinchi kirishda o'rgatish (v0.5)
+- [o] 174. Onlayn panellar
+- [ ] 175. Telefonga mos katta tugmalar
+
+## Tuzatishlar
+- [x] 176. Avtomatik orqaga yurish (oldin)
+- [x] 177. Kamera devorga kirmasin (v0.5)
+- [x] 178. Silliq kamera (v0.6)
+- [x] 179. Sichqoncha sezgirligi va teskari Y (v0.5)
+- [x] 180. Trotuar tomonga tushish (v0.6)
+- [x] 181. Ag'darilgan mashinani to'g'rilash (oldin)
+- [x] 182. Ustun va daraxtlar sinishi (v0.7)
+- [x] 183. Binodan o'tib ketmaslik (v0.7)
+- [x] 184. Osmonga uchish xatolari (v0.7)
+- [x] 185. Tez yurganda to'siqdan o'tmaslik (v0.7)
+- [ ] 186. Tiqilgan mashinalar aylanib o'tishi
+- [x] 187. Odamlar mashinadan qochishi (v0.6)
+- [ ] 188. Ko'z oldida paydo bo'lmaslik
+- [ ] 189. Svetoforda to'g'ri to'xtash
+- [ ] 190. Takrorlanmaslik
+- [x] 191. Har 5 daqiqada avto-saqlash (oldin (60 s))
+- [x] 192. Qulagandan keyin davom etish (v0.6)
+- [x] 193. Missiyani joyida qayta boshlash (v0.6)
+- [x] 194. Pul to'g'ri saqlanishi (v0.6)
+- [ ] 195. Qamoqdan keyin narsalar
+- [ ] 196. Imlo xatosiz o'zbek va rus tili
+- [x] 197. Har xil ekran o'lchamlari (v0.5)
+- [ ] 198. Oynalar ustma-ust chiqmasligi
+- [x] 199. Chiroyli raqamlar (200 000 so'm, 1,2 mln so'm)
+- [x] 200. Tugma vazifalari ekranda (v0.5)
+- [x] 201. FPS hisoblagichi (v0.5)
+- [x] 202. Kichraytirilganda to'xtash (v0.5)
+- [ ] 203. 15 soniyadan tez yuklanish
+- [ ] 204. Xotira tekshiruvi
+- [ ] 205. Zaryadsiz noutbukda yengil rejim
+- [x] 206. Alohida ovoz balandliklari (v0.5)
+- [x] 207. Pauzada ovoz to'xtashi (v0.5)
+- [ ] 208. Uzoq ovozlar pastroq
+- [ ] 209. Har versiyadan oldin sinov ro'yxati
+- [x] 210. "Xato haqida xabar berish" tugmasi (v0.5)
+- [x] 211. O'zgarishlar ro'yxati (v0.5)
+
+## Yangi
+- [x] 212. Bezorilar (kechasi to'planadi, janjal qiladi, narsa tortib oladi; urishish, qochish yoki militsiya chaqirish), buzilgan chiroqlar, devor yozuvlari va axlat (v0.5)
+
+## Iqtisod
+- [x] 213. Inflyatsiya: narxlar va maosh sekin oshadi (v0.5)
+- [x] 214. So'm va dollar kursi, valyuta ayirboshlash (v0.5)
+- [x] 215. Ko'chmas mulk: kvartira olib ijaraga berish
+- [x] 216. Biznes: choyxona, avtomoyka, do'kon, taksi parki
+- [x] 217. Soliq to'lash, to'lamasangiz tekshiruv (v0.5)
+- [ ] 218. Lotereya va qimor yo'q, o'rniga mahoratga asoslangan musobaqalar
+
+## Syujet va dunyo
+- [x] 219. Shahar yangiliklari: qilgan ishlaringiz TV va radioda
+- [x] 220. Gazeta va ijtimoiy tarmoqda o'yinchi haqida postlar
+- [x] 221. Tarixiy joylar haqida ma'lumot (v0.6)
+- [x] 222. 100 ta yashirin kolleksiya buyumi (v0.6)
+- [x] 223. Shahar afsonalari va sirli missiyalar (v0.6)
+- [ ] 224. Viloyatlarga safar: Samarqand, Chimyon (keyingi qo'shimcha)
+
+## NPC aqli
+- [ ] 225. NPC sizni eslab qoladi
+- [x] 226. Har xil haydovchilar: shoshqaloq, ehtiyotkor, signalchi (v0.6)
+- [ ] 227. Taksistlar yo'lovchi uchun bahslashadi
+- [ ] 228. Bozorda savdolashish
+- [ ] 229. Militsiya patrul yo'nalishlari
+- [x] 230. Guvohlar militsiyaga qo'ng'iroq qiladi (v0.6)
+
+## Transport
+- [x] 231. Mototsikl va skuter
+- [x] 232. Velosiped va samokat ijarasi
+- [x] 233. Avtobus va marshrutkada yo'lovchi bo'lish
+- [~] 234. Tezyurar poyezd (o'z nomi bilan)
+- [ ] 235. Samolyot va aeroport (keyinroq)
+- [x] 236. Yuk mashinalari va yuk tashish ishi (v0.6)
+
+## Ijtimoiy
+- [x] 237. Bilyard, nard, shaxmat (v0.6)
+- [~] 238. Kafe va choyxonada suhbat (v0.6 qisman)
+- [x] 239. Sport zal
+- [x] 240. Futbol maydoni va mini-o'yin
+- [x] 241. Kino va konsert zali
+
+## Texnik
+- [ ] 242. Modlar (keyinroq)
+- [o] 243. Onlayn firibgarlikka qarshi himoya
+- [o] 244. Server tushsa oflayn davom etish
+- [o] 245. Bulutda saqlash
+- [o] 246. Kompyuter va telefon o'rtasida progress
+- [ ] 247. Kichik yangilanishlar (butun o'yinni qayta yuklamasdan)
+
+## Qulaylik
+- [x] 248. Qiyinlik darajalari (v0.5)
+- [ ] 249. Avtomatik nishonga olish
+- [x] 250. Shrift va interfeys kattaligi (v0.5)
+- [ ] 251. Bir qo'lda o'ynash (telefonda)
+- [ ] 252. Bolalar uchun yumshoq rejim
+
+## Huquqiy va do'kon
+- [ ] 253. Yosh reytingi rejasi
+- [ ] 254. Maxfiylik siyosati va foydalanish shartlari
+- [x] 255. Modellar, musiqa va shriftlar litsenziyalari ro'yxati (v0.7)
+- [ ] 256. Logotipdagi Chevrolet belgisini almashtirish
+
+## Marketing
+- [ ] 257. Har hafta devlog video
+- [ ] 258. Beta-test Telegram guruhi
+- [ ] 259. Blogerlarga oldindan kalit
+- [ ] 260. Do'stni taklif qilsa sovg'a
+
+## Kasblar (mini-o'yinlar)
+- [ ] 261. Shifokor: bemorni kasalxonaga yetkazish
+- [x] 262. O't o'chiruvchi (v0.6)
+- [x] 263. Oshpaz: choyxonada osh damlash (v0.6)
+- [ ] 264. Quruvchi: kran va ekskavator
+- [x] 265. Mexanik: ta'mirlash mini-o'yini (v0.6)
+- [x] 266. Jurnalist: voqea joyidan surat (v0.6)
+- [x] 267. Sotuvchi: mijozlarga xizmat (v0.6)
+- [ ] 268. Avtomaktab instruktori
+
+## Qahramon tanasi
+- [x] 269. Sport bilan ozish, ko'p yesa semirish
+- [x] 270. Soch va soqol o'sadi, sartaroshxona
+- [ ] 271. Tatuirovka va aksessuarlar
+- [x] 272. Kiyim iflos va yirtiq bo'ladi, kir yuvish
+- [ ] 273. Vaqtincha jarohat izlari
+
+## Uy hayoti
+- [x] 274. Ovqat tayyorlash
+- [x] 275. Televizor va kompyuter
+- [x] 276. Mehmon chaqirish
+- [x] 277. Uy tozaligi va kayfiyat
+- [x] 278. Kayfiyat tizimi
+
+## Shahar hayoti
+- [x] 279. Yo'l ta'miri, vaqtincha yopiq ko'chalar (v0.6)
+- [x] 280. Avariyadan keyin YPX va tez yordam keladi (v0.6)
+- [x] 281. To'y kortejlari ko'chada (v0.6)
+- [ ] 282. Juma kuni masjid oldida odamlar
+- [ ] 283. Maktab vaqtida o'quvchilar
+- [ ] 284. Yozda favvorada bolalar, qishda Qorbobo
+- [~] 285. Tumanda svet o'chishi (v0.6 qisman)
+- [x] 286. Ko'cha musiqachilari va sotuvchilar (v0.6)
+
+## Jinoyat dunyosi
+- [x] 287. Yashirin to'dalar va hududlar (v0.7, crime.gd)
+- [x] 288. Mashina o'g'irlash buyurtmalari (v0.7, crime.gd)
+- [x] 289. Qarz undirish (urishsiz, gaplashib) (v0.7, crime.gd)
+- [x] 290. Halol biznes orqali boyish yo'li
+- [x] 291. Militsiya agenti bo'lib to'daga kirish (v0.7, crime.gd)
+
+## Mashina madaniyati
+- [x] 292. Kechasi Siti yonida mashina yig'ilishlari (v0.7, crime.gd)
+- [x] 293. Avtoshou va ko'rgazmalar (v0.7, crime.gd)
+- [x] 294. Mashina kolleksiyasi va garaj (v0.7, crime.gd)
+- [x] 295. Retro mashinalar (o'z nomi bilan) (v0.7, crime.gd)
+- [x] 296. Glushitel tuningi
+- [x] 297. Fara va gabarit ranglari
+
+## Onlayn qo'shimcha
+- [o] 298. Onlayn militsiya
+- [o] 299. Onlayn sud
+- [o] 300. Tuman hokimi saylovi
+- [o] 301. Umumiy server tadbirlari
+- [o] 302. O'yinchilar bizneslari raqobati
+- [o] 303. Do'stlar bilan uy bo'lishish
+
+## Kamera va media
+- [ ] 304. Oxirgi 30 soniyani qayta ko'rish
+- [ ] 305. Kino montaj rejimi
+- [ ] 306. Skrinshotni Telegramga ulashish
+- [ ] 307. Striming rejimi (mualliflik huquqisiz musiqa)
+
+## Mukofot va motivatsiya
+- [x] 308. Kundalik kirish sovg'asi (v0.5)
+- [ ] 309. Mavsumiy tadbirlar va maxsus mashinalar
+- [x] 310. Unvonlar: "Chilonzor qiroli", "Eng tez taksist" (v0.5)
+- [x] 311. Tumanni 100% tugatish mukofoti (v0.6)
+
+## Haqiqiy Toshkent joylari
+- [~] 312. Magic City va Anhor bo'yi sayr joylari
+- [ ] 313. Hayvonot bog'i
+- [ ] 314. Botanika bog'i
+- [x] 315. Mustaqillik maydonidagi favvoralar
+- [ ] 316. Olay bozori va Chorsu ichki rastalari
+- [ ] 317. Savdo markazlari (o'z nomi bilan)
+- [x] 318. Stadion
+- [ ] 319. Aeroport
+- [x] 320. Shimoliy va Janubiy vokzal
+- [ ] 321. Ring yo'li va Kichik halqa yo'li
+- [ ] 322. Bodomzor, Mingo'rik, Qo'yliq
+- [ ] 323. Ko'priklar va yer osti o'tish yo'llari
+
+## Ovqat madaniyati
+- [x] 324. Osh markazi, tushlikda navbat
+- [x] 325. Somsa tandiri, non do'koni (v0.5)
+- [x] 326. Shashlik va kabob joylari
+- [x] 327. Fast-fud kafelari
+- [x] 328. Har taomning o'z ta'siri
+- [x] 329. Uyda qozon osish
+
+## Bayramlar va tadbirlar
+- [x] 330. Yangi yil: archa va salyut
+- [~] 331. Navro'z: sumalak va ko'pkari mini-o'yini
+- [ ] 332. Ramazonda iftor vaqtida bo'sh ko'chalar
+- [x] 333. Mustaqillik kuni konserti
+- [x] 334. Futbol kuni stadion atrofida tirbandlik
+- [x] 335. Gap-gashtak va tug'ilgan kunlar
+
+## Militsiya chuqurroq
+- [x] 336. Jarima kvitansiyasi va to'lash muddati (v0.5)
+- [x] 337. Jarima maydonchasi (v0.5)
+- [x] 338. Guvohnomadan mahrum qilish (v0.5)
+- [x] 339. Charchab haydasangiz ekran xiralashadi (v0.5)
+- [x] 340. Radar ogohlantiruvchi qurilma (v0.5)
+- [x] 341. Kamera rasmi telefonga jarima bilan keladi (v0.5)
+
+## Mashina tafsilotlari
+- [x] 342. Shina yorilishi va zapaska (v0.5)
+- [x] 343. Moy almashtirish va servis (v0.5)
+- [x] 344. Akkumulyator, qishda o't olmaslik (v0.5)
+- [x] 345. Konditsioner benzin ko'proq yeydi (v0.5)
+- [x] 346. Kalit yo'qolishi va zaxira kalit
+- [x] 347. Signalizatsiya
+
+## Telefon ichida
+- [x] 348. Ijtimoiy tarmoq: postlar, layklar
+- [x] 349. Bloger bo'lib pul topish
+- [x] 350. Onlayn buyurtma va kuryer
+- [x] 351. Bank o'tkazmalari
+- [ ] 352. Navigatorda tirbandlik
+- [x] 353. Telefonda mini-o'yinlar
+
+## Dunyo his-tuyg'usi
+- [~] 354. Shamol: daraxt, axlat, bayroqlar (v0.6 qisman)
+- [ ] 355. Yozda issiqdan havo titrashi
+- [x] 356. Kuzda to'kilgan barglar (v0.6)
+- [x] 357. Bahorda gullagan o'riklar (v0.6)
+- [x] 358. Ko'lmaklar asta quriydi (v0.6)
+- [~] 359. Kechasi itlar hurishi, ertalab xo'rozlar (v0.6 qisman)
+
+## O'yinchi tanlovlari
+- [x] 360. Halol odam yoki jinoyatchi yo'li (v0.6)
+- [x] 361. Har yo'lning o'z oxiri va mukofotlari (v0.6)
+- [x] 362. Ota-ona bilan munosabat (v0.6)
+- [x] 363. Do'stlar yordam so'rab qo'ng'iroq qiladi (v0.6 qisman)
+
+## Holat: 2026-12-12 15:25 (pauza, egasi "davom et" deguncha)
+- Tayyor [x]: 176 / 363 · qisman [~]: 22 · onlayn, keyinga [o]: 21 · qolgan [ ]: 144
+- Kod: `claude/v0.5-hayot` (PR #4), VERSION 0.6.0, CHANGELOG yozildi, exe eksport qilindi.
+- `updates` branchiga v0.6.0 hali chiqarilmadi (pauza vaqtida avtomatik rejim to'xtatdi). Avto-yangilanish hozir 0.5.0 ni beradi.
+
+### Keyingi qadamlar
+1. v0.6.0 ni chiqarish: `bash tools/publish_update.sh`, zipni /mnt/project-files/toshkent-simulator/ ga.
+2. PR #4 ni merge qilish uchun egasidan bir marta so'rash.
+3. Transport: mototsikl/skuter (231), velosiped/samokat (232), avtobusda yo'lovchi (233), metro (49).
+4. Shahar joylari: Magic City/Anhor (312), Chorsu ichi (316), stadion (318), vokzallar (320), ko'priklar (323), osh markazi (324), shashlik/fast-fud (326, 327, 328).
+5. Jinoyat yo'li: to'dalar hududlari (287), mashina o'g'irlash buyurtmalari (288), qarz undirish (289), agent (291), tungi yig'ilishlar (292).
+6. Tuzatishlar: 182-190, 195, 198, 203-205, 208; menyu (149, 150, 169, 175).
+7. 3D model kerak (yuzlar, pachoqlanish, eshik animatsiyasi): 4, 10, 12, 13.

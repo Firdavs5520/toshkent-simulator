@@ -18,6 +18,19 @@ const Hud = preload("res://scripts/hud.gd")
 const Menus = preload("res://scripts/menus.gd")
 const PlayerCar = preload("res://scripts/player_car.gd")
 const OnFoot = preload("res://scripts/on_foot.gd")
+const Life = preload("res://scripts/life.gd")
+const Economy = preload("res://scripts/economy.gd")
+const WorldLife = preload("res://scripts/world_life.gd")
+const Story = preload("res://scripts/story.gd")
+const PhoneOS = preload("res://scripts/phone_os.gd")
+const Activities = preload("res://scripts/activities.gd")
+const Lifestyle = preload("res://scripts/lifestyle.gd")
+const Transport = preload("res://scripts/transport.gd")
+const Places = preload("res://scripts/places.gd")
+const Crime = preload("res://scripts/crime.gd")
+const Safety = preload("res://scripts/safety.gd")
+const Cinema = preload("res://scripts/cinema.gd")
+const Humanoid = preload("res://scripts/humanoid.gd")
 const CarFactory = preload("res://scripts/car_factory.gd")
 const UI = preload("res://scripts/ui_kit.gd")
 const Lang = preload("res://scripts/lang.gd")
@@ -37,6 +50,18 @@ var hud
 var menus
 var car
 var foot
+var life
+var econ
+var world
+var story
+var phone
+var acts
+var style
+var transport
+var places
+var crime
+var safety
+var cinema
 var cam: Camera3D
 var sun: DirectionalLight3D
 var env: Environment
@@ -76,7 +101,9 @@ var _poi_near := ""
 const POI_ACTIONS := {
 	"dxm": "Pasport va hujjatlar", "sim": "SIM karta", "school": "Avtomaktab", "tuning": "Tuning va ta'mir",
 	"fuel": "Yoqilg'i quyish", "gas": "Metan quyish", "hospital": "Kasalxona", "police": "Militsiya bo'limi",
-	"home": "Uy va garaj", "post": "Pochta", "dealer": "Avtosalon",
+	"home": "Uy va garaj", "post": "Pochta", "dealer": "Avtosalon", "choyxona": "Choyxona: osh va choy", "somsa": "Somsa sotib olish", "moyka": "Avtomoyka",
+	"osh": "Osh markazi", "kabob": "Kabobxona", "fastfud": "Fast-fud", "kino": "Kinoteatr",
+	"sport": "Sport zal", "sartarosh": "Sartaroshxona", "kiyim": "Kiyim do'koni",
 }
 
 func _ready() -> void:
@@ -84,6 +111,11 @@ func _ready() -> void:
 	settings.main = self
 	add_child(settings)
 	state = GameState.new()
+	_post_fx()
+	cinema = Cinema.new()
+	add_child(cinema)
+	cinema.setup(self)
+	ThemeDB.fallback_font = UI.body_font(700)   # Label3D lar ham yangi shriftda
 	var layer := CanvasLayer.new()
 	layer.layer = 5
 	add_child(layer)
@@ -156,6 +188,43 @@ func _boot() -> void:
 	jobs = Jobs.new()
 	add_child(jobs)
 	jobs.setup(self)
+	life = Life.new()
+	life.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(life)
+	life.setup(self)
+	econ = Economy.new()
+	add_child(econ)
+	econ.setup(self)
+	world = WorldLife.new()
+	world.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(world)
+	world.setup(self)
+	story = Story.new()
+	story.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(story)
+	story.setup(self)
+	acts = Activities.new()
+	acts.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(acts)
+	acts.setup(self)
+	style = Lifestyle.new()
+	add_child(style)
+	style.setup(self)
+	transport = Transport.new()
+	transport.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(transport)
+	transport.setup(self)
+	places = Places.new()
+	places.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(places)
+	places.setup(self)
+	crime = Crime.new()
+	crime.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(crime)
+	crime.setup(self)
+	safety = Safety.new()
+	add_child(safety)
+	safety.setup(self)
 	updater = Updater.new()
 	add_child(updater)
 	hud = Hud.new()
@@ -163,6 +232,9 @@ func _boot() -> void:
 	ui_root.move_child(hud, 0)
 	hud.setup(self, city)
 	hud.visible = false
+	phone = PhoneOS.new()
+	add_child(phone)
+	phone.setup(self)
 	settings.apply()
 	menus.show_loading(0.65, Lang.t("Grafika tayyorlanmoqda"))
 	await _warmup()
@@ -176,6 +248,36 @@ func _boot() -> void:
 		_shots()
 	elif "--chilshots" in args:
 		_chil_shots()
+	elif "--lifeshots" in args:
+		_life_shots()
+	elif "--worldshots" in args:
+		_world_shots()
+	elif "--v6shots" in args:
+		_v6_shots()
+	elif "--v7shots" in args:
+		_v7_shots()
+	elif "--v8shots" in args:
+		_v8_shots()
+	elif "--v9shots" in args:
+		_v9_shots()
+	elif "--v10shots" in args:
+		_v10_shots()
+	elif "--v11shots" in args:
+		_v11_shots()
+	elif "--personshots" in args:
+		_person_shots()
+	elif "--lookshots" in args:
+		_look_shots()
+	elif "--menushots" in args:
+		_menu_shots()
+	elif "--introshots" in args:
+		_intro_shots()
+	elif "--phoneshots" in args:
+		_phone_shots()
+	elif "--carshots" in args:
+		_car_shots()
+	elif "--talkshots" in args:
+		_talk_shots()
 	else:
 		menus.show_main()
 		if updater.REPO != "":
@@ -227,21 +329,41 @@ func _env() -> void:
 	env = Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	# osmondan keladigan yorug'lik: soyali tomonlar ko'kish, quyosh tomoni iliq (tekis kulrang emas)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_sky_contribution = 0.85
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = 1.05
+	env.tonemap_exposure = 1.0
+	env.tonemap_white = 6.0
 	env.glow_enabled = true
-	env.glow_hdr_threshold = 1.2
+	env.glow_hdr_threshold = 0.95
+	env.glow_bloom = 0.04
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	env.fog_density = 0.0015
-	env.fog_sky_affect = 0.25
+	env.fog_aerial_perspective = 0.55
+	env.fog_sky_affect = 0.3
 	env.ssr_max_steps = 32
+	env.ssao_radius = 1.6
+	env.ssao_intensity = 2.2
+	env.ssao_power = 1.6
+	env.ssao_detail = 0.6
+	env.ssao_light_affect = 0.15
+	env.ssil_radius = 6.0
+	env.ssil_intensity = 0.8
+	env.sdfgi_use_occlusion = true
+	env.sdfgi_cascades = 4
+	env.sdfgi_min_cell_size = 0.4
+	env.sdfgi_energy = 0.9
 	env.volumetric_fog_density = 0.004
 	env.volumetric_fog_length = 160.0
+	env.volumetric_fog_sky_affect = 0.0
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.08
-	env.adjustment_saturation = 1.1
+	env.adjustment_contrast = 1.06
+	env.adjustment_saturation = 1.12
+	env.adjustment_color_correction = _grade_lut()
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -255,6 +377,17 @@ func _env() -> void:
 	add_child(sun)
 	_set_daylight(0.0)
 
+## Rang gradatsiyasi (har kanal uchun egri chiziq): soyalar biroz salqin firuza,
+## yorug' joylar iliq quyoshli, o'rtasi tabiiy. Toshkentning yozgi kuni.
+func _grade_lut() -> GradientTexture1D:
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.18, 0.5, 0.8, 1.0])
+	g.colors = PackedColorArray([Color(0.0, 0.012, 0.025), Color(0.15, 0.175, 0.19), Color(0.51, 0.5, 0.47), Color(0.83, 0.8, 0.74), Color(1.0, 0.98, 0.93)])
+	var t := GradientTexture1D.new()
+	t.gradient = g
+	t.width = 256
+	return t
+
 ## Grafika sifati: 0 past ... 3 ultra (settings.gd chaqiradi)
 func apply_quality(q: int, vd: float) -> void:
 	view_distance = vd
@@ -262,9 +395,10 @@ func apply_quality(q: int, vd: float) -> void:
 		cam.far = vd + 300.0
 	env.ssao_enabled = q >= 1
 	env.ssr_enabled = q >= 2
-	env.ssil_enabled = q >= 3
+	env.ssil_enabled = q >= 2
 	env.volumetric_fog_enabled = q >= 3
-	env.sdfgi_enabled = false
+	# global yoritish (112): yuqori va ultra sifatda, RTX 3050 da ham 60 FPS atrofida
+	env.sdfgi_enabled = q >= 2
 	env.glow_enabled = q >= 1
 	sun.shadow_enabled = q >= 1
 	sun.directional_shadow_max_distance = [90.0, 140.0, 200.0, 300.0][q]
@@ -279,8 +413,8 @@ func _set_daylight(n: float) -> void:
 	var bad := 0.0
 	if weather:
 		bad = 0.6 if weather.weather in ["Yomg'ir", "Qor"] else (0.4 if weather.weather == "Tuman" else 0.0)
-	var top := Color(0.22, 0.47, 0.85).lerp(Color(0.5, 0.55, 0.6), bad)
-	var hor := Color(0.72, 0.8, 0.88).lerp(Color(0.7, 0.72, 0.75), bad)
+	var top := Color(0.13, 0.36, 0.78).lerp(Color(0.5, 0.55, 0.6), bad)
+	var hor := Color(0.7, 0.79, 0.88).lerp(Color(0.7, 0.72, 0.75), bad)
 	sky_mat.sky_top_color = top.lerp(Color(0.01, 0.02, 0.07), n)
 	sky_mat.sky_horizon_color = hor.lerp(Color(0.08, 0.1, 0.2), n)
 	# tong pushti, kechqurun oltin (111-band)
@@ -290,10 +424,11 @@ func _set_daylight(n: float) -> void:
 	sky_mat.sky_top_color = sky_mat.sky_top_color.lerp(Color(0.32, 0.4, 0.7), g * 0.4)
 	sky_mat.ground_horizon_color = sky_mat.sky_horizon_color
 	sky_mat.ground_bottom_color = Color(0.4, 0.38, 0.33).lerp(Color(0.02, 0.02, 0.04), n)
-	sun.light_energy = lerpf(lerpf(1.3, 0.55, bad), 0.22, n)
-	sun.light_color = Color(1.0, 0.95, 0.86).lerp(gc, g * 0.85).lerp(Color(0.55, 0.65, 1.0), n)
-	env.ambient_light_color = Color(0.62, 0.68, 0.76).lerp(Color(0.22, 0.27, 0.42), n)
-	env.ambient_light_energy = lerpf(0.9, 1.3, n)
+	sun.light_energy = lerpf(lerpf(2.3, 0.8, bad), 0.22, n)
+	sun.light_color = Color(1.0, 0.93, 0.8).lerp(gc, g * 0.85).lerp(Color(0.55, 0.65, 1.0), n)
+	env.ambient_light_color = Color(0.55, 0.65, 0.8).lerp(Color(0.22, 0.27, 0.42), n)
+	env.ambient_light_energy = lerpf(0.75, 1.3, n)
+	env.ambient_light_sky_contribution = lerpf(0.85, 0.3, n)
 	env.fog_light_color = Color(0.75, 0.82, 0.9).lerp(gc, g * 0.5).lerp(Color(0.04, 0.06, 0.13), n)
 	env.fog_density = 0.0015 + (0.012 if bad == 0.4 else bad * 0.004)
 	env.glow_intensity = lerpf(0.3, 0.7, n)
@@ -488,6 +623,11 @@ func start_game(slot: int, fresh: bool) -> void:
 		state.slot = slot
 	in_prison = 0.0
 	temp_vehicle = false
+	if cinema:
+		cinema.stop()
+		cinema.fade_to(0.0, 0.3)
+	radio.menu_music(false)
+	phone.bind_state()
 	jobs.stop(false)
 	police.clear()
 	waypoint = null
@@ -503,11 +643,41 @@ func start_game(slot: int, fresh: bool) -> void:
 	_snap_camera()
 	_capture_mouse()
 	hud.toast("Xush kelibsiz, Toshkent! Saqlash joyi: %d" % slot)
+	econ.reset_day()
+	if not "--autotest" in OS.get_cmdline_user_args():
+		econ.login_gift()
+	if state.impounded:
+		car.reset_to(IMPOUND, 0.0)
 	if fresh:
 		save_game()
+	if fresh and _intro_allowed():
+		state.hour = 7.7
+		_update_env(true)
+		hud.visible = false
+		cinema.play_intro(func():
+			hud.visible = true
+			_snap_camera()
+			story.begin_first())
+
+## Intro faqat oddiy o'yinda (sinov va skrinshot rejimlarida emas, `--introshots` bundan mustasno).
+func _intro_allowed() -> bool:
+	var args := OS.get_cmdline_user_args()
+	if "--introshots" in args:
+		return true
+	for a in args:
+		if String(a).begins_with("--"):
+			return false
+	return true
 
 func _apply_car() -> void:
-	car.set_spec(state.car, state.tune(state.car))
+	var lk: Dictionary = state.look
+	car.set_rider(lk.get("shirt", Color(0.1, 0.12, 0.14)), lk.get("pants", Color(0.18, 0.22, 0.35)))
+	radio.exhaust = int(state.tune(state.car).get("exhaust", 0))
+	if state.plate == "":
+		state.plate = CarFactory.plate_text()
+	var tn: Dictionary = state.tune(state.car).duplicate()
+	tn["plate"] = state.plate
+	car.set_spec(state.car, tn)
 	car.head_light.light_energy = nt * 8.0
 
 func save_game() -> void:
@@ -542,7 +712,7 @@ func _capture_mouse() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func ui_open() -> bool:
-	return menus.any_open() or hud.bigmap.visible
+	return menus.any_open() or hud.bigmap.visible or (story != null and story.dialog_open) or (cinema != null and cinema.busy())
 
 func _snap_camera() -> void:
 	cam.reset_physics_interpolation()
@@ -586,8 +756,17 @@ func _exit_car() -> void:
 
 func _try_enter_car() -> void:
 	if foot.position.distance_to(car.position) < 4.5:
+		if state.impounded:
+			hud.toast("Mashina jarima maydonchasida: Militsiya bo'limida to'lov qiling (E)", Color(1, 0.6, 0.3))
+			return
+		if not style.can_enter_car():
+			return
+		if not econ.engine_starts():
+			return
 		_enter_car_mode()
 		_snap_camera()
+	elif crime.try_carjack():
+		return
 	else:
 		hud.toast("Mashinangiz uzoqda. Xaritada oq strelka bilan ko'rsatilgan", Color(1, 0.6, 0.3))
 
@@ -604,6 +783,37 @@ func set_temp_vehicle(idx: int, extra: String) -> void:
 		car.position = foot.position + Vector3(2, 0, 0)
 		_enter_car_mode()
 	car.set_interior(cam_mode == 2)
+
+## Avtosalondan sinab ko'rish (165): 60 soniya, keyin salonga qaytariladi.
+var test_drive_t := 0.0
+func start_test_drive(idx: int) -> void:
+	if jobs.active():
+		hud.toast("Avval ishni tugating", Color(1, 0.6, 0.4))
+		return
+	var d: Vector3 = city.poi_nodes["dealer"]
+	foot.position = d + Vector3(0, 0.3, 0)
+	set_temp_vehicle(idx, "")
+	car.reset_to(d, 0.0)
+	_snap_camera()
+	test_drive_t = 60.0
+	hud.toast("Sinov haydovi: 60 soniya", UI.CYAN)
+
+func _test_drive(delta: float) -> void:
+	if test_drive_t <= 0.0:
+		return
+	test_drive_t -= delta
+	hud.set_hint("Sinov: %d s" % int(test_drive_t))
+	if test_drive_t <= 0.0 or not temp_vehicle:
+		test_drive_t = 0.0
+		var d: Vector3 = city.poi_nodes["dealer"]
+		car.v = 0.0
+		if mode == "car":
+			_exit_car()
+		restore_vehicle()
+		car.reset_to(state.car_pos, state.car_heading)
+		foot.position = d + Vector3(3, 0.3, 0)
+		_snap_camera()
+		hud.toast("Sinov tugadi. Yoqdimi? Avtosalonda sotib oling", UI.CYAN)
 
 func restore_vehicle() -> void:
 	if not temp_vehicle:
@@ -622,7 +832,20 @@ func switch_car(idx: int) -> void:
 
 # ---------- qonun: jarima, militsiya, qamoq ----------
 
-func pay_fine(sum: int, reason: String) -> void:
+const IMPOUND := Vector3(-112, 0, 263)   # jarima maydonchasi (militsiya bo'limi yonida)
+
+## Qiyinlik koeffitsienti (248): jarimalar, ochlik tezligi.
+func diff() -> float:
+	return [0.6, 1.0, 1.4][clampi(int(settings.data.get("difficulty", 1)), 0, 2)]
+
+func pay_fine(sum: int, reason: String, now := false) -> void:
+	sum = int(sum * diff())
+	if not now and ("amera" in reason or "radar" in reason):
+		econ.receipt(sum, reason)
+		state.stats["fines"] = int(state.stats.get("fines", 0)) + 1
+		state.fines.push_front({"text": reason, "sum": sum})
+		hud.toast("📷 Jarima kvitansiyasi: %s (%s so'm) · telefonga keldi" % [reason, fmt(sum)], Color(1, 0.55, 0.35))
+		return
 	state.add_money(-sum, "Jarima: " + reason)
 	state.stats["fines"] = int(state.stats.get("fines", 0)) + 1
 	state.fines.push_front({"text": reason, "sum": sum})
@@ -636,7 +859,11 @@ func _police_sees(r := 70.0) -> bool:
 
 func on_ped_hit() -> void:
 	state.health[state.car] = maxf(0.0, cur_health() - 5.0)
-	police.violation("Piyodani urib yubordi", 2, 1000000, true)
+	police.violation("Piyodani urib yubordi", 2, 1000000, _police_sees(70.0))
+	econ.strike("piyodani urish")
+	if not _police_sees(70.0):
+		world.witness()
+	state.rep = int(state.rep) - 3
 	jobs.on_hit(10.0)
 
 func arrest(level: int) -> void:
@@ -646,9 +873,10 @@ func arrest(level: int) -> void:
 	state.stats["prison"] = int(state.stats.get("prison", 0)) + 1
 	state.message("Sud", "Siz %d yulduzli qidiruvdan keyin ushlandingiz. Jarima %s so'm va %d soniya qamoq." % [level, fmt(fine), 30 * level])
 	in_prison = 30.0 * level
-	# mashina jarima maydonchasiga emas, uy oldiga qo'yiladi
-	var home: Vector3 = city.poi_nodes["home"]
-	car.reset_to(home + Vector3(8, 0, 0), 0.0)
+	# mashina jarima maydonchasiga olib ketiladi (337)
+	state.impounded = not temp_vehicle
+	state.rep = int(state.rep) - 5
+	car.reset_to(IMPOUND, 0.0)
 	car.set_interior(false)
 	mode = "foot"
 	car.driving = false
@@ -663,7 +891,7 @@ func arrest(level: int) -> void:
 func _release() -> void:
 	in_prison = 0.0
 	foot.position = Vector3(City.PRISON.x, 0.3, City.PRISON.y + 44.0)
-	hud.toast("Ozodsiz! Mashinangiz uy oldida", UI.NEON)
+	hud.toast("Ozodsiz! Mashinangiz jarima maydonchasida (Militsiya bo'limi)", UI.NEON)
 	waypoint = Vector2(car.position.x, car.position.z)
 	_refresh_target()
 
@@ -678,11 +906,9 @@ func _check_laws(delta: float) -> void:
 		police.violation("Guvohnomasiz haydash", 1, 0, true)
 	# tezlik: shaharda 80 km/soat
 	if sp > 22.3 and jobs.kind != "ambulance":
+		# kamera jarimalari endi radar ustunlarida (life.gd)
 		if _police_sees(60.0):
 			police.violation("Tezlikni oshirish", 1, 0, true)
-		elif _viol_t <= 0.0 and _near_intersection(Vector2(pp.x, pp.z), 20.0):
-			_viol_t = 20.0
-			pay_fine(250000, "Tezlikni oshirish (kamera)")
 	# qizil chiroq
 	var p2 := Vector2(pp.x, pp.z)
 	var inside := _near_intersection(p2, 10.0)
@@ -694,6 +920,7 @@ func _check_laws(delta: float) -> void:
 			if jobs.kind != "ambulance":
 				if _police_sees(80.0):
 					police.violation("Qizil chiroqdan o'tish", 1, 0, true)
+					econ.strike("qizil chiroq")
 				elif police.cool("red_cam", 10.0):
 					pay_fine(300000, "Qizil chiroqdan o'tish (kamera)")
 	_in_cross = inside
@@ -712,12 +939,22 @@ func _input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var s: float = float(settings.data["mouse"]) * 0.01
 		cam_yaw -= e.relative.x * s
-		cam_pitch = clampf(cam_pitch - e.relative.y * s, -1.2, 0.5)
+		var iy := -1.0 if settings.data.get("invert_y", false) else 1.0
+		cam_pitch = clampf(cam_pitch - e.relative.y * s * iy, -1.2, 0.5)
 
 func _unhandled_input(e: InputEvent) -> void:
 	if not booted:
 		return
 	if menus.rebinding != "":
+		return
+	if cinema.busy():
+		var adv: bool = e is InputEventKey and e.pressed and not e.echo and (e as InputEventKey).keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_E]
+		if cinema.talking and adv:
+			cinema.next_line()
+			get_viewport().set_input_as_handled()
+		elif e.is_action_pressed("menu") or adv:
+			cinema.skip()
+			get_viewport().set_input_as_handled()
 		return
 	if e.is_action_pressed("menu"):
 		if not running and menus.any_open() and menus.can_back():
@@ -736,11 +973,15 @@ func _unhandled_input(e: InputEvent) -> void:
 	if not running:
 		return
 	if e.is_action_pressed("map"):
+		if state.tut == 1:
+			state.tut = 2
 		if hud.toggle_bigmap():
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		else:
 			_capture_mouse()
 	elif e.is_action_pressed("phone"):
+		if state.tut == 2:
+			state.tut = 3
 		if menus.toggle_phone():
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		else:
@@ -753,6 +994,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		else:
 			_try_enter_car()
 	elif e.is_action_pressed("interact"):
+		if life.pay_gang() or econ.change_tire() or acts.interact() or transport.interact() or places.interact() or crime.interact() or world.interact() or story.interact():
+			return
 		if _poi_near != "":
 			menus.open_shop(_poi_near)
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -795,6 +1038,17 @@ func _fix_teleports() -> void:
 	_last_car = car.position
 	_last_foot = foot.position
 
+## Mashinaga zarba: shikast, ish, guvohlar, effektlar (devor, mashina, daraxt, ustun).
+func apply_impact(s: float) -> void:
+	if not temp_vehicle:
+		var h := maxf(0.0, cur_health() - s * 1.6)
+		state.health[state.car] = h
+		if h <= 0.0:
+			hud.toast("Mashina buzildi! Ta'mirga olib boring yoki evakuator chaqiring", Color(1, 0.4, 0.35))
+	jobs.on_hit(s)
+	world.on_crash(s)
+	_crash_fx(s)
+
 func _physics_process(delta: float) -> void:
 	if not booted:
 		return
@@ -804,7 +1058,10 @@ func _physics_process(delta: float) -> void:
 		return
 	var inp := _inp()
 	if mode == "car":
-		var used: float = car.drive(delta, inp, cur_fuel(), cur_health())
+		# yo'l holati (53, 99): yomg'irda va qorda sirpanchiq
+		car.grip = {"Yomg'ir": 0.75, "Qor": 0.5, "Tuman": 0.95}.get(weather.weather, 1.0) * acts.grip_bonus()
+		car.nitro_have = bool(state.tune(state.car).get("nitro", false)) and not temp_vehicle
+		var used: float = car.drive(delta, inp, cur_fuel(), cur_health()) * econ.fuel_mult()
 		if temp_vehicle:
 			temp_fuel = maxf(0.0, temp_fuel - used)
 		else:
@@ -813,12 +1070,7 @@ func _physics_process(delta: float) -> void:
 				hud.toast("Yoqilg'i tugadi! Telefon → Evakuator yoki zapravkaga", Color(1, 0.45, 0.35))
 			state.fuel[state.car] = f
 		if car.last_impact > 3.0:
-			if not temp_vehicle:
-				var h := maxf(0.0, cur_health() - car.last_impact * 1.6)
-				state.health[state.car] = h
-				if h <= 0.0:
-					hud.toast("Mashina buzildi! Ta'mirga olib boring yoki evakuator chaqiring", Color(1, 0.4, 0.35))
-			jobs.on_hit(car.last_impact)
+			apply_impact(car.last_impact)
 	else:
 		car.idle(delta)
 		if in_prison > 0.0:
@@ -839,13 +1091,14 @@ func _process(delta: float) -> void:
 	_camera(delta)
 	# tovush
 	if mode == "car":
-		radio.engine_freq = 32.0 + absf(car.v) * 3.2 + (8.0 if Input.is_action_pressed("gas") else 0.0)
-		radio.engine_vol = 0.22 if cur_fuel() > 0.0 else 0.0
+		radio.engine_freq = (32.0 + absf(car.v) * 3.2 + (8.0 if Input.is_action_pressed("gas") else 0.0)) * float([1.0, 0.85, 0.74][radio.exhaust])
+		radio.engine_vol = (0.0 if car.spec.get("rent", false) else (0.16 if car.is_two() else 0.22)) if cur_fuel() > 0.0 else 0.0
 		radio.horn_on = Input.is_action_pressed("horn") and not ui_open()
 	else:
 		radio.engine_vol = 0.0
 		radio.horn_on = false
 	radio.volume = float(settings.data["music"])
+	radio.sfx = float(settings.data["sfx"])
 	# qamoq
 	if in_prison > 0.0:
 		in_prison -= delta
@@ -871,11 +1124,41 @@ func _process(delta: float) -> void:
 		marker.get_node("Arrow").position.y = 9.0 + sin(Time.get_ticks_msec() / 300.0) * 0.8
 	_check_laws(delta)
 	_check_poi()
+	_tutorial()
+	_test_drive(delta)
 	# avtomatik saqlash
 	_save_t -= delta
 	if _save_t <= 0.0:
 		_save_t = 60.0
 		save_game()
+
+## Birinchi kirishda o'rgatish (173): har bosqich bajarilganda keyingisi.
+var _tut_start := Vector3.ZERO
+func _tutorial() -> void:
+	var t: int = state.tut
+	if t >= 5 or ui_open():
+		return
+	var k := func(a: String) -> String: return settings.key_name(a)
+	match t:
+		0:
+			if _tut_start == Vector3.ZERO:
+				_tut_start = car.position
+			hud.set_hint("O'rgatish 1/5: %s %s %s %s bilan haydang" % [k.call("gas"), k.call("left"), k.call("brake"), k.call("right")])
+			if car.position.distance_to(_tut_start) > 40.0:
+				state.tut = 1
+		1:
+			hud.set_hint("O'rgatish 2/5: %s bilan katta xaritani oching, manzilni belgilang" % k.call("map"))
+		2:
+			hud.set_hint("O'rgatish 3/5: %s bilan telefonni oching (ish, bank, xabarlar)" % k.call("phone"))
+		3:
+			hud.set_hint("O'rgatish 4/5: %s bilan mashinadan tushing" % k.call("enter_car"))
+			if mode == "foot":
+				state.tut = 4
+		4:
+			hud.set_hint("O'rgatish 5/5: ko'k belgiga boring va %s bosing: pasport oling" % k.call("interact"))
+			if _poi_near != "" or state.passport:
+				state.tut = 5
+				hud.toast("O'rgatish tugadi. Omad, Toshkent sizniki!", UI.NEON)
 
 func _check_poi() -> void:
 	var pp := player_pos()
@@ -885,13 +1168,29 @@ func _check_poi() -> void:
 	if in_prison > 0.0:
 		hud.set_prompt("")
 		return
+	prompt = story.prompt(pp)
 	for pz in City.POIS:
+		if prompt != "":
+			break
 		if pz["id"] == "prison":
 			continue
 		if p2.distance_to(pz["pos"]) < 9.0:
 			_poi_near = pz["id"]
 			prompt = "E: " + POI_ACTIONS.get(pz["id"], pz["name"])
 			break
+	if prompt == "":
+		prompt = acts.prompt(pp)
+	if prompt == "":
+		prompt = transport.prompt(pp)
+	if prompt == "":
+		prompt = places.prompt(pp)
+	if prompt == "":
+		prompt = crime.prompt(pp)
+	if prompt == "":
+		prompt = world.prompt(pp)
+	if prompt == "" and mode == "foot" and world.near_cart(pp):
+		_poi_near = "somsa"
+		prompt = "E: somsa sotib olish"
 	if prompt == "" and mode == "foot" and foot.position.distance_to(car.position) < 4.5:
 		prompt = "F: " + Lang.t("Mashinaga o'tirish")
 	hud.set_prompt(prompt)
@@ -915,24 +1214,116 @@ func _camera(delta: float) -> void:
 			cam.look_at(look, ct.basis.y)
 			cam.fov = 75.0
 			return
-		cam.fov = 68.0 + clampf(absf(car.v) / 30.0, 0.0, 1.0) * 8.0
+		# past, yaqin quvish kamerasi: tezlik oshsa orqaga tortiladi, burilishda biroz og'adi
+		var spd: float = absf(car.v)
+		var sk: float = clampf(spd / 32.0, 0.0, 1.0)
+		cam.fov = 66.0 + sk * 14.0
 		var f: Vector3 = ct.basis.z.normalized()
-		var dist := 9.0 if cam_mode == 0 else 15.0
-		var hgt := 3.6 if cam_mode == 0 else 6.5
+		var two: bool = car.is_two()
+		var dist: float = (5.4 if two else 6.4) + sk * 1.6 if cam_mode == 0 else 13.0
+		var hgt: float = (1.75 if two else 2.05) + sk * 0.2 if cam_mode == 0 else 5.5
 		var want: Vector3 = ct.origin - f * dist + Vector3.UP * hgt
-		cam.position = cam.position.lerp(want, minf(1.0, delta * 5.0))
-		cam.look_at(ct.origin + f * 5.0 + Vector3.UP * 1.4, Vector3.UP)
+		want = _cam_clip(ct.origin + Vector3.UP * 1.4, want, car.get_rid())
+		cam.position = cam.position.lerp(want, minf(1.0, delta * (5.0 + spd * 0.06)))
+		var look: Vector3 = ct.origin + f * (6.0 + spd * 0.22) + Vector3.UP * (1.05 if cam_mode == 0 else 1.4)
+		if _shake > 0.0:
+			_shake = maxf(0.0, _shake - delta * 2.5)
+			cam.position += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * _shake * 0.35
+		# yo'l titrashi katta tezlikda
+		var t := Time.get_ticks_msec() / 1000.0
+		cam.position.y += (sin(t * 23.0) * 0.5 + sin(t * 37.0) * 0.5) * 0.012 * sk * sk
+		_cam_roll = lerpf(_cam_roll, -float(car.steer) * sk * 0.05, minf(1.0, delta * 3.0))
+		cam.look_at(look, Vector3.UP.rotated(f, _cam_roll))
+		if car.nitro_on:
+			cam.fov = minf(cam.fov + 10.0, 92.0)
+		if fx_mat:
+			fx_mat.set_shader_parameter("blur", clampf((spd - 14.0) / 30.0, 0.0, 1.0) * 0.06 + (0.03 if car.nitro_on else 0.0))
 	else:
-		cam.fov = 70.0
-		var pivot: Vector3 = foot.get_global_transform_interpolated().origin + Vector3.UP * 1.6
-		var off := Vector3(-sin(cam_yaw) * cos(cam_pitch), -sin(cam_pitch), -cos(cam_yaw) * cos(cam_pitch)) * 4.2
+		cam.fov = 68.0
+		if fx_mat:
+			fx_mat.set_shader_parameter("blur", 0.0)
+		# yelka ortidan kamera: biroz o'ngda, yugurganda biroz uzoqlashadi
+		var right := Vector3(cos(cam_yaw), 0, -sin(cam_yaw))
+		var run_k: float = clampf(float(foot.speed) / 6.0, 0.0, 1.0)
+		var pivot: Vector3 = foot.get_global_transform_interpolated().origin + Vector3.UP * 1.55 - right * 0.5
+		var off := Vector3(-sin(cam_yaw) * cos(cam_pitch), -sin(cam_pitch), -cos(cam_yaw) * cos(cam_pitch)) * (3.3 + run_k * 0.6)
 		var want2 := pivot + off
 		want2.y = maxf(want2.y, 0.4)
+		want2 = _cam_clip(pivot, want2, foot.get_rid())
 		cam.position = cam.position.lerp(want2, minf(1.0, delta * 12.0))
 		cam.look_at(pivot, Vector3.UP)
 
+## Ekran effektlari (3D ustida, interfeys ostida): tezlikda harakat xiralashuvi, vinyetka, yengil don.
+var fx_mat: ShaderMaterial
+func _post_fx() -> void:
+	var l := CanvasLayer.new()
+	l.layer = 1
+	add_child(l)
+	var r := ColorRect.new()
+	r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sh := Shader.new()
+	sh.code = """
+shader_type canvas_item;
+uniform sampler2D scr : hint_screen_texture, filter_linear_mipmap;
+uniform float blur = 0.0;
+uniform float vignette = 0.28;
+uniform vec2 center = vec2(0.5, 0.55);
+void fragment() {
+	vec2 uv = SCREEN_UV;
+	vec2 d = uv - center;
+	float k = blur * smoothstep(0.08, 0.55, length(d));
+	vec3 c = vec3(0.0);
+	for (int i = 0; i < 8; i++) {
+		c += texture(scr, uv - d * k * float(i) / 8.0).rgb;
+	}
+	c /= 8.0;
+	float v = smoothstep(0.95, 0.35, length(d * vec2(1.1, 1.0)));
+	c *= mix(1.0 - vignette, 1.0, v);
+	COLOR = vec4(c, 1.0);
+}
+"""
+	fx_mat = ShaderMaterial.new()
+	fx_mat.shader = sh
+	r.material = fx_mat
+	l.add_child(r)
+
+## Kuchli urilish (96): kamera tebranadi, vaqt bir zum sekinlashadi.
+var _shake := 0.0
+var _cam_roll := 0.0
+func _crash_fx(strength: float) -> void:
+	_shake = clampf(strength / 20.0, 0.2, 1.0)
+	if strength > 14.0 and Engine.time_scale >= 1.0:
+		Engine.time_scale = 0.35
+		get_tree().create_timer(0.35, true, false, true).timeout.connect(func(): Engine.time_scale = 1.0)
+
+## Kamera devor yoki bino orqasiga o'tib ketmasin (177): nurdan to'siqgacha.
+func _cam_clip(from: Vector3, to: Vector3, ignore: RID) -> Vector3:
+	var q := PhysicsRayQueryParameters3D.create(from, to)
+	q.exclude = [ignore]
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return to
+	var hp: Vector3 = hit["position"]
+	return hp + (from - hp).normalized() * 0.35
+
+func _notification(what: int) -> void:
+	# oyna fokusni yo'qotsa: pauza va ovoz o'chadi (202, 207)
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		AudioServer.set_bus_mute(0, true)
+		if booted and running and DisplayServer.get_name() != "headless":
+			pause(true)
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		AudioServer.set_bus_mute(0, false)
+
 var _menu_a := 0.0
 func _menu_camera(delta: float) -> void:
+	if cinema and cinema.active:
+		_env_t -= delta
+		if _env_t <= 0.0:
+			_env_t = 0.5
+			_update_env()
+		return
 	_menu_a += delta * 0.04
 	var c := Vector3(0, 0, 0)
 	cam.position = c + Vector3(sin(_menu_a) * 190.0, 70.0, cos(_menu_a) * 190.0)
@@ -1028,6 +1419,620 @@ func _chil_shots() -> void:
 		city.update_lamps(v[2], max_lights)
 		await get_tree().create_timer(1.2).timeout
 		await _shot("/tmp/chil_%s.png" % v[0])
+	get_tree().quit()
+
+## v0.6 tekshiruvi: sotuvchi, hayvon, kuz, ta'mir.
+func _world_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	state.hour = 10.5
+	_update_env(true)
+	free_cam = true
+	var cp: Vector2 = world.carts[0]
+	cam.position = Vector3(cp.x - 5, 2.2, cp.y - 6)
+	cam.look_at(Vector3(cp.x, 1.2, cp.y), Vector3.UP)
+	await get_tree().create_timer(1.0).timeout
+	await _shot("/tmp/w_cart.png")
+	var a: Node3D = world.animals[0]["node"]
+	cam.position = a.position + Vector3(2.5, 1.4, 2.5)
+	cam.look_at(a.position + Vector3(0, 0.3, 0), Vector3.UP)
+	await get_tree().create_timer(0.3).timeout
+	await _shot("/tmp/w_dog.png")
+	var wk: Node3D = world.works[0]
+	cam.position = wk.position + Vector3(8, 4, 8)
+	cam.look_at(wk.position, Vector3.UP)
+	await get_tree().create_timer(0.3).timeout
+	await _shot("/tmp/w_works.png")
+	state.day = 25
+	await get_tree().create_timer(0.3).timeout
+	cam.position = Vector3(40, 40, -120)
+	cam.look_at(Vector3(0, 0, 0), Vector3.UP)
+	await get_tree().create_timer(0.6).timeout
+	await _shot("/tmp/w_autumn.png")
+	free_cam = false
+	state.day = 2
+	_update_env(true)
+	var gp: Vector3 = story._giver_pos()
+	car.reset_to(gp + Vector3(6, 0, 6), 0.0)
+	_exit_car()
+	foot.position = gp + Vector3(0, 0.3, -2.5)
+	cam_yaw = 0.0
+	_snap_camera()
+	await get_tree().create_timer(0.6).timeout
+	await _shot("/tmp/w_giver.png")
+	story.interact()
+	await get_tree().create_timer(0.5).timeout
+	await _shot("/tmp/w_dialog.png")
+	print("WORLDSHOTS season=", world.season(), " mission=", story.current().get("t", ""))
+	get_tree().quit()
+
+## v0.7 tekshiruvi: shahar joylari.
+## Intro, missiya kartasi, dialog portreti va mukofot ekrani.
+func _intro_shots() -> void:
+	start_game(3, true)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var marks := [1.2, 7.8, 15.5, 19.5, 22.0, 28.0, 31.5, 37.0]
+	var last := 0.0
+	for i in marks.size():
+		await get_tree().create_timer(marks[i] - last).timeout
+		last = marks[i]
+		await _shot("/tmp/intro_%d.png" % i)
+	await get_tree().create_timer(3.5).timeout
+	await _shot("/tmp/intro_mission.png")
+	print("INTRO active=%s mission_job=%s" % [cinema.intro, jobs.active()])
+	jobs.stop(false)
+	story.say([["Botir aka", "Assalomu alaykum, uka. Jasur seni maqtadi. Bir sinab ko'raylik."]], Callable())
+	await get_tree().create_timer(2.0).timeout
+	await _shot("/tmp/intro_dialog.png")
+	story._next()
+	story._finish()
+	await get_tree().create_timer(1.8).timeout
+	await _shot("/tmp/intro_reward.png")
+	print("INTRO mission now=%d" % state.mission)
+	get_tree().quit()
+
+## Telefon: bosh ekran, ilova, bildirishnoma, qo'ng'iroq.
+func _phone_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.sim = true
+	state.hour = 17.5
+	_update_env(true)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	await get_tree().create_timer(1.0).timeout
+	state.message("Jasur", "Bugun kechqurun Chorsuda osh! Kelasanmi?")
+	state.message("Bank", "Hisobingizga 100 000 so'm tushdi")
+	menus.toggle_phone()
+	await get_tree().create_timer(0.8).timeout
+	await _shot("/tmp/phone_home.png")
+	menus._open_app("bank")
+	await get_tree().create_timer(0.5).timeout
+	await _shot("/tmp/phone_bank.png")
+	for w in 5:
+		state.phone_wall = w
+		menus._phone_app = ""
+		menus._refresh()
+		await get_tree().create_timer(0.3).timeout
+		await _shot("/tmp/phone_wall_%d.png" % w)
+	menus.hide_all()
+	phone.incoming("Botir aka", [["Botir aka", "Uka, ish bor!"]])
+	await get_tree().create_timer(0.5).timeout
+	await _shot("/tmp/phone_call.png")
+	print("PHONE ok")
+	get_tree().quit()
+
+## Haqiqiy mashina modellari: har biri yonidan va old tomonidan.
+func _car_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 14.0
+	_update_env(true)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	free_cam = true
+	for i in 5:
+		var spec: Dictionary = CarFactory.SPECS[i]
+		var m: Node3D = CarFactory.build(spec)
+		add_child(m)
+		var p := Vector3(-60 + i * 7.0, 0, -150)
+		m.position = p
+		print("CAR %s plates=%s len=%s" % [spec["name"], m.get_node("Body").get_child(0).get_meta("plates", []), m.get_node("Body").get_child(0).get_meta("len", 0)])
+	await get_tree().create_timer(1.0).timeout
+	for i in 5:
+		var x := -60 + i * 7.0
+		cam.position = Vector3(x + 2.2, 1.3, -150 + 5.0)
+		cam.look_at(Vector3(x, 0.7, -150), Vector3.UP)
+		await _shot("/tmp/car_%d_f.png" % i)
+		cam.position = Vector3(x - 2.2, 1.3, -150 - 5.0)
+		cam.look_at(Vector3(x, 0.7, -150), Vector3.UP)
+		await _shot("/tmp/car_%d_r.png" % i)
+	print("CARS ok")
+	get_tree().quit()
+
+## Missiya suhbat sahnasi: E bosiladi, sahna o'ynaydi, keyin missiya boshlanadi.
+func _talk_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.mission = 2
+	state.hour = 16.5
+	_update_env(true)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_exit_car()
+	await get_tree().create_timer(0.5).timeout
+	var gp: Vector3 = story._giver_pos()
+	foot.position = gp + Vector3(0, 0.2, 2.2)
+	await get_tree().create_timer(0.8).timeout
+	await _shot("/tmp/talk_0.png")
+	story.interact()
+	var marks := [1.0, 3.2, 6.5, 10.5]
+	var last := 0.0
+	for i in marks.size():
+		await get_tree().create_timer(marks[i] - last).timeout
+		last = marks[i]
+		await _shot("/tmp/talk_%d.png" % (i + 1))
+	await get_tree().create_timer(9.0).timeout
+	await _shot("/tmp/talk_end.png")
+	print("TALK busy=%s job=%s" % [cinema.busy(), jobs.active()])
+	get_tree().quit()
+
+func _menu_shots() -> void:
+	menus.show_main()
+	await get_tree().create_timer(3.0).timeout
+	await _shot("/tmp/menu_1.png")
+	cinema._t = 13.9
+	await get_tree().create_timer(3.0).timeout
+	await _shot("/tmp/menu_2.png")
+	cinema._t = 13.9
+	await get_tree().create_timer(3.0).timeout
+	await _shot("/tmp/menu_3.png")
+	print("MENU ok")
+	get_tree().quit()
+
+## Umumiy ko'rinish tekshiruvi: ko'cha, hovli, mashina kamerasi.
+func _look_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	state.hour = 15.5
+	_update_env(true)
+	await get_tree().create_timer(0.6).timeout
+	free_cam = true
+	var views := [["street", Vector3(-150, 1.7, -60), Vector3(-150, 2.5, 10)], ["yard", Vector3(310, 1.7, -430), Vector3(345, 4, -400)],
+		["avenue", Vector3(-11, 1.7, -200), Vector3(-11, 3, -100)], ["aerial", Vector3(200, 60, -330), Vector3(300, 0, -420)]]
+	for v in views:
+		cam.position = v[1]
+		cam.look_at(v[2], Vector3.UP)
+		await get_tree().create_timer(1.0).timeout
+		await _shot("/tmp/look_%s.png" % v[0])
+	free_cam = false
+	car.reset_to(Vector3(-5, 0, -150), 0.0)
+	_enter_car_mode()
+	car.v = 18.0
+	_snap_camera()
+	for i in 40:
+		await get_tree().physics_frame
+	await _shot("/tmp/look_drive.png")
+	print("LOOK ok")
+	get_tree().quit()
+
+## Yangi odam modeli tekshiruvi.
+func _person_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	state.hour = 16.5
+	_update_env(true)
+	_exit_car()
+	var base: Vector3 = foot.position
+	var looks := [[Color(0.75, 0.15, 0.15), Color(0.12, 0.13, 0.2), {}], [Color(0.1, 0.35, 0.6), Color(0.3, 0.27, 0.22), {"long_sleeve": false}],
+		[Color(0.55, 0.12, 0.35), Color(0.08, 0.08, 0.1), {"female": true}], [Color(0.25, 0.45, 0.6), Color(0.1, 0.1, 0.12), {"pattern": 1}]]
+	var ppl := []
+	for i in looks.size():
+		var lk: Array = looks[i]
+		var h := Humanoid.build(lk[0], lk[1], Color(0.82, 0.62, 0.48).lerp(Color(0.55, 0.38, 0.28), i * 0.2), Color(0.08, 0.06, 0.05), lk[2])
+		add_child(h)
+		h.position = base + Vector3(-3.0 + i * 1.6, 0, 4.0)
+		h.rotation.y = PI
+		ppl.append(h)
+	Humanoid.play(ppl[1], "Walk")
+	Humanoid.play(ppl[2], "Idle_Talking")
+	Humanoid.play(ppl[3], "Jog_Fwd")
+	free_cam = true
+	cam.position = base + Vector3(0, 1.5, -0.5)
+	cam.look_at(base + Vector3(0, 1.0, 4.0), Vector3.UP)
+	await get_tree().create_timer(1.5).timeout
+	await _shot("/tmp/person_row.png")
+	cam.position = base + Vector3(-1.4, 1.65, 2.6)
+	cam.look_at(base + Vector3(-1.4, 1.55, 4.0), Vector3.UP)
+	await get_tree().create_timer(0.3).timeout
+	await _shot("/tmp/person_face.png")
+	free_cam = false
+	cam_yaw = 0.0
+	_snap_camera()
+	await get_tree().create_timer(0.5).timeout
+	await _shot("/tmp/person_player.png")
+	print("PERSON ok")
+	get_tree().quit()
+
+## v0.7 tekshiruvi: to'siqlar va xavfsizlik (182-185).
+func _v11_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.money = 5000000
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	state.hour = 11.0
+	_update_env(true)
+	# eng yaqin oddiy daraxtni topamiz
+	var tp: Vector2 = city.tree_points[40]
+	car.reset_to(Vector3(tp.x, 0, tp.y - 25.0), 0.0)
+	car.v = 20.0
+	_snap_camera()
+	var inp := {"up": true, "down": false, "left": false, "right": false, "hb": false, "run": false}
+	for i in 240:
+		var d := Vector2(car.position.x, car.position.z).distance_to(tp)
+		if d < 0.3 or safety.broken_count > 0:
+			break
+		car.heading = atan2(tp.x - car.position.x, tp.y - car.position.z)
+		car.drive(1.0 / 60.0, inp, 40.0, 100.0)
+		safety._physics_process(1.0 / 60.0)
+		await get_tree().physics_frame
+	print("TREE broken=", safety.broken_count, " v=", car.v, " d=", Vector2(car.position.x, car.position.z).distance_to(tp), " tp=", tp, " car=", car.position)
+	cam_yaw = car.heading + 0.8
+	_snap_camera()
+	await get_tree().create_timer(0.8).timeout
+	await _shot("/tmp/v11_tree.png")
+	# sekin urilish: sinmaydi, to'xtaydi
+	var tp2: Vector2 = city.tree_points[60]
+	car.reset_to(Vector3(tp2.x, 0, tp2.y - 6.0), 0.0)
+	car.v = 5.0
+	var b0: int = safety.broken_count
+	for i in 120:
+		car.heading = atan2(tp2.x - car.position.x, tp2.y - car.position.z)
+		car.drive(1.0 / 60.0, {"up": false, "down": false, "left": false, "right": false, "hb": false, "run": false}, 40.0, 100.0)
+		safety._physics_process(1.0 / 60.0)
+		await get_tree().physics_frame
+	print("SLOW broken_delta=", safety.broken_count - b0, " dist=", Vector2(car.position.x, car.position.z).distance_to(tp2))
+	# bino ichiga tushib qolish
+	var big: Rect2
+	for r in city.footprints:
+		if r.size.x > 20.0 and r.size.y > 20.0:
+			big = r
+			break
+	car.reset_to(Vector3(big.get_center().x, 0, big.get_center().y), 0.0)
+	for i in 60:
+		await get_tree().physics_frame
+	print("INSIDE after=", safety._inside(car.position))
+	# yer ostiga tushish
+	_exit_car()
+	foot.position = Vector3(0, -20, 0)
+	for i in 30:
+		await get_tree().physics_frame
+	print("FALL y=", foot.position.y, " pos=", foot.position)
+	print("V11SHOTS ok")
+	get_tree().quit()
+
+## v0.7 tekshiruvi: ko'cha dunyosi (to'dalar, tungi yig'ilish, avtoshou, kolleksiya, o'g'irlash).
+func _v10_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.rep = 10
+	state.money = 90000000
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	state.hour = 21.0
+	_update_env(true)
+	_exit_car()
+	var bp: Vector2 = crime._boss[0]["pos"]
+	foot.position = Vector3(bp.x + 2.6, 0.3, bp.y + 1.6)
+	cam_yaw = PI * 0.33
+	_snap_camera()
+	await get_tree().create_timer(0.6).timeout
+	await _shot("/tmp/v10_boss.png")
+	crime.interact()
+	await get_tree().create_timer(0.4).timeout
+	await _shot("/tmp/v10_bossmenu.png")
+	story.dialog_open = false
+	story.box.visible = false
+	menus.hide_all()
+	state.hour = 23.0
+	_update_env(true)
+	foot.position = Vector3(crime.MEET.x, 0.3, crime.MEET.y + 14.0)
+	crime._events()
+	free_cam = true
+	cam.position = Vector3(crime.MEET.x, 9, crime.MEET.y + 22)
+	cam.look_at(Vector3(crime.MEET.x, 0, crime.MEET.y), Vector3.UP)
+	await get_tree().create_timer(1.0).timeout
+	await _shot("/tmp/v10_meet.png")
+	state.day = 5
+	state.hour = 12.0
+	_update_env(true)
+	crime._events()
+	cam.position = Vector3(crime.SHOW.x, 8, crime.SHOW.y + 20)
+	cam.look_at(Vector3(crime.SHOW.x, 0, crime.SHOW.y), Vector3.UP)
+	await get_tree().create_timer(1.0).timeout
+	await _shot("/tmp/v10_show.png")
+	for i in [1, 2, 4, CarFactory.MOTO, CarFactory.RETRO1]:
+		state.owned.append(i)
+	crime._collection()
+	cam.position = crime.GARAGE + Vector3(8, 5, 10)
+	cam.look_at(crime.GARAGE + Vector3(8, 0, 0), Vector3.UP)
+	await get_tree().create_timer(1.0).timeout
+	await _shot("/tmp/v10_garage.png")
+	free_cam = false
+	var c: Dictionary = {}
+	for tc in traffic.cars:
+		if tc["extra"] == "":
+			c = tc
+			break
+	var cp: Vector3 = traffic.pos_of(c)
+	foot.position = cp + Vector3(2.5, 0.3, 0)
+	print("CARJACK: ", crime.try_carjack(), " mode=", mode, " wanted=", police.wanted)
+	_snap_camera()
+	await get_tree().create_timer(0.8).timeout
+	await _shot("/tmp/v10_carjack.png")
+	print("AGENT: ", crime.become_agent(), " agent=", state.agent)
+	print("ORDER: ", crime.new_order(), " ", crime.order)
+	crime.debt_task(0)
+	print("DEBT: ", crime._debt)
+	print("V10SHOTS ok achv=", state.achievements)
+	get_tree().quit()
+
+func _v9_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	state.hour = 16.0
+	_update_env(true)
+	free_cam = true
+	var shots := [["stadium", Vector3(-350, 55, 30), Vector3(-350, 0, 140)], ["park", Vector3(150, 14, 92), Vector3(160, 10, 150)],
+		["fountain", Vector3(140, 8, -215), Vector3(140, 3, -182)], ["station", Vector3(-60, 60, -330), Vector3(-130, 0, -430)]]
+	for sh in shots:
+		if sh[0] == "station":
+			places._train_t = 30.0
+		cam.position = sh[1]
+		cam.look_at(sh[2], Vector3.UP)
+		await get_tree().create_timer(1.2).timeout
+		await _shot("/tmp/v9_%s.png" % sh[0])
+	free_cam = false
+	var kp: Vector3 = city.poi_nodes["kabob"]
+	_exit_car()
+	foot.position = kp + Vector3(0, 0.3, 0)
+	menus.open_shop("kabob")
+	await get_tree().create_timer(0.5).timeout
+	await _shot("/tmp/v9_kabob.png")
+	print("V9SHOTS ok")
+	get_tree().quit()
+
+## v0.7 tekshiruvi: transport.
+func _v8_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.sim = true
+	state.money = 50000000
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	state.hour = 10.0
+	_update_env(true)
+	state.owned.append(CarFactory.MOTO)
+	switch_car(CarFactory.MOTO)
+	_snap_camera()
+	await get_tree().create_timer(0.8).timeout
+	await _shot("/tmp/v8_moto.png")
+	_exit_car()
+	var r: Vector2 = transport.racks[0]
+	foot.position = Vector3(r.x + 2.5, 0.3, r.y + 3.0)
+	cam_yaw = PI * 0.8
+	_snap_camera()
+	await get_tree().create_timer(0.6).timeout
+	await _shot("/tmp/v8_rack.png")
+	print("RENT: ", transport.rent(CarFactory.BIKE))
+	await get_tree().create_timer(0.6).timeout
+	await _shot("/tmp/v8_bike.png")
+	_exit_car()
+	await get_tree().create_timer(0.3).timeout
+	var bs: Vector2 = city.bus_stops[4]
+	foot.position = Vector3(bs.x, 0.3, bs.y)
+	transport.interact()
+	transport._bus_t = 0.01
+	await get_tree().create_timer(0.5).timeout
+	free_cam = true
+	cam.position = Vector3(bs.x + 9, 4, bs.y + 9)
+	cam.look_at(Vector3(bs.x, 1, bs.y), Vector3.UP)
+	await get_tree().create_timer(0.3).timeout
+	await _shot("/tmp/v8_bus.png")
+	free_cam = false
+	foot.position = Vector3(city.metro[0][1].x + 1.0, 0.3, city.metro[0][1].y + 1.0)
+	menus.open_shop("metro")
+	await get_tree().create_timer(0.4).timeout
+	await _shot("/tmp/v8_metro.png")
+	print("V8SHOTS renting=", transport.renting, " car=", state.car)
+	get_tree().quit()
+
+## v0.6b tekshiruvi: turmush tarzi (kiyim, uy, mulk, blog).
+func _v7_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.sim = true
+	state.passport = true
+	state.money = 300000000
+	state.furniture = ["Televizor", "Kompyuter"]
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	state.hour = 11.0
+	_update_env(true)
+	await get_tree().create_timer(0.5).timeout
+	state.look = {"shirt": Color(0.35, 0.12, 0.35), "pants": Color(0.07, 0.07, 0.08), "hat": "doppi"}
+	state.beard_days = 6
+	state.weight = 92.0
+	_exit_car()
+	style.apply_look()
+	cam_yaw = PI
+	_snap_camera()
+	await get_tree().create_timer(0.8).timeout
+	await _shot("/tmp/v7_look.png")
+	menus.open_shop("home")
+	await get_tree().create_timer(0.4).timeout
+	await _shot("/tmp/v7_home.png")
+	menus.hide_all()
+	menus.open_shop("kiyim")
+	await get_tree().create_timer(0.4).timeout
+	await _shot("/tmp/v7_kiyim.png")
+	menus.hide_all()
+	print("FLAT: ", style.buy_flat(0), " BIZ: ", style.buy_biz(1))
+	menus.toggle_phone()
+	menus._open_app("mulk")
+	await get_tree().create_timer(0.4).timeout
+	await _shot("/tmp/v7_mulk.png")
+	menus._open_app("blog")
+	await get_tree().create_timer(0.4).timeout
+	await _shot("/tmp/v7_blog.png")
+	menus.hide_all()
+	state.day += 1
+	await get_tree().create_timer(0.5).timeout
+	print("V7SHOTS money=", state.money, " mood=", style.mood_name(), " short=", UI.short(1250000), " ", UI.short(2000000000))
+	get_tree().quit()
+
+## v0.6 tekshiruvi: telefon, bildirishnoma, qo'ng'iroq, pauza, moyka, bayram, to'y, ifloslik.
+func _v6_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.sim = true
+	state.passport = true
+	state.phone_number = "+998 90 123 45 67"
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	state.hour = 12.0
+	_update_env(true)
+	await get_tree().create_timer(0.8).timeout
+	state.message("Sardor", "Oshna, kechqurun choyxonada uchrashamizmi?")
+	await get_tree().create_timer(0.9).timeout
+	await _shot("/tmp/v6_banner.png")
+	menus.toggle_phone()
+	await get_tree().create_timer(0.5).timeout
+	await _shot("/tmp/v6_phone.png")
+	menus._open_app("sozlama")
+	await get_tree().create_timer(0.3).timeout
+	await _shot("/tmp/v6_phone_settings.png")
+	menus.hide_all()
+	phone.incoming("Ona", [["Ona", "Bolam, ovqatlandingmi?"], ["Siz", "Ha, oyijon."]])
+	await get_tree().create_timer(0.5).timeout
+	await _shot("/tmp/v6_call.png")
+	phone._decline()
+	pause(true)
+	await get_tree().create_timer(0.4).timeout
+	var tabs: TabContainer = menus.panel_node.find_children("*", "TabContainer", true, false)[0]
+	tabs.current_tab = 2
+	await get_tree().create_timer(0.3).timeout
+	await _shot("/tmp/v6_pause.png")
+	pause(false)
+	# ifloslik
+	state.dirt[state.car] = 1.0
+	acts.apply_dirt()
+	var mp: Vector2 = Vector2(-60, -265)
+	for pz in City.POIS:
+		if pz["id"] == "moyka":
+			mp = pz["pos"]
+	car.reset_to(Vector3(mp.x, 0, mp.y + 8.0), 0.0)
+	_snap_camera()
+	await get_tree().create_timer(1.0).timeout
+	await _shot("/tmp/v6_dirty.png")
+	acts.wash(true)
+	await get_tree().create_timer(0.4).timeout
+	await _shot("/tmp/v6_clean.png")
+	# bayram va to'y (Navro'z emas: 3-hafta kuni to'y)
+	state.day = 22 + 1    # Mustaqillik kuni: (day-1)%40 == 22
+	state.hour = 20.5
+	acts._day = -1
+	await get_tree().create_timer(0.3).timeout
+	acts.event = "toy"
+	acts._build_event()
+	_update_env(true)
+	free_cam = true
+	var y: Vector3 = acts._yard()
+	cam.position = y + Vector3(14, 5, 14)
+	cam.look_at(y + Vector3(0, 1.5, 0), Vector3.UP)
+	await get_tree().create_timer(1.0).timeout
+	await _shot("/tmp/v6_toy.png")
+	cam.position = Vector3(232, 4, -205)
+	cam.look_at(Vector3(40, 80, 40), Vector3.UP)
+	for i in 6:
+		acts._fw_t = 0.0
+		acts._fireworks(0.1)
+	await get_tree().create_timer(0.9).timeout
+	await _shot("/tmp/v6_holiday.png")
+	print("V6SHOTS holiday=", acts.holiday, " event=", acts.event, " skills=", acts.skills_text())
+	get_tree().quit()
+
+## v0.5 tekshiruvi: radar, raqamlar, choyxona, bezorilar, charchoq.
+func _life_shots() -> void:
+	start_game(3, true)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	state.hour = 11.0
+	_update_env(true)
+	state.hunger = 64.0
+	state.energy = 38.0
+	car.reset_to(Vector3(244, 0, 96), 0.0)
+	_snap_camera()
+	await get_tree().create_timer(1.5).timeout
+	await _shot("/tmp/life_hud.png")
+	free_cam = true
+	cam.position = car.position + Vector3(-1.2, 1.1, -3.2)
+	cam.look_at(car.position + Vector3(0, 0.5, 0), Vector3.UP)
+	await get_tree().create_timer(0.6).timeout
+	await _shot("/tmp/life_plate.png")
+	cam.position = Vector3(244, 2.0, 108)
+	cam.look_at(Vector3(249.5, 4.0, 120), Vector3.UP)
+	await get_tree().create_timer(0.6).timeout
+	await _shot("/tmp/life_radar.png")
+	var ch: Vector3 = city.poi_nodes["choyxona"]
+	cam.position = ch + Vector3(-14, 4, -8)
+	cam.look_at(ch + Vector3(0, 4, 24), Vector3.UP)
+	await get_tree().create_timer(0.6).timeout
+	await _shot("/tmp/life_choyxona.png")
+	free_cam = false
+	menus.open_shop("choyxona")
+	await get_tree().create_timer(0.6).timeout
+	await _shot("/tmp/life_menu.png")
+	menus.hide_all()
+	# kechasi Chilonzor hovlisi: bezorilar
+	state.hour = 22.5
+	_update_env(true)
+	car.reset_to(Vector3(330, 0, -300), 0.0)
+	_exit_car()
+	foot.position = Vector3(362, 0.3, -366)
+	cam_yaw = PI
+	_snap_camera()
+	life._gang_cool = 0.0
+	await get_tree().create_timer(7.0).timeout
+	free_cam = true
+	var gl: Vector3 = foot.position
+	if not life.gang.is_empty():
+		gl = (life.gang[0]["node"] as Node3D).position
+	var mid: Vector3 = (foot.position + gl) * 0.5
+	var sd: Vector3 = (gl - foot.position).cross(Vector3.UP).normalized()
+	cam.position = mid + sd * 6.0 + Vector3.UP * 3.0
+	cam.look_at(mid + Vector3.UP * 1.0, Vector3.UP)
+	await get_tree().create_timer(0.3).timeout
+	await _shot("/tmp/life_gang.png")
+	free_cam = false
+	state.energy = 6.0
+	await get_tree().create_timer(0.5).timeout
+	await _shot("/tmp/life_tired.png")
+	state.energy = 70.0
+	econ.receipt(250000, "Tezlik 104 km/soat (radar)")
+	state.bills.append({"text": "Kommunal", "sum": 180000, "due": state.day + 5})
+	state.tax_due = 96000
+	menus.toggle_phone()
+	menus._phone_app = "bank"
+	menus._refresh()
+	await get_tree().create_timer(0.5).timeout
+	await _shot("/tmp/life_bank.png")
+	menus._phone_app = "stats"
+	menus._refresh()
+	await get_tree().create_timer(0.3).timeout
+	await _shot("/tmp/life_stats.png")
+	menus.hide_all()
+	menus.open_shop("dealer")
+	await get_tree().create_timer(0.8).timeout
+	await _shot("/tmp/life_dealer.png")
+	menus.hide_all()
+	print("LIFESHOTS gang=", life.gang_state, " cams=", life.cams.size())
 	get_tree().quit()
 
 func _autotest() -> void:

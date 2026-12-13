@@ -1,0 +1,61 @@
+# Toshkent Simulator: o'zgarishlar
+
+## v0.7.0 — Yangi ko'rinish va kino
+- O'yin boshi: kinematik intro (tong, "Burgut" poyezdi, Shimoliy vokzal, Jasur kutib oladi), o'tkazib yuborish mumkin
+- Yangi bosh menyu: jonli 3D shahar kadrlari, katta logotip, ikat naqshi, menyu musiqasi
+- Yangi shriftlar (Unbounded, Manrope), firuza va za'faron rangli interfeys
+- Haqiqiy odamlar: 43 ta animatsiya, kiyim, soch, soqol, ayollar; o'yinchi ham, piyodalar ham
+- Missiyalar: missiya beruvchi bilan kino sahna (yuzma-yuz, kamera kesimlari, subtitr), katta "Missiya" kartasi, mukofot ekrani va musiqa
+- Dialog oynasi: gapiruvchining 3D portreti, harflab chiqadigan matn
+- Telefon: chizilgan ilova belgilari, Toshkent siluetli fon rasmlari, vidjetlar, dok paneli, yangi bildirishnoma va qo'ng'iroq kartasi, ovozlar
+- Haqiqiy 3D mashinalar: Kobra, Neksus, Uchqun, Matis, Damoq (o'z nomlari va belgilari bilan)
+- Quyoshli yorug'lik, global yoritish, rang gradatsiyasi, barg kartali daraxtlar, yangi asfalt
+- Past quvish kamerasi, piyoda yelka ortidan kamera, tezlikda xiralashuv
+- Ko'cha jinoyati yo'li, avtomaydon, daraxt va ustunlar sinadi, binoga kirib qolish va osmonga uchish xatolari tuzatildi
+- Mualliflar ekrani
+
+## v0.6.0 — Hikoya, telefon va turmush
+- 20 ta hikoya topshirig'i, ikki xil yakun (halol yoki ko'cha yo'li), 100 ta yashirin anor
+- Fasllar, ko'cha itlari va mushuklari, somsa aravachalari, yo'l ta'miri, tasodifiy voqealar
+- Yangi telefon: smartfon ko'rinishi, bildirishnomalar, qo'ng'iroqlar (Y qabul, N rad), batareya
+- Ilovalar: TezTaksi, Galereya, Mulk va biznes, InstaToshkent blogi, Yetkazib berish, Sonni top, fon va g'ilof
+- Fotorejim (P): erkin kamera, filtrlar, Enter bilan surat
+- Ko'nikmalar: haydash, chidamlilik, savdo
+- Mashina ifloslanadi: Avtomoyka "Toza", polirovka
+- Bayramlar: Navro'z (sumalak), hayitlar, Mustaqillik kuni (mushakbozlik), Yangi yil archasi
+- Mahalla: to'y, osh, hashar Chilonzor hovlisida
+- Kayfiyat, vazn va sport zal, sartaroshxona, kiyim do'koni (do'ppi, chapon)
+- Uyda qozon osish, tozalash, kir yuvish, mehmon chaqirish, TV yangiliklari
+- Kvartira olib ijaraga berish, biznes sotib olish va kengaytirish
+- Glushitel va fara rangi tuningi, signalizatsiya, zaxira kalit
+- Qidiruvda garaj yoki hovlida yashirinish; pora taklif qilish jazoni oshiradi
+- Pauza menyusida yorliqlar: topshiriqlar, ko'nikmalar, boshqaruv
+- F3: ishlash ko'rsatkichlari; o'yin qulasa xato hisoboti yuboriladi (shaxsiy ma'lumotsiz, sozlamada o'chirish mumkin)
+
+## v0.5.0 — Hayot, iqtisod va yangi interfeys
+- Ochlik va kuch: vaqt o'tishi bilan kamayadi, 0 bo'lsa hushdan ketib kasalxonaga tushasiz
+- Choyxona "Chinor" (osh, lag'mon, shashlik, choy) va Tandir somsa
+- Asosiy ko'chalarda radar ustunlari va "80" belgilari; jarima kvitansiyasi telefonga keladi
+- Kvitansiyani 3 kunda to'lamasangiz ikki baravar; 3 jiddiy qoidabuzarlik = guvohnoma 3 kunga olinadi
+- Qamalganda mashina jarima maydonchasiga olib ketiladi
+- Qidiruv 5 yulduzgacha: quvish uzoq davom etsa kuchayadi
+- Kechasi Chilonzor hovlisida bezorilar pul so'raydi
+- Hamma mashinalarda O'zbekiston davlat raqamlari
+- Bank: kredit, dollar ayirboshlash, kommunal, soliq, jarimalar
+- Inflyatsiya: narxlar va maoshlar sekin oshadi
+- Kundalik sovg'a, kundalik vazifa, 10 ta yutuq, unvonlar, obro'
+- Mashina servisi: moy almashtirish, shina yorilishi va zapaska, antiradar, qishda o't olmaslik
+- Kasallik va dorixona, uy jihozlari, uy hayvoni
+- Yangi HUD: doira mini-xarita va halqalar, spidometr, pul va soat o'ng tepada
+- Xaritada tumanlar, metro chiziqlari va filtrlar (1, 2, 3)
+- Kamera devorga kirmaydi, teskari Y, FPS hisoblagichi, interfeys kattaligi, qiyinlik, effektlar ovozi
+- O'yin oynasi fokusni yo'qotsa pauza va ovoz o'chadi
+
+## v0.4.0 — Chilonzor
+- Chilonzor kvartali: panel uylar, mozaika, hovli, garajlar, ariqlar
+- Yangi daraxtlar, oltin soat, tungi yoritish
+- Avto-yangilanish GitHub orqali, qo'lda yuklamasdan
+
+## v0.3.0
+- Godot 4.7 va Jolt fizikasi, qotish yo'qotildi
+- Kuchsiz noutbuklar uchun avtomatik yengil sozlamalar
