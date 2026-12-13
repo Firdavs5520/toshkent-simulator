@@ -276,6 +276,8 @@ func _boot() -> void:
 		_phone_shots()
 	elif "--carshots" in args:
 		_car_shots()
+	elif "--talkshots" in args:
+		_talk_shots()
 	else:
 		menus.show_main()
 		if updater.REPO != "":
@@ -710,7 +712,7 @@ func _capture_mouse() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func ui_open() -> bool:
-	return menus.any_open() or hud.bigmap.visible or (story != null and story.dialog_open) or (cinema != null and cinema.intro)
+	return menus.any_open() or hud.bigmap.visible or (story != null and story.dialog_open) or (cinema != null and cinema.busy())
 
 func _snap_camera() -> void:
 	cam.reset_physics_interpolation()
@@ -945,8 +947,12 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if menus.rebinding != "":
 		return
-	if cinema.intro:
-		if e.is_action_pressed("menu") or (e is InputEventKey and e.pressed and (e as InputEventKey).keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]):
+	if cinema.busy():
+		var adv: bool = e is InputEventKey and e.pressed and not e.echo and (e as InputEventKey).keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_E]
+		if cinema.talking and adv:
+			cinema.next_line()
+			get_viewport().set_input_as_handled()
+		elif e.is_action_pressed("menu") or adv:
 			cinema.skip()
 			get_viewport().set_input_as_handled()
 		return
@@ -1541,6 +1547,32 @@ func _car_shots() -> void:
 		cam.look_at(Vector3(x, 0.7, -150), Vector3.UP)
 		await _shot("/tmp/car_%d_r.png" % i)
 	print("CARS ok")
+	get_tree().quit()
+
+## Missiya suhbat sahnasi: E bosiladi, sahna o'ynaydi, keyin missiya boshlanadi.
+func _talk_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.mission = 2
+	state.hour = 16.5
+	_update_env(true)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_exit_car()
+	await get_tree().create_timer(0.5).timeout
+	var gp: Vector3 = story._giver_pos()
+	foot.position = gp + Vector3(0, 0.2, 2.2)
+	await get_tree().create_timer(0.8).timeout
+	await _shot("/tmp/talk_0.png")
+	story.interact()
+	var marks := [1.0, 3.2, 6.5, 10.5]
+	var last := 0.0
+	for i in marks.size():
+		await get_tree().create_timer(marks[i] - last).timeout
+		last = marks[i]
+		await _shot("/tmp/talk_%d.png" % (i + 1))
+	await get_tree().create_timer(9.0).timeout
+	await _shot("/tmp/talk_end.png")
+	print("TALK busy=%s job=%s" % [cinema.busy(), jobs.active()])
 	get_tree().quit()
 
 func _menu_shots() -> void:

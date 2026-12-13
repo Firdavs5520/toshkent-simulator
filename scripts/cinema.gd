@@ -303,10 +303,116 @@ func _end_intro(done: Callable) -> void:
 			done.call()
 		fade_to(0.0, 0.8))
 
-## Introni o'tkazib yuborish.
+## Introni yoki suhbat sahnasini o'tkazib yuborish (Enter: keyingi gap, Esc: hammasi).
 func skip() -> void:
 	if intro:
 		_end_intro(_skip_cb)
+	elif talking:
+		_end_talk()
+
+func busy() -> bool:
+	return intro or talking
+
+# ---------- missiya suhbat sahnalari ----------
+# O'yinchi missiya beruvchiga yaqinlashib E bosganda: letterbox, ikki kishi yuzma-yuz,
+# har bir gapda kamera gapiruvchiga (tinglovchining yelkasi ortidan), subtitrlar,
+# oxirida kamera o'yinga qaytadi va boshqaruv o'yinchiga o'tadi.
+
+var talking := false
+var _talk_done: Callable
+var _talk_lines: Array = []
+var _t_actors := {}          # "giver" / "Siz" -> Node3D
+
+func talk_scene(giver_pos: Vector3, who: String, lines: Array, done: Callable) -> void:
+	if lines.is_empty():
+		done.call()
+		return
+	talking = true
+	_talk_done = done
+	_talk_lines = lines
+	_hint.text = "Enter: keyingi  ·  Esc: o'tkazib yuborish"
+	_hint.visible = true
+	letterbox(true, 0.35)
+	main.hud.visible = false
+	var pp: Vector3 = main.player_pos()
+	var dir := Vector3(pp.x - giver_pos.x, 0, pp.z - giver_pos.z)
+	if dir.length() < 0.3:
+		dir = Vector3(0, 0, 1)
+	dir = dir.normalized()
+	var g: Node3D = main.story.make_person(who)
+	var me: Node3D = main.story.make_person("Siz")
+	main.add_child(g)
+	main.add_child(me)
+	_actors.append(g)
+	_actors.append(me)
+	g.position = Vector3(giver_pos.x, 0, giver_pos.z)
+	me.position = g.position + dir * 1.6
+	g.rotation.y = atan2(dir.x, dir.z)
+	me.rotation.y = atan2(-dir.x, -dir.z)
+	Humanoid.play(g, "Idle")
+	Humanoid.play(me, "Idle")
+	_t_actors = {"giver": g, "me": me}
+	main.story.hide_giver = true
+	if main.mode == "foot":
+		main.foot.visible = false
+	var side := dir.cross(Vector3.UP).normalized()
+	var mid := (g.position + me.position) / 2.0
+	var shots := []
+	# ochilish: ikkalasi yon tomondan
+	var wide := mid + side * 3.6 + Vector3.UP * 1.7
+	shots.append([wide, wide + dir * 0.4 - side * 0.2, mid + Vector3.UP * 1.35, mid + Vector3.UP * 1.4, 2.0, _talk_beat.bind(-1)])
+	for i in lines.size():
+		var spk: String = lines[i][0]
+		var me_talks := spk == "Siz"
+		var sp: Node3D = me if me_talks else g
+		var ls: Node3D = g if me_talks else me
+		var to_sp := (sp.position - ls.position).normalized()
+		var sd := to_sp.cross(Vector3.UP).normalized() * (0.72 if i % 2 == 0 else -0.72)
+		var from := ls.position - to_sp * 1.15 + sd + Vector3.UP * 1.66
+		var head := sp.position + Vector3.UP * 1.5 + sd * 0.35
+		var dur := clampf(1.4 + String(lines[i][1]).length() * 0.055, 2.4, 7.0)
+		shots.append([from, from + to_sp * 0.18, head, head + Vector3.UP * 0.02, dur, _talk_beat.bind(i)])
+	play_shots(shots, false, _end_talk)
+
+func _talk_beat(i: int) -> void:
+	var g: Node3D = _t_actors["giver"]
+	var me: Node3D = _t_actors["me"]
+	if i < 0:
+		return
+	var spk: String = _talk_lines[i][0]
+	var me_talks := spk == "Siz"
+	Humanoid.play(me if me_talks else g, "Idle_Talking")
+	Humanoid.play(g if me_talks else me, "Idle")
+	sub.modulate.a = 0.0
+	var dur: float = _shots[i + 1][4]
+	subtitle(spk, String(_talk_lines[i][1]), dur - 0.55)
+
+## Enter: keyingi gapga o'tish.
+func next_line() -> void:
+	if talking and active:
+		_t = (_shots[_i][4] as float) - 0.01
+
+func _end_talk() -> void:
+	if not talking:
+		return
+	talking = false
+	active = false
+	_hint.visible = false
+	_hint.text = "Enter / Esc: o'tkazib yuborish"
+	var tw := fade_to(1.0, 0.25)
+	tw.tween_callback(func():
+		_clear_actors()
+		sub.modulate.a = 0.0
+		main.story.hide_giver = false
+		if main.mode == "foot":
+			main.foot.visible = true
+		main.free_cam = false
+		main.hud.visible = true
+		main._snap_camera()
+		letterbox(false, 0.4)
+		fade_to(0.0, 0.35)
+		if _talk_done.is_valid():
+			_talk_done.call())
 
 var _skip_cb: Callable
 

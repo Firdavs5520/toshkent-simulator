@@ -79,14 +79,14 @@ const MISSIONS := [
 ## Missiya beruvchilarning ko'rinishi: ko'ylak, shim, teri, soch, opts (portret va shahardagi odam bir xil).
 const LOOKS := {
 	"Jasur": [Color(0.12, 0.42, 0.5), Color(0.1, 0.1, 0.12), Color(0.76, 0.56, 0.42), Color(0.05, 0.04, 0.03), {"hair_len": 0.35, "beard": 0.6, "pattern": 1}],
-	"Botir aka": [Color(0.42, 0.32, 0.22), Color(0.2, 0.2, 0.22), Color(0.72, 0.52, 0.4), Color(0.45, 0.43, 0.42), {"hair_len": 0.2, "beard": 0.95, "long_sleeve": true, "hat": "doppi"}],
+	"Botir aka": [Color(0.16, 0.3, 0.26), Color(0.2, 0.2, 0.22), Color(0.72, 0.52, 0.4), Color(0.45, 0.43, 0.42), {"hair_len": 0.2, "beard": 0.95, "long_sleeve": true, "hat": "doppi", "pattern": 2}],
 	"Qora Sardor": [Color(0.05, 0.05, 0.06), Color(0.06, 0.06, 0.07), Color(0.7, 0.5, 0.38), Color(0.02, 0.02, 0.02), {"hair_len": 0.15, "beard": 0.85, "long_sleeve": true}],
 	"Mahalla raisi": [Color(0.85, 0.85, 0.8), Color(0.25, 0.25, 0.28), Color(0.74, 0.55, 0.42), Color(0.55, 0.53, 0.5), {"hair_len": 0.1, "beard": 0.7, "long_sleeve": true, "hat": "doppi"}],
 	"Qo'shni ona": [Color(0.55, 0.2, 0.35), Color(0.3, 0.12, 0.2), Color(0.8, 0.62, 0.5), Color(0.3, 0.28, 0.27), {"female": true, "long_sleeve": true, "pattern": 1}],
 	"Onam (telefonda)": [Color(0.6, 0.25, 0.2), Color(0.35, 0.15, 0.12), Color(0.8, 0.62, 0.5), Color(0.25, 0.22, 0.2), {"female": true, "long_sleeve": true, "pattern": 1}],
 	"Leytenant": [Color(0.22, 0.3, 0.45), Color(0.15, 0.18, 0.28), Color(0.78, 0.58, 0.45), Color(0.05, 0.04, 0.03), {"hair_len": 0.12, "beard": 0.1, "long_sleeve": true, "hat": "kepka"}],
 	"Shifokor": [Color(0.93, 0.95, 0.96), Color(0.85, 0.88, 0.9), Color(0.8, 0.6, 0.48), Color(0.1, 0.08, 0.06), {"female": true, "long_sleeve": true}],
-	"Sotuvchi": [Color(0.75, 0.55, 0.2), Color(0.2, 0.18, 0.15), Color(0.7, 0.5, 0.36), Color(0.05, 0.04, 0.03), {"hair_len": 0.3, "beard": 0.5, "pattern": 2}],
+	"Sotuvchi": [Color(0.8, 0.62, 0.18), Color(0.2, 0.18, 0.15), Color(0.7, 0.5, 0.36), Color(0.05, 0.04, 0.03), {"hair_len": 0.3, "beard": 0.5, "pattern": 2}],
 	"Choyxonachi": [Color(0.9, 0.9, 0.86), Color(0.2, 0.2, 0.22), Color(0.74, 0.54, 0.4), Color(0.4, 0.38, 0.36), {"hair_len": 0.1, "beard": 0.9, "hat": "doppi"}],
 	"Mehmon": [Color(0.3, 0.55, 0.85), Color(0.75, 0.68, 0.55), Color(0.92, 0.78, 0.68), Color(0.75, 0.6, 0.35), {"hair_len": 0.4, "beard": 0.1}],
 	"Pochtachi": [Color(0.2, 0.35, 0.6), Color(0.15, 0.15, 0.2), Color(0.8, 0.6, 0.46), Color(0.08, 0.06, 0.05), {"female": true}],
@@ -118,6 +118,7 @@ var giver: Node3D
 var mark: Label3D
 var anors: Array = []          # {node, i}
 var _plq_near := -1
+var hide_giver := false     # suhbat sahnasi paytida shahardagi odam yashiriladi
 
 func setup(m) -> void:
 	main = m
@@ -419,10 +420,12 @@ func interact() -> bool:
 	var m := current()
 	if m.is_empty() or main.jobs.active() or p.distance_to(_giver_pos()) > 4.0:
 		return false
+	var gp := _giver_pos()
 	if m.has("choice"):
-		ask(m["intro"], m["choice"][0], m["choice"][1], func(i: int): _choose(i))
+		main.cinema.talk_scene(gp, String(m["giver"]), m["intro"], func():
+			ask([], m["choice"][0], m["choice"][1], func(i: int): _choose(i)))
 	else:
-		say(m["intro"], func(): _start(m))
+		main.cinema.talk_scene(gp, String(m["giver"]), m["intro"], func(): _start(m))
 	return true
 
 func _choose(i: int) -> void:
@@ -620,7 +623,7 @@ func _process(_d: float) -> void:
 		return
 	var pp: Vector3 = main.player_pos()
 	var gp := _giver_pos()
-	var show: bool = not main.jobs.active() and not current().is_empty()
+	var show: bool = not main.jobs.active() and not current().is_empty() and not hide_giver
 	giver.visible = show
 	mark.visible = show
 	if show and String(giver.get_meta("who", "")) != String(current()["giver"]):
