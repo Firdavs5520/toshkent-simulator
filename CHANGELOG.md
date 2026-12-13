@@ -1,5 +1,19 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.7.0 — Yangi ko'rinish va kino
+- O'yin boshi: kinematik intro (tong, "Burgut" poyezdi, Shimoliy vokzal, Jasur kutib oladi), o'tkazib yuborish mumkin
+- Yangi bosh menyu: jonli 3D shahar kadrlari, katta logotip, ikat naqshi, menyu musiqasi
+- Yangi shriftlar (Unbounded, Manrope), firuza va za'faron rangli interfeys
+- Haqiqiy odamlar: 43 ta animatsiya, kiyim, soch, soqol, ayollar; o'yinchi ham, piyodalar ham
+- Missiyalar: missiya beruvchi bilan kino sahna (yuzma-yuz, kamera kesimlari, subtitr), katta "Missiya" kartasi, mukofot ekrani va musiqa
+- Dialog oynasi: gapiruvchining 3D portreti, harflab chiqadigan matn
+- Telefon: chizilgan ilova belgilari, Toshkent siluetli fon rasmlari, vidjetlar, dok paneli, yangi bildirishnoma va qo'ng'iroq kartasi, ovozlar
+- Haqiqiy 3D mashinalar: Kobra, Neksus, Uchqun, Matis, Damoq (o'z nomlari va belgilari bilan)
+- Quyoshli yorug'lik, global yoritish, rang gradatsiyasi, barg kartali daraxtlar, yangi asfalt
+- Past quvish kamerasi, piyoda yelka ortidan kamera, tezlikda xiralashuv
+- Ko'cha jinoyati yo'li, avtomaydon, daraxt va ustunlar sinadi, binoga kirib qolish va osmonga uchish xatolari tuzatildi
+- Mualliflar ekrani
+
 ## v0.6.0 — Hikoya, telefon va turmush
 - 20 ta hikoya topshirig'i, ikki xil yakun (halol yoki ko'cha yo'li), 100 ta yashirin anor
 - Fasllar, ko'cha itlari va mushuklari, somsa aravachalari, yo'l ta'miri, tasodifiy voqealar

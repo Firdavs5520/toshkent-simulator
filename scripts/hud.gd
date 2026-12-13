@@ -77,6 +77,7 @@ var prompt_l: Label
 var prison_l: Label
 var fps_l: Label
 var help_l: Label
+var _fast_t := 0.0
 var map: Control
 var bigmap: Control
 var rings: Rings
@@ -259,7 +260,7 @@ func refresh() -> void:
 	prison_l.text = "%s: %d s" % [Lang.t("Qamoqxonada"), int(main.in_prison)] if main.in_prison > 0.0 else ""
 	fps_l.text = ("%d FPS" % Engine.get_frames_per_second()) if hs.get("show_fps", false) else ""
 	help_l.text = "%s telefon   %s xarita   %s mashina   %s harakat   %s kamera   %s radio   %s menyu" % [
-		_key("phone"), _key("map"), _key("enter_car"), _key("interact"), _key("camera"), _key("radio"), _key("menu")] if hs.get("hud_help", true) else ""
+		_key("phone"), _key("map"), _key("enter_car"), _key("interact"), _key("camera"), _key("radio"), _key("menu")] if hs.get("hud_help", true) and int(main.state.tut) < 5 else ""
 
 func _process(delta: float) -> void:
 	if toast_t > 0.0:
@@ -279,7 +280,9 @@ func _process(delta: float) -> void:
 		# HUD xiralashishi (147): uzoq harakatsiz yurganda vazifa paneli xiralashadi
 		var moving: bool = absf(main.player_speed()) > 0.5
 		_idle_t = 0.0 if not moving or main.police.wanted > 0 else _idle_t + delta
-		var want := 0.45 if _idle_t > 12.0 and main.settings.data.get("hud_fade", true) else 1.0
+		# minimal HUD: tez haydaganda ham vazifa paneli 4 soniyadan keyin xiralashadi
+		_fast_t = _fast_t + delta if absf(main.player_speed()) > 9.0 else 0.0
+		var want := 0.45 if (_idle_t > 12.0 or _fast_t > 4.0) and main.settings.data.get("hud_fade", true) else 1.0
 		_fade = move_toward(_fade, want, delta * 2.0)
 		task_panel.modulate.a = _fade
 		help_l.modulate.a = _fade * 0.8

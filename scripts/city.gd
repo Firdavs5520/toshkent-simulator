@@ -344,19 +344,54 @@ func rough_tex(diamond: bool) -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 func road_tex() -> ImageTexture:
-	var img := Image.create(256, 1024, false, Image.FORMAT_RGBA8)
-	img.fill(Color8(52, 54, 58))
-	for i in 30000:
-		var v := rng.randi_range(38, 92)
-		img.set_pixel(rng.randi_range(0, 255), rng.randi_range(0, 1023), Color8(v, v, v + 3))
-	for i in 40:  # yamoqlar va dog'lar
-		var c := rng.randi_range(40, 70)
-		img.fill_rect(Rect2i(rng.randi_range(10, 200), rng.randi_range(0, 980), rng.randi_range(10, 40), rng.randi_range(10, 40)), Color8(c, c, c + 2, 255))
-	img.fill_rect(Rect2i(122, 0, 12, 480), Color8(236, 234, 224))
-	img.fill_rect(Rect2i(8, 0, 6, 1024), Color8(220, 218, 208))
-	img.fill_rect(Rect2i(242, 0, 6, 1024), Color8(220, 218, 208))
-	img.fill_rect(Rect2i(0, 0, 4, 1024), Color8(120, 118, 110))
-	img.fill_rect(Rect2i(252, 0, 4, 1024), Color8(120, 118, 110))
+	# 512 px = 20 m (3.9 sm/piksel): mayda shag'al donalari, g'ildirak izlari, yamoqlar, chiziqlar
+	var W := 512
+	var H := 1024
+	var img := Image.create(W, H, false, Image.FORMAT_RGBA8)
+	var noise := FastNoiseLite.new()
+	noise.seed = 31
+	noise.frequency = 0.012
+	for y in H:
+		for x in W:
+			var n := noise.get_noise_2d(x, y) * 0.5 + 0.5
+			var v := 50.0 + n * 10.0 + rng.randf_range(-5.0, 5.0)
+			# g'ildirak izlari: silliqroq va biroz to'qroq
+			for tx in [70.0, 180.0, 332.0, 442.0]:
+				var d := absf(x - tx)
+				if d < 26.0:
+					v -= (1.0 - d / 26.0) * 6.0
+			img.set_pixel(x, y, Color8(int(v), int(v), int(v + 2.0)))
+	for i in 14000:
+		var c := rng.randi_range(70, 110)
+		img.set_pixel(rng.randi_range(0, W - 1), rng.randi_range(0, H - 1), Color8(c, c, c + 2))
+	for i in 24:  # yamoqlar
+		var c2 := rng.randi_range(36, 46)
+		var px := rng.randi_range(20, W - 90)
+		var py := rng.randi_range(0, H - 90)
+		img.fill_rect(Rect2i(px, py, rng.randi_range(30, 80), rng.randi_range(30, 80)), Color8(c2, c2, c2 + 2))
+	for i in 60:  # yoriqlar
+		var x0 := float(rng.randi_range(0, W - 1))
+		var y0 := float(rng.randi_range(0, H - 1))
+		var ang := rng.randf() * TAU
+		for k in rng.randi_range(20, 70):
+			x0 += cos(ang)
+			y0 += sin(ang)
+			ang += rng.randf_range(-0.4, 0.4)
+			if x0 >= 0 and x0 < W and y0 >= 0 and y0 < H:
+				img.set_pixel(int(x0), int(y0), Color8(30, 30, 32))
+	# chiziqlar: o'rtada uzuq, chetlarda yaxlit (biroz eskirgan)
+	for y in H:
+		var worn := 0.75 + 0.25 * noise.get_noise_2d(y * 3.0, 11.0)
+		var lc := Color8(232, 230, 220).lerp(Color8(60, 60, 62), 1.0 - worn)
+		if y < 480:
+			for x in range(244, 268):
+				img.set_pixel(x, y, lc)
+		for x in range(16, 28):
+			img.set_pixel(x, y, lc)
+		for x in range(484, 496):
+			img.set_pixel(x, y, lc)
+	img.fill_rect(Rect2i(0, 0, 8, H), Color8(120, 118, 110))
+	img.fill_rect(Rect2i(504, 0, 8, H), Color8(120, 118, 110))
 	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
 
@@ -379,7 +414,7 @@ func _road(c: Vector3, length: float, along_x: bool, tex: Texture2D, side: Mater
 	mt.metallic_specular = 0.25
 	mt.normal_enabled = true
 	mt.normal_texture = asphalt_normal
-	mt.normal_scale = 0.8
+	mt.normal_scale = 0.3
 	road_mats.append(mt)
 	mt.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	var ry := PI / 2.0 if along_x else 0.0

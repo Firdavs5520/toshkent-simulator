@@ -9,7 +9,7 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [ ] 3. Uzoqdagi binolarni soddalashtirish, qismlab yuklash
 
 ## Qahramon va odamlar
-- [ ] 4. Yuzli 3D odam va animatsiyalar
+- [x] 4. Yuzli 3D odam va animatsiyalar (v0.7)
 - [x] 5. Qahramonni sozlash, kiyim do'koni
 - [x] 6. Ochlik, charchoq, ovqat, uyqu (v0.5)
 - [~] 7. Aholi bilan gaplashish (v0.6 qisman)
@@ -17,7 +17,7 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [ ] 9. Har bir odamning o'z hayoti
 
 ## Mashinalar
-- [ ] 10. Har xil 3D mashinalar
+- [x] 10. Har xil 3D mashinalar (v0.7)
 - [ ] 11. Haqiqiy fizika, drift
 - [ ] 12. Urilganda pachoqlanish
 - [ ] 13. Eshik animatsiyasi
@@ -51,7 +51,7 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [x] 33. Ko'proq ishlar (v0.6)
 - [ ] 34. Yangi xarita
 - [x] 35. To'liq telefon
-- [ ] 36. Har bir harakatga animatsiya
+- [~] 36. Har bir harakatga animatsiya (v0.7 qisman)
 
 ## Onlayn
 - [o] 37. Onlayn rejim va server
@@ -123,7 +123,7 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [ ] 97. Har harakatga ovoz
 - [ ] 98. O'zbekcha va ruscha gaplar
 - [x] 99. Ob-havo o'yinga ta'sir qiladi (v0.6)
-- [ ] 100. Qiziqarli birinchi 10 daqiqa
+- [~] 100. Qiziqarli birinchi 10 daqiqa (v0.7 qisman)
 
 ## Dizayn
 - [x] 101. Realistik, biroz yorqin uslub (v0.4)
@@ -137,24 +137,24 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [x] 109. Har xil yonadigan derazalar (v0.4)
 - [x] 110. Uzoqda tuman (v0.4)
 - [x] 111. Kunning vaqtiga qarab rang (v0.4)
-- [ ] 112. Global yoritish
+- [x] 112. Global yoritish (v0.7)
 - [ ] 113. Ho'l yo'lda aks
-- [ ] 114. Bloom va rang gradatsiyasi
+- [x] 114. Bloom va rang gradatsiyasi (v0.7)
 - [ ] 115. Chang, tutun, bug', fara nuri
 - [ ] 116. Har mashinaning xarakteri
 - [ ] 117. Metallik bo'yoq va chang
 - [x] 118. Mashina moykasi
 - [ ] 119. Tuning detallari
-- [ ] 120. Har xil odamlar
+- [x] 120. Har xil odamlar (v0.7)
 - [~] 121. Milliy kiyimlar
 - [ ] 122. Guruh bo'lib turgan odamlar
 - [x] 123. Kam narsali HUD (v0.5)
-- [ ] 124. Lotin va kirill shrifti
-- [~] 125. Bir xil uslubdagi menyular (v0.5 qisman)
+- [x] 124. Lotin va kirill shrifti (v0.7)
+- [x] 125. Bir xil uslubdagi menyular (v0.7)
 - [x] 126. Tugma animatsiyalari (v0.5)
 - [x] 127. Haqiqiy telefon interfeysi
 - [ ] 128. Chiroyli xarita
-- [ ] 129. Jonli asosiy menyu foni
+- [x] 129. Jonli asosiy menyu foni (v0.7)
 - [ ] 130. Yuklanish ekrani rasmlari
 - [ ] 131. Tumanlar ovoz foni
 - [ ] 132. Radio stansiyalari
@@ -163,9 +163,9 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [ ] 135. Trailer uchun joylar
 
 ## Interfeys
-- [~] 136. Rang palitrasi (v0.5 qisman)
-- [ ] 137. Shriftlar va o'zbek harflari
-- [~] 138. Bir xil burchak va oraliqlar (v0.5 qisman)
+- [x] 136. Rang palitrasi (v0.7)
+- [x] 137. Shriftlar va o'zbek harflari (v0.7)
+- [x] 138. Bir xil burchak va oraliqlar (v0.7)
 - [~] 139. Shishasimon panellar (v0.5 qisman)
 - [x] 140. Silliq oyna animatsiyasi (v0.5)
 - [x] 141. Doira mini-xarita, sog'liq va ochlik (v0.5)
@@ -176,8 +176,8 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [x] 146. Telefon bildirishnomalari
 - [x] 147. HUD xiralashishi (v0.5)
 - [x] 148. HUD sozlamalari (v0.5)
-- [ ] 149. Asosiy menyu kamerasi va logotip
-- [ ] 150. Katta menyu tugmalari
+- [x] 149. Asosiy menyu kamerasi va logotip (v0.7)
+- [x] 150. Katta menyu tugmalari (v0.7)
 - [~] 151. Neon hover effekti (v0.5 qisman)
 - [x] 152. Versiya va yangilanish belgisi (v0.5)
 - [x] 153. Pauza menyusi yorliqlari
@@ -211,10 +211,10 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [x] 179. Sichqoncha sezgirligi va teskari Y (v0.5)
 - [x] 180. Trotuar tomonga tushish (v0.6)
 - [x] 181. Ag'darilgan mashinani to'g'rilash (oldin)
-- [ ] 182. Ustun va daraxtlar sinishi
-- [ ] 183. Binodan o'tib ketmaslik
-- [ ] 184. Osmonga uchish xatolari
-- [ ] 185. Tez yurganda to'siqdan o'tmaslik
+- [x] 182. Ustun va daraxtlar sinishi (v0.7)
+- [x] 183. Binodan o'tib ketmaslik (v0.7)
+- [x] 184. Osmonga uchish xatolari (v0.7)
+- [x] 185. Tez yurganda to'siqdan o'tmaslik (v0.7)
 - [ ] 186. Tiqilgan mashinalar aylanib o'tishi
 - [x] 187. Odamlar mashinadan qochishi (v0.6)
 - [ ] 188. Ko'z oldida paydo bo'lmaslik
@@ -302,7 +302,7 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 ## Huquqiy va do'kon
 - [ ] 253. Yosh reytingi rejasi
 - [ ] 254. Maxfiylik siyosati va foydalanish shartlari
-- [ ] 255. Modellar, musiqa va shriftlar litsenziyalari ro'yxati
+- [x] 255. Modellar, musiqa va shriftlar litsenziyalari ro'yxati (v0.7)
 - [ ] 256. Logotipdagi Chevrolet belgisini almashtirish
 
 ## Marketing
