@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/bld_stylized_mosque_2.jpg-a2ec2305be97337e323
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

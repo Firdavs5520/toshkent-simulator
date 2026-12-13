@@ -1,5 +1,9 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.2 (2026-12-13)
+- Real xaritada haqiqiy uy modellari: 5 va 9 qavatli panel uylar, minoralar, masjidlar (oddiy qutilar o'rniga).
+- Uzoqdagi transport va piyodalar yengilroq hisoblanadi: kamroq qotish.
+
 ## v0.9.1 (2026-12-13)
 - Tuzatildi: v0.9.0 ochilib yopilib qolardi (xarita fayli o'yinga qo'shilmagan edi).
 - Xavfsizlik: xarita topilmasa yoki oldingi safar o'yin ochilmay qolsa, eski shahar bilan ochiladi (yangilanish baribir keladi).
