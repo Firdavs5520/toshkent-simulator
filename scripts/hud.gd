@@ -2058,7 +2058,10 @@ func _big_update() -> void:
 		big_task.text = "%s   [color=#ffffffb0]%s[/color]" % [bt, _route_left()]
 		bigmap.night_k = main.weather.night_factor(main.state.hour)
 		if main.story != null:
-			big_title.text = "  ".join(String(main.story.district(bigmap.pan)).to_upper().split(""))
+			var dn := String(main.story.district(bigmap.pan)).to_upper()
+			# uzun nom o'ng tepadagi vazifa qatoriga tegmasin: kichikroq va zichroq
+			big_title.text = ("  " if dn.length() <= 14 else " ").join(dn.split(""))
+			big_title.add_theme_font_size_override("font_size", 30 if dn.length() <= 14 else 22)
 		big_zoom_l.text = Lang.t("Shahar") if z < 1.6 else (Lang.t("Tuman") if z < 3.5 else Lang.t("Mahalla"))
 	else:
 		big_task.text = ("%s\n[color=#9fdcff]%s[/color]" if STYLE == "shisha" else "%s\n[color=#8a3a1a]%s[/color]") % [_task_bb(_last_task, "#9fdcff" if STYLE == "shisha" else "#1d4f8a")[0] if _last_task != "" else Lang.t("Hozircha vazifa yo'q"), main.nav_text()]

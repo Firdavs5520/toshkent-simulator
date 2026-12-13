@@ -1,5 +1,12 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.16 (2026-12-14)
+- Ko'chalar: piyoda yo'laklari endi boshqa yo'llarning ustidan o'tmaydi.
+- Ko'chadagi to'xtab turgan mashinalar va harakatdagi transport faqat o'zimizning Kobra.
+- O'zimiz yasagan kiosklar (yozuvlari ikki tomondan to'g'ri o'qiladi), o'z ko'cha chiroqlarimiz, hovlilarda o'rindiqlar va axlat qutilari.
+- Quyosh soyalari yumshoqroq, tez ishlash rejimida ham SSAO o'chirilmaydi.
+- M xarita: uzoqlashtirilganda nomlar ustma-ust tushmaydi (mahalla nomlari yashiriladi), uzun tuman nomi vazifa qatoriga tegmaydi.
+
 ## v0.9.15 (2026-12-14)
 - Butun interfeys bitta shisha uslubida: orqada xira dunyo, to'q shaffof oynalar, ingichka oq belgilar, bitta zangori rang (pul yashil, xavf qizil).
 - Kartalar va oynalarda "Ipak ip" qirrasi: tepasi oq, pastga qarab kartaning rangiga o'tadigan 1 px chiziq, tanlangan karta yorqinroq.

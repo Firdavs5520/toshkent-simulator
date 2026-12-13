@@ -520,10 +520,26 @@ func _draw_vector() -> void:
 				draw_circle(sp + Vector2(rad * 0.68, rad * 0.68), 3.6, Color(pc, 0.95 if not shut else 0.4))
 	if big and show_districts:
 		var lf := UI.body_font(300)
-		for lb in city.labels:
+		# yozuvlar ustma-ust tushmasin: avval tumanlar/dahalar, keyin mahallalar; to'qnashgani tashlanadi
+		var order: Array = city.labels.duplicate()
+		order.sort_custom(func(a, b): return int(String(a[0]).to_upper().contains("MAHALLA")) < int(String(b[0]).to_upper().contains("MAHALLA")))
+		var taken: Array[Rect2] = []
+		for lb in order:
 			var s3: Vector2 = xf * (lb[1] as Vector2)
 			if Rect2(Vector2.ZERO, size).has_point(s3):
 				var tt := String(lb[0]).to_upper()
+				if zoom < 0.9 and tt.contains("MAHALLA"):
+					continue
+				var tw := lf.get_string_size(tt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+				var rc := Rect2(s3 - Vector2(tw / 2.0 + 10.0, 14.0), Vector2(tw + 20.0, 24.0))
+				var hit := false
+				for o in taken:
+					if o.intersects(rc):
+						hit = true
+						break
+				if hit:
+					continue
+				taken.append(rc)
 				draw_string(lf, s3 - Vector2(120, 0), tt, HORIZONTAL_ALIGNMENT_CENTER, 240, 15, Color(1, 1, 1, 0.42))
 	# manzil: muzli ko'k doira, ichida bayroqcha; kichik xaritada chetga yopishadi
 	var tp = main.target
