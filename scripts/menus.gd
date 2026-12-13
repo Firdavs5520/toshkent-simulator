@@ -2182,8 +2182,7 @@ func _school() -> void:
 					_toast("Nazariya topshirildi! Endi amaliy imtihon")
 					hide_all()
 					main._capture_mouse()
-					if main.mode != "car":
-						main._try_enter_car()
+					main.start_school_car()
 					main.jobs.start("school")
 					return
 				_refresh()

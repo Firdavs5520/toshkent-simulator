@@ -26,6 +26,8 @@ var map_ver := ""               # "osm" = koordinatalar haqiqiy xaritada (eski s
 var player_pos := Vector3(60, 0, -262)
 var prison := 0.0               # qolgan qamoq vaqti (yuklashda tiklanadi)
 var on_foot := false            # saqlanganda piyoda edimi
+var car_locked := false         # yangi o'yin: o'z mashinasi "Birinchi mashina" missiyasigacha yo'q
+var story_ver := 0              # 2 = guvohnoma va mashina syujet boshida (eski saqlashlar qayta raqamlanadi)
 var saved_at := ""
 var promos: Array = []          # ishlatilgan promokodlar
 var fines: Array = []           # [{text, sum}]
@@ -125,7 +127,7 @@ func save(s := -1) -> void:
 		slot = s
 	var cf := ConfigFile.new()
 	saved_at = Time.get_datetime_string_from_system(false, true)
-	for k in ["money", "passport", "sim", "phone_number", "licence", "owned", "car", "fuel", "health", "tuning", "hour", "day", "messages", "bank_log", "stats", "car_pos", "car_heading", "player_pos", "saved_at", "promos", "fines", "hunger", "energy", "plate", "price_k", "usd", "loan", "bills", "unpaid", "tax_due", "tax_late", "fine_day", "licence_back", "strikes", "sick", "daily", "achievements", "rep", "last_login", "streak", "oil", "flat", "furniture", "pet", "impounded", "tut", "mission", "life_path", "collected", "districts_done", "secret_done", "battery", "phone_wall", "phone_case", "skills", "dirt", "mood", "weight", "hair_days", "beard_days", "clothes_dirt", "home_clean", "look", "properties", "business", "followers", "key_lost", "alarm", "gang_rep", "agent", "agent_info", "prison", "on_foot", "map_ver"]:
+	for k in ["money", "passport", "sim", "phone_number", "licence", "owned", "car", "fuel", "health", "tuning", "hour", "day", "messages", "bank_log", "stats", "car_pos", "car_heading", "player_pos", "saved_at", "promos", "fines", "hunger", "energy", "plate", "price_k", "usd", "loan", "bills", "unpaid", "tax_due", "tax_late", "fine_day", "licence_back", "strikes", "sick", "daily", "achievements", "rep", "last_login", "streak", "oil", "flat", "furniture", "pet", "impounded", "tut", "mission", "life_path", "collected", "districts_done", "secret_done", "battery", "phone_wall", "phone_case", "skills", "dirt", "mood", "weight", "hair_days", "beard_days", "clothes_dirt", "home_clean", "look", "properties", "business", "followers", "key_lost", "alarm", "gang_rep", "agent", "agent_info", "prison", "on_foot", "map_ver", "car_locked", "story_ver"]:
 		cf.set_value("g", k, get(k))
 	cf.set_value("g", "save_ver", 2)
 	# avval vaqtinchalik faylga, keyin almashtirish: yozish paytida o'chsa slot buzilmaydi
@@ -149,6 +151,16 @@ func load_slot(s: int) -> bool:
 	for k in cf.get_section_keys("g"):
 		if k != "save_ver":
 			set(k, cf.get_value("g", k))
+	if int(story_ver) < 2:
+		# v0.9.5: syujet boshiga "Avtomaktab" va "Birinchi mashina" qo'shildi, eski "Guvohnoma" olib tashlandi
+		var mi := int(mission)
+		if mi >= 12:
+			mission = mi + 1
+		elif mi == 11:
+			mission = 13
+		elif mi >= 2:
+			mission = mi + 2
+		story_ver = 2
 	return true
 
 static func slot_info(s: int) -> String:

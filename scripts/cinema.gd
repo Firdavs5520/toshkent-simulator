@@ -295,7 +295,7 @@ func _beat4() -> void:
 	Humanoid.play(_hero, "Idle")
 	Humanoid.play(_jasur, "Idle_Talking")
 	subtitle("Jasur", "Keldingmi, do'stim! Farg'onadan yo'l qanday bo'ldi?", 3.2)
-	_later(3.9, subtitle.bind("Jasur", "Toshkentga xush kelibsiz! Mashina tayyor, uyda kutaman.", 3.0))
+	_later(3.9, subtitle.bind("Jasur", "Toshkentga xush kelibsiz! Bugun mehmonimsan, uyga olib boraman.", 3.0))
 
 func _beat5() -> void:
 	Humanoid.play(_jasur, "Idle")

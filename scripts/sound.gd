@@ -1,0 +1,220 @@
+extends Node
+const SpikeLog = preload("res://scripts/spike_log.gd")
+## Ovoz tizimi: fayl ovozlari (res://assets/audio/<tur>/*.ogg|wav), kanallar (bus),
+## suhbat paytida musiqa va shahar ovozining pasayishi, masofaga qarab so'nish,
+## bir xil ovoz zerikarli takrorlanmasligi uchun tasodifiy variant va balandlik.
+## Fayl yo'q bo'lsa jim (radio.gd sintezi zaxira bo'lib qoladi).
+
+const ROOT := "res://assets/audio/"
+const BUSES := ["Music", "SFX", "Ambience", "UI", "Voice"]
+## Shahar fon ovozlari: nom -> papka
+const AMB := ["amb_city_day", "amb_city_night", "amb_rain", "amb_crowd", "amb_park"]
+
+static var inst: Node = null
+
+var main
+var bank := {}                       # tur -> Array[AudioStream]
+var _last := {}                      # tur -> oxirgi variant (ketma-ket bir xil chiqmasin)
+var _pool: Array[AudioStreamPlayer] = []
+var _pool3: Array[AudioStreamPlayer3D] = []
+var _amb := {}                       # nom -> AudioStreamPlayer
+var _amb_want := {}                  # nom -> chiziqli balandlik 0..1
+var _duck := 0.0                     # 0..1
+var _t := 0.0
+var _step_d := 0.0
+
+func setup(m) -> void:
+	main = m
+	inst = self
+	_buses()
+	_scan()
+	for i in 12:
+		var p := AudioStreamPlayer.new()
+		add_child(p)
+		_pool.append(p)
+	for i in 16:
+		var p3 := AudioStreamPlayer3D.new()
+		p3.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+		p3.unit_size = 6.0
+		p3.max_distance = 140.0
+		p3.panning_strength = 0.8
+		p3.bus = "SFX"
+		add_child(p3)
+		_pool3.append(p3)
+	for a in AMB:
+		if bank.has(a):
+			var ap := AudioStreamPlayer.new()
+			ap.stream = bank[a][0]
+			ap.bus = "Ambience"
+			ap.volume_db = -60.0
+			add_child(ap)
+			_amb[a] = ap
+	print("SOUND bank: ", bank.size(), " turlar, ", _count(), " fayl")
+
+func _count() -> int:
+	var n := 0
+	for k in bank:
+		n += (bank[k] as Array).size()
+	return n
+
+## Kanallar: Master (cheklovchi bilan, ovoz "yorilmaydi"), Music, SFX, Ambience, UI, Voice.
+func _buses() -> void:
+	for b in BUSES:
+		if AudioServer.get_bus_index(b) == -1:
+			AudioServer.add_bus()
+			var i := AudioServer.bus_count - 1
+			AudioServer.set_bus_name(i, b)
+			AudioServer.set_bus_send(i, "Master")
+	var m := AudioServer.get_bus_index("Master")
+	if AudioServer.get_bus_effect_count(m) == 0:
+		var lim := AudioEffectHardLimiter.new()
+		lim.ceiling_db = -1.0
+		lim.pre_gain_db = 0.0
+		AudioServer.add_bus_effect(m, lim)
+	# shahar ovozi mashina ichida bo'g'iq eshitiladi (past o'tkazgich)
+	var a := AudioServer.get_bus_index("Ambience")
+	if AudioServer.get_bus_effect_count(a) == 0:
+		var lp := AudioEffectLowPassFilter.new()
+		lp.cutoff_hz = 20000.0
+		AudioServer.add_bus_effect(a, lp)
+
+func _scan() -> void:
+	if not DirAccess.dir_exists_absolute(ROOT):
+		return
+	for d in ResourceLoader.list_directory(ROOT):
+		if not d.ends_with("/"):
+			continue
+		var cat := d.trim_suffix("/")
+		var arr: Array = []
+		for f in ResourceLoader.list_directory(ROOT + d):
+			if f.ends_with(".ogg") or f.ends_with(".wav") or f.ends_with(".mp3"):
+				var s = load(ROOT + d + f)
+				if s is AudioStream:
+					arr.append(s)
+		if not arr.is_empty():
+			bank[cat] = arr
+
+func has(cat: String) -> bool:
+	return bank.has(cat)
+
+func _pick(cat: String) -> AudioStream:
+	var arr: Array = bank[cat]
+	if arr.size() == 1:
+		return arr[0]
+	var i := randi() % arr.size()
+	if i == int(_last.get(cat, -1)):
+		i = (i + 1) % arr.size()
+	_last[cat] = i
+	return arr[i]
+
+func _free2() -> AudioStreamPlayer:
+	for p in _pool:
+		if not p.playing:
+			return p
+	return _pool[0]
+
+## 2D ovoz (interfeys, o'yinchining o'zi). Fayl bo'lmasa false.
+func play(cat: String, db := 0.0, bus := "SFX", pitch_var := 0.05) -> bool:
+	if not bank.has(cat):
+		return false
+	var p := _free2()
+	p.stream = _pick(cat)
+	p.bus = bus
+	p.volume_db = db + randf_range(-1.0, 1.0)
+	p.pitch_scale = 1.0 + randf_range(-pitch_var, pitch_var)
+	p.play()
+	return true
+
+## Interfeys ovozi (bosish, xabar, pul). Boshqa skriptlardan: Sound.ui("click").
+static func ui(cat: String, db := -4.0) -> void:
+	if inst:
+		inst.play(cat, db, "UI", 0.02)
+
+## Shahardagi ovoz (signal, eshik, to'qnashuv): masofa bilan so'nadi.
+func at(cat: String, pos: Vector3, db := 0.0, unit := 6.0, max_d := 140.0, pitch_var := 0.06) -> bool:
+	if not bank.has(cat):
+		return false
+	var best: AudioStreamPlayer3D = null
+	for p in _pool3:
+		if not p.playing:
+			best = p
+			break
+	if best == null:
+		best = _pool3[0]
+	best.stream = _pick(cat)
+	best.global_position = pos
+	best.volume_db = db
+	best.unit_size = unit
+	best.max_distance = max_d
+	best.pitch_scale = 1.0 + randf_range(-pitch_var, pitch_var)
+	best.play()
+	return true
+
+## Piyoda qadam: on_foot.gd har kadrda bosib o'tilgan masofani beradi.
+func foot_dist(d: float, running: bool) -> void:
+	_step_d += d
+	var stride := 1.45 if running else 0.78
+	if _step_d >= stride:
+		_step_d = 0.0
+		var cat := "step_run" if running and bank.has("step_run") else "step"
+		play(cat, -9.0 if not running else -6.0, "SFX", 0.08)
+
+func _process(d: float) -> void:
+	SpikeLog.begin("sound:p")
+	_sl_process(d)
+	SpikeLog.end()
+
+func _sl_process(d: float) -> void:
+	if main == null:
+		return
+	# suhbat va sahnalarda musiqa va shahar ovozi pasayadi
+	var talk: bool = (main.story != null and main.story.dialog_open) or (main.cinema != null and main.cinema.busy())
+	_duck = move_toward(_duck, 1.0 if talk else 0.0, d * (3.0 if talk else 1.2))
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Music"), lerpf(0.0, -9.0, _duck))
+	_t -= d
+	if _t > 0.0:
+		_fade_amb(d)
+		return
+	_t = 0.5
+	_amb_want.clear()
+	if not main.in_game or not main.running:
+		_fade_amb(d)
+		return
+	var night: float = clampf(float(main.nt), 0.0, 1.0)
+	var rain := 0.0
+	if main.weather and String(main.weather.weather) in ["Yomg'ir", "Momaqaldiroq"]:
+		rain = 1.0
+	_amb_want["amb_city_day"] = 0.55 * (1.0 - night)
+	_amb_want["amb_city_night"] = 0.5 * night
+	_amb_want["amb_rain"] = 0.7 * rain
+	# bozor: Chorsu yaqinida olomon
+	var pp: Vector3 = main.player_pos()
+	var crowd := 0.0
+	if main.city.poi_nodes.has("bazaar"):
+		var bz: Vector3 = main.city.poi_nodes["bazaar"]
+		crowd = clampf(1.0 - pp.distance_to(bz) / 140.0, 0.0, 1.0)
+	_amb_want["amb_crowd"] = 0.6 * crowd * (1.0 - night * 0.7)
+	# mashina ichida shahar ovozi bo'g'iq va pastroq
+	var in_car: bool = main.mode == "car"
+	var a := AudioServer.get_bus_index("Ambience")
+	var lp := AudioServer.get_bus_effect(a, 0) as AudioEffectLowPassFilter
+	if lp:
+		lp.cutoff_hz = 1400.0 if in_car else 20000.0
+	AudioServer.set_bus_volume_db(a, (-5.0 if in_car else 0.0) + lerpf(0.0, -8.0, _duck))
+	_fade_amb(d)
+
+func _fade_amb(d: float) -> void:
+	for k in _amb:
+		var p: AudioStreamPlayer = _amb[k]
+		var want: float = _amb_want.get(k, 0.0)
+		var cur := db_to_linear(p.volume_db) if p.playing else 0.0
+		cur = move_toward(cur, want, d * 0.25)
+		if cur <= 0.002:
+			if p.playing:
+				p.stop()
+			p.volume_db = -60.0
+			continue
+		if not p.playing:
+			# har safar boshqa joydan boshlanadi: takror sezilmaydi
+			p.play(randf() * maxf(0.0, p.stream.get_length() - 1.0))
+		p.volume_db = linear_to_db(cur)

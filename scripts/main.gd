@@ -14,6 +14,7 @@ const OsmPeds = preload("res://scripts/osm_peds.gd")
 const Police = preload("res://scripts/police.gd")
 const Weather = preload("res://scripts/weather.gd")
 const Radio = preload("res://scripts/radio.gd")
+const Sound = preload("res://scripts/sound.gd")
 const Jobs = preload("res://scripts/jobs.gd")
 const GameState = preload("res://scripts/game_state.gd")
 const Settings = preload("res://scripts/settings.gd")
@@ -52,6 +53,7 @@ var peds
 var police
 var weather
 var radio
+var snd
 var jobs
 var state
 var settings
@@ -225,6 +227,9 @@ func _boot() -> void:
 	weather.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(weather)
 	weather.setup(self)
+	snd = Sound.new()
+	add_child(snd)
+	snd.setup(self)
 	radio = Radio.new()
 	add_child(radio)
 	radio.setup(self)
@@ -298,6 +303,9 @@ func _boot() -> void:
 	var args := OS.get_cmdline_user_args()
 	if "--autotest" in args:
 		_autotest()
+	elif "--opentest" in args:
+		await _open_test()
+		get_tree().quit()
 	elif "--shots" in args:
 		_shots()
 	elif "--chilshots" in args:
@@ -980,6 +988,8 @@ func free_task_text() -> String:
 		return "Vazifa: Mobil aloqa do'konidan SIM karta oling (pushti belgi)"
 	if not state.licence:
 		return "Vazifa: Avtomaktabda imtihon topshirib, guvohnoma oling (sariq belgi)"
+	if state.car_locked:
+		return "Vazifa: Botir aka Avtomaktab oldida kutyapti: mashina kalitini oling"
 	return "Telefon (TAB) → Ishlar: taksi, yetkazib berish, Damoq, tez yordam, to'y"
 
 func where_text() -> String:
@@ -1067,6 +1077,15 @@ func start_game(slot: int, fresh: bool) -> void:
 			_place_on_foot(state.player_pos + Vector3(0, 0.3, 0))
 		_snap_camera()
 	if fresh:
+		state.story_ver = 2
+		if _intro_allowed() or force_new_start:
+			# yangi boshlanish: o'yinchi uyda piyoda, mashina "Birinchi mashina" missiyasida beriladi
+			state.car_locked = true
+			var hp: Vector3 = city.poi_nodes["home"]
+			_place_on_foot(Vector3(hp.x + 9.0, 0.3, hp.z + 2.0))   # Jasur (missiya beruvchi) yonida
+			_snap_camera()
+	sync_car_lock()
+	if fresh:
 		save_game()
 	if fresh and _intro_allowed():
 		state.hour = 7.7
@@ -1106,7 +1125,7 @@ func save_game() -> void:
 func _save_game_inner() -> void:
 	if not running and not booted:
 		return
-	if not temp_vehicle:
+	if not temp_vehicle and not state.car_locked:
 		state.car_pos = car.position
 		state.car_heading = car.heading
 	state.player_pos = player_pos()
@@ -1124,6 +1143,7 @@ func pause(on: bool) -> void:
 		running = true
 		_capture_mouse()
 
+var force_new_start := false   # sinov: yangi boshlanishni majburlash
 var in_game := false   # o'yin boshlangan (pauza bo'lsa ham); bosh menyuda false
 func to_main_menu() -> void:
 	save_game()
@@ -1199,6 +1219,11 @@ func _exit_car() -> void:
 	radio.engine_vol = 0.0
 
 func _try_enter_car(animated := false) -> void:
+	if state.car_locked and not temp_vehicle:
+		if crime.try_carjack():
+			return
+		hud.toast("Sizda hali mashina yo'q: piyoda, metro, avtobus yoki samokat (telefon → TezTaksi)", Color(1, 0.7, 0.35))
+		return
 	if foot.position.distance_to(car.position) < 4.5:
 		if state.impounded:
 			hud.toast("Mashina jarima maydonchasida: Militsiya bo'limida to'lov qiling (E)", Color(1, 0.6, 0.3))
@@ -1223,10 +1248,11 @@ func _try_enter_car(animated := false) -> void:
 
 ## Ish uchun vaqtinchalik mashina (Damoq, tez yordam, to'y)
 func set_temp_vehicle(idx: int, extra: String) -> void:
-	if not temp_vehicle:
+	if not temp_vehicle and not state.car_locked:
 		state.car_pos = car.position
 		state.car_heading = car.heading
 	temp_vehicle = true
+	_hide_car(false)
 	temp_fuel = float(CarFactory.SPECS[idx]["tank"])
 	var tn: Dictionary = state.tune(idx) if idx == state.car else {}
 	car.set_spec(idx, tn, extra)
@@ -1234,6 +1260,32 @@ func set_temp_vehicle(idx: int, extra: String) -> void:
 		car.position = foot.position + Vector3(2, 0, 0)
 		_enter_car_mode()
 	car.set_interior(cam_mode == 2)
+
+## Avtomaktab amaliy imtihoni: o'quv mashinasi (Matis) maktab oldidagi yo'lda beriladi.
+const SCHOOL_CAR := 4
+func start_school_car() -> void:
+	if mode == "car" and not temp_vehicle:
+		state.car_pos = car.position
+		state.car_heading = car.heading
+		car.v = 0.0
+		_drop_to_foot()
+	var sp: Vector3 = city.poi_nodes["school"]
+	var r := on_road(Vector2(sp.x, sp.z))
+	set_temp_vehicle(SCHOOL_CAR, "")
+	car.reset_to(Vector3(r.x, 0, r.y), car.heading)
+	_snap_camera()
+
+## Imtihon tugadi (o'tdi yoki yiqildi): o'quv mashinasi qaytariladi, o'yinchi maktab yonida piyoda.
+func end_school_car() -> void:
+	if not temp_vehicle:
+		return
+	car.v = 0.0
+	if mode == "car":
+		_drop_to_foot()
+	restore_vehicle()
+	if not state.car_locked:
+		car.reset_to(state.car_pos, state.car_heading)
+	_snap_camera()
 
 ## Avtosalondan sinab ko'rish (165): 60 soniya, keyin salonga qaytariladi.
 var test_drive_t := 0.0
@@ -1270,8 +1322,61 @@ func restore_vehicle() -> void:
 	if not temp_vehicle:
 		return
 	temp_vehicle = false
+	if state.car_locked:
+		# o'z mashinasi hali yo'q: vaqtinchalik transportdan piyoda tushiriladi
+		if mode == "car":
+			_drop_to_foot()
+		_apply_car()
+		_hide_car(true)
+		return
 	_apply_car()
 	car.set_interior(cam_mode == 2 and mode == "car")
+
+## Mashina yo'q holatini qo'llaydi (yashirin, to'qnashuvsiz). Vaqtinchalik transportda ko'rinadi.
+func sync_car_lock() -> void:
+	_hide_car(state.car_locked and not temp_vehicle)
+
+func _hide_car(on: bool) -> void:
+	car.visible = not on
+	car.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
+
+## Tekshiruvsiz piyoda tushirish (ijara tugashi, imtihon mashinasi qaytarilishi).
+func _drop_to_foot() -> void:
+	var side: Vector3 = car.global_transform.basis.x.normalized()
+	_place_on_foot(car.position + side * (float(car.spec["W"]) / 2.0 + 0.9) + Vector3(0, 0.2, 0))
+	foot.facing = car.heading
+	cam_yaw = car.heading
+
+## "Birinchi mashina" missiyasi: Botir aka Kobrani beradi, mashina beruvchi yonidagi yo'lda turadi.
+func gift_first_car(near: Vector3) -> void:
+	state.car_locked = false
+	state.car = 0
+	if not 0 in state.owned:
+		state.owned.append(0)
+	state.fuel[0] = float(CarFactory.SPECS[0]["tank"])
+	state.health[0] = 100.0
+	var p := Vector2(near.x, near.z)
+	var h := 0.0
+	if real_map:
+		var r: Dictionary = city.graph.nearest_road(p, 120.0, 2)
+		if not r.is_empty():
+			var d: Vector2 = r["dir"]
+			var e: int = r["edge"]
+			if int(city.graph.e_f[e]) == 0:
+				d = -d
+			p = r["point"] + Vector2(-d.y, d.x) * float(city.graph.e_lw[e]) * (float(city.graph.e_med[e]) * 0.5 / maxf(0.1, float(city.graph.e_lw[e])) + 0.5)
+			h = atan2(d.x, d.y)
+	else:
+		p = on_road(p)
+	if temp_vehicle:
+		restore_vehicle()
+	_apply_car()
+	_hide_car(false)
+	car.reset_to(Vector3(p.x, 0, p.y), h)
+	state.car_pos = car.position
+	state.car_heading = h
+	hud.toast("Kobra kaliti sizda! Mashinaga yaqinlashib F bosing", UI.GOLD)
+	save_game()
 
 func switch_car(idx: int) -> void:
 	state.car = idx
@@ -1651,9 +1756,13 @@ func _tutorial() -> void:
 	match t:
 		0:
 			if _tut_start == Vector3.ZERO:
-				_tut_start = car.position
-			hud.set_hint("O'rgatish 1/5: %s %s %s %s bilan haydang" % [k.call("gas"), k.call("left"), k.call("brake"), k.call("right")])
-			if car.position.distance_to(_tut_start) > 40.0:
+				_tut_start = player_pos()
+			if mode == "foot":
+				# yangi boshlanish: o'yinchi piyoda, mashina keyinroq beriladi
+				hud.set_hint("O'rgatish 1/5: %s %s %s %s bilan yuring, Shift: yugurish" % [k.call("gas"), k.call("left"), k.call("brake"), k.call("right")])
+			else:
+				hud.set_hint("O'rgatish 1/5: %s %s %s %s bilan haydang" % [k.call("gas"), k.call("left"), k.call("brake"), k.call("right")])
+			if player_pos().distance_to(_tut_start) > (15.0 if mode == "foot" else 40.0):
 				state.tut = 1
 		1:
 			hud.set_hint("O'rgatish 2/5: %s bilan katta xaritani oching, manzilni belgilang" % k.call("map"))
@@ -3167,5 +3276,70 @@ func _autotest() -> void:
 	var st2 = GameState.new()
 	print("AUTOTEST load=", st2.load_slot(3), " money=", st2.money, " owned=", st2.owned)
 	print("AUTOTEST slot_info=", GameState.slot_info(3))
+	await _open_test()
 	print("AUTOTEST DONE")
 	get_tree().quit()
+
+## Yangi boshlanish sinovi: piyoda start, pasport, SIM, avtomaktab, imtihon, birinchi mashina.
+func _open_test() -> void:
+	force_new_start = true
+	start_game(2, true)
+	force_new_start = false
+	print("OPENTEST start mode=", mode, " locked=", state.car_locked, " car_vis=", car.visible, " mission=", state.mission)
+	_try_enter_car()
+	jobs.start("taxi")
+	print("OPENTEST blocked mode=", mode, " job='", jobs.kind, "'")
+	for i in 3:
+		var m: Dictionary = story.current()
+		print("OPENTEST mission ", state.mission, " ", m.get("t", ""))
+		story._start(m)
+		print("OPENTEST   active=", jobs.active(), " kind=", jobs.kind, " stages=", jobs.stages.size())
+		await _run_stages()
+		_flush_dialog()
+		print("OPENTEST   menu open=", menus.visible if "visible" in menus else "?", " ", ui_open())
+		menus.hide_all()
+		if i == 0:
+			menus.buy_passport()
+		elif i == 1:
+			menus.buy_sim()
+	menus.hide_all()
+	var m2: Dictionary = story.current()
+	print("OPENTEST next=", m2.get("t", ""), " need_ok=", story._need_ok(m2), " passport=", state.passport, " sim=", state.sim)
+	start_school_car()
+	jobs.start("school")
+	print("OPENTEST school kind=", jobs.kind, " mode=", mode, " temp=", temp_vehicle, " car_vis=", car.visible)
+	await _run_stages()
+	print("OPENTEST licence=", state.licence, " mode=", mode, " temp=", temp_vehicle, " car_vis=", car.visible)
+	story._start(story.current())
+	print("OPENTEST gift locked=", state.car_locked, " car_vis=", car.visible, " dist=", foot.position.distance_to(car.position))
+	foot.position = car.position + Vector3(1.5, 0, 0)
+	_try_enter_car()
+	print("OPENTEST enter mode=", mode)
+	await _run_stages()
+	_flush_dialog()
+	print("OPENTEST next=", story.current().get("t", ""), " mission=", state.mission)
+	# eski saqlash: "Guvohnoma" (11) -> "Bozordagi janjal"
+	var cf := ConfigFile.new()
+	cf.set_value("g", "mission", 11)
+	cf.save("user://slot9.cfg")
+	var old = GameState.new()
+	old.load_slot(9)
+	print("OPENTEST migrate 11 -> ", old.mission, " ", story.MISSIONS[old.mission]["t"])
+	DirAccess.remove_absolute("user://slot9.cfg")
+
+func _flush_dialog() -> void:
+	story._lines.clear()
+	story._next()
+
+func _run_stages() -> void:
+	for n in 30:
+		if not jobs.active():
+			return
+		var p: Vector2 = jobs.stages[jobs.cur]["pos"]
+		if bool(jobs.stages[jobs.cur].get("foot", false)) or mode != "car":
+			foot.position = Vector3(p.x, 0.3, p.y)
+			foot.velocity = Vector3.ZERO
+		else:
+			car.reset_to(Vector3(p.x, 0, p.y), car.heading)
+		_snap_camera()
+		await get_tree().create_timer(float(jobs.stages[jobs.cur].get("wait", 1.0)) + 0.6).timeout

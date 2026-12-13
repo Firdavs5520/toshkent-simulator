@@ -40,10 +40,13 @@ var _sphase := 0.0
 func setup(m) -> void:
 	main = m
 	player = _gen_player()
+	player.bus = "Music"
 	pb = player.get_stream_playback()
 	engine = _gen_player()
+	engine.bus = "SFX"
 	epb = engine.get_stream_playback()
 	file_player = AudioStreamPlayer.new()
+	file_player.bus = "Music"
 	add_child(file_player)
 	file_player.finished.connect(_next_file)
 	_scan()

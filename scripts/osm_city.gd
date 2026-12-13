@@ -1588,6 +1588,7 @@ func _map_data_osm() -> void:
 		var o: Array = blds[bi][6]
 		var L := float(o[3]); var W := float(o[4])
 		footprints.append(Rect2(float(o[0]) - L / 2.0, float(o[1]) - W / 2.0, L, W))
+		footprint_obb.append([float(o[0]), float(o[1]), float(o[2]), L / 2.0, W / 2.0])
 	_spawn_and_pois()
 
 
