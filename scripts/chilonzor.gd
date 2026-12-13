@@ -453,7 +453,7 @@ func _parked_cars() -> void:
 		var p: Vector3 = s[0]
 		if c.near_ex(Vector2(p.x, p.z), 1.0) or _inside_building(Vector2(p.x, p.z)):
 			continue
-		var spec: Dictionary = CarFactory.SPECS[rng.randi() % CarFactory.SPECS.size()].duplicate()
+		var spec: Dictionary = CarFactory.SPECS[rng.randi() % CarFactory.CARS].duplicate()
 		var cols := [Color(0.95, 0.95, 0.94), Color(0.1, 0.1, 0.11), Color(0.55, 0.59, 0.62), Color(0.25, 0.3, 0.45), Color(0.6, 0.12, 0.12)]
 		spec["col"] = cols[rng.randi() % cols.size()]
 		var car := CarFactory.build(spec)

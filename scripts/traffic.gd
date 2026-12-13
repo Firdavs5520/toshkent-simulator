@@ -38,7 +38,7 @@ func setup(c, m, density: float) -> void:
 						spec = CarFactory.SPECS[3].duplicate()
 						spec["col"] = Color(0.98, 0.98, 0.96)
 					else:
-						spec = CarFactory.SPECS[_rng.randi() % CarFactory.SPECS.size()].duplicate()
+						spec = CarFactory.SPECS[_rng.randi() % CarFactory.CARS].duplicate()
 						if _rng.randf() < 0.8:
 							spec["col"] = colors[_rng.randi() % colors.size()]
 					var taxi: bool = extra == "" and spec["shape"] != "van" and _rng.randf() < 0.2

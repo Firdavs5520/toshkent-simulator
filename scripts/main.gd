@@ -25,6 +25,7 @@ const Story = preload("res://scripts/story.gd")
 const PhoneOS = preload("res://scripts/phone_os.gd")
 const Activities = preload("res://scripts/activities.gd")
 const Lifestyle = preload("res://scripts/lifestyle.gd")
+const Transport = preload("res://scripts/transport.gd")
 const CarFactory = preload("res://scripts/car_factory.gd")
 const UI = preload("res://scripts/ui_kit.gd")
 const Lang = preload("res://scripts/lang.gd")
@@ -51,6 +52,7 @@ var story
 var phone
 var acts
 var style
+var transport
 var cam: Camera3D
 var sun: DirectionalLight3D
 var env: Environment
@@ -193,6 +195,10 @@ func _boot() -> void:
 	style = Lifestyle.new()
 	add_child(style)
 	style.setup(self)
+	transport = Transport.new()
+	transport.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(transport)
+	transport.setup(self)
 	updater = Updater.new()
 	add_child(updater)
 	hud = Hud.new()
@@ -224,6 +230,8 @@ func _boot() -> void:
 		_v6_shots()
 	elif "--v7shots" in args:
 		_v7_shots()
+	elif "--v8shots" in args:
+		_v8_shots()
 	else:
 		menus.show_main()
 		if updater.REPO != "":
@@ -561,6 +569,8 @@ func start_game(slot: int, fresh: bool) -> void:
 		save_game()
 
 func _apply_car() -> void:
+	var lk: Dictionary = state.look
+	car.set_rider(lk.get("shirt", Color(0.1, 0.12, 0.14)), lk.get("pants", Color(0.18, 0.22, 0.35)))
 	radio.exhaust = int(state.tune(state.car).get("exhaust", 0))
 	if state.plate == "":
 		state.plate = CarFactory.plate_text()
@@ -872,7 +882,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		else:
 			_try_enter_car()
 	elif e.is_action_pressed("interact"):
-		if life.pay_gang() or econ.change_tire() or acts.interact() or world.interact() or story.interact():
+		if life.pay_gang() or econ.change_tire() or acts.interact() or transport.interact() or world.interact() or story.interact():
 			return
 		if _poi_near != "":
 			menus.open_shop(_poi_near)
@@ -966,7 +976,7 @@ func _process(delta: float) -> void:
 	# tovush
 	if mode == "car":
 		radio.engine_freq = (32.0 + absf(car.v) * 3.2 + (8.0 if Input.is_action_pressed("gas") else 0.0)) * float([1.0, 0.85, 0.74][radio.exhaust])
-		radio.engine_vol = 0.22 if cur_fuel() > 0.0 else 0.0
+		radio.engine_vol = (0.0 if car.spec.get("rent", false) else (0.16 if car.is_two() else 0.22)) if cur_fuel() > 0.0 else 0.0
 		radio.horn_on = Input.is_action_pressed("horn") and not ui_open()
 	else:
 		radio.engine_vol = 0.0
@@ -1054,6 +1064,8 @@ func _check_poi() -> void:
 			break
 	if prompt == "":
 		prompt = acts.prompt(pp)
+	if prompt == "":
+		prompt = transport.prompt(pp)
 	if prompt == "":
 		prompt = world.prompt(pp)
 	if prompt == "" and mode == "foot" and world.near_cart(pp):
@@ -1278,6 +1290,50 @@ func _world_shots() -> void:
 	await get_tree().create_timer(0.5).timeout
 	await _shot("/tmp/w_dialog.png")
 	print("WORLDSHOTS season=", world.season(), " mission=", story.current().get("t", ""))
+	get_tree().quit()
+
+## v0.7 tekshiruvi: transport.
+func _v8_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.sim = true
+	state.money = 50000000
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	state.hour = 10.0
+	_update_env(true)
+	state.owned.append(CarFactory.MOTO)
+	switch_car(CarFactory.MOTO)
+	_snap_camera()
+	await get_tree().create_timer(0.8).timeout
+	await _shot("/tmp/v8_moto.png")
+	_exit_car()
+	var r: Vector2 = transport.racks[0]
+	foot.position = Vector3(r.x + 2.5, 0.3, r.y + 3.0)
+	cam_yaw = PI * 0.8
+	_snap_camera()
+	await get_tree().create_timer(0.6).timeout
+	await _shot("/tmp/v8_rack.png")
+	print("RENT: ", transport.rent(CarFactory.BIKE))
+	await get_tree().create_timer(0.6).timeout
+	await _shot("/tmp/v8_bike.png")
+	_exit_car()
+	await get_tree().create_timer(0.3).timeout
+	var bs: Vector2 = city.bus_stops[4]
+	foot.position = Vector3(bs.x, 0.3, bs.y)
+	transport.interact()
+	transport._bus_t = 0.01
+	await get_tree().create_timer(0.5).timeout
+	free_cam = true
+	cam.position = Vector3(bs.x + 9, 4, bs.y + 9)
+	cam.look_at(Vector3(bs.x, 1, bs.y), Vector3.UP)
+	await get_tree().create_timer(0.3).timeout
+	await _shot("/tmp/v8_bus.png")
+	free_cam = false
+	foot.position = Vector3(city.metro[0][1].x + 1.0, 0.3, city.metro[0][1].y + 1.0)
+	menus.open_shop("metro")
+	await get_tree().create_timer(0.4).timeout
+	await _shot("/tmp/v8_metro.png")
+	print("V8SHOTS renting=", transport.renting, " car=", state.car)
 	get_tree().quit()
 
 ## v0.6b tekshiruvi: turmush tarzi (kiyim, uy, mulk, blog).

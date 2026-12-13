@@ -261,7 +261,7 @@ func _spawn_event() -> void:
 		main.hud.toast("Yo'lda nimadir yaltirayapti...", Color(0.95, 0.8, 0.4))
 	else:
 		event_kind = "breakdown"
-		var sp: Dictionary = CarFactory.SPECS[_rng.randi() % CarFactory.SPECS.size()].duplicate()
+		var sp: Dictionary = CarFactory.SPECS[_rng.randi() % CarFactory.CARS].duplicate()
 		var car := CarFactory.build(sp)
 		car.rotation.y = 0.3
 		event_node.add_child(car)

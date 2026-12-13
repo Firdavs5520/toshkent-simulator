@@ -68,7 +68,7 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [x] 46. Yashirin missiyalar (v0.6)
 - [ ] 47. Telefon va kompyuterda o'ynash
 - [x] 48. Taksi ilovasi
-- [ ] 49. Metro poyezdlari
+- [~] 49. Metro poyezdlari
 - [~] 50. O'zgaruvchan bozor narxlari (v0.5 qisman)
 - [x] 51. Kredit, bank kartasi (v0.5)
 - [~] 52. Avtomaktab va texosmotr (oldin qisman)
@@ -270,9 +270,9 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [x] 230. Guvohlar militsiyaga qo'ng'iroq qiladi (v0.6)
 
 ## Transport
-- [ ] 231. Mototsikl va skuter
-- [ ] 232. Velosiped va samokat ijarasi
-- [ ] 233. Avtobus va marshrutkada yo'lovchi bo'lish
+- [x] 231. Mototsikl va skuter
+- [x] 232. Velosiped va samokat ijarasi
+- [x] 233. Avtobus va marshrutkada yo'lovchi bo'lish
 - [ ] 234. Tezyurar poyezd (o'z nomi bilan)
 - [ ] 235. Samolyot va aeroport (keyinroq)
 - [x] 236. Yuk mashinalari va yuk tashish ishi (v0.6)

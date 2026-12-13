@@ -1202,6 +1202,28 @@ func _shop(id: String) -> void:
 			_close_btn(vb)
 		"choyxona", "somsa":
 			_food(id)
+		"ijara":
+			var vb := _dialog("Velosiped va samokat ijarasi", 600, 400)
+			for idx in [CarFactory.BIKE, CarFactory.SAMOKAT]:
+				var ri: int = idx
+				var r: Array = main.transport.RENT[ri]
+				_row(vb, "%s: boshlash %s, har daqiqa %s so'm" % [CarFactory.SPECS[ri]["name"], UI.fmt(main.econ.price(int(r[0]))), UI.fmt(main.econ.price(int(r[1])))], func():
+					var msg: String = main.transport.rent(ri)
+					_close()
+					_toast(msg))
+			_text(vb, "Istalgan joyda F bilan tushsangiz ijara tugaydi. Mashinangiz turgan joyida qoladi.", 14, Color(0.7, 0.75, 0.8))
+			_close_btn(vb)
+		"metro":
+			var vb := _dialog("Toshkent metropoliteni", 620, 560)
+			_text(vb, "Yo'l kira: %s so'm. Qaysi bekatga?" % UI.fmt(main.transport.METRO_FARE), 17, UI.GOLD)
+			var here: String = main.transport.near_metro(main.player_pos())
+			for i in main.city.metro.size():
+				var mi: int = i
+				var nm: String = main.city.metro[i][0]
+				_row(vb, nm + ("  (shu yer)" if nm == here else ""), func():
+					_close()
+					main.transport.metro_to(mi), nm != here)
+			_close_btn(vb)
 		"sport":
 			var vb := _dialog("Sport zal \"Polvon\"", 620, 420)
 			var res := _text(vb, "Vazn: %.1f kg · Chidamlilik %d-daraja · Kuch: %d%%" % [float(st.weight), main.acts.level("stamina"), int(st.energy)], 17, UI.GOLD)
@@ -1428,7 +1450,7 @@ func _dealer() -> void:
 	hb.add_child(left)
 	_text(left, "Balans: %s so'm" % UI.fmt(st.money), 18, UI.GOLD)
 	for i in CarFactory.SPECS.size():
-		if i == 0:
+		if i == 0 or int(CarFactory.SPECS[i]["price"]) < 0:
 			continue
 		var idx: int = i
 		var sp: Dictionary = CarFactory.SPECS[i]

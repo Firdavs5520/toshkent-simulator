@@ -11,7 +11,18 @@ const SPECS := [
 	{"name": "Uchqun", "kind": "kichik xetchbek", "col": Color(0.82, 0.21, 0.18), "L": 3.6, "W": 1.6, "max": 28.0, "acc": 8.5, "shape": "hatch", "price": 45000000, "tank": 35.0},
 	{"name": "Damoq", "kind": "mikroavtobus", "col": Color(0.95, 0.95, 0.93), "L": 3.7, "W": 1.45, "max": 24.0, "acc": 6.5, "shape": "van", "price": 50000000, "tank": 38.0},
 	{"name": "Matis", "kind": "juda kichik mashina", "col": Color(0.44, 0.69, 0.29), "L": 3.5, "W": 1.5, "max": 26.0, "acc": 8.0, "shape": "hatch", "price": 30000000, "tank": 35.0},
+	# ikki g'ildirakli (231, 232)
+	{"name": "Shamol", "kind": "mototsikl", "col": Color(0.08, 0.08, 0.1), "L": 2.1, "W": 0.8, "max": 38.0, "acc": 12.0, "shape": "moto", "price": 15000000, "tank": 14.0, "two": true},
+	{"name": "Chumoli", "kind": "skuter", "col": Color(0.92, 0.72, 0.18), "L": 1.8, "W": 0.7, "max": 17.0, "acc": 7.0, "shape": "scooter", "price": 6000000, "tank": 7.0, "two": true},
+	{"name": "Velosiped", "kind": "velosiped (ijara)", "col": Color(0.15, 0.55, 0.85), "L": 1.75, "W": 0.6, "max": 8.5, "acc": 3.2, "shape": "bike", "price": -1, "tank": 1.0, "two": true, "rent": true},
+	{"name": "Samokat", "kind": "elektr samokat (ijara)", "col": Color(0.2, 0.8, 0.4), "L": 1.1, "W": 0.5, "max": 7.5, "acc": 3.0, "shape": "samokat", "price": -1, "tank": 1.0, "two": true, "rent": true},
 ]
+## Tasodifiy yo'l harakati va to'xtab turgan mashinalar faqat shu birinchi N tadan olinadi (to'rt g'ildirakli).
+const CARS := 5
+const MOTO := 5
+const SCOOTER := 6
+const BIKE := 7
+const SAMOKAT := 8
 
 # Yon profil (z, y), metrda.
 const PROFILES := {
@@ -157,11 +168,87 @@ static func _wheel(parent: Node3D, pos: Vector3, front: bool, wheels: Array, rim
 	wheels.append([piv, spin, front])
 
 static func roof_height(spec: Dictionary) -> float:
+	if not PROFILES.has(spec["shape"]):
+		return 1.3
 	return float(PROFILES[spec["shape"]]["roof"])
+
+## Mototsikl, skuter, velosiped va samokat: oddiy shakllardan, g'ildiraklari aylanadi.
+static func build_two(spec: Dictionary, tuning := {}) -> Node3D:
+	var root := Node3D.new()
+	var body := Node3D.new()
+	body.name = "Body"
+	root.add_child(body)
+	var kind: String = spec["shape"]
+	var L: float = spec["L"]
+	var col: Color = tuning.get("color", spec["col"])
+	var paint_m := paint(col)
+	var metal := mat(Color(0.7, 0.72, 0.75), 0.3, 0.9)
+	var dark := mat(Color(0.05, 0.05, 0.06), 0.8)
+	var r := 0.33 if kind in ["moto", "bike"] else (0.22 if kind == "scooter" else 0.1)
+	var wheels := []
+	for k in [1.0, -1.0]:
+		var piv := Node3D.new()
+		piv.position = Vector3(0, r, k * (L / 2.0 - r))
+		var spin := Node3D.new()
+		var t := MeshInstance3D.new()
+		var tm := CylinderMesh.new()
+		tm.top_radius = r
+		tm.bottom_radius = r
+		tm.height = 0.09 if kind in ["bike", "samokat"] else 0.16
+		tm.radial_segments = 18
+		t.mesh = tm
+		t.material_override = dark
+		t.rotation.z = PI / 2.0
+		spin.add_child(t)
+		var hub := MeshInstance3D.new()
+		var hm := CylinderMesh.new()
+		hm.top_radius = r * 0.7
+		hm.bottom_radius = r * 0.7
+		hm.height = tm.height + 0.01
+		hm.radial_segments = 8
+		hub.mesh = hm
+		hub.material_override = metal
+		hub.rotation.z = PI / 2.0
+		spin.add_child(hub)
+		piv.add_child(spin)
+		body.add_child(piv)
+		wheels.append([piv, spin, k > 0.0])
+	match kind:
+		"moto":
+			_box(body, Vector3(0, 0.62, 0.05), Vector3(0.32, 0.36, 1.0), paint_m)      # bak va rama
+			_box(body, Vector3(0, 0.82, -0.35), Vector3(0.3, 0.1, 0.7), dark)          # o'rindiq
+			_box(body, Vector3(0, 0.45, -0.1), Vector3(0.28, 0.3, 0.5), metal)        # dvigatel
+			_box(body, Vector3(0.18, 0.35, -0.6), Vector3(0.08, 0.08, 0.7), metal)    # glushitel
+			_box(body, Vector3(0, 1.0, 0.72), Vector3(0.7, 0.04, 0.04), metal)        # rul
+			_box(body, Vector3(0, 0.85, 0.78), Vector3(0.22, 0.2, 0.12), glow(tuning.get("lamp", Color(1, 0.95, 0.8)), 2.5))
+		"scooter":
+			_box(body, Vector3(0, 0.38, -0.25), Vector3(0.42, 0.36, 0.8), paint_m)
+			_box(body, Vector3(0, 0.62, -0.3), Vector3(0.36, 0.1, 0.6), dark)
+			_box(body, Vector3(0, 0.3, 0.3), Vector3(0.36, 0.08, 0.5), paint_m)       # oyoq qo'yish
+			_box(body, Vector3(0, 0.65, 0.62), Vector3(0.36, 0.7, 0.12), paint_m)     # old qalqon
+			_box(body, Vector3(0, 1.05, 0.65), Vector3(0.6, 0.05, 0.05), metal)
+			_box(body, Vector3(0, 0.88, 0.7), Vector3(0.16, 0.14, 0.06), glow(Color(1, 0.95, 0.8), 2.0))
+		"bike":
+			for seg in [[Vector3(0, 0.55, 0.15), Vector3(0.05, 0.05, 0.75), 0.45], [Vector3(0, 0.62, -0.22), Vector3(0.05, 0.05, 0.6), -0.9],
+					[Vector3(0, 0.42, -0.32), Vector3(0.05, 0.05, 0.55), 0.0], [Vector3(0, 0.62, 0.55), Vector3(0.05, 0.05, 0.6), 0.35]]:
+				var b := _box(body, seg[0], seg[1], paint_m)
+				b.rotation.x = seg[2]
+			_box(body, Vector3(0, 0.9, -0.3), Vector3(0.14, 0.05, 0.24), dark)       # egar
+			_box(body, Vector3(0, 0.95, 0.62), Vector3(0.55, 0.03, 0.03), metal)     # rul
+		"samokat":
+			_box(body, Vector3(0, 0.14, 0), Vector3(0.16, 0.05, 0.9), dark)           # taxta
+			var st := _box(body, Vector3(0, 0.6, 0.47), Vector3(0.04, 0.95, 0.04), paint_m)
+			st.rotation.x = -0.12
+			_box(body, Vector3(0, 1.07, 0.53), Vector3(0.45, 0.03, 0.03), metal)
+	root.set_meta("wheels", wheels)
+	root.set_meta("two", true)
+	return root
 
 ## tuning: {"color": Color, "rim": Color, "tint": 0..1, "low": metr, "neon": Color}
 ## extra: "" | "police" | "ambulance" | "wedding"
 static func build(spec: Dictionary, taxi := false, extra := "", tuning := {}) -> Node3D:
+	if spec.get("two", false):
+		return build_two(spec, tuning)
 	var root := Node3D.new()
 	var L: float = spec["L"]
 	var W: float = spec["W"]
@@ -287,6 +374,14 @@ static func _plate(parent: Node3D, pos: Vector3, rot_y: float, txt: String, extr
 static func build_interior(spec: Dictionary) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Interior"
+	if spec.get("two", false):
+		var s := Node3D.new()
+		s.name = "Steer"
+		root.add_child(s)
+		var l := Label3D.new()
+		l.name = "Speedo"
+		root.add_child(l)
+		return root
 	var W: float = spec["W"]
 	var L: float = spec["L"]
 	var roof := roof_height(spec)

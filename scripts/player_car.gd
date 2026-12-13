@@ -2,6 +2,7 @@ extends CharacterBody3D
 ## O'yinchi mashinasi: arkada fizikasi, yoqilg'i, shikastlanish, salon.
 
 const CarFactory = preload("res://scripts/car_factory.gd")
+const Humanoid = preload("res://scripts/humanoid.gd")
 
 var spec: Dictionary
 var idx := 0
@@ -69,6 +70,8 @@ func set_spec(i: int, tuning: Dictionary, extra := "") -> void:
 		interior.queue_free()
 	model = CarFactory.build(spec, false, extra, tuning)
 	add_child(model)
+	if spec.get("two", false):
+		_add_rider()
 	interior = CarFactory.build_interior(spec)
 	interior.visible = false
 	add_child(interior)
@@ -80,7 +83,42 @@ func set_spec(i: int, tuning: Dictionary, extra := "") -> void:
 func forward() -> Vector3:
 	return Vector3(sin(heading), 0, cos(heading))
 
+## Ikki g'ildirakli transportda haydovchi ko'rinadi (o'yinchi kiyimida).
+var rider_shirt := Color(0.1, 0.12, 0.14)
+var rider_pants := Color(0.18, 0.22, 0.35)
+func _add_rider() -> void:
+	var h := Humanoid.build(rider_shirt, rider_pants)
+	var kind: String = spec["shape"]
+	var sit := kind in ["moto", "scooter", "bike"]
+	h.position = Vector3(0, 0.0 if not sit else -0.32, -0.25 if sit else -0.05)
+	var limbs: Array = h.get_meta("limbs")
+	if sit:
+		(limbs[0] as Node3D).rotation.x = -1.2
+		(limbs[1] as Node3D).rotation.x = -1.2
+	(limbs[2] as Node3D).rotation.x = -1.1
+	(limbs[3] as Node3D).rotation.x = -1.1
+	if kind in ["moto", "scooter"]:
+		var hm := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.16
+		sm.height = 0.3
+		hm.mesh = sm
+		hm.material_override = CarFactory.paint(Color(0.1, 0.1, 0.12) if kind == "moto" else Color(0.95, 0.95, 0.95))
+		hm.position = Vector3(0, 1.7, 0)
+		h.add_child(hm)
+	h.name = "Rider"
+	model.get_node("Body").add_child(h)
+
+func set_rider(shirt: Color, pants: Color) -> void:
+	rider_shirt = shirt
+	rider_pants = pants
+
+func is_two() -> bool:
+	return bool(spec.get("two", false))
+
 func set_interior(on: bool) -> void:
+	if is_two():
+		on = false
 	interior.visible = on
 	# kuzov ko'rinib turadi: ichkaridan kapot va oynalar ko'rinadi
 
@@ -121,6 +159,10 @@ func drive(delta: float, inp: Dictionary, fuel: float, health: float) -> float:
 		v -= v * 2.5 * delta
 	v = clampf(v, -9.0, mx)
 	used += delta * 0.0008  # salt ishlashi
+	if spec.get("rent", false):
+		used = 0.0
+	elif is_two():
+		used *= 0.35
 	var st := (1.0 if inp["left"] else 0.0) - (1.0 if inp["right"] else 0.0)
 	if flat:
 		st += 0.18 * minf(1.0, absf(v) / 8.0)   # yorilgan shina tortadi
@@ -146,7 +188,8 @@ func drive(delta: float, inp: Dictionary, fuel: float, health: float) -> float:
 	position.y = 0.0
 	position.x = clampf(position.x, -492.0, 492.0)
 	position.z = clampf(position.z, -492.0, 492.0)
-	model.rotation.z = lerpf(model.rotation.z, -steer * minf(1.0, sp / mx) * 0.06, minf(1.0, delta * 6.0))
+	var lean := 0.42 if is_two() else 0.06
+	model.rotation.z = lerpf(model.rotation.z, -steer * minf(1.0, sp / mx) * lean, minf(1.0, delta * 6.0))
 	var pitch := 0.03 if inp["down"] and v > 1.0 else (-0.02 if inp["up"] else 0.0)
 	model.rotation.x = lerpf(model.rotation.x, pitch, minf(1.0, delta * 5.0))
 	for w in model.get_meta("wheels"):
