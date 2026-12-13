@@ -386,8 +386,12 @@ func _boot() -> void:
 		var mt: Node = load("res://tools/osm/map_tour.gd").new()
 		add_child(mt)
 		mt.run(self)
+	elif "--mockframes" in args:
+		_mock_frames.call_deferred()
 	elif "--cleanshots" in args:
 		_clean_shots()
+	elif "--uishots" in args:
+		_ui_shots()
 	elif "--hudshots" in args:
 		_hud_shots()
 	else:
@@ -699,6 +703,72 @@ func _clean_shots() -> void:
 		await _shot("/tmp/clean_%s.png" % h[1])
 	get_tree().quit()
 
+## Dizayn maketi uchun: HUD siz haqiqiy xarita kadrlari + atrofdagi yo'l/bino/joy ma'lumotlari (JSON).
+func _mock_frames() -> void:
+	force_new_start = true
+	start_game(3, true)
+	force_new_start = false
+	state.tut = 5
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	state.hour = 10.5
+	_update_env(true)
+	await get_tree().create_timer(3.0).timeout
+	var home: Vector3 = foot.position
+	_place_on_foot(home + Vector3(30, 0.3, 10))
+	Input.action_press("gas")
+	await get_tree().create_timer(2.0).timeout
+	hud.visible = false
+	await get_tree().process_frame
+	await _shot("/tmp/mf_foot.png")
+	_mock_dump("/tmp/mf_foot.json", 420.0)
+	Input.action_release("gas")
+	hud.visible = true
+	state.car_locked = false
+	sync_car_lock()
+	var fq: Vector2 = safety.free_point(Vector2(foot.position.x + 6.0, foot.position.z))
+	car.reset_to(Vector3(fq.x, 0, fq.y), 0.0)
+	_enter_car_mode()
+	var cp: Vector3 = car.position
+	set_waypoint(Vector2(cp.x + 300.0, cp.z + 420.0))
+	Input.action_press("gas")
+	await get_tree().create_timer(3.5).timeout
+	hud.visible = false
+	await get_tree().process_frame
+	await _shot("/tmp/mf_car.png")
+	_mock_dump("/tmp/mf_car.json", 520.0)
+	Input.action_release("gas")
+	_mock_dump("/tmp/mf_big.json", 1500.0)
+	get_tree().quit()
+
+func _mock_dump(path: String, r: float) -> void:
+	var pp := player_pos()
+	var c := Vector2(pp.x, pp.z)
+	var out := {"c": [c.x, c.y], "rot": hud.map.rot, "kmh": absf(car.v) * 3.6, "edges": [], "blds": [], "pois": [], "route": [], "target": null, "district": story.district(c) if story != null else "", "street": hud.where_l.text}
+	if real_map and city.get("graph") != null:
+		var g = city.graph
+		for e in g.edges_near(c, r):
+			var pts := []
+			for q in g.e_pts[e]:
+				pts.append([snappedf(q.x - c.x, 0.1), snappedf(q.y - c.y, 0.1)])
+			out["edges"].append({"r": g.e_rank[e], "w": g.carriage_width(e), "p": pts})
+		for o in city.footprint_obb:
+			var dx: float = float(o[0]) - c.x
+			var dz: float = float(o[1]) - c.y
+			if absf(dx) < r and absf(dz) < r:
+				out["blds"].append([snappedf(dx, 0.1), snappedf(dz, 0.1), o[2], o[3], o[4]])
+	for pz in poi_list():
+		var pv: Vector2 = pz["pos"]
+		if pv.distance_to(c) < r * 1.2:
+			out["pois"].append({"n": Lang.t(pz["name"]), "id": pz.get("id", ""), "d": [pv.x - c.x, pv.y - c.y], "col": pz["col"].to_html(false)})
+	for q in route:
+		out["route"].append([snappedf(q.x - c.x, 0.1), snappedf(q.y - c.y, 0.1)])
+	if target != null:
+		var t: Vector2 = target
+		out["target"] = [t.x - c.x, t.y - c.y]
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(JSON.stringify(out))
+	f.close()
+
 ## HUD tekshiruvi: 6 holat (piyoda, mashina, missiya, ichkari, tun, katta xarita) -> /tmp/hud_<n>.png
 func _hud_shots() -> void:
 	force_new_start = true
@@ -710,7 +780,7 @@ func _hud_shots() -> void:
 	_update_env(true)
 	await get_tree().create_timer(3.0).timeout
 	var only := OS.get_environment("HUD_ONLY")
-	var styles: Array = ["tablo", "dasturxon", "minimal"] if only == "" else Array(only.split(","))
+	var styles: Array = ["shisha"] if only == "" else Array(only.split(","))
 	var home: Vector3 = foot.position
 	for st: String in styles:
 		hud.set_style(st)
@@ -1270,13 +1340,20 @@ func _save_game_inner() -> void:
 	state.on_foot = mode == "foot"
 	state.save()
 
+var _hud_was := true
 func pause(on: bool) -> void:
 	if on:
 		running = false
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		# HUD xira fonga tushmasin: bir kadr yashirib, keyin dunyoni suratga olamiz
+		var hv: bool = hud.visible
+		hud.visible = false
+		await RenderingServer.frame_post_draw
+		_hud_was = hv
 		menus.show_pause()
 	else:
 		menus.hide_all()
+		hud.visible = _hud_was
 		running = true
 		_capture_mouse()
 
@@ -2114,6 +2191,95 @@ func _menu_camera(delta: float) -> void:
 
 # ---------- sinov rejimlari ----------
 
+## Shisha ekranlar suratlari + matn tekshiruvi (shishadan, ekran chetidan chiqmasin).
+## Natija: /tmp/ui_<n>.png va konsolda "UICHECK OK/FAIL".
+func _ui_shots() -> void:
+	var only := OS.get_environment("UI_ONLY")
+	force_new_start = true
+	start_game(3, true)
+	force_new_start = false
+	print("UISHOT started")
+	state.tut = 5
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	state.hour = 21.1
+	_update_env(true)
+	await get_tree().create_timer(3.0).timeout
+	state.hour = 8.2
+	hud.toast("Onam: Bolam, kelayotganda non olib kel", UI.CYAN)
+	state.hour = 10.3
+	hud.toast("Missiya: Pasport oling", UI.NEON)
+	state.hour = 16.7
+	hud.toast("Kundalik sovg'a: +50 000 so'm", UI.GOLD)
+	state.hour = 21.1
+	_update_env(true)
+	Input.action_press("gas")
+	await get_tree().create_timer(2.0).timeout
+	Input.action_release("gas")
+	await get_tree().create_timer(0.5).timeout
+	var bad := 0
+	var screens := [
+		["04_pauza", func(): pause(true)],
+		["05_sozlamalar", func(): menus.show_settings()],
+		["05_sozlamalar_ovoz", func(): menus._set_switch(1)],
+		["03_dialog", func():
+			pause(false)
+			story.ask([["Botir aka", "Uka, avtomaktabga yoziling. Ertaga soat to'qqizda birinchi dars, kechikmang."]], "Ha, hozir boraman", "Keyinroq (ertaga)", func(_i): pass)
+			story._lines.clear()
+			story._next()],
+		["07_telefon", func():
+			story.box.visible = false
+			story.dialog_open = false
+			menus.toggle_phone()],
+		["08_hujjatlar", func():
+			if state.id_card.is_empty():
+				state.id_card = {"fam": "OLIMOV", "ism": "JASUR", "ota": "ALISHER O'G'LI", "birth": "14.03.2003", "no": "AD 4821733", "pinfl": "3 1403 03 482 0017", "until": "2036"}
+			state.passport = true
+			state.licence = true
+			menus._open_app("docs")],
+		["10_missiya_kartasi", func():
+			menus.hide_all()
+			cinema.mission_card(4, story.MISSIONS[3], ["Avtobozor", "Tanlash", "Savdolashish", "Hujjat", "Haydash"], 500000)],
+		["10b_mukofot", func(): cinema.reward_card("Birinchi mashina", 500000, 5)],
+		["06_bosh_menyu", func():
+			story.box.visible = false
+			story.dialog_open = false
+			to_main_menu()],
+	]
+	for sc in screens:
+		if only != "" and not (String(sc[0]) in only):
+			continue
+		print("UISHOT open ", sc[0])
+		sc[1].call()
+		await get_tree().create_timer(1.5).timeout
+		await _shot("/tmp/ui_%s.png" % sc[0])
+		print("UISHOT shot ", sc[0])
+		bad += _ui_check(String(sc[0]))
+	print("UICHECK ", "OK" if bad == 0 else "FAIL %d" % bad)
+	get_tree().quit()
+
+func _ui_check(nm: String) -> int:
+	var bad := 0
+	var vr := get_viewport().get_visible_rect().grow(-8.0)
+	for root in [menus, story.box, cinema]:
+		for n in root.find_children("*", "Label", true, false):
+			var l := n as Label
+			if l.is_visible_in_tree() and l.text.strip_edges() != "":
+				var r := l.get_global_rect()
+				var tw := l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x * l.get_global_transform().get_scale().x
+				if l.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER and tw < r.size.x:
+					r = Rect2(r.position.x + (r.size.x - tw) / 2.0, r.position.y, tw, r.size.y)
+				elif l.horizontal_alignment == HORIZONTAL_ALIGNMENT_LEFT and tw < r.size.x:
+					r.size.x = tw
+				if l.modulate.a * (l.get_parent() as CanvasItem).modulate.a > 0.05 and not vr.encloses(r):
+					print("UICHECK %s SAFE: %s %s" % [nm, l.text.left(30), r])
+					bad += 1
+		for n in root.find_children("*", "PanelContainer", true, false):
+			if n.has_method("text_inside") and n.is_visible_in_tree():
+				for t in n.text_inside():
+					print("UICHECK %s GLASS: %s" % [nm, t])
+					bad += 1
+	return bad
+
 func _shot(path: String) -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(path)
@@ -2412,7 +2578,8 @@ func _veh_shots() -> void:
 	var list := []
 	for kind in CarFactory.TRAFFIC:
 		for e in CarFactory.TRAFFIC[kind]:
-			list.append([kind, e])
+			if ResourceLoader.exists("res://assets/vehicles/" + String(e[0]) + ".glb"):
+				list.append([kind, e])
 	var row := Node3D.new()
 	add_child(row)
 	var x := 0.0

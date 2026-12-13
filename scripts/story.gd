@@ -5,6 +5,8 @@ const SpikeLog = preload("res://scripts/spike_log.gd")
 ## Tarixiy joylar haqida ma'lumot (221). Dialog oynasi va katta subtitrlar (167, 168).
 
 const UI = preload("res://scripts/ui_kit.gd")
+const Glass = preload("res://scripts/glass.gd")
+const Lang = preload("res://scripts/lang.gd")
 const Humanoid = preload("res://scripts/humanoid.gd")
 const CarFactory = preload("res://scripts/car_factory.gd")
 
@@ -157,50 +159,51 @@ func setup(m) -> void:
 # ---------- dialog oynasi ----------
 
 func _build_ui() -> void:
+	# Shisha dialog (maket 03): quti yo'q; pastda yumshoq soya, markazda ism, gap va
+	# shisha doira tanlovlar. Portret kichik dumaloq.
 	box = PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.03, 0.04, 0.08, 0.9)
-	sb.set_corner_radius_all(20)
-	sb.border_width_top = 3
-	sb.border_color = UI.GOLD
-	sb.shadow_color = Color(0, 0, 0, 0.5)
-	sb.shadow_size = 18
-	sb.content_margin_left = 18
-	sb.content_margin_right = 26
-	sb.content_margin_top = 16
-	sb.content_margin_bottom = 14
-	box.add_theme_stylebox_override("panel", sb)
-	UI.anchor(box, 0.5, 1, 0.5, 1, -520, -270, 520, -96)
+	var g := Gradient.new()
+	g.set_color(0, Color(0.04, 0.055, 0.08, 0.0))
+	g.set_color(1, Color(0.04, 0.055, 0.08, 0.72))
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill_from = Vector2(0, 0)
+	gt.fill_to = Vector2(0, 1)
+	gt.width = 4
+	gt.height = 128
+	var sbt := StyleBoxTexture.new()
+	sbt.texture = gt
+	sbt.content_margin_bottom = 40
+	sbt.content_margin_top = 40
+	box.add_theme_stylebox_override("panel", sbt)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UI.anchor(box, 0, 1, 1, 1, 0, -470, 0, 0)
 	box.visible = false
 	main.ui_root.add_child(box)
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 20)
-	box.add_child(hb)
-	# 3D portret: alohida dunyoda odamning yuzi, gapirish animatsiyasi bilan
-	var pf := PanelContainer.new()
-	var ps := StyleBoxFlat.new()
-	ps.bg_color = Color(0.1, 0.12, 0.18)
-	ps.set_corner_radius_all(16)
-	ps.set_border_width_all(2)
-	ps.border_color = Color(UI.GOLD.r, UI.GOLD.g, UI.GOLD.b, 0.7)
-	pf.add_theme_stylebox_override("panel", ps)
-	pf.custom_minimum_size = Vector2(140, 140)
-	pf.clip_contents = true
-	hb.add_child(pf)
+	var vb := VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_END
+	vb.add_theme_constant_override("separation", 8)
+	box.add_child(vb)
 	var svc := SubViewportContainer.new()
 	svc.stretch = true
-	svc.custom_minimum_size = Vector2(136, 136)
-	pf.add_child(svc)
+	svc.custom_minimum_size = Vector2(76, 76)
+	svc.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var cm := ShaderMaterial.new()
+	var cs := Shader.new()
+	cs.code = "shader_type canvas_item;\nvoid fragment() { float d = length(UV - 0.5) * 2.0; COLOR.a *= 1.0 - smoothstep(0.92, 1.0, d); }"
+	cm.shader = cs
+	svc.material = cm
+	vb.add_child(svc)
 	portrait_vp = SubViewport.new()
 	portrait_vp.own_world_3d = true
 	portrait_vp.transparent_bg = false
-	portrait_vp.size = Vector2i(272, 272)
+	portrait_vp.size = Vector2i(160, 160)
 	portrait_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	svc.add_child(portrait_vp)
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR
-	env.environment.background_color = Color(0.16, 0.2, 0.3)
+	env.environment.background_color = Color(0.12, 0.16, 0.22)
 	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.environment.ambient_light_color = Color(0.55, 0.6, 0.7)
 	env.environment.ambient_light_energy = 0.7
@@ -212,7 +215,7 @@ func _build_ui() -> void:
 	key.rotation = Vector3(-0.5, 0.6, 0)
 	portrait_vp.add_child(key)
 	var rim := DirectionalLight3D.new()
-	rim.light_color = Color(0.4, 0.85, 1.0)
+	rim.light_color = Color(0.62, 0.89, 1.0)
 	rim.light_energy = 1.4
 	rim.rotation = Vector3(-0.2, PI - 0.7, 0)
 	portrait_vp.add_child(rim)
@@ -221,33 +224,27 @@ func _build_ui() -> void:
 	pc.position = Vector3(0, 1.62, 1.25)
 	portrait_vp.add_child(pc)
 	pc.look_at(Vector3(0, 1.57, 0), Vector3.UP)
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 6)
-	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hb.add_child(vb)
 	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 12)
+	top.alignment = BoxContainer.ALIGNMENT_CENTER
+	top.add_theme_constant_override("separation", 10)
 	vb.add_child(top)
-	name_l = UI.title("", 24, UI.GOLD)
+	name_l = Glass.cap("", 13, Color(Glass.ICE, 0.95))
 	top.add_child(name_l)
-	role_l = UI.lbl("", 14, Color(0.7, 0.78, 0.9), false)
-	role_l.add_theme_font_override("font", UI.body_font(700))
+	role_l = Glass.lbl("", 12, 500, Color(1, 1, 1, 0.55))
 	role_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(role_l)
-	var strip := UI.ikat_strip(6)
-	strip.custom_minimum_size.x = 180
-	strip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	vb.add_child(strip)
-	text_l = UI.lbl("", 23, Color.WHITE, false)
-	text_l.add_theme_font_override("font", UI.body_font(600))
+	text_l = Glass.lbl("", 26, 400)
 	text_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	text_l.custom_minimum_size = Vector2(800, 62)
+	text_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	text_l.custom_minimum_size = Vector2(900, 72)
+	text_l.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	vb.add_child(text_l)
 	choice_box = HBoxContainer.new()
-	choice_box.add_theme_constant_override("separation", 12)
+	choice_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	choice_box.add_theme_constant_override("separation", 24)
 	vb.add_child(choice_box)
-	var hint := UI.lbl("E / Enter  ·  davom etish", 13, Color(0.6, 0.7, 0.8), false)
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var hint := Glass.hints([["E", Lang.t("Davom etish")]])
+	hint.alignment = BoxContainer.ALIGNMENT_CENTER
 	vb.add_child(hint)
 
 ## Portretda kim gapirayotganini ko'rsatadi (odam modeli har safar qayta qurilmaydi).
@@ -321,7 +318,7 @@ func _next() -> void:
 	var l: Array = _lines.pop_front()
 	var who := String(l[0])
 	name_l.text = who.to_upper()
-	role_l.text = _role(who).to_upper()
+	role_l.text = _role(who)
 	text_l.text = String(l[1])
 	text_l.visible_ratio = 0.0
 	_type_t = 0.0
@@ -337,15 +334,32 @@ func ask(q_lines: Array, a: String, b: String, cb: Callable) -> void:
 		text_l.visible_ratio = 1.0
 		for i in 2:
 			var idx := i
-			var btn := UI.btn([a, b][i], func():
+			var opt: String = [a, b][i]
+			var btn := Glass.Bubble.new(Glass.choice_icon(opt, i), _short(opt), i + 1, i == 0)
+			btn.tooltip_text = opt
+			btn.pressed.connect(func():
 				dialog_open = false
 				box.visible = false
 				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if DisplayServer.get_name() != "headless" else Input.MOUSE_MODE_VISIBLE
-				cb.call(idx), 18)
+				cb.call(idx))
 			choice_box.add_child(btn)
+			if i == 0:
+				btn.call_deferred("grab_focus")
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE)
 
+## Tanlov yozuvini 2-3 so'zga qisqartiradi (to'liq matn sichqoncha ustida).
+func _short(t: String) -> String:
+	var core := t.get_slice("(", 0).strip_edges()
+	var w := core.split(" ", false)
+	return " ".join(w.slice(0, mini(3, w.size())))
+
 func _unhandled_input(e: InputEvent) -> void:
+	if dialog_open and choice_box.get_child_count() > 0 and e is InputEventKey and e.pressed:
+		var kc := (e as InputEventKey).keycode
+		if kc >= KEY_1 and kc <= KEY_9 and kc - KEY_1 < choice_box.get_child_count():
+			get_viewport().set_input_as_handled()
+			(choice_box.get_child(kc - KEY_1) as Button).pressed.emit()
+		return
 	if not dialog_open or choice_box.get_child_count() > 0:
 		return
 	if e.is_action_pressed("interact") or (e is InputEventKey and e.pressed and (e as InputEventKey).keycode in [KEY_ENTER, KEY_KP_ENTER]):
@@ -487,7 +501,11 @@ func _start(m: Dictionary) -> void:
 		_finish()
 		return
 	main.jobs.start_custom("story", stages, 0, float(m.get("timer", -1.0)))
-	main.cinema.title_card("Missiya %d  ·  %s" % [int(main.state.mission) + 1, m["giver"]], String(m["t"]).to_upper(), 3.4)
+	var names := []
+	for d in stages:
+		names.append(String(d["name"]))
+	var pay: int = int(m.get("pay", 0))
+	main.cinema.mission_card(int(main.state.mission) + 1, m, names, pay if pay < 0 else (main.econ.wage(pay) if pay > 0 else 0))
 	main.radio.sting(true)
 
 ## Introdan keyin: birinchi missiya darhol boshlanadi (Jasur introda gaplashib bo'ldi).

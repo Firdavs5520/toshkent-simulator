@@ -9,6 +9,7 @@ const Lang = preload("res://scripts/lang.gd")
 const CarFactory = preload("res://scripts/car_factory.gd")
 const Humanoid = preload("res://scripts/humanoid.gd")
 const GameState = preload("res://scripts/game_state.gd")
+const Glass = preload("res://scripts/glass.gd")
 
 var main
 var cur := ""
@@ -109,6 +110,7 @@ func _show(nm: String, push := true) -> void:
 		"settings": _settings()
 		"update": _update()
 		"phone": _phone()
+		"docs": _docs()
 		"save": _save_slots()
 		"changelog": _changelog()
 		"credits": _changelog("Mualliflar", "res://CREDITS.txt")
@@ -124,13 +126,26 @@ func _dialog(title: String, w := 640.0, h := 600.0) -> VBoxContainer:
 	root.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(root)
 	panel_node = root
+	root.theme = Glass.theme()
+	if main.in_game:
+		root.add_child(Glass.Backdrop.new(get_viewport(), 0.32))
 	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.35)
+	dim.color = Color(0.02, 0.03, 0.05, 0.35)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(dim)
-	var vb := UI.center_panel(root, w, h)
-	vb.add_child(UI.lbl(Lang.t(title), 30, UI.NEON))
+	# shisha oyna (ipak ip qirra), ichida aylantiriladigan ro'yxat
+	var p := Glass.Pane.new(Vector2(30, 24), Glass.GLASS, 26.0, 4.0, Glass.ICE)
+	UI.anchor(p, 0.5, 0.5, 0.5, 0.5, -w / 2.0, -h / 2.0, w / 2.0, h / 2.0)
+	root.add_child(p)
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	p.add_child(sc)
+	var vb := VBoxContainer.new()
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.add_theme_constant_override("separation", 10)
+	sc.add_child(vb)
+	vb.add_child(Glass.spaced(Lang.t(title), 26, 300, 0.24))
 	# silliq ochilish (140): 0.2 s
 	if not _no_anim:
 		root.modulate.a = 0.0
@@ -200,46 +215,69 @@ const FACTS := [
 	"Maslahat: telefondagi Bank ilovasida kredit, valyuta va to'lovlar bor.",
 ]
 
+## Yuklanish (shisha, 33-maslahat): xira Toshkent ko'rinishi, keng harfli tuman nomi,
+## ingichka oq jarayon chizig'i va bitta qiziq fakt.
+var load_line: Control
 func _build_loading() -> void:
 	loading = Control.new()
 	loading.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(loading)
 	var bg := ColorRect.new()
-	bg.color = Color(0.02, 0.05, 0.1)
+	bg.color = Color(0.03, 0.045, 0.07)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	loading.add_child(bg)
-	var logo := TextureRect.new()
-	logo.texture = load("res://assets/logo.png")
-	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	UI.anchor(logo, 0.5, 0.5, 0.5, 0.5, -300, -340, 300, 200)
-	loading.add_child(logo)
-	load_bar = ProgressBar.new()
-	load_bar.show_percentage = false
-	UI.anchor(load_bar, 0.5, 1, 0.5, 1, -420, -120, 420, -100)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = UI.NEON
-	fill.set_corner_radius_all(6)
-	var bgs := StyleBoxFlat.new()
-	bgs.bg_color = Color(0.1, 0.15, 0.2)
-	bgs.set_corner_radius_all(6)
-	load_bar.add_theme_stylebox_override("fill", fill)
-	load_bar.add_theme_stylebox_override("background", bgs)
-	loading.add_child(load_bar)
-	load_l = UI.lbl("", 20, Color(0.8, 0.9, 1.0))
+	var img := TextureRect.new()
+	img.texture = load("res://assets/ui/loading_bg.jpg")
+	img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	img.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	img.modulate = Color(0.62, 0.66, 0.74)
+	loading.add_child(img)
+	var stg := Glass.Stage.new()
+	loading.add_child(stg)
+	var v := Glass.col(12)
+	Glass.place(v, 0, 410, 1920, 0)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	var c1 := Glass.cap("Toshkent", 12, Color(Glass.ICE, 0.95))
+	c1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(c1)
+	var t := Glass.spaced("Chilonzor", 56)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	load_l = Glass.lbl(Lang.t("1977-yildan beri metro bilan"), 15, 500, Color(1, 1, 1, 0.7))
 	load_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UI.anchor(load_l, 0.5, 1, 0.5, 1, -420, -90, 420, -60)
-	loading.add_child(load_l)
-	var tip := UI.lbl(FACTS[randi() % FACTS.size()], 16, Color(0.7, 0.8, 0.9))
-	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	UI.anchor(tip, 0.5, 1, 0.5, 1, -500, -55, 500, -10)
-	loading.add_child(tip)
+	v.add_child(load_l)
+	stg.add_child(v)
+	load_line = _LoadLine.new()
+	Glass.place(load_line, 960 - 210, 636, 420, 6)
+	stg.add_child(load_line)
+	load_bar = ProgressBar.new()   # eski kod uchun (qiymat saqlanadi, ko'rinmaydi)
+	load_bar.visible = false
+	loading.add_child(load_bar)
+	var tip := Glass.Pane.new(Vector2(26, 8), Glass.GLASS, 22.0, 14.0, Glass.ICE)
+	var tr := Glass.row(12)
+	tr.add_child(Glass.Ico.new("tea", 20.0, Glass.ICE))
+	var tl := Glass.lbl(FACTS[randi() % FACTS.size()], 15, 500)
+	tr.add_child(tl)
+	tip.add_child(tr)
+	stg.add_child(tip)
+	tip.resized.connect(func(): tip.position = Vector2(960 - tip.size.x / 2.0, 1080 - 72 - tip.size.y))
+
+class _LoadLine extends Control:
+	var p := 0.0
+	func _draw() -> void:
+		var y := size.y / 2.0
+		draw_line(Vector2(0, y), Vector2(size.x, y), Color(1, 1, 1, 0.2), 2.0, true)
+		draw_line(Vector2(0, y), Vector2(size.x * p, y), Color(1, 1, 1, 0.25), 6.0, true)
+		draw_line(Vector2(0, y), Vector2(size.x * p, y), Color(1, 1, 1, 0.95), 2.0, true)
 
 func show_loading(p: float, text: String) -> void:
 	loading.visible = p < 1.0
 	load_bar.value = p * 100.0
-	load_l.text = "%s... %d%%" % [text, int(p * 100.0)]
+	if load_line:
+		load_line.p = p
+		load_line.queue_redraw()
+	load_l.text = "%s · %d%%" % [text, int(p * 100.0)]
 	if p < 1.0:
 		cur = "loading"
 	elif cur == "loading":
@@ -256,87 +294,89 @@ func show_main() -> void:
 		main.cinema.play_shots(main.cinema.menu_shots(), true)
 		main.radio.menu_music(true)
 
+## Bosh menyu (shisha): orqada Toshkent ustidan sekin parvoz, chapda bitta ustun tugmalar (41-maslahat).
+var _menu_mus := true
 func _main_menu() -> void:
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(root)
 	panel_node = root
-	# chapdan o'ngga so'nib boradigan to'q ko'k parda: orqadagi shahar ko'rinib turadi
-	var g := Gradient.new()
-	g.colors = PackedColorArray([Color(0.02, 0.03, 0.08, 0.92), Color(0.02, 0.03, 0.08, 0.7), Color(0.02, 0.03, 0.08, 0.0)])
-	g.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
-	var gt := GradientTexture2D.new()
-	gt.gradient = g
-	gt.width = 256
-	gt.height = 4
-	var shade := TextureRect.new()
-	shade.texture = gt
-	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	shade.stretch_mode = TextureRect.STRETCH_SCALE
-	UI.anchor(shade, 0, 0, 0, 1, 0, 0, 900, 0)
-	root.add_child(shade)
-	# tipografik logotip: TOSHKENT / SIMULATOR + ikat tasma
-	var logo := VBoxContainer.new()
-	logo.add_theme_constant_override("separation", 0)
-	UI.anchor(logo, 0, 0, 0, 0, 84, 70, 760, 300)
-	root.add_child(logo)
-	var city := UI.lbl("— TOSHKENT, O'ZBEKISTON —", 18, UI.NEON)
-	city.add_theme_font_override("font", UI.body_font(800))
-	logo.add_child(city)
-	var t1 := UI.title("TOSHKENT", 92, Color.WHITE)
-	t1.add_theme_color_override("font_shadow_color", Color(UI.GOLD.r, UI.GOLD.g, UI.GOLD.b, 0.55))
-	t1.add_theme_constant_override("shadow_offset_x", 0)
-	t1.add_theme_constant_override("shadow_offset_y", 6)
-	logo.add_child(t1)
-	var t2 := UI.title("S I M U L A T O R", 30, UI.GOLD)
-	t2.add_theme_font_override("font", UI.title_font(500))
-	logo.add_child(t2)
-	var strip := UI.ikat_strip(16)
-	strip.custom_minimum_size = Vector2(520, 16)
-	strip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	logo.add_child(strip)
-	logo.modulate.a = 0.0
-	logo.position.x -= 40
-	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(logo, "modulate:a", 1.0, 0.9)
-	tw.tween_property(logo, "position:x", logo.position.x + 40, 0.9)
-	# tugmalar: raqamli, chapdan ketma-ket kirib keladi
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 10)
-	UI.anchor(vb, 0, 0, 0, 0, 84, 360, 560, 900)
-	root.add_child(vb)
+	var sh := Glass.shade(Vector2(1, 0), 0.62, 0.04, 0.6)
+	UI.anchor(sh, 0, 0, 1, 1, 0, 0, 0, 0)
+	root.add_child(sh)
+	var stg := Glass.Stage.new()
+	root.add_child(stg)
+	var logo := Glass.col(10)
+	Glass.place(logo, 140, 196)
+	logo.add_child(Glass.cap("Toshkent", 13, Color(Glass.ICE, 0.95)))
+	logo.add_child(Glass.lbl("SIMULATOR", 64, 300, Glass.TXT, 13))
+	var ul := ColorRect.new()
+	ul.color = Glass.ICE
+	ul.custom_minimum_size = Vector2(72, 2)
+	ul.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	logo.add_child(Glass.gap(12))
+	logo.add_child(ul)
+	stg.add_child(logo)
+	var vb := Glass.col(4)
+	Glass.place(vb, 120, 430, 460, 0)
+	stg.add_child(vb)
 	var items := []
 	var last := _last_slot()
 	if last > 0:
-		items.append([Lang.t("Davom etish"), func(): main.start_game(last, false)])
-	items.append([Lang.t("Yangi o'yin"), func(): _show("slots_new")])
-	items.append([Lang.t("Yuklash"), func(): _show("slots_load")])
-	items.append([Lang.t("Sozlamalar"), func(): _show("settings")])
-	items.append([Lang.t("Yangilanishni tekshirish"), func(): _show("update")])
-	items.append(["Nima yangi", func(): _show("changelog")])
-	items.append(["Mualliflar", func(): _show("credits")])
-	items.append([Lang.t("Chiqish"), func(): get_tree().quit()])
+		items.append(["play", Lang.t("Davom etish"), GameState.slot_info(last).left(28), func(): main.start_game(last, false)])
+	items.append(["plus", Lang.t("Yangi o'yin"), "", func(): _show("slots_new")])
+	items.append(["save", Lang.t("Yuklash"), "", func(): _show("slots_load")])
+	items.append(["sliders", Lang.t("Sozlamalar"), "", func(): _show("settings")])
+	items.append(["info", Lang.t("Nima yangi"), "v" + main.updater.VERSION, func(): _show("changelog")])
+	items.append(["user", Lang.t("Mualliflar"), "", func(): _show("credits")])
+	items.append(["exit", Lang.t("Chiqish"), "", func(): get_tree().quit()])
+	var first: Button
 	for i in items.size():
 		var it: Array = items[i]
-		var b := UI.btn("%02d   %s" % [i + 1, String(it[0]).to_upper()], it[1], 20)
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.custom_minimum_size = Vector2(440, 54)
-		if i == 0:
-			b.add_theme_color_override("font_color", UI.GOLD)
+		var b := Glass.Item.new(it[0], it[1], it[2], true)
+		b.custom_minimum_size.x = 460
+		b.pressed.connect(it[3])
 		vb.add_child(b)
-		b.modulate.a = 0.0
-		var tb := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		tb.tween_property(b, "modulate:a", 1.0, 0.35).set_delay(0.35 + i * 0.07)
-		b.mouse_entered.connect(func(): create_tween().tween_property(b, "custom_minimum_size:x", 470.0, 0.15))
-		b.mouse_exited.connect(func(): create_tween().tween_property(b, "custom_minimum_size:x", 440.0, 0.15))
-	# pastki qator: versiya, radio, maslahat
-	var foot := UI.lbl("v%s   ·   Radio: Toshkent FM   ·   Asl o'yin, barcha nomlar o'ylab topilgan" % main.updater.VERSION, 14, Color(0.65, 0.72, 0.8))
-	UI.anchor(foot, 0, 1, 0, 1, 84, -46, 900, -18)
-	root.add_child(foot)
+		if first == null:
+			first = b
+	if first:
+		first.call_deferred("grab_focus")
+	var foot := Glass.row(10)
+	foot.add_child(Glass.Ico.new("globe", 16.0, Color(1, 1, 1, 0.6)))
+	foot.add_child(Glass.lbl("O'zbekcha" if main.settings.data["lang"] == "uz" else "Русский", 13, 500, Color(1, 1, 1, 0.6)))
+	foot.add_child(Glass.gap(0))
+	foot.add_child(Glass.lbl("v" + main.updater.VERSION, 13, 500, Color(1, 1, 1, 0.6)))
+	Glass.place(foot, 1920 - 260, 1080 - 70, 204, 0)
+	foot.alignment = BoxContainer.ALIGNMENT_END
+	stg.add_child(foot)
+	var mus := Glass.RoundBtn.new("music", Lang.t("Musiqa"), 40.0)
+	Glass.place(mus, 1920 - 96, 48)
+	mus.on = _menu_mus
+	mus.pressed.connect(func():
+		_menu_mus = not _menu_mus
+		mus.on = _menu_mus
+		mus.queue_redraw()
+		main.radio.menu_music(_menu_mus))
+	stg.add_child(mus)
 	if main.updater.has_update():
-		var nb := UI.btn("Yangi versiya bor: " + main.updater.latest, func(): _show("update"))
-		UI.anchor(nb, 1, 0, 1, 0, -420, 30, -30, 84)
-		root.add_child(nb)
+		var up := Glass.Pane.new(Vector2(20, 10), Glass.GLASS, 22.0, 14.0, Glass.MONEY)
+		var ur := Glass.row(10)
+		ur.add_child(Glass.Ico.new("plus", 18.0, Glass.MONEY))
+		ur.add_child(Glass.lbl(Lang.t("Yangi versiya") + ": " + main.updater.latest, 14, 700))
+		up.add_child(ur)
+		var ub := Button.new()
+		ub.flat = true
+		ub.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		ub.pressed.connect(func(): _show("update"))
+		up.add_child(ub)
+		Glass.place(up, 1920 - 420, 110)
+		stg.add_child(up)
+	logo.modulate.a = 0.0
+	create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).tween_property(logo, "modulate:a", 1.0, 0.9)
+	for i in vb.get_child_count():
+		var c: Control = vb.get_child(i)
+		c.modulate.a = 0.0
+		create_tween().tween_property(c, "modulate:a", 1.0, 0.3).set_delay(0.3 + i * 0.06)
 
 ## O'zgarishlar ro'yxati (211)
 func _changelog(title := "Nima yangi", path := "res://CHANGELOG.md") -> void:
@@ -388,88 +428,235 @@ func show_pause() -> void:
 func show_settings() -> void:
 	_show("settings")
 
-## Pauza ekrani: chapda katta sarlavha va menyu, o'ngda o'yinchi va missiya kartalari.
-## O'yin orqada xira ko'rinib turadi. Menyu bandiga kursor kelsa o'ng tomondagi ma'lumot almashadi.
+## Pauza (shisha, maket v2): chapda menyu, markazda aylanuvchi Toshkent maketi,
+## o'ngda "Bugun" kundaligi va hozirgi vazifa (metro qadamlari). Orqada xira o'yin.
 var _pause_info: VBoxContainer
+var _pause_right: Control
+const WEEK := ["Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma", "Shanba", "Yakshanba"]
 func _pause() -> void:
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(root)
 	panel_node = root
-	# fon: chapda quyuq, o'ngga qarab ochiladi; pastda ikat tasma
-	var bg := TextureRect.new()
-	var gt := GradientTexture2D.new()
-	var gr := Gradient.new()
-	gr.set_color(0, Color(0.02, 0.03, 0.07, 0.94))
-	gr.set_color(1, Color(0.02, 0.03, 0.07, 0.55))
-	gr.add_point(0.42, Color(0.02, 0.03, 0.07, 0.86))
-	gt.gradient = gr
-	gt.fill_to = Vector2(1, 0)
-	bg.texture = gt
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.stretch_mode = TextureRect.STRETCH_SCALE
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(bg)
-	var strip := UI.ikat_strip(10)
-	UI.anchor(strip, 0, 1, 1, 1, 0, -10, 0, 0)
-	root.add_child(strip)
+	root.add_child(Glass.Backdrop.new(get_viewport(), 0.28))
+	var shl := Glass.shade(Vector2(1, 0), 0.62, 0.0, 0.7)
+	UI.anchor(shl, 0, 0, 0.36, 1, 0, 0, 0, 0)
+	root.add_child(shl)
+	var shr := Glass.shade(Vector2(-1, 0), 0.5, 0.0, 0.6)
+	UI.anchor(shr, 0.66, 0, 1, 1, 0, 0, 0, 0)
+	root.add_child(shr)
+	var stg := Glass.Stage.new()
+	root.add_child(stg)
 	var st = main.state
-	# chap ustun
-	var left := VBoxContainer.new()
-	UI.anchor(left, 0, 0, 0, 1, 90, 80, 560, -60)
-	left.add_theme_constant_override("separation", 6)
-	root.add_child(left)
-	var kick := UI.lbl("TOSHKENT  SIMULATOR", 15, UI.GOLD, false)
-	kick.add_theme_constant_override("outline_size", 0)
-	left.add_child(kick)
-	var ttl := UI.title("PAUZA", 72, Color.WHITE)
-	left.add_child(ttl)
-	var ik := UI.ikat_strip(8)
-	ik.custom_minimum_size = Vector2(260, 8)
-	ik.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	left.add_child(ik)
-	var gap := Control.new()
-	gap.custom_minimum_size.y = 26
-	left.add_child(gap)
+	var h := int(st.hour)
+	var mi := int((float(st.hour) - h) * 60.0)
+	# chap: sarlavha, menyu, ko'rsatkichlar
+	var head := Glass.col(10)
+	Glass.place(head, 120, 104)
+	head.add_child(Glass.spaced(Lang.t("Pauza"), 44))
+	var sub := Glass.row(8)
+	sub.add_child(Glass.Ico.new("clock", 16.0))
+	sub.add_child(Glass.lbl("%02d:%02d · %s · %d-kun" % [h, mi, Lang.t(WEEK[(int(st.day) + 5) % 7]), int(st.day)], 15, 500, Color(1, 1, 1, 0.72)))
+	head.add_child(sub)
+	stg.add_child(head)
+	var lst := Glass.col(4)
+	Glass.place(lst, 104, 232, 400, 0)
+	stg.add_child(lst)
 	var items := [
-		["Davom etish", func(): main.pause(false), "summary"],
-		["Topshiriqlar", Callable(), "quests"],
-		["Ko'nikmalar", Callable(), "skills"],
-		["Xarita", _pause_map, "summary"],
-		["Saqlash", func(): _show("save"), "summary"],
-		["Sozlamalar", func(): _show("settings"), "summary"],
-		["Boshqaruv", Callable(), "keys"],
-		["Yangilanishni tekshirish", func(): _show("update"), "summary"],
-		["Bosh menyu", func(): main.to_main_menu(), "summary"],
-		["Chiqish", _pause_quit, "summary"],
+		["play", "Davom etish", func(): main.pause(false)],
+		["map", "Xarita", _pause_map],
+		["save", "Saqlash", func(): _show("save")],
+		["sliders", "Sozlamalar", func(): _show("settings")],
+		["info", "Yordam", func(): _pause_side("keys")],
+		["home", "Bosh menyu", func(): main.to_main_menu()],
+		["exit", "Chiqish", _pause_quit],
 	]
 	var first: Button
 	for it in items:
-		var b := _pause_item(String(it[0]), it[1], String(it[2]))
-		left.add_child(b)
+		var b := Glass.Item.new(String(it[0]), Lang.t(String(it[1])))
+		b.custom_minimum_size.x = 400
+		b.pressed.connect(it[2])
+		lst.add_child(b)
 		if first == null:
 			first = b
-	var hint := UI.lbl("Esc  davom etish     ↑ ↓  tanlash     Enter  ochish", 14, Color(0.6, 0.66, 0.72), false)
-	UI.anchor(hint, 0, 1, 0, 1, 92, -48, 700, -22)
-	root.add_child(hint)
-	# o'ng ustun: kartalar
-	var right := VBoxContainer.new()
-	UI.anchor(right, 0.5, 0, 1, 1, 40, 96, -90, -70)
-	right.add_theme_constant_override("separation", 16)
-	root.add_child(right)
-	right.add_child(_player_card(st))
-	_pause_info = VBoxContainer.new()
-	_pause_info.add_theme_constant_override("separation", 12)
-	right.add_child(_pause_info)
-	_pause_panel("summary")
+	var stats := Glass.row(16)
+	Glass.place(stats, 124, 690)
+	for sd in [["coin", UI.fmt(int(st.money)), "so'm"], ["star", str(st.achievements.size()), "yutuq"],
+			["map", "%d%%" % int(100.0 * mini(int(st.mission), main.story.MISSIONS.size()) / maxf(1.0, main.story.MISSIONS.size())), "hikoya"]]:
+		var v := Glass.stat(sd[0], sd[1], Lang.t(sd[2]))
+		v.custom_minimum_size.x = 120
+		stats.add_child(v)
+	stg.add_child(stats)
+	var hb := Glass.hints([["Esc", Lang.t("Ortga")], ["Enter", Lang.t("Tanlash")]])
+	Glass.place(hb, 124, 1080 - 76)
+	stg.add_child(hb)
+	# markaz: maket
+	var pp: Vector3 = main.player_pos()
+	if main.city and main.city.get("graph") != null:
+		var mq := Glass.Maquette.new(main.city, main, Vector2(pp.x, pp.z), Vector2(820, 760))
+		Glass.place(mq, 520, 100)
+		stg.add_child(mq)
+	var dn := Glass.col(8)
+	Glass.place(dn, 520, 850, 820, 0)
+	var dl := Glass.spaced(String(main.story.district(Vector2(pp.x, pp.z))), 26)
+	dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dn.add_child(dl)
+	var where := ""
+	if main.hud and main.hud.get("where_l") and is_instance_valid(main.hud.where_l):
+		where = main.hud.where_l.text
+	var wl := Glass.lbl(Lang.t("Siz shu yerdasiz") + (" · " + where if where != "" else ""), 13, 500, Color(1, 1, 1, 0.6))
+	wl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dn.add_child(wl)
+	stg.add_child(dn)
+	# o'ng ustun
+	_pause_right = Glass.col(26)
+	Glass.place(_pause_right, 1356, 110, 460, 0)
+	stg.add_child(_pause_right)
+	_pause_side("today")
 	if first:
 		first.call_deferred("grab_focus")
 	if not _no_anim:
 		root.modulate.a = 0.0
-		left.position.x -= 40
-		create_tween().tween_property(root, "modulate:a", 1.0, 0.22)
-		create_tween().tween_property(left, "position:x", left.position.x + 40, 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		create_tween().tween_property(root, "modulate:a", 1.0, Glass.T_IN)
+		for i in lst.get_child_count():
+			Glass.appear.call_deferred(lst.get_child(i), 0.03 * i, 0.0)
+
+## O'ng ustun: "today" = kundalik + vazifa; "keys" = boshqaruv.
+func _pause_side(kind: String) -> void:
+	if _pause_right == null or not is_instance_valid(_pause_right):
+		return
+	for c in _pause_right.get_children():
+		c.queue_free()
+	var st = main.state
+	if kind == "keys":
+		var kp := Glass.Pane.new(Vector2(28, 26))
+		kp.custom_minimum_size.x = 460
+		var kv := Glass.col(10)
+		kp.add_child(kv)
+		kv.add_child(Glass.cap(Lang.t("Boshqaruv")))
+		var grid := GridContainer.new()
+		grid.columns = 2
+		grid.add_theme_constant_override("h_separation", 16)
+		grid.add_theme_constant_override("v_separation", 8)
+		for act in main.settings.ACTIONS:
+			grid.add_child(Glass.key(OS.get_keycode_string(int(main.settings.data["keys"].get(act[0], act[2])))))
+			grid.add_child(Glass.lbl(Lang.t(String(act[1])), 14, 500, Color(1, 1, 1, 0.8)))
+		kv.add_child(grid)
+		_pause_right.add_child(kp)
+		return
+	# kundalik
+	var dp := Glass.Pane.new(Vector2(28, 26))
+	dp.custom_minimum_size.x = 460
+	var dv := Glass.col(0)
+	dp.add_child(dv)
+	dv.add_child(Glass.cap(Lang.t("Bugun") + " · %d-kun" % int(st.day)))
+	dv.add_child(Glass.gap(14))
+	var rows: Array = []
+	if main.hud and main.hud.get("diary") != null:
+		rows = main.hud.diary.slice(maxi(0, main.hud.diary.size() - 4))
+	var now_h := int(st.hour)
+	rows = rows.duplicate()
+	var here := ""
+	if main.hud and main.hud.get("where_l") and is_instance_valid(main.hud.where_l):
+		here = main.hud.where_l.text
+	rows.append([float(st.hour), "pin", "", Lang.t("Hozir") + ("|" + here if here != "" else "")])
+	for i in rows.size():
+		var r: Array = rows[i]
+		var last := i == rows.size() - 1
+		var line := Glass.row(14)
+		line.custom_minimum_size.y = 56
+		var hh := int(r[0])
+		var tl := Glass.lbl("%02d:%02d" % [hh, int((float(r[0]) - hh) * 60.0)], 13, 500, Color(1, 1, 1, 0.6))
+		tl.custom_minimum_size.x = 48
+		tl.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		line.add_child(tl)
+		line.add_child(_DiaryDot.new(last, not last))
+		var tx := Glass.col(2)
+		tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var kind_i := String(r[1])
+		var txt := String(r[3])
+		var main_t := txt
+		var sub_t := String(r[2])
+		if "|" in txt:
+			main_t = txt.get_slice("|", 0)
+			sub_t = txt.get_slice("|", 1)
+		var colr := Glass.MONEY if kind_i == "coin" else Glass.TXT
+		var tr := Glass.row(8)
+		tr.add_child(Glass.Ico.new(kind_i if kind_i != "talk" else "bubble", 16.0, colr))
+		var ml := Glass.lbl(main_t, 15, 700, colr)
+		ml.clip_text = true
+		ml.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		ml.custom_minimum_size.x = 300
+		tr.add_child(ml)
+		tx.add_child(tr)
+		if sub_t != "":
+			var sl := Glass.lbl(sub_t, 13, 500, Color(1, 1, 1, 0.6))
+			sl.clip_text = true
+			sl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			sl.custom_minimum_size.x = 300
+			tx.add_child(sl)
+		line.add_child(tx)
+		dv.add_child(line)
+	_pause_right.add_child(dp)
+	# vazifa
+	var mp := Glass.Pane.new(Vector2(28, 24))
+	mp.custom_minimum_size.x = 460
+	var mv := Glass.col(12)
+	mp.add_child(mv)
+	mv.add_child(Glass.cap(Lang.t("Hozirgi vazifa")))
+	var cur_m: Dictionary = main.story.current()
+	var title := Lang.t("Erkin o'yin")
+	var note := ""
+	var steps: Array = []
+	var done := 0
+	if main.jobs.active():
+		title = String(cur_m.get("t", main.jobs._title(main.jobs.kind))) if main.jobs.kind == "story" else main.jobs._title(main.jobs.kind)
+		for sg in main.jobs.stages:
+			steps.append(String(sg.get("name", sg.get("text", ""))).get_slice(" ", 0).left(12))
+		done = main.jobs.cur
+		if main.jobs.cur < main.jobs.stages.size():
+			note = String(main.jobs.stages[main.jobs.cur].get("text", ""))
+	elif not cur_m.is_empty():
+		title = String(cur_m["t"])
+		note = String(cur_m["giver"]) + " " + Lang.t("sizni kutyapti")
+	var tr2 := Glass.row(14)
+	tr2.add_child(Glass.IceDot.new("flag", 36.0))
+	var tv := Glass.col(3)
+	var tt := Glass.lbl(title, 18, 700)
+	tt.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	tt.clip_text = true
+	tt.custom_minimum_size.x = 330
+	tv.add_child(tt)
+	if note != "":
+		var nl := Glass.lbl(note, 13, 500, Color(1, 1, 1, 0.65))
+		nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		nl.clip_text = true
+		nl.custom_minimum_size.x = 330
+		tv.add_child(nl)
+	tr2.add_child(tv)
+	mv.add_child(tr2)
+	if steps.size() >= 2:
+		var ms := Glass.Steps.new(steps.slice(0, mini(steps.size(), 6)), done)
+		ms.custom_minimum_size = Vector2(376, 58)
+		mv.add_child(ms)
+	_pause_right.add_child(mp)
+
+## Kundalikdagi nuqta va vertikal chiziq.
+class _DiaryDot extends Control:
+	var now := false
+	var tail := true
+	func _init(n: bool, t: bool) -> void:
+		now = n
+		tail = t
+		custom_minimum_size = Vector2(12, 56)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		if tail:
+			draw_line(Vector2(6, 20), Vector2(6, size.y + 2), Color(1, 1, 1, 0.18), 2.0)
+		if now:
+			draw_circle(Vector2(6, 9), 8, Color(0.624, 0.89, 1.0, 0.25))
+		draw_circle(Vector2(6, 9), 4, Color(0.624, 0.89, 1.0) if now else Color(1, 1, 1, 0.75))
 
 func _pause_map() -> void:
 	main.pause(false)
@@ -666,80 +853,155 @@ func _save_slots() -> void:
 
 # ---------- sozlamalar ----------
 
+## Sozlamalar (shisha, maket v2): tirik shahar ustida, yuqorida 5 bo'lim, grafikada 3 profil kartasi.
+## Har o'zgarish darhol o'yinda ko'rinadi. Matnlar Lang orqali.
+var _set_tab := 0
+var _set_pages: Array = []
+var _set_tabs: Array = []
+const SET_TABS := [["monitor", "Grafika"], ["volume", "Ovoz"], ["pad", "Boshqaruv"], ["globe", "Til"], ["eye", "Qulaylik"]]
 func _settings() -> void:
-	var vb := _dialog("Sozlamalar", 760, 720)
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(root)
+	panel_node = root
+	if main.in_game and Glass.Backdrop.last != null:
+		root.add_child(Glass.Backdrop.new(null, 0.28))
+	var sh := Glass.shade(Vector2(1, 0), 0.74, 0.0, 0.75)
+	UI.anchor(sh, 0, 0, 0.56, 1, 0, 0, 0, 0)
+	root.add_child(sh)
+	var stg := Glass.Stage.new()
+	root.add_child(stg)
 	var st = main.settings
-	var tabs := TabContainer.new()
-	tabs.custom_minimum_size = Vector2(700, 520)
-	vb.add_child(tabs)
+	stg.add_child(Glass.place(Glass.spaced(Lang.t("Sozlamalar"), 40), 120, 88))
+	var tr := Glass.row(8)
+	Glass.place(tr, 104, 168)
+	stg.add_child(tr)
+	_set_tabs.clear()
+	for i in SET_TABS.size():
+		var tb := Glass.TabBtn.new(SET_TABS[i][0], Lang.t(SET_TABS[i][1]))
+		tb.on = i == _set_tab
+		tb.pressed.connect(func(): _set_switch(i))
+		tr.add_child(tb)
+		_set_tabs.append(tb)
+	# grafika profillari
+	var prof := Glass.row(16)
+	Glass.place(prof, 120, 300)
+	var q := int(st.data["quality"])
+	var plist := [["battery", "Kompyuterim kuchsiz", "~90 FPS", Glass.MONEY, 0], ["sliders", "Muvozanat", "~60 FPS", Glass.ICE, 2], ["star", "Eng chiroyli", "~38 FPS", Color(0.95, 0.77, 0.42), 3]]
+	var gpu := RenderingServer.get_video_adapter_name().replace("NVIDIA GeForce ", "").replace("AMD Radeon ", "").left(14)
+	if gpu.to_lower().contains("llvm") or gpu.to_lower().contains("mesa"):
+		gpu = ""
+	for p in plist:
+		var sel := (q == int(p[4])) or (q == 1 and int(p[4]) == 0)
+		var pc := Glass.Profile.new(p[0], Lang.t(p[1]), String(p[2]) + (" · " + gpu if gpu != "" else ""), p[3], sel)
+		var qq: int = p[4]
+		pc.pressed.connect(func():
+			st.set_value("quality", qq)
+			_refresh())
+		prof.add_child(pc)
+	stg.add_child(prof)
+	# qatorlar paneli
+	var pane := Glass.Pane.new(Vector2(30, 18), Glass.GLASS, 22.0, 16.0, Glass.ICE)
+	Glass.place(pane, 104, 512, 840, 0)
+	pane.custom_minimum_size = Vector2(840, 0)
+	stg.add_child(pane)
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.custom_minimum_size = Vector2(780, 390)
+	pane.add_child(sc)
+	var holder := VBoxContainer.new()
+	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(holder)
+	_set_pages.clear()
 	# Grafika
-	var g := _tab(tabs, Lang.t("Grafika"))
-	_option(g, Lang.t("Sifat"), [Lang.t("Past"), Lang.t("O'rta"), Lang.t("Yuqori"), Lang.t("Ultra")], int(st.data["quality"]), func(i): st.set_value("quality", i))
+	var g := _tab(holder, "Grafika")
+	_slider(g, Lang.t("Ko'rish masofasi"), 300.0, 1000.0, 50.0, float(st.data["view_distance"]), func(v): st.set_value("view_distance", v), "m")
+	_option(g, Lang.t("Sifat"), [Lang.t("Past"), Lang.t("O'rta"), Lang.t("Yuqori"), Lang.t("Ultra")], q, func(i): st.set_value("quality", i); _refresh())
+	_slider(g, Lang.t("Ekran aniqligi") + " (FSR)", 0.5, 1.0, 0.05, float(st.data["render_scale"]), func(v): st.set_value("render_scale", v), "%")
+	_info(g, Lang.t("Anti-aliasing"), Lang.t("Maksimal · doim"))
 	var fps_vals := [0, 30, 60, 75, 120, 144]
 	var fps_names := [Lang.t("Cheksiz"), "30", "60", "75", "120", "144"]
 	_option(g, Lang.t("FPS chegarasi"), fps_names, maxi(0, fps_vals.find(int(st.data["fps_limit"]))), func(i): st.set_value("fps_limit", fps_vals[i]))
-	_check(g, Lang.t("Vertikal sinxronlash (VSync)"), st.data["vsync"], func(on): st.set_value("vsync", on))
+	_check(g, Lang.t("Vertikal sinxron"), st.data["vsync"], func(on): st.set_value("vsync", on))
 	_check(g, Lang.t("To'liq ekran"), st.data["fullscreen"], func(on): st.set_value("fullscreen", on))
-	_check(g, Lang.t("FPS hisoblagichini ko'rsatish"), st.data["show_fps"], func(on): st.set_value("show_fps", on))
-	_slider(g, Lang.t("Ekran aniqligi") + " (FSR)", 0.5, 1.0, 0.05, float(st.data["render_scale"]), func(v): st.set_value("render_scale", v), "%")
-	_slider(g, Lang.t("Ko'rish masofasi"), 300.0, 1000.0, 50.0, float(st.data["view_distance"]), func(v): st.set_value("view_distance", v), "m")
-	_slider(g, Lang.t("Transport zichligi") + " (qayta ishga tushirganda)", 0.3, 1.5, 0.1, float(st.data["traffic"]), func(v): st.set_value("traffic", v), "x")
-	_text(g, "RTX 3050 uchun tavsiya: Yuqori, FPS 60, VSync yoqiq. FPS tushsa: Ekran aniqligi 75%.", 14, Color(0.6, 0.75, 0.85))
+	_check(g, Lang.t("FPS hisoblagichi"), st.data["show_fps"], func(on): st.set_value("show_fps", on))
+	_slider(g, Lang.t("Transport zichligi"), 0.3, 1.5, 0.1, float(st.data["traffic"]), func(v): st.set_value("traffic", v), "x")
 	# Ovoz
-	var a := _tab(tabs, Lang.t("Ovoz"))
+	var a := _tab(holder, "Ovoz")
 	_slider(a, Lang.t("Umumiy ovoz"), 0.0, 1.0, 0.05, float(st.data["volume"]), func(v): st.set_value("volume", v), "%")
 	_slider(a, Lang.t("Musiqa (radio)"), 0.0, 1.0, 0.05, float(st.data["music"]), func(v): st.set_value("music", v), "%")
-	_slider(a, Lang.t("Effektlar (dvigatel, signal)"), 0.0, 1.0, 0.05, float(st.data["sfx"]), func(v): st.set_value("sfx", v), "%")
-	_text(a, "O'z musiqangiz: o'yin papkasida \"radio\" papkasini yarating va .mp3/.ogg fayllarni qo'ying. Radio → \"Mening musiqam\".", 14, Color(0.6, 0.75, 0.85))
+	_slider(a, Lang.t("Effektlar"), 0.0, 1.0, 0.05, float(st.data["sfx"]), func(v): st.set_value("sfx", v), "%")
 	# Boshqaruv
-	var k := _tab(tabs, Lang.t("Boshqaruv"))
+	var k := _tab(holder, "Boshqaruv")
 	_slider(k, Lang.t("Sichqoncha sezgirligi"), 0.05, 1.0, 0.05, float(st.data["mouse"]), func(v): st.set_value("mouse", v), "")
 	_check(k, Lang.t("Sichqonchani teskari (Y o'qi)"), st.data["invert_y"], func(on): st.set_value("invert_y", on))
 	for act in st.ACTIONS:
-		var hb := HBoxContainer.new()
-		var l := UI.lbl(Lang.t(act[1]), 16, Color.WHITE, false)
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		hb.add_child(l)
 		var an: String = act[0]
-		var b := UI.btn(Lang.t("Tugmani bosing...") if rebinding == an else st.key_name(an), func():
+		var kb := Button.new()
+		kb.text = Lang.t("Tugmani bosing...") if rebinding == an else st.key_name(an)
+		kb.add_theme_font_override("font", Glass.font(700))
+		kb.add_theme_font_size_override("font_size", 14)
+		kb.custom_minimum_size = Vector2(150, 34)
+		kb.pressed.connect(func():
 			rebinding = an
 			_refresh())
-		b.custom_minimum_size.x = 180
-		hb.add_child(b)
-		k.add_child(hb)
-	# Interfeys va o'yin (148, 170, 248, 250)
-	var u := _tab(tabs, Lang.t("Interfeys"))
+		k.add_child(Glass.Row.new(Lang.t(act[1]), kb))
+	# Til
+	var t := _tab(holder, "Til")
+	var langs := [["uz", "O'zbekcha"], ["ru", "Русский"]]
+	var li := 0
+	for i in langs.size():
+		if st.data["lang"] == langs[i][0]:
+			li = i
+	var seg := Glass.Seg.new([langs[0][1], langs[1][1]], li)
+	seg.picked.connect(func(i):
+		st.set_value("lang", langs[i][0])
+		_refresh())
+	t.add_child(Glass.Row.new(Lang.t("Til"), seg))
+	# Qulaylik (interfeys)
+	var u := _tab(holder, "Qulaylik")
 	_option(u, Lang.t("Qiyinlik"), [Lang.t("Oson"), Lang.t("Oddiy"), Lang.t("Qiyin")], int(st.data["difficulty"]), func(i): st.set_value("difficulty", i))
 	_slider(u, Lang.t("Interfeys kattaligi"), 0.8, 1.4, 0.05, float(st.data["ui_scale"]), func(v): st.set_value("ui_scale", v), "x")
 	_check(u, Lang.t("Mini-xarita"), st.data["hud_map"], func(on): st.set_value("hud_map", on))
 	_check(u, Lang.t("Spidometr"), st.data["hud_speedo"], func(on): st.set_value("hud_speedo", on))
 	_check(u, Lang.t("Svetofor belgisi"), st.data.get("hud_signal", true), func(on): st.set_value("hud_signal", on))
-	var hst := ["tablo", "dasturxon", "minimal"]
-	_option(u, Lang.t("HUD uslubi"), [Lang.t("Metro tablosi"), Lang.t("Dasturxon"), Lang.t("Ko'rinmas")], maxi(0, hst.find(String(st.data.get("hud_style", "tablo")))), func(ix):
-		st.set_value("hud_style", hst[ix])
-		if main != null and main.hud != null:
-			main.hud.set_style(hst[ix]))
-	_check(u, Lang.t("Xarita burilib boradi (o'chiq: shimol tepada)"), st.data.get("map_rotate", true), func(on): st.set_value("map_rotate", on))
+	_check(u, Lang.t("Xarita burilib boradi"), st.data.get("map_rotate", true), func(on): st.set_value("map_rotate", on))
 	_check(u, Lang.t("Tugmalar yordami"), st.data["hud_help"], func(on): st.set_value("hud_help", on))
 	_check(u, Lang.t("Harakatsiz turganda HUD xiralashishi"), st.data["hud_fade"], func(on): st.set_value("hud_fade", on))
 	_check(u, Lang.t("Rang ko'rmaydiganlar rejimi"), st.data["colorblind"], func(on): st.set_value("colorblind", on))
-	_check(u, Lang.t("Xato hisobotlarini yuborish (anonim)"), st.data["crash_reports"], func(on): st.set_value("crash_reports", on))
-	_text(u, "F3: FPS, kadr vaqti va xotira ko'rsatkichi (debug menyu).", 14, Color(0.6, 0.75, 0.85))
-	# Til
-	var t := _tab(tabs, Lang.t("Til"))
-	_row(t, "O'zbekcha" + (" ✓" if st.data["lang"] == "uz" else ""), func():
-		st.set_value("lang", "uz")
-		_refresh())
-	_row(t, "Русский" + (" ✓" if st.data["lang"] == "ru" else ""), func():
-		st.set_value("lang", "ru")
-		_refresh())
-	_row(vb, Lang.t("Orqaga"), func():
-		if can_back():
-			back()
-		else:
-			_close())
+	_check(u, Lang.t("Xato hisobotlari (anonim)"), st.data["crash_reports"], func(on): st.set_value("crash_reports", on))
+	prof.visible = _set_tab == 0
+	_set_switch(_set_tab, false)
+	var hb := Glass.hints([["Esc", Lang.t("Ortga")], ["Tab", Lang.t("Bo'lim")]])
+	Glass.place(hb, 124, 1080 - 72)
+	stg.add_child(hb)
+	root.set_meta("prof", prof)
+	root.set_meta("pane", pane)
+	if not _no_anim:
+		root.modulate.a = 0.0
+		create_tween().tween_property(root, "modulate:a", 1.0, Glass.T_IN)
+
+func _set_switch(i: int, anim := true) -> void:
+	_set_tab = i
+	for j in _set_tabs.size():
+		_set_tabs[j].on = j == i
+		_set_tabs[j].queue_redraw()
+	for j in _set_pages.size():
+		_set_pages[j].visible = j == i
+	if panel_node and panel_node.has_meta("prof"):
+		var prof: Control = panel_node.get_meta("prof")
+		var pane: Control = panel_node.get_meta("pane")
+		prof.visible = i == 0
+		pane.position.y = 512 if i == 0 else 300
+		if anim and not _no_anim:
+			Glass.appear(pane, 0.0, 6.0)
 
 func _input(e: InputEvent) -> void:
+	if cur == "settings" and rebinding == "" and e is InputEventKey and e.pressed and not e.echo and (e as InputEventKey).keycode == KEY_TAB:
+		_set_switch(posmod(_set_tab + (-1 if e.shift_pressed else 1), SET_TABS.size()))
+		get_viewport().set_input_as_handled()
+		return
 	if rebinding == "" or not (e is InputEventKey) or not e.pressed:
 		return
 	var ke := e as InputEventKey
@@ -749,59 +1011,65 @@ func _input(e: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 	_refresh()
 
-func _tab(tabs: TabContainer, title: String) -> VBoxContainer:
-	var sc := ScrollContainer.new()
-	sc.name = title
-	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	tabs.add_child(sc)
+func _tab(holder: Control, title: String) -> VBoxContainer:
 	var vb := VBoxContainer.new()
+	vb.name = title
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vb.add_theme_constant_override("separation", 10)
-	sc.add_child(vb)
+	vb.add_theme_constant_override("separation", 0)
+	holder.add_child(vb)
+	_set_pages.append(vb)
 	return vb
 
+func _info(vb: Control, label: String, value: String) -> void:
+	var r := Glass.row(8)
+	r.add_child(Glass.Ico.new("check", 18.0, Glass.ICE, 2.0))
+	r.add_child(Glass.lbl(value, 14, 500, Color(1, 1, 1, 0.85)))
+	vb.add_child(Glass.Row.new(label, r))
+
 func _option(vb: Control, label: String, items: Array, sel: int, cb: Callable) -> void:
-	var hb := HBoxContainer.new()
-	var l := UI.lbl(label, 17, Color.WHITE, false)
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hb.add_child(l)
-	var ob := OptionButton.new()
-	for it in items:
-		ob.add_item(it)
-	ob.select(sel)
-	ob.custom_minimum_size = Vector2(220, 40)
-	ob.item_selected.connect(cb)
-	hb.add_child(ob)
-	vb.add_child(hb)
+	if items.size() <= 4:
+		var sg := Glass.Seg.new(items, sel)
+		sg.picked.connect(cb)
+		vb.add_child(Glass.Row.new(label, sg))
+		return
+	# ko'p variant: ‹ qiymat › aylantirgich
+	var r := Glass.row(6)
+	var cur_i := [sel]
+	var val := Glass.lbl(String(items[sel]), 14, 700)
+	val.custom_minimum_size.x = 90
+	val.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	for dir in [-1, 1]:
+		var b := Glass.RoundBtn.new("minus" if dir < 0 else "plus", "", 32.0)
+		b.pressed.connect(func():
+			cur_i[0] = posmod(cur_i[0] + dir, items.size())
+			val.text = String(items[cur_i[0]])
+			cb.call(cur_i[0]))
+		if dir < 0:
+			r.add_child(b)
+			r.add_child(val)
+		else:
+			r.add_child(b)
+	vb.add_child(Glass.Row.new(label, r))
 
 func _check(vb: Control, label: String, on: bool, cb: Callable) -> void:
-	var c := CheckButton.new()
-	c.text = label
-	c.button_pressed = on
-	c.toggled.connect(cb)
-	vb.add_child(c)
+	var tg := Glass.Toggle.new(on)
+	tg.toggled.connect(cb)
+	vb.add_child(Glass.Row.new(label, tg))
 
 func _slider(vb: Control, label: String, mn: float, mx: float, step: float, val: float, cb: Callable, unit: String) -> void:
-	var hb := HBoxContainer.new()
-	var l := UI.lbl(label, 17, Color.WHITE, false)
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hb.add_child(l)
-	var s := HSlider.new()
-	s.min_value = mn
-	s.max_value = mx
-	s.step = step
-	s.value = val
-	s.custom_minimum_size = Vector2(220, 30)
-	var vl := UI.lbl("", 16, UI.CYAN, false)
-	vl.custom_minimum_size.x = 70
+	var r := Glass.row(16)
+	var s := Glass.slider(mn, mx, step, val)
+	var vl := Glass.lbl("", 14, 500, Color(1, 1, 1, 0.8))
+	vl.custom_minimum_size.x = 56
+	vl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var upd := func(v: float):
 		vl.text = ("%d%%" % int(v * 100)) if unit == "%" else ("%.1f%s" % [v, unit] if unit != "m" else "%d m" % int(v))
 	upd.call(val)
 	s.value_changed.connect(upd)
 	s.drag_ended.connect(func(_c): cb.call(s.value))
-	hb.add_child(s)
-	hb.add_child(vl)
-	vb.add_child(hb)
+	r.add_child(s)
+	r.add_child(vl)
+	vb.add_child(Glass.Row.new(label, r))
 
 # ---------- yangilanish ----------
 
@@ -841,7 +1109,7 @@ func toggle_phone() -> bool:
 	stack.clear()
 	_show("phone", false)
 	if panel_node:
-		var ph_body: Control = panel_node.get_child(0)
+		var ph_body: Control = panel_node.get_child(1)
 		ph_body.modulate.a = 0.0
 		var y0 := ph_body.offset_top
 		ph_body.offset_top = y0 + 80.0
@@ -877,19 +1145,16 @@ func _phone() -> void:
 	var ph = main.phone
 	var case_c: Color = ph.CASES[clampi(int(st.phone_case), 0, ph.CASES.size() - 1)][1]
 	var wall: Array = ph.WALLS[clampi(int(st.phone_wall), 0, ph.WALLS.size() - 1)]
-	# korpus (g'ilof)
-	var body_p := PanelContainer.new()
-	var csb := _squircle(case_c, 46)
-	csb.set_content_margin_all(10)
-	csb.shadow_color = Color(0, 0, 0, 0.5)
-	csb.shadow_size = 18
-	body_p.add_theme_stylebox_override("panel", csb)
-	UI.anchor(body_p, 1, 0.5, 1, 0.5, -440, -390, -50, 390)
+	# shisha telefon (maket 07): ramkasiz qora shisha, ipak ip qirra, orqada dunyo ko'rinadi
+	var shr := Glass.shade(Vector2(-1, 0), 0.55, 0.0, 0.55)
+	UI.anchor(shr, 0.55, 0, 1, 1, 0, 0, 0, 0)
+	root.add_child(shr)
+	var body_p := Glass.Pane.new(Vector2(10, 10), Color(0.045, 0.065, 0.09, 0.66), 44.0, 4.0, Color(case_c, 1.0).lerp(Glass.ICE, 0.5))
+	UI.anchor(body_p, 1, 0.5, 1, 0.5, -440, -400, -60, 400)
+	body_p.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(body_p)
-	# ekran: gradient fon
-	var screen := Panel.new()
-	screen.add_theme_stylebox_override("panel", _squircle(Color.BLACK, 38))
-	screen.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
+	var screen := Control.new()
+	screen.clip_contents = true
 	body_p.add_child(screen)
 	var bg := TextureRect.new()
 	bg.texture = ph.wallpaper(clampi(int(st.phone_wall), 0, ph.WALLS.size() - 1))
@@ -897,34 +1162,29 @@ func _phone() -> void:
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if _phone_app != "":
-		bg.modulate = Color(0.35, 0.35, 0.4)
+	bg.modulate = Color(1, 1, 1, 0.10)   # o'z fon rasmi faqat sezilar-sezilmas tus beradi
 	screen.add_child(bg)
 	var vb := VBoxContainer.new()
 	vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	vb.offset_left = 16
 	vb.offset_right = -16
-	vb.offset_top = 10
-	vb.offset_bottom = -12
-	vb.add_theme_constant_override("separation", 8)
+	vb.offset_top = 6
+	vb.offset_bottom = -8
+	vb.add_theme_constant_override("separation", 10)
 	screen.add_child(vb)
-	# holat qatori: vaqt, kesim (notch), aloqa, batareya
-	var bar := HBoxContainer.new()
+	# holat qatori: vaqt | aloqa, operator, batareya (faqat telefonda, 47-maslahat)
+	var bar := Glass.row(6)
 	vb.add_child(bar)
 	var h := int(st.hour)
-	bar.add_child(UI.lbl("%02d:%02d" % [h, int((st.hour - h) * 60)], 15, Color.WHITE, false))
+	bar.add_child(Glass.lbl("%02d:%02d" % [h, int((st.hour - h) * 60)], 13, 600))
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(sp)
-	var notch := Panel.new()
-	notch.custom_minimum_size = Vector2(90, 22)
-	notch.add_theme_stylebox_override("panel", _squircle(Color.BLACK, 11))
-	bar.add_child(notch)
-	var sp2 := Control.new()
-	sp2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.add_child(sp2)
 	var bat: int = ph.battery()
-	bar.add_child(UI.lbl(("UZ-Mobile  " if st.sim else "SIM yo'q  ") + "%d%%" % bat, 14, Color(1, 0.4, 0.35) if bat <= 15 else Color.WHITE, false))
+	if st.sim:
+		bar.add_child(Glass.Ico.new("signal", 14.0, Color(1, 1, 1, 0.8)))
+	bar.add_child(Glass.lbl("UZ-Mobile" if st.sim else Lang.t("SIM yo'q"), 12, 600, Color(1, 1, 1, 0.8)))
+	bar.add_child(Glass.Ico.new("battery", 16.0, Glass.DANGER if bat <= 15 else Color(1, 1, 1, 0.8)))
 	var sc := ScrollContainer.new()
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -934,47 +1194,48 @@ func _phone() -> void:
 	body.add_theme_constant_override("separation", 8)
 	sc.add_child(body)
 	if _phone_app == "":
-		var clock := UI.title("%02d:%02d" % [h, int((st.hour - h) * 60)], 58, Color.WHITE)
+		var gap0 := Control.new()
+		gap0.custom_minimum_size.y = 26
+		body.add_child(gap0)
+		var clock := Glass.lbl("%02d:%02d" % [h, int((st.hour - h) * 60)], 64, 200)
 		clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		clock.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.35))
-		clock.add_theme_constant_override("shadow_offset_y", 3)
 		body.add_child(clock)
-		var dl := UI.lbl("%d-kun · %s" % [st.day, main.world.season()], 15, Color(0.92, 0.95, 1.0), false)
-		dl.add_theme_font_override("font", UI.body_font(700))
+		var dl := Glass.lbl("%s · %d-kun · %d°" % [Lang.t(WEEK[(int(st.day) + 5) % 7]), int(st.day), _temp()], 13, 500, Glass.SUB)
 		dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		body.add_child(dl)
-		# vidjetlar: ob-havo va hamyon
-		var wrow := HBoxContainer.new()
-		wrow.add_theme_constant_override("separation", 10)
-		body.add_child(wrow)
-		wrow.add_child(_widget(Lang.t(main.weather.weather), "%d°" % _temp(), UI.CYAN))
-		wrow.add_child(_widget("Hamyon", UI.short(int(st.money)), UI.GOLD))
+		# oxirgi xabar: bitta shisha karta
+		var last: Array = []
+		if main.hud.get("diary") != null:
+			for e in main.hud.diary:
+				if String(e[1]) in ["msg", "call", "info"] or String(e[2]) != "":
+					last = e
+		if not last.is_empty():
+			var np := Glass.Pane.new(Vector2(16, 12), Color(1, 1, 1, 0.06), 18.0, 4.0, Glass.ICE)
+			var nc := Glass.col(4)
+			var nr := Glass.row(8)
+			nr.add_child(Glass.Ico.new("bubble", 16.0, Glass.ICE))
+			var who := String(last[2]) if String(last[2]) != "" else Lang.t("Xabar")
+			var wl := Glass.lbl(who, 13, 700)
+			wl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			nr.add_child(wl)
+			nr.add_child(Glass.lbl("%02d:%02d" % [int(last[0]), int(fmod(float(last[0]), 1.0) * 60)], 11, 500, Glass.SUB))
+			nc.add_child(nr)
+			var tl := Glass.lbl(String(last[3]), 13, 400, Color(1, 1, 1, 0.82))
+			tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			tl.max_lines_visible = 2
+			nc.add_child(tl)
+			np.add_child(nc)
+			body.add_child(np)
 		var gap := Control.new()
-		gap.custom_minimum_size.y = 4
+		gap.custom_minimum_size.y = 8
 		body.add_child(gap)
 		var grid := GridContainer.new()
 		grid.columns = 4
-		grid.add_theme_constant_override("h_separation", 14)
-		grid.add_theme_constant_override("v_separation", 12)
+		grid.add_theme_constant_override("h_separation", 10)
+		grid.add_theme_constant_override("v_separation", 14)
 		body.add_child(grid)
 		for app in APPS:
-			if String(app[0]) in DOCK:
-				continue
 			grid.add_child(_app_icon(app, int(ph.unread) if app[0] == "msg" else 0))
-		# pastki dok paneli: eng kerakli 4 ilova
-		var dock := PanelContainer.new()
-		var dsb := _squircle(Color(1, 1, 1, 0.14), 26)
-		dsb.set_content_margin_all(10)
-		dock.add_theme_stylebox_override("panel", dsb)
-		vb.add_child(dock)
-		vb.move_child(dock, vb.get_child_count() - 1)
-		var drow := HBoxContainer.new()
-		drow.alignment = BoxContainer.ALIGNMENT_CENTER
-		drow.add_theme_constant_override("separation", 18)
-		dock.add_child(drow)
-		for app in APPS:
-			if String(app[0]) in DOCK:
-				drow.add_child(_app_icon(app, int(ph.unread) if app[0] == "msg" else 0, false))
 	else:
 		var head := HBoxContainer.new()
 		body.add_child(head)
@@ -985,10 +1246,7 @@ func _phone() -> void:
 		head.add_child(bk)
 		for app in APPS:
 			if app[0] == _phone_app:
-				var ic := PhoneIcon.new(String(app[0]), app[3])
-				ic.custom_minimum_size = Vector2(40, 40)
-				ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				head.add_child(ic)
+				head.add_child(Glass.Ico.new(String(APP_ICO.get(String(app[0]), "info")), 22.0, Glass.ICE))
 				var tl := UI.title(Lang.t(String(app[1])), 20, Color.WHITE)
 				tl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 				head.add_child(tl)
@@ -998,9 +1256,14 @@ func _phone() -> void:
 	var home := Button.new()
 	home.flat = true
 	home.custom_minimum_size = Vector2(0, 22)
-	home.add_theme_stylebox_override("normal", _squircle(Color(1, 1, 1, 0.0)))
-	home.text = "———   " + Lang.t("Yopish") + " (TAB)   ———"
-	home.add_theme_font_size_override("font_size", 12)
+	home.tooltip_text = Lang.t("Yopish") + " (TAB)"
+	for stn in ["normal", "hover", "pressed", "focus"]:
+		home.add_theme_stylebox_override(stn, StyleBoxEmpty.new())
+	var hbar := ColorRect.new()
+	hbar.color = Color(1, 1, 1, 0.55)
+	hbar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UI.anchor(hbar, 0.5, 0.5, 0.5, 0.5, -60, -2, 60, 2)
+	home.add_child(hbar)
 	home.pressed.connect(func():
 		if _phone_app != "":
 			_phone_app = ""
@@ -1039,25 +1302,54 @@ func _temp() -> int:
 	var adj := -5.0 if w in ["Yomg'ir", "Qor", "Bulutli"] else 0.0
 	return int(round(base + day_k * 6.0 + adj))
 
+const APP_ICO := {"map": "map", "jobs": "hand", "bank": "wallet", "msg": "bubble", "contacts": "phone", "taxi": "taxi",
+	"gallery": "camera", "docs": "id", "radio": "music", "weather": "globe", "tow": "car", "stats": "sliders", "achv": "star",
+	"promo": "key", "mulk": "home", "blog": "user", "food": "bread", "games": "pad", "sozlama": "gear"}
+
+## Shisha ilova belgisi: yupqa halqali yumaloq shisha, ichida oq chiziqli belgi, qizil son-nishon.
 func _app_icon(app: Array, badge: int, label := true) -> Control:
 	var id: String = app[0]
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 4)
-	var ic := PhoneIcon.new(id, app[3], badge)
-	ic.custom_minimum_size = Vector2(60, 60)
+	box.add_theme_constant_override("separation", 6)
+	var ic := _GlassApp.new(String(APP_ICO.get(id, "info")), badge)
+	ic.custom_minimum_size = Vector2(56, 56)
+	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	ic.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	ic.tooltip_text = Lang.t(String(app[1]))
 	ic.gui_input.connect(func(e: InputEvent):
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 			_open_app(id))
 	box.add_child(ic)
 	if label:
-		var l := UI.lbl(Lang.t(String(app[1])), 11, Color.WHITE, true)
-		l.add_theme_font_override("font", UI.body_font(700))
+		var l := Glass.lbl(Lang.t(String(app[1])), 11, 500, Color(1, 1, 1, 0.78))
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.custom_minimum_size.x = 60
+		l.custom_minimum_size.x = 70
 		l.clip_text = true
+		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		box.add_child(l)
 	return box
+
+class _GlassApp extends Control:
+	var kind := "info"
+	var badge := 0
+	var hv := false
+	func _init(k: String, b: int) -> void:
+		kind = k
+		badge = b
+		mouse_entered.connect(func(): hv = true; queue_redraw())
+		mouse_exited.connect(func(): hv = false; queue_redraw())
+	func _draw() -> void:
+		var c := size / 2.0
+		var r := minf(size.x, size.y) * 0.5 - 1.0
+		draw_circle(c, r, Color(1, 1, 1, 0.13 if hv else 0.07))
+		draw_arc(c, r, 0, TAU, 48, Color(1, 1, 1, 0.5 if hv else 0.22), 1.0, true)
+		Glass.LineIcons.draw(self, kind, c, r * 0.86, Color(0.62, 0.89, 1.0) if hv else Color.WHITE, 1.6)
+		if badge > 0:
+			var bc := c + Vector2(r * 0.72, -r * 0.72)
+			draw_circle(bc, 9.0, Color(1.0, 0.36, 0.36))
+			var f := get_theme_default_font()
+			var t := str(mini(badge, 9))
+			draw_string(f, bc + Vector2(-3.5, 4.5), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
 
 func _widget(title: String, value: String, accent: Color) -> Control:
 	var p := PanelContainer.new()
@@ -1078,6 +1370,11 @@ func _widget(title: String, value: String, accent: Color) -> Control:
 	return p
 
 func _open_app(id: String) -> void:
+	if id == "docs":
+		_clear()   # telefon xira fonga tushmasin
+		await RenderingServer.frame_post_draw
+		_show("docs", false)
+		return
 	if id == "map":
 		hide_all()
 		main.hud.toggle_bigmap()
@@ -2245,3 +2542,182 @@ func _school() -> void:
 					main.interiors.quiz_failed()
 					return
 				_refresh())
+
+# ---------- hujjatlar va buyumlar (maket 08) ----------
+
+var _doc_sel := "id"
+## Shisha "Hujjatlar" ekrani: chapda buyumlar katakchalari, o'ngda tanlangan hujjat kartasi
+## (ID karta foto, F.I.Sh., tug'ilgan sana, JShShIR), pastda hujjat almashtirgichlari.
+func _docs() -> void:
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(root)
+	panel_node = root
+	root.add_child(Glass.Backdrop.new(get_viewport(), 0.3))
+	var shl := Glass.shade(Vector2(1, 0), 0.5, 0.0, 0.7)
+	UI.anchor(shl, 0, 0, 0.5, 1, 0, 0, 0, 0)
+	root.add_child(shl)
+	var stg := Glass.Stage.new()
+	root.add_child(stg)
+	var st = main.state
+	var items := []
+	items.append(["cash", Lang.t("Naqd"), UI.fmt(int(st.money)), true])
+	if st.sim:
+		items.append(["phone", Lang.t("Telefon"), String(st.phone_number), true])
+	if not st.owned.is_empty():
+		items.append(["key", Lang.t("Kalit"), String(CarFactory.SPECS[int(st.owned[0])]["name"]), true])
+	if not st.id_card.is_empty():
+		items.append(["id", Lang.t("ID karta"), "", true])
+	if st.licence:
+		items.append(["car", Lang.t("Guvohnoma"), "", true])
+	var docs_n := int(not st.id_card.is_empty()) + int(st.licence) + int(st.sim)
+	stg.add_child(Glass.place(Glass.spaced(Lang.t("Hujjatlar"), 40), 160, 150))
+	var sub := Glass.row(8)
+	sub.add_child(Glass.Ico.new("id", 16.0, Glass.SUB))
+	sub.add_child(Glass.lbl("%d ta hujjat · %d ta buyum" % [docs_n, items.size()], 14, 500, Glass.SUB))
+	Glass.place(sub, 160, 216)
+	stg.add_child(sub)
+	# chap belgilar ustuni
+	var rail := Glass.col(16)
+	Glass.place(rail, 50, 300)
+	for k in ["cart", "id", "car", "home"]:
+		var rb := Glass.RoundBtn.new(k, "", 40.0)
+		rb.on = k == "id"
+		rail.add_child(rb)
+	stg.add_child(rail)
+	# buyum katakchalari 5x2
+	var grid := GridContainer.new()
+	grid.columns = 5
+	grid.add_theme_constant_override("h_separation", 18)
+	grid.add_theme_constant_override("v_separation", 18)
+	Glass.place(grid, 160, 300)
+	stg.add_child(grid)
+	for i in 10:
+		var tile := _DocTile.new()
+		if i < items.size():
+			var it: Array = items[i]
+			tile.kind = it[0]
+			tile.title = it[1]
+			tile.note = it[2]
+			tile.sel = (it[0] == "id" and _doc_sel == "id") or (it[0] == "car" and _doc_sel == "lic")
+			var kk: String = it[0]
+			tile.pressed.connect(func():
+				if kk == "id" or kk == "car":
+					_doc_sel = "id" if kk == "id" else "lic"
+					_refresh())
+		grid.add_child(tile)
+	# o'ng: hujjat kartasi
+	var card := Glass.Pane.new(Vector2(28, 24), Glass.GLASS, 26.0, 4.0, Glass.ICE)
+	Glass.place(card, 1100, 300)
+	card.custom_minimum_size = Vector2(520, 0)
+	stg.add_child(card)
+	var cv := Glass.col(10)
+	card.add_child(cv)
+	cv.add_child(Glass.cap("O'zbekiston Respublikasi", 11))
+	var idc: Dictionary = st.id_card
+	if _doc_sel == "lic":
+		cv.add_child(Glass.lbl(Lang.t("Haydovchilik guvohnomasi") + " · B", 19, 700))
+	else:
+		cv.add_child(Glass.lbl(Lang.t("Shaxsiy guvohnoma") + " · ID karta", 19, 700))
+	var hb := Glass.row(24)
+	cv.add_child(hb)
+	var ph := _IdPhoto.new()
+	ph.custom_minimum_size = Vector2(130, 168)
+	if FileAccess.file_exists("user://id_photo.png"):
+		var pimg := Image.load_from_file("user://id_photo.png")
+		if pimg:
+			ph.tex = ImageTexture.create_from_image(pimg)
+	hb.add_child(ph)
+	var fv := Glass.col(6)
+	hb.add_child(fv)
+	var fam := String(idc.get("fam", "—")).to_upper()
+	var ism := ("%s %s" % [idc.get("ism", ""), idc.get("ota", "")]).strip_edges().to_upper()
+	for f in [["Familiya", fam], ["Ismi, otasining ismi", ism if ism != "" else "—"]]:
+		fv.add_child(Glass.cap(Lang.t(f[0]), 10))
+		fv.add_child(Glass.lbl(f[1], 17, 700))
+	var r2 := Glass.row(28)
+	for f in [["Tug'ilgan", String(idc.get("birth", "—"))], ["Karta raqami", String(idc.get("no", "—"))]]:
+		var c2 := Glass.col(2)
+		c2.add_child(Glass.cap(Lang.t(f[0]), 10))
+		c2.add_child(Glass.lbl(f[1], 14, 600))
+		r2.add_child(c2)
+	fv.add_child(r2)
+	if _doc_sel == "lic":
+		fv.add_child(Glass.lbl(Lang.t("Toifa: B · Avtomaktab imtihoni topshirilgan"), 13, 500, Glass.SUB))
+	var pin := String(idc.get("pinfl", ""))
+	if pin != "":
+		var pl := Glass.lbl("JShShIR  " + pin, 14, 500, Color(1, 1, 1, 0.75), 3)
+		cv.add_child(pl)
+	if idc.is_empty():
+		cv.add_child(Glass.lbl(Lang.t("Hali ID karta yo'q: Davlat xizmatlari markaziga boring."), 14, 500, Glass.SUB))
+	# hujjat almashtirgichlar
+	var chips := Glass.row(12)
+	Glass.place(chips, 1100, 690)
+	stg.add_child(chips)
+	var chip_list := [["id", "id", "ID karta", true], ["car", "lic", "Haydovchilik guvohnomasi", st.licence]]
+	for ch in chip_list:
+		var b := Glass.Item.new(String(ch[0]), Lang.t(String(ch[2])))
+		b.disabled = not bool(ch[3])
+		if _doc_sel == ch[1]:
+			b.call_deferred("grab_focus")
+		var sk: String = ch[1]
+		b.pressed.connect(func():
+			_doc_sel = sk
+			_refresh())
+		chips.add_child(b)
+	var hn := Glass.hints([["Esc", Lang.t("Ortga")]])
+	Glass.place(hn, 160, 1080 - 76)
+	stg.add_child(hn)
+
+class _DocTile extends Button:
+	var kind := ""
+	var title := ""
+	var note := ""
+	var sel := false
+	func _init() -> void:
+		flat = true
+		custom_minimum_size = Vector2(120, 120)
+		for stn in ["normal", "hover", "pressed", "focus", "hover_pressed", "disabled"]:
+			add_theme_stylebox_override(stn, StyleBoxEmpty.new())
+		mouse_entered.connect(queue_redraw)
+		mouse_exited.connect(queue_redraw)
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size)
+		var empty := kind == ""
+		var bg := StyleBoxFlat.new()
+		bg.bg_color = Color(1, 1, 1, 0.03 if empty else (0.10 if is_hovered() else 0.06))
+		bg.set_corner_radius_all(18)
+		bg.corner_detail = 10
+		bg.border_color = Color(0.62, 0.89, 1.0, 0.9) if sel else Color(1, 1, 1, 0.08 if empty else 0.2)
+		bg.set_border_width_all(1)
+		if sel:
+			bg.shadow_color = Color(0.62, 0.89, 1.0, 0.18)
+			bg.shadow_size = 10
+		draw_style_box(bg, r)
+		if empty:
+			return
+		Glass.LineIcons.draw(self, kind, Vector2(size.x / 2.0, 40), 26.0, Color.WHITE, 1.6)
+		var f: Font = UI._font(Glass.MR, 600, 0)
+		var w := f.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		draw_string(f, Vector2((size.x - w) / 2.0, 80), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
+		if note != "":
+			var f2: Font = UI._font(Glass.MR, 500, 0)
+			var n := note.left(14)
+			var w2 := f2.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+			draw_string(f2, Vector2((size.x - w2) / 2.0, 100), n, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 1, 1, 0.5))
+
+class _IdPhoto extends Control:
+	var tex: Texture2D
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size)
+		var bg := StyleBoxFlat.new()
+		bg.bg_color = Color(1, 1, 1, 0.07)
+		bg.set_corner_radius_all(12)
+		bg.border_color = Color(1, 1, 1, 0.18)
+		bg.set_border_width_all(1)
+		draw_style_box(bg, r)
+		if tex:
+			draw_texture_rect(tex, r.grow(-4), false)
+		else:
+			Glass.LineIcons.draw(self, "user", size / 2.0, 54.0, Color(1, 1, 1, 0.8), 1.6)

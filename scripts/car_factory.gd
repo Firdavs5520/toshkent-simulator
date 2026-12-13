@@ -261,6 +261,21 @@ const MODEL_FIX := {
 	"damoq": {"yaw": PI, "cabin": {"hip": Vector3(0.32, 0.85, 0.95)}, "wheel_a": 0.0, "badges": [0.8, 1.0], "plates": [0.55, 0.84]},
 	"matis": {"yaw": PI, "cabin": {"hip": Vector3(0.32, 0.55, -0.05)}, "wheel_a": 0.99, "badges": [0.6, 0.86], "plates": [0.4, 0.55]},
 }
+const OWN_GLB := "res://assets/cars/kobra.glb"
+const KOBRA_L := 4.5
+
+## O'z modelimizdagi "paint" materialini kerakli rangga almashtiradi (tuning rangi ham ishlaydi).
+static func _repaint(n: Node, col: Color) -> void:
+	if n is MeshInstance3D:
+		var mi := n as MeshInstance3D
+		if mi.mesh != null:
+			for i in mi.mesh.get_surface_count():
+				var m := mi.mesh.surface_get_material(i)
+				if m != null and String(m.resource_name).to_lower().begins_with("paint"):
+					mi.set_surface_override_material(i, paint(col))
+	for ch in n.get_children():
+		_repaint(ch, col)
+
 const LOGO_WORDS := ["logo", "badge", "emblem", "chevrolet", "daewoo", "chevy", "znachok", "emblema"]
 static var _models := {}
 
@@ -380,7 +395,14 @@ static func real_model(path: String, spec: Dictionary) -> Node3D:
 	var pz: Array = _badge_z(key + "_p", meshes, holder, pys)
 	if pz.size() == 2:
 		holder.set_meta("plates", [Vector3(0, float(pys[0]), float(pz[0]) + 0.02), Vector3(0, float(pys[1]), float(pz[1]) - 0.02)])
-	holder.set_meta("cabin", _cabin(key, meshes, holder, spec))
+	var cab := _cabin(key, meshes, holder, spec)
+	if key == "kobra" and absf(float(spec["L"]) - KOBRA_L) > 0.01:
+		# Kobra boshqa mashina o'rnida: o'tirish nuqtalari model bilan birga kichrayadi
+		var sk := float(spec["L"]) / KOBRA_L
+		for ck in ["hip", "eye", "wheel"]:
+			if cab.has(ck):
+				cab[ck] = (cab[ck] as Vector3) * sk
+	holder.set_meta("cabin", cab)
 	return holder
 
 ## Salon o'lchamlari nur bilan topiladi: haydovchi o'rindig'i (yostiq balandligi, suyanchiq),
@@ -652,7 +674,7 @@ static func build_traffic(kind: String, rng: RandomNumberGenerator, col := Color
 		return null
 	var e: Array = list[rng.randi() % list.size()]
 	if not ResourceLoader.exists("res://assets/vehicles/" + String(e[0]) + ".glb"):
-		return null
+		return null   # yo'l harakati o'zimizning build() ga o'tadi (Kobra yoki o'z profilimiz)
 	var liv := extra if (extra == "police" or extra == "ambulance") else ""
 	var m := traffic_model(e[0], float(e[1]), col if bool(e[2]) else Color(0, 0, 0, 0), liv)
 	var root := Node3D.new()
@@ -727,8 +749,13 @@ static func build(spec: Dictionary, taxi := false, extra := "", tuning := {}) ->
 	body_root.name = "Body"
 	root.add_child(body_root)
 	var glb := "res://assets/cars/" + String(spec["name"]).to_lower() + ".glb"
-	if extra == "" and ResourceLoader.exists(glb):
+	# Firdavs 20:34: internetdan olingan modellar olib tashlandi. O'zimiz yasagan model hali yo'q
+	# sedan va xetchbeklar o'z Kobramiz (o'lchami va rangi moslanadi); furgon va boshqalar o'z profilimizdan.
+	if not ResourceLoader.exists(glb) and kind in ["sedan", "hatch"]:
+		glb = OWN_GLB
+	if (extra == "" or extra == "police") and ResourceLoader.exists(glb):
 		var model := real_model(glb, spec)
+		_repaint(model, Color(0.96, 0.96, 0.95) if extra == "police" else tuning.get("color", spec["col"]))
 		body_root.add_child(model)
 		var ptxt0: String = tuning.get("plate", "") if tuning.get("plate", "") != "" else plate_text(extra)
 		var hl0: float = float(model.get_meta("len", spec["L"])) / 2.0
@@ -738,6 +765,29 @@ static func build(spec: Dictionary, taxi := false, extra := "", tuning := {}) ->
 		root.set_meta("plate", ptxt0)
 		if taxi:
 			_box(body_root, Vector3(0, float(model.get_meta("roof", 1.4)) + 0.1, -0.2), Vector3(0.7, 0.22, 0.3), glow(Color(1.0, 0.8, 0.1), 0.8))
+		if extra == "police":
+			# oq-ko'k militsiya: yon chiziq, yozuv va tomdagi chiroqlar
+			var Wp: float = spec["W"]
+			var Lp: float = spec["L"]
+			var rp := float(model.get_meta("roof", 1.4))
+			var sc := Color(0.1, 0.32, 0.78)
+			for sx in [-1.0, 1.0]:
+				_box(body_root, Vector3(sx * (Wp / 2.0 + 0.004), 0.7, 0), Vector3(0.02, 0.13, Lp * 0.72), mat(sc, 0.35))
+				var lb := Label3D.new()
+				lb.text = "POLITSIYA"
+				lb.font_size = 64
+				lb.pixel_size = 0.004
+				lb.modulate = sc.darkened(0.25)
+				lb.outline_size = 0
+				lb.position = Vector3(sx * (Wp / 2.0 + 0.02), 0.9, -0.1)
+				lb.rotation.y = sx * PI / 2.0
+				body_root.add_child(lb)
+			var red := glow(Color(1, 0.1, 0.1), 0.0, false)
+			var blue := glow(Color(0.15, 0.35, 1), 0.0, false)
+			_box(body_root, Vector3(0, rp + 0.03, -0.25), Vector3(1.0, 0.05, 0.22), mat(Color(0.08, 0.08, 0.09), 0.5))
+			_box(body_root, Vector3(-0.26, rp + 0.09, -0.25), Vector3(0.44, 0.09, 0.18), red)
+			_box(body_root, Vector3(0.26, rp + 0.09, -0.25), Vector3(0.44, 0.09, 0.18), blue)
+			root.set_meta("siren", [red, blue])
 		root.set_meta("wheels", model.get_meta("wheels", []))
 		root.set_meta("doors", model.get_meta("doors", {}))
 		if model.has_meta("steer_node"):
