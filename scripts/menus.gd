@@ -240,41 +240,90 @@ func show_main() -> void:
 	stack.clear()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_show("main", false)
+	if main.cinema and not main.cinema.active:
+		main.state.hour = 17.7
+		main.cinema.play_shots(main.cinema.MENU_SHOTS, true)
+		main.radio.menu_music(true)
 
 func _main_menu() -> void:
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(root)
 	panel_node = root
-	var shade := ColorRect.new()
-	shade.color = Color(0.0, 0.03, 0.07, 0.55)
-	UI.anchor(shade, 0, 0, 0, 1, 0, 0, 560, 0)
+	# chapdan o'ngga so'nib boradigan to'q ko'k parda: orqadagi shahar ko'rinib turadi
+	var g := Gradient.new()
+	g.colors = PackedColorArray([Color(0.02, 0.03, 0.08, 0.92), Color(0.02, 0.03, 0.08, 0.7), Color(0.02, 0.03, 0.08, 0.0)])
+	g.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.width = 256
+	gt.height = 4
+	var shade := TextureRect.new()
+	shade.texture = gt
+	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	shade.stretch_mode = TextureRect.STRETCH_SCALE
+	UI.anchor(shade, 0, 0, 0, 1, 0, 0, 900, 0)
 	root.add_child(shade)
-	var logo := TextureRect.new()
-	logo.texture = load("res://assets/logo.png")
-	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	UI.anchor(logo, 0, 0, 0, 0, 40, 20, 520, 400)
+	# tipografik logotip: TOSHKENT / SIMULATOR + ikat tasma
+	var logo := VBoxContainer.new()
+	logo.add_theme_constant_override("separation", 0)
+	UI.anchor(logo, 0, 0, 0, 0, 84, 70, 760, 300)
 	root.add_child(logo)
+	var city := UI.lbl("— TOSHKENT, O'ZBEKISTON —", 18, UI.NEON)
+	city.add_theme_font_override("font", UI.body_font(800))
+	logo.add_child(city)
+	var t1 := UI.title("TOSHKENT", 92, Color.WHITE)
+	t1.add_theme_color_override("font_shadow_color", Color(UI.GOLD.r, UI.GOLD.g, UI.GOLD.b, 0.55))
+	t1.add_theme_constant_override("shadow_offset_x", 0)
+	t1.add_theme_constant_override("shadow_offset_y", 6)
+	logo.add_child(t1)
+	var t2 := UI.title("S I M U L A T O R", 30, UI.GOLD)
+	t2.add_theme_font_override("font", UI.title_font(500))
+	logo.add_child(t2)
+	var strip := UI.ikat_strip(16)
+	strip.custom_minimum_size = Vector2(520, 16)
+	strip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	logo.add_child(strip)
+	logo.modulate.a = 0.0
+	logo.position.x -= 40
+	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(logo, "modulate:a", 1.0, 0.9)
+	tw.tween_property(logo, "position:x", logo.position.x + 40, 0.9)
+	# tugmalar: raqamli, chapdan ketma-ket kirib keladi
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 12)
-	UI.anchor(vb, 0, 0, 0, 0, 80, 420, 480, 860)
+	vb.add_theme_constant_override("separation", 10)
+	UI.anchor(vb, 0, 0, 0, 0, 84, 360, 560, 900)
 	root.add_child(vb)
+	var items := []
 	var last := _last_slot()
 	if last > 0:
-		_row(vb, "▶  " + Lang.t("Davom etish"), func(): main.start_game(last, false))
-	_row(vb, Lang.t("Yangi o'yin"), func(): _show("slots_new"))
-	_row(vb, Lang.t("Yuklash"), func(): _show("slots_load"))
-	_row(vb, Lang.t("Sozlamalar"), func(): _show("settings"))
-	_row(vb, Lang.t("Yangilanishni tekshirish"), func(): _show("update"))
-	_row(vb, "Nima yangi", func(): _show("changelog"))
-	_row(vb, Lang.t("Chiqish"), func(): get_tree().quit())
-	var ver := UI.lbl("v" + main.updater.VERSION, 14, Color(0.6, 0.7, 0.8))
-	UI.anchor(ver, 0, 1, 0, 1, 20, -34, 300, -10)
-	root.add_child(ver)
+		items.append([Lang.t("Davom etish"), func(): main.start_game(last, false)])
+	items.append([Lang.t("Yangi o'yin"), func(): _show("slots_new")])
+	items.append([Lang.t("Yuklash"), func(): _show("slots_load")])
+	items.append([Lang.t("Sozlamalar"), func(): _show("settings")])
+	items.append([Lang.t("Yangilanishni tekshirish"), func(): _show("update")])
+	items.append(["Nima yangi", func(): _show("changelog")])
+	items.append([Lang.t("Chiqish"), func(): get_tree().quit()])
+	for i in items.size():
+		var it: Array = items[i]
+		var b := UI.btn("%02d   %s" % [i + 1, String(it[0]).to_upper()], it[1], 20)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.custom_minimum_size = Vector2(440, 54)
+		if i == 0:
+			b.add_theme_color_override("font_color", UI.GOLD)
+		vb.add_child(b)
+		b.modulate.a = 0.0
+		var tb := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tb.tween_property(b, "modulate:a", 1.0, 0.35).set_delay(0.35 + i * 0.07)
+		b.mouse_entered.connect(func(): create_tween().tween_property(b, "custom_minimum_size:x", 470.0, 0.15))
+		b.mouse_exited.connect(func(): create_tween().tween_property(b, "custom_minimum_size:x", 440.0, 0.15))
+	# pastki qator: versiya, radio, maslahat
+	var foot := UI.lbl("v%s   ·   Radio: Toshkent FM   ·   Asl o'yin, barcha nomlar o'ylab topilgan" % main.updater.VERSION, 14, Color(0.65, 0.72, 0.8))
+	UI.anchor(foot, 0, 1, 0, 1, 84, -46, 900, -18)
+	root.add_child(foot)
 	if main.updater.has_update():
 		var nb := UI.btn("Yangi versiya bor: " + main.updater.latest, func(): _show("update"))
-		UI.anchor(nb, 1, 0, 1, 0, -420, 20, -20, 70)
+		UI.anchor(nb, 1, 0, 1, 0, -420, 30, -30, 84)
 		root.add_child(nb)
 
 ## O'zgarishlar ro'yxati (211)

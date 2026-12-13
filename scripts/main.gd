@@ -29,6 +29,7 @@ const Transport = preload("res://scripts/transport.gd")
 const Places = preload("res://scripts/places.gd")
 const Crime = preload("res://scripts/crime.gd")
 const Safety = preload("res://scripts/safety.gd")
+const Cinema = preload("res://scripts/cinema.gd")
 const Humanoid = preload("res://scripts/humanoid.gd")
 const CarFactory = preload("res://scripts/car_factory.gd")
 const UI = preload("res://scripts/ui_kit.gd")
@@ -60,6 +61,7 @@ var transport
 var places
 var crime
 var safety
+var cinema
 var cam: Camera3D
 var sun: DirectionalLight3D
 var env: Environment
@@ -110,6 +112,10 @@ func _ready() -> void:
 	add_child(settings)
 	state = GameState.new()
 	_post_fx()
+	cinema = Cinema.new()
+	add_child(cinema)
+	cinema.setup(self)
+	ThemeDB.fallback_font = UI.body_font(700)   # Label3D lar ham yangi shriftda
 	var layer := CanvasLayer.new()
 	layer.layer = 5
 	add_child(layer)
@@ -262,6 +268,8 @@ func _boot() -> void:
 		_person_shots()
 	elif "--lookshots" in args:
 		_look_shots()
+	elif "--menushots" in args:
+		_menu_shots()
 	else:
 		menus.show_main()
 		if updater.REPO != "":
@@ -607,6 +615,10 @@ func start_game(slot: int, fresh: bool) -> void:
 		state.slot = slot
 	in_prison = 0.0
 	temp_vehicle = false
+	if cinema:
+		cinema.stop()
+		cinema.fade_to(0.0, 0.3)
+	radio.menu_music(false)
 	phone.bind_state()
 	jobs.stop(false)
 	police.clear()
@@ -1271,6 +1283,12 @@ func _notification(what: int) -> void:
 
 var _menu_a := 0.0
 func _menu_camera(delta: float) -> void:
+	if cinema and cinema.active:
+		_env_t -= delta
+		if _env_t <= 0.0:
+			_env_t = 0.5
+			_update_env()
+		return
 	_menu_a += delta * 0.04
 	var c := Vector3(0, 0, 0)
 	cam.position = c + Vector3(sin(_menu_a) * 190.0, 70.0, cos(_menu_a) * 190.0)
@@ -1415,6 +1433,19 @@ func _world_shots() -> void:
 	get_tree().quit()
 
 ## v0.7 tekshiruvi: shahar joylari.
+func _menu_shots() -> void:
+	menus.show_main()
+	await get_tree().create_timer(3.0).timeout
+	await _shot("/tmp/menu_1.png")
+	cinema._t = 13.9
+	await get_tree().create_timer(3.0).timeout
+	await _shot("/tmp/menu_2.png")
+	cinema._t = 13.9
+	await get_tree().create_timer(3.0).timeout
+	await _shot("/tmp/menu_3.png")
+	print("MENU ok")
+	get_tree().quit()
+
 ## Umumiy ko'rinish tekshiruvi: ko'cha, hovli, mashina kamerasi.
 func _look_shots() -> void:
 	start_game(3, true)

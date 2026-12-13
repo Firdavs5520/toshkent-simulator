@@ -89,6 +89,44 @@ func _next_file() -> void:
 	file_player.volume_db = linear_to_db(maxf(0.001, volume))
 	file_player.play()
 
+## Bosh menyu mavzusi: sekin, sharqona garmonik minor, doira va dutorga o'xshash chertish, uzun akkord fon.
+var _menu := false
+var _mt := 0.0
+func menu_music(on: bool) -> void:
+	_menu = on
+	_mt = 0.0
+
+func _sample_theme() -> float:
+	var sec := _mt / RATE
+	var bpm := 84.0
+	var beat := sec * bpm / 60.0
+	var step := int(beat * 2.0)
+	var frac := beat * 2.0 - floorf(beat * 2.0)
+	var bar := int(beat / 4.0)
+	var prog := [0, -4, -2, -5]          # i - VI - VII - v
+	var root: int = prog[bar % 4]
+	var s := 0.0
+	# uzun akkord fon (pad): kvinta va oktava, sekin tebranish
+	for semi in [0, 7, 12, 15]:
+		var f := _note_freq(110.0, root + semi)
+		s += sin(TAU * f * sec + sin(sec * 0.7 + semi) * 0.6) * 0.035
+	# doira: bum ... tak-tak
+	var pat := [2, 0, 1, 0, 2, 1, 0, 1]
+	var hit: int = pat[step % 8]
+	if hit == 2:
+		s += sin(TAU * (60.0 + 50.0 * exp(-frac * 25.0)) * sec) * exp(-frac * 14.0) * 0.42
+	elif hit == 1:
+		s += (randf() * 2.0 - 1.0) * exp(-frac * 35.0) * 0.1
+	# dutor kuyi: sharqona garmonik minor, har 2-takt ibora
+	var h := (step * 5 + bar * 3) % 12
+	if h < 8 and bar >= 2:
+		var semis: int = SCALE_A[(h * 2 + bar) % SCALE_A.size()] + root
+		var mf := _note_freq(220.0, semis)
+		var env := exp(-frac * 5.0)
+		var ph := fmod(sec * mf, 1.0)
+		s += (sin(ph * TAU) * 0.6 + sin(ph * TAU * 2.0) * 0.3 + sin(ph * TAU * 3.0) * 0.12) * env * 0.17
+	return s
+
 func siren(on: bool) -> void:
 	_siren = on
 
@@ -137,7 +175,10 @@ func _process(_d: float) -> void:
 		var n := pb.get_frames_available()
 		for i in n:
 			var v := 0.0
-			if gen_on:
+			if _menu:
+				v = _sample_theme() * volume
+				_mt += 1.0
+			elif gen_on:
 				v = _sample_music() * volume
 				_t += 1.0
 			pb.push_frame(Vector2(v, v))
