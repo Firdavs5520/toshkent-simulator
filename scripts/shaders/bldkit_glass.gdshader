@@ -35,7 +35,7 @@ void fragment() {
 	float kind = COLOR.a;
 	vec2 sz = COLOR.rg * 4.0;
 	float sd = fract(COLOR.b * 7.13 + ins_rand * 3.71);
-	vec2 uv = UV;
+	vec2 uv = vec2(UV.x, 1.0 - UV.y);   // glTF: UV.y 0 = tepa; bu yerda 0 = past
 	// xona: oyna orqasida, oyna tekisligidan ichkariga
 	vec3 rd = normalize(lp - lcam);
 	bool hall = kind > 0.6 && kind < 0.7;
@@ -72,9 +72,20 @@ void fragment() {
 	float dist_fade = exp(-(-h.z) * 0.18);
 	float day_in = 0.11 * dist_fade;
 	bool lit = hash(sd * 13.7 + floor(ins_rand * 50.0)) < 0.45;
-	vec3 lamp = vec3(1.0, 0.78, 0.48);
-	if (hash(sd * 5.3) < 0.2) lamp = vec3(0.85, 0.92, 1.0);
-	vec3 inner = room * (day_in + (lit ? night * 0.9 : 0.0) * lamp * dist_fade);
+	// har xil chiroq: iliq lampochka, neytral, sovuq LED, televizor nuri (miltillaydi), xira tungi chiroq
+	float lk = hash(sd * 5.3 + 0.7);
+	vec3 lamp = vec3(1.0, 0.76, 0.46);
+	float lamp_k = 0.9;
+	if (lk > 0.48) lamp = vec3(1.0, 0.9, 0.74);
+	if (lk > 0.68) lamp = vec3(0.84, 0.92, 1.0);
+	if (lk > 0.84) {
+		float fl = 0.6 + 0.25 * sin(TIME * 7.0 + sd * 40.0) + 0.15 * sin(TIME * 17.3 + sd * 9.0);
+		lamp = vec3(0.42, 0.58, 1.0) * fl;
+		lamp_k = 0.55;
+	}
+	if (lk > 0.95) { lamp = vec3(1.0, 0.62, 0.32); lamp_k = 0.35; }
+	lamp_k *= 0.75 + 0.5 * hash(sd * 23.0);
+	vec3 inner = room * (day_in + (lit ? night * lamp_k : 0.0) * lamp * dist_fade);
 	// zinapoya: pastki yarmi yashil/ko'k moy bo'yoq, yuqorisi oq, kechasi lampochka
 	if (kind > 0.4 && kind < 0.6) {
 		vec3 sw = h.y < 1.2 ? vec3(0.3, 0.5, 0.45) : vec3(0.85, 0.85, 0.8);
@@ -101,9 +112,44 @@ void fragment() {
 		cc = mix(cc * vec3(0.8, 0.55, 0.45), cc, hash(sd * 8.0));
 		if (side < cw && hash(sd * 19.0) < 0.7) { cur = cc * (0.55 + 0.15 * sin(uv.x * 120.0)); tul = 1.0; }
 	}
+	vec3 px = vec3(uv.x * sz.x, uv.y * sz.y, 0.0);
+	if (kind < 0.2) {
+		float st = hash(sd * 53.0);
+		vec3 cc2 = palette(hash(sd * 61.0)) * vec3(0.75, 0.6, 0.5);
+		if (st < 0.12) {
+			// og'ir parda deyarli yopiq, o'rtasida tirqish
+			float gap = abs(uv.x - 0.5 - 0.1 * (hash(sd * 3.3) - 0.5));
+			if (gap > 0.035) { cur = cc2 * (0.5 + 0.12 * sin(uv.x * 140.0)); tul = 1.0; }
+		} else if (st < 0.24) {
+			// rulonli parda: yuqori qismi tushirilgan
+			float drop = 1.0 - 0.25 - 0.5 * hash(sd * 71.0);
+			if (uv.y > drop) { cur = mix(vec3(0.85, 0.8, 0.7), cc2, 0.4) * (0.6 + 0.04 * step(0.5, fract(uv.y * 30.0))); tul = 1.0; }
+		}
+		// lambrekin: tepada qisqa bezak parda
+		if (st > 0.6 && st < 0.8 && uv.y > 0.9 - 0.04 * sin(uv.x * 18.0)) { cur = cc2 * 0.7; tul = 1.0; }
+	}
 	vec3 tul_col = cur == vec3(0.0) ? vec3(0.82, 0.82, 0.8) : cur;
 	float tul_light = cur == vec3(0.0) ? (0.08 + (lit ? night * 0.7 : 0.0)) : (0.14 + (lit ? night * 0.35 : 0.0));
 	inner = mix(inner, tul_col * tul_light, tul);
+	// deraza tokchasidagi gullar (gultuvak + barglar), tyul oldida
+	if (kind < 0.2 && hash(sd * 83.0) < 0.42) {
+		float np = 1.0 + floor(hash(sd * 89.0) * 3.0);
+		for (float k = 0.0; k < 3.0; k += 1.0) {
+			if (k >= np) break;
+			float cx = sz.x * (0.18 + 0.64 * hash(sd * 97.0 + k * 13.1));
+			float ph = 0.1 + 0.05 * hash(sd * 7.7 + k);
+			float pw = 0.06 + 0.03 * hash(sd * 5.1 + k);
+			float dx = px.x - cx;
+			vec3 pot = hash(sd * 3.9 + k) < 0.6 ? vec3(0.55, 0.26, 0.15) : vec3(0.85, 0.85, 0.82);
+			if (px.y < ph && abs(dx) < pw * (0.8 + 0.2 * px.y / ph)) inner = pot * (0.1 + (lit ? night * 0.25 : 0.0) + 0.06);
+			vec2 lv = vec2(dx, (px.y - ph - 0.09) * 1.25);
+			float lr = 0.1 + 0.06 * hash(sd * 1.3 + k) + 0.025 * sin(atan(lv.y, lv.x) * 7.0 + k * 3.0);
+			if (px.y > ph - 0.01 && length(lv) < lr) {
+				float shade = 0.5 + 0.5 * sin(dx * 60.0 + px.y * 40.0);
+				inner = mix(vec3(0.08, 0.2, 0.06), vec3(0.16, 0.34, 0.1), shade) * (0.55 + (lit ? night * 0.3 : 0.0));
+			}
+		}
+	}
 	// katta zal (masjid, teatr): oq devor, ko'k koshin belbog', kechasi qandil yorug'i
 	if (hall) {
 		vec3 hw = vec3(0.92, 0.9, 0.85);

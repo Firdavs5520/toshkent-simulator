@@ -303,7 +303,7 @@ def m_balcony(st, kind, top=False):
             m.box(s * W2 - 0.025, 0.0, D - 0.07, s * W2 + 0.025, hh + 0.04, D - 0.01, "rail_steel")
         # washing line between the side walls
         for k in range(0 if SIMPLE else 3):
-            m.hcyl(-W2 + 0.05, W2 - 0.05, 2.1, 0.3 + k * 0.25, 0.004, "rubber", seg=4)
+            m.hcyl(-W2 + 0.05, W2 - 0.05, 2.1, 0.3 + k * 0.25, 0.008, "plastic_white", (0.85, 0.85, 0.82, 0), seg=4)
     else:
         # lower parapet
         pm = "corrugated" if kind == "alu" else "wood_boards"
@@ -386,6 +386,35 @@ def m_entrance(st, canopy="slab"):
         m.box(x - 0.02, 0.0, 2.15, x + 0.02, 0.9, 2.19, "rail_steel")
         m.quad((x, dy + 0.9, 1.27), (x, dy + 0.9 + 0.04, 1.27), (x, 0.94, 2.17), (x, 0.9, 2.17), "rail_steel")
         m.quad((x, 0.9, 2.17), (x, 0.94, 2.17), (x, dy + 0.94, 1.27), (x, dy + 0.9, 1.27), "rail_steel")
+    # notice board left of the door: steel frame with taped notices (water off, "sotiladi", meeting)
+    bx0, bx1, by0, by1 = -1.3, -0.78, dy + 1.05, dy + 1.7
+    m.box(bx0, by0, 0.0, bx1, by1, 0.025, "aluminium", (0.6, 0.62, 0.62, 0))
+    m.box(bx0 + 0.03, by0 + 0.03, 0.025, bx1 - 0.03, by1 - 0.03, 0.03, "wood_boards", (0.75, 0.6, 0.45, 0))
+    if not SIMPLE:
+        rng = random.Random(77)
+        notes = [(0.95, 0.95, 0.92), (0.98, 0.94, 0.7), (0.9, 0.93, 0.98), (0.97, 0.97, 0.97), (0.98, 0.85, 0.85)]
+        for k in range(6):
+            w, h = 0.13 + rng.random() * 0.07, 0.17 + rng.random() * 0.06
+            x = bx0 + 0.05 + rng.random() * (bx1 - bx0 - 0.1 - w)
+            y = by0 + 0.05 + rng.random() * (by1 - by0 - 0.1 - h)
+            m.box(x, y, 0.03 + k * 0.001, x + w, y + h, 0.032 + k * 0.001, "plaster", (*notes[k % len(notes)], 0))
+            for r in range(3):   # printed lines
+                yy = y + h - 0.04 - r * 0.035
+                m.box(x + 0.015, yy, 0.0325 + k * 0.001, x + w * (0.85 - 0.15 * (r % 2)), yy + 0.008, 0.0335 + k * 0.001, "rubber", (1.6, 1.6, 1.6, 0))
+    # bench beside the steps: concrete legs, painted slats, facing the steps
+    if True:
+        x0, x1, z0, z1 = -1.62, -1.28, 1.5, 2.8
+        for zz in (z0 + 0.1, z1 - 0.18):
+            m.box(x0 + 0.04, 0.0, zz, x1 - 0.04, 0.42, zz + 0.08, "panel", (0.85, 0.84, 0.8, 0))
+        slat = (0.25, 0.45, 0.3, 0)
+        for k in range(1 if SIMPLE else 3):
+            xa = x0 + 0.02 + k * 0.11
+            m.box(xa, 0.42, z0, xa + 0.09 if not SIMPLE else x1, 0.46, z1, "wood_boards", slat)
+        for k in range(1 if SIMPLE else 2):    # backrest on the wall side
+            yy = 0.58 + k * 0.16
+            m.box(x0 - 0.02, yy, z0, x0 + 0.02, yy + 0.1, z1, "wood_boards", slat)
+        for zz in (z0 + 0.12, z1 - 0.16):
+            m.box(x0 - 0.02, 0.42, zz, x0 + 0.02, 0.84, zz + 0.04, "rail_steel")
     # plinth either side of the door is part of the wall here: darker band at the bottom
     m.box(-st.BW / 2, 0.0, 0.0, -1.25, st.PL, 0.03, "plinth", skip=("back",))
     m.box(1.25, 0.0, 0.0, st.BW / 2, st.PL, 0.03, "plinth", skip=("back",))
@@ -440,6 +469,10 @@ def m_shop(st, idx):
     c = pal[idx % len(pal)]
     m.box(-1.5, cy + 0.45, 0.0, 1.5, cy + 0.95, 0.1, "enamel", (*c, 0))
     m.box(-1.4, cy + 0.52, 0.1, 1.4, cy + 0.88, 0.105, "enamel", (0.97, 0.97, 0.95, 0))
+    # hand-painted sign face (assets/bldkit/signs.png, row chosen per instance by bldkit_sign.gdshader);
+    # u runs with +x = the viewer's left-to-right, so the text is never mirrored
+    m.poly([(-1.4, cy + 0.52, 0.107), (1.4, cy + 0.52, 0.107), (1.4, cy + 0.88, 0.107), (-1.4, cy + 0.88, 0.107)], "sign",
+           (1, 1, 1, 0), uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
     return m
 
 
@@ -465,6 +498,105 @@ def m_ac():
         m.box(s * 0.3 - 0.015, -0.06, 0.0, s * 0.3 + 0.015, 0.0, 0.45, "rail_steel")
         m.quad((s * 0.3, -0.06, 0.0), (s * 0.3, 0.3, 0.0), (s * 0.3, -0.03, 0.42), (s * 0.3, -0.06, 0.42), "rail_steel")
     m.cyl(w / 2 - 0.08, -1.2, 0.05, 0.25, 0.008, "rubber", seg=5, caps=False)
+    # rust/dirt drip stains on the wall: under the brackets and a long wet streak under the condensate tube
+    for s in (-1, 1):
+        x = s * 0.3
+        m.poly([(x - 0.03, -0.06, 0.004), (x - 0.015, -0.55, 0.004), (x + 0.015, -0.55, 0.004), (x + 0.03, -0.06, 0.004)], "panel", (0.7, 0.62, 0.52, 1))
+    tx = w / 2 - 0.08
+    yy = -1.2
+    for k, (dw, dh, f) in enumerate(((0.09, 0.5, 0.6), (0.07, 0.6, 0.7), (0.05, 0.7, 0.8), (0.03, 0.6, 0.88))):
+        m.poly([(tx - dw, yy, 0.004), (tx - dw * 0.8, yy - dh, 0.004), (tx + dw * 0.8, yy - dh, 0.004), (tx + dw, yy, 0.004)],
+               "panel", (f, f * 0.98, f * 0.95, 1))
+        yy -= dh
+    return m
+
+
+GARMENT_COLS = [(0.92, 0.92, 0.9), (0.2, 0.32, 0.62), (0.72, 0.16, 0.18), (0.95, 0.78, 0.3), (0.3, 0.55, 0.4),
+                (0.85, 0.55, 0.65), (0.25, 0.25, 0.28), (0.55, 0.7, 0.85), (0.9, 0.5, 0.2), (0.6, 0.35, 0.6)]
+
+
+def garment(m, x, y, z, kind, col, rng):
+    """One piece of laundry hanging from a line at height y (pegged at the top), thin box so both sides show."""
+    t = 0.008
+    c = (*col, 0)
+    if kind == "shirt":
+        w, h = 0.42, 0.55
+        m.box(x - w / 2, y - h, z - t, x + w / 2, y, z + t, "plaster", c)
+        m.box(x - w / 2 - 0.16, y - 0.22, z - t, x - w / 2, y, z + t, "plaster", c)     # sleeves
+        m.box(x + w / 2, y - 0.22, z - t, x + w / 2 + 0.16, y, z + t, "plaster", c)
+    elif kind == "towel":
+        w, h = 0.38 + rng.random() * 0.2, 0.6 + rng.random() * 0.25
+        m.box(x - w / 2, y - h, z - t, x + w / 2, y, z + t, "plaster", c)
+        m.box(x - w / 2, y - h + 0.04, z - t - 0.002, x + w / 2, y - h + 0.08, z + t + 0.002, "plaster", (col[0] * 0.7, col[1] * 0.7, col[2] * 0.7, 0))
+    elif kind == "trousers":
+        m.box(x - 0.2, y - 0.12, z - t, x + 0.2, y, z + t, "plaster", c)
+        m.box(x - 0.2, y - 0.95, z - t, x - 0.02, y - 0.12, z + t, "plaster", c)
+        m.box(x + 0.02, y - 0.95, z - t, x + 0.2, y - 0.12, z + t, "plaster", c)
+    elif kind == "sheet":   # bed sheet / atlas cloth folded over the line
+        w, h = 1.0 + rng.random() * 0.4, 0.9
+        m.box(x - w / 2, y - h, z - t, x + w / 2, y, z + t, "plaster", c)
+        # ikat-like band
+        m.box(x - w / 2, y - h * 0.55, z - t - 0.002, x + w / 2, y - h * 0.4, z + t + 0.002, "plaster",
+              (min(1, col[1] + 0.3), col[2] * 0.6, col[0] * 0.5, 0))
+    else:                   # socks / small things
+        for i in range(3):
+            xx = x - 0.12 + i * 0.12
+            m.box(xx - 0.04, y - 0.22, z - t, xx + 0.04, y, z + t, "plaster", c)
+    # clothes pegs
+    m.box(x - 0.01, y - 0.02, z - 0.015, x + 0.01, y + 0.05, z + 0.015, "plastic_white", (0.9, 0.4, 0.3, 0))
+
+
+def m_wash_balc(st, idx):
+    """Laundry on the lines of an open balcony (lines at y 2.1, z 0.3/0.55/0.8, see m_balcony)."""
+    m = Mod("wash%d" % idx)
+    rng = random.Random(100 + idx)
+    W2 = st.BW / 2 - 0.12
+    kinds = ["shirt", "towel", "trousers", "sheet", "small"]
+    for k in range(3):
+        z = 0.3 + k * 0.25
+        x = -W2 + 0.3
+        while x < W2 - 0.3:
+            if rng.random() < 0.3:
+                x += 0.3
+                continue
+            kd = rng.choice(kinds)
+            wd = {"shirt": 0.75, "towel": 0.6, "trousers": 0.45, "sheet": 1.3, "small": 0.4}[kd]
+            if x + wd / 2 > W2 - 0.1:
+                break
+            garment(m, x + wd / 2 - 0.1, 2.1, z, kd, rng.choice(GARMENT_COLS), rng)
+            x += wd + 0.05
+    return m
+
+
+def m_wash_win(st, idx):
+    """Washing line outside a window on two steel T-brackets (very common on old Tashkent blocks):
+    three lines 0.9 m out under the sill, with laundry."""
+    m = Mod("winwash%d" % idx)
+    rng = random.Random(200 + idx)
+    yb = st.sill - 0.12
+    hw = st.win_w / 2 + 0.15
+    for s in (-1, 1):
+        x = s * hw
+        m.box(x - 0.015, yb - 0.02, 0.0, x + 0.015, yb + 0.02, 0.92, "rail_steel")                 # arm
+        m.box(x - 0.015, yb - 0.02, 0.9, x + 0.015, yb + 0.25, 0.93, "rail_steel")                 # T head
+        m.quad((x, yb - 0.45, 0.0), (x, yb - 0.4, 0.0), (x, yb, 0.6), (x, yb - 0.04, 0.6), "rail_steel")   # strut
+        m.quad((x, yb - 0.04, 0.6), (x, yb, 0.6), (x, yb - 0.4, 0.0), (x, yb - 0.45, 0.0), "rail_steel")
+    lines = (0.3, 0.6, 0.9)
+    for z in lines:
+        m.hcyl(-hw, hw, yb + 0.03, z, 0.009, "plastic_white", (0.85, 0.85, 0.82, 0), seg=4)
+    kinds = ["shirt", "towel", "trousers", "small", "towel"]
+    for z in lines:
+        if rng.random() < 0.35:
+            continue
+        x = -hw + 0.2
+        while x < hw - 0.25:
+            kd = rng.choice(kinds)
+            wd = {"shirt": 0.75, "towel": 0.6, "trousers": 0.45, "small": 0.4}[kd]
+            if x + wd > hw:
+                break
+            if rng.random() < 0.75:
+                garment(m, x + wd / 2 - 0.1, yb + 0.03, z, kd, rng.choice(GARMENT_COLS), rng)
+            x += wd + 0.08
     return m
 
 
@@ -480,6 +612,9 @@ def m_dish():
         j = (i + 1) % seg
         m.quad(mid[i], mid[j], rim[j], rim[i], "plastic_white", (0.9, 0.9, 0.88, 0))
         m.poly([back, mid[j], mid[i]], "plastic_white", (0.9, 0.9, 0.88, 0))
+        # the other side too (a thin pressed-steel bowl is seen from both sides)
+        m.quad(rim[i], rim[j], mid[j], mid[i], "plastic_white", (0.82, 0.82, 0.8, 0))
+        m.poly([mid[i], mid[j], back], "plastic_white", (0.82, 0.82, 0.8, 0))
     m.box(-0.02, 0.0, 0.0, 0.02, 0.28, 0.26, "rail_steel")
     m.quad((0.0, 0.05, ctr[2]), (0.0, 0.08, ctr[2]), (0.0, 0.35, ctr[2] + 0.45), (0.0, 0.32, ctr[2] + 0.45), "rail_steel")
     m.box(-0.04, 0.3, ctr[2] + 0.42, 0.04, 0.38, ctr[2] + 0.52, "rubber")
@@ -811,6 +946,8 @@ def build_p9():
         mods.append(m_shop(st, i))
     mods.append(m_parapet(st))
     mods.extend([m_ac(), m_dish(), m_pipe(st), m_roofbox(st)])
+    mods.extend(m_wash_balc(st, i) for i in range(3))
+    mods.extend(m_wash_win(st, i) for i in range(3))
     mods.extend(m_mosaic(st, i) for i in range(4))
     return st, mods
 
@@ -839,6 +976,8 @@ def build_p5():
         mods.append(m_shop(st, i))
     mods.append(m_parapet(st))
     mods.extend([m_ac(), m_dish(), m_pipe(st), m_roofbox(st)])
+    mods.extend(m_wash_balc(st, i) for i in range(3))
+    mods.extend(m_wash_win(st, i) for i in range(3))
     mods.extend(m_mosaic(st, i) for i in range(4))
     return st, mods
 
@@ -854,13 +993,91 @@ def region_uv(mat, u, v):
     return ((gx + u / 4.0) / 4.0, 1.0 - (gy + 1) / ROWS + (v / 4.0) / ROWS)
 
 
+# ------------------------------------------------------------------ baked ambient occlusion
+AO_ON = "--noao" not in sys.argv
+
+
+def bake_ao(m, dist=1.6, n=14, ground=None, strength=0.6):
+    """Per-corner ambient occlusion by ray casting inside the module (and an optional ground plane at
+    y = ground). Multiplies the corner colour rgb (an albedo multiplier in our shaders), so wall/ground
+    joins, balcony undersides, window reveals and inner corners stay darker on every quality level."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    if not m.f:
+        return
+    verts = list(m.v)
+    polys = [list(f[0]) for f in m.f]
+    if ground is not None:
+        b = len(verts)
+        xs = [v[0] for v in m.v]; zs = [v[2] for v in m.v]
+        e = dist * 4
+        verts += [(min(xs) - e, ground, min(zs) - e), (max(xs) + e, ground, min(zs) - e), (max(xs) + e, ground, max(zs) + e), (min(xs) - e, ground, max(zs) + e)]
+        polys.append([b, b + 1, b + 2, b + 3])
+    tree = BVHTree.FromPolygons([Vector(v) for v in verts], polys, all_triangles=False, epsilon=0.0)
+    # fixed hemisphere directions (cosine weighted, Fibonacci spiral)
+    hemi = []
+    for i in range(n):
+        u = (i + 0.5) / n
+        r = math.sqrt(u)
+        a = i * 2.399963
+        hemi.append((r * math.cos(a), r * math.sin(a), math.sqrt(max(0.0, 1 - u))))
+    m.ao = {}
+    for fi, (idx, mat, uvs, c) in enumerate(m.f):
+        if mat in ("glass", "sign") or len(idx) < 3:
+            continue
+        pts = [Vector(m.v[i]) for i in idx]
+        nrm = Vector((0, 0, 0))
+        for k in range(len(pts)):
+            a, b2 = pts[k], pts[(k + 1) % len(pts)]
+            nrm.x += (a.y - b2.y) * (a.z + b2.z)
+            nrm.y += (a.z - b2.z) * (a.x + b2.x)
+            nrm.z += (a.x - b2.x) * (a.y + b2.y)
+        if nrm.length < 1e-9:
+            continue
+        nrm.normalize()
+        t1 = nrm.cross(Vector((0, 1, 0)) if abs(nrm.y) < 0.9 else Vector((1, 0, 0))).normalized()
+        t2 = nrm.cross(t1)
+        cen = sum(pts, Vector((0, 0, 0))) / len(pts)
+        vals = []
+        for p in pts:
+            q = p + (cen - p) * min(1.0, 0.06 / max(1e-4, (cen - p).length)) + nrm * 0.015
+            occ = 0.0
+            for (hx, hy, hz) in hemi:
+                d = t1 * hx + t2 * hy + nrm * hz
+                hit = tree.ray_cast(q, d, dist)
+                if hit[0] is not None:
+                    occ += 1.0 - hit[3] / dist
+            ao = 1.0 - strength * occ / n
+            vals.append(max(0.25, ao))
+        # big wall faces: corner values would smear dark streaks across the whole strip, so keep them
+        # flat at the lightest corner (reveals, sills and undersides keep their gradients)
+        edge = max((pts[k] - pts[(k + 1) % len(pts)]).length for k in range(len(pts)))
+        if abs(nrm.y) < 0.4 and edge > 0.7:
+            v = max(vals)
+            vals = [v] * len(vals)
+        m.ao[fi] = vals
+
+
+def ao_col(m, fi, k, c):
+    a = getattr(m, "ao", {}).get(fi)
+    if not a:
+        return c
+    f = a[k]
+    return (c[0] * f, c[1] * f, c[2] * f, c[3])
+
+
 def to_bpy(m, mats):
+    if AO_ON and not hasattr(m, "ao"):
+        bake_ao(m, 1.2, 12, None, 0.55)
     verts = [(x, -z, y) for (x, y, z) in m.v]
     faces = [f[0] for f in m.f]
     me = bpy.data.meshes.new(m.name)
     me.from_pydata(verts, [], faces)
     me.materials.append(mats["atlas"])
     me.materials.append(mats["glass"])
+    has_sign = any(f[1] == "sign" for f in m.f)
+    if has_sign:
+        me.materials.append(mats["sign"])
     me.uv_layers.new(name="UVMap")
     me.color_attributes.new("Col", 'FLOAT_COLOR', 'CORNER')
     # fetch after both are created: adding an attribute reallocates the others
@@ -868,16 +1085,16 @@ def to_bpy(m, mats):
     col = me.color_attributes["Col"]
     for pi, (idx, mat, uvs, c) in enumerate(m.f):
         poly = me.polygons[pi]
-        poly.material_index = 1 if mat == "glass" else 0
+        poly.material_index = 1 if mat == "glass" else (2 if mat == "sign" else 0)
         pts = [m.v[i] for i in idx]
-        if mat != "glass":
+        if mat not in ("glass", "sign"):
             # face normal in module coords -> projection axis
             ax = [pts[1][k] - pts[0][k] for k in range(3)]
             bx = [pts[2][k] - pts[0][k] for k in range(3)]
             n = (ax[1] * bx[2] - ax[2] * bx[1], ax[2] * bx[0] - ax[0] * bx[2], ax[0] * bx[1] - ax[1] * bx[0])
             a = [abs(t) for t in n]
         for k, li in enumerate(poly.loop_indices):
-            if mat == "glass":
+            if mat in ("glass", "sign"):
                 uvl.data[li].uv = uvs[k]
             else:
                 p = pts[k]
@@ -888,7 +1105,7 @@ def to_bpy(m, mats):
                 else:                                    # facade faces: x, y
                     uu, vv = p[0] + 2.0, p[1]
                 uvl.data[li].uv = region_uv(mat, uu, vv)
-            col.data[li].color = c
+            col.data[li].color = ao_col(m, pi, k, c)
     me.validate()
     me.update()
     o = bpy.data.objects.new(m.name, me)
@@ -898,7 +1115,7 @@ def to_bpy(m, mats):
 
 def make_mats():
     mats = {}
-    for n, rgb in (("atlas", (0.8, 0.8, 0.8)), ("glass", (0.2, 0.25, 0.3))):
+    for n, rgb in (("atlas", (0.8, 0.8, 0.8)), ("glass", (0.2, 0.25, 0.3)), ("sign", (0.9, 0.3, 0.2))):
         mt = bpy.data.materials.new(n)
         mt.use_nodes = True
         mt.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (*rgb, 1)

@@ -190,6 +190,8 @@ def panjara(m, x0, y0, x1, y1, z, bar, cur=None):
 # ------------------------------------------------------------------ bpy output (tiled UV)
 
 def to_bpy_tiled(m, mats):
+    if kit.AO_ON and not hasattr(m, "ao"):
+        kit.bake_ao(m, 2.4, 12, 0.0, 0.6)
     verts = [(x, -z, y) for (x, y, z) in m.v]
     me = bpy.data.meshes.new(m.name)
     me.from_pydata(verts, [], [f[0] for f in m.f])
@@ -226,7 +228,7 @@ def to_bpy_tiled(m, mats):
                     uu, vv = p[0], p[1]
                 uvl.data[li].uv = (uu / 4.0, vv / 4.0)
                 uv2.data[li].uv = (reg + 0.5, 0.0)
-            col.data[li].color = c
+            col.data[li].color = kit.ao_col(m, pi, k, c)
     me.validate()
     me.update()
     o = bpy.data.objects.new(m.name, me)

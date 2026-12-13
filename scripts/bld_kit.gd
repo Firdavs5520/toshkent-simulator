@@ -10,12 +10,13 @@ const NEAR := 230.0           # modullar shu masofagacha ko'rinadi, undan nari p
 const SMALL := 110.0          # konditsioner, antenna, quvur
 const LO_D := 90.0            # shu masofadan nari modullarning yengil (_lo) varianti
 const CELL := 64.0            # MultiMesh bo'laklari: ko'rinish masofasi va kesish bino guruhi bo'yicha ishlashi uchun
-const KITS := ["p5", "p9"]
+const KITS := ["p5", "p9", "mh"]   # mh = mahalla: darvoza, ustun, so'ri (tools/bldkit/mahalla.py)
 
 var meshes := {}              # "p5/win_wood" -> Mesh
 var dims := {}                # "p5" -> {BW, FH, PL, PAR}
 var atlas_mat: ShaderMaterial
 var glass_mat: ShaderMaterial
+var sign_mat: ShaderMaterial
 var lod_mats := {}            # kit -> ShaderMaterial
 var roof_mat: StandardMaterial3D
 var ok := false
@@ -36,6 +37,9 @@ func load_kits() -> void:
 	roof_mat.normal_texture = load("res://assets/bldkit/roof_normal.png")
 	roof_mat.roughness = 0.93
 	roof_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	sign_mat = ShaderMaterial.new()
+	sign_mat.shader = load("res://scripts/shaders/bldkit_sign.gdshader")
+	sign_mat.set_shader_parameter("sign_tex", load("res://assets/bldkit/signs.png"))
 	glass_mat = ShaderMaterial.new()
 	glass_mat.shader = load("res://scripts/shaders/bldkit_glass.gdshader")
 	for kit in KITS:
@@ -50,6 +54,9 @@ func load_kits() -> void:
 			for i in range(0, parts.size() - 1, 2):
 				d[parts[i]] = float(parts[i + 1])
 		dims[kit] = d
+		if not ResourceLoader.exists("res://assets/bldkit/%s_lod.png" % kit):
+			_load_meshes(kit, ps)
+			continue
 		var lm := ShaderMaterial.new()
 		lm.shader = load("res://scripts/shaders/bldkit_lod.gdshader")
 		lm.set_shader_parameter("lod_tex", load("res://assets/bldkit/%s_lod.png" % kit))
@@ -64,30 +71,104 @@ func load_kits() -> void:
 				lm.set_shader_parameter("R" + row[0], float(row[1]))
 				lm.set_shader_parameter("H" + row[0], float(row[2]))
 		lod_mats[kit] = lm
-		var root := ps.instantiate()
-		for mi in root.find_children("*", "MeshInstance3D", true, false):
-			var m: Mesh = (mi as MeshInstance3D).mesh
-			if m == null:
-				continue
-			var am := m.duplicate() as Mesh
-			for si in am.get_surface_count():
-				# kit.py: 0-sirt = atlas, 1-sirt = oyna (bo'lsa)
-				var sm := am.surface_get_material(si)
-				var nm := sm.resource_name if sm else ""
-				var is_glass := nm.begins_with("glass") or (nm == "" and si == 1)
-				if nm.begins_with("atlas"):
-					is_glass = false
-				am.surface_set_material(si, glass_mat if is_glass else atlas_mat)
-			meshes["%s/%s" % [kit, mi.name]] = am
-		root.free()
+		_load_meshes(kit, ps)
 	ok = not meshes.is_empty()
 
+
+func _load_meshes(kit: String, ps: PackedScene) -> void:
+	var root := ps.instantiate()
+	for mi in root.find_children("*", "MeshInstance3D", true, false):
+		var m: Mesh = (mi as MeshInstance3D).mesh
+		if m == null:
+			continue
+		var am := m.duplicate() as Mesh
+		for si in am.get_surface_count():
+			# kit.py: 0-sirt = atlas, 1-sirt = oyna (bo'lsa)
+			var sm := am.surface_get_material(si)
+			var nm := sm.resource_name if sm else ""
+			var is_glass := nm.begins_with("glass") or (nm == "" and si == 1)
+			if nm.begins_with("atlas"):
+				is_glass = false
+			if nm.begins_with("sign") or (nm == "" and si == 2):
+				am.surface_set_material(si, sign_mat)
+			else:
+				am.surface_set_material(si, glass_mat if is_glass else atlas_mat)
+		meshes["%s/%s" % [kit, mi.name]] = am
+	root.free()
+
+
+
+## Mahalla darvozasi (osm_city._tile_walls dan): a..b ochiq joy, ht devor balandligi, inn hovli ichiga qaragan
+## normal. Darvoza tavaqalari (4 xil naqsh), ikki ustun va ba'zi hovlilarda darvoza ortida tok ostidagi so'ri.
+## mh.glb bo'lmasa false qaytaradi (xarita o'z oddiy darvozasini quradi). obbs bo'sh = so'ri qo'yilmaydi.
+func put_gate(batch: Batch, a: Vector2, b: Vector2, ht: float, col: Color, gate_col: Color, seed_v: int, inn: Vector2, obbs: Array) -> bool:
+	if not meshes.has("mh/gate0"):
+		return false
+	var L := a.distance_to(b)
+	if L < 1.5:
+		return false
+	var d := (b - a) / L
+	var inw := inn.normalized()
+	var z3 := Vector3(-d.y, 0, d.x)
+	if z3.dot(Vector3(-inw.x, 0, -inw.y)) < 0.0:
+		d = -d
+		z3 = -z3
+	var x3 := Vector3(d.x, 0, d.y)
+	var mid := (a + b) * 0.5 + inw * 0.06
+	var gw := L - 0.8
+	var gh := ht + 0.15
+	var v := h32(seed_v, 31) % 4
+	var gc := Color(gate_col.r, gate_col.g, gate_col.b, hf(seed_v, 32))
+	batch.put("mh/gate%d" % v, Transform3D(Basis(x3 * (gw / 2.2), Vector3.UP * (gh / 2.2), z3), Vector3(mid.x, 0, mid.y)), gc)
+	var pc := Color(col.r, col.g, col.b, 0.5)
+	var pb := Basis(x3, Vector3.UP * ((ht + 0.35) / 2.6), z3)
+	for e in [(a + b) * 0.5 - Vector2(x3.x, x3.z) * (L * 0.5 - 0.2), (a + b) * 0.5 + Vector2(x3.x, x3.z) * (L * 0.5 - 0.2)]:
+		batch.put("mh/gpost", Transform3D(pb, Vector3(e.x, 0, e.y)), pc)
+	# so'ri: darvozadan 4 m ichkarida, bino ichiga tushmasa
+	if not obbs.is_empty() and hf(seed_v, 33) < 0.5 and meshes.has("mh/suri"):
+		var side := -1.6 if hf(seed_v, 34) < 0.5 else 1.6
+		var c := mid + inw * 4.2 + Vector2(x3.x, x3.z) * side
+		var ok_s := true
+		for o in [Vector2(-2.0, -2.0), Vector2(2.0, -2.0), Vector2(-2.0, 2.0), Vector2(2.0, 2.0), Vector2.ZERO]:
+			if _obb_hit(c + o, obbs):
+				ok_s = false
+				break
+		if ok_s:
+			var zf := -z3   # zinachasi darvoza tomonga emas, hovliga qaraydi
+			batch.put("mh/suri", Transform3D(Basis(Vector3.UP.cross(zf), Vector3.UP, zf), Vector3(c.x, 0, c.y)), Color(1, 1, 1, hf(seed_v, 35)))
+	return true
+
+
+var _og := {}
+var _og_src: Array = []
+const OG := 32.0
+func _obb_hit(p: Vector2, obbs: Array) -> bool:
+	if not is_same(_og_src, obbs):
+		_og.clear()
+		_og_src = obbs
+		for o in obbs:
+			var r := maxf(float(o[3]), float(o[4]))
+			for gx in range(int(floor((float(o[0]) - r) / OG)), int(floor((float(o[0]) + r) / OG)) + 1):
+				for gy in range(int(floor((float(o[1]) - r) / OG)), int(floor((float(o[1]) + r) / OG)) + 1):
+					var key := Vector2i(gx, gy)
+					if not _og.has(key):
+						_og[key] = []
+					_og[key].append(o)
+	for o in _og.get(Vector2i(int(floor(p.x / OG)), int(floor(p.y / OG))), []):
+		var dx := p.x - float(o[0])
+		var dz := p.y - float(o[1])
+		var ca := cos(float(o[2])); var sa := sin(float(o[2]))
+		if absf(dx * ca + dz * sa) < float(o[3]) + 0.5 and absf(-dx * sa + dz * ca) < float(o[4]) + 0.5:
+			return true
+	return false
 
 func set_night(nt: float) -> void:
 	if atlas_mat:
 		atlas_mat.set_shader_parameter("bounce", 0.09 * (1.0 - nt))
 	if glass_mat:
 		glass_mat.set_shader_parameter("night", nt)
+	if sign_mat:
+		sign_mat.set_shader_parameter("night", nt)
 		for k in lod_mats:
 			lod_mats[k].set_shader_parameter("night", nt)
 
@@ -282,6 +363,9 @@ func add_panel(batch: Batch, kit: String, poly_in: PackedVector2Array, lv: int, 
 					var bk := hf(h32(col_key, f, 21), 1)
 					var kind := "open" if bk < 0.33 else ("alu" if bk < 0.7 else "diy")
 					key = "balc_%s%s" % [kind, "_top" if f == lv - 1 and kind != "open" else ""]
+					# ochiq balkonlarning yarmida kir yoyilgan
+					if kind == "open" and hf(r, 8) < 0.55:
+						batch.put(kit + "/wash%d" % (h32(r, 22) % 3), t, cust)
 				elif two:
 					key = "win_%s_two" % ("pvc" if style == "pvc" else "wood")
 				else:
@@ -295,7 +379,10 @@ func add_panel(batch: Batch, kit: String, poly_in: PackedVector2Array, lv: int, 
 						var ax := Vector3(d.x, 0, d.y)
 						var at := t.origin + ax * side * (BW * sx * 0.5 - 0.55) + Vector3.UP * 0.35
 						batch.put(kit + "/ac", Transform3D(Basis(ax, Vector3.UP, Vector3(out.x, 0, out.y)), at), cust)
-					elif q > 0.96:
+					elif q < 0.41 and not two:
+						# deraza tagidagi kir ipi (temir qavslarda)
+						batch.put(kit + "/winwash%d" % (h32(r, 23) % 3), t, cust)
+					elif q > 0.9:
 						var ax2 := Vector3(d.x, 0, d.y)
 						batch.put(kit + "/dish", Transform3D(Basis(ax2, Vector3.UP, Vector3(out.x, 0, out.y)), t.origin + ax2 * 1.1 + Vector3.UP * 2.2), cust)
 			# parapet
@@ -402,19 +489,23 @@ func emit(batch: Batch, node: Node3D, far_end: float) -> void:
 			mm.set_instance_custom_data(i, cs[i])
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
-		var small: bool = key.ends_with("/ac") or key.ends_with("/dish") or key.ends_with("/pipe")
+		var small: bool = key.ends_with("/ac") or key.ends_with("/dish") or key.ends_with("/pipe") or key.contains("wash")
 		var is_lo := key.ends_with("_lo")
 		var full_lo := batch.lo.has(key)    # yengil varianti bor to'liq modul: faqat LO_D gacha
 		mmi.visibility_range_end = SMALL if small else (LO_D if full_lo else NEAR)
 		if key.contains("/mos"):
 			mmi.visibility_range_end = far_end * 0.6
+		if key.begins_with("mh/"):
+			mmi.visibility_range_end = 150.0 if key.contains("suri") else 260.0
 		mmi.visibility_range_end_margin = 10.0
 		if is_lo:
 			mmi.visibility_range_begin = LO_D
 			mmi.visibility_range_begin_margin = 10.0
 		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		# soyani faqat _sh qutilari tashlaydi (balkon, podyezd, do'kon, tomdagi quti); devor soyasi LOD prizmadan
-		if key.ends_with("_sh"):
+		if key.begins_with("mh/") and not key.contains("suri"):
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		elif key.ends_with("_sh"):
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 			mmi.visibility_range_end = NEAR
 		else:

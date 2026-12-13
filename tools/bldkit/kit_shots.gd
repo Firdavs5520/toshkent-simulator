@@ -28,6 +28,10 @@ func run(m) -> void:
 	DirAccess.make_dir_recursive_absolute("/tmp/kit")
 	var city = main.city
 	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--gateshots="):    # --gateshots=0,5,9: mwall chiziqlari (eski shahar) tartib raqami
+			await _gates(a.substr(12).split(","), tag)
+			get_tree().quit()
+			return
 		if a.begins_with("--lmshots="):
 			await _landmarks(a.substr(10).split(","), tag)
 			get_tree().quit()
@@ -97,6 +101,29 @@ func run(m) -> void:
 			var tri := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 			var dc := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
 			print("[kit] %s %d %s tri=%d draws=%d" % [tag, done, v[0], tri, dc])
+		# do'kon yozuvi: eng yaqin shop modulining oldidan (yozuv teskari emasligini tekshirish uchun)
+		if only == "" or "shop" in only:
+			var best := Transform3D()
+			var bd := 1e9
+			for n in get_tree().root.find_children("kit_*shop*", "MultiMeshInstance3D", true, false):
+				var nm: String = n.name
+				if nm.contains("_sh_") or nm.contains("_lo_"):
+					continue
+				var mmi := n as MultiMeshInstance3D
+				for i in mmi.multimesh.instance_count:
+					var gt: Transform3D = mmi.global_transform * mmi.multimesh.get_instance_transform(i)
+					var dd := gt.origin.distance_to(C3)
+					if dd < bd:
+						bd = dd
+						best = gt
+			if bd < 400.0:
+				for sv in [["shop", 8.5, 1.7], ["shopnear", 5.0, 2.6]]:
+					var z: Vector3 = best.basis.z.normalized()
+					cam.global_position = best.origin + z * float(sv[1]) + Vector3.UP * float(sv[2]) + best.basis.x.normalized() * 1.2
+					cam.look_at(best.origin + Vector3.UP * 4.1, Vector3.UP)
+					for f in 6:
+						await get_tree().process_frame
+					await main._shot("/tmp/kit/%s_%d_%s.png" % [tag, done, sv[0]])
 		if done == 0 and (only == "" or "night" in only):
 			main.state.hour = 21.5
 			main._update_env(true)
@@ -172,3 +199,61 @@ func _landmarks(keys: PackedStringArray, tag: String) -> void:
 			await main._shot("/tmp/kit/%s_lm_%s_night.png" % [tag, key])
 			main.state.hour = 10.5
 			main._update_env(true)
+
+
+## Mahalla darvozalari va so'ri: `-- --kitshots --gateshots=0,3 --tag=x` -> /tmp/kit/<tag>_gate<k>_<view>.png
+func _gates(picks: PackedStringArray, tag: String) -> void:
+	var city = main.city
+	main.hud.visible = false
+	main.free_cam = true
+	var cam: Camera3D = main.cam
+	var mw: Array = []
+	for l in city.doc["lines"]:
+		if l["k"] == "mwall":
+			mw.append(l)
+	print("[kit] mwall lines ", mw.size())
+	for pk in picks:
+		var l: Dictionary = mw[(int(pk) * 997) % mw.size()]
+		var lp: PackedVector2Array = city.P(l["pts"])
+		var p0 := lp[0]
+		main.car.reset_to(Vector3(p0.x, 0, p0.y + 30.0), 0.0)
+		city.set_focus(Vector3(p0.x, 0, p0.y))
+		await get_tree().create_timer(0.5).timeout
+		var guard := 0
+		while (not city._queue.is_empty() or not city._pending.is_empty()) and guard < 3000:
+			await get_tree().process_frame
+			guard += 1
+		await get_tree().create_timer(1.0).timeout
+		var best := {}
+		for nmk in ["gate", "suri"]:
+			var bd := 1e9
+			for n in get_tree().root.find_children("kit_mh_%s*" % nmk, "MultiMeshInstance3D", true, false):
+				var mmi := n as MultiMeshInstance3D
+				for i in mmi.multimesh.instance_count:
+					var gt: Transform3D = mmi.global_transform * mmi.multimesh.get_instance_transform(i)
+					var dd := Vector2(gt.origin.x, gt.origin.z).distance_to(p0)
+					if nmk == "suri" and best.has("gate"):
+						dd = gt.origin.distance_to((best["gate"] as Transform3D).origin)
+					if dd < bd:
+						bd = dd
+						best[nmk] = gt
+		print("[kit] gate pick ", pk, " at ", p0, " found ", best.keys())
+		if not best.has("gate"):
+			continue
+		var g: Transform3D = best["gate"]
+		var z := g.basis.z.normalized()
+		var x := g.basis.x.normalized()
+		var views := [["front", g.origin + z * 6.0 + Vector3.UP * 1.65, g.origin + Vector3.UP * 1.4],
+			["quarter", g.origin + z * 5.0 + x * 5.0 + Vector3.UP * 1.65, g.origin + Vector3.UP * 1.3],
+			["street", g.origin + z * 9.0 - x * 14.0 + Vector3.UP * 1.7, g.origin + x * 6.0 + Vector3.UP * 1.5]]
+		if best.has("suri"):
+			var s: Transform3D = best["suri"]
+			var sz := s.basis.z.normalized()
+			views.append(["suri", s.origin + sz * 5.5 + s.basis.x.normalized() * 2.0 + Vector3.UP * 1.7, s.origin + Vector3.UP * 1.1])
+			views.append(["yard", g.origin + z * 2.0 + Vector3.UP * 5.5, s.origin + Vector3.UP * 0.5])
+		for v in views:
+			cam.global_position = v[1]
+			cam.look_at(v[2], Vector3.UP)
+			for f in 6:
+				await get_tree().process_frame
+			await main._shot("/tmp/kit/%s_gate%s_%s.png" % [tag, pk, v[0]])

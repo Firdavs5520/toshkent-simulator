@@ -2091,6 +2091,7 @@ func _tile_walls(node: Node3D, k: String, lines: Array) -> void:
 	wm.colored = true
 	var fm := _Mesh.new()
 	var faces: PackedVector3Array = node.get_meta("faces", PackedVector3Array())
+	var gb = kit.new_batch() if kit.ok else null   # o'zimiz yasagan darvozalar (bld_kit.put_gate, mh.glb)
 	for li in lines:
 		var l: Dictionary = doc["lines"][li]
 		var kind: String = l["k"]
@@ -2138,6 +2139,18 @@ func _tile_walls(node: Node3D, k: String, lines: Array) -> void:
 				# darvoza: ustunlar + metall tavaqa, biroz ichkarida
 				var d := (b - a) / L
 				var inn := Vector2(-d.y, d.x) * 0.06
+				# hovli ichi: ko'cha (eng yaqin yo'l) qarama-qarshi tomoni
+				var gin := inn
+				var nrg: Dictionary = graph.nearest_road(mid, 40.0, 0)
+				if not nrg.is_empty() and (Vector2(nrg["point"]) - mid).dot(gin) > 0.0:
+					gin = -gin
+				# so'ri joyi yo'lga tushmasin
+				var sc := mid + gin.normalized() * 4.2
+				var nrs: Dictionary = graph.nearest_road(sc, 30.0, 0)
+				var suri_ok: bool = nrs.is_empty() or absf(float(nrs["off"])) > graph.carriage_width(nrs["edge"]) / 2.0 + graph.e_sw[nrs["edge"]] + 3.0
+				if gb and kit.put_gate(gb, a, b, ht, col.darkened(0.1), gate_col, lot, gin, footprint_obb if suri_ok else []):
+					faces.append_array([A, B, B + Vector3(0, ht, 0), A, B + Vector3(0, ht, 0), A + Vector3(0, ht, 0)])
+					continue
 				wm.box_prism(a + d * 0.2, ang, 0.4, 0.4, 0.0, ht + 0.35, col.darkened(0.1))
 				wm.box_prism(b - d * 0.2, ang, 0.4, 0.4, 0.0, ht + 0.35, col.darkened(0.1))
 				wm.box_prism(mid + inn, ang, L - 0.8, 0.08, 0.05, ht + 0.15, gate_col)
@@ -2147,6 +2160,8 @@ func _tile_walls(node: Node3D, k: String, lines: Array) -> void:
 				wm.box_prism(mid, ang, L + 0.14, 0.34, ht, ht + 0.07, col.darkened(0.18))
 			faces.append_array([A, B, B + Vector3(0, ht, 0), A, B + Vector3(0, ht, 0), A + Vector3(0, ht, 0)])
 	node.set_meta("faces", faces)
+	if gb and not gb.xf.is_empty():
+		kit.emit(gb, node, 450.0)
 	var mi := _add_mesh(node, wm.commit(), wall_mat, true)
 	if mi:
 		mi.visibility_range_end = 450.0

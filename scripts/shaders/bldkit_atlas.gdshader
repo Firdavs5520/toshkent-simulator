@@ -23,9 +23,9 @@ void fragment() {
 	vec3 a = texture(albedo_tex, UV).rgb;
 	vec3 orm = texture(orm_tex, UV).rgb;
 	// yerga yaqin joylar changli va qoraroq (sachragan loy), tepada yomg'ir izlari ozroq
-	float ground = smoothstep(0.0, 1.3, wy);
+	float ground = smoothstep(0.0, 2.2, wy);
 	a *= COLOR.rgb * tint;
-	a *= mix(0.78, 1.0, ground);
+	a *= mix(0.64, 1.0, ground * ground * (3.0 - 2.0 * ground));
 	ALBEDO = a;
 	NORMAL_MAP = texture(normal_tex, UV).rgb;
 	NORMAL_MAP_DEPTH = 1.0;
