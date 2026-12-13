@@ -31,6 +31,10 @@ func setup(m) -> void:
 	var st0 := STATION
 	STATION = m.real_xy(STATION)
 	PARK = m.real_xy(PARK)
+	# haqiqiy xaritada: bino va maydonlar ko'cha ustiga tushmasin (xarita aylanishi: vokzal yo'lda turgan edi)
+	STADIUM = m.free_spot(STADIUM, [Rect2(-62, -48, 124, 96)])
+	STATION = m.free_spot(STATION, [Rect2(-38, -12, 76, 60), Rect2(-75, -60, 150, 12)])
+	PARK = m.free_spot(PARK, [Rect2(-45, -45, 90, 90)])
 	RAIL_Z = STATION.y - 57.0
 	RAIL_DX = STATION.x - st0.x
 	m.clear_area(STADIUM, 75.0)

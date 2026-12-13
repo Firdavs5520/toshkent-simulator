@@ -230,7 +230,7 @@ func _materials() -> void:
 	dry.albedo_color = Color(1.1, 1.0, 0.75)
 	var sport := m(Color(0.25, 0.47, 0.26), 0.9)
 	var yard := StandardMaterial3D.new()
-	yard.albedo_texture = noise_color(0.03, Color(0.4, 0.39, 0.3), Color(0.38, 0.47, 0.27), 512)
+	yard.albedo_texture = noise_color(0.03, Color(0.37, 0.38, 0.27), Color(0.33, 0.46, 0.24), 512)
 	yard.uv1_triplanar = true
 	yard.uv1_world_triplanar = true
 	yard.uv1_scale = Vector3(0.03, 0.03, 0.03)
@@ -300,12 +300,12 @@ func _materials() -> void:
 	crown_far = [_crown_mesh(11, 12, Vector3(2.9, 2.3, 2.9), false), _crown_mesh(14, 12, Vector3(3.4, 2.7, 3.4), false),
 		_crown_mesh(12, 10, Vector3(1.4, 4.8, 1.4), false)]
 	var tm := CylinderMesh.new()
-	tm.top_radius = 0.2
-	tm.bottom_radius = 0.38
+	tm.top_radius = 0.13
+	tm.bottom_radius = 0.24
 	tm.height = 4.0
 	tm.radial_segments = 6
 	trunk_mesh = tm
-	trunk_mat = m(Color(0.4, 0.33, 0.26), 0.95)
+	trunk_mat = m(Color(0.42, 0.33, 0.24), 0.95)
 	var pm := CylinderMesh.new()
 	pm.top_radius = 0.08
 	pm.bottom_radius = 0.13
@@ -503,7 +503,7 @@ func _osm_ground() -> void:
 	var c := Vector2((ext[0] + ext[2]) * 0.5, (ext[1] + ext[3]) * 0.5)
 	var sz := Vector2(ext[2] - ext[0], ext[3] - ext[1]) + Vector2(3000, 3000)
 	var g := StandardMaterial3D.new()
-	g.albedo_texture = noise_color(0.02, Color(0.34, 0.33, 0.27), Color(0.46, 0.44, 0.36))
+	g.albedo_texture = noise_color(0.02, Color(0.31, 0.35, 0.22), Color(0.43, 0.42, 0.31))
 	g.uv1_triplanar = true
 	g.uv1_world_triplanar = true
 	g.uv1_scale = Vector3(0.02, 0.02, 0.02)
@@ -887,6 +887,8 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 					for s in spots:
 						var at: Vector2 = s[0]
 						var face: Vector2 = s[1]
+						if _tree_on_road(at, false, e):
+							continue    # ikki qismli ko'chaning qo'shni qatnov qismiga tushdi
 						poles.append(Transform3D(Basis(), Vector3(at.x, 4.25, at.y)))
 						var hb := Basis(Vector3.UP, atan2(face.x, face.y))
 						heads.append(Transform3D(hb, Vector3(at.x, 8.5, at.y) + Vector3(face.x, 0, face.y) * 0.5))
@@ -1119,13 +1121,14 @@ func _load_models() -> void:
 						ns[i] = (nb * ns[i]).normalized()
 					arr[Mesh.ARRAY_NORMAL] = ns
 				arr[Mesh.ARRAY_TANGENT] = null
-				for k in [Mesh.ARRAY_BONES, Mesh.ARRAY_WEIGHTS]:
+				for k in [Mesh.ARRAY_BONES, Mesh.ARRAY_WEIGHTS, Mesh.ARRAY_CUSTOM0, Mesh.ARRAY_CUSTOM1, Mesh.ARRAY_CUSTOM2, Mesh.ARRAY_CUSTOM3]:
 					arr[k] = null
+				if vs.is_empty():
+					continue
+				var before := am.get_surface_count()
 				am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-				var mat := mesh.surface_get_material(si)
-				if mat == null and mesh is ArrayMesh:
-					mat = null
-				am.surface_set_material(am.get_surface_count() - 1, mat)
+				if am.get_surface_count() > before:
+					am.surface_set_material(am.get_surface_count() - 1, mesh.surface_get_material(si))
 		var sz := aabb.size if aabb.size.x >= aabb.size.z else Vector3(aabb.size.z, aabb.size.y, aabb.size.x)
 		models.append({"mesh": am, "size": sz, "kind": d[1], "lv0": d[2], "lv1": d[3]})
 		root.free()
@@ -1243,8 +1246,8 @@ func _tile_buildings(node: Node3D, list: Array) -> void:
 			var Bh := Vector3(c.x, minf(h, 12.0), c.y)
 			faces.append_array([A, B, Bh, A, Bh, Ah])
 		var roof := String(b[4])
-		if kind == KIND_MAHALLA and roof != "flat":
-			var rc: Color = [Color8(150, 156, 160), Color8(86, 128, 100), Color8(150, 72, 52), Color8(70, 104, 150), Color8(180, 180, 176)][seed_v % 5]
+		if kind == KIND_MAHALLA and roof != "flat" and _rectness(poly, obb) > 0.86:
+			var rc: Color = [Color8(152, 156, 158), Color8(104, 126, 106), Color8(128, 76, 62), Color8(112, 120, 128), Color8(172, 172, 168)][seed_v % 5]
 			tins.hip_roof(obb, h, rc)
 			roofs.cap(poly, h, Color(0.6, 0.6, 0.6))
 		else:
@@ -1368,7 +1371,7 @@ func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 		var p := pts[i]
 		var s := r.randf_range(0.8, 1.3)
 		var kd := kinds[i]
-		if _tree_blocked(p):
+		if _tree_blocked(p) or _tree_on_road(p) or _in_obbs(p, rects, 1.5):
 			continue
 		if kd == 2:
 			trunk_x.append(Transform3D(Basis().scaled(Vector3(s * 0.7, s * 1.6, s * 0.7)), Vector3(p.x, 3.2 * s, p.y)))
@@ -1432,6 +1435,37 @@ func _tree_blocked(p: Vector2) -> bool:
 	for c in _tree_clear:
 		if p.distance_to(c[0]) < c[1]:
 			return true
+	return false
+
+
+## To'g'ri to'rtburchakka yaqinlik: maydon / OBB maydoni.
+func _rectness(poly: PackedVector2Array, obb: Array) -> float:
+	var a := 0.0
+	for i in poly.size():
+		var p0 := poly[i]
+		var p1 := poly[(i + 1) % poly.size()]
+		a += p0.x * p1.y - p1.x * p0.y
+	return absf(a) * 0.5 / maxf(float(obb[3]) * float(obb[4]), 1.0)
+
+
+## Daraxt qatnov qismi yoki trotuar ustida emasmi (ikki qismli ko'chalarda qo'shni qism ham tekshiriladi).
+func _tree_on_road(p: Vector2, walk := true, skip := -1) -> bool:
+	for e in graph.edges_near(p, 25.0):
+		if e == skip:
+			continue
+		var lim: float = graph.carriage_width(e) / 2.0 + (graph.e_sw[e] + 0.4 if walk else 0.3)
+		var med: float = graph.e_med[e]
+		var line: PackedVector2Array = graph.e_pts[e]
+		for k in line.size() - 1:
+			var a := line[k]
+			var ab := line[k + 1] - a
+			var L2 := ab.length_squared()
+			if L2 < 0.0001:
+				continue
+			var t := clampf((p - a).dot(ab) / L2, 0.0, 1.0)
+			var d := p.distance_to(a + ab * t)
+			if d < lim and not (med >= 3.0 and d < med / 2.0 - 0.6):
+				return true
 	return false
 
 

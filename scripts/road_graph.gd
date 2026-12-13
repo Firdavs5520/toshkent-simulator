@@ -60,14 +60,22 @@ func setup(doc: Dictionary, F: PackedFloat32Array) -> void:
 		e_cut.append(Vector2(float(e.get("ca", 0.0)), float(e.get("cb", 0.0))))
 		(node_edges[e_a[i]] as Array).append(i)
 		(node_edges[e_b[i]] as Array).append(i)
+		# to'rga qirraning butun uzunligi bo'ylab (faqat uchlari emas: uzun to'g'ri ko'chalar o'rtasida
+		# nearest_road hech narsa topmas edi, xarita aylanishida topildi)
 		var seen := {}
-		for p in e_pts[i]:
-			var k := Vector2i(floori(p.x / CELL), floori(p.y / CELL))
-			if not seen.has(k):
-				seen[k] = true
-				if not _grid.has(k):
-					_grid[k] = []
-				(_grid[k] as Array).append(i)
+		var line: PackedVector2Array = e_pts[i]
+		for j in line.size():
+			var a := line[j]
+			var b := line[j + 1] if j + 1 < line.size() else a
+			var n := maxi(1, int(ceil(a.distance_to(b) / (CELL * 0.5))))
+			for t in n + 1:
+				var p := a.lerp(b, float(t) / n)
+				var k := Vector2i(floori(p.x / CELL), floori(p.y / CELL))
+				if not seen.has(k):
+					seen[k] = true
+					if not _grid.has(k):
+						_grid[k] = []
+					(_grid[k] as Array).append(i)
 
 
 static func pts(F: PackedFloat32Array, rng: Array) -> PackedVector2Array:
