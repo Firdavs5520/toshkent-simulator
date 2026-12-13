@@ -30,7 +30,7 @@ const KIND_INDUSTRIAL := 6
 const KIND_TOWER := 7
 # Joylarning haqiqiy koordinatalari (lat, lon) -> o'yin markerlari shu yerga ko'chiriladi.
 const LANDMARKS := {
-	"hotel": [41.31250, 69.28100], "mustaqillik": [41.30450, 69.27160],
+	"hotel": [41.31250, 69.28100], "mustaqillik": [41.31350, 69.27150],
 	"chorsu": [41.32650, 69.23430], "tv": [41.34560, 69.28520], "siti": [41.31400, 69.25000],
 }
 
@@ -63,6 +63,9 @@ var pole_mat: StandardMaterial3D
 var sig_mats := {}             # "g0_red" ...
 var trunk_mesh: Mesh
 var crown_meshes: Array = []
+var crown_far: Array = []
+const TREE_NEAR := 140.0
+const TREE_FAR := 600.0
 var leaf_mat: ShaderMaterial
 var trunk_mat: StandardMaterial3D
 var pole_mesh: Mesh
@@ -89,6 +92,8 @@ func build() -> void:
 	for j in doc["junctions"]:
 		_junction_of_node[int(j["n"])] = j
 	stats["load_ms"] = Time.get_ticks_msec() - t0
+	for rs in _reserved:
+		_hide_buildings_near(rs[0], rs[1])
 	_materials()
 	_osm_ground()
 	_place_landmarks()
@@ -119,6 +124,35 @@ func _load() -> void:
 	F = bytes.slice(4 + jl).to_float32_array()
 
 
+## Chorraha burchaklari: yondashuv trotuarlarining tashqi uchlari qavariq qobig'i (burchaklar yalang yer bo'lib qolmasin).
+func _junction_corners(n: int) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	var any_walk := false
+	for e in graph.node_edges[n]:
+		var line: PackedVector2Array = graph.e_pts[e]
+		var L: float = graph.e_len[e]
+		var cut: Vector2 = graph.e_cut[e]
+		var at_a: bool = graph.e_a[e] == n
+		var d := cut.x if at_a else L - cut.y
+		d = clampf(d, 0.0, L)
+		var sp: Array = RoadGraph.sample(line, d)
+		var q: Vector2 = sp[0]
+		var dir: Vector2 = sp[1]
+		var rt := Vector2(-dir.y, dir.x)
+		var sw: float = graph.e_sw[e]
+		if sw > 0.0:
+			any_walk = true
+		var half: float = graph.carriage_width(e) / 2.0 + sw
+		pts.append(q + rt * half)
+		pts.append(q - rt * half)
+	if not any_walk or pts.size() < 6:
+		return PackedVector2Array()
+	var hull := Geometry2D.convex_hull(pts)
+	if hull.size() > 1 and hull[0] == hull[hull.size() - 1]:
+		hull.remove_at(hull.size() - 1)
+	return hull
+
+
 func P(rng_: Array) -> PackedVector2Array:
 	return RoadGraph.pts(F, rng_)
 
@@ -145,7 +179,7 @@ func _materials() -> void:
 	walk_mat.uv1_world_triplanar = true
 	walk_mat.uv1_scale = Vector3(0.25, 0.25, 0.25)
 	walk_mat.roughness = 0.95
-	walk_mat.albedo_color = Color(0.78, 0.76, 0.73)
+	walk_mat.albedo_color = Color(0.62, 0.61, 0.59)
 	walk_mat.normal_enabled = true
 	walk_mat.normal_texture = noise_normal(0.1, 1.5, 256)
 	walk_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
@@ -261,6 +295,9 @@ func _materials() -> void:
 	leaf_mat = _card_leaf_mat()
 	crown_meshes = [_crown_mesh(11, 52, Vector3(2.9, 2.3, 2.9), false), _crown_mesh(14, 46, Vector3(3.4, 2.7, 3.4), false),
 		_crown_mesh(12, 40, Vector3(1.4, 4.8, 1.4), false)]
+	# uzoq LOD: kamroq barg kartalari (RTX 3050 uchun uchburchaklar 4 barobar kam)
+	crown_far = [_crown_mesh(11, 12, Vector3(2.9, 2.3, 2.9), false), _crown_mesh(14, 12, Vector3(3.4, 2.7, 3.4), false),
+		_crown_mesh(12, 10, Vector3(1.4, 4.8, 1.4), false)]
 	var tm := CylinderMesh.new()
 	tm.top_radius = 0.2
 	tm.bottom_radius = 0.38
@@ -777,6 +814,7 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 	# chorrahalar
 	var jm := _Mesh.new()
 	jm.custom = true
+	var pave := _Mesh.new()
 	for ji in juncs:
 		var j: Dictionary = doc["junctions"][ji]
 		var poly := P(j["poly"])
@@ -784,9 +822,14 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 		if idx.is_empty():
 			continue
 		jm.tris(poly, idx, Y_ROAD - 0.002)
+		var corner := _junction_corners(int(j["n"]))
+		if corner.size() >= 3:
+			var cidx := Geometry2D.triangulate_polygon(corner)
+			if not cidx.is_empty():
+				pave.tris(corner, cidx, Y_ROAD - 0.012)
 		if j["sig"]:
 			_signals_for(j, poles, sig_x)
-	var parts := [[road, road_mat, true], [jm, road_mat, true], [walk, walk_mat, true], [curb, curb_mat, true], [med, median_mat, true]]
+	var parts := [[road, road_mat, true], [jm, road_mat, true], [walk, walk_mat, true], [pave, walk_mat, true], [curb, curb_mat, true], [med, median_mat, true]]
 	for p in parts:
 		var mi := _add_mesh(node, (p[0] as _Mesh).commit(), p[1], false)
 		if mi:
@@ -1086,6 +1129,8 @@ func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 		var p := pts[i]
 		var s := r.randf_range(0.8, 1.3)
 		var kd := kinds[i]
+		if _tree_blocked(p):
+			continue
 		if kd == 2:
 			trunk_x.append(Transform3D(Basis().scaled(Vector3(s * 0.7, s * 1.6, s * 0.7)), Vector3(p.x, 3.2 * s, p.y)))
 			crowns[2].append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3(s, s, s)), Vector3(p.x, 9.0 * s, p.y)))
@@ -1100,24 +1145,52 @@ func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 				ccols[kd].append(base.darkened(r.randf() * 0.12))
 		tree_points.append(p)
 	_mm(node, trunk_x, trunk_mesh, trunk_mat, true)
+	var tmi := node.get_child(node.get_child_count() - 1) as GeometryInstance3D
+	if tmi and not trunk_x.is_empty():
+		tmi.visibility_range_end = TREE_FAR
+		tmi.visibility_range_end_margin = 40.0
+		tmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	for kd in 3:
 		if crowns[kd].is_empty():
 			continue
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = true
-		mm.mesh = crown_meshes[kd]
-		mm.instance_count = crowns[kd].size()
-		for i in crowns[kd].size():
-			mm.set_instance_transform(i, crowns[kd][i])
-			mm.set_instance_color(i, ccols[kd][i])
-		var mi := MultiMeshInstance3D.new()
-		mi.multimesh = mm
-		mi.material_override = leaf_mat
-		mi.visibility_range_end = 380.0
-		mi.visibility_range_end_margin = 30.0
-		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-		node.add_child(mi)
+		for lod in 2:
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_colors = true
+			mm.mesh = crown_meshes[kd] if lod == 0 else crown_far[kd]
+			mm.instance_count = crowns[kd].size()
+			for i in crowns[kd].size():
+				mm.set_instance_transform(i, crowns[kd][i])
+				mm.set_instance_color(i, ccols[kd][i])
+			var mi := MultiMeshInstance3D.new()
+			mi.multimesh = mm
+			mi.material_override = leaf_mat
+			if lod == 0:
+				mi.visibility_range_end = TREE_NEAR
+				mi.visibility_range_end_margin = 20.0
+			else:
+				mi.visibility_range_begin = TREE_NEAR
+				mi.visibility_range_begin_margin = 20.0
+				mi.visibility_range_end = TREE_FAR
+				mi.visibility_range_end_margin = 40.0
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+			node.add_child(mi)
+
+
+## Maydonlar (Amir Temur haykali atrofi) va qo'lda quriladigan joylarda daraxt o'smaydi.
+var _tree_clear: Array = []
+func _tree_blocked(p: Vector2) -> bool:
+	# Amir Temur xiyobonlari: haykaldan 8 ta radial yo'lak (daraxtsiz, 7 m eni)
+	var dl := p.length()
+	if dl < 175.0:
+		var a := fposmod(p.angle() + PI / 8.0, PI / 4.0) - PI / 8.0
+		if absf(sin(a)) * dl < 3.5:
+			return true
+	for c in _tree_clear:
+		if p.distance_to(c[0]) < c[1]:
+			return true
+	return false
 
 
 func _in_obbs(p: Vector2, rects: Array, pad: float) -> bool:
@@ -1168,6 +1241,9 @@ func _place_landmarks() -> void:
 	var rad := {"hotel": 40.0, "mustaqillik": 0.0, "chorsu": 70.0, "tv": 45.0, "siti": 0.0, "amir": 70.0}
 	var fns := {"hotel": _hotel, "chorsu": _chorsu, "tv": _tv_tower}
 	_hide_buildings_near(Vector2.ZERO, rad["amir"])
+	_tree_clear.append([Vector2.ZERO, 38.0])
+	for rs in _reserved:
+		_tree_clear.append([rs[0], rs[1]])
 	_amir_temur_osm()
 	for key in fns:
 		var to := _ll(LANDMARKS[key][0], LANDMARKS[key][1])
@@ -1181,6 +1257,12 @@ func _amir_temur_osm() -> void:
 	_amir_temur()
 	labels.append(["Amir Temur xiyoboni", Vector2.ZERO])
 	parks.append([Vector2.ZERO, 58.0])
+	# 8 ta radial xiyobon (tosh yotqizilgan yo'lak)
+	var al := _Mesh.new()
+	for i in 8:
+		var d := Vector2.from_angle(i * PI / 4.0)
+		al.ribbon(PackedVector2Array([d * 30.0, d * 172.0]), -3.0, 3.0, Y_AREA + 0.035)
+	_add_mesh(self, al.commit(), walk_mat, false)
 
 
 func _shifted(fn: Callable, off: Vector2) -> void:
@@ -1206,8 +1288,25 @@ func _hide_buildings_near(p: Vector2, r: float) -> void:
 	var blds: Array = doc["buildings"]
 	for i in blds.size():
 		var o: Array = blds[i][6]
-		if Vector2(o[0], o[1]).distance_to(p) < r:
+		# bino izi (OBB) doiraga tegsa yashiriladi (markazi emas, izi bo'yicha)
+		var d := p - Vector2(o[0], o[1])
+		if d.length() > r + (o[3] as float) * 0.5 + 1.0:
+			continue
+		var ax := Vector2(cos(o[2]), sin(o[2]))
+		var ay := Vector2(-ax.y, ax.x)
+		var lx := clampf(d.dot(ax), -(o[3] as float) * 0.5, (o[3] as float) * 0.5)
+		var ly := clampf(d.dot(ay), -(o[4] as float) * 0.5, (o[4] as float) * 0.5)
+		if (d - ax * lx - ay * ly).length() < r:
 			_hidden_b[i] = true
+
+
+## Qo'lda quriladigan joy uchun bo'sh joy: build() dan OLDIN chaqiring.
+## Izi shu doiraga tegadigan OSM binolari na yaqin plitkalarda, na uzoq LOD'da, na xaritada chiziladi.
+var _reserved: Array = []
+func reserve(p: Vector2, r: float) -> void:
+	_reserved.append([p, r])
+	if not doc.is_empty():
+		_hide_buildings_near(p, r)
 
 
 ## city.gd API ni haqiqiy xaritadan to'ldirish (minimap, transport, joylar shu ma'lumotni o'qiydi).
@@ -1241,8 +1340,10 @@ func _map_data_osm() -> void:
 				rr = maxf(rr, p.distance_to(c))
 			parks.append([c, minf(rr, 300.0)])
 	var blds: Array = doc["buildings"]
-	for b in blds:
-		var o: Array = b[6]
+	for bi in blds.size():
+		if _hidden_b.has(bi):
+			continue
+		var o: Array = blds[bi][6]
 		var L := float(o[3]); var W := float(o[4])
 		footprints.append(Rect2(float(o[0]) - L / 2.0, float(o[1]) - W / 2.0, L, W))
 	_spawn_and_pois()
@@ -1392,7 +1493,11 @@ class _MapDrawer extends Node2D:
 			for q in line:
 				sp.append(mp(q))
 			draw_polyline(sp, Color(0.25, 0.5, 0.75), maxf(1.0, float(l["w"]) / R))
-		for b in city.doc["buildings"]:
+		var blds: Array = city.doc["buildings"]
+		for bi in blds.size():
+			if city._hidden_b.has(bi):
+				continue
+			var b: Array = blds[bi]
 			var poly: PackedVector2Array = city.P(b[0])
 			var sp := PackedVector2Array()
 			for q in poly:
@@ -1543,7 +1648,8 @@ class _Mesh:
 			if nr.y < 0.0:
 				t = [t[0], t[2], t[1]]
 				nr = -nr
-			for q in t:
+			# Godot: old yuz yuqoridan qaraganda soat strelkasi bo'yicha (CW)
+			for q in [t[0], t[2], t[1]]:
 				_push(q, nr, Vector2(q.x + q.z, q.y * 3.0) * 0.5, c)
 
 	## Gumbaz (masjid, madrasa): baraban ustida yarim shar.

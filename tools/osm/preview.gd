@@ -55,9 +55,14 @@ func _ready() -> void:
 		["chilonzor_yard", Vector3(s.x + 60, 14, s.y + 90), Vector3(s.x - 40, 0, s.y - 60)],
 		["chilonzor_air", Vector3(s.x + 160, 120, s.y + 160), Vector3(s.x, 0, s.y)],
 		["center_air", Vector3(260, 260, -320), Vector3(0, 0, 0)],
-		["amir_temur", Vector3(40, 3, -110), Vector3(0, 6, 0)],
+		["amir_temur", Vector3(0, 2.5, -120), Vector3(0, 7, 0)],
+		["mahalla_fill", Vector3(10250 + 90, 50, -3750 + 90), Vector3(10250, 0, -3750)],
+		["gen_close", Vector3(-460 + 25, 12, 4135 + 25), Vector3(-460, 0, 4135)],
 		["roundabout", Vector3(1307 + 70, 45, -1032 + 70), Vector3(1307, 0, -1032)],
 	]
+	var only := OS.get_cmdline_user_args()
+	if not only.is_empty():
+		shots = shots.filter(func(x): return x[0] in only)
 	_run()
 
 func _run() -> void:
