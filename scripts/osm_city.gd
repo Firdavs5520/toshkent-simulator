@@ -557,9 +557,12 @@ uniform sampler2D noise : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D nrm : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D agg : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float wet = 0.0;
+uniform float pud_wet = 0.0;   // ko'lmaklar yo'ldan sekinroq quriydi (master 126, 591)
 uniform float night = 0.0;   // 0 kun .. 1 tun: chiziqlar fara nurini qaytaradi (master 123)
 // "STOP" 5x7 harflari, qatorlar yuqoridan (S, T, O, P), bitlar chapdan o'ngga (master 121)
 const int STOPG[28] = {15, 16, 16, 14, 1, 1, 30, 31, 4, 4, 4, 4, 4, 4, 14, 17, 17, 17, 17, 17, 14, 30, 17, 17, 30, 16, 16, 16};
+// lyuk qopqog'i aylanasidagi bo'rtma yozuv "TOSHKENT" (master 316, o'z dizaynimiz)
+const int MHG[56] = {31, 4, 4, 4, 4, 4, 4, 14, 17, 17, 17, 17, 17, 14, 15, 16, 16, 14, 1, 1, 30, 17, 17, 17, 31, 17, 17, 17, 17, 18, 20, 24, 20, 18, 17, 31, 16, 16, 30, 16, 16, 31, 17, 25, 21, 19, 17, 17, 17, 31, 4, 4, 4, 4, 4, 4};
 varying vec3 wp;
 varying vec4 c0;
 varying vec2 u2;
@@ -571,6 +574,8 @@ void vertex() {
 float band(float x, float c, float w) { return step(abs(x - c), w * 0.5); }
 float nz(vec2 p) { return clamp((pow(texture(noise, p).r, 1.0 / 2.2) - 0.24) / 0.07, 0.0, 1.0); }
 float h21(vec2 p) { p = mod(p, 289.0); return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// sin siz xesh (Hoskins): CPU dagi road_bump_at bilan bir xil natija beradi (chuqur/lyuk joyi)
+float hk(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 // silliq qiymat shovqini, p metr / o'lcham (tekstura emas: o'lcham aniq boshqariladi)
 float vn(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -633,7 +638,7 @@ void fragment() {
 		base *= 1.0 - 0.32 * oil;
 		// quduq lyuklari (cho'yan, aylana naqshli, atrofida beton halqa): har 38 m katakda ehtimol bilan
 		vec2 mc = vec2(floor(UV.x), floor(v / 38.0));
-		float mr = fract(sin(dot(mc + floor(wp.xz / 211.0), vec2(41.3, 289.1))) * 15731.7);
+		float mr = hk(mc + floor(wp.xz / 211.0) * 13.0 + 0.5);
 		float mh = 0.0;
 		float mhr = 0.0;
 		if (mr > 0.55 && n > 0.5 && (cls < 0.5 || (cls > 1.5 && cls < 5.5))) {
@@ -645,6 +650,15 @@ void fragment() {
 			vec2 q = vec2(xm, v) - mcen;
 			float grid = step(0.82, fract(q.x * 12.0)) + step(0.82, fract(q.y * 12.0));
 			vec3 iron = vec3(0.13, 0.125, 0.12) * (1.0 + 0.35 * groove + 0.15 * clamp(grid, 0.0, 1.0) * step(d, 0.22));
+			if (d > 0.235 && d < 0.29) {
+				float ang = atan(q.y, q.x) / 6.2831853 + 0.5 + fract(mr * 3.0);
+				float slot = fract(ang) * 10.0;
+				int li = int(floor(slot));
+				int col = int(floor(fract(slot) * 6.0));
+				int row = int(floor((0.29 - d) / 0.055 * 7.0));
+				if (li < 8 && col < 5 && row >= 0 && row < 7 && ((MHG[li * 7 + row] >> (4 - col)) & 1) == 1)
+					iron = vec3(0.3, 0.29, 0.27);     // shina yeyib yaltiratgan bo'rtma harf
+			}
 			// lyuk atrofi: kvadrat qilib qayta asfaltlangan, cho'kkan (13): qora yamoq, chetida chok, halqa ichi soyada
 			float msq = max(abs(q.x), abs(q.y));
 			float mpat = step(0.46, d) * (1.0 - step(0.78, msq)) * step(0.5, fract(mr * 13.0));
@@ -658,12 +672,12 @@ void fragment() {
 		// chuqurlar (12, 46): 9 m katakda, eski ko'chalarda ko'proq; notekis cheti, ichida shag'al, devori soyada
 		if (cls > 1.5 && cls < 4.5) {
 			vec2 pc = vec2(floor(xm / 3.0), floor(v / 9.0));
-			float pr = h21(pc + floor(wp.xz / 173.0) * 7.0);
+			float pr = hk(pc + floor(wp.xz / 173.0) * 7.0);
 			float pchance = cls < 3.5 ? 0.32 : 0.14;
 			if (pr < pchance) {
-				vec2 pcen = vec2((pc.x + 0.2 + 0.6 * h21(pc + 3.1)) * 3.0, (pc.y + 0.2 + 0.6 * h21(pc + 7.7)) * 9.0);
+				vec2 pcen = vec2((pc.x + 0.2 + 0.6 * hk(pc + 3.1)) * 3.0, (pc.y + 0.2 + 0.6 * hk(pc + 7.7)) * 9.0);
 				vec2 dq = vec2(xm, v) - pcen;
-				float prad = 0.22 + 0.4 * h21(pc + 1.9);
+				float prad = 0.22 + 0.4 * hk(pc + 1.9);
 				float pd = length(dq * vec2(1.0, 0.75)) / prad + 0.45 * (vn(wp.xz / 0.25 + pr * 40.0) - 0.5);
 				float inside = 1.0 - smoothstep(0.92, 1.0, pd);
 				// ichi: to'q shag'al, yuqori devori soyada (chuqurlik hissi), tubi yorug'roq
@@ -861,7 +875,8 @@ void fragment() {
 	if (n > 0.5) { ROUGHNESS = mix(ROUGHNESS, 0.45, max(mh_out, oil_out * 0.6)); }
 	// chuqur ichi xira (shag'al), yomg'irda suv to'ladi
 	ROUGHNESS = mix(ROUGHNESS, 0.95, pot_out * (1.0 - wet));
-	float water = smoothstep(0.3, 0.6, pud_out) * wet;
+	float pw = max(wet, pud_wet);
+	float water = smoothstep(0.75 - 0.45 * pw, 0.95 - 0.35 * pw, pud_out) * min(1.0, pw * 2.0);   // quriganda sayozi avval yo'qoladi
 	ALBEDO = mix(ALBEDO, ALBEDO * 0.45, water);
 	ROUGHNESS = mix(ROUGHNESS, 0.02, water);
 	SPECULAR = mix(0.3, 0.55, wet);
@@ -3818,9 +3833,89 @@ func _lamps_init() -> void:
 		lamps.append(l)
 
 
+var _pud_w := 0.0
+var _pud_t := 0
+
+
 func set_wet(w: float) -> void:
+	var now := Time.get_ticks_msec()
+	var dt := clampf((now - _pud_t) / 1000.0, 0.0, 1.0) if _pud_t > 0 else 0.0
+	_pud_t = now
+	_pud_w = maxf(w, _pud_w - dt / 360.0)     # yomg'irdan keyin ko'lmak ~6 daqiqada asta quriydi
 	if road_mat:
 		road_mat.set_shader_parameter("wet", w)
+		road_mat.set_shader_parameter("pud_wet", _pud_w)
+
+
+## Yo'l shaderidagi hk() ning nusxasi (float32/float64 farqi faqat chegarada).
+static func _hk(p: Vector2) -> float:
+	var p3 := Vector3(p.x, p.y, p.x) * 0.1031
+	p3 = p3 - p3.floor()
+	var dd := p3.dot(Vector3(p3.y, p3.z, p3.x) + Vector3(33.33, 33.33, 33.33))
+	p3 += Vector3(dd, dd, dd)
+	var r := (p3.x + p3.y) * p3.z
+	return r - floorf(r)
+
+
+## Shu nuqtada yo'l shaderi chizgan chuqur (1) yoki lyuk (2) bormi, aks holda 0 (master 124, 318).
+## Shader mantig'ining nusxasi: lenta (bo'lak) koordinatalari xm, v va bir xil xesh.
+func road_bump_at(p: Vector2) -> int:
+	if graph == null:
+		return 0
+	var nr: Dictionary = graph.nearest_road(p, 14.0)
+	if nr.is_empty():
+		return 0
+	var e: int = nr["edge"]
+	var L: float = graph.e_len[e]
+	var cut: Vector2 = graph.e_cut[e]
+	var s0 := cut.x
+	var s1 := L - cut.y
+	var d: float = nr["dist"]
+	if s1 - s0 < 1.0 or d < s0 or d > s1:
+		return 0                      # chorraha ichi: lyuk/chuqur chizilmaydi
+	var npieces := maxi(1, ceili((s1 - s0) / PIECE))
+	var plen := (s1 - s0) / npieces
+	var v := d - (s0 + floorf((d - s0) / plen) * plen)
+	var f: int = graph.e_f[e]
+	var bk: int = graph.e_bk[e]
+	var md: float = graph.e_med[e]
+	var cw: float = graph.carriage_width(e)
+	var off: float = nr["off"]
+	var l := -cw / 2.0
+	var r := cw / 2.0
+	var lanes := f + bk
+	if md > 0.0 and f > 0 and bk > 0:
+		if off < -md / 2.0:
+			r = -md / 2.0
+			lanes = bk
+		elif off > md / 2.0:
+			l = md / 2.0
+			lanes = f
+		else:
+			return 0
+	var xm := off - l
+	if xm < 0.0 or xm > r - l or lanes <= 0:
+		return 0
+	var lw := (r - l) / float(lanes)
+	var cls := road_cls(e)
+	var cell := Vector2(floorf(p.x / 211.0), floorf(p.y / 211.0))
+	var mc := Vector2(floorf(xm / lw), floorf(v / 38.0))
+	var mr := _hk(mc + cell * 13.0 + Vector2(0.5, 0.5))
+	if mr > 0.55 and (cls == 0 or (cls >= 2 and cls <= 5)):
+		var fr := mr * 7.0
+		var mcen := Vector2((mc.x + 0.3 + 0.4 * (fr - floorf(fr))) * lw, (mc.y + 0.5) * 38.0)
+		if Vector2(xm, v).distance_to(mcen) < 0.34:
+			return 2
+	if cls >= 2 and cls <= 4:
+		var pc := Vector2(floorf(xm / 3.0), floorf(v / 9.0))
+		var pr := _hk(pc + Vector2(floorf(p.x / 173.0), floorf(p.y / 173.0)) * 7.0)
+		if pr < (0.32 if cls <= 3 else 0.14):
+			var pcen := Vector2((pc.x + 0.2 + 0.6 * _hk(pc + Vector2(3.1, 3.1))) * 3.0, (pc.y + 0.2 + 0.6 * _hk(pc + Vector2(7.7, 7.7))) * 9.0)
+			var prad := 0.22 + 0.4 * _hk(pc + Vector2(1.9, 1.9))
+			var dq := Vector2(xm, v) - pcen
+			if Vector2(dq.x, dq.y * 0.75).length() / prad < 0.85:
+				return 1
+	return 0
 
 
 # ============================================================ joylar va xarita
