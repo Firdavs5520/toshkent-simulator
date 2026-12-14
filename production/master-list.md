@@ -1101,7 +1101,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1047. [Z] Fizika 4/10 → 7/10: Pacejka shinalar sozlamalari har model uchun (yangi modellar bilan) — HAY (qisman)
 1048. [Q] Har model uchun og'irlik, kuch, uzatmalar, tormoz qiymatlari (CHAR jadvali) — yangi modellar — HAY
 1049. [Q] Shina turi: yozgi, qishki, eski — tutish farqi — HAY
-1050. [Q] Yo'l qoplamasi bo'yicha tutish (asfalt, tosh, tuproq, ho'l, qor, muz) — HAY
+1050. [Q] Yo'l qoplamasi bo'yicha tutish (asfalt, tosh, tuproq, ho'l, qor, muz) — HAY (bajarildi)
 1051. [Q] Chuqur va bumplardan o'tganda podveska harakati — HAY
 1052. [Q] Yuk yoki yo'lovchi soni og'irlikka ta'sir qiladi — HAY
 1053. [Q] Qo'l tormozi bilan burilish (drift) — real chegara bilan — HAY
