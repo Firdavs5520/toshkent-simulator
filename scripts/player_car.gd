@@ -403,6 +403,8 @@ func _surface(delta: float) -> void:
 	var m = get_tree().current_scene if is_inside_tree() else null
 	if m == null or not bool(m.get("real_map")) or m.get("city") == null or m.city.get("graph") == null:
 		return
+	if m.get("state") != null and not bool(m.get("temp_vehicle")):
+		tyre = String(m.state.tyres.get(m.state.car, "yozgi"))
 	var wx = m.get("weather")
 	var tk := tyre_grip(tyre, String(wx.weather) if wx != null and wx.get("weather") != null else "")
 	var g = m.city.graph
