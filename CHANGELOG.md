@@ -1,5 +1,15 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.24 (2026-12-14)
+- Metro endi haqiqiy bekat: ichkariga tushasiz, kassa va karta terminali, turniketga karta tekkizasiz, eskalatorda pastga tushasiz (o'ngda turiladi, chapdan shoshilganlar o'tadi).
+- Har bekatning o'z rangi, ustun shakli, qandili va devor naqshi (girih yoki ikat), devorda katta bekat nomi, platformada poyezd tablosi.
+- Poyezd tunneldan kirib keladi, eshiklar ochiladi; vagonda talaba kitob o'qiydi, boshqalar telefonda, yigit otaxonga joy beradi, "Keyingi bekat" e'loni.
+- Boshqa bekatda tushib, eskalatorda yuqoriga chiqasiz va ko'chaga chiqasiz.
+- Chorsu bozorida savdolashish: sotuvchi qimmatroq aytadi, "Arzonroq qiling" bilan narx tushadi (har safar emas).
+- Somsa aravachasi oldida navbat: tushlikda uzun; navbatga turasiz, oldingizdagilar birin-ketin olib ketadi.
+- Suhbat tanlovida savol matni (masalan, narx) ko'rinib turadi.
+- Taxtapul darvozasi va Shayxontohur maydonlari (xarita).
+
 ## v0.9.23 (2026-12-14)
 - Ko'chalar jonlandi: ertalab opalar podyezd oldini supuradi, 7:30-8:40 va 12:30-13:40 maktab formasidagi bolalar ryukzak bilan yuradi, kunduzi do'kon oldida kursichada choy ichib gaplashayotgan erkaklar, yo'lda skuterli kuryerlar.
 - Tunda uzoqda itlar bir-biriga javob berib huradi.
