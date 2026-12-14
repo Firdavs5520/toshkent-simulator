@@ -1175,7 +1175,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 
 1113. [Q] Yangi o'yin boshida qahramon yaratish (oyna oldida — "mirror" g'oyasi) — QAH (bajarildi)
 1114. [Q] Yuz: shakl, burun, ko'z, qosh, lab, iyak — slayderlar (yengil, real chegaralar) — QAH (bajarildi)
-1115. [Q] Soch turmagi 15+ (Toshkentga xos: kalta, "modniy", jingalak, kal) — QAH (qisman)
+1115. [Q] Soch turmagi 15+ (Toshkentga xos: kalta, "modniy", jingalak, kal) — QAH (bajarildi)
 1116. [Q] Soqol va mo'ylov turlari — QAH (bajarildi)
 1117. [Q] Teri rangi va yosh (18-35) — QAH (bajarildi)
 1118. [Q] Bo'y va gavda (ozg'in, o'rtacha, to'la, sportchi) — skelet proportsiyalari — QAH (bajarildi)

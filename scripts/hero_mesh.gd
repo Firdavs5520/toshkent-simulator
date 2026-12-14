@@ -205,6 +205,14 @@ const HAIR := {
 	"tepasi_uzun": {"top": 0.03, "side": 0.006, "back": 0.006, "line": 0.0, "quiff": 1.0},
 	"jingalak": {"top": 0.022, "side": 0.016, "back": 0.016, "line": 0.003, "curl": 1.0},
 	"uzun": {"top": 0.018, "side": 0.016, "back": 0.022, "line": -0.004, "long": 1.0},
+	"harbiy": {"top": 0.0025, "side": 0.002, "back": 0.002, "line": 0.0},
+	"yon_taroq": {"top": 0.02, "side": 0.008, "back": 0.007, "line": 0.0, "part": 1.0},
+	"orqaga": {"top": 0.02, "side": 0.007, "back": 0.008, "line": 0.0, "slick": 1.0},
+	"andercut": {"top": 0.026, "side": 0.0015, "back": 0.0015, "line": 0.0, "fade": 1.0, "slick": 1.0},
+	"kirpi": {"top": 0.012, "side": 0.005, "back": 0.005, "line": 0.0, "spiky": 1.0},
+	"oldinga": {"top": 0.016, "side": 0.007, "back": 0.007, "line": 0.0, "fwd": 1.0},
+	"jingalak_kalta": {"top": 0.012, "side": 0.008, "back": 0.008, "line": 0.002, "curl": 1.0},
+	"tolqin": {"top": 0.02, "side": 0.012, "back": 0.014, "line": 0.0, "wave": 1.0},
 }
 const BEARD := {
 	"yoq": {},
@@ -775,4 +783,130 @@ static func part(name: String, src: Mesh) -> ArrayMesh:
 	var m := _with_shapes(a, per)
 	m.surface_set_material(0, src.surface_get_material(0))
 	_parts[name] = m
+	return m
+
+static var _cards := {}
+## Soch tutamlari ("hair cards"): soch qobig'i ustida yuzlab ingichka tasmalar, o'sish yo'nalishi bo'yicha.
+## Siluetni buzadi (dubulg'a ko'rinishi yo'qoladi), tolalar shaderda (alpha scissor) chiziladi.
+## Har tasma qobiq uchburchagining suyak og'irliklarini oladi, yuz blend shape lari ham qo'llanadi.
+static func cards(B: Dictionary, style: String) -> ArrayMesh:
+	if _cards.has(style):
+		return _cards[style]
+	var spec: Dictionary = HAIR.get(style, {})
+	var sh := shell(B, "hair", style)
+	if sh == null or spec.is_empty():
+		_cards[style] = null
+		return null
+	var a := sh.surface_get_arrays(0)
+	var sv: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var sn: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var sb: PackedInt32Array = a[Mesh.ARRAY_BONES]
+	var sw: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+	var sc: PackedFloat32Array = a[Mesh.ARRAY_CUSTOM0]
+	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var per := sb.size() / sv.size()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(style)
+	var V := PackedVector3Array()
+	var N := PackedVector3Array()
+	var UV := PackedVector2Array()
+	var C := PackedFloat32Array()
+	var BO := PackedInt32Array()
+	var W := PackedFloat32Array()
+	var I := PackedInt32Array()
+	var dens := 60000.0 if spec.has("curl") else 48000.0
+	const SEG := 4
+	for t in range(0, idx.size(), 3):
+		var i0 := idx[t]
+		var i1 := idx[t + 1]
+		var i2 := idx[t + 2]
+		var p0 := sv[i0]
+		var p1 := sv[i1]
+		var p2 := sv[i2]
+		var ar := (p1 - p0).cross(p2 - p0).length() * 0.5
+		var e := minf(sc[i0 * 4 + 3], minf(sc[i1 * 4 + 3], sc[i2 * 4 + 3]))
+		if e < 0.0:
+			continue   # etak (ichki chekka) uchburchaklari
+		var cnt := ar * dens
+		var k := int(cnt) + (1 if rng.randf() < cnt - int(cnt) else 0)
+		for _j in k:
+			var u := rng.randf()
+			var w := rng.randf()
+			if u + w > 1.0:
+				u = 1.0 - u
+				w = 1.0 - w
+			var p := p0 + (p1 - p0) * u + (p2 - p0) * w
+			var n := (sn[i0] + (sn[i1] - sn[i0]) * u + (sn[i2] - sn[i0]) * w).normalized()
+			if n.dot(p - Vector3(0, 1.66, -0.01)) < 0.0:
+				n = -n   # qobiq normallari ichkariga qaragan
+			var th := _hair_thick(p, spec)
+			var edge := clampf(e / 0.3, 0.3, 1.0)   # soch chizig'ida kaltaroq
+			var L := (0.012 + th * 2.0) * edge * rng.randf_range(0.75, 1.2)
+			var up := rng.randf() * th * 0.9   # qatlamlar: hajm tasmalardan
+			# o'sish yo'nalishi: tepadan pastga/orqaga, quiff da oldinga-yuqoriga
+			var q := p - Vector3(0.0, 1.83, -0.04)
+			var flow := Vector3(q.x, minf(q.y, 0.0) * 0.6 - 0.02, q.z).normalized()
+			if spec.has("part"):
+				flow = Vector3(-0.9 if p.x < 0.025 else 0.9, -0.25, -0.1 + q.z * 2.0).normalized()
+			if spec.has("quiff") and p.y > 1.73 and p.z > -0.03:
+				flow = Vector3(q.x * 0.4, 0.85, -0.15).normalized()
+			if spec.has("slick"):
+				flow = Vector3(q.x * 0.3, 0.05, -1.0).normalized()
+			if spec.has("fwd"):
+				flow = Vector3(q.x * 0.4, -0.2, 1.0).normalized()
+			if spec.has("spiky"):
+				flow = (flow * 0.4 + Vector3(0, 1, 0.2)).normalized()
+			if spec.has("wave"):
+				flow = flow.rotated(Vector3.UP, sin(p.y * 140.0 + p.x * 60.0) * 0.6)
+			if not spec.has("long") and p.z > -0.01:
+				flow.y = maxf(flow.y, 0.15 if p.y < 1.765 else -0.05)   # chakka/old soch peshonaga tushmaydi
+				flow = flow.normalized()
+			if spec.has("long") and absf(p.x) > 0.055 and p.z > -0.03 and p.y < 1.74:
+				continue   # quloq oldida uzun tutam osilib qolmasin
+			if style == "kalta" or style == "harbiy":
+				L *= 0.45
+			if spec.has("long"):
+				flow = flow.lerp(Vector3(0, -1, 0), smoothstep(1.78, 1.68, p.y) * 0.8).normalized()
+			if spec.has("curl"):
+				flow = flow.rotated(n, rng.randf_range(-1.6, 1.6))
+			var d := (flow - n * flow.dot(n))
+			if d.length() < 0.01:
+				d = n.cross(Vector3.RIGHT)
+			d = d.normalized()
+			var bt := n.cross(d).normalized()
+			var wd := rng.randf_range(0.012, 0.02) * (1.3 if spec.has("curl") else 1.0)
+			var lift := rng.randf_range(0.04, 0.2) * (1.3 if spec.has("curl") else (3.0 if spec.has("spiky") else 1.0))
+			var tw := rng.randf_range(-0.3, 0.3)
+			var seed := rng.randf()
+			var bi := idx[t + (0 if u + w < 0.34 else (1 if u > w else 2))]
+			var base := V.size()
+			for s in SEG + 1:
+				var f := float(s) / SEG
+				var c := p + n * (up - 0.0015) + d * L * f + n * L * (lift * pow(f, 1.3) - 0.12 * f * f)
+				var b2 := bt.rotated(d, tw * f) * wd * (1.0 - 0.45 * f)
+				for side in [-0.5, 0.5]:
+					V.append(c + b2 * side * 2.0)
+					N.append(n)
+					UV.append(Vector2(side + 0.5, f))
+					C.append_array([p.x, p.y, p.z, seed])
+					for o in per:
+						BO.append(sb[bi * per + o])
+						W.append(sw[bi * per + o])
+			for s in SEG:
+				var r := base + s * 2
+				I.append_array([r, r + 1, r + 2, r + 1, r + 3, r + 2])
+	if V.is_empty():
+		_cards[style] = null
+		return null
+	var o := []
+	o.resize(Mesh.ARRAY_MAX)
+	o[Mesh.ARRAY_VERTEX] = V
+	o[Mesh.ARRAY_NORMAL] = N
+	o[Mesh.ARRAY_TEX_UV] = UV
+	o[Mesh.ARRAY_CUSTOM0] = C
+	o[Mesh.ARRAY_BONES] = BO
+	o[Mesh.ARRAY_WEIGHTS] = W
+	o[Mesh.ARRAY_INDEX] = I
+	var m := _with_shapes(o, per)
+	_cards[style] = m
 	return m
