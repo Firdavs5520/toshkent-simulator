@@ -363,9 +363,9 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 342. [T] Bino ustma-ust tushishi (OSM va ML konturi bir joyda ikki marta) — BIN (bajarildi)
 343. [T] Yo'lga chiqib turgan bino konturlari (ML xatosi) — yo'l chetidan kesish — BIN (bajarildi)
 344. [T] Juda kichik "bino"lar (2x2 m) — kiosk yoki o'chirish — BIN (bajarildi)
-345. [Q] Birinchi qavati do'kon bo'lgan uylar: vitrina, yozuv, jalyuzi — BIN
-346. [Q] Do'kon peshlavhalari (8 tur bor) — Shayxontohurdagi har do'konga mos nom (o'ylab topilgan) — BIN
-347. [Q] Kechasi do'kon jalyuzilari yopiq, ba'zilari ochiq (24/7) — BIN
+345. [Q] Birinchi qavati do'kon bo'lgan uylar: vitrina, yozuv, jalyuzi — BIN (bajarildi)
+346. [Q] Do'kon peshlavhalari (8 tur bor) — Shayxontohurdagi har do'konga mos nom (o'ylab topilgan) — BIN (bajarildi)
+347. [Q] Kechasi do'kon jalyuzilari yopiq, ba'zilari ochiq (24/7) — BIN (bajarildi)
 348. [Q] Shayxontohurdagi maktab binolari (OSM school) — sport maydoni, devor, darvoza — BIN
 349. [Q] Bog'chalar — rangli devor, o'yin maydonchasi — BIN
 350. [Q] Poliklinika va oilaviy shifokor punkti binolari — BIN
@@ -1101,7 +1101,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1047. [Z] Fizika 4/10 → 7/10: Pacejka shinalar sozlamalari har model uchun (yangi modellar bilan) — HAY (qisman)
 1048. [Q] Har model uchun og'irlik, kuch, uzatmalar, tormoz qiymatlari (CHAR jadvali) — yangi modellar — HAY
 1049. [Q] Shina turi: yozgi, qishki, eski — tutish farqi — HAY
-1050. [Q] Yo'l qoplamasi bo'yicha tutish (asfalt, tosh, tuproq, ho'l, qor, muz) — HAY
+1050. [Q] Yo'l qoplamasi bo'yicha tutish (asfalt, tosh, tuproq, ho'l, qor, muz) — HAY (bajarildi)
 1051. [Q] Chuqur va bumplardan o'tganda podveska harakati — HAY
 1052. [Q] Yuk yoki yo'lovchi soni og'irlikka ta'sir qiladi — HAY
 1053. [Q] Qo'l tormozi bilan burilish (drift) — real chegara bilan — HAY

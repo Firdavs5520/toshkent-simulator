@@ -127,6 +127,7 @@
 1238	olindi:ODM	people thread
 1239	olindi:ODM	people thread
 332	bajarildi	PR 74: hovlilarda to'y chodiri (~20 ta)
+1050	bajarildi	PR (player_car surface grip from OSM surface/smoothness + offroad)
 1205	qisman	ANI: O_SoyabonWalk/O_SoyabonTur + umbrella prop; yomg'irda 70% piyoda soyabon ochadi (pedestrians.gd)
 1213	qisman	ANI: kitob buyumi qo'lda (Humanoid.prop "book")
 335	bajarildi	PR 57/76: hovli ichi (so'ri, tandir, gulzor) yarim ochiq darvozadan ko'rinadi
@@ -136,3 +137,6 @@
 342	bajarildi	PR 80 audit: SHX da 30% dan ko'p ustma-ust bino 0 ta
 343	bajarildi	PR 80: yo'l qatnov qismidagi 47 bino olib tashlandi (SHX 35), 5-25% kesish keyin
 344	bajarildi	PR 80 audit: SHX da 12 m2 dan kichik bino 0 ta
+345	bajarildi	PR 82: vitrina+peshlavha (oldin) + jalyuzi qutisi va relslar
+346	bajarildi	signs.png 8 xil o'ylab topilgan nom (oldingi PR), do'konlarga tasodifiy
+347	bajarildi	PR 82: kechasi jalyuzi tushadi, ~18% do'kon 24/7 ochiq
