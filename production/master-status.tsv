@@ -98,6 +98,8 @@
 1153	qisman	ANI: O_Salom + O_QolBerish (chap qo'l ko'ksida)
 1173	qisman	ANI: O_Chaqir sotuvchi chaqirig'i (Chorsu sotuvchilari)
 1174	qisman	ANI: O_Savdo, O_Yoq (Chorsu xaridorlari)
+1045	bajarildi	PR (player car radial AO blob)
+970	qisman	Neksus: Godot auto mesh LOD + box collision + glb wheel centres; hand LODs later
 1206	qisman	ANI: O_QolIshqa (qishda qo'l ishqalash + puflash), own_lib
 1207	qisman	ANI: O_PeshonaArt (issiqda peshona artish)
 1213	qisman	ANI: O_Kitob + O_KitobSit (kitob o'qish), prop keyin
@@ -131,3 +133,5 @@
 316	bajarildi	PR yo'llar-5: lyuk qopqog'ida TOSHKENT bo'rtma yozuv
 318	bajarildi	PR yo'llar-5: lyuk ustidan "taq" ovozi (o'z sintez)
 591	qisman	PR yo'llar-5: asta qurish bor; aks maxsus emas (SSR/roughness)
+1205	qisman	ANI: O_SoyabonWalk/O_SoyabonTur + umbrella prop; yomg'irda 70% piyoda soyabon ochadi (pedestrians.gd)
+1213	qisman	ANI: kitob buyumi qo'lda (Humanoid.prop "book")

@@ -32,6 +32,7 @@ var tune_engine := 0
 var tail_light: OmniLight3D   # orqa qizil: tormozda yorqin, kechasi xira
 var lamp_f: Array[OmniLight3D] = []   # fara oynasini yorituvchi kichik chiroqlar
 var lamp_r: Array[OmniLight3D] = []
+var ao_blob: MeshInstance3D   # mashina ostidagi yumshoq soya dog'i (AO)
 
 func _ready() -> void:
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
@@ -110,6 +111,14 @@ func set_spec(i: int, tuning: Dictionary, extra := "") -> void:
 	dyn.reset()
 	head_light.light_color = tuning.get("lamp", Color(1.0, 0.97, 0.9))
 	head_light.position = Vector3(0, 0.72, float(spec["L"]) / 2.0 + 0.05)
+	if ao_blob == null:
+		ao_blob = MeshInstance3D.new()
+		ao_blob.mesh = PlaneMesh.new()
+		ao_blob.material_override = _ao_mat()
+		ao_blob.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ao_blob.position.y = 0.03
+		add_child(ao_blob)
+	(ao_blob.mesh as PlaneMesh).size = Vector2(float(spec["W"]) + 0.35, float(spec["L"]) + 0.3)
 	for l in lamp_f + lamp_r:
 		l.queue_free()
 	lamp_f.clear()
@@ -365,3 +374,27 @@ func _road_bumps(delta: float, fwd: Vector3, left: Vector3) -> void:
 			if snd != null:
 				snd.at("road_bump" if k == 1 else "manhole_clank", wp, -6.0 + 6.0 * sp, 6.0, 40.0)
 		_rb_last[i] = k
+
+
+static var _ao: StandardMaterial3D
+## Yumaloq qorong'i dog' (markazi to'q, chetlari yo'qoladi): g'ildiraklar ostida yer bilan bog'lanish.
+static func _ao_mat() -> StandardMaterial3D:
+	if _ao != null:
+		return _ao
+	var g := Gradient.new()
+	g.set_color(0, Color(0, 0, 0, 0.62))
+	g.set_color(1, Color(0, 0, 0, 0.0))
+	g.add_point(0.55, Color(0, 0, 0, 0.45))
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(0.5, 0.0)
+	t.width = 64
+	t.height = 64
+	_ao = StandardMaterial3D.new()
+	_ao.albedo_texture = t
+	_ao.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_ao.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_ao.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	return _ao

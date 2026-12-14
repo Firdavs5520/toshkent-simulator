@@ -6,8 +6,8 @@ const Humanoid = preload("res://scripts/humanoid.gd")
 const CLIPS := ["O_Salom", "O_GiveDoc", "O_TakeCard", "O_CardTap", "O_Finger", "O_Sign", "O_PhotoPose", "O_WaitBoard", "O_TicketLook",
 	"O_Chordona", "O_ChoyQuy", "O_ChoyQuyC", "O_EatSpoon", "O_EatSpoonC", "O_NonSindir", "O_NonSindirC", "O_Choy", "O_ChoyC", "O_Fotiha", "O_FotihaC",
 	"O_SalomKeksa", "O_QolBerish", "O_Chaqir", "O_Yoq", "O_Savdo",
-	"O_QolIshqa", "O_PeshonaArt", "O_Kitob", "O_KitobSit"]
-const LOOPS := ["O_Sign", "O_PhotoPose", "O_WaitBoard", "O_Chordona", "O_EatSpoon", "O_EatSpoonC", "O_Choy", "O_ChoyC", "O_Chaqir", "O_QolIshqa", "O_Kitob", "O_KitobSit"]
+	"O_QolIshqa", "O_PeshonaArt", "O_Kitob", "O_KitobSit", "O_SoyabonWalk", "O_SoyabonTur"]
+const LOOPS := ["O_Sign", "O_PhotoPose", "O_WaitBoard", "O_Chordona", "O_EatSpoon", "O_EatSpoonC", "O_Choy", "O_ChoyC", "O_Chaqir", "O_QolIshqa", "O_Kitob", "O_KitobSit", "O_SoyabonWalk", "O_SoyabonTur"]
 const TABLE_TOP := 0.75      # kafe stoli (interiors.gd _chair table y 0.78)
 const XONTAXTA := 0.37       # so'ri yuzasidan xontaxta (city.gd choyxona)
 const COUNTER_TOP := 1.145   # DXM peshtaxtasi (interiors.gd _build_dxm)
@@ -76,5 +76,25 @@ func _init() -> void:
 	var h1 := hand_at(p, "O_Salom", 1.3, "Head")
 	var h2 := hand_at(p, "O_SalomKeksa", 1.7, "Head")
 	check(h2.z > h1.z + 0.03, "keksaga ta'zim chuqurroq: bosh oldinda %.2f > %.2f" % [h2.z, h1.z])
+	# soyabon: yurganda ham qo'l ko'krak oldida, gumbaz boshdan tepada (ANI 1205)
+	for t in [0.0, 0.6]:
+		var u := Humanoid.build(Color(0.1, 0.12, 0.14), Color(0.18, 0.22, 0.35), Color(0.8, 0.6, 0.46), Color(0.06, 0.045, 0.04), {"char": "ch42"})
+		root.add_child(u)
+		var uap: AnimationPlayer = u.get_meta("ap")
+		uap.playback_default_blend_time = 0.0
+		uap.play("O_SoyabonWalk", 0.0)
+		uap.seek(t, true)
+		uap.advance(0.0)
+		Humanoid.prop(u, "umbrella", true)
+		var usk: Skeleton3D = u.get_node("Armature/Skeleton3D")
+		usk.force_update_all_bone_transforms()
+		var head := usk.get_bone_global_pose(usk.find_bone("Head")).origin
+		var att: BoneAttachment3D = (u.get_meta("props") as Dictionary)["umbrella"]
+		att.transform = usk.get_bone_global_pose(usk.find_bone("hand_r"))
+		var canopy: Node3D = att.get_child(0).get_child(0)
+		var cp: Vector3 = att.transform * (att.get_child(0) as Node3D).transform * canopy.position
+		check(cp.y > head.y + 0.15 and Vector2(cp.x - head.x, cp.z - head.z).length() < 0.3,
+			"soyabon %.1fs: gumbaz boshdan tepada %.2f > %.2f, yonga %.2f" % [t, cp.y, head.y, Vector2(cp.x - head.x, cp.z - head.z).length()])
+		u.free()
 	print("RESULT fails=%d" % fails)
 	quit()

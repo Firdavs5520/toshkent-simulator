@@ -1018,7 +1018,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 967. [Q] Matis: 61be0476 yoki iamsolskin 6a1a6ff1 — kelib chiqishi tekshirilgandan keyin — HAY (olindi:HAY)
 968. [Q] Har yangi model uchun litsenziya yozuvi CREDITS va o'yindagi kreditlar ekranida — HAY (qisman)
 969. [Q] Har modelda nomlar faqat bizniki: Neksus, Damoq, Uchqun, Matis, Kobra, Lochin — HAY
-970. [Q] Har model: LOD0/LOD1/LOD2, kolliziya shakli, g'ildirak markazlari — HAY
+970. [Q] Har model: LOD0/LOD1/LOD2, kolliziya shakli, g'ildirak markazlari — HAY (qisman)
 971. [Q] Har model: ochiladigan eshiklar (4), kapot, bagaj — HAY
 972. [Q] Har model: rul aylanadi, spidometr va taxometr strelkalari ishlaydi — HAY
 973. [Q] Har model: fara, tormoz, povorotnik, orqa chiroqlar alohida material — HAY (bajarildi)
@@ -1093,7 +1093,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1042. [K] Oqqush: tezlik byudjeti (uchburchak, VRAM) — HAY
 1043. [T] Mashina salonida haydovchi oyoqlari pedallarga to'g'ri kelmasligi — HAY
 1044. [T] Mashina oynalari ichkaridan ko'rinmasligi (bir tomonli yuza) — HAY (bajarildi)
-1045. [T] Mashina soyasi g'ildiraklar ostida yo'q (AO dog'i yetishmaydi) — HAY
+1045. [T] Mashina soyasi g'ildiraklar ostida yo'q (AO dog'i yetishmaydi) — HAY (bajarildi)
 1046. [O] Kod ichida qolgan haqiqiy model nomlari (Nexia, Gentra, Spark...) — faqat bizning nomlar — HAY (bajarildi)
 
 ## P. Haydash fizikasi va yordamchilar (1047-1075, navbat 1)
@@ -1268,7 +1268,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1202. [Q] Keksalar hassaga suyanib yurishi — ANI
 1203. [Q] Ayollar sumka ko'tarib yurishi (ikki qo'lda) — ANI
 1204. [Q] Telefonda gaplashib yurish (qo'l qulog'ida) — ANI
-1205. [Q] Soyabon ochish va ushlab yurish — ANI
+1205. [Q] Soyabon ochish va ushlab yurish — ANI (qisman)
 1206. [Q] Qishda qo'llarni ishqalash, sovqotish — ANI (qisman)
 1207. [Q] Issiqda peshona artish — ANI (qisman)
 1208. [Q] Mashina kapotini ochib qarash (ustaxona, buzilganda) — ANI
