@@ -197,6 +197,87 @@ def ayvon(m, x0, x1, z0, z1, y_floor, ye, ncol):
                     m.box(x - 0.02, y_floor, zc - 0.02, x + 0.02, y_floor + 0.75, zc + 0.02, "wood_boards", WOOD, skip=("bottom",))
 
 
+def supa(m, x0, x1, z0, z1, y):
+    """Low wooden day-bench (supa) with a striped kurpacha mattress and two cushions."""
+    h = 0.42
+    m.box(x0, y, z0, x1, y + h - 0.08, z1, "wood_boards", WOOD, skip=("bottom",))
+    m.box(x0 + 0.05, y + h - 0.08, z0 + 0.05, x1 - 0.05, y + h, z1 - 0.05, "plaster", (0.75, 0.18, 0.2, 0), skip=("bottom",))
+    n = 6
+    for k in range(n):
+        xa = x0 + 0.05 + (x1 - x0 - 0.1) * k / n
+        xb = xa + (x1 - x0 - 0.1) / n * 0.35
+        m.box(xa, y + h, z0 + 0.06, xb, y + h + 0.005, z1 - 0.06, "plaster", (0.95, 0.75, 0.2, 0), skip=("bottom",))
+    for xc in (x0 + 0.35, x1 - 0.35):
+        m.box(xc - 0.25, y + h, z1 - 0.3, xc + 0.25, y + h + 0.3, z1 - 0.08, "plaster", (0.2, 0.35, 0.7, 0), skip=("bottom",))
+
+
+def pot(m, x, z, y, col=(0.25, 0.55, 0.22, 0)):
+    """Clay flower pot with a geranium / basil bush."""
+    m.cyl(x, y, y + 0.32, z, 0.16, "brick", (0.95, 0.6, 0.42, 0), seg=8)
+    m.box(x - 0.2, y + 0.32, z - 0.2, x + 0.2, y + 0.6, z + 0.2, "plaster", col, skip=("bottom",))
+    m.box(x - 0.08, y + 0.55, z - 0.08, x + 0.08, y + 0.66, z + 0.08, "plaster", (0.9, 0.2, 0.25, 0), skip=("bottom",))
+
+
+def carpet(m, x0, x1, z, ytop, ybot):
+    """Rug hung over the ayvon rail to air: red field, dark border, medallion."""
+    for s in (1, -1):
+        zz = z + s * 0.045
+        m.box(x0, ybot, zz - 0.012, x1, ytop, zz + 0.012, "plaster", (0.55, 0.08, 0.1, 0))
+        m.box(x0 + 0.06, ybot + 0.06, zz + s * 0.012 - 0.004, x1 - 0.06, ytop - 0.06, zz + s * 0.012 + 0.004, "plaster", (0.72, 0.14, 0.14, 0))
+        xm, ym = (x0 + x1) / 2, (ytop + ybot) / 2
+        m.box(xm - 0.15, ym - 0.12, zz + s * 0.016 - 0.004, xm + 0.15, ym + 0.12, zz + s * 0.016 + 0.004, "plaster", (0.12, 0.2, 0.45, 0))
+    m.box(x0, ytop - 0.01, z - 0.06, x1, ytop + 0.02, z + 0.06, "plaster", (0.55, 0.08, 0.1, 0))
+
+
+def ladder(m, x, z0, y1, out=1):
+    """Welded steel ladder to the roof (item 68) against a side wall at x, from the ground to y1."""
+    xo = x + out * 0.09
+    for z in (z0 - 0.22, z0 + 0.22):
+        m.box(xo - 0.025, 0.0, z - 0.02, xo + 0.025, y1 + 0.7, z + 0.02, "rail_steel", (0.4, 0.42, 0.44, 0), skip=("bottom",))
+    y = 0.3
+    while y < y1 + 0.5:
+        m.box(xo - 0.015, y - 0.015, z0 - 0.22, xo + 0.015, y + 0.015, z0 + 0.22, "rail_steel", (0.42, 0.44, 0.46, 0))
+        y += 0.32
+
+
+def dish(m, x, y, z, r=0.42):
+    """Satellite dish on a short mast, facing south-ish (+z)."""
+    m.cyl(x, y - 0.2, y + 0.5, z - 0.1, 0.025, "aluminium", (0.7, 0.7, 0.7, 0), seg=5, caps=False)
+    seg = 10
+    c = (x, y + 0.7, z)
+    rim = [(x + r * math.cos(math.tau * i / seg), y + 0.7 + r * 0.85 * math.sin(math.tau * i / seg), z + 0.12) for i in range(seg)]
+    for i in range(seg):
+        m.poly([c, rim[i], rim[(i + 1) % seg]][::-1], "plastic_white", (0.92, 0.92, 0.9, 0))
+        m.poly([c, rim[i], rim[(i + 1) % seg]], "plastic_white", (0.8, 0.8, 0.78, 0))
+    m.box(x - 0.02, y + 0.68, z + 0.12, x + 0.02, y + 0.72, z + 0.45, "aluminium", (0.6, 0.6, 0.6, 0))
+
+
+def apricots(m, x0, x1, z0, z1, y):
+    """Drying apricots on wooden trays on a flat roof (item 68)."""
+    k = 0
+    x = x0
+    while x + 1.0 <= x1:
+        m.box(x, y, z0, x + 0.9, y + 0.05, z1, "wood_boards", WOOD, skip=("bottom",))
+        # rows of orange halves
+        for j in range(5):
+            zz = z0 + 0.1 + (z1 - z0 - 0.2) * j / 4
+            m.box(x + 0.06, y + 0.05, zz - 0.06, x + 0.84, y + 0.075, zz + 0.06, "plaster",
+                  (0.98, 0.55 + 0.05 * ((k + j) % 3), 0.12, 0), skip=("bottom",))
+        x += 1.1
+        k += 1
+
+
+def ayvon_life(m, x0, x1, zf, zw, y, variant):
+    """Everyday things on an ayvon between the column line (zf) and the house wall (zw)."""
+    if kit.SIMPLE:
+        return
+    supa(m, x0 + 0.35, x0 + 2.1, zw - 1.0, zw - 0.1, y)
+    pot(m, x1 - 0.45, zw - 0.35, y)
+    pot(m, x1 - 1.0, zw - 0.3, y, (0.3, 0.6, 0.25, 0))
+    if variant % 2 == 0:
+        carpet(m, x0 + 0.5, x0 + 1.9, zf + 0.22, y + 0.8, y + 0.12)
+
+
 def downpipe(m, x, z, ye):
     if kit.SIMPLE:
         return
@@ -242,6 +323,10 @@ def house_hip(name, L=10.0, W=8.0, roof_col=(0.55, 0.6, 0.58, 0)):
     plain_wall(m, "west", Lb, D, D, PL, YE - 0.12, [], zc)
     # plinth band below the walls on the street side, slightly proud
     ayvon(m, -Lb / 2, Lb / 2, -W / 2 + 0.62, zb0, PL, YE, 4)
+    ayvon_life(m, -Lb / 2, Lb / 2, -W / 2 + 0.62, zb0, PL, 0)
+    if not kit.SIMPLE:
+        ladder(m, Lb / 2, zb0 + 0.7, YE)
+        dish(m, -Lb / 4, YE + 0.5, zc + 0.6)
     eaves(m, -L / 2, L / 2, -W / 2, W / 2, YE)
     hip_roof(m, -L / 2, L / 2, -W / 2, W / 2, YE, 1.55, roof_col)
     downpipe(m, -Lb / 2 + 0.1, zb1 + 0.08, YE)
@@ -295,6 +380,9 @@ def house_gable(name, L=11.0, W=8.0, roof_col=(0.66, 0.66, 0.64, 0)):
     w3 = Mod("x"); hwin(w3, -0.5, 1.3, 0.5, 2.4); place(s, w3, lambda x, y, z: (x, y, z))
     place(m, s, lambda x, y, z: (-Lb / 2 - z, y, (zy + zb1) / 2 + x))
     ayvon(m, 0.0, Lb / 2, -W / 2 + 0.62, zb0, PL, YE, 3)
+    ayvon_life(m, 0.0, Lb / 2, -W / 2 + 0.62, zb0, PL, 1)
+    if not kit.SIMPLE:
+        dish(m, Lb / 4, YE + 0.7, -1.2)
     eaves(m, -L / 2, L / 2, -W / 2, W / 2, YE)
     hip_roof(m, -L / 2, L / 2, -W / 2, W / 2, YE, 1.7, roof_col, gable=True)
     # plastered gable triangles at the ends
@@ -363,6 +451,10 @@ def house_flat(name, L=10.0, W=8.0):
     m.poly(top, "corrugated", (0.36, 0.52, 0.62, 0))
     m.poly(top[::-1], "corrugated", (0.3, 0.4, 0.46, 0))
     if not kit.SIMPLE:
+        supa(m, -L / 2 + 0.5, -L / 2 + 2.3, zb0 - 1.0, zb0 - 0.1, PL)
+        pot(m, L / 2 - 0.6, zb0 - 0.35, PL)
+        ladder(m, L / 2, zb0 + 0.8, YE + 0.25)
+        apricots(m, -L / 2 + 0.6, L / 2 - 2.0, zb0 + 0.5, zb1 - 0.6, YE + 0.2)
         flue(m, L / 4, YE + 0.3, zc, 1.1)
         # water tank on the roof
         m.cyl(-L / 4, YE + 0.25, YE + 1.2, zc, 0.5, "plastic_white", (0.25, 0.4, 0.7, 0), seg=12)
@@ -418,6 +510,7 @@ def house_two(name, L=11.0, W=8.0, roof_col=(0.5, 0.36, 0.3, 0)):
     m.box(-Lb / 2 - 0.06, Y1 - 0.12, zb0 - 0.06, Lb / 2 + 0.06, Y1, zb1 + 0.06, "panel", (0.86, 0.85, 0.82, 0), skip=("bottom",))
     # ayvon below, its roof = the balcony floor
     ayvon(m, -Lb / 2, Lb / 2, -W / 2 + 0.62, zb0, PL, Y1, 4)
+    ayvon_life(m, -Lb / 2, Lb / 2, -W / 2 + 0.62, zb0, PL, 2)
     m.box(-Lb / 2, Y1 - 0.02, -W / 2 + O + 0.05, Lb / 2, Y1 + 0.12, zb0, "wood_boards", CEIL, skip=("back",))
     if not kit.SIMPLE:
         zr = -W / 2 + O + 0.12
@@ -445,6 +538,8 @@ HOUSES = [
     ("h2", lambda n: house_flat(n)),
     ("h3", lambda n: house_two(n)),
     ("h4", lambda n: house_hip(n, roof_col=(0.6, 0.6, 0.6, 0))),
+    ("h5", lambda n: house_gable(n, roof_col=(0.36, 0.5, 0.4, 0))),      # green-painted tin
+    ("h6", lambda n: house_hip(n, roof_col=(0.56, 0.3, 0.24, 0))),       # red-brown tin
 ]
 # footprint each model is built for (x = long side, z = depth) and its eave height: bld_kit scales to the OBB
 DIMS = {"h0": (10.0, 8.0, 3.45), "h1": (11.0, 8.0, 3.3), "h2": (10.0, 8.0, 3.5), "h3": (11.0, 8.0, 6.3), "h4": (10.0, 8.0, 3.45)}
