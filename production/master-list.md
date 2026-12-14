@@ -1225,7 +1225,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1159. [Q] Oshxonada ovqat pishirish: kesish, aralashtirish, qozon osish — ANI
 1160. [Q] Supurish, gilam qoqish — ANI
 1161. [Q] Kir yoyish — ANI
-1162. [Q] Ko'tarish va olib yurish: sumka, quti, qop — ANI
+1162. [Q] Ko'tarish va olib yurish: sumka, quti, qop — ANI (qisman)
 1163. [Q] Arava itarish — ANI
 1164. [Q] Yugurish, sakrash, to'siqdan oshish (bor) — moslash — ANI (qisman)
 1165. [Q] Zinadan chiqish va tushish (oyoq pog'onaga to'g'ri tushadi — IK) — ANI (qisman)
@@ -1286,7 +1286,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1220. [Q] Yurish uslublari: shoshqaloq, sokin, keksa, bola, charchagan — ANI
 1221. [Q] Eshik tutqichiga qo'l to'g'ri tushishi (IK) — ANI
 1222. [Q] Narsa olishda qo'l narsaga yetishi (IK) — ANI
-1223. [Q] Bosh va ko'z yaqin turgan odamga yoki qiziq narsaga qaraydi — ANI
+1223. [Q] Bosh va ko'z yaqin turgan odamga yoki qiziq narsaga qaraydi — ANI (qisman)
 1224. [T] Qahramon burilganda oyoqlari joyida aylanishi (turn-in-place yo'q) — ANI
 1225. [T] Yugurishdan to'xtaganda keskin to'xtash (Run To Stop ishlatilmagan) — ANI
 
