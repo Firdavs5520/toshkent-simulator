@@ -1,5 +1,10 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.56 (2026-12-14)
+- Shayxontohur ko'chalari bo'yida ariqlar oqadi.
+- Yo'laklar va bordyurlar ko'cha turiga qarab: mahallada eski asfalt yo'lak, katta ko'chalarda oq-qora bordyur.
+- Mashina shinalari realroq: burilishda og'irlik ko'chadi, tormoz va sirpanish tabiiyroq.
+
 ## v0.9.55 (2026-12-14)
 - Chorsu bozori gumbazi ichiga kirsa bo'ladi: firuza gumbaz, aylana galereya, go'sht, sut, ziravor va quruq meva rastalari. Har rastada sotuvchi bilan savdolashasiz.
 - Shayxontohur guzarida tandirxona: loy tandirlar, nonvoy va shogird. Obi non yoki patir olasiz.
