@@ -101,3 +101,12 @@
 1206	qisman	ANI: O_QolIshqa (qishda qo'l ishqalash + puflash), own_lib
 1207	qisman	ANI: O_PeshonaArt (issiqda peshona artish)
 1213	qisman	ANI: O_Kitob + O_KitobSit (kitob o'qish), prop keyin
+331	bajarildi	PR 57: chang izi + oq tuz chizig'i (uy va devor)
+333	bajarildi	PR 37/57: suv baki, likopcha, TV antenna
+336	bajarildi	PR 57: devordan oshgan tok va anor (wgreen0/1)
+338	bajarildi	PR 57: darvoza ustunida elektr hisoblagich
+328	bajarildi	PR 57: 4 temir + gate4 o'ymakor yog'och darvoza
+327	bajarildi	PR 57: h7 tashlandiq, h8 qurilayotgan, h9 boy hovli (sotuv belgisi o'yin tizimida)
+329	bajarildi	PR 35/37: darvoza ustida gcanopy, uylarda o'ymakor eshik
+334	bajarildi	PR 37: h2 tomida o'rik
+335	qisman	PR 57: so'ri+ishkom, tandir, gulzor (hovli ichi ochiq darvozada ko'rinishi keyin)
