@@ -88,6 +88,11 @@ func setup(m) -> void:
 	venue.volume_db = -60.0
 	add_child(venue)
 	venue.finished.connect(func(): _venue_id = "")
+	theme_player = AudioStreamPlayer.new()
+	theme_player.bus = "Music"
+	add_child(theme_player)
+	# menyu kuyi endi bir marta orqa oqimda tayyorlanadi (avval har kadr namuna-namuna hisoblanardi: ~8 ms/kadr)
+	_theme_task = WorkerThreadPool.add_task(_render_theme_task, true, "menu theme")
 	_scan()
 
 func _gen_player(rate := RATE) -> AudioStreamPlayer:
@@ -201,6 +206,79 @@ var _mt := 0.0
 func menu_music(on: bool) -> void:
 	_menu = on
 	_mt = 0.0
+	_theme_sync(true)
+
+var theme_player: AudioStreamPlayer
+var _theme_wav: AudioStreamWAV
+var _theme_task := -1
+var _theme_vol := -1.0
+
+## Menyu kuyini (_menu) WAV pleyerga moslaydi: tayyor bo'lsa chaladi, o'chsa to'xtatadi.
+func _theme_sync(restart := false) -> void:
+	if _theme_task >= 0 and WorkerThreadPool.is_task_completed(_theme_task):
+		WorkerThreadPool.wait_for_task_completion(_theme_task)
+		_theme_task = -1
+	if theme_player == null or _theme_wav == null:
+		return
+	if _menu:
+		if theme_player.stream != _theme_wav:
+			theme_player.stream = _theme_wav
+		if not theme_player.playing or restart:
+			theme_player.play()
+		if _theme_vol != volume:
+			_theme_vol = volume
+			theme_player.volume_db = linear_to_db(maxf(0.0001, volume))
+	elif theme_player.playing:
+		theme_player.stop()
+
+## Orqa oqimda: 18 takt kuyni hisoblab, 2-taktdan 18-taktgacha aylanadigan WAV yasaydi.
+func _render_theme_task() -> void:
+	var t0 := Time.get_ticks_msec()
+	var bars := 18
+	var bar_s := 4.0 * 60.0 / 84.0
+	var n := int(bars * bar_s * RATE)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 84
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	for i in n:
+		var v := clampf(_theme_at(float(i) / RATE, rng), -1.0, 1.0)
+		data.encode_s16(i * 2, int(v * 32000.0))
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = int(RATE)
+	w.stereo = false
+	w.data = data
+	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	w.loop_begin = int(2.0 * bar_s * RATE)
+	w.loop_end = n
+	_theme_wav = w
+	print("RADIO menyu kuyi tayyor: %d ms" % (Time.get_ticks_msec() - t0))
+
+## _sample_theme bilan bir xil kuy, lekin vaqt bo'yicha (holatsiz, oqimda ishlaydi).
+static func _theme_at(sec: float, rng: RandomNumberGenerator) -> float:
+	var beat := sec * 84.0 / 60.0
+	var step := int(beat * 2.0)
+	var frac := beat * 2.0 - floorf(beat * 2.0)
+	var bar := int(beat / 4.0)
+	var root: int = [0, -4, -2, -5][bar % 4]
+	var s := 0.0
+	for semi in [0, 7, 12, 15]:
+		var f := 110.0 * pow(2.0, (root + semi) / 12.0)
+		s += sin(TAU * f * sec + sin(sec * 0.7 + semi) * 0.6) * 0.035
+	var hit: int = [2, 0, 1, 0, 2, 1, 0, 1][step % 8]
+	if hit == 2:
+		s += sin(TAU * (60.0 + 50.0 * exp(-frac * 25.0)) * sec) * exp(-frac * 14.0) * 0.42
+	elif hit == 1:
+		s += (rng.randf() * 2.0 - 1.0) * exp(-frac * 35.0) * 0.1
+	var h := (step * 5 + bar * 3) % 12
+	if h < 8 and bar >= 2:
+		var semis: int = SCALE_A[(h * 2 + bar) % SCALE_A.size()] + root
+		var mf := 220.0 * pow(2.0, semis / 12.0)
+		var env := exp(-frac * 5.0)
+		var ph := fmod(sec * mf, 1.0)
+		s += (sin(ph * TAU) * 0.6 + sin(ph * TAU * 2.0) * 0.3 + sin(ph * TAU * 3.0) * 0.12) * env * 0.17
+	return s
 
 func _sample_theme() -> float:
 	var sec := _mt / RATE
@@ -319,7 +397,8 @@ func _process(_d: float) -> void:
 func _sl_process(_d: float) -> void:
 	if pb:
 		var n := pb.get_frames_available()
-		if not _menu and _ping_t < 0.0 and _sting_t < 0.0:
+		_theme_sync()
+		if _ping_t < 0.0 and _sting_t < 0.0:
 			# jim: namuna-namuna hisoblamaymiz, bir martada sukut beriladi
 			if n > 0:
 				var z := PackedVector2Array()
@@ -328,9 +407,6 @@ func _sl_process(_d: float) -> void:
 			n = 0
 		for i in n:
 			var v := 0.0
-			if _menu:
-				v = _sample_theme() * volume
-				_mt += 1.0
 			if _ping_t >= 0.0:
 				v += _sample_ping() * sfx
 				if _ping_t >= 0.0:

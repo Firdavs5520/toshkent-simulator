@@ -326,6 +326,7 @@ static func build(shirt: Color, pants: Color, skin := Color(0.82, 0.62, 0.48), h
 	ap.playback_default_blend_time = 0.2
 	ap.play(&"Idle")
 	ap.seek(_rng.randf() * 2.0, true)
+	ap.add_to_group(&"hum_ap")      # anim_lod.gd uzoqdagilarni kamroq yangilaydi
 	root.set_meta("ap", ap)
 	root.set_meta("limbs", [])
 	return root
@@ -369,6 +370,7 @@ static func _build_char(opts: Dictionary) -> Node3D:
 	ap.playback_default_blend_time = 0.2
 	ap.play(&"Idle")
 	ap.seek(_rng.randf() * 2.0, true)
+	ap.add_to_group(&"hum_ap")      # anim_lod.gd uzoqdagilarni kamroq yangilaydi
 	root.set_meta("ap", ap)
 	root.set_meta("limbs", [])
 	return root
@@ -474,15 +476,8 @@ static func locomote(model: Node3D, speed: float, air := false) -> void:
 ## Uzoqdagi odamlarning animatsiyasini to'xtatib, protsessorni tejash.
 ## Animatsiya LOD: uzoqda (far=true) AnimationPlayer har kadr o'zi yangilanmaydi, chaqiruvchi
 ## yig'ilgan vaqt bilan kamroq yangilaydi (8 GB / RTX 3050 noutbukda protsessor yukini kamaytiradi).
-static func anim_lod(model: Node3D, far: bool, dt: float) -> void:
-	var ap: AnimationPlayer = model.get_meta("ap", null)
-	if ap == null or not ap.active:
-		return
-	var mode := AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL if far else AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
-	if ap.callback_mode_process != mode:
-		ap.callback_mode_process = mode
-	if far:
-		ap.advance(dt)
+static func anim_lod(_model: Node3D, _far: bool, _dt: float) -> void:
+	pass   # endi scripts/anim_lod.gd hammasini markazdan boshqaradi
 
 static func set_active(model: Node3D, on: bool) -> void:
 	var ap: AnimationPlayer = model.get_meta("ap", null)

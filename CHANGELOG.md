@@ -1,5 +1,12 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.46 (2026-12-14)
+- Qotish tuzatildi: o'yin ancha silliq ishlaydi. Shahardagi 300 dan ortiq odamning harakati endi uzoqda kamroq hisoblanadi, uzoqdagi odamlar soya tashlamaydi.
+- Yo'ldagi mashinalar yengillashdi (har biri 120 bo'lak o'rniga 30 ga yaqin), uzoqdagilari kamroq yangilanadi.
+- Bosh menyu musiqasi endi kompyuterni yuklamaydi, dvigatel ovozi ham tezroq hisoblanadi.
+- Kompyuter qiynalsa (FPS 30 dan past), o'yin o'zi odamlar va soyalarni yengillashtiradi.
+- GPS yo'li endi orqa fonda hisoblanadi: missiya manzili bor paytda har soniyada bo'ladigan qisqa qotish yo'qoldi.
+
 ## v0.9.45 (2026-12-14)
 - Chorsu bozori va Amir Temur haykali yangidan, o'zimiz modellashtirgan: Chorsu gumbazi endi haqiqiy bino ko'rinishida, xiyobondagi haykal ham to'rtburchak quti emas.
 

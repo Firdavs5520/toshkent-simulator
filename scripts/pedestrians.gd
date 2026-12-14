@@ -179,6 +179,9 @@ func _walk(p: Dictionary) -> void:
 	else:
 		Humanoid.prop(p["node"], "", false)
 
+## Piyodalar ko'rinadigan eng uzoq masofa (main._perf_guard kuchsiz kompyuterda kamaytiradi).
+var max_vis := 115.0
+
 func _physics_process(delta: float) -> void:
 	SpikeLog.begin("pedestrians:ph")
 	_sl_physics_process(delta)
@@ -202,10 +205,10 @@ func _sl_physics_process(delta: float) -> void:
 		var node: Node3D = p["node"]
 		var cur := ped_pos(p)
 		var dist := cur.distance_to(pp)
-		var near := dist < 110.0
+		var near := dist < 90.0
 		# uzoqdagilar (55 m dan narida) har 3-kadrda yangilanadi, o'tkazilgan vaqt yig'iladi
 		delta = base_d + float(p.get("acc", 0.0))
-		if dist > 55.0 and (i + fr) % 3 != 0:
+		if dist > 55.0 and (i + fr) % (6 if dist > 110.0 else 3) != 0:
 			p["acc"] = delta
 			continue
 		p["acc"] = 0.0
@@ -292,7 +295,7 @@ func _sl_physics_process(delta: float) -> void:
 			var q: Dictionary = peds[int(p["pair"])]
 			node.rotation.y = _face(p, signf(float(q["along"]) - float(p["along"])))
 		node.position = ped_pos(p)
-		var vis := dist < minf(150.0, main.view_distance)
+		var vis := dist < minf(max_vis, main.view_distance)
 		node.visible = vis
 		Humanoid.set_active(node, vis and near)
 		if vis and near:
