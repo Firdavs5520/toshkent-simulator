@@ -1,2 +1,7 @@
 # Master ro'yxat holati. Qator: raqam<TAB>holat<TAB>izoh. Holatlar: yangi, olindi:<EGA>, qisman, bajarildi, rad.
 # Threadlar o'z bandini olganda va bitirganda shu yerga yozadi, keyin: python3 tools/masterlist/build.py
+128	bajarildi	PR 46 (v0.9.57+)
+170	bajarildi	PR 46
+177	bajarildi	PR 46
+763	bajarildi	PR 47
+1953	bajarildi	PR 47
