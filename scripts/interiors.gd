@@ -13,6 +13,7 @@ const Humanoid = preload("res://scripts/humanoid.gd")
 const Sound = preload("res://scripts/sound.gd")
 const SignPad = preload("res://scripts/sign_pad.gd")
 const MetroStation = preload("res://scripts/metro_station.gd")
+const HomeFlat = preload("res://scripts/home_flat.gd")
 
 const BASE := Vector3(16000, 0, 16000)
 const H := 4.2
@@ -46,6 +47,7 @@ const ROOMS := {
 	"kino": {"t": "Kinoteatr", "k": "service", "w": 16.0, "d": 12.0, "h": [10, 24], "slot": 14, "who": "Kassir",
 		"line": "Qaysi seansga? Bugun yangi film bor."},
 	"metro": {"t": "Metro", "k": "metro", "w": 21.0, "d": 112.0, "h": [5, 24], "slot": 15},
+	"home": {"t": "Uyingiz", "k": "home", "w": 9.6, "d": 10.5, "h": [0, 24], "slot": 16},
 }
 
 const MONTHS := ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"]
@@ -181,7 +183,7 @@ func enter(id: String) -> bool:
 		main.hud.toast("Avval mashinadan tushing", Color(1, 0.6, 0.3))
 		return false
 	if int(main.police.wanted) > 0:
-		main.hud.toast("Qidiruvdasiz: qo'riqchi ichkariga kiritmaydi", Color(1, 0.45, 0.35))
+		main.hud.toast("Qidiruvdasiz: militsiyani uyingizga boshlab bormang" if id == "home" else "Qidiruvdasiz: qo'riqchi ichkariga kiritmaydi", Color(1, 0.45, 0.35))
 		return false
 	if not is_open(id):
 		_wait_open(id)
@@ -826,6 +828,8 @@ func _build(id: String) -> void:
 			_build_school(w, d)
 		"cafe", "counter":
 			_build_food(id, w, d)
+		"home":
+			HomeFlat.build(self)
 		"metro":
 			metro = MetroStation.new()
 			room.add_child(metro)
@@ -851,6 +855,10 @@ func _on_enter(id: String) -> void:
 			_say("Administrator", "Assalomu alaykum! Ro'yxatdan o'tish qabulxonada, o'ng tomonda.")
 		"fastfud", "somsa":
 			_say("Kassir", "Xush kelibsiz! Buyurtma kassada.")
+		"home":
+			main.hud.toast("Uyingiz: karavot, oshxona, dush. Har ish o'z joyida", UI.CYAN)
+			if String(main.state.pet) != "":
+				_say(String(main.state.pet), "Miyov!" if main.state.pet == "Mushuk" else "Vov!")
 		"metro":
 			_say("Navbatchi", "Xush kelibsiz! Kartani turniketga tekkizing, eskalatorda o'ngda turing.")
 		"choyxona", "osh", "kabob":
@@ -2662,7 +2670,7 @@ func place_entrances(force := false) -> void:
 		return
 	var pp: Vector3 = main.player_pos()
 	for id in ROOMS:
-		if entrances.has(id) or not main.city.real_pois.has(id):
+		if id == "home" or entrances.has(id) or not main.city.real_pois.has(id):
 			continue
 		var q: Vector2 = main.city.real_pois[id]
 		if not force and Vector2(pp.x, pp.z).distance_to(q) > 300.0:

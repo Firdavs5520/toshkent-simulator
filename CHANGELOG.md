@@ -1,5 +1,11 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.41 (2026-12-14)
+- O'z uyingiz endi haqiqiy kvartira: "Uy va garaj" eshigidan kirasiz. Dahliz, hammom, oshxona, yotoqxona va mehmonxona, deraza ortida kechki Chilonzor.
+- Har ish o'z joyida: karavotda uxlaysiz (kechasi ertalabgacha, kunduzi 2 soat dam), dushda yuvinasiz, plitada osh damlaysiz (qolgani muzlatkichga tushadi), muzlatkichdan ovqat olasiz, choy damlaysiz, supurgi bilan uyni tozalaysiz, kir yuvasiz.
+- Sotib olingan jihozlar uyda ko'rinadi: divan, televizor (yangiliklar), kompyuter (blog), kir yuvish mashinasi, konditsioner. Mushuk yoki it gilam ustida kutib oladi, erkalasa kayfiyat ko'tariladi.
+- Uy iflos bo'lsa kiyim va idishlar sochilib yotadi. Jihoz sotib olish va garaj dahlizdagi "Uy daftari"da.
+
 ## v0.9.40 (2026-12-14)
 - Qo'l jangi: piyoda yurganda G yoki sichqonchaning chap tugmasi bilan musht urasiz, B yoki o'ng tugma bilan himoyalanasiz (himoyada zarba 4 baravar kam o'tadi).
 - Kechasi bezorilar pul so'rasa, endi ularni urib quvib yuborish ham mumkin: har biri 3 zarbadan yiqiladi, yutsangiz obro' +3. Yaqinda militsiya mashinasi bo'lsa bezorilar qochib qoladi.

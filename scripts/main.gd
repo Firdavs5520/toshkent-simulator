@@ -455,6 +455,8 @@ func _boot() -> void:
 		_ba_shots()
 	elif "--prisontest" in args:
 		_prison_test()
+	elif "--hometest" in args:
+		_home_test()
 	elif "--fighttest" in args:
 		_fight_test()
 	elif "--chaseshots" in args:
@@ -3235,6 +3237,76 @@ func _bump_test() -> void:
 		await _shot("/tmp/bump_%d.png" % i)
 	var ok: bool = best["st"] == "react" and int(best["bumps"]) >= 5 and int(state.rep) < rep0
 	print("BUMP RESULT ", "OK" if ok else "FAIL", " ", seen, " rep ", rep0, "->", state.rep)
+	get_tree().quit()
+
+## O'z uyingiz (30): kvartira xonalari, uxlash, ovqat, dush: /tmp/home_N.png
+func _home_test() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 19.5
+	state.money = 2000000
+	state.furniture = ["Divan", "Televizor", "Kompyuter", "Kir yuvish mashinasi"]
+	state.pet = "Mushuk"
+	state.home_clean = 0.3
+	if OS.get_environment("PREVIEW") != "":
+		settings.data["quality"] = 3
+		settings.apply()
+	_update_env(true)
+	_exit_car()
+	await get_tree().create_timer(2.0).timeout
+	var hp: Vector3 = city.poi_nodes["home"]
+	_place_on_foot(hp + Vector3(1.0, 0.3, 0))
+	await get_tree().create_timer(0.5).timeout
+	_check_poi()
+	var entered: bool = interiors.enter("home")
+	await get_tree().create_timer(1.5).timeout
+	var o: Vector3 = interiors.origin
+	print("HOME entered ", entered, " inside ", interiors.inside, " spots ", interiors.spots.size(), " seats ", interiors.seats.size())
+	await _shot("/tmp/home_0.png")
+	var cams := [[Vector3(0.3, 1.65, 0.5), Vector3(-0.2, 1.0, 6.5)], [Vector3(-1.2, 1.7, 1.4), Vector3(-4.6, 0.8, 1.2)],
+		[Vector3(-1.2, 1.7, 3.2), Vector3(-4.4, 0.8, 5.6)], [Vector3(1.2, 1.7, 5.9), Vector3(4.2, 0.6, 1.2)],
+		[Vector3(-0.4, 1.8, 6.8), Vector3(0.5, 0.5, 10.0)], [Vector3(4.2, 1.8, 7.0), Vector3(-4.0, 0.5, 9.5)]]
+	free_cam = true
+	for i in cams.size():
+		cam.global_position = o + cams[i][0]
+		cam.look_at(o + cams[i][1], Vector3.UP)
+		cam.reset_physics_interpolation()
+		await get_tree().create_timer(0.6).timeout
+		await _shot("/tmp/home_%d.png" % (i + 1))
+	for c in interiors.ceilings:
+		c.visible = false
+	cam.global_position = o + Vector3(0, 15.0, 3.0)
+	cam.look_at(o + Vector3(0, 0, 5.4), Vector3.UP)
+	cam.reset_physics_interpolation()
+	await get_tree().create_timer(0.6).timeout
+	await _shot("/tmp/home_plan.png")
+	for c in interiors.ceilings:
+		c.visible = true
+	free_cam = false
+	# harakatlar: dush, choy, osh (pul), muzlatkich, tozalash, uxlash
+	interiors.instant = true
+	var HF = interiors.HomeFlat
+	var e0: float = state.energy
+	await HF._shower()
+	var f0 := int(state.fridge)
+	await HF._fridge()
+	var fridge_ok := int(state.fridge) == f0 - 1
+	var m0 := int(state.money)
+	await HF._cook()
+	menus._seq_done.call()
+	menus.hide_all()
+	var cook_ok := int(state.money) < m0 and int(state.fridge) >= f0 + 2
+	await HF._clean()
+	var clean_ok: bool = float(state.home_clean) >= 0.99
+	state.hour = 22.0
+	var d0 := int(state.day)
+	await HF._sleep()
+	var sleep_ok: bool = int(state.day) == d0 + 1 and absf(float(state.hour) - 8.0) < 0.01 and float(state.energy) >= 99.0
+	interiors.leave_now()
+	await get_tree().create_timer(0.5).timeout
+	var out_ok: bool = interiors.inside == ""
+	var ok: bool = entered and fridge_ok and cook_ok and clean_ok and sleep_ok and out_ok
+	print("HOME RESULT ", "OK" if ok else "FAIL", " fridge ", fridge_ok, " cook ", cook_ok, " clean ", clean_ok, " sleep ", sleep_ok, " out ", out_ok, " e ", e0, "->", state.energy)
 	get_tree().quit()
 
 ## Qo'l jangi (25): bezorilarni yengish, o'tkinchiga hujum, hushdan ketish: /tmp/fight_N.png
