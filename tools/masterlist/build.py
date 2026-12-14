@@ -27,6 +27,7 @@ STAGES = {
     6: "Kundalik hayot, telefon, militsiya, HUD, ovoz", 7: "Fasllar, bayramlar, mayda detallar",
     8: "Boshqa tumanlar (Shayxontohurdan keyin)", 9: "Mobil va do'konlar (eng oxiri)",
 }
+APPROVED = "2026-12-14 13:49 Firdavs: \"hammasini qil\" (1-2025 hammasi, navbat tartibida)"
 ST_MARK = {"~": "qisman", "+": "sodda"}
 
 
@@ -103,11 +104,12 @@ def main():
     texts = [i["x"].lower() for i in items]
     dup = {t for t in texts if texts.count(t) > 1}
     assert not dup, f"duplicate items: {list(dup)[:5]}"
-    out = {"version": 1, "types": TYPES, "owners": OWNERS, "stages": STAGES,
+    out = {"version": 1, "approved": APPROVED, "types": TYPES, "owners": OWNERS, "stages": STAGES,
            "groups": [{"code": g["code"], "name": g["name"]} for g in groups], "items": items}
     with open(os.path.join(ROOT, "production/master-list.json"), "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
     md = ["# Master ishlar ro'yxati", "",
+          f"TASDIQLANGAN: {APPROVED}.", "",
           f"Jami {len(items)} ta ish. Manba: tools/masterlist/items_*.txt, holat: production/master-status.tsv.",
           "Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat = bosqich (1 birinchi).", ""]
     for g in groups:
