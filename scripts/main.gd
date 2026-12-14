@@ -2646,15 +2646,18 @@ func _pt_stats(tag: String) -> void:
 ## Kobra modeli: tashqaridan 5 burchak, eshik ochiq, haydash va salon (--kobrashots --tag=new). Rasmlar /tmp/ks_<tag>_*.png
 func _kobra_shots() -> void:
 	var tag := "x"
+	var ci := 0
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--tag="):
 			tag = a.substr(6)
+		if a.begins_with("--car="):
+			ci = int(a.substr(6))
 	start_game(3, true)
 	state.tut = 5
 	state.hour = 15.0
 	_update_env(true)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	car.set_spec(0, {})
+	car.set_spec(ci, {})
 	var p := Vector3(5, 0, -150)
 	car.reset_to(p, 0.0)
 	_snap_camera()

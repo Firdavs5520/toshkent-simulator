@@ -374,7 +374,7 @@ def trims(parts, M):
             bt = S.belt(z)
             if name.startswith("door") or name == "body":
                 # B pillar + quarter divider blackout
-                if abs(x) > 0.5 and y > bt + 0.012 and (-0.262 < z < -0.105 or -0.842 < z < -0.785):
+                if abs(x) > 0.5 and abs(n.x) > 0.5 and y > bt + 0.012 and (-0.262 < z < -0.105 or -0.842 < z < -0.785):
                     f.material_index = ib
                 # belt rubber strip
                 elif abs(x) > 0.6 and bt - 0.004 < y < bt + 0.017 and -1.1 < z < 0.75:

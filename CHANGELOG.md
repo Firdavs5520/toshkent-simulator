@@ -1,5 +1,10 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.22 (2026-12-14)
+- Uchta yangi mashina modeli, o'zimiz yasadik: Neksus (ixcham sedan), Uchqun (kichik xetchbek) va Matis (juda kichik shahar mashinasi). Har birining o'z o'lchami, g'ildirak bazasi va salon joyi bor, eshiklar ochiladi, rul aylanadi.
+- Oldin bu mashinalar o'rnida kichraytirilgan Kobra chiqardi.
+- Kobra: tom ustidagi qora chiziqlar olib tashlandi.
+
 ## v0.9.21 (2026-12-14)
 - Chorsu bozorida ziravor rastalari: rangli ziravor uyumlari va havoda chang.
 - Kechasi (19:30 dan 7:00 gacha) rastalar brezent bilan yopiladi, sotuvchilar uyga ketadi.
