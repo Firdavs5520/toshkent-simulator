@@ -46,12 +46,6 @@
 330	bajarildi	PR 51 (uy: g'isht), devor wall1: paxsa ko'rinadi
 331	qisman	BIN: devor/uy tagida chang-namlik izi (tuz izi hali yo'q)
 337	bajarildi	PR 51 (gaz quvuri + hisoblagich har uyda), darvoza ustidan U-quvur
-331	bajarildi	PR 57: chang izi + oq tuz chizig'i (uy va devor)
-333	bajarildi	PR 37/57: suv baki, likopcha, TV antenna
-336	bajarildi	PR 57: devordan oshgan tok va anor (wgreen0/1)
-338	bajarildi	PR 57: darvoza ustunida elektr hisoblagich
-327	qisman	PR 57: h7 tashlandiq, h8 qurilayotgan (sotuvdagi, boy hovli hali yo'q)
-328	bajarildi	PR 57: 4 temir + gate4 o'ymakor yog'och darvoza
 1009	bajarildi	PR 56 + A-pillar fix (Kobra salon, clean paint, clear glass)
 975	bajarildi	osm_traffic OWN_COLS (oq, kumush, qora, kulrang, qizil)
 1010	bajarildi	PR 60 (auto headlights night/rain/fog, brake light)
@@ -82,6 +76,15 @@
 1166	qisman	ANI: foot_ik qiyalikda oyoq tagi buriladi (o'yinchi)
 1223	qisman	ANI: scripts/head_look.gd o'yinchi boshi yaqin odamga buriladi; NPC va qiziq narsalar keyin
 1162	qisman	ANI: pedestrians.gd M_BagWalk/M_Carry + bag/box (bor)
+879	bajarildi	PR 63: assets/vehicles/avtobus.glb (o'z bpy modeli)
+880	bajarildi	PR 63: 23 o'rindiq, tutqichlar, validatorlar, kabina
+901	bajarildi	PR 63: sign_front/side/rear LED + raqam
+894	bajarildi	PR 63: osm_buses oldidagi mashina/chiroq oldida to'xtaydi
+891	bajarildi	PR 63: buses.request_stop + eshik ochiladi
+881	qisman	PR 63: eshik animatsiyasi bor, ovoz yo'q
+885	qisman	PR 63: request_bus/board_player API; eshikdan kirish animatsiyasi yo'q
+899	qisman	PR 63: bekatda to'xtash, o'ng bo'lak; signal yo'q
+904	bajarildi	PR avtobus: map_tour --tourbus: kutish->minish->yurish->Stadionda tushish, xatosiz
 4	bajarildi	v0.9.58
 27	bajarildi	v0.9.58
 34	bajarildi	v0.9.58
@@ -95,7 +98,3 @@
 1153	qisman	ANI: O_Salom + O_QolBerish (chap qo'l ko'ksida)
 1173	qisman	ANI: O_Chaqir sotuvchi chaqirig'i (Chorsu sotuvchilari)
 1174	qisman	ANI: O_Savdo, O_Yoq (Chorsu xaridorlari)
-327	bajarildi	PR 57: h7 tashlandiq, h8 qurilayotgan, h9 boy hovli (sotuv belgisi o'yin tizimida)
-329	bajarildi	PR 35/37: darvoza ustida gcanopy, uylarda o'ymakor eshik
-334	bajarildi	PR 37: h2 tomida o'rik
-335	qisman	PR 57: so'ri+ishkom, tandir, gulzor (hovli ichi ochiq darvozada ko'rinishi keyin)

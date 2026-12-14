@@ -3454,6 +3454,10 @@ func top_info() -> Array:
 		return ["taxi", "%s so'm  ·  %.1f km qoldi" % [UI.fmt(fare), left / 1000.0]]
 	if j != null and String(j.kind) == "damoq" and int(j.cur) < j.stages.size():
 		return ["route", "Keyingi bekat  ·  %d / %d" % [int(j.cur) + 1, j.stages.size()]]
+	var bs = main.city.get("buses") if main.city != null else null
+	if bs != null and bs.riding != null:
+		var rt: Dictionary = bs.route_of(bs.riding)
+		return ["route", "№%s  ·  Keyingi bekat: %s" % [String(rt.get("ref", "")), bs.next_stop_name()]]
 	var I = main.interiors
 	if I != null and I.inside == "metro" and I.metro != null and String(I.metro.stage) == "ride":
 		return ["metro", "Keyingi bekat  ·  " + String(I.metro.name_of(int(I.metro.dest)))]
