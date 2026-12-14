@@ -383,6 +383,10 @@ var _bcount := 0
 var _vc_gen := 0                  # kesh qayta qurilganda oshadi
 var _layer: _Layer = null
 var _layer_key := ""
+## HUD uslubi beradigan ranglar (bir marta o'rnatiladi; o'zgarsa qatlam qayta quriladi).
+var road_col := Color(1, 1, 1)          # yo'l rangi (alfa darajaga qarab ko'paytiriladi)
+var bld_col := Color(1, 1, 1, -1.0)     # bino rangi; alfa < 0 bo'lsa standart xira oq
+var route_col := ICE                    # navigator yo'li
 
 ## Statik qatlam: binolar va yo'llar dunyo koordinatalarida uchburchak massiv sifatida.
 class _Layer extends Node2D:
@@ -399,7 +403,7 @@ func _layer_update(k: float, night: float) -> void:
 		_layer.show_behind_parent = true
 		_layer.use_parent_material = true
 		add_child(_layer)
-	var key := "%d|%d|%d|%d" % [_vc_gen, int(big), roundi(log(maxf(k, 0.001)) / log(1.15)), roundi(night * 10.0)]
+	var key := "%d|%d|%d|%d|%s|%s" % [_vc_gen, int(big), roundi(log(maxf(k, 0.001)) / log(1.15)), roundi(night * 10.0), road_col.to_html(), bld_col.to_html() + str(bld_col.a < 0.0)]
 	if key == _layer_key:
 		return
 	_layer_key = key
@@ -407,7 +411,7 @@ func _layer_update(k: float, night: float) -> void:
 	var px := 1.0 / maxf(k, 0.0001)      # 1 ekran pikseli dunyo metrlarida
 	var tris: Array = []
 	if k > 0.16:
-		var bc := Color(1, 1, 1, (0.09 if big else 0.13) * (1.0 - 0.3 * night))
+		var bc := Color(1, 1, 1, (0.09 if big else 0.13) * (1.0 - 0.3 * night)) if bld_col.a < 0.0 else bld_col
 		var bi := PackedInt32Array()
 		var bp := PackedVector2Array()
 		var bcol := PackedColorArray()
@@ -433,7 +437,7 @@ func _layer_update(k: float, night: float) -> void:
 		var rw: Array = RANK_W[clampi(rk, 0, 6)]
 		var wpx: float = float(rw[0]) * wmul * zk
 		_strip(sh, e[0], (wpx + 1.6) * px, px, shade)
-		_strip(wh, e[0], wpx * px, px, Color(1, 1, 1, float(rw[1])))
+		_strip(wh, e[0], wpx * px, px, Color(road_col, road_col.a * float(rw[1])))
 	tris.append(sh)
 	tris.append(wh)
 	_layer.tris = tris
@@ -580,7 +584,7 @@ func _draw_vector() -> void:
 	var path: PackedVector2Array = main.route
 	if path.size() >= 2:
 		var pts := xf * path
-		var rc := Color(1.0, 0.85, 0.1) if main.settings.data.get("colorblind", false) else ICE
+		var rc := Color(1.0, 0.85, 0.1) if main.settings.data.get("colorblind", false) else route_col
 		draw_polyline(pts, Color(rc, 0.16), 14.0, true)
 		draw_polyline(pts, Color(rc, 0.3), 9.0, true)
 		draw_polyline(pts, rc, 4.4, true)
