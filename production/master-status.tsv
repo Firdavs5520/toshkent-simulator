@@ -127,6 +127,12 @@
 1238	olindi:ODM	people thread
 1239	olindi:ODM	people thread
 332	bajarildi	PR 74: hovlilarda to'y chodiri (~20 ta)
+119	bajarildi	PR yo'llar-5: lyuklar (aylana, halqa, cho'kkan yamoq) + road_bump_at
+124	bajarildi	PR yo'llar-5: chuqurga tushganda silkinish + ovoz
+126	bajarildi	PR yo'llar-5: pud_wet, ko'lmak ~6 daq quriydi
+316	bajarildi	PR yo'llar-5: lyuk qopqog'ida TOSHKENT bo'rtma yozuv
+318	bajarildi	PR yo'llar-5: lyuk ustidan "taq" ovozi (o'z sintez)
+591	qisman	PR yo'llar-5: asta qurish bor; aks maxsus emas (SSR/roughness)
 1050	bajarildi	PR (player_car surface grip from OSM surface/smoothness + offroad)
 1205	qisman	ANI: O_SoyabonWalk/O_SoyabonTur + umbrella prop; yomg'irda 70% piyoda soyabon ochadi (pedestrians.gd)
 1213	qisman	ANI: kitob buyumi qo'lda (Humanoid.prop "book")

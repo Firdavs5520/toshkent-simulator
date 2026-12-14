@@ -1525,7 +1525,7 @@ func _build_shisha(m, city) -> void:
 	tlr.add_child(top_txt)
 	top_line.add_child(tlr)
 	top_line.visible = false
-	UI.anchor(top_line, 0.5, 0, 0.5, 0, -220, 22, 220, 74)
+	UI.anchor(top_line, 0.5, 0, 0.5, 0, -260, 104, 260, 156)   # kompas ostida
 	add_child(top_line)
 	dmg_sil = DamageSil.new()
 	UI.anchor(dmg_sil, 1, 1, 1, 1, -600, -190, -520, -60)
