@@ -1800,6 +1800,36 @@ func _kit_building(kb, roofs: _Mesh, faces: PackedVector3Array, kind: int, lv: i
 	return true
 
 
+## Eski shahar hovli uylari o'zimiz yasagan 3D modellar bilan (bld_kit.put_house, tools/bldkit/houses.py).
+## Hozircha faqat Shayxontohur tumanida (Firdavs: avval shu tuman to'liq); qolgan joyda eski prizma.
+const HOUSE_KIT_AREA := Rect2(900.0, 500.0, 3600.0, 3200.0)
+var _no_house_kit := "--nohousekit" in OS.get_cmdline_user_args()   # solishtirish uchun (oldin/keyin suratlar)
+
+func _kit_house(kb, faces: PackedVector3Array, kind: int, lv: int, h: float,
+		poly: PackedVector2Array, obb: Array, seed_v: int) -> bool:
+	if kb == null or kind != KIND_MAHALLA or lv > 2 or h > 8.0 or _no_house_kit:
+		return false
+	var c := Vector2(float(obb[0]), float(obb[1]))
+	if not HOUSE_KIT_AREA.has_point(c) or _rectness(poly, obb) < 0.75:
+		return false
+	var street := Vector2.ZERO
+	var r: Dictionary = graph.nearest_road(c, 45.0, 0)
+	if not r.is_empty():
+		street = (r["point"] as Vector2) - c
+	if not kit.put_house(kb, obb, street, lv >= 2 or h > 5.5, seed_v):
+		return false
+	var n := poly.size()
+	for i in n:
+		var a := poly[i]
+		var e := poly[(i + 1) % n]
+		var A := Vector3(a.x, 0, a.y)
+		var B := Vector3(e.x, 0, e.y)
+		var Ah := Vector3(a.x, minf(h, 7.0), a.y)
+		var Bh := Vector3(e.x, minf(h, 7.0), e.y)
+		faces.append_array([A, B, Bh, A, Bh, Ah])
+	return true
+
+
 func _tile_buildings(node: Node3D, list: Array) -> void:
 	var walls := {}       # material -> _Mesh
 	var roofs := _Mesh.new()
@@ -1821,6 +1851,8 @@ func _tile_buildings(node: Node3D, list: Array) -> void:
 		var h := float(b[2])
 		var seed_v := int(b[5])
 		var obb: Array = b[6]
+		if _kit_house(kb, faces, kind, int(b[3]), h, poly, obb, seed_v):
+			continue
 		if _kit_building(kb, roofs, faces, kind, int(b[3]), poly, obb, seed_v):
 			continue
 		var fit := _model_fit(kind, int(b[3]), h, poly, obb, seed_v)
