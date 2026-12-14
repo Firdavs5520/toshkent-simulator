@@ -157,3 +157,4 @@
 1054	bajarildi	vehicle_dyn: mexanikada o'chib qoladi (antistall o'chiq), 1-uzatmada qayta o't oladi, drive_hud yozadi
 1055	qisman	evakuator telefon orqali bor (menus tow); itarish yo'q
 1112	bajarildi	PR (tests/unit/radars/test_fine_flow.gd: kamera -> SMS -> 50% -> to'liq -> x2 bir marta)
+1111	bajarildi	PR (8 ta haqiqiy OSM kamera joyi SHXda + qoida bo'yicha qolganlari; tuman tashqarisidagilar olib tashlandi: 948 -> 116)

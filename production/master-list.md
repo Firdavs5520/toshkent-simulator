@@ -1168,7 +1168,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1108. [Q] Mast holatda haydash tekshiruvi (alkotester) — 18+ qoidaga mos — HAY
 1109. [Q] Ko'rsatkich: guvohnoma ballari, mahrum qilish (bor) — telefon hujjatlarida — HAY (qisman)
 1110. [Q] Pora mexanikasi yo'q: urinishda qo'shimcha jazo (bor) — sahnada tekshirish — HAY (qisman)
-1111. [Q] Radar kameralari Shayxontohurdagi haqiqiy joylarda (949 ta umumiy, SHX dagilarni tekshirish) — HAY
+1111. [Q] Radar kameralari Shayxontohurdagi haqiqiy joylarda (949 ta umumiy, SHX dagilarni tekshirish) — HAY (bajarildi)
 1112. [K] Jarima oqimi testi: kamera → SMS → to'lov → chegirma → kechikish — HAY (bajarildi)
 
 ## S. Qahramon yaratish (1113-1140, navbat 5)
