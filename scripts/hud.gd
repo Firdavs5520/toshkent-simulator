@@ -1282,6 +1282,15 @@ func _build_shisha(m, city) -> void:
 	add_child(street_box)
 	where_l = lbl("", 20, "bold", WHITE)
 	street_box.add_child(where_l)
+	var dl_hold := Control.new()
+	dl_hold.custom_minimum_size = Vector2(0, 2)
+	dl_hold.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	street_box.add_child(dl_hold)
+	dist_line = ColorRect.new()
+	dist_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dist_line.color = Color(_dist_col, 0.75)
+	dist_line.size = Vector2(28, 2)
+	dl_hold.add_child(dist_line)
 	area_l = lbl("", 14, "body", Color(1, 1, 1, 0.72))
 	area_l.add_theme_font_override("font", UI.body_font(400))
 	street_box.add_child(area_l)
@@ -2742,10 +2751,35 @@ func _street() -> void:
 	if main.story != null:
 		a = main.story.district(p2)
 	area_l.text = (a.to_upper() if STYLE != "shisha" else a) if a != s else ""
+	if a != "":
+		_dist_col = district_accent(a)
+		area_l.add_theme_color_override("font_color", Color(WHITE.lerp(_dist_col, 0.55), 0.85))
+		if dist_line != null:
+			dist_line.color = Color(_dist_col, 0.75)
 	if a != "" and a != _last_dist:
 		if _last_dist != "":
 			district_reveal(a)
 		_last_dist = a
+
+## Tuman urg'u rangi (shisha maslahati 53): har tumanning o'z mayin rangi, faqat tuman nomi,
+## tuman kartasi chizig'i va ko'cha nomi ostidagi chiziqda. Yo'l va vazifa rangi doim havorang qoladi.
+const DIST_ACCENT := [["chilonzor", Color(0.42, 0.86, 0.82)], ["yunusobod", Color(0.55, 0.9, 0.55)],
+	["mirzo ulug", Color(0.55, 0.7, 1.0)], ["shayxontohur", Color(0.98, 0.78, 0.45)], ["eski shahar", Color(0.98, 0.78, 0.45)],
+	["chorsu", Color(0.98, 0.72, 0.42)], ["olmazor", Color(0.75, 0.9, 0.5)], ["yakkasaroy", Color(1.0, 0.66, 0.7)],
+	["mirobod", Color(1.0, 0.82, 0.5)], ["sergeli", Color(0.85, 0.75, 1.0)], ["yashnobod", Color(0.6, 0.85, 1.0)],
+	["bektemir", Color(0.8, 0.85, 0.65)], ["uchtepa", Color(0.5, 0.88, 0.9)], ["yangihayot", Color(0.7, 1.0, 0.8)],
+	["olmazor", Color(0.75, 0.9, 0.5)]]
+static func district_accent(name_t: String) -> Color:
+	var lo := name_t.to_lower()
+	for d in DIST_ACCENT:
+		if String(d[0]) in lo:
+			return d[1]
+	# nomdan barqaror mayin rang (qaytadan kirganda o'zgarmaydi)
+	var h := float(abs(name_t.hash()) % 360) / 360.0
+	return Color.from_hsv(h, 0.32, 1.0)
+
+var _dist_col := Color(0.62, 0.88, 1.0)
+var dist_line: ColorRect
 
 ## Yoqilg'i kam bo'lsa bir marta eng yaqin zapravkagacha masofa aytiladi (55-maslahat).
 var _fuel_warned := false
@@ -2840,7 +2874,8 @@ func district_reveal(name_t: String) -> void:
 	_dist_card = c
 	var stg := Glass.Stage.new()
 	c.add_child(stg)
-	var cap := Glass.cap(Lang.t("TUMAN"), 12, Glass.ICE)
+	var acc := district_accent(name_t)
+	var cap := Glass.cap(Lang.t("TUMAN"), 12, acc)
 	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	Glass.place(cap, 0, 150, 1920, 18)
 	stg.add_child(cap)
@@ -2849,7 +2884,7 @@ func district_reveal(name_t: String) -> void:
 	Glass.place(big, 0, 172, 1920, 60)
 	stg.add_child(big)
 	var ln := ColorRect.new()
-	ln.color = Color(Glass.ICE, 0.7)
+	ln.color = Color(acc, 0.8)
 	ln.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	Glass.place(ln, 960, 240, 0, 1)
 	stg.add_child(ln)

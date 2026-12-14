@@ -1,5 +1,9 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.31 (2026-12-14)
+- Har tumanning o'z mayin rangi: Chilonzor firuza, Shayxontohur va Chorsu oltin, Yunusobod yashil, Mirzo Ulug'bek ko'k... Tuman nomi, ko'cha nomi ostidagi chiziq va "Tuman" kartasi shu rangda. Yo'l va vazifa rangi o'zgarmaydi.
+- Ichki: har versiyada 25 ta interfeys ekrani haqiqiy xaritada avtomatik suratga olinadi va oldingi versiya bilan solishtiriladi (o'zgargan joylar qizil bilan belgilanadi).
+
 ## v0.9.30 (2026-12-14)
 - Kiyim do'konida kiyib ko'rish xonasi: kamera ro'parangizda, o'ngda shisha karta. Kiyimni bosing, darhol kiyib ko'rasiz (pulsiz). Yoqsa "Sotib olish", yoqmasa "Qaytarish"; sotib olmasdan chiqsangiz eski kiyim qaytadi.
 - Mini-o'yinlarda (osh damlash, mashina ta'miri) bosqich halqasi: nechta bosqich bajarilgani bir qarashda ko'rinadi.
