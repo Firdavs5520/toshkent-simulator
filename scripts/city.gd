@@ -1185,7 +1185,7 @@ func _prison() -> void:
 			box(Vector3(c.x + dx, 6, c.y + dz), Vector3(4, 12, 4), w)
 	_building(Vector3(c.x, 0, c.y - 18), Vector3(40, 10, 14), style(Color8(150, 146, 140), Color8(40, 44, 48), Color8(120, 116, 110)))
 	plane(Vector3(c.x, 0.09, c.y), Vector2(68, 68), m(Color(0.45, 0.44, 0.42), 0.9))
-	_sign("QAMOQXONA", Vector3(c.x, 8.5, c.y + 35.9), PI, Color(0.9, 0.9, 0.9))
+	_sign("QAMOQXONA", Vector3(c.x, 8.5, c.y + 35.9), 0.0, Color(0.9, 0.9, 0.9))
 	labels.append(["Qamoqxona", c])
 
 func _light_mat(axis: String, colr: String, c: Color) -> StandardMaterial3D:

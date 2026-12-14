@@ -121,6 +121,7 @@ var waypoint = null
 var view_distance := 700.0
 var max_lights := 24
 var in_prison := 0.0
+var prison   # prison.gd: o'ynaladigan qamoqxona (22)
 var _reset_cd := 0.0   # R (mashinani qaytarish) kutish vaqti
 var temp_vehicle := false
 var temp_fuel := 40.0
@@ -245,6 +246,9 @@ func _boot() -> void:
 	police = Police.new()
 	add_child(police)
 	police.setup(self)
+	prison = preload("res://scripts/prison.gd").new()
+	add_child(prison)
+	prison.setup(self)
 	weather = Weather.new()
 	weather.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(weather)
@@ -445,6 +449,8 @@ func _boot() -> void:
 		_routeline_shots()
 	elif "--batest" in args:
 		_ba_shots()
+	elif "--prisontest" in args:
+		_prison_test()
 	elif "--chaseshots" in args:
 		_chase_shots()
 	elif "--policeshots" in args:
@@ -1403,6 +1409,8 @@ func start_game(slot: int, fresh: bool) -> void:
 		if float(state.prison) > 0.0:
 			_place_on_foot(Vector3(prison_pos().x, 0.3, prison_pos().y))
 			in_prison = float(state.prison)
+			if prison != null:
+				prison.enter()
 		elif bool(state.on_foot) or state.impounded:
 			_place_on_foot(state.player_pos + Vector3(0, 0.3, 0))
 		_snap_camera()
@@ -1811,6 +1819,8 @@ func arrest(level: int) -> void:
 	foot.position = Vector3(prison_pos().x, 0.3, prison_pos().y)
 	foot.velocity = Vector3.ZERO
 	radio.siren(false)
+	if prison != null:
+		prison.enter()
 	hud.toast("Ushlandingiz! Qamoqxona: %d s" % int(in_prison), Color(1, 0.4, 0.35))
 	save_game()
 
@@ -1987,6 +1997,10 @@ func _unhandled_input(e: InputEvent) -> void:
 		else:
 			_try_enter_car(true)
 	elif e.is_action_pressed("interact"):
+		if in_prison > 0.0:
+			if prison != null:
+				prison.interact()
+			return
 		if interiors.interact():
 			return
 		if _poi_near != "" and interiors.has_room(_poi_near) and mode == "foot":
@@ -2107,10 +2121,16 @@ func _sl_physics_process(delta: float) -> void:
 	else:
 		car.idle(delta)
 		if in_prison > 0.0:
-			# qamoqxona hovlisidan chiqib bo'lmaydi
-			foot.walk(delta, inp, cam_yaw)
-			foot.position.x = clampf(foot.position.x, prison_pos().x - 32.0, prison_pos().x + 32.0)
-			foot.position.z = clampf(foot.position.z, prison_pos().y - 32.0, prison_pos().y + 32.0)
+			# qamoqxona hovlisidan chiqib bo'lmaydi (darvoza ochiq bo'lsa, o'rtasidan o'tish mumkin)
+			if prison != null and prison.working():
+				foot.velocity = Vector3.ZERO
+			else:
+				foot.walk(delta, inp, cam_yaw)
+			if prison != null and prison.built:
+				prison.clamp_player()
+			else:
+				foot.position.x = clampf(foot.position.x, prison_pos().x - 32.0, prison_pos().x + 32.0)
+				foot.position.z = clampf(foot.position.z, prison_pos().y - 32.0, prison_pos().y + 32.0)
 		elif interiors.frozen():
 			foot.velocity = Vector3.ZERO
 		else:
@@ -2223,7 +2243,7 @@ func _check_poi() -> void:
 	_poi_near = ""
 	var prompt := ""
 	if in_prison > 0.0:
-		hud.set_prompt("")
+		hud.set_prompt(prison.prompt(pp) if prison != null else "")
 		return
 	if interiors.inside != "":
 		hud.set_prompt(interiors.prompt())
@@ -3202,6 +3222,67 @@ func _bump_test() -> void:
 		await _shot("/tmp/bump_%d.png" % i)
 	var ok: bool = best["st"] == "react" and int(best["bumps"]) >= 5 and int(state.rep) < rep0
 	print("BUMP RESULT ", "OK" if ok else "FAIL", " ", seen, " rep ", rep0, "->", state.rep)
+	get_tree().quit()
+
+## O'ynaladigan qamoqxona (22): kamera, ish, qochish, ushlanish: /tmp/prison_N.png
+func _prison_test() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 12.0
+	state.money = 1000000
+	_update_env(true)
+	await get_tree().create_timer(2.0).timeout
+	arrest(2)
+	await get_tree().create_timer(1.5).timeout
+	var cp: Vector3 = prison.cell_pos()
+	var in_cell: bool = Vector2(foot.position.x, foot.position.z).distance_to(Vector2(cp.x, cp.z)) < 1.5
+	print("PRISON arrested sentence ", in_prison, " in_cell ", in_cell, " built ", prison.built)
+	free_cam = true
+	cam.global_position = cp + Vector3(1.5, 1.7, 5.5)
+	cam.look_at(cp + Vector3(0, 1.0, 0), Vector3.UP)
+	await get_tree().create_timer(1.0).timeout
+	await _shot("/tmp/prison_0.png")
+	# ish
+	var b: Vector3 = prison.bench.global_position
+	foot.position = b + Vector3(0, 0.3, -1.2)
+	await get_tree().physics_frame
+	var pr: String = prison.prompt(foot.global_position)
+	var s0: float = in_prison
+	var w_ok: bool = prison.interact()
+	cam.global_position = b + Vector3(-3.5, 2.2, -4.0)
+	cam.look_at(b + Vector3(0, 0.9, 0), Vector3.UP)
+	await get_tree().create_timer(2.0).timeout
+	await _shot("/tmp/prison_1.png")
+	await get_tree().create_timer(5.0).timeout
+	print("PRISON work prompt '", pr, "' started ", w_ok, " sentence ", s0, " -> ", in_prison)
+	var worked: bool = in_prison < s0 - 10.0
+	# ushlanish: darvoza ochiq, soqchi yonida
+	prison._gate_want = true
+	prison._gate_t = 30.0
+	prison.gate_open = 1.0
+	var gp: Vector3 = prison.global_position + Vector3(0, 0.3, prison.HALF + 5.0)
+	var g0: Node3D = prison.guards[0]["node"]
+	g0.global_position = gp + Vector3(1.5, -0.3, -1.0)
+	var s1: float = in_prison
+	foot.position = gp
+	await get_tree().create_timer(0.5).timeout
+	var caught: bool = in_prison > s1 + 20.0
+	print("PRISON caught ", caught, " sentence ", s1, " -> ", in_prison)
+	# qochish: soqchilar uzoqda
+	for g in prison.guards:
+		(g["node"] as Node3D).global_position = prison.global_position + Vector3(-30, 0, -30)
+		g["gate"] = true
+	cam.global_position = prison.global_position + Vector3(9, 4.5, prison.HALF + 12.0)
+	cam.look_at(prison.global_position + Vector3(0, 2.0, prison.HALF), Vector3.UP)
+	foot.position = prison.global_position + Vector3(0, 0.3, prison.HALF - 2.0)
+	await get_tree().create_timer(1.0).timeout
+	await _shot("/tmp/prison_2.png")
+	foot.position = gp
+	await get_tree().create_timer(0.5).timeout
+	var escaped: bool = in_prison <= 0.0 and police.wanted == 3
+	print("PRISON escaped ", escaped, " wanted ", police.wanted)
+	print("PRISON RESULT ", "OK" if in_cell and worked and caught and escaped else "FAIL")
+	police.clear()
 	get_tree().quit()
 
 ## Yo'l to'sish va vertolyot (19): /tmp/chase_0.png (to'siq), /tmp/chase_1.png (kechasi vertolyot)

@@ -1,5 +1,11 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.39 (2026-12-14)
+- Qamoqxona endi o'ynaladi: ushlansangiz panjarali kameraga tushasiz. Kameralar ertalab 7 da ochiladi, kechqurun 21 da yopiladi (hamma kamerasiga qaytadi).
+- Hovlidagi duradgorlik dastgohida ishlasangiz har smena muddatni 15 soniyaga qisqartiradi va ozgina haq beradi.
+- Darvoza yuk mashinasi uchun vaqti-vaqti bilan ochiladi. Soqchilar ko'rmasa, o'sha paytda qochib chiqish mumkin, lekin keyin 3 yulduz qidiruv boshlanadi va obro' tushadi. Soqchi ko'rib qolsa kameraga qaytaradi va muddat 30 soniyaga uzayadi.
+- Qamoqxona darvozasi ustidagi "QAMOQXONA" yozuvi tashqaridan teskari ko'rinardi, tuzatildi.
+
 ## v0.9.38 (2026-12-14)
 - Militsiya quvganda 3 yulduzdan boshlab oldingizda yo'l to'siladi: ikki patrul mashinasi qiya turadi, qizil-oq to'siqlar va ikki PPS xodimi. Ekranda "Oldinda yo'l to'silgan!" chiqadi.
 - 4 yulduzda militsiya vertolyoti ustingizda aylanib kuzatadi, parrak ovozi eshitiladi, kechasi projektor bilan yoritadi. Qochib qutulsangiz uchib ketadi.
