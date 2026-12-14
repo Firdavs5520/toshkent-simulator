@@ -33,6 +33,7 @@ var data := {
 	"hud_speedo": true,
 	"hud_signal": true,
 	"map_rotate": true,
+	"route_line": true,     # yo'lda yorug' GPS chizig'i
 	"hud_style": "shisha",
 	"hud_help": true,
 	"hud_fade": true,

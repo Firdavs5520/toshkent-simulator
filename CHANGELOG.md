@@ -1,5 +1,8 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.32 (2026-12-14)
+- GPS yo'nalishi endi yo'lning o'zida ham ko'rinadi: oldinga oqayotgan ingichka havorang nur, 260 m oldinga, uchi so'nadi. Kechasi ayniqsa chiroyli. Sozlamalar → Interfeys → "Yo'lda yorug' GPS chizig'i" bilan o'chiriladi.
+
 ## v0.9.31 (2026-12-14)
 - Har tumanning o'z mayin rangi: Chilonzor firuza, Shayxontohur va Chorsu oltin, Yunusobod yashil, Mirzo Ulug'bek ko'k... Tuman nomi, ko'cha nomi ostidagi chiziq va "Tuman" kartasi shu rangda. Yo'l va vazifa rangi o'zgarmaydi.
 - Ichki: har versiyada 25 ta interfeys ekrani haqiqiy xaritada avtomatik suratga olinadi va oldingi versiya bilan solishtiriladi (o'zgargan joylar qizil bilan belgilanadi).

@@ -1173,6 +1173,7 @@ func _settings() -> void:
 	_check(u, Lang.t("Spidometr"), st.data["hud_speedo"], func(on): st.set_value("hud_speedo", on))
 	_check(u, Lang.t("Svetofor belgisi"), st.data.get("hud_signal", true), func(on): st.set_value("hud_signal", on))
 	_check(u, Lang.t("Xarita burilib boradi"), st.data.get("map_rotate", true), func(on): st.set_value("map_rotate", on))
+	_check(u, Lang.t("Yo'lda yorug' GPS chizig'i"), st.data.get("route_line", true), func(on): st.set_value("route_line", on))
 	_check(u, Lang.t("Tugmalar yordami"), st.data["hud_help"], func(on): st.set_value("hud_help", on))
 	_check(u, Lang.t("Harakatsiz turganda HUD xiralashishi"), st.data["hud_fade"], func(on): st.set_value("hud_fade", on))
 	_slider(u, Lang.t("Ekran chetidan masofa"), 0.0, 64.0, 4.0, float(st.data.get("safe_area", 0.0)), func(v): st.set_value("safe_area", v), "px")

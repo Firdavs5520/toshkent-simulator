@@ -49,6 +49,7 @@ const Bazaar = preload("res://scripts/chorsu_bazaar.gd")
 var decor
 var bazaar
 const UI = preload("res://scripts/ui_kit.gd")
+const RouteLine = preload("res://scripts/route_line.gd")
 const BusTablo = preload("res://scripts/bus_tablo.gd")
 const Radial = preload("res://scripts/radial.gd")
 const Lang = preload("res://scripts/lang.gd")
@@ -86,6 +87,7 @@ var interiors   # kiriladigan binolar (ichki xonalar)
 var radial      # Tab ushlab turilganda tezkor g'ildirak
 var _tab_down := false
 var _tab_t := 0.0
+var route_line  # yo'lda yorug' GPS chizig'i (45)
 var tablo       # avtobus bekatlari: kelish tablosi va jadval (64)
 var street      # ko'cha manzaralari (supuruvchi, o'quvchilar, kursidagilar, kuryerlar)
 var crime
@@ -268,6 +270,10 @@ func _boot() -> void:
 	tablo = BusTablo.new()
 	add_child(tablo)
 	tablo.setup(self)
+	route_line = RouteLine.new()
+	route_line.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(route_line)
+	route_line.setup(self)
 	street = StreetScenes.new()
 	street.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(street)
@@ -433,6 +439,8 @@ func _boot() -> void:
 		_glass4_shots()
 	elif "--glass5shots" in args:
 		_glass5_shots()
+	elif "--routeline" in args:
+		_routeline_shots()
 	elif "--haggletest" in args:
 		_haggle_test()
 	elif "--metrotest" in args:
@@ -3089,6 +3097,31 @@ func _glass5_shots() -> void:
 	menus._refresh()
 	await get_tree().create_timer(0.8).timeout
 	await _shot("/tmp/g5_2.png")
+	get_tree().quit()
+
+## Yo'ldagi yorug' GPS chizig'i (45): mashinada va piyoda, kunduzi va kechasi: /tmp/rl_N.png
+func _routeline_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 19.5
+	state.licence = true
+	state.car_locked = false
+	_update_env(true)
+	await get_tree().create_timer(2.5).timeout
+	var p: Vector3 = car.global_position
+	var f: Vector3 = car.forward()
+	set_waypoint(Vector2(p.x + f.x * 600.0 + 200.0, p.z + f.z * 600.0))
+	await get_tree().create_timer(2.5).timeout
+	print("RL route ", route.size(), " vis ", route_line.mi.visible, " mesh ", route_line.mi.mesh != null)
+	await _shot("/tmp/rl_0.png")
+	state.hour = 12.0
+	_update_env(true)
+	await get_tree().create_timer(1.0).timeout
+	await _shot("/tmp/rl_1.png")
+	settings.set_value("route_line", false)
+	await get_tree().create_timer(0.6).timeout
+	print("RL off vis ", route_line.mi.visible)
+	settings.set_value("route_line", true)
 	get_tree().quit()
 
 ## Bekat tablosi, jadval, bekatdagi taksichi va avtobus (64, 65): /tmp/stop_N.png
