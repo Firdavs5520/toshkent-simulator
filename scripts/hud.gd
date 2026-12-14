@@ -521,6 +521,9 @@ class Speedo extends Control:
 			# pastki qator: o'ngdan chapga: benzin chizig'i, belgi, uzatma, cheklov belgisi
 			var ry := by - 14.0
 			var fcol := Color(1, 0.5, 0.45) if fuel < 0.15 else WHITE
+			if fuel < 0.15:
+				# yoqilg'i kam (55-maslahat): belgi sekin miltillaydi
+				fcol.a = 0.45 + 0.55 * absf(sin(float(Time.get_ticks_msec()) * 0.004))
 			draw_line(Vector2(rx - 52.0, ry), Vector2(rx, ry), Color(1, 1, 1, 0.22), 4.0, true)
 			draw_line(Vector2(rx - 52.0, ry), Vector2(rx - 52.0 + 52.0 * clampf(fuel, 0.0, 1.0), ry), fcol, 4.0, true)
 			LineIcons.draw(self, "fuel", Vector2(rx - 68.0, ry), 18.0, fcol, 1.7)
@@ -2493,6 +2496,159 @@ func _street() -> void:
 	if main.story != null:
 		a = main.story.district(p2)
 	area_l.text = (a.to_upper() if STYLE != "shisha" else a) if a != s else ""
+	if a != "" and a != _last_dist:
+		if _last_dist != "":
+			district_reveal(a)
+		_last_dist = a
+
+## Yoqilg'i kam bo'lsa bir marta eng yaqin zapravkagacha masofa aytiladi (55-maslahat).
+var _fuel_warned := false
+func _fuel_warn() -> void:
+	var f: float = main.cur_fuel() / maxf(1.0, float(main.car.spec["tank"]))
+	if f > 0.2:
+		_fuel_warned = false
+		return
+	if f > 0.12 or _fuel_warned:
+		return
+	_fuel_warned = true
+	var pp: Vector3 = main.player_pos()
+	var best := INF
+	for k in ["fuel", "gas"]:
+		if main.city.poi_nodes.has(k):
+			var q: Vector3 = main.city.poi_nodes[k]
+			best = minf(best, pp.distance_to(q))
+	var t := Lang.t("Yoqilg'i kam")
+	if best < INF:
+		t += " · " + Lang.t("zapravka") + " " + (("%d m" % int(best)) if best < 1000.0 else ("%.1f km" % (best / 1000.0)))
+	toast(t, Color(1.0, 0.5, 0.3))
+
+## Ob-havo ogohlantirishi (89-maslahat): xavfli ob-havo boshlanganda tepada ingichka sariq
+## chiziq va bir qator izoh 5 s ko'rinadi.
+const WX_WARN := {"Momaqaldiroq": "Momaqaldiroq: yo'llar sirpanchiq, tezlikni kamaytiring",
+	"Qor": "Qor yog'moqda: tormoz yo'li uzayadi", "Tuman": "Tuman: ko'rinish yomon, faralarni yoqing",
+	"Yomg'ir": "Yomg'ir: yo'l ho'l"}
+var _wx_last := ""
+func _weather_check() -> void:
+	if main.weather == null:
+		return
+	var w := String(main.weather.weather)
+	if w == _wx_last:
+		return
+	var first := _wx_last == ""
+	_wx_last = w
+	if first or not WX_WARN.has(w) or main.menus.any_open():
+		return
+	var amber := Color(1.0, 0.8, 0.3)
+	var c := Control.new()
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(c)
+	var stg := Glass.Stage.new()
+	c.add_child(stg)
+	var ln := ColorRect.new()
+	ln.color = Color(amber, 0.85)
+	ln.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	Glass.place(ln, 660, 96, 600, 2)
+	stg.add_child(ln)
+	var r := Glass.row(10)
+	r.alignment = BoxContainer.ALIGNMENT_CENTER
+	r.add_child(Glass.Ico.new("warn", 18.0, amber, 1.6))
+	r.add_child(Glass.lbl(Lang.t(String(WX_WARN[w])), 15, 500, Color(1, 1, 1, 0.9)))
+	Glass.place(r, 0, 106, 1920, 26)
+	stg.add_child(r)
+	c.modulate.a = 0.0
+	var tw := c.create_tween()
+	tw.tween_property(c, "modulate:a", 1.0, 0.4)
+	tw.tween_interval(5.0)
+	tw.tween_property(c, "modulate:a", 0.0, 0.8)
+	tw.tween_callback(c.queue_free)
+
+## Tuman kirishi (47-maslahat): yangi tumanga kirilganda tepada 3 s keng harfli nom,
+## ostida ingichka zangori chiziq kengayadi. Menyu/suhbat/sahna paytida ko'rsatilmaydi.
+var _last_dist := ""
+var _dist_card: Control
+func district_reveal(name_t: String) -> void:
+	if not visible or main.menus.any_open() or main.cinema.busy():
+		return
+	if _dist_card != null and is_instance_valid(_dist_card):
+		_dist_card.queue_free()
+	var c := Control.new()
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(c)
+	_dist_card = c
+	var stg := Glass.Stage.new()
+	c.add_child(stg)
+	var cap := Glass.cap(Lang.t("TUMAN"), 12, Glass.ICE)
+	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Glass.place(cap, 0, 150, 1920, 18)
+	stg.add_child(cap)
+	var big := Glass.spaced(name_t.to_upper(), 40 if name_t.length() <= 16 else 30, 200, 0.3)
+	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Glass.place(big, 0, 172, 1920, 60)
+	stg.add_child(big)
+	var ln := ColorRect.new()
+	ln.color = Color(Glass.ICE, 0.7)
+	ln.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	Glass.place(ln, 960, 240, 0, 1)
+	stg.add_child(ln)
+	c.modulate.a = 0.0
+	var tw := c.create_tween()
+	tw.tween_property(c, "modulate:a", 1.0, 0.5)
+	tw.parallel().tween_property(ln, "position:x", 860.0, 0.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(ln, "size:x", 200.0, 0.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(2.2)
+	tw.tween_property(c, "modulate:a", 0.0, 0.7)
+	tw.tween_callback(c.queue_free)
+
+## Yutuq (49-maslahat): tepadan shisha karta tushadi (oltin yulduz, nom, izoh), 3.5 s turib
+## yana tepaga ko'tariladi. Bir vaqtda bittasi; qolganlari navbatda.
+var _ach_q: Array = []
+var _ach_busy := false
+func achievement_drop(title_t: String, note: String) -> void:
+	_ach_q.append([title_t, note])
+	if not _ach_busy:
+		_ach_next()
+
+func _ach_next() -> void:
+	if _ach_q.is_empty():
+		_ach_busy = false
+		return
+	_ach_busy = true
+	var it: Array = _ach_q.pop_front()
+	var gold := Color(1.0, 0.82, 0.4)
+	var pane := Glass.Pane.new(Vector2(22, 14), Glass.GLASS, 22.0, 14.0, gold)
+	var r := Glass.row(14)
+	r.add_child(Glass.Ico.new("star", 30.0, gold, 1.8))
+	var v := Glass.col(2)
+	v.add_child(Glass.cap(Lang.t("YANGI YUTUQ"), 11, gold))
+	v.add_child(Glass.lbl(String(it[0]), 20, 500))
+	if String(it[1]) != "":
+		v.add_child(Glass.lbl(String(it[1]), 13, 400, Glass.SUB))
+	r.add_child(v)
+	pane.add_child(r)
+	pane.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(pane)
+	pane.modulate.a = 0.0
+	await get_tree().process_frame
+	if not is_instance_valid(pane):
+		_ach_busy = false
+		return
+	var w := pane.size.x
+	var vw := get_viewport_rect().size.x
+	pane.position = Vector2((vw - w) / 2.0, -pane.size.y)
+	Sound.ui("mission_done", -6.0)
+	var tw := pane.create_tween()
+	var top := 26.0
+	if main.phone != null and main.phone.call_box != null and main.phone.call_box.visible:
+		top = 112.0
+	tw.tween_property(pane, "position:y", top, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(pane, "modulate:a", 1.0, 0.25)
+	tw.tween_interval(3.5)
+	tw.tween_property(pane, "position:y", -pane.size.y - 10.0, 0.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(pane, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(pane.queue_free)
+	tw.tween_callback(_ach_next)
 
 func _process(delta: float) -> void:
 	SpikeLog.begin("hud:p")
@@ -2640,6 +2796,8 @@ func _sl_process(delta: float) -> void:
 			_limit_t = 1.0
 			if main.mode == "car":
 				_limit = _limit_here()
+				_fuel_warn()
+			_weather_check()
 		var moving: bool = sp > 0.5
 		_still_t = 0.0 if moving else _still_t + delta
 		_idle_t = 0.0 if not moving or main.police.wanted > 0 else _idle_t + delta

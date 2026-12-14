@@ -6,6 +6,8 @@ const SpikeLog = preload("res://scripts/spike_log.gd")
 
 const UI = preload("res://scripts/ui_kit.gd")
 const PhoneIcon = preload("res://scripts/phone_icon.gd")
+const Glass = preload("res://scripts/glass.gd")
+const Lang = preload("res://scripts/lang.gd")
 
 const WALLS := [["Tun", Color(0.05, 0.08, 0.18), Color(0.25, 0.05, 0.35)], ["Neon", Color(0.0, 0.25, 0.22), Color(0.02, 0.05, 0.12)],
 	["Shom", Color(0.55, 0.2, 0.1), Color(0.12, 0.04, 0.15)], ["Osmon", Color(0.15, 0.45, 0.75), Color(0.02, 0.12, 0.3)],
@@ -46,93 +48,68 @@ func setup(m) -> void:
 	main = m
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var layer: Control = main.ui_root
-	banner = PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.05, 0.06, 0.1, 0.9)
-	sb.set_corner_radius_all(24)
-	sb.corner_detail = 10
-	sb.set_content_margin_all(12)
-	sb.content_margin_right = 20
-	sb.shadow_color = Color(0, 0, 0, 0.45)
-	sb.shadow_size = 14
-	sb.border_width_top = 2
-	sb.border_color = Color(UI.NEON.r, UI.NEON.g, UI.NEON.b, 0.6)
-	banner.add_theme_stylebox_override("panel", sb)
+	# xabar bildirishnomasi: tepada shisha karta, muzli belgi, kimdan, matn (36/66-maslahat)
+	banner = Glass.Pane.new(Vector2(16, 10), Glass.GLASS, 24.0, 12.0)
 	UI.anchor(banner, 0.5, 0, 0.5, 0, -270, -120, 270, -20)
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 14)
+	var hb := Glass.row(14)
 	banner.add_child(hb)
-	_ban_icon = PhoneIcon.new("msg", Color(0.2, 0.75, 0.3))
-	_ban_icon.custom_minimum_size = Vector2(52, 52)
+	_ban_icon = Glass.IceDot.new("bubble", 40.0)
 	_ban_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_ban_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hb.add_child(_ban_icon)
-	var vb := VBoxContainer.new()
+	var vb := Glass.col(2)
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vb.add_theme_constant_override("separation", 2)
 	hb.add_child(vb)
-	var top := HBoxContainer.new()
+	var top := Glass.row(8)
 	vb.add_child(top)
-	_ban_from = UI.lbl("", 16, Color.WHITE, false)
-	_ban_from.add_theme_font_override("font", UI.body_font(800))
+	_ban_from = Glass.lbl("", 15, 700)
 	_ban_from.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(_ban_from)
-	var now := UI.lbl("hozir", 12, Color(0.65, 0.72, 0.82), false)
-	top.add_child(now)
-	_ban_text = UI.lbl("", 16, Color(0.88, 0.92, 0.96), false)
-	_ban_text.add_theme_font_override("font", UI.body_font(600))
+	top.add_child(Glass.lbl(Lang.t("hozir"), 11, 500, Glass.SUB))
+	_ban_text = Glass.lbl("", 14, 400, Color(1, 1, 1, 0.86))
 	_ban_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_ban_text.max_lines_visible = 2
 	vb.add_child(_ban_text)
 	banner.visible = false
 	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(banner)
 
-	# kiruvchi qo'ng'iroq kartasi: avatar, ism, qabul/rad tugmalari
-	call_box = PanelContainer.new()
-	var cs := sb.duplicate() as StyleBoxFlat
-	cs.border_color = Color(0.3, 1, 0.5, 0.8)
-	cs.set_content_margin_all(16)
-	call_box.add_theme_stylebox_override("panel", cs)
-	UI.anchor(call_box, 1, 1, 1, 1, -400, -350, -30, -200)
-	var ch := HBoxContainer.new()
-	ch.add_theme_constant_override("separation", 14)
+	# kiruvchi qo'ng'iroq (90-maslahat): tepada shisha kapsula: dumaloq avatar, ism,
+	# yashil "qabul" (Y) va qizil "rad" (N) dumaloq belgilar
+	call_box = Glass.Pane.new(Vector2(14, 10), Glass.GLASS, 34.0, 12.0, Glass.MONEY)
+	UI.anchor(call_box, 0.5, 0, 0.5, 0, -230, 24, 230, 96)
+	call_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ch := Glass.row(14)
 	call_box.add_child(ch)
 	_call_av = Label.new()
-	_call_av.custom_minimum_size = Vector2(64, 64)
+	_call_av.custom_minimum_size = Vector2(48, 48)
 	_call_av.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_call_av.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_call_av.add_theme_font_override("font", UI.title_font(700))
-	_call_av.add_theme_font_size_override("font_size", 28)
+	_call_av.add_theme_font_override("font", Glass.font(500))
+	_call_av.add_theme_font_size_override("font_size", 22)
 	var avs := StyleBoxFlat.new()
 	avs.bg_color = Color(0.2, 0.55, 0.45)
-	avs.set_corner_radius_all(32)
+	avs.set_corner_radius_all(24)
 	avs.corner_detail = 12
 	_call_av.add_theme_stylebox_override("normal", avs)
 	_call_av.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	ch.add_child(_call_av)
-	var cv := VBoxContainer.new()
+	var cv := Glass.col(0)
 	cv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cv.alignment = BoxContainer.ALIGNMENT_CENTER
 	ch.add_child(cv)
-	var kl := UI.lbl("KIRUVCHI QO'NG'IROQ", 12, Color(0.55, 1.0, 0.65), false)
-	kl.add_theme_font_override("font", UI.body_font(800))
-	cv.add_child(kl)
-	_call_l = UI.title("", 22, Color.WHITE)
+	cv.add_child(Glass.cap(Lang.t("QO'NG'IROQ"), 11, Glass.MONEY))
+	_call_l = Glass.lbl("", 19, 500)
 	cv.add_child(_call_l)
-	var btns := HBoxContainer.new()
-	btns.add_theme_constant_override("separation", 10)
-	cv.add_child(btns)
 	for k in 2:
-		var bl := UI.lbl(["Y  qabul qilish", "N  rad etish"][k], 14, Color.WHITE, false)
-		bl.add_theme_font_override("font", UI.body_font(800))
-		var bs := StyleBoxFlat.new()
-		bs.bg_color = [Color(0.15, 0.7, 0.35), Color(0.85, 0.2, 0.25)][k]
-		bs.set_corner_radius_all(14)
-		bs.content_margin_left = 12
-		bs.content_margin_right = 12
-		bs.content_margin_top = 5
-		bs.content_margin_bottom = 5
-		bl.add_theme_stylebox_override("normal", bs)
-		btns.add_child(bl)
+		var bv := Glass.col(2)
+		bv.alignment = BoxContainer.ALIGNMENT_CENTER
+		var dot := _CallDot.new(k == 0)
+		bv.add_child(dot)
+		var kl := Glass.cap(["Y", "N"][k], 10, Glass.SUB)
+		kl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		bv.add_child(kl)
+		ch.add_child(bv)
 	call_box.visible = false
 	layer.add_child(call_box)
 
@@ -140,9 +117,22 @@ func setup(m) -> void:
 	_photo_ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_photo_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_photo_ui.visible = false
-	_photo_l = UI.lbl("", 15, Color(1, 1, 1, 0.85))
-	UI.anchor(_photo_l, 0, 1, 1, 1, 30, -70, -30, -20)
-	_photo_ui.add_child(_photo_l)
+	_photo_ui.process_mode = Node.PROCESS_MODE_ALWAYS
+	# foto rejim (58/69-maslahat): burchak belgilari va pastda shisha panel
+	_photo_ui.add_child(_Corners.new())
+	var pp := Glass.Pane.new(Vector2(20, 10), Glass.GLASS, 22.0, 12.0)
+	pp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UI.anchor(pp, 0.5, 1, 0.5, 1, -560, -92, 560, -36)
+	var pr := Glass.row(14)
+	pr.alignment = BoxContainer.ALIGNMENT_CENTER
+	pr.add_child(Glass.Ico.new("camera", 20.0, Glass.ICE, 1.6))
+	_photo_l = Glass.lbl("", 15, 500, Glass.ICE)
+	_photo_l.custom_minimum_size.x = 70
+	pr.add_child(_photo_l)
+	pr.add_child(Glass.hints([["WASD", Lang.t("surish")], ["G'ildirak", Lang.t("masofa")], ["[ ]", "FOV"],
+		["F", Lang.t("filtr")], ["Enter", Lang.t("surat")], ["Esc", Lang.t("chiqish")]]))
+	pp.add_child(pr)
+	_photo_ui.add_child(pp)
 	_flash = ColorRect.new()
 	_flash.color = Color(1, 1, 1, 0)
 	_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -378,7 +368,7 @@ func toggle_photo() -> void:
 	_photo_text()
 
 func _photo_text() -> void:
-	_photo_l.text = "FOTOREJIM   Sichqoncha: aylantirish · WASD: surish · G'ildirak: masofa · [ ]: FOV · F: filtr (%s) · Enter: suratga olish · P/Esc: chiqish" % ["Oddiy", "Qora-oq", "Iliq", "Sovuq", "Kino"][_p_filter]
+	_photo_l.text = Lang.t(["Oddiy", "Qora-oq", "Iliq", "Sovuq", "Kino"][_p_filter])
 
 func _place_cam(p: Vector3) -> void:
 	var c: Camera3D = main.cam
@@ -512,3 +502,36 @@ func _sl_process(delta: float) -> void:
 		if _next_call <= 0.0:
 			_next_call = CALL_GAP * randf_range(0.6, 1.4)
 			_random_call()
+
+
+## Qo'ng'iroq kapsulasidagi dumaloq belgi: yashil trubka (qabul) yoki qizil xoch (rad).
+class _CallDot extends Control:
+	var ok := true
+	func _init(accept: bool) -> void:
+		ok = accept
+		custom_minimum_size = Vector2(40, 40)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		var c := Glass.MONEY if ok else Glass.DANGER
+		var o := size / 2.0
+		draw_circle(o, 19.0, Color(c, 0.22))
+		draw_arc(o, 19.0, 0.0, TAU, 48, Color(c, 0.8), 1.2, true)
+		Glass.LineIcons.draw(self, "phone" if ok else "close", o, 18.0, Color.WHITE, 1.6)
+
+
+## Foto rejimdagi to'rt burchak belgisi (kamera ramkasi kabi ingichka oq chiziqlar).
+class _Corners extends Control:
+	func _init() -> void:
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		var m := 48.0
+		var l := 40.0
+		var c := Color(1, 1, 1, 0.7)
+		var w := size.x
+		var h := size.y
+		for p in [[Vector2(m, m), 1, 1], [Vector2(w - m, m), -1, 1], [Vector2(m, h - m), 1, -1], [Vector2(w - m, h - m), -1, -1]]:
+			var o: Vector2 = p[0]
+			draw_line(o, o + Vector2(l * float(p[1]), 0), c, 1.5, true)
+			draw_line(o, o + Vector2(0, l * float(p[2])), c, 1.5, true)
+		draw_arc(size / 2.0, 14.0, 0.0, TAU, 40, Color(1, 1, 1, 0.35), 1.0, true)

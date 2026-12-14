@@ -2277,7 +2277,46 @@ func _ui_shots() -> void:
 			pause(false)
 			cinema.sleep_card(23.2, 8.0)],
 		["14_yangi_kun", func(): state.day = int(state.day) + 1],
+		["15_tuman", func(): hud.district_reveal("Shayxontohur")],
+		["16_yutuq", func(): hud.achievement_drop("Birinchi ish", "Birinchi pulni halol topdingiz")],
+		["17_qongiroq", func(): phone.incoming("Ona", [["Ona", "Bolam, ovqatlandingmi?"]])],
+		["18_ob_havo", func():
+			phone._decline()
+			hud._wx_last = "Ochiq"
+			weather.set_weather("Momaqaldiroq")
+			hud._weather_check()],
+		["19_foto", func():
+			weather.set_weather("Ochiq")
+			phone.toggle_photo()],
+		["20_hamyon", func():
+			if phone.photo:
+				phone.toggle_photo()
+			phone._decline()
+			state.sim = true
+			for e in [["Oylik: kuryer", 1200000], ["Osh markazi", -45000], ["Benzin AI-92", -180000], ["Taksi buyurtmasi", 65000], ["Kommunal to'lov", -230000], ["Sovg'a: yutuq", 100000]]:
+				state.add_money(int(e[1]), String(e[0]))
+			menus.toggle_phone()
+			menus._open_app("bank")],
+		["21_xabarlar", func():
+			state.message("Ona", "Bolam, ovqatlandingmi? Kechqurun qo'ng'iroq qil.")
+			state.message("Botir aka", "Ertaga soat 9 da avtomaktabda kutaman.")
+			menus._phone_app = ""
+			menus._open_app("msg")],
+		["22_kontaktlar", func():
+			menus._phone_app = ""
+			menus._open_app("contacts")],
+		["23_yutuqlar", func():
+			menus._phone_app = ""
+			menus._open_app("achv")],
+		["24_ovqat", func():
+			menus.hide_all()
+			menus.open_shop("choyxona")],
+		["25_xabar_kartasi", func():
+			menus.hide_all()
+			state.message("Mahalla raisi", "Shanba kuni hashar: hovlini birga tozalaymiz.")],
 		["06_bosh_menyu", func():
+			if phone.photo:
+				phone.toggle_photo()
 			story.box.visible = false
 			story.dialog_open = false
 			to_main_menu()],
@@ -2297,7 +2336,7 @@ func _ui_shots() -> void:
 func _ui_check(nm: String) -> int:
 	var bad := 0
 	var vr := get_viewport().get_visible_rect().grow(-8.0)
-	for root in [menus, story.box, cinema]:
+	for root in [menus, story.box, cinema, hud, phone]:
 		for n in root.find_children("*", "Label", true, false):
 			var l := n as Label
 			if l.is_visible_in_tree() and l.text.strip_edges() != "":

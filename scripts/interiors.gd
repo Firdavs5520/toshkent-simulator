@@ -1679,7 +1679,132 @@ func _build_food(id: String, w: float, d: float) -> void:
 			_cyl(0.18, 0.02, Vector3(-0.8 + float(k) * 0.4, 2.6 + (0.3 if k % 2 == 0 else -0.25), d - 0.08), sz).rotation.x = PI / 2.0
 		_cyl(0.42, 0.04, Vector3(w / 2.0 - 0.06, 2.6, d / 2.0), _m(Color(0.15, 0.4, 0.62), 0.3)).rotation.z = PI / 2.0
 		_cyl(0.3, 0.045, Vector3(w / 2.0 - 0.07, 2.6, d / 2.0), _m(Color(0.95, 0.92, 0.85), 0.3)).rotation.z = PI / 2.0
+	if id in ["choyxona", "osh"]:
+		# shahar detali 70: devorda gilam va choynak-piyolali tokcha (kirish devorida)
+		_gilam(Vector3(-w / 2.0 + 3.0, 2.45, 0.07), 0.0, Vector2(1.7, 2.3), 1 if id == "osh" else 0)
+		_tokcha(Vector3(w / 2.0 - 2.6, 0, 0.07), 0.0)
 	_plant(Vector3(-w / 2.0 + 0.7, 0, 0.8))
+
+static var _gilam_tex := {}
+## Devor gilami: to'q qizil maydon, markazda gul (medalyon), chetlarida naqshli hoshiya,
+## pastida popuk. Tekstura kodda chiziladi va turi bo'yicha bir marta yaratiladi.
+func _gilam(pos: Vector3, yaw: float, size: Vector2, kind := 0) -> void:
+	if not _gilam_tex.has(kind):
+		var W := 192
+		var Hh := 260
+		var pal: Array = [[Color(0.45, 0.06, 0.07), Color(0.12, 0.1, 0.25), Color(0.9, 0.78, 0.55), Color(0.08, 0.22, 0.3)],
+			[Color(0.12, 0.16, 0.32), Color(0.5, 0.08, 0.08), Color(0.92, 0.82, 0.6), Color(0.6, 0.35, 0.1)]][kind % 2]
+		var img := Image.create(W, Hh, false, Image.FORMAT_RGB8)
+		img.fill(pal[0])
+		var b := 18
+		img.fill_rect(Rect2i(0, 0, W, b), pal[1])
+		img.fill_rect(Rect2i(0, Hh - b, W, b), pal[1])
+		img.fill_rect(Rect2i(0, 0, b, Hh), pal[1])
+		img.fill_rect(Rect2i(W - b, 0, b, Hh), pal[1])
+		# hoshiyadagi takror naqsh (kichik rombchalar)
+		for t in range(4, W, 14):
+			for yy in [9, Hh - 9]:
+				for k in 4:
+					img.fill_rect(Rect2i(t + k, yy - k, 8 - k * 2, 1), pal[2])
+					img.fill_rect(Rect2i(t + k, yy + k, 8 - k * 2, 1), pal[2])
+		for t in range(4, Hh, 14):
+			for xx in [9, W - 9]:
+				for k in 4:
+					img.fill_rect(Rect2i(xx - k, t + k, 1, 8 - k * 2), pal[2])
+					img.fill_rect(Rect2i(xx + k, t + k, 1, 8 - k * 2), pal[2])
+		img.fill_rect(Rect2i(b, b, W - 2 * b, 2), pal[2])
+		img.fill_rect(Rect2i(b, Hh - b - 2, W - 2 * b, 2), pal[2])
+		img.fill_rect(Rect2i(b, b, 2, Hh - 2 * b), pal[2])
+		img.fill_rect(Rect2i(W - b - 2, b, 2, Hh - 2 * b), pal[2])
+		# markaziy medalyon va burchak gullari (romb + ichki to'rtburchak)
+		var cx := W / 2
+		var cy := Hh / 2
+		for y in Hh:
+			for x in W:
+				var dx := absi(x - cx)
+				var dy := absi(y - cy)
+				var m := dx * 1.3 + dy
+				if m < 70 and m > 62:
+					img.set_pixel(x, y, pal[2])
+				elif m <= 62 and m > 44:
+					img.set_pixel(x, y, pal[1])
+				elif m <= 44 and m > 40:
+					img.set_pixel(x, y, pal[2])
+				elif m <= 20:
+					img.set_pixel(x, y, pal[3])
+				for c in [Vector2i(b + 22, b + 22), Vector2i(W - b - 22, b + 22), Vector2i(b + 22, Hh - b - 22), Vector2i(W - b - 22, Hh - b - 22)]:
+					var mm := absi(x - c.x) + absi(y - c.y)
+					if mm < 14 and mm > 9:
+						img.set_pixel(x, y, pal[2])
+					elif mm <= 6:
+						img.set_pixel(x, y, pal[3])
+		# tuk shovqini: gilam tekis bo'yoq bo'lib ko'rinmasin
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 70 + kind
+		for i in 9000:
+			var x := rng.randi() % W
+			var y := rng.randi() % Hh
+			img.set_pixel(x, y, img.get_pixel(x, y).darkened(rng.randf_range(0.0, 0.18)))
+		img.generate_mipmaps()
+		_gilam_tex[kind] = ImageTexture.create_from_image(img)
+	var gm := StandardMaterial3D.new()
+	gm.albedo_texture = _gilam_tex[kind]
+	gm.roughness = 1.0
+	_quad(size, pos, gm, yaw)
+	var fw := Vector3(sin(yaw), 0, cos(yaw))
+	var rt := Vector3(cos(yaw), 0, -sin(yaw))
+	# popuklar pastda va yog'och xoda tepada
+	var fr := _m(Color(0.92, 0.85, 0.7), 0.95)
+	for k in 14:
+		var bp := pos + rt * (-size.x / 2.0 + 0.06 + float(k) * (size.x - 0.12) / 13.0) + Vector3(0, -size.y / 2.0 - 0.05, 0) + fw * 0.01
+		_box(Vector3(0.02, 0.1, 0.01), bp, fr, false)
+	var rod := _cyl(0.025, size.x + 0.2, pos + Vector3(0, size.y / 2.0 + 0.03, 0) + fw * 0.03, _m(Color(0.4, 0.25, 0.12), 0.5))
+	rod.rotation = Vector3(0, yaw, PI / 2.0)
+
+## Devor tokchasi: oq suvoqli ravoq, ichida ikki tokcha, chinni choynak va to'rtta piyola,
+## pastda lagan (shahar detali 70).
+func _tokcha(base: Vector3, yaw: float) -> void:
+	var fw := Vector3(sin(yaw), 0, cos(yaw))
+	var rt := Vector3(cos(yaw), 0, -sin(yaw))
+	var plaster := _m(Color(0.96, 0.94, 0.89), 0.95)
+	var back := _m(Color(0.78, 0.72, 0.62), 0.95)
+	var W := 1.1
+	var y0 := 1.25
+	var y1 := 2.75
+	_quad(Vector2(W, y1 - y0), base + Vector3(0, (y0 + y1) / 2.0, 0) + fw * 0.005, back, yaw)
+	for sx in [-1.0, 1.0]:
+		_box(Vector3(0.12, y1 - y0 + 0.1, 0.18), base + rt * (sx * (W / 2.0 + 0.06)) + Vector3(0, (y0 + y1) / 2.0, 0) + fw * 0.09, plaster, false)
+	# ravoq: yarim aylana bo'ylab kichik bo'laklar
+	for k in 13:
+		var a := PI * float(k) / 12.0
+		var p := base + rt * (cos(a) * (W / 2.0 + 0.06)) + Vector3(0, y1 + sin(a) * 0.42, 0) + fw * 0.09
+		var bx := _box(Vector3(0.16, 0.12, 0.18), p, plaster, false)
+		bx.rotation = Vector3(0, yaw, a)
+	_quad(Vector2(W, 0.4), base + Vector3(0, y1 + 0.18, 0) + fw * 0.005, back, yaw)
+	var shelf := _m(Color(0.45, 0.28, 0.15), 0.6, 0.0, "wood", 0.8)
+	var china := _m(Color(0.95, 0.96, 0.98), 0.25)
+	var blue := _m(Color(0.15, 0.35, 0.75), 0.3)
+	for lv in [y0, y0 + 0.75]:
+		_box(Vector3(W, 0.04, 0.24), base + Vector3(0, lv, 0) + fw * 0.12, shelf, false)
+	# yuqori tokcha: choynak (tana, qopqoq, jo'mrak, dasta)
+	var tp := base + Vector3(0, y0 + 0.75 + 0.12, 0) + fw * 0.13 - rt * 0.22
+	_ball(0.1, tp, china).scale = Vector3(1, 0.85, 1)
+	_cyl(0.045, 0.04, tp + Vector3(0, 0.1, 0), blue)
+	_ball(0.02, tp + Vector3(0, 0.13, 0), blue)
+	var sp := _cyl(0.014, 0.12, tp + rt * 0.12 + Vector3(0, 0.02, 0), china, false, null, 0.022)
+	sp.rotation = Vector3(0, yaw, -0.9)
+	var hd := _cyl(0.012, 0.11, tp - rt * 0.11, blue)
+	hd.rotation = Vector3(0, yaw, 0.3)
+	for k in 4:
+		var pp := base + Vector3(0, y0 + 0.75 + 0.05, 0) + fw * 0.13 + rt * (0.02 + float(k) * 0.11)
+		_cyl(0.04, 0.05, pp, china, false, null, 0.026)
+		_cyl(0.041, 0.012, pp + Vector3(0, 0.015, 0), blue)
+	# pastki tokcha: tik turgan lagan va ikki kosa
+	var lg := _cyl(0.24, 0.025, base + Vector3(0, y0 + 0.27, 0) + fw * 0.06, _m(Color(0.1, 0.32, 0.6), 0.3))
+	lg.rotation = Vector3(PI / 2.0, yaw, 0)
+	_cyl(0.16, 0.028, base + Vector3(0, y0 + 0.27, 0) + fw * 0.075, china).rotation = Vector3(PI / 2.0, yaw, 0)
+	for sx in [-1.0, 1.0]:
+		_cyl(0.07, 0.07, base + Vector3(0, y0 + 0.06, 0) + fw * 0.14 + rt * (sx * 0.38), china, false, null, 0.045)
 
 ## So'ri: ko'tarilgan yog'och supa, panjara, ko'rpachalar, xontaxta, choynak-piyola.
 ## Mehmonlar xontaxta atrofida o'tiradi (oyoqlar ko'rpacha ostida ko'rinmaydi).
