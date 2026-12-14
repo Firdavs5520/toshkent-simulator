@@ -150,8 +150,8 @@ func _animals(delta: float) -> void:
 			if a["dog"] and main.mode == "foot" and d2 < 15.0 * 15.0 and (main.state.hour > 21.0 or main.state.hour < 5.0):
 				a["dir"] = atan2(pp.x - n.position.x, pp.z - n.position.z)
 				a["moving"] = true
-				if _rng.randf() < 0.3:
-					main.hud.toast("Vov-vov! Itlar hurmoqda", Color(0.85, 0.85, 0.7))
+				if _rng.randf() < 0.3 and main.snd:
+					main.snd.at("dog_bark", n.position + Vector3(0, 0.5, 0), 0.0, 8.0, 120.0)
 		var legs: Array = n.get_meta("legs")
 		if a["moving"]:
 			var sp := 1.2 if a["dog"] else 0.7

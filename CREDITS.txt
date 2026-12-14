@@ -40,7 +40,10 @@ Ovozlar (assets/audio), hammasi CC0:
 - Yomg'ir: "Rain loopable" — Ylmir (opengameart.org)
 - Olomon: "Crowd shouting/speaking ambience" — StarNinjas (opengameart.org)
 - Qushlar: "Ambient bird sounds" — isaiah658 (opengameart.org)
-- Qadamlar: "Impact Sounds", tugmalar: "UI Audio" — Kenney (kenney.nl)
+- Qadamlar (qorda ham): "Impact Sounds", tugmalar: "UI Audio" — Kenney (kenney.nl)
+- It hurishi: "Dog sounds" — pauliuw (opengameart.org)
+- Bolalar ovozi: "Children voices" — Yaroslav_Novikov (opengameart.org)
+- Derazadan televizor: o'yin uchun kod bilan yaratilgan
 - Telefon, pul, missiya ovozlari: o'yin uchun kod bilan yaratilgan
 
 Hovli jihozlari (assets/props/courtyard) va yer teksturalari (assets/textures/ground_*): Toshkent Simulator jamoasi o'zi yasagan (CC0).

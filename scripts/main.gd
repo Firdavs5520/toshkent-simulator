@@ -31,6 +31,7 @@ const OnFoot = preload("res://scripts/on_foot.gd")
 const Life = preload("res://scripts/life.gd")
 const Economy = preload("res://scripts/economy.gd")
 const WorldLife = preload("res://scripts/world_life.gd")
+const StreetScenes = preload("res://scripts/street_scenes.gd")
 const Story = preload("res://scripts/story.gd")
 const PhoneOS = preload("res://scripts/phone_os.gd")
 const Activities = preload("res://scripts/activities.gd")
@@ -80,6 +81,7 @@ var style
 var transport
 var places
 var interiors   # kiriladigan binolar (ichki xonalar)
+var street      # ko'cha manzaralari (supuruvchi, o'quvchilar, kursidagilar, kuryerlar)
 var crime
 var safety
 var cinema
@@ -257,6 +259,10 @@ func _boot() -> void:
 	world.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(world)
 	world.setup(self)
+	street = StreetScenes.new()
+	street.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(street)
+	street.setup(self)
 	story = Story.new()
 	story.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(story)
@@ -397,6 +403,8 @@ func _boot() -> void:
 		_decor_shots()
 	elif "--nyshot" in args:
 		_ny_shot()
+	elif "--streetshots" in args:
+		_street_shots()
 	elif "--bazaarshots" in args:
 		_bazaar_shots()
 	elif "--placeshots" in args:
@@ -1382,6 +1390,9 @@ func _save_game_inner() -> void:
 var last_frame: Image   # menyu ochilishidan oldingi toza kadr (saqlash rasmchasi uchun)
 ## Saqlash kartasi uchun kichik rasm (42-maslahat): menyu ochiq bo'lsa, oldingi toza kadr olinadi.
 func _save_thumb(slot: int) -> void:
+	# headless (testlar): soxta renderer teksturasi yo'q, rasmcha olinmaydi
+	if DisplayServer.get_name() == "headless":
+		return
 	var img: Image = null
 	if menus and menus.any_open():
 		if last_frame == null:
@@ -2780,6 +2791,47 @@ func _ny_shot() -> void:
 	await _shot("/tmp/ny_1.png")
 	get_tree().quit()
 
+## Ko'cha manzaralari (36-38, 40): har birini yaqindan suratga oladi -> /tmp/street_<tur>.png
+func _street_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 8.0
+	_update_env(true)
+	_exit_car()
+	free_cam = true
+	await get_tree().create_timer(2.0).timeout
+	street._t = 999.0
+	for kind in ["sweep", "kids", "stool", "courier"]:
+		var sc: Dictionary = {}
+		for i in 12:
+			sc = street._spawn(kind, foot.global_position)
+			if not sc.is_empty():
+				break
+		if sc.is_empty():
+			print("STREETSHOT ", kind, " FAIL")
+			continue
+		if sc.has("spd"):
+			sc["along"] = 6.0
+			sc["spd"] = 0.01
+		street.scenes.append(sc)
+		await get_tree().create_timer(1.2).timeout
+		var n: Node3D = sc["node"]
+		var tgt := n.global_position
+		if kind == "kids":
+			tgt = (sc["kids"][0]["node"] as Node3D).global_position
+		var f := n.global_transform.basis.z if kind in ["sweep", "stool"] else Vector3(1, 0, 0)
+		if kind == "courier":
+			f = n.global_transform.basis.x
+		cam.global_position = tgt + f * 5.5 + Vector3(0, 1.7, 0)
+		cam.look_at(tgt + Vector3(0, 0.9, 0), Vector3.UP)
+		await get_tree().create_timer(0.4).timeout
+		await _shot("/tmp/street_%s.png" % kind)
+		print("STREETSHOT ", kind, " OK ", tgt)
+		for ch in n.get_children():
+			if ch.has_meta("ap"):
+				print("  anim ", (ch.get_meta("ap") as AnimationPlayer).current_animation, " ", ch.position)
+	get_tree().quit()
+
 func _bazaar_shots() -> void:
 	start_game(3, true)
 	state.tut = 5
@@ -2851,7 +2903,7 @@ func _ped_shots() -> void:
 	_exit_car()
 	await get_tree().create_timer(0.5).timeout
 	var line: float = City.GL[2]
-	var setups := [["chatA", ""], ["chatB", ""], ["act", "M_Phone"], ["bag", ""], ["box", ""], ["act", "M_Smoke"], ["act", "M_Drink"], ["down", ""], ["act", "M_Text"], ["walk", ""]]
+	var setups := [["chatA", ""], ["chatB", ""], ["act", "M_Phone"], ["bag", ""], ["box", ""], ["act", "M_Think"], ["act", "M_Drink"], ["down", ""], ["act", "M_Text"], ["walk", ""]]
 	var used := []
 	var along0 := 40.0
 	for k in setups.size():
