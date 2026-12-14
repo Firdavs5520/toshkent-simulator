@@ -15,6 +15,7 @@ const LineIcons = preload("res://scripts/line_icons.gd")
 const MiniMap = preload("res://scripts/minimap.gd")
 const Lang = preload("res://scripts/lang.gd")
 const Sound = preload("res://scripts/sound.gd")
+const Glass = preload("res://scripts/glass.gd")
 
 const WHITE := Color(0.97, 0.97, 0.95)
 const GOLD := Color(0.96, 0.77, 0.34)
@@ -520,6 +521,9 @@ class Speedo extends Control:
 			# pastki qator: o'ngdan chapga: benzin chizig'i, belgi, uzatma, cheklov belgisi
 			var ry := by - 14.0
 			var fcol := Color(1, 0.5, 0.45) if fuel < 0.15 else WHITE
+			if fuel < 0.15:
+				# yoqilg'i kam (55-maslahat): belgi sekin miltillaydi
+				fcol.a = 0.45 + 0.55 * absf(sin(float(Time.get_ticks_msec()) * 0.004))
 			draw_line(Vector2(rx - 52.0, ry), Vector2(rx, ry), Color(1, 1, 1, 0.22), 4.0, true)
 			draw_line(Vector2(rx - 52.0, ry), Vector2(rx - 52.0 + 52.0 * clampf(fuel, 0.0, 1.0), ry), fcol, 4.0, true)
 			LineIcons.draw(self, "fuel", Vector2(rx - 68.0, ry), 18.0, fcol, 1.7)
@@ -1097,8 +1101,17 @@ func set_style(st: String) -> void:
 	_last_task = ""
 	_build_all()
 
+## Ekran chetidan xavfsiz masofa (76-maslahat): televizor va noutbuk ramkalari uchun 0-64 px.
+func apply_safe(px: float) -> void:
+	offset_left = px
+	offset_top = px
+	offset_right = -px
+	offset_bottom = -px
+
 func _build_all() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if main != null and main.settings != null:
+		apply_safe(float(main.settings.data.get("safe_area", 0.0)))
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	edge = ColorRect.new()
 	var em := ShaderMaterial.new()
@@ -2396,6 +2409,10 @@ func refresh() -> void:
 	var mi := int((st.hour - h) * 60.0)
 	clock_l.text = "%02d:%02d" % [h, mi]
 	day_l.text = str(st.day)
+	if STYLE == "shisha" and main.menus:
+		# ob-havo + soat + harorat bitta qatorda (50-maslahat)
+		day_l.text = "%d°" % main.menus._temp()
+		day_l.visible = true
 	wx.w = String(main.weather.weather)
 	wx.night = main.weather.night_factor(st.hour) > 0.5
 	wx.queue_redraw()
@@ -2488,15 +2505,235 @@ func _street() -> void:
 	if main.story != null:
 		a = main.story.district(p2)
 	area_l.text = (a.to_upper() if STYLE != "shisha" else a) if a != s else ""
+	if a != "" and a != _last_dist:
+		if _last_dist != "":
+			district_reveal(a)
+		_last_dist = a
+
+## Yoqilg'i kam bo'lsa bir marta eng yaqin zapravkagacha masofa aytiladi (55-maslahat).
+var _fuel_warned := false
+func _fuel_warn() -> void:
+	var f: float = main.cur_fuel() / maxf(1.0, float(main.car.spec["tank"]))
+	if f > 0.2:
+		_fuel_warned = false
+		return
+	if f > 0.12 or _fuel_warned:
+		return
+	_fuel_warned = true
+	var pp: Vector3 = main.player_pos()
+	var best := INF
+	for k in ["fuel", "gas"]:
+		if main.city.poi_nodes.has(k):
+			var q: Vector3 = main.city.poi_nodes[k]
+			best = minf(best, pp.distance_to(q))
+	var t := Lang.t("Yoqilg'i kam")
+	if best < INF:
+		t += " · " + Lang.t("zapravka") + " " + (("%d m" % int(best)) if best < 1000.0 else ("%.1f km" % (best / 1000.0)))
+	toast(t, Color(1.0, 0.5, 0.3))
+
+## Shisha rangi kun vaqtidan: tong (5-8) va shom (17-20) iliq qahrabo, tun moviy, kunduz neytral.
+func _tod_tint() -> void:
+	var h := float(main.state.hour)
+	var warm := Color(0.16, 0.09, 0.05)
+	var night := Color(0.03, 0.06, 0.13)
+	var c := Color(0, 0, 0, 0)
+	var dawn := clampf(1.0 - absf(h - 6.5) / 1.5, 0.0, 1.0)
+	var dusk := clampf(1.0 - absf(h - 18.5) / 1.5, 0.0, 1.0)
+	var nt := clampf(float(main.nt), 0.0, 1.0)
+	if maxf(dawn, dusk) > 0.05:
+		c = Color(warm, 0.35 * maxf(dawn, dusk))
+	elif nt > 0.5:
+		c = Color(night, 0.3 * nt)
+	Engine.set_meta("ui_tod", c)
+
+## Ob-havo ogohlantirishi (89-maslahat): xavfli ob-havo boshlanganda tepada ingichka sariq
+## chiziq va bir qator izoh 5 s ko'rinadi.
+const WX_WARN := {"Momaqaldiroq": "Momaqaldiroq: yo'llar sirpanchiq, tezlikni kamaytiring",
+	"Qor": "Qor yog'moqda: tormoz yo'li uzayadi", "Tuman": "Tuman: ko'rinish yomon, faralarni yoqing",
+	"Yomg'ir": "Yomg'ir: yo'l ho'l"}
+var _wx_last := ""
+func _weather_check() -> void:
+	if main.weather == null:
+		return
+	var w := String(main.weather.weather)
+	if w == _wx_last:
+		return
+	var first := _wx_last == ""
+	_wx_last = w
+	if first or not WX_WARN.has(w) or main.menus.any_open():
+		return
+	var amber := Color(1.0, 0.8, 0.3)
+	var c := Control.new()
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(c)
+	var stg := Glass.Stage.new()
+	c.add_child(stg)
+	var ln := ColorRect.new()
+	ln.color = Color(amber, 0.85)
+	ln.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	Glass.place(ln, 660, 96, 600, 2)
+	stg.add_child(ln)
+	var r := Glass.row(10)
+	r.alignment = BoxContainer.ALIGNMENT_CENTER
+	r.add_child(Glass.Ico.new("warn", 18.0, amber, 1.6))
+	r.add_child(Glass.lbl(Lang.t(String(WX_WARN[w])), 15, 500, Color(1, 1, 1, 0.9)))
+	Glass.place(r, 0, 106, 1920, 26)
+	stg.add_child(r)
+	c.modulate.a = 0.0
+	var tw := c.create_tween()
+	tw.tween_property(c, "modulate:a", 1.0, 0.4)
+	tw.tween_interval(5.0)
+	tw.tween_property(c, "modulate:a", 0.0, 0.8)
+	tw.tween_callback(c.queue_free)
+
+## Tuman kirishi (47-maslahat): yangi tumanga kirilganda tepada 3 s keng harfli nom,
+## ostida ingichka zangori chiziq kengayadi. Menyu/suhbat/sahna paytida ko'rsatilmaydi.
+var _last_dist := ""
+var _dist_card: Control
+func district_reveal(name_t: String) -> void:
+	if not visible or main.menus.any_open() or main.cinema.busy():
+		return
+	if _dist_card != null and is_instance_valid(_dist_card):
+		_dist_card.queue_free()
+	var c := Control.new()
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(c)
+	_dist_card = c
+	var stg := Glass.Stage.new()
+	c.add_child(stg)
+	var cap := Glass.cap(Lang.t("TUMAN"), 12, Glass.ICE)
+	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Glass.place(cap, 0, 150, 1920, 18)
+	stg.add_child(cap)
+	var big := Glass.spaced(name_t.to_upper(), 40 if name_t.length() <= 16 else 30, 200, 0.3)
+	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Glass.place(big, 0, 172, 1920, 60)
+	stg.add_child(big)
+	var ln := ColorRect.new()
+	ln.color = Color(Glass.ICE, 0.7)
+	ln.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	Glass.place(ln, 960, 240, 0, 1)
+	stg.add_child(ln)
+	c.modulate.a = 0.0
+	var tw := c.create_tween()
+	tw.tween_property(c, "modulate:a", 1.0, 0.5)
+	tw.parallel().tween_property(ln, "position:x", 860.0, 0.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(ln, "size:x", 200.0, 0.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(2.2)
+	tw.tween_property(c, "modulate:a", 0.0, 0.7)
+	tw.tween_callback(c.queue_free)
+
+## Yutuq (49-maslahat): tepadan shisha karta tushadi (oltin yulduz, nom, izoh), 3.5 s turib
+## yana tepaga ko'tariladi. Bir vaqtda bittasi; qolganlari navbatda.
+var _ach_q: Array = []
+var _ach_busy := false
+func achievement_drop(title_t: String, note: String) -> void:
+	_ach_q.append([title_t, note])
+	if not _ach_busy:
+		_ach_next()
+
+func _ach_next() -> void:
+	if _ach_q.is_empty():
+		_ach_busy = false
+		return
+	_ach_busy = true
+	var it: Array = _ach_q.pop_front()
+	var gold := Color(1.0, 0.82, 0.4)
+	var pane := Glass.Pane.new(Vector2(22, 14), Glass.GLASS, 22.0, 14.0, gold)
+	var r := Glass.row(14)
+	r.add_child(Glass.Ico.new("star", 30.0, gold, 1.8))
+	var v := Glass.col(2)
+	v.add_child(Glass.cap(Lang.t("YANGI YUTUQ"), 11, gold))
+	v.add_child(Glass.lbl(String(it[0]), 20, 500))
+	if String(it[1]) != "":
+		v.add_child(Glass.lbl(String(it[1]), 13, 400, Glass.SUB))
+	r.add_child(v)
+	pane.add_child(r)
+	pane.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(pane)
+	pane.modulate.a = 0.0
+	await get_tree().process_frame
+	if not is_instance_valid(pane):
+		_ach_busy = false
+		return
+	var w := pane.size.x
+	var vw := get_viewport_rect().size.x
+	pane.position = Vector2((vw - w) / 2.0, -pane.size.y)
+	Sound.ui("mission_done", -6.0)
+	var tw := pane.create_tween()
+	var top := 26.0
+	if main.phone != null and main.phone.call_box != null and main.phone.call_box.visible:
+		top = 112.0
+	tw.tween_property(pane, "position:y", top, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(pane, "modulate:a", 1.0, 0.25)
+	tw.tween_interval(3.5)
+	tw.tween_property(pane, "position:y", -pane.size.y - 10.0, 0.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(pane, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(pane.queue_free)
+	tw.tween_callback(_ach_next)
 
 func _process(delta: float) -> void:
 	SpikeLog.begin("hud:p")
 	_sl_process(delta)
 	SpikeLog.end()
 
+## Saqlanmoqda belgisi (98-maslahat): o'ng tepada kichik muzli nuqta 1.4 s yonib-o'chadi.
+var _save_dot: Control
+func saving_dot() -> void:
+	if _save_dot == null:
+		_save_dot = Glass.row(8)
+		_save_dot.add_child(Glass.IceDot.new("save", 22.0))
+		_save_dot.add_child(Glass.lbl(Lang.t("Saqlandi"), 13, 500, Glass.SUB))
+		UI.anchor(_save_dot, 1, 0, 1, 0, -150, 28, -28, 52)
+		add_child(_save_dot)
+	_save_dot.modulate.a = 0.0
+	var tw := _save_dot.create_tween()
+	tw.tween_property(_save_dot, "modulate:a", 1.0, 0.2)
+	tw.tween_property(_save_dot, "modulate:a", 0.45, 0.35)
+	tw.tween_property(_save_dot, "modulate:a", 1.0, 0.35)
+	tw.tween_property(_save_dot, "modulate:a", 0.0, 0.5)
+
+## Yangi kun (96-maslahat): markazda 2 s keng harfli kun va hafta kuni, yumshoq so'nadi.
+var _seen_day := -1
+const WEEKD := ["Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma", "Shanba", "Yakshanba"]
+func _check_new_day() -> void:
+	var d := int(main.state.day)
+	if _seen_day < 0:
+		_seen_day = d
+		return
+	if d == _seen_day or bool(main.cinema.get("sleeping")):
+		return
+	_seen_day = d
+	if not visible or main.menus.any_open():
+		return
+	var c := Control.new()
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(c)
+	var stg := Glass.Stage.new()
+	c.add_child(stg)
+	var cap := Glass.cap(Lang.t(WEEKD[(d + 5) % 7]), 13, Glass.ICE)
+	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Glass.place(cap, 0, 430, 1920, 20)
+	stg.add_child(cap)
+	var big := Glass.spaced("%d-%s" % [d, Lang.t("kun")], 56, 200, 0.24)
+	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Glass.place(big, 0, 456, 1920, 80)
+	stg.add_child(big)
+	c.modulate.a = 0.0
+	var tw := c.create_tween()
+	tw.tween_property(c, "modulate:a", 1.0, 0.4)
+	tw.tween_interval(2.0)
+	tw.tween_property(c, "modulate:a", 0.0, 0.6)
+	tw.tween_callback(c.queue_free)
+
 func _sl_process(delta: float) -> void:
 	if map_box == null:
 		return
+	if main.state:
+		_check_new_day()
 	if toast_t > 0.0:
 		toast_t -= delta
 	_snd_t = maxf(0.0, _snd_t - delta)
@@ -2583,17 +2820,28 @@ func _sl_process(delta: float) -> void:
 			_limit_t = 1.0
 			if main.mode == "car":
 				_limit = _limit_here()
+				_fuel_warn()
+			_weather_check()
+			_tod_tint()
 		var moving: bool = sp > 0.5
 		_still_t = 0.0 if moving else _still_t + delta
 		_idle_t = 0.0 if not moving or main.police.wanted > 0 else _idle_t + delta
 		_fast_t = _fast_t + delta if sp > 9.0 else 0.0
 		# 5 soniya bir xil harakatdan keyin yordam va vazifa xiralashadi (GTA tamoyili: ekran bo'sh)
-		var want := 0.45 if (_idle_t > 5.0 or _fast_t > 4.0) and main.settings.data.get("hud_fade", true) else 1.0
+		var fade_on: bool = main.settings.data.get("hud_fade", true)
+		var want := 0.45 if (_idle_t > 5.0 or _fast_t > 4.0) and fade_on else 1.0
+		# 72-maslahat: 100 km/soatdan tez yurganda HUD ixchamlashadi (faqat xarita va tezlik qoladi)
+		var very_fast: bool = main.mode == "car" and sp > 27.8
+		if very_fast and fade_on:
+			want = 0.15
 		_fade = move_toward(_fade, want, delta * 2.0)
 		help_box.modulate.a = _fade
-		task_panel.modulate.a = 0.6 + 0.4 * _fade
+		task_panel.modulate.a = (0.6 + 0.4 * _fade) if not very_fast else _fade
 		if strip != null:
 			strip.modulate.a = 0.75 + 0.25 * _fade
+		# 74-maslahat: piyoda 8 s qimirlamay tursa xarita ham yarim xiralashadi
+		var map_want := 0.55 if (main.mode != "car" and _still_t > 8.0 and fade_on and main.target == null) else 1.0
+		map_box.modulate.a = move_toward(map_box.modulate.a, map_want, delta * 1.5)
 
 
 ## Spidometr yonidagi svetofor belgisi: o'yinchi polosasidagi chorrahaning chirog'i (100 m ichida).
@@ -2609,6 +2857,7 @@ func _update_sig(on: bool) -> void:
 		sig_icon.secs = float(d["secs"])
 		sig_icon.dist = float(d["dist"])
 		sig_icon.blink = bool(d["blink"])
+		sig_icon.night = bool(d.get("night", false))
 		sig_icon.queue_redraw()
 
 
@@ -2618,6 +2867,7 @@ class SigIcon extends Control:
 	var secs := 0.0
 	var dist := 0.0
 	var blink := false
+	var night := false   # tunda sariq miltillaydi: soniyalar ko'rsatilmaydi
 	const COLS := {"red": Color(1, 0.16, 0.1), "yellow": Color(1, 0.72, 0.1), "green": Color(0.2, 1, 0.5)}
 
 	func _init() -> void:
@@ -2645,5 +2895,7 @@ class SigIcon extends Control:
 			i += 1
 		var font := UI.hud_font("num")
 		var t := "%d" % int(ceil(secs))
+		if night or secs <= 0.0:
+			t = "!"
 		draw_string(font, Vector2(0, 140), t, HORIZONTAL_ALIGNMENT_CENTER, w, 22, COLS[state])
 		draw_string(UI.hud_font("semi"), Vector2(0, 162), "%d m" % int(dist), HORIZONTAL_ALIGNMENT_CENTER, w, 15, Color(0.85, 0.85, 0.85))

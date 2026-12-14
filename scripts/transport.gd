@@ -90,7 +90,7 @@ func prompt(p: Vector3) -> String:
 		return "E: velosiped yoki samokat ijarasi"
 	var m := near_metro(p)
 	if m != "":
-		return "E: metro \"%s\" (%s so'm)" % [m, UI.fmt(METRO_FARE)]
+		return "E: metroga tushish \"%s\"" % m
 	if near_stop(p) != Vector2.INF:
 		return "E: avtobus kutish"
 	return ""
@@ -106,9 +106,14 @@ func interact() -> bool:
 		main.menus.open_shop("ijara")
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		return true
-	if near_metro(p) != "":
-		main.menus.open_shop("metro")
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var mn := near_metro(p)
+	if mn != "":
+		# metro bekatiga kirish: kassa, turniket, eskalator, platforma, vagon (ichki xona)
+		for i in main.city.metro.size():
+			if String(main.city.metro[i][0]) == mn:
+				main.interiors.metro_idx = i
+				break
+		main.interiors.enter("metro")
 		return true
 	var s := near_stop(p)
 	if s != Vector2.INF and _bus_t < 0.0:

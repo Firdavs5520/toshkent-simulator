@@ -141,7 +141,10 @@ func _achieve(id: String) -> void:
 	st.achievements.append(id)
 	for a in ACHIEVEMENTS:
 		if a[0] == id:
-			main.hud.toast("Yutuq: %s" % a[1], UI.GOLD)
+			if main.hud.has_method("achievement_drop"):
+				main.hud.achievement_drop(a[1], a[2])
+			else:
+				main.hud.toast("Yutuq: %s" % a[1], UI.GOLD)
 			st.message("Yutuqlar", "Yangi yutuq: %s (%s)" % [a[1], a[2]])
 			st.add_money(price(100000), "Sovg'a: yutuq")
 	st.rep = int(st.rep) + 3
@@ -208,13 +211,39 @@ func receipt(sum: int, text: String) -> void:
 	st.unpaid.append({"text": text, "sum": sum, "due": st.day + FINE_DAYS})
 	st.fine_day = st.day
 	st.rep = int(st.rep) - 1
-	st.message("YPX kamera", "📷 %s. Jarima: %s so'm. To'lash muddati: %d-kun (Telefon → Bank)." % [text, UI.fmt(sum), st.day + FINE_DAYS])
+	st.message("YPX kamera", "%s. Jarima: %s so'm. To'lash muddati: %d-kun (Telefon → YPX)." % [text, UI.fmt(sum), st.day + FINE_DAYS])
+	# 51-maslahat: qizil nuqtali qisqa xabar, tafsiloti telefondagi YPX ilovasida
+	main.hud.toast("Jarima: %s so'm · YPX" % UI.fmt(sum), Color(1.0, 0.36, 0.36))
 
-func pay_all_fines() -> void:
+## Bitta jarimani to'lash (YPX ilovasidan).
+func pay_fine(i: int) -> void:
+	var st = main.state
+	if i < 0 or i >= st.unpaid.size():
+		return
+	var sum := int(st.unpaid[i]["sum"])
+	if int(st.day) <= int(st.unpaid[i].get("disc_until", -1)):
+		sum = sum / 2
+	if st.money < sum:
+		main.hud.toast("Pul yetmaydi", Color(1, 0.6, 0.4))
+		return
+	st.add_money(-sum, "YPX jarima: " + String(st.unpaid[i]["text"]))
+	st.unpaid.remove_at(i)
+	main.hud.toast("Jarima to'landi", UI.NEON)
+
+## Jarimalar jami: muddati ichida (disc_until) to'lansa 50% chegirma (Radarlar 16).
+func fines_total() -> int:
 	var st = main.state
 	var tot := 0
 	for f in st.unpaid:
-		tot += int(f["sum"])
+		var s := int(f["sum"])
+		if int(st.day) <= int(f.get("disc_until", -1)):
+			s = s / 2
+		tot += s
+	return tot
+
+func pay_all_fines() -> void:
+	var st = main.state
+	var tot := fines_total()
 	if tot <= 0 or st.money < tot:
 		main.hud.toast("Pul yetmaydi" if tot > 0 else "To'lanmagan jarima yo'q", Color(1, 0.6, 0.4))
 		return

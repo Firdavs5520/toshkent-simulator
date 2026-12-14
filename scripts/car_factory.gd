@@ -7,10 +7,10 @@ extends RefCounted
 
 const SPECS := [
 	{"name": "Kobra", "kind": "oilaviy sedan", "col": Color(0.95, 0.95, 0.94), "L": 4.5, "W": 1.75, "max": 33.0, "acc": 9.0, "shape": "sedan", "price": 0, "tank": 45.0},
-	{"name": "Neksus", "kind": "klassik sedan", "col": Color(0.55, 0.59, 0.62), "L": 4.4, "W": 1.7, "max": 30.0, "acc": 8.0, "shape": "sedan", "price": 60000000, "tank": 48.0},
-	{"name": "Uchqun", "kind": "kichik xetchbek", "col": Color(0.82, 0.21, 0.18), "L": 3.6, "W": 1.6, "max": 28.0, "acc": 8.5, "shape": "hatch", "price": 45000000, "tank": 35.0},
+	{"name": "Neksus", "kind": "klassik sedan", "col": Color(0.55, 0.59, 0.62), "L": 4.34, "W": 1.69, "max": 30.0, "acc": 8.0, "shape": "sedan", "price": 60000000, "tank": 48.0},
+	{"name": "Uchqun", "kind": "kichik xetchbek", "col": Color(0.82, 0.21, 0.18), "L": 3.64, "W": 1.59, "max": 28.0, "acc": 8.5, "shape": "hatch", "price": 45000000, "tank": 35.0},
 	{"name": "Damoq", "kind": "mikroavtobus", "col": Color(0.95, 0.95, 0.93), "L": 3.7, "W": 1.45, "max": 24.0, "acc": 6.5, "shape": "van", "price": 50000000, "tank": 38.0},
-	{"name": "Matis", "kind": "juda kichik mashina", "col": Color(0.44, 0.69, 0.29), "L": 3.5, "W": 1.5, "max": 26.0, "acc": 8.0, "shape": "hatch", "price": 30000000, "tank": 35.0},
+	{"name": "Matis", "kind": "juda kichik mashina", "col": Color(0.44, 0.69, 0.29), "L": 3.46, "W": 1.49, "max": 26.0, "acc": 8.0, "shape": "hatch", "price": 30000000, "tank": 35.0},
 	# ikki g'ildirakli (231, 232)
 	{"name": "Shamol", "kind": "mototsikl", "col": Color(0.08, 0.08, 0.1), "L": 2.1, "W": 0.8, "max": 38.0, "acc": 12.0, "shape": "moto", "price": 15000000, "tank": 14.0, "two": true},
 	{"name": "Chumoli", "kind": "skuter", "col": Color(0.92, 0.72, 0.18), "L": 1.8, "W": 0.7, "max": 17.0, "acc": 7.0, "shape": "scooter", "price": 6000000, "tank": 7.0, "two": true},
@@ -256,10 +256,10 @@ const MODEL_FIX := {
 	# kobra: o'zimiz noldan chizgan model (tools/carmodel, Blender skripti): g'ildiraklar, eshiklar va rul alohida tugunlar
 	"kobra": {"yaw": 0.0, "glb_wheels": true, "cabin_fixed": true, "cabin": {"hip": Vector3(0.37, 0.53, -0.15), "eye": Vector3(0.37, 1.22, -0.26),
 		"wheel": Vector3(0.37, 0.90, 0.323), "wheel_tilt": -0.42}, "badges": [0.735, 0.95], "plates": [0.44, 0.565]},
-	"neksus": {"yaw": 0.0, "cabin": {"hip": Vector3(0.36, 0.48, -0.25)}, "badges": [0.62, 0.9], "plates": [0.4, 0.56]},
-	"uchqun": {"yaw": PI, "cabin": {"hip": Vector3(0.34, 0.52, -0.1)}, "badges": [0.49, 1.06], "plates": [0.36, 0.88]},
+	"neksus": {"yaw": 0.0, "glb_wheels": true, "cabin_fixed": true, "cabin": {"hip": Vector3(0.361, 0.514, -0.108), "eye": Vector3(0.361, 1.213, -0.212), "wheel": Vector3(0.361, 0.873, 0.337), "wheel_tilt": -0.42}, "badges": [0.713, 0.921], "plates": [0.427, 0.548]},
+	"uchqun": {"yaw": 0.0, "glb_wheels": true, "cabin_fixed": true, "cabin": {"hip": Vector3(0.339, 0.498, -0.246), "eye": Vector3(0.339, 1.204, -0.343), "wheel": Vector3(0.339, 0.846, 0.171), "wheel_tilt": -0.42}, "badges": [0.691, 0.893], "plates": [0.414, 0.531]},
 	"damoq": {"yaw": PI, "cabin": {"hip": Vector3(0.32, 0.85, 0.95)}, "wheel_a": 0.0, "badges": [0.8, 1.0], "plates": [0.55, 0.84]},
-	"matis": {"yaw": PI, "cabin": {"hip": Vector3(0.32, 0.55, -0.05)}, "wheel_a": 0.99, "badges": [0.6, 0.86], "plates": [0.4, 0.55]},
+	"matis": {"yaw": 0.0, "glb_wheels": true, "cabin_fixed": true, "cabin": {"hip": Vector3(0.318, 0.461, -0.243), "eye": Vector3(0.318, 1.144, -0.343), "wheel": Vector3(0.318, 0.783, 0.189), "wheel_tilt": -0.42}, "badges": [0.639, 0.827], "plates": [0.383, 0.492]},
 }
 const OWN_GLB := "res://assets/cars/kobra.glb"
 const KOBRA_L := 4.5

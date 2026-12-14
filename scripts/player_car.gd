@@ -3,6 +3,7 @@ extends CharacterBody3D
 
 const CarFactory = preload("res://scripts/car_factory.gd")
 const Humanoid = preload("res://scripts/humanoid.gd")
+const VehicleDyn = preload("res://scripts/vehicle_dyn.gd")
 
 var spec: Dictionary
 var idx := 0
@@ -23,6 +24,11 @@ var nitro_have := false  # tuningda nitro (79)
 var nitro := 1.0         # 0..1 zaxira
 var nitro_on := false
 var driving := false
+var dyn = VehicleDyn.new()   # fizika holati
+var assist = null            # driving_assist.gd (main beradi)
+var dmg_pull := 0.0          # urilgandan keyin rul tortishi
+var hit_dir := Vector3.ZERO
+var tune_engine := 0
 
 func _ready() -> void:
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
@@ -89,6 +95,9 @@ func set_spec(i: int, tuning: Dictionary, extra := "") -> void:
 	interior.visible = false
 	add_child(interior)
 	power = 1.0 + 0.08 * float(tuning.get("engine", 0))
+	tune_engine = int(tuning.get("engine", 0))
+	dyn.setup(spec, power)
+	dyn.reset()
 	head_light.light_color = tuning.get("lamp", Color(1.0, 0.97, 0.9))
 	(shape.shape as BoxShape3D).size = Vector3(spec["W"], 1.2, spec["L"])
 	shape.position = Vector3(0, 0.9, 0)
@@ -167,10 +176,9 @@ func set_interior(on: bool) -> void:
 		driver.visible = driving and not on
 	# kuzov ko'rinib turadi: ichkaridan kapot va oynalar ko'rinadi
 
-## Qaytaradi: sarflangan yoqilg'i (litr)
+## Qaytaradi: sarflangan yoqilg'i (litr). Fizika vehicle_dyn.gd da, yordamchilar driving_assist.gd da.
 func drive(delta: float, inp: Dictionary, fuel: float, health: float) -> float:
-	var mx: float = float(spec["max"]) * power
-	var acc: float = float(spec["acc"]) * power
+	var mx: float = dyn.top
 	if health <= 0.0:
 		mx = 3.0
 	elif health < 30.0:
@@ -179,46 +187,35 @@ func drive(delta: float, inp: Dictionary, fuel: float, health: float) -> float:
 		mx *= 0.5
 	# nitro: Shift bosilganda 4 soniyagacha
 	nitro_on = nitro_have and inp.get("run", false) and inp["up"] and nitro > 0.0 and v > 3.0
+	var base_acc: float = dyn.acc
 	if nitro_on:
 		nitro = maxf(0.0, nitro - delta / 4.0)
 		mx *= 1.3
-		acc *= 1.8
+		dyn.acc = base_acc * 1.8
 	else:
 		nitro = minf(1.0, nitro + delta / 20.0)
-	var can_go := fuel > 0.0
-	var used := 0.0
-	if inp["up"] and can_go:
-		v += (acc * 2.2 if v < 0.0 else acc * (1.0 - 0.6 * v / mx)) * delta
-		used = delta * 0.012 * (1.0 + absf(v) / 15.0)
-	elif inp["down"]:
-		if v > 0.0:
-			v -= 16.0 * grip * delta
-		elif can_go:
-			v -= 5.0 * delta
-			used = delta * 0.006
-	else:
-		v -= v * 0.6 * delta
-		if absf(v) < 0.2:
-			v = 0.0
-	if inp["hb"]:
-		v -= v * 2.5 * delta
-	v = clampf(v, -9.0, mx)
-	used += delta * 0.0008  # salt ishlashi
-	if spec.get("rent", false):
-		used = 0.0
-	elif is_two():
-		used *= 0.35
-	var st := (1.0 if inp["left"] else 0.0) - (1.0 if inp["right"] else 0.0)
+	# kiritish: geympad bosim kuchi (50), klaviatura 0/1
+	var thr: float = float(inp.get("thr", 1.0 if inp["up"] else 0.0))
+	var brk: float = float(inp.get("brk", 1.0 if inp["down"] else 0.0))
+	var st: float = float(inp.get("st", (1.0 if inp["left"] else 0.0) - (1.0 if inp["right"] else 0.0)))
 	if flat:
 		st += 0.18 * minf(1.0, absf(v) / 8.0)   # yorilgan shina tortadi
-	steer = lerpf(steer, st, minf(1.0, delta * 8.0 * lerpf(0.45, 1.0, grip)))
-	var sp := absf(v)
-	var turn := steer * 1.9 * minf(1.0, sp / 6.0) * (1.0 - 0.45 * minf(1.0, sp / mx)) * (1.5 if inp["hb"] else 1.0)
-	heading += turn * delta * signf(v)
+	if dmg_pull != 0.0:
+		st += dmg_pull * minf(1.0, absf(v) / 10.0)   # urilgan old g'ildirak bir tomonga tortadi (76)
+	var d_in := {"thr": thr, "brk": brk, "st": st, "hb": bool(inp["hb"]), "analog": bool(inp.get("analog", false))}
+	if assist != null:
+		d_in = assist.filter(self, d_in, delta)
+	dyn.v = v
+	var turn: float = dyn.step(delta, d_in, {"grip": grip, "mx": mx, "cut": fuel <= 0.0})
+	dyn.acc = base_acc
+	v = dyn.v
+	steer = dyn.steer
+	heading += turn * delta
 	rotation.y = heading
 	var fwd := forward()
+	var left := Vector3(cos(heading), 0, -sin(heading))
 	var pre := v
-	velocity = fwd * v
+	velocity = fwd * v + left * dyn.vl
 	move_and_slide()
 	last_impact = 0.0
 	if get_slide_collision_count() > 0:
@@ -228,17 +225,23 @@ func drive(delta: float, inp: Dictionary, fuel: float, health: float) -> float:
 			v = -pre * 0.25
 			bump = 0.5
 			last_impact = absf(pre) * head_on
+			hit_dir = n
 		else:
 			v = get_real_velocity().dot(fwd)
+		dyn.vl *= 0.5
+		dyn.v = v
 	position.y = 0.0
 	position.x = clampf(position.x, -bound, bound)
 	position.z = clampf(position.z, -bound, bound)
-	var lean := 0.42 if is_two() else 0.06
-	model.rotation.z = lerpf(model.rotation.z, -steer * minf(1.0, sp / mx) * lean, minf(1.0, delta * 6.0))
-	var pitch := 0.03 if inp["down"] and v > 1.0 else (-0.02 if inp["up"] else 0.0)
-	model.rotation.x = lerpf(model.rotation.x, pitch, minf(1.0, delta * 5.0))
+	var sp := absf(v)
+	if is_two():
+		model.rotation.z = lerpf(model.rotation.z, -steer * minf(1.0, sp / maxf(dyn.top, 1.0)) * 0.42, minf(1.0, delta * 6.0))
+		model.rotation.x = 0.0
+	else:
+		model.rotation.z = dyn.roll
+		model.rotation.x = dyn.pitch
 	for w in model.get_meta("wheels"):
-		(w[1] as Node3D).rotation.x += v * delta / 0.34
+		(w[1] as Node3D).rotation.x += (0.0 if dyn.locked else v) * delta / 0.34
 		if w[2]:
 			(w[0] as Node3D).rotation.y = steer * 0.5
 	if model.has_meta("steer_node"):
@@ -248,10 +251,20 @@ func drive(delta: float, inp: Dictionary, fuel: float, health: float) -> float:
 		sw.rotation.z = -steer * 1.4
 		(interior.get_node("Speedo") as Label3D).text = "%d km/soat\n%.0f L" % [int(sp * 3.6), fuel]
 	smoke.emitting = health < 30.0
+	if spec.get("rent", false):
+		return 0.0
+	var used: float = dyn.fuel_used(delta)
+	if nitro_on:
+		used *= 1.6
+	if tune_engine > 0:
+		used *= 1.0 + 0.06 * float(tune_engine)   # kuchaytirilgan motor ko'p yeydi (87)
 	return used
 
 func idle(delta: float) -> void:
 	v = move_toward(v, 0.0, 10.0 * delta)
+	dyn.v = v
+	dyn.vl = 0.0
+	dyn.thr = 0.0
 	smoke.emitting = false
 
 ## Xarita chegarasi (eski shahar 492 m; haqiqiy xaritada main.gd kattalashtiradi).
@@ -262,3 +275,4 @@ func reset_to(p: Vector3, h: float) -> void:
 	heading = h
 	rotation.y = h
 	v = 0.0
+	dyn.reset()

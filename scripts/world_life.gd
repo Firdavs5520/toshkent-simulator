@@ -23,6 +23,7 @@ var _witness_t := -1.0
 var _season_day := -1
 var _works_day := -1
 var _rng := RandomNumberGenerator.new()
+var _qu_t := 0.0
 
 func setup(m) -> void:
 	main = m
@@ -150,8 +151,8 @@ func _animals(delta: float) -> void:
 			if a["dog"] and main.mode == "foot" and d2 < 15.0 * 15.0 and (main.state.hour > 21.0 or main.state.hour < 5.0):
 				a["dir"] = atan2(pp.x - n.position.x, pp.z - n.position.z)
 				a["moving"] = true
-				if _rng.randf() < 0.3:
-					main.hud.toast("Vov-vov! Itlar hurmoqda", Color(0.85, 0.85, 0.7))
+				if _rng.randf() < 0.3 and main.snd:
+					main.snd.at("dog_bark", n.position + Vector3(0, 0.5, 0), 0.0, 8.0, 120.0)
 		var legs: Array = n.get_meta("legs")
 		if a["moving"]:
 			var sp := 1.2 if a["dog"] else 0.7
@@ -194,6 +195,106 @@ func _build_carts() -> void:
 		var seller := Humanoid.random_person(Color(0.95, 0.95, 0.95))
 		add_child(seller)
 		seller.position = base + Vector3(0, 0, -0.9)
+
+# ---------- somsa navbati (shahar detali 59) ----------
+## Aravacha oldida navbat: tushlikda (12-14) uzun, kechasi yo'q. O'yinchi E bosganda oxiriga turadi,
+## oldidagilar birin-ketin somsa olib ketadi, keyin do'kon ochiladi.
+var _queues := {}        # cart index -> {nodes: Array, hour: int}
+var _q_cart := -1        # o'yinchi turgan navbat
+var _q_t := 0.0
+
+func _queue_len(h: float) -> int:
+	if h >= 12.0 and h < 14.0:
+		return 4 + (_rng.randi() % 2)
+	if h >= 7.0 and h < 10.0:
+		return 2
+	if h >= 10.0 and h < 20.0:
+		return 1 + (_rng.randi() % 2)
+	return 0
+
+func _queue_pos(i: int, k: int) -> Vector3:
+	var c: Vector2 = carts[i]
+	return Vector3(c.x, 0, c.y) + Vector3(0, 0, 1.4 + k * 0.85)
+
+func _update_queues() -> void:
+	var pp: Vector3 = main.player_pos()
+	var h: int = int(main.state.hour)
+	for i in carts.size():
+		var c: Vector2 = carts[i]
+		var near := Vector2(pp.x, pp.z).distance_to(c) < 70.0
+		var q: Dictionary = _queues.get(i, {})
+		if not near:
+			if not q.is_empty() and i != _q_cart:
+				for n in q["nodes"]:
+					(n as Node3D).queue_free()
+				_queues.erase(i)
+			continue
+		if q.is_empty() or (int(q["hour"]) != h and i != _q_cart):
+			if not q.is_empty():
+				for n in q["nodes"]:
+					(n as Node3D).queue_free()
+			var nodes: Array = []
+			for k in _queue_len(float(main.state.hour)):
+				var person := Humanoid.random_person()
+				add_child(person)
+				person.position = _queue_pos(i, k) + Vector3(_rng.randf_range(-0.15, 0.15), 0, 0)
+				person.rotation.y = PI
+				Humanoid.play(person, ["M_Idle", "M_Phone", "M_Bored", "M_LookAround"][_rng.randi() % 4])
+				nodes.append(person)
+			_queues[i] = {"nodes": nodes, "hour": h}
+
+func _queue_interact() -> bool:
+	if main.mode != "foot" or _q_cart >= 0:
+		return false
+	var pp: Vector3 = main.player_pos()
+	for i in carts.size():
+		if Vector2(pp.x, pp.z).distance_to(carts[i]) < 3.2 and _queues.has(i):
+			var nodes: Array = _queues[i]["nodes"]
+			if nodes.is_empty():
+				return false
+			_q_cart = i
+			_q_t = 3.5
+			main.hud.toast("Navbatga turdingiz: oldingizda %d kishi" % nodes.size(), UI.NEON)
+			main.hud.overhear("Navbatdagi", ["Oxirgi kim? Men sizdan keyin.", "Somsa issiq ekan, kutsa arziydi!", "Tushlikda doim shunaqa navbat."][_rng.randi() % 3])
+			return true
+	return false
+
+func _queue_step(delta: float) -> void:
+	if _q_cart < 0:
+		return
+	var pp: Vector3 = main.player_pos()
+	var nodes: Array = _queues.get(_q_cart, {}).get("nodes", [])
+	if Vector2(pp.x, pp.z).distance_to(carts[_q_cart]) > 4.0 + nodes.size() * 0.9:
+		main.hud.toast("Navbatdan chiqdingiz", Color(0.85, 0.85, 0.85))
+		_q_cart = -1
+		return
+	_q_t -= delta
+	if _q_t > 0.0:
+		return
+	if nodes.is_empty():
+		_q_cart = -1
+		main.menus.open_shop("somsa")
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		return
+	_q_t = 3.5
+	# oldingi xaridor somsa olib ketadi, qolganlar bir qadam oldinga
+	var first: Node3D = nodes.pop_front()
+	Humanoid.play(first, "M_Thanks" if Humanoid.has_anim(first, "M_Thanks") else "Walk")
+	var tw := first.create_tween()
+	tw.tween_interval(0.8)
+	tw.tween_property(first, "position", first.position + Vector3(6, 0, 4), 4.0)
+	tw.tween_callback(first.queue_free)
+	for k in nodes.size():
+		(nodes[k] as Node3D).position = _queue_pos(_q_cart, k)
+	if nodes.size() > 0:
+		main.hud.toast("Navbat: oldingizda %d kishi" % nodes.size(), Color(0.85, 0.85, 0.85))
+
+## Navbat bo'lsa somsa uchun avval navbatga turiladi.
+func cart_queue_busy(p: Vector3) -> bool:
+	for i in carts.size():
+		if Vector2(p.x, p.z).distance_to(carts[i]) < 3.2 and _queues.has(i):
+			return not (_queues[i]["nodes"] as Array).is_empty()
+	return false
 
 ## Yaqinda aravacha bo'lsa: somsa do'koni ochiladi.
 func near_cart(p: Vector3) -> bool:
@@ -286,6 +387,8 @@ func _clear_event() -> void:
 
 ## E bosilganda: voqea yaqinida bo'lsa bajariladi.
 func interact() -> bool:
+	if _queue_interact():
+		return true
 	if event_kind == "" or main.player_pos().distance_to(event_pos) > 4.0:
 		return false
 	var st = main.state
@@ -353,6 +456,11 @@ func _sl_process(delta: float) -> void:
 		_works_day = st.day
 		_road_works()
 	_animals(delta)
+	_queue_step(delta)
+	_qu_t -= delta
+	if _qu_t <= 0.0:
+		_qu_t = 2.0
+		_update_queues()
 	# voqealar
 	_event_t -= delta
 	if _event_t <= 0.0:

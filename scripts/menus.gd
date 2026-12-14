@@ -10,6 +10,7 @@ const CarFactory = preload("res://scripts/car_factory.gd")
 const Humanoid = preload("res://scripts/humanoid.gd")
 const GameState = preload("res://scripts/game_state.gd")
 const Glass = preload("res://scripts/glass.gd")
+const Sound = preload("res://scripts/sound.gd")
 
 var main
 var cur := ""
@@ -410,14 +411,110 @@ func _last_slot() -> int:
 	return best
 
 func _slots(fresh: bool) -> void:
-	var vb := _dialog("Yangi o'yin" if fresh else "Yuklash", 620, 460)
-	for s in [1, 2, 3]:
-		var info := GameState.slot_info(s)
-		var t := "%d. %s" % [s, info if info != "" else Lang.t("Bo'sh joy")]
-		var b := _row(vb, t, func(): main.start_game(s, fresh), fresh or info != "")
-		if fresh and info != "":
-			b.text += "   (ustidan yoziladi)"
-	_row(vb, Lang.t("Orqaga"), func(): back())
+	_slot_screen(Lang.t("Yangi o'yin") if fresh else Lang.t("Yuklash"), "new" if fresh else "load")
+
+## Saqlash joylari (42-maslahat): 3 ta shisha karta, har birida o'yindan rasmcha, pul va sana.
+func _slot_screen(title: String, how: String) -> void:
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_STOP
+	root.theme = Glass.theme()
+	add_child(root)
+	panel_node = root
+	if main.in_game and Glass.Backdrop.last != null:
+		root.add_child(Glass.Backdrop.new(null, 0.3))
+	var sh := Glass.shade(Vector2(0, 1), 0.3, 0.7, 0.5)
+	sh.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(sh)
+	var stg := Glass.Stage.new()
+	root.add_child(stg)
+	stg.add_child(Glass.place(Glass.spaced(title, 40), 160, 200))
+	var row := Glass.row(28)
+	Glass.place(row, 160, 330)
+	stg.add_child(row)
+	var first: Control = null
+	for sl in [1, 2, 3]:
+		var info := GameState.slot_info(sl)
+		var card := _SlotCard.new(sl, info, Lang.t("Bo'sh joy"))
+		var ok := how != "load" or info != ""
+		card.disabled = not ok
+		card.pressed.connect(func():
+			if how == "save":
+				main.state.slot = sl
+				main.save_game()
+				_toast(Lang.t("Saqlandi") + ": %d" % sl)
+				_refresh()
+			elif how == "new" and info != "":
+				_confirm(Lang.t("Bu joyda o'yin bor. Ustidan yozilsinmi?"), func(): main.start_game(sl, true))
+			else:
+				main.start_game(sl, how == "new"))
+		row.add_child(card)
+		if ok and first == null:
+			first = card
+	if first:
+		first.call_deferred("grab_focus")
+	var hb := Glass.hints([["Esc", Lang.t("Ortga")], ["Enter", Lang.t("Tanlash")]])
+	Glass.place(hb, 160, 1080 - 96)
+	stg.add_child(hb)
+	if how == "new":
+		var warn := Glass.lbl(Lang.t("Band joy tanlansa, eski o'yin ustidan yoziladi."), 14, 500, Glass.SUB)
+		Glass.place(warn, 160, 760)
+		stg.add_child(warn)
+
+class _SlotCard extends Button:
+	var slot := 1
+	var info := ""
+	var empty_t := ""
+	var thumb: Texture2D
+	func _init(s: int, inf: String, et: String) -> void:
+		slot = s
+		info = inf
+		empty_t = et
+		flat = true
+		focus_mode = Control.FOCUS_ALL
+		custom_minimum_size = Vector2(512, 380)
+		for stn in ["normal", "hover", "pressed", "focus", "hover_pressed", "disabled"]:
+			add_theme_stylebox_override(stn, StyleBoxEmpty.new())
+		var pth := "user://slot%d.jpg" % s
+		if inf != "" and FileAccess.file_exists(pth):
+			var im := Image.load_from_file(pth)
+			if im:
+				thumb = ImageTexture.create_from_image(im)
+		mouse_entered.connect(queue_redraw)
+		mouse_exited.connect(queue_redraw)
+		focus_entered.connect(queue_redraw)
+		focus_exited.connect(queue_redraw)
+	func _draw() -> void:
+		var hv := (is_hovered() or has_focus()) and not disabled
+		var r := Rect2(Vector2.ZERO, size)
+		var bg := StyleBoxFlat.new()
+		bg.bg_color = Color(0.047, 0.07, 0.1, 0.55 if hv else 0.46)
+		bg.set_corner_radius_all(22)
+		bg.corner_detail = 10
+		bg.border_color = Color(0.62, 0.89, 1.0, 0.95) if hv else Color(1, 1, 1, 0.2)
+		bg.set_border_width_all(1)
+		bg.shadow_color = Color(0, 0, 0, 0.35)
+		bg.shadow_size = 16
+		bg.shadow_offset = Vector2(0, 6)
+		draw_style_box(bg, r)
+		var tr := Rect2(16, 16, size.x - 32, (size.x - 32) * 9.0 / 16.0)
+		var tb := StyleBoxFlat.new()
+		tb.bg_color = Color(1, 1, 1, 0.04)
+		tb.set_corner_radius_all(14)
+		draw_style_box(tb, tr)
+		if thumb:
+			draw_texture_rect(thumb, tr.grow(-1), false, Color(1, 1, 1, 1.0 if hv else 0.85))
+		else:
+			Glass.LineIcons.draw(self, "save" if info == "" else "play", tr.get_center(), 40.0, Color(1, 1, 1, 0.35), 1.6)
+		var f: Font = UI._font(Glass.MR, 600, 0)
+		var f2: Font = UI._font(Glass.MR, 500, 0)
+		var y := tr.end.y + 34.0
+		draw_string(f, Vector2(20, y), "%d" % slot, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.62, 0.89, 1.0) if hv else Color.WHITE)
+		var parts := info.split(" · ")
+		var main_t := empty_t if info == "" else UI.short(int(parts[0].replace(" so'm", "")))
+		draw_string(f, Vector2(52, y), main_t, HORIZONTAL_ALIGNMENT_LEFT, size.x - 72, 20, Color(1, 1, 1, 0.4) if info == "" else Color(0.45, 0.85, 0.6))
+		if parts.size() > 1:
+			draw_string(f2, Vector2(52, y + 26), parts[1], HORIZONTAL_ALIGNMENT_LEFT, size.x - 72, 14, Color(1, 1, 1, 0.55))
 
 # ---------- pauza ----------
 
@@ -448,6 +545,9 @@ func _pause() -> void:
 	root.add_child(shr)
 	var stg := Glass.Stage.new()
 	root.add_child(stg)
+	var gr := Glass.Girih.new(112.0, 0.06)
+	Glass.place(gr, 0, 0, 660, 1080)
+	stg.add_child(gr)
 	var st = main.state
 	var h := int(st.hour)
 	var mi := int((float(st.hour) - h) * 60.0)
@@ -841,15 +941,7 @@ func _pause_panel(kind: String) -> void:
 			_pause_info.add_child(c.get_meta("pc"))
 
 func _save_slots() -> void:
-	var vb := _dialog("Saqlash", 620, 420)
-	for s in [1, 2, 3]:
-		var info := GameState.slot_info(s)
-		_row(vb, "%d. %s" % [s, info if info != "" else Lang.t("Bo'sh joy")], func():
-			main.state.slot = s
-			main.save_game()
-			_toast("Saqlandi: %d-joy" % s)
-			_refresh())
-	_row(vb, Lang.t("Orqaga"), func(): back())
+	_slot_screen(Lang.t("Saqlash"), "save")
 
 # ---------- sozlamalar ----------
 
@@ -858,7 +950,7 @@ func _save_slots() -> void:
 var _set_tab := 0
 var _set_pages: Array = []
 var _set_tabs: Array = []
-const SET_TABS := [["monitor", "Grafika"], ["volume", "Ovoz"], ["pad", "Boshqaruv"], ["globe", "Til"], ["eye", "Qulaylik"]]
+const SET_TABS := [["monitor", "Grafika"], ["volume", "Ovoz"], ["pad", "Boshqaruv"], ["car", "Haydash"], ["globe", "Til"], ["eye", "Qulaylik"]]
 func _settings() -> void:
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -929,9 +1021,9 @@ func _settings() -> void:
 	_slider(g, Lang.t("Transport zichligi"), 0.3, 1.5, 0.1, float(st.data["traffic"]), func(v): st.set_value("traffic", v), "x")
 	# Ovoz
 	var a := _tab(holder, "Ovoz")
-	_slider(a, Lang.t("Umumiy ovoz"), 0.0, 1.0, 0.05, float(st.data["volume"]), func(v): st.set_value("volume", v), "%")
+	_slider(a, Lang.t("Umumiy ovoz"), 0.0, 1.0, 0.05, float(st.data["volume"]), func(v): st.set_value("volume", v); Sound.ui("cash", -2.0), "%")
 	_slider(a, Lang.t("Musiqa (radio)"), 0.0, 1.0, 0.05, float(st.data["music"]), func(v): st.set_value("music", v), "%")
-	_slider(a, Lang.t("Effektlar"), 0.0, 1.0, 0.05, float(st.data["sfx"]), func(v): st.set_value("sfx", v), "%")
+	_slider(a, Lang.t("Effektlar"), 0.0, 1.0, 0.05, float(st.data["sfx"]), func(v): st.set_value("sfx", v); Sound.ui("phone_ping", -2.0), "%")
 	# Boshqaruv
 	var k := _tab(holder, "Boshqaruv")
 	_slider(k, Lang.t("Sichqoncha sezgirligi"), 0.05, 1.0, 0.05, float(st.data["mouse"]), func(v): st.set_value("mouse", v), "")
@@ -947,6 +1039,10 @@ func _settings() -> void:
 			rebinding = an
 			_refresh())
 		k.add_child(Glass.Row.new(Lang.t(act[1]), kb))
+	# Haydash yordamchilari (driving_assist.gd)
+	var dr := _tab(holder, "Haydash")
+	if main.assist != null:
+		main.assist.build_settings(dr, self)
 	# Til
 	var t := _tab(holder, "Til")
 	var langs := [["uz", "O'zbekcha"], ["ru", "Русский"]]
@@ -969,7 +1065,11 @@ func _settings() -> void:
 	_check(u, Lang.t("Xarita burilib boradi"), st.data.get("map_rotate", true), func(on): st.set_value("map_rotate", on))
 	_check(u, Lang.t("Tugmalar yordami"), st.data["hud_help"], func(on): st.set_value("hud_help", on))
 	_check(u, Lang.t("Harakatsiz turganda HUD xiralashishi"), st.data["hud_fade"], func(on): st.set_value("hud_fade", on))
+	_slider(u, Lang.t("Ekran chetidan masofa"), 0.0, 64.0, 4.0, float(st.data.get("safe_area", 0.0)), func(v): st.set_value("safe_area", v), "px")
 	_check(u, Lang.t("Rang ko'rmaydiganlar rejimi"), st.data["colorblind"], func(on): st.set_value("colorblind", on))
+	_check(u, Lang.t("Yuqori kontrast"), st.data.get("high_contrast", false), func(on):
+		st.set_value("high_contrast", on)
+		_refresh())
 	_check(u, Lang.t("Xato hisobotlari (anonim)"), st.data["crash_reports"], func(on): st.set_value("crash_reports", on))
 	prof.visible = _set_tab == 0
 	_set_switch(_set_tab, false)
@@ -1063,7 +1163,7 @@ func _slider(vb: Control, label: String, mn: float, mx: float, step: float, val:
 	vl.custom_minimum_size.x = 56
 	vl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var upd := func(v: float):
-		vl.text = ("%d%%" % int(v * 100)) if unit == "%" else ("%.1f%s" % [v, unit] if unit != "m" else "%d m" % int(v))
+		vl.text = ("%d%%" % int(v * 100)) if unit == "%" else ("%d px" % int(v) if unit == "px" else ("%.1f%s" % [v, unit] if unit != "m" else "%d m" % int(v)))
 	upd.call(val)
 	s.value_changed.connect(upd)
 	s.drag_ended.connect(func(_c): cb.call(s.value))
@@ -1126,7 +1226,7 @@ const APPS := [["map", "Xarita", "X", Color(0.15, 0.6, 0.35)], ["jobs", "Ishlar"
 	["weather", "Ob-havo", "O", Color(0.3, 0.6, 0.95)], ["tow", "Evakuator", "E", Color(0.9, 0.4, 0.15)], ["stats", "Statistika", "S", Color(0.35, 0.35, 0.75)],
 	["achv", "Yutuqlar", "Y", Color(0.85, 0.65, 0.2)], ["promo", "Promokod", "%", Color(0.6, 0.2, 0.8)], ["mulk", "Mulk va biznes", "M", Color(0.2, 0.55, 0.45)],
 	["blog", "InstaToshkent", "B", Color(0.9, 0.35, 0.5)], ["food", "Yetkazish", "Y", Color(0.95, 0.45, 0.2)], ["games", "O'yinlar", "?", Color(0.3, 0.3, 0.9)],
-	["sozlama", "Sozlamalar", "*", Color(0.4, 0.42, 0.46)]]
+	["ypx", "YPX", "!", Color(0.85, 0.25, 0.25)], ["sozlama", "Sozlamalar", "*", Color(0.4, 0.42, 0.46)]]
 
 func _squircle(c: Color, r := 16) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
@@ -1235,7 +1335,7 @@ func _phone() -> void:
 		grid.add_theme_constant_override("v_separation", 14)
 		body.add_child(grid)
 		for app in APPS:
-			grid.add_child(_app_icon(app, int(ph.unread) if app[0] == "msg" else 0))
+			grid.add_child(_app_icon(app, int(ph.unread) if app[0] == "msg" else (main.state.unpaid.size() if app[0] == "ypx" else 0)))
 	else:
 		var head := HBoxContainer.new()
 		body.add_child(head)
@@ -1251,6 +1351,7 @@ func _phone() -> void:
 				tl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 				head.add_child(tl)
 		_phone_body(body)
+		_phone_glassify(body)
 		_phone_fit(body, true)
 	# pastki "uy" chizig'i
 	var home := Button.new()
@@ -1288,7 +1389,7 @@ func _phone_fit(n: Node, first := false) -> void:
 			(c as Button).custom_minimum_size.x = 0
 			(c as Button).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			(c as Button).add_theme_font_size_override("font_size", 15)
-		elif c is Label and (c as Label).autowrap_mode == TextServer.AUTOWRAP_OFF:
+		elif c is Label and (c as Label).autowrap_mode == TextServer.AUTOWRAP_OFF and not c.has_meta("nowrap"):
 			(c as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		if c is Container:
 			_phone_fit(c)
@@ -1304,7 +1405,7 @@ func _temp() -> int:
 
 const APP_ICO := {"map": "map", "jobs": "hand", "bank": "wallet", "msg": "bubble", "contacts": "phone", "taxi": "taxi",
 	"gallery": "camera", "docs": "id", "radio": "music", "weather": "globe", "tow": "car", "stats": "sliders", "achv": "star",
-	"promo": "key", "mulk": "home", "blog": "user", "food": "bread", "games": "pad", "sozlama": "gear"}
+	"promo": "key", "mulk": "home", "blog": "user", "food": "bread", "games": "pad", "ypx": "police", "sozlama": "gear"}
 
 ## Shisha ilova belgisi: yupqa halqali yumaloq shisha, ichida oq chiziqli belgi, qizil son-nishon.
 func _app_icon(app: Array, badge: int, label := true) -> Control:
@@ -1390,6 +1491,112 @@ func _need_sim(body: Control) -> bool:
 	_text(body, "Bu ilova uchun SIM karta kerak. Mobil aloqa do'koniga boring (pasport bilan).", 16, Color(1, 0.6, 0.4))
 	return false
 
+## Telefon ilovalari bitta shisha uslubida (65-68-maslahat): sarlavha takrori olib tashlanadi,
+## eski neon/oltin ranglar muzli zangori va pul yashiliga, tugmalar shisha qatorlarga o'tadi.
+func _phone_glassify(body: Control) -> void:
+	var first := true
+	for c in body.get_children():
+		if c == body.get_child(0):
+			continue   # orqaga tugmasi va sarlavha qatori
+		if first and c is Label and (c as Label).get_theme_font_size("font_size") >= 22:
+			c.queue_free()
+			first = false
+			continue
+		first = false
+	for n in body.find_children("*", "Label", true, false):
+		var l := n as Label
+		var fs := l.get_theme_font_size("font_size")
+		var col := l.get_theme_color("font_color")
+		l.add_theme_font_override("font", Glass.font(300 if fs >= 26 else 500))
+		if col.is_equal_approx(UI.NEON) or col.is_equal_approx(UI.CYAN):
+			l.add_theme_color_override("font_color", Glass.ICE)
+		elif col.is_equal_approx(UI.GOLD):
+			l.add_theme_color_override("font_color", Glass.MONEY if "so'm" in l.text else Color(1.0, 0.82, 0.4))
+		elif col.g > 0.9 and col.r < 0.6:
+			l.add_theme_color_override("font_color", Glass.MONEY)
+		elif col.r > 0.95 and col.g < 0.7:
+			l.add_theme_color_override("font_color", Glass.DANGER.lightened(0.2))
+	var th := Glass.theme()
+	for n in body.find_children("*", "Button", true, false):
+		var b := n as Button
+		if b is Glass.RoundBtn or b.flat or b.get_class() != "Button" or b.get_script() != null:
+			continue
+		for stn in ["normal", "hover", "pressed", "focus", "disabled"]:
+			var sb := (th.get_stylebox(stn, "Button") as StyleBoxFlat).duplicate() as StyleBoxFlat
+			sb.content_margin_left = 14
+			sb.content_margin_right = 14
+			sb.content_margin_top = 8
+			sb.content_margin_bottom = 8
+			b.add_theme_stylebox_override(stn, sb)
+		b.add_theme_font_override("font", Glass.font(500))
+		b.add_theme_font_size_override("font_size", mini(b.get_theme_font_size("font_size"), 15))
+		b.add_theme_color_override("font_color", Glass.TXT)
+		b.add_theme_color_override("font_hover_color", Color.WHITE)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.custom_minimum_size.y = maxf(38.0, b.custom_minimum_size.y * 0.85)
+
+## Hamyon grafigi (68-maslahat): oxirgi 30 amaldan keyingi qoldiq ingichka chiziq bilan,
+## ostida yashil yoki qizil yumshoq to'ldirish.
+class _WalletGraph extends Control:
+	var pts: Array = []
+	func _init(money: int, log_a: Array) -> void:
+		custom_minimum_size = Vector2(0, 90)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var bal := float(money)
+		pts = [bal]
+		for e in log_a:
+			bal -= float(e["sum"])
+			pts.push_front(bal)
+	func _draw() -> void:
+		if pts.size() < 2:
+			return
+		var mn: float = pts.min()
+		var mx: float = pts.max()
+		if mx - mn < 1.0:
+			mx = mn + 1.0
+		var w := size.x
+		var h := size.y - 8.0
+		var up: bool = float(pts[-1]) >= float(pts[0])
+		var col := Glass.MONEY if up else Glass.DANGER
+		var line := PackedVector2Array()
+		for i in pts.size():
+			line.append(Vector2(w * float(i) / float(pts.size() - 1), 4.0 + h * (1.0 - (float(pts[i]) - mn) / (mx - mn))))
+		var poly := line.duplicate()
+		poly.append(Vector2(w, size.y))
+		poly.append(Vector2(0, size.y))
+		var cols := PackedColorArray()
+		for i in poly.size():
+			cols.append(Color(col, 0.16 if i < line.size() else 0.0))
+		draw_polygon(poly, cols)
+		draw_polyline(line, Color(col, 0.95), 1.6, true)
+		draw_circle(line[-1], 3.5, col)
+		draw_line(Vector2(0, size.y - 0.5), Vector2(w, size.y - 0.5), Glass.LINE, 1.0)
+
+## Kontakt avatari (67-maslahat): ism bosh harfli dumaloq, rang ismdan, yonida munosabat nuqtasi.
+class _Avatar extends Control:
+	var t := ""
+	var c := Color.WHITE
+	var rel := -1.0
+	func _init(name_t: String, relation := -1.0, px := 40.0) -> void:
+		t = name_t.left(1).to_upper()
+		c = Color.from_hsv(float(absi(hash(name_t)) % 360) / 360.0, 0.45, 0.6)
+		rel = relation
+		custom_minimum_size = Vector2(px, px)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		var r := size.y / 2.0
+		var o := Vector2(r, r)
+		draw_circle(o, r, Color(c, 0.85))
+		draw_arc(o, r, 0.0, TAU, 40, Color(1, 1, 1, 0.35), 1.0, true)
+		var f := Glass.font(500)
+		var fs := int(r * 0.95)
+		var tw := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		draw_string(f, o + Vector2(-tw / 2.0, fs * 0.36), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
+		if rel >= 0.0:
+			var dc := Glass.MONEY if rel > 0.66 else (Color(1.0, 0.8, 0.3) if rel > 0.33 else Glass.DANGER)
+			draw_circle(o + Vector2(r * 0.72, r * 0.72), 5.0, Color(0.05, 0.07, 0.1))
+			draw_circle(o + Vector2(r * 0.72, r * 0.72), 3.6, dc)
+
 func _phone_body(body: Control) -> void:
 	var st = main.state
 	match _phone_app:
@@ -1422,11 +1629,10 @@ func _phone_body(body: Control) -> void:
 		"bank":
 			body.add_child(UI.lbl(Lang.t("Bank"), 24, UI.NEON))
 			body.add_child(UI.lbl(UI.fmt(st.money) + " so'm", 28, UI.GOLD))
+			body.add_child(_WalletGraph.new(int(st.money), st.bank_log))
 			_text(body, "Karta: 8600 %s · $%d" % [str(st.phone_number).right(9) if st.sim else "**** ****", int(st.usd)], 14, Color(0.7, 0.8, 0.9))
 			var econ = main.econ
-			var due := 0
-			for f in st.unpaid:
-				due += int(f["sum"])
+			var due: int = econ.fines_total()
 			if due > 0:
 				_row(body, "Jarimalar (%d): %s so'm" % [st.unpaid.size(), UI.fmt(due)], func():
 					econ.pay_all_fines()
@@ -1475,8 +1681,21 @@ func _phone_body(body: Control) -> void:
 		"msg":
 			body.add_child(UI.lbl(Lang.t("Xabarlar"), 24, UI.NEON))
 			for m in st.messages.slice(0, 15):
-				_text(body, "%s:" % m["from"], 15, UI.CYAN)
-				_text(body, m["text"], 15)
+				var mr := Glass.row(10)
+				var av := _Avatar.new(String(m["from"]), -1.0, 34.0)
+				av.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+				mr.add_child(av)
+				var bp := Glass.Pane.new(Vector2(12, 8), Color(1, 1, 1, 0.06), 14.0, 4.0, Glass.ICE)
+				bp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				var bc := Glass.col(2)
+				bc.add_child(Glass.lbl(String(m["from"]), 12, 700, Glass.ICE))
+				var tl := Glass.lbl(String(m["text"]), 14, 400, Color(1, 1, 1, 0.88))
+				tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				tl.custom_minimum_size.x = 180
+				bc.add_child(tl)
+				bp.add_child(bc)
+				mr.add_child(bp)
+				body.add_child(mr)
 		"docs":
 			body.add_child(UI.lbl(Lang.t("Hujjatlar"), 24, UI.NEON))
 			_text(body, "%s: %s" % [Lang.t("Pasport"), Lang.t("bor") if st.passport else Lang.t("yo'q")], 17, Color(0.5, 1, 0.6) if st.passport else Color(1, 0.6, 0.5))
@@ -1520,6 +1739,58 @@ func _phone_body(body: Control) -> void:
 			_text(body, "Mashinalar: " + ", ".join(st.owned.map(func(i): return String(CarFactory.SPECS[i]["name"]))), 16)
 			_text(body, "Jarimalar: %d marta · Qamoq: %d marta" % [int(st.stats.get("fines", 0)), int(st.stats.get("prison", 0))], 16)
 			_text(body, "Bajarilgan ishlar: taksi %d, yetkazish %d, Damoq %d, tez yordam %d, to'y %d" % [int(st.stats.get("taxi", 0)), int(st.stats.get("delivery", 0)), int(st.stats.get("damoq", 0)), int(st.stats.get("ambulance", 0)), int(st.stats.get("wedding", 0))], 15)
+		"ypx":
+			# YPX jarimalari (51-maslahat): har biri shisha karta, kamera surati bo'lsa ko'rinadi
+			body.add_child(UI.lbl("YPX", 24, UI.NEON))
+			if st.unpaid.is_empty():
+				body.add_child(Glass.Ico.new("check", 40.0, Glass.MONEY, 1.6))
+				_text(body, "To'lanmagan jarima yo'q. Yo'lingiz ochiq bo'lsin!", 15, Color(0.5, 1, 0.6))
+			var tot := 0
+			for i in st.unpaid.size():
+				var f: Dictionary = st.unpaid[i]
+				var fp := Glass.Pane.new(Vector2(12, 10), Color(1, 1, 1, 0.05), 16.0, 4.0, Glass.DANGER)
+				var fc := Glass.col(6)
+				var ph_path := String(f.get("photo", ""))
+				if ph_path != "" and FileAccess.file_exists(ph_path):
+					var im := Image.load_from_file(ph_path)
+					if im:
+						var tr := TextureRect.new()
+						tr.texture = ImageTexture.create_from_image(im)
+						tr.custom_minimum_size = Vector2(0, 110)
+						tr.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+						tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+						tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+						fc.add_child(tr)
+				var fr := Glass.row(10)
+				fr.add_child(Glass.Ico.new("camera", 18.0, Glass.DANGER, 1.6))
+				var ft := Glass.lbl(String(f["text"]), 14, 500)
+				ft.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				ft.custom_minimum_size.x = 150
+				ft.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				fr.add_child(ft)
+				fc.add_child(fr)
+				var fr2 := Glass.row(10)
+				var disc := int(st.day) <= int(f.get("disc_until", -1))
+				var fsum := int(f["sum"]) / 2 if disc else int(f["sum"])
+				var sl := Glass.lbl("%s so'm" % UI.fmt(fsum), 16, 500, Glass.DANGER.lightened(0.2))
+				sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				fr2.add_child(sl)
+				var dl2 := Glass.lbl("-50%% · %d-%s" % [int(f["disc_until"]), Lang.t("kungacha")], 12, 500, Glass.MONEY) if disc else Glass.lbl("%d-%s" % [int(f.get("due", 0)), Lang.t("kungacha")], 12, 500, Glass.SUB)
+				dl2.set_meta("nowrap", true)
+				sl.set_meta("nowrap", true)
+				fr2.add_child(dl2)
+				fc.add_child(fr2)
+				var fi: int = i
+				_row(fc, Lang.t("To'lash"), func():
+					main.econ.pay_fine(fi)
+					_refresh(), int(st.money) >= fsum)
+				fp.add_child(fc)
+				body.add_child(fp)
+			tot = main.econ.fines_total()
+			if st.unpaid.size() > 1:
+				_row(body, "%s: %s so'm" % [Lang.t("Hammasini to'lash"), UI.fmt(tot)], func():
+					main.econ.pay_all_fines()
+					_refresh(), int(st.money) >= tot)
 		"stats":
 			body.add_child(UI.lbl("Statistika", 24, UI.NEON))
 			_text(body, "Unvon: %s" % main.econ.title(), 18, UI.GOLD)
@@ -1534,9 +1805,20 @@ func _phone_body(body: Control) -> void:
 				_text(body, "Kundalik vazifa: %s (%d/%d)" % [st.daily["text"], int(st.daily["have"]), int(st.daily["need"])], 15, UI.CYAN)
 		"achv":
 			body.add_child(UI.lbl("Yutuqlar %d/%d" % [st.achievements.size(), main.econ.ACHIEVEMENTS.size()], 24, UI.NEON))
+			body.add_child(Glass.cap("%d / %d" % [st.achievements.size(), main.econ.ACHIEVEMENTS.size()], 12, Color(1.0, 0.82, 0.4)))
 			for a in main.econ.ACHIEVEMENTS:
 				var got: bool = a[0] in st.achievements
-				_text(body, ("✓ " if got else "· ") + "%s: %s" % [a[1], a[2]], 15, Color(0.5, 1, 0.6) if got else Color(0.6, 0.65, 0.7))
+				var ar := Glass.row(12)
+				ar.add_child(Glass.Ico.new("star", 22.0, Color(1.0, 0.82, 0.4) if got else Color(1, 1, 1, 0.22), 1.6))
+				var ac := Glass.col(0)
+				ac.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				ac.add_child(Glass.lbl(String(a[1]), 15, 500, Glass.TXT if got else Color(1, 1, 1, 0.5)))
+				var dl := Glass.lbl(String(a[2]), 12, 400, Glass.SUB)
+				dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				dl.custom_minimum_size.x = 180
+				ac.add_child(dl)
+				ar.add_child(ac)
+				body.add_child(ar)
 		"radio":
 			body.add_child(UI.lbl(Lang.t("Radio"), 24, UI.NEON))
 			for i in main.radio.STATIONS.size():
@@ -1655,7 +1937,12 @@ func _phone_body(body: Control) -> void:
 			var res := _text(body, "", 15, UI.CYAN)
 			for c in main.phone.CONTACTS:
 				var cid: String = c[0]
-				_row(body, "%s  ·  %s" % [c[1], cid if cid.is_valid_int() else "+998 9%d" % (abs(hash(cid)) % 10)], func(): res.text = main.phone.dial(cid))
+				var cr := Glass.row(12)
+				var rel := -1.0 if cid.is_valid_int() else clampf(0.5 + float(st.rep) / 200.0 + (0.3 if cid == "Ona" else 0.0), 0.0, 1.0)
+				cr.add_child(_Avatar.new(String(c[1]) if cid.is_valid_int() else cid, rel))
+				var cb2 := _row(cr, "%s  ·  %s" % [c[1], cid if cid.is_valid_int() else "+998 9%d" % (abs(hash(cid)) % 10)], func(): res.text = main.phone.dial(cid))
+				cb2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				body.add_child(cr)
 			_text(body, "Kiruvchi qo'ng'iroq: Y qabul qilish, N rad etish.", 13, Color(0.7, 0.75, 0.8))
 		"gallery":
 			body.add_child(UI.lbl("Galereya", 24, UI.NEON))
@@ -1845,13 +2132,14 @@ func _shop(id: String) -> void:
 				main.save_game()
 				_toast("Saqlandi"))
 			_row(vb, "Uxlash (ertalab 8:00 gacha)", func():
-				if st.hour > 8.0:
-					st.day += 1
-				st.hour = 8.0
-				main.life.slept()
-				main._update_env(true)
-				main.save_game()
-				_toast("Xayrli tong!"))
+				_close()
+				main.cinema.sleep_card(float(st.hour), 8.0, func():
+					if st.hour > 8.0:
+						st.day += 1
+					st.hour = 8.0
+					main.life.slept()
+					main._update_env(true)
+					main.save_game()))
 			var sy = main.style
 			_text(vb, "Kayfiyat: %s (%d) · uy tozaligi %d%% · kiyim %s · vazn %.1f kg" % [sy.mood_name(), int(st.mood), int(float(st.home_clean) * 100.0), "toza" if float(st.clothes_dirt) < 0.4 else "iflos", float(st.weight)], 15, UI.GOLD)
 			var hh := HFlowContainer.new()
@@ -2182,16 +2470,31 @@ func _food(id: String) -> void:
 		_text(vb, "Tushlik vaqti: navbat uzun, osh yangi damlangan!", 15, UI.CYAN)
 	elif id == "somsa":
 		vb.add_child(UI.btn("Sotuvchi bo'lib ishlash", func(): _seller_game(), 15))
+	# taomlar shisha kartalarda (44-maslahat): belgi, nomi, narxi, ovqat/kuch
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	vb.add_child(grid)
 	for f in FOOD[id]:
 		var it: Array = f
 		var extra := ""
 		if float(it[2]) > 0.0:
-			extra += " · ovqat +%d" % int(it[2])
+			extra += "ovqat +%d" % int(it[2])
 		if float(it[3]) > 0.0:
-			extra += " · kuch +%d" % int(it[3])
-		_row(vb, "%s · %s so'm%s" % [it[0], UI.fmt(main.econ.price(int(it[1]))), extra], func():
+			extra += ("  ·  " if extra != "" else "") + "kuch +%d" % int(it[3])
+		var pr: int = main.econ.price(int(it[1]))
+		var nm := String(it[0]).to_lower()
+		var ik := "food"
+		if nm.begins_with("ko'k choy") or nm.begins_with("qora choy") or "kofe" in nm or "ichimlik" in nm or "kola" in nm or "sharbat" in nm or "ayron" in nm:
+			ik = "tea"
+		elif "somsa" in nm or "lavash" in nm or "burger" in nm or nm.begins_with("non"):
+			ik = "bread"
+		var card := Glass.ShopCard.new(ik, String(it[0]), "%s so'm" % UI.fmt(pr), extra, int(st.money) >= pr)
+		card.pressed.connect(func():
 			if main.life.eat(int(it[1]), float(it[2]), float(it[3]), String(it[0])):
 				_refresh())
+		grid.add_child(card)
 	_close_btn(vb)
 
 ## Avtosalon (164-166): aylanadigan 3D ko'rinish, xususiyat chiziqlari, sinab ko'rish.
@@ -2721,3 +3024,53 @@ class _IdPhoto extends Control:
 			draw_texture_rect(tex, r.grow(-4), false)
 		else:
 			Glass.LineIcons.draw(self, "user", size / 2.0, 54.0, Color(1, 1, 1, 0.8), 1.6)
+
+## Tasdiq (65-maslahat): xira fon ustida bitta shisha, savol va ikkita yumaloq belgi (ha / yo'q).
+func _confirm(text: String, on_yes: Callable) -> void:
+	if panel_node == null:
+		return
+	var ov := Control.new()
+	ov.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ov.mouse_filter = Control.MOUSE_FILTER_STOP
+	panel_node.add_child(ov)
+	var dim := ColorRect.new()
+	dim.color = Color(0.02, 0.03, 0.05, 0.55)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ov.add_child(dim)
+	var stg := Glass.Stage.new()
+	ov.add_child(stg)
+	var p := Glass.Pane.new(Vector2(40, 28), Glass.GLASS, 26.0, 4.0, Glass.ICE)
+	var v := Glass.col(22)
+	var l := Glass.lbl(text, 20, 500)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = 440
+	v.add_child(l)
+	var r := Glass.row(56)
+	r.alignment = BoxContainer.ALIGNMENT_CENTER
+	for it in [["check", Lang.t("Ha"), true], ["close", Lang.t("Yo'q"), false]]:
+		var c := Glass.col(8)
+		var b := Glass.RoundBtn.new(it[0], it[1], 56.0)
+		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		var yes: bool = it[2]
+		b.pressed.connect(func():
+			ov.queue_free()
+			if yes:
+				on_yes.call())
+		c.add_child(b)
+		var bl := Glass.lbl(it[1], 13, 500, Glass.SUB)
+		bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		c.add_child(bl)
+		r.add_child(c)
+		if not yes:
+			b.call_deferred("grab_focus")
+	v.add_child(r)
+	p.add_child(v)
+	stg.add_child(p)
+	p.modulate.a = 0.0
+	var centre := func():
+		p.position = Vector2(960, 540) - p.size / 2.0
+		p.create_tween().tween_property(p, "modulate:a", 1.0, Glass.T_IN)
+	centre.call_deferred()
+	p.resized.connect(func(): p.position = Vector2(960, 540) - p.size / 2.0)
+

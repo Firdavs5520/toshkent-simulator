@@ -1,5 +1,76 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.24 (2026-12-14)
+- Metro endi haqiqiy bekat: ichkariga tushasiz, kassa va karta terminali, turniketga karta tekkizasiz, eskalatorda pastga tushasiz (o'ngda turiladi, chapdan shoshilganlar o'tadi).
+- Har bekatning o'z rangi, ustun shakli, qandili va devor naqshi (girih yoki ikat), devorda katta bekat nomi, platformada poyezd tablosi.
+- Poyezd tunneldan kirib keladi, eshiklar ochiladi; vagonda talaba kitob o'qiydi, boshqalar telefonda, yigit otaxonga joy beradi, "Keyingi bekat" e'loni.
+- Boshqa bekatda tushib, eskalatorda yuqoriga chiqasiz va ko'chaga chiqasiz.
+- Chorsu bozorida savdolashish: sotuvchi qimmatroq aytadi, "Arzonroq qiling" bilan narx tushadi (har safar emas).
+- Somsa aravachasi oldida navbat: tushlikda uzun; navbatga turasiz, oldingizdagilar birin-ketin olib ketadi.
+- Suhbat tanlovida savol matni (masalan, narx) ko'rinib turadi.
+- Taxtapul darvozasi va Shayxontohur maydonlari (xarita).
+
+## v0.9.23 (2026-12-14)
+- Ko'chalar jonlandi: ertalab opalar podyezd oldini supuradi, 7:30-8:40 va 12:30-13:40 maktab formasidagi bolalar ryukzak bilan yuradi, kunduzi do'kon oldida kursichada choy ichib gaplashayotgan erkaklar, yo'lda skuterli kuryerlar.
+- Tunda uzoqda itlar bir-biriga javob berib huradi.
+- Qishda va qor yog'ganda qadamlar qorda g'ichirlaydi; chigirtkalar faqat iliq faslda.
+- Kunduzi mahallada bolalar ovozi, kechqurun derazalardan televizor ovozi.
+- Piyodalar endi chekmaydi.
+- Xarita yangilandi: lyuklar, yo'l yamoqlari, devordagi gaz quvurlari, oq-qora bordyurlar, yangi bekat ayvonlari, bankomat, pochta qutisi, dorixona belgisi, gullar, kaptar va chumchuqlar.
+- Tunda (23:30-5:30) svetoforlar sariq miltillaydi; HUD belgisida soniya o'rniga "!".
+- Bozor ichida mashina va daraxt qolmadi.
+
+## v0.9.22 (2026-12-14)
+- Uchta yangi mashina modeli, o'zimiz yasadik: Neksus (ixcham sedan), Uchqun (kichik xetchbek) va Matis (juda kichik shahar mashinasi). Har birining o'z o'lchami, g'ildirak bazasi va salon joyi bor, eshiklar ochiladi, rul aylanadi.
+- Oldin bu mashinalar o'rnida kichraytirilgan Kobra chiqardi.
+- Kobra: tom ustidagi qora chiziqlar olib tashlandi.
+
+## v0.9.21 (2026-12-14)
+- Chorsu bozorida ziravor rastalari: rangli ziravor uyumlari va havoda chang.
+- Kechasi (19:30 dan 7:00 gacha) rastalar brezent bilan yopiladi, sotuvchilar uyga ketadi.
+- Bozorda hammol aravasini itarib yuradi va "Posht, posht!" deb qichqiradi.
+- Yangi yil kuni Amir Temur xiyobonida 22 metrli archa, chiroqlar, oltin yulduz va muz shaharcha (minoralar, ravoq).
+- Sozlamalar > Qulaylik: "Ekran chetidan masofa" (televizor uchun HUD chetdan uzoqlashadi).
+- Tez haydaganda (100 km/soat dan ortiq) HUD xiralashadi, ko'cha ko'rinadi.
+- Piyoda turganda 8 soniyadan keyin xarita xiralashadi.
+- Shisha panellar kun vaqtiga qarab tus oladi (tong iliq, kechasi ko'k).
+- Pauza menyusida shishaga o'yilgan girih naqshi.
+
+## v0.9.20 (2026-12-14)
+- O'zimiz yasagan daraxtlar (uch xil masofa darajasi), yumshoqroq yorug'lik va soyalar (SSAO/SSIL).
+- Eski shahar (Taxtapul, Shayxontohur): tor mahalla ko'chalari va ariqlar.
+- Yo'l kameralari oldida transport sekinlaydi.
+
+## v0.9.19 (2026-12-14)
+- Yangi tumanga kirganda tepada 3 soniya tuman nomi chiqadi.
+- Yutuq olinganda tepadan oltin yulduzli shisha karta tushadi.
+- Yoqilg'i kam bo'lsa belgi miltillaydi va eng yaqin zapravkagacha masofa aytiladi.
+- Momaqaldiroq, qor, tuman, yomg'ir boshlanganda tepada sariq ogohlantirish qatori.
+- Kiruvchi qo'ng'iroq: tepada shisha kapsula (avatar, ism, yashil/qizil tugma).
+- Foto rejim: kamera burchak belgilari va pastda shisha yordam paneli.
+- Telefon ilovalari shisha uslubda: Hamyonda pul grafigi, xabarlar pufakchada avatar bilan, kontaktlarda munosabat nuqtasi, yutuqlar yulduzli ro'yxat.
+- Yangi "YPX" ilovasi: har jarima alohida kartada (kamera surati, summa, muddat, 50% chegirma), bittalab yoki hammasini to'lash.
+- Choyxona va osh markazida taomlar shisha kartalarda (belgi, narx, ovqat/kuch).
+- Choyxona va osh markazi devorida gilam va choynak-piyolali tokcha.
+
+## v0.9.18 (2026-12-14)
+- Mashina haydash butunlay yangi: og'irlik, tutilish, tormoz yo'li, burilishda og'ish, qo'l tormozi bilan drift. Har mashinaning o'z xarakteri (Damoq og'ir va chayqaladi, Matis yengil va tejamkor).
+- Uzatmalar qutisi: avtomat yoki mexanika (X/Z tugmalari, mexanikada motor o'chib qolishi mumkin). Benzin sarfi mashinaga va gaz bosishga qarab.
+- Yangi "Haydash" sozlamalari: Yengil / O'rtacha / Haqiqiy rejim va 16 ta yordamchi (ABS, ESP, kruiz-kontrol C, tezlik cheklovchi L, avto-tormoz, qatorda ushlash, parkovka datchigi, ko'r zona, orqa kamera va boshqalar).
+- Yo'ldosh maslahatlari: birinchi marta kerak bo'lganda qisqa maslahat chiqadi; benzin kam bo'lsa eng yaqin zapravkani ko'rsatadi; safar oxirida yulduzli baho kartasi.
+- Shahar yo'llarida 949 ta yo'l kamerasi: tezlik, o'rtacha tezlik, qizil chiroq va yashirin kameralar. 120 m oldin belgi, tepada kamera ogohlantirishi, kechasi infraqizil chiroq.
+- Kameraga tushsangiz chaqnaydi, 1-2 daqiqadan keyin rasmi bilan SMS jarima keladi. 2 kun ichida to'lasangiz 50% chegirma, kechiksangiz ikki barobar.
+- Kameralar mini-xarita va katta xaritada ko'rinadi.
+
+## v0.9.17 (2026-12-14)
+- Saqlash joylari shisha kartalar: har birida o'yindan kichik rasm, pul va sana. Band joy ustidan yozishdan oldin "Ha / Yo'q" so'raladi.
+- Uxlash: soat millari aylanadi, ertalab "TONG" yozuvi; yangi kun boshlanganda markazda "N-KUN" va hafta kuni.
+- Saqlanganda yuqori o'ngda kichik "Saqlandi" nuqtasi.
+- Yangi kursor: nuqta, bosiladigan joyda zangori halqa.
+- Qulaylik: "Yuqori kontrast" rejimi (oynalar to'qroq, yozuv aniqroq).
+- Soat qatorida havo harorati ham ko'rinadi.
+- Menyu yoki pauza ochilganda shahar ovozi "oyna ortidan" bo'g'iq eshitiladi; ovoz slayderini qo'yganda namuna ovozi chalinadi.
+
 ## v0.9.16 (2026-12-14)
 - Ko'chalar: piyoda yo'laklari endi boshqa yo'llarning ustidan o'tmaydi.
 - Ko'chadagi to'xtab turgan mashinalar va harakatdagi transport faqat o'zimizning Kobra.

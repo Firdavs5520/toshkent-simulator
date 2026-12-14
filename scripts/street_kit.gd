@@ -537,3 +537,229 @@ static func street_lamp() -> Array:
 	var lens := Kit.new()
 	lens.cbox("l", hc + Vector3(0, -0.065, 0.02), Vector3(0.28, 0.025, 0.6), 0.01)
 	return [surf[0][0], lens.commit({})[0][0]]
+
+
+# ------------------------------------------------------------------ xiyobon o'rindig'i
+
+## Bog'/maydon o'rindig'i: cho'yan yon oyoqlar, 5 ta yog'och taxta (o'rindiq + suyanchiq). Old tomoni +Z, eni 1.9 m.
+## Qaytaradi [[mesh, material], ...] (MultiMesh uchun).
+static func bench() -> Array:
+	if not _cache.has("skameyka"):
+		var k := Kit.new()
+		for j in 3:
+			k.cbox("wood", Vector3(0, 0.44, 0.14 - j * 0.14), Vector3(1.9, 0.04, 0.12), 0.01)
+		for j in 2:
+			k.xf = Transform3D(Basis(Vector3.RIGHT, -0.22), Vector3(0, 0.62 + j * 0.17, -0.25 - j * 0.035))
+			k.cbox("wood", Vector3.ZERO, Vector3(1.9, 0.12, 0.035), 0.01)
+		k.xf = Transform3D.IDENTITY
+		for x in [-0.78, 0.78]:
+			k.cbox("dark", Vector3(x, 0.21, 0.12), Vector3(0.06, 0.42, 0.06), 0.01)
+			k.cbox("dark", Vector3(x, 0.21, -0.2), Vector3(0.06, 0.42, 0.06), 0.01)
+			k.cbox("dark", Vector3(x, 0.42, -0.04), Vector3(0.07, 0.04, 0.44), 0.01)
+			k.xf = Transform3D(Basis(Vector3.RIGHT, -0.22), Vector3(x, 0.7, -0.27))
+			k.cbox("dark", Vector3.ZERO, Vector3(0.06, 0.5, 0.05), 0.01)
+			k.xf = Transform3D.IDENTITY
+			k.cbox("dark", Vector3(x, 0.55, 0.12), Vector3(0.06, 0.04, 0.3), 0.01)
+		_cache["skameyka"] = k.commit(mats())
+	return _cache["skameyka"]
+
+
+# ------------------------------------------------------------------ avtobus bekati
+
+## Avtobus bekati (6): egilgan tom, orqa va yon shisha, yog'och o'rindiq, yoritilgan e'lon qutisi,
+## yo'nalish raqamlari yozilgan belgi ustuni. Old tomoni +Z (yo'lga), uzunligi X bo'ylab 5.4 m.
+static func bus_stop(name: String, routes: String) -> Node3D:
+	if not _cache.has("bekat"):
+		var k := Kit.new()
+		# ustunlar
+		for x in [-2.6, 2.6]:
+			k.cyl("grey", Vector3(x, 0, -0.78), 0.05, 2.62, 8)
+			k.cyl("grey", Vector3(x, 0, 0.55), 0.05, 2.5, 8)
+		# egilgan tom: 6 bo'lak yoy bo'ylab (oldi biroz past), oldida bekat nomi uchun panel
+		for i in 6:
+			var t := (float(i) + 0.5) / 6.0
+			var z := lerpf(-1.0, 1.05, t)
+			var y := 2.66 + 0.12 * sin(t * PI) - 0.1 * t
+			var a := lerpf(0.18, -0.22, t)
+			k.xf = Transform3D(Basis(Vector3.RIGHT, a), Vector3(0, y, z))
+			k.cbox("blue", Vector3.ZERO, Vector3(5.7, 0.05, 0.38), 0.01)
+		k.xf = Transform3D.IDENTITY
+		k.cbox("white", Vector3(0, 2.52, 1.02), Vector3(5.5, 0.22, 0.04), 0.01)
+		# orqa shisha va romlar
+		k.quad("glass", Vector3(-2.55, 0.25, -0.78), Vector3(2.55, 0.25, -0.78), Vector3(2.55, 2.45, -0.78), Vector3(-2.55, 2.45, -0.78), Vector3(0, 0, 1))
+		for y in [0.22, 1.25, 2.45]:
+			k.cbox("grey", Vector3(0, y, -0.78), Vector3(5.2, 0.05, 0.06), 0.01)
+		# chap yon shisha
+		k.quad("glass", Vector3(-2.6, 0.25, -0.75), Vector3(-2.6, 0.25, 0.45), Vector3(-2.6, 2.4, 0.45), Vector3(-2.6, 2.4, -0.75), Vector3(1, 0, 0))
+		# o'ng yonda yoritilgan e'lon qutisi (lightbox)
+		k.cbox("grey", Vector3(2.6, 1.25, -0.15), Vector3(0.16, 1.95, 1.25), 0.02)
+		k.cbox("panel", Vector3(2.6, 1.3, -0.15), Vector3(0.18, 1.7, 1.05), 0.01)
+		# o'rindiq: 3 ta yog'och taxta, metall oyoqlar
+		for j in 3:
+			k.cbox("wood", Vector3(-0.3, 0.46, -0.5 + j * 0.13), Vector3(3.6, 0.04, 0.11), 0.01)
+		k.cbox("wood", Vector3(-0.3, 0.72, -0.66), Vector3(3.6, 0.2, 0.04), 0.01)
+		for x in [-1.9, -0.3, 1.3]:
+			k.cbox("dark", Vector3(x, 0.22, -0.4), Vector3(0.06, 0.44, 0.4), 0.01)
+		# yo'nalish belgisi ustuni
+		k.cyl("grey", Vector3(3.35, 0, 0.85), 0.04, 3.0, 8)
+		k.cbox("white", Vector3(3.35, 2.6, 0.85), Vector3(0.62, 0.62, 0.05), 0.02)
+		k.cbox("blue", Vector3(3.35, 2.6, 0.83), Vector3(0.66, 0.66, 0.02), 0.01)
+		_cache["bekat"] = k.commit(mats())
+	var root := Node3D.new()
+	root.name = "Bekat"
+	for s in _cache["bekat"]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = s[0]
+		mi.material_override = s[1]
+		mi.visibility_range_end = 300.0
+		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		if s[1] == mats()["glass"]:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(mi)
+	var nm := name.to_upper()
+	if nm.length() > 26:
+		nm = nm.substr(0, 25) + "."
+	_sign(root, nm, Vector3(0, 2.52, 1.05), 5.3, clampi(int(5.3 / (0.0045 * 0.62 * maxf(1.0, float(nm.length())))), 24, 44), Color(0.1, 0.22, 0.42), false)
+	_sign(root, "A", Vector3(3.35, 2.75, 0.88), 0.5, 64, Color(0.12, 0.3, 0.62), false)
+	_sign(root, routes, Vector3(3.35, 2.47, 0.88), 0.56, 30, Color(0.1, 0.1, 0.1), false)
+	return root
+
+
+# ------------------------------------------------------------------ bankomat, terminal, pochta, dorixona
+
+## Kichik ko'cha jihozlari (23, 30). Old tomoni +Z. kind: "atm", "terminal", "pochta", "dorixona".
+static func street_item(kind: String) -> Node3D:
+	var key := "item_" + kind
+	if not _cache.has(key):
+		var k := Kit.new()
+		match kind:
+			"atm":
+				# bankomat: to'q kulrang tumba, qiya ekran, klaviatura, tepasida yoritilgan bank paneli
+				k.cbox("grey", Vector3(0, 0.75, 0), Vector3(0.78, 1.5, 0.62), 0.04)
+				k.cbox("dark", Vector3(0, 1.28, 0.3), Vector3(0.5, 0.36, 0.04), 0.01)
+				k.cbox("panel", Vector3(0, 1.3, 0.32), Vector3(0.4, 0.26, 0.02), 0.005)
+				k.xf = Transform3D(Basis(Vector3.RIGHT, -0.5), Vector3(0, 1.0, 0.36))
+				k.cbox("chrome", Vector3.ZERO, Vector3(0.42, 0.03, 0.2), 0.01)
+				k.xf = Transform3D.IDENTITY
+				k.cbox("dark", Vector3(0, 0.86, 0.32), Vector3(0.26, 0.04, 0.02), 0.005)
+				k.cbox("green", Vector3(0, 1.66, 0.02), Vector3(0.84, 0.3, 0.68), 0.03)
+				k.cbox("panel", Vector3(0, 1.66, 0.36), Vector3(0.7, 0.18, 0.02), 0.005)
+			"terminal":
+				# to'lov terminali: tor, baland, sariq-oq, sensorli ekran
+				k.cbox("white", Vector3(0, 0.8, 0), Vector3(0.52, 1.6, 0.42), 0.05)
+				k.cbox("f_yel", Vector3(0, 1.72, 0), Vector3(0.56, 0.28, 0.46), 0.05)
+				k.cbox("dark", Vector3(0, 1.25, 0.215), Vector3(0.38, 0.5, 0.02), 0.01)
+				k.cbox("panel", Vector3(0, 1.27, 0.225), Vector3(0.32, 0.42, 0.01), 0.005)
+				k.cbox("dark", Vector3(0, 0.82, 0.215), Vector3(0.18, 0.06, 0.02), 0.005)
+			"pochta":
+				# pochta qutisi: ko'k quti ustun ustida, qiya tom, sariq tasma, xat tirqishi
+				k.cyl("grey", Vector3(0, 0, 0), 0.04, 0.85, 8)
+				k.cbox("blue", Vector3(0, 1.12, 0), Vector3(0.42, 0.55, 0.3), 0.03)
+				k.xf = Transform3D(Basis(Vector3.RIGHT, 0.25), Vector3(0, 1.42, 0.01))
+				k.cbox("blue", Vector3.ZERO, Vector3(0.46, 0.04, 0.36), 0.01)
+				k.xf = Transform3D.IDENTITY
+				k.cbox("f_yel", Vector3(0, 1.2, 0.152), Vector3(0.42, 0.07, 0.01), 0.003)
+				k.cbox("dark", Vector3(0, 1.3, 0.152), Vector3(0.22, 0.025, 0.012), 0.003)
+			_:
+				# dorixona: ustundagi yashil xoch (ikki tomonlama, ichidan yoritilgan)
+				k.cyl("grey", Vector3(0, 0, 0), 0.045, 2.75, 8)
+				for z in [-0.06, 0.06]:
+					k.cbox("pharm", Vector3(0, 3.1, z), Vector3(0.64, 0.2, 0.06), 0.01)
+					k.cbox("pharm", Vector3(0, 3.1, z), Vector3(0.2, 0.64, 0.06), 0.01)
+				k.cbox("grey", Vector3(0, 3.1, 0), Vector3(0.22, 0.22, 0.07), 0.01)
+		var mm := mats()
+		if not mm.has("pharm"):
+			var ph := StandardMaterial3D.new()
+			ph.albedo_color = Color(0.1, 0.75, 0.3)
+			ph.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			mm["pharm"] = ph
+		_cache[key] = k.commit(mm)
+	var root := Node3D.new()
+	root.name = "Item_" + kind
+	for s in _cache[key]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = s[0]
+		mi.material_override = s[1]
+		mi.visibility_range_end = 120.0 if kind != "dorixona" else 220.0
+		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		root.add_child(mi)
+	return root
+
+
+# ------------------------------------------------------------------ o't, gul, tosh (25, 27)
+
+## O't tutami / gul to'pi / mayda toshlar: kesishgan kartalar (o't, gul) yoki past poli tosh.
+## kind: "ot" (o't), "gul_q" (qizil atirgul), "gul_s" (sariq barqutgul), "tosh".
+static func tuft(kind: String) -> Array:
+	var key := "tuft_" + kind
+	if _cache.has(key):
+		return _cache[key]
+	var out: Array
+	if kind == "tosh":
+		var k := Kit.new()
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 77
+		for i in 5:
+			var c := Vector3(rng.randf_range(-0.25, 0.25), 0.0, rng.randf_range(-0.25, 0.25))
+			k.dome("stone", c, rng.randf_range(0.04, 0.09), rng.randf_range(0.03, 0.06), 5, 2)
+		var mm := mats()
+		if not mm.has("stone"):
+			var st := StandardMaterial3D.new()
+			st.albedo_texture = _noise_tex(Color(0.45, 0.43, 0.4), Color(0.62, 0.6, 0.56), 0.5, 64, 31)
+			st.roughness = 0.95
+			mm["stone"] = st
+		out = k.commit(mm)[0]
+	else:
+		var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+		img.fill(Color(0, 0, 0, 0))
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash(kind)
+		var blade := Color(0.33, 0.45, 0.17) if kind == "ot" else Color(0.2, 0.38, 0.14)
+		for b in 26:
+			var x0 := rng.randf_range(10, 54)
+			var h := rng.randf_range(24, 60) if kind == "ot" else rng.randf_range(20, 44)
+			var lean := rng.randf_range(-10, 10)
+			for t in int(h):
+				var f := float(t) / h
+				var x := int(x0 + lean * f * f)
+				var y := 63 - t
+				var c := blade.lightened(rng.randf_range(-0.05, 0.15) + f * 0.15)
+				if kind == "ot" and f > 0.75:
+					c = c.lerp(Color(0.62, 0.58, 0.3), 0.5)
+				for dx in (2 if f < 0.6 else 1):
+					img.set_pixel(clampi(x + dx, 0, 63), clampi(y, 0, 63), c)
+		if kind != "ot":
+			var petal := Color(0.78, 0.1, 0.16) if kind == "gul_q" else Color(0.98, 0.7, 0.12)
+			for fl in 9:
+				var cx := rng.randi_range(12, 52)
+				var cy := rng.randi_range(8, 30)
+				for dy in range(-4, 5):
+					for dx in range(-4, 5):
+						if dx * dx + dy * dy <= 14:
+							img.set_pixel(clampi(cx + dx, 0, 63), clampi(cy + dy, 0, 63), petal.lightened(rng.randf_range(-0.1, 0.15)).darkened(0.15 if dx * dx + dy * dy < 3 else 0.0))
+		img.generate_mipmaps()
+		var mt := StandardMaterial3D.new()
+		mt.albedo_texture = ImageTexture.create_from_image(img)
+		mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		mt.alpha_scissor_threshold = 0.4
+		mt.alpha_antialiasing_mode = BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE
+		mt.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mt.roughness = 0.9
+		mt.backlight_enabled = true
+		mt.backlight = Color(0.25, 0.3, 0.1)
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var W := 0.42 if kind == "ot" else 0.5
+		var H := 0.38 if kind == "ot" else 0.45
+		for c in 3:
+			var a := c * PI / 3.0
+			var d := Vector3(cos(a), 0, sin(a)) * W * 0.5
+			var q := [-d, d, d + Vector3(0, H, 0), -d + Vector3(0, H, 0)]
+			var uv := [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
+			for i in [0, 1, 2, 0, 2, 3]:
+				st.set_normal(Vector3.UP)
+				st.set_uv(uv[i])
+				st.add_vertex(q[i])
+		out = [st.commit(), mt]
+	_cache[key] = out
+	return out

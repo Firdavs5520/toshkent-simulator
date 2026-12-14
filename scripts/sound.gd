@@ -8,7 +8,7 @@ const SpikeLog = preload("res://scripts/spike_log.gd")
 const ROOT := "res://assets/audio/"
 const BUSES := ["Music", "SFX", "Ambience", "UI", "Voice"]
 ## Shahar fon ovozlari: nom -> papka
-const AMB := ["amb_city_day", "amb_city_night", "amb_rain", "amb_crowd", "amb_park"]
+const AMB := ["amb_city_day", "amb_city_night", "amb_rain", "amb_crowd", "amb_park", "amb_kids", "amb_tv"]
 
 static var inst: Node = null
 
@@ -23,6 +23,7 @@ var _duck := 0.0                     # 0..1
 var indoor := false                  # bino ichida: shahar ovozi uzoqdan, bo'g'iq
 var _t := 0.0
 var _step_d := 0.0
+var _dog_t := 20.0                    # kechasi itlar bir-biriga javob qaytaradi (shahar detali 44)
 
 func setup(m) -> void:
 	main = m
@@ -80,6 +81,18 @@ func _buses() -> void:
 		var lp := AudioEffectLowPassFilter.new()
 		lp.cutoff_hz = 20000.0
 		AudioServer.add_bus_effect(a, lp)
+	# menyu ochilganda o'yin dunyosi "shisha ortidan" bo'g'iq eshitiladi
+	for b in ["SFX", "Ambience", "Voice"]:
+		var bi := AudioServer.get_bus_index(b)
+		var has_muf := false
+		for k in AudioServer.get_bus_effect_count(bi):
+			if AudioServer.get_bus_effect(bi, k).resource_name == "muffle":
+				has_muf = true
+		if not has_muf:
+			var mf := AudioEffectLowPassFilter.new()
+			mf.resource_name = "muffle"
+			mf.cutoff_hz = 20000.0
+			AudioServer.add_bus_effect(bi, mf)
 
 func _scan() -> void:
 	for d in ResourceLoader.list_directory(ROOT):
@@ -158,6 +171,8 @@ func foot_dist(d: float, running: bool) -> void:
 	if _step_d >= stride:
 		_step_d = 0.0
 		var cat := "step_run" if running and bank.has("step_run") else "step"
+		if bank.has("step_snow") and _snowy():
+			cat = "step_snow"   # qishda qor g'ichirlaydi (43)
 		play(cat, -9.0 if not running else -6.0, "SFX", 0.08)
 
 func _process(d: float) -> void:
@@ -172,6 +187,7 @@ func _sl_process(d: float) -> void:
 	var talk: bool = (main.story != null and main.story.dialog_open) or (main.cinema != null and main.cinema.busy())
 	_duck = move_toward(_duck, 1.0 if talk else 0.0, d * (3.0 if talk else 1.2))
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Music"), lerpf(0.0, -9.0, _duck))
+	_muffle(d)
 	_t -= d
 	if _t > 0.0:
 		_fade_amb(d)
@@ -186,7 +202,15 @@ func _sl_process(d: float) -> void:
 	if main.weather and String(main.weather.weather) in ["Yomg'ir", "Momaqaldiroq"]:
 		rain = 1.0
 	_amb_want["amb_city_day"] = 0.55 * (1.0 - night)
-	_amb_want["amb_city_night"] = 0.5 * night
+	# yozda kechasi chigirtkalar, qishda yo'q (43)
+	var winter: bool = main.world != null and main.world.season() == "Qish"
+	_amb_want["amb_city_night"] = 0.5 * night * (0.15 if winter else 1.0)
+	var h: float = float(main.state.hour)
+	var foot: bool = main.mode == "foot"
+	# mahallada kunduzi bolalar ovozi (41), kechqurun derazalardan televizor va oshxona (42)
+	_amb_want["amb_kids"] = (0.3 if foot and h > 9.0 and h < 19.5 and not winter else 0.0) * (1.0 - rain)
+	_amb_want["amb_tv"] = 0.28 if foot and h > 19.0 and h < 23.5 else 0.0
+	_dogs(night)
 	_amb_want["amb_rain"] = 0.7 * rain
 	# bozor: Chorsu yaqinida olomon
 	var pp: Vector3 = main.player_pos()
@@ -203,6 +227,40 @@ func _sl_process(d: float) -> void:
 		lp.cutoff_hz = 900.0 if indoor else (1400.0 if in_car else 20000.0)
 	AudioServer.set_bus_volume_db(a, (-14.0 if indoor else (-5.0 if in_car else 0.0)) + lerpf(0.0, -8.0, _duck))
 	_fade_amb(d)
+
+var _muf := 0.0
+
+func _snowy() -> bool:
+	if main.weather and String(main.weather.weather) == "Qor":
+		return true
+	return main.world != null and main.world.season() == "Qish"
+
+## Tunda uzoqda bir it hursa, boshqa tomondan ikkinchisi javob beradi.
+func _dogs(night: float) -> void:
+	_dog_t -= 0.5
+	if night < 0.6 or _dog_t > 0.0 or not bank.has("dog_bark") or main.mode != "foot":
+		return
+	_dog_t = randf_range(18.0, 45.0)
+	var pp: Vector3 = main.player_pos()
+	var a := randf() * TAU
+	var p1 := pp + Vector3(cos(a), 0.5, sin(a)) * randf_range(50.0, 110.0)
+	at("dog_bark", p1, -2.0, 10.0, 220.0)
+	var p2 := pp + Vector3(cos(a + 2.4), 0.5, sin(a + 2.4)) * randf_range(70.0, 140.0)
+	get_tree().create_timer(randf_range(0.9, 1.8)).timeout.connect(func(): at("dog_bark", p2, -4.0, 10.0, 220.0))
+
+## Menyu/pauza ochiq bo'lsa dunyo ovozlari past o'tkazgich bilan bo'g'iladi (0.25 s).
+func _muffle(d: float) -> void:
+	var want := 1.0 if (main.in_game and main.menus != null and main.menus.any_open()) else 0.0
+	if is_equal_approx(_muf, want) and want == 0.0:
+		return
+	_muf = move_toward(_muf, want, d * 4.0)
+	var cut := lerpf(20000.0, 650.0, sqrt(_muf))
+	for b in ["SFX", "Ambience", "Voice"]:
+		var bi := AudioServer.get_bus_index(b)
+		for k in AudioServer.get_bus_effect_count(bi):
+			var e := AudioServer.get_bus_effect(bi, k)
+			if e.resource_name == "muffle":
+				(e as AudioEffectLowPassFilter).cutoff_hz = cut
 
 func _fade_amb(d: float) -> void:
 	for k in _amb:

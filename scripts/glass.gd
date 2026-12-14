@@ -247,17 +247,25 @@ void fragment() {
 		add_theme_stylebox_override("panel", sb)
 		mat = ShaderMaterial.new()
 		mat.shader = _sh
-		mat.set_shader_parameter("tint", tint)
+		# 70-maslahat va kreativ 13: shisha rangi kun vaqtiga moslashadi (tong/shom iliq, tun moviy)
+		var tod: Color = Engine.get_meta("ui_tod", Color(0, 0, 0, 0))
+		if tod.a > 0.0:
+			tint = Color(lerpf(tint.r, tod.r, tod.a), lerpf(tint.g, tod.g, tod.a), lerpf(tint.b, tod.b, tod.a), tint.a)
+		mat.set_shader_parameter("tint", Color(tint.r * 0.6, tint.g * 0.6, tint.b * 0.6, minf(0.92, tint.a + 0.34)) if bool(Engine.get_meta("ui_hc", false)) else tint)
 		mat.set_shader_parameter("radius", radius)
 		mat.set_shader_parameter("soft", soft)
 		mat.set_shader_parameter("mode", float(mode))
 		mat.set_shader_parameter("edge", edge)
 		material = mat
-		resized.connect(func(): mat.set_shader_parameter("size", size))
 		if mode > 0:
 			# nur chetga chiqadi: fon panel o'lchamidan 14 px kattaroq chiziladi
 			sb.set_expand_margin_all(14.0)
-			resized.connect(func(): mat.set_shader_parameter("size", size + Vector2(28, 28)))
+	## Shader o'lchami har o'zgarishda va ko'rinish o'zgarganda yangilanadi
+	## (yashirin oynada ochilgan panel ham to'g'ri chiziladi).
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_RESIZED or what == NOTIFICATION_VISIBILITY_CHANGED or what == NOTIFICATION_ENTER_TREE:
+			if mat != null:
+				mat.set_shader_parameter("size", size + (Vector2(28, 28) if mode > 0 else Vector2.ZERO))
 	## Tanlangan holat (aralash rejimda rangli chiziqqa o'tadi).
 	func set_selected(on: bool) -> void:
 		if mode >= 4:
@@ -339,6 +347,119 @@ static func shade(dir: Vector2, a0 := 0.0, a1 := 0.7, mid := 0.3) -> TextureRect
 	t.stretch_mode = TextureRect.STRETCH_SCALE
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return t
+
+## Shishaga o'yilgan girih (kreativ 9): ingichka 8 qirrali yulduzlar to'ri, juda past shaffoflik,
+## markazdan chetga qarab so'nadi. Fon ustida, matn ostida turadi.
+class Girih extends Control:
+	var cell := 96.0
+	var alpha := 0.05
+	var col := Color.WHITE
+	func _init(cell_px := 96.0, a := 0.05) -> void:
+		cell = cell_px
+		alpha = a
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _star(c: Vector2, r: float, cc: Color) -> void:
+		var pts := PackedVector2Array()
+		for i in 17:
+			var a := float(i % 16) * PI / 8.0
+			var rr := r if i % 2 == 0 else r * 0.62
+			pts.append(c + Vector2(cos(a), sin(a)) * rr)
+		draw_polyline(pts, cc, 1.0, true)
+		# yulduz ichidagi sakkizburchak
+		var oc := PackedVector2Array()
+		for i in 9:
+			var a2 := float(i % 8) * PI / 4.0 + PI / 8.0
+			oc.append(c + Vector2(cos(a2), sin(a2)) * r * 0.42)
+		draw_polyline(oc, cc, 1.0, true)
+	func _draw() -> void:
+		var ctr := size / 2.0
+		var maxd := ctr.length()
+		var nx := int(size.x / cell) + 2
+		var ny := int(size.y / cell) + 2
+		for iy in ny:
+			for ix in nx:
+				var c := Vector2(float(ix) * cell, float(iy) * cell)
+				var k := clampf(1.0 - c.distance_to(ctr) / maxd, 0.0, 1.0)
+				var cc := Color(col, alpha * (0.35 + 0.65 * k))
+				_star(c, cell * 0.36, cc)
+				# yulduzlarni bog'lovchi kesishgan chiziqlar
+				draw_line(c + Vector2(cell * 0.36, 0), c + Vector2(cell * 0.64, 0), cc, 1.0, true)
+				draw_line(c + Vector2(0, cell * 0.36), c + Vector2(0, cell * 0.64), cc, 1.0, true)
+
+## Do'kon kartasi (44-maslahat): shisha karta, tepada belgi, nomi, yashil narx va kichik izoh.
+## Sichqoncha ustida "ipak ip" qirrasi zangori bo'lib yorishadi.
+class ShopCard extends Button:
+	var kind := "bag"
+	var title_t := ""
+	var price_t := ""
+	var note := ""
+	var can := true
+	func _init(k: String, t: String, price: String, nt := "", afford := true) -> void:
+		kind = k
+		title_t = t
+		price_t = price
+		note = nt
+		can = afford
+		flat = true
+		text = ""
+		custom_minimum_size = Vector2(176, 164)
+		for st in ["normal", "hover", "pressed", "focus", "hover_pressed", "disabled"]:
+			add_theme_stylebox_override(st, StyleBoxEmpty.new())
+		mouse_entered.connect(func():
+			grab_focus())
+		focus_entered.connect(func():
+			queue_redraw()
+			Sound.ui("ui_click", -18.0))
+		focus_exited.connect(queue_redraw)
+		pressed.connect(func(): Sound.ui("cash" if can else "ui_error", -8.0))
+	func _draw() -> void:
+		var sel := has_focus()
+		var r := Rect2(Vector2(2, 2), size - Vector2(4, 4))
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(1, 1, 1, 0.09 if sel else 0.045)
+		sb.set_corner_radius_all(18)
+		sb.anti_aliasing = true
+		sb.shadow_color = Color(0, 0, 0, 0.25)
+		sb.shadow_size = 8
+		sb.shadow_offset = Vector2(0, 3)
+		draw_style_box(sb, r)
+		# ipak ip: tepada oq, pastga qarab kartaning rangiga
+		var top := Color(1, 1, 1, 0.5 if sel else 0.28)
+		var bot := Color(ICE, 0.55) if sel else Color(1, 1, 1, 0.06)
+		var rr := 18.0
+		draw_arc(r.position + Vector2(rr, rr), rr, PI, PI * 1.5, 10, top, 1.0, true)
+		draw_arc(Vector2(r.end.x - rr, r.position.y + rr), rr, PI * 1.5, TAU, 10, top, 1.0, true)
+		draw_line(r.position + Vector2(rr, 0.5), Vector2(r.end.x - rr, r.position.y + 0.5), top, 1.0, true)
+		for sx in [r.position.x + 0.5, r.end.x - 0.5]:
+			draw_polyline_colors(PackedVector2Array([Vector2(sx, r.position.y + rr), Vector2(sx, r.end.y - rr)]), PackedColorArray([top, bot]), 1.0, true)
+		draw_line(Vector2(r.position.x + rr, r.end.y - 0.5), Vector2(r.end.x - rr, r.end.y - 0.5), bot, 1.0, true)
+		var ic := ICE if sel else Color(1, 1, 1, 0.9 if can else 0.35)
+		LineIcons.draw(self, kind, Vector2(size.x / 2.0, 40.0), 30.0, ic, 1.6)
+		var f: Font = UI._font(MR, 500, 0)
+		var y := 84.0
+		for ln in _wrap(f, title_t, 15, size.x - 24.0):
+			var w := f.get_string_size(ln, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+			draw_string(f, Vector2((size.x - w) / 2.0, y), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, TXT if can else Color(1, 1, 1, 0.45))
+			y += 18.0
+		var pc := MONEY if can else DANGER
+		var pw := f.get_string_size(price_t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		draw_string(f, Vector2((size.x - pw) / 2.0, size.y - 30.0), price_t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, pc)
+		if note != "":
+			var nw := f.get_string_size(note, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+			draw_string(f, Vector2((size.x - nw) / 2.0, size.y - 13.0), note, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, SUB)
+	func _wrap(f: Font, t: String, fs: int, maxw: float) -> Array:
+		var out: Array = []
+		var cur := ""
+		for wd in t.split(" "):
+			var nxt := wd if cur == "" else cur + " " + wd
+			if f.get_string_size(nxt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > maxw and cur != "":
+				out.append(cur)
+				cur = wd
+			else:
+				cur = nxt
+		if cur != "":
+			out.append(cur)
+		return out.slice(0, 2)
 
 ## Menyu bandi: belgi + matn (+ o'ngda izoh). Tanlanganda yumshoq oq kapsula va havorang belgi
 ## (16-maslahat: ramka yo'q).
@@ -916,4 +1037,30 @@ static func theme() -> Theme:
 	t.set_stylebox("focus", "LineEdit", ln)
 	_theme = t
 	return t
+
+## Yuqori kontrast rejimi: barcha shisha panellar to'qroq va matn to'liq oq bo'ladi.
+static var high_contrast := false
+
+## Kursor (61-maslahat): oddiy holatda kichik oq nuqta, bosiladigan narsa ustida muzli halqa.
+static var _cursor_done := false
+static func setup_cursor() -> void:
+	if _cursor_done or DisplayServer.get_name() == "headless":
+		return
+	_cursor_done = true
+	var dot := Image.create(24, 24, false, Image.FORMAT_RGBA8)
+	var ring := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	for y in 24:
+		for x in 24:
+			var d := Vector2(x + 0.5 - 12, y + 0.5 - 12).length()
+			var a := clampf(4.6 - d, 0.0, 1.0)
+			var sh := clampf(6.5 - d, 0.0, 1.0) * 0.35
+			dot.set_pixel(x, y, Color(1, 1, 1, a) if a > 0.0 else Color(0, 0, 0, sh))
+	for y in 32:
+		for x in 32:
+			var d := Vector2(x + 0.5 - 16, y + 0.5 - 16).length()
+			var a := clampf(1.0 - absf(d - 11.0) / 1.2, 0.0, 1.0)
+			var c := clampf(2.6 - d, 0.0, 1.0)
+			ring.set_pixel(x, y, Color(ICE, maxf(a, c)))
+	Input.set_custom_mouse_cursor(ImageTexture.create_from_image(dot), Input.CURSOR_ARROW, Vector2(12, 12))
+	Input.set_custom_mouse_cursor(ImageTexture.create_from_image(ring), Input.CURSOR_POINTING_HAND, Vector2(16, 16))
 

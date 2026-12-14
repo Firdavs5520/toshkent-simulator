@@ -1,4 +1,5 @@
 extends Node
+const Glass = preload("res://scripts/glass.gd")
 ## Sozlamalar: grafika, FPS, ovoz, boshqaruv, til. user://settings.cfg ga saqlanadi.
 
 const Lang = preload("res://scripts/lang.gd")
@@ -10,6 +11,7 @@ const ACTIONS := [
 	["interact", "Harakat (do'kon, zapravka)", KEY_E], ["camera", "Kamera (salon)", KEY_V], ["map", "Katta xarita", KEY_M],
 	["phone", "Telefon", KEY_TAB], ["radio", "Radio stansiyasi", KEY_Q], ["horn", "Signal", KEY_H], ["reset", "Mashinani yo'lga qaytarish", KEY_R],
 	["photo", "Fotorejim", KEY_P], ["menu", "Menyu / pauza", KEY_ESCAPE],
+	["cruise", "Kruiz-kontrol", KEY_C], ["limiter", "Tezlik cheklovchi", KEY_L], ["gear_up", "Uzatma yuqori (mexanika)", KEY_X], ["gear_down", "Uzatma past (mexanika)", KEY_Z],
 ]
 
 var data := {
@@ -34,13 +36,19 @@ var data := {
 	"hud_style": "shisha",
 	"hud_help": true,
 	"hud_fade": true,
+	"safe_area": 0.0,     # ekran chetidan HUD masofasi (px)
 	"colorblind": false,
+	"high_contrast": false,  # yuqori kontrast (58-maslahat): shisha to'qroq, matn yorqinroq
 	"crash_reports": true,
 	"crash_asked": false,  # xato hisobotlari uchun rozilik so'raldimi
 	"detect_ver": "",      # avto-sozlash qaysi versiyada qilingan (yangi versiyada qayta tekshiriladi)
 	"show_fps": false,
 	"lang": "uz",
 	"keys": {},
+	"assist_preset": 0,    # haydash yordamchilari: 0 Yengil, 1 O'rtacha, 2 Haqiqiy, 3 o'zi tanlagan
+	"assists": {},
+	"gearbox": 0,          # 0 avtomat, 1 mexanika
+	"tips_done": {},
 }
 var main  # o'yin skripti (grafika sozlamalarini qo'llash uchun)
 
@@ -211,6 +219,9 @@ func set_value(k: String, v) -> void:
 
 ## Hamma sozlamani o'yinga qo'llaydi.
 func apply() -> void:
+	Glass.high_contrast = bool(data.get("high_contrast", false))
+	Engine.set_meta("ui_hc", Glass.high_contrast)
+	Glass.setup_cursor()
 	# yuklash tugamaguncha 30 kadr chegarasi saqlanadi
 	Engine.max_fps = 30 if (main and not main.booted) else int(data["fps_limit"])
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if data["vsync"] else DisplayServer.VSYNC_DISABLED)
@@ -230,6 +241,8 @@ func apply() -> void:
 	RenderingServer.directional_shadow_atlas_set_size([2048, 2048, 4096, 8192][q], true)
 	if not _headless():
 		get_tree().root.content_scale_factor = float(data["ui_scale"])
+	if main and main.get("hud") != null:
+		main.hud.apply_safe(float(data.get("safe_area", 0.0)))
 	if main and main.has_method("apply_quality"):
 		main.apply_quality(q, float(data["view_distance"]))
 

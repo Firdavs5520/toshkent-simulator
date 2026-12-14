@@ -10,6 +10,9 @@ const Nav = preload("res://scripts/nav.gd")
 const Traffic = preload("res://scripts/traffic.gd")
 const Peds = preload("res://scripts/pedestrians.gd")
 const OsmTraffic = preload("res://scripts/osm_traffic.gd")
+const DrivingAssist = preload("res://scripts/driving_assist.gd")
+const Radars = preload("res://scripts/radars.gd")
+const DriveHud = preload("res://scripts/drive_hud.gd")
 const OsmPeds = preload("res://scripts/osm_peds.gd")
 const Police = preload("res://scripts/police.gd")
 const Weather = preload("res://scripts/weather.gd")
@@ -28,6 +31,7 @@ const OnFoot = preload("res://scripts/on_foot.gd")
 const Life = preload("res://scripts/life.gd")
 const Economy = preload("res://scripts/economy.gd")
 const WorldLife = preload("res://scripts/world_life.gd")
+const StreetScenes = preload("res://scripts/street_scenes.gd")
 const Story = preload("res://scripts/story.gd")
 const PhoneOS = preload("res://scripts/phone_os.gd")
 const Activities = preload("res://scripts/activities.gd")
@@ -51,6 +55,9 @@ var city
 var nav
 var real_map := false      # true: shahar OpenStreetMap dan (osm_city.gd), nav = city.graph
 var traffic
+var assist        # haydash yordamchilari (driving_assist.gd)
+var radars        # radar kameralar (radars.gd)
+var drive_hud     # haydash HUD qo'shimchalari
 var peds
 var police
 var weather
@@ -74,6 +81,7 @@ var style
 var transport
 var places
 var interiors   # kiriladigan binolar (ichki xonalar)
+var street      # ko'cha manzaralari (supuruvchi, o'quvchilar, kursidagilar, kuryerlar)
 var crime
 var safety
 var cinema
@@ -251,6 +259,10 @@ func _boot() -> void:
 	world.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(world)
 	world.setup(self)
+	street = StreetScenes.new()
+	street.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(street)
+	street.setup(self)
 	story = Story.new()
 	story.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(story)
@@ -279,6 +291,10 @@ func _boot() -> void:
 	bazaar = Bazaar.new()
 	add_child(bazaar)
 	bazaar.setup(self)
+	# "Uy va garaj" nuqtasi mahalla uyi ichiga tushmasin: o'sha uy, daraxt va mashinalar olinadi
+	if real_map and city.poi_nodes.has("home"):
+		var hp: Vector3 = city.poi_nodes["home"]
+		clear_area(Vector2(hp.x, hp.z), 12.0)
 	crime = Crime.new()
 	crime.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(crime)
@@ -293,6 +309,18 @@ func _boot() -> void:
 	ui_root.move_child(hud, 0)
 	hud.setup(self, city)
 	hud.visible = false
+	assist = DrivingAssist.new()
+	add_child(assist)
+	assist.setup(self)
+	car.assist = assist
+	radars = Radars.new()
+	radars.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(radars)
+	radars.setup(self)
+	drive_hud = DriveHud.new()
+	ui_root.add_child(drive_hud)
+	ui_root.move_child(drive_hud, 1)
+	drive_hud.setup(self)
 	phone = PhoneOS.new()
 	add_child(phone)
 	phone.setup(self)
@@ -365,6 +393,8 @@ func _boot() -> void:
 		_cabin_shots()
 	elif "--seqshots" in args:
 		_seq_shots()
+	elif "--driveshots" in args:
+		preload("res://scripts/drive_shots.gd").run(self)
 	elif "--spiketest" in args:
 		_spike_test()
 	elif "--playtest" in args:
@@ -375,6 +405,14 @@ func _boot() -> void:
 		_veh_shots()
 	elif "--decorshots" in args:
 		_decor_shots()
+	elif "--nyshot" in args:
+		_ny_shot()
+	elif "--streetshots" in args:
+		_street_shots()
+	elif "--haggletest" in args:
+		_haggle_test()
+	elif "--metrotest" in args:
+		_metro_test()
 	elif "--bazaarshots" in args:
 		_bazaar_shots()
 	elif "--placeshots" in args:
@@ -523,6 +561,11 @@ func clear_area(p: Vector2, r: float) -> void:
 		var half := maxf(float(o[3]), float(o[4])) * 0.5
 		if Vector2(o[0], o[1]).distance_to(p) < r + half * 0.8:
 			city._hidden_b[i] = true
+	# daraxt va to'xtab turgan mashinalar ham bu doirada qo'yilmaydi
+	if "_tree_clear" in city:
+		city._tree_clear.append([p, r])
+	if "parked" in city and city.parked != null and city.parked.has_method("reset_slots"):
+		city.parked.reset_slots()
 	# allaqachon qurilgan plitkalar qayta quriladi
 	for k in city.tiles.keys():
 		if city.tile_center(k).distance_to(p) < r + city.TILE:
@@ -942,13 +985,20 @@ func _env() -> void:
 	env.fog_aerial_perspective = 0.55
 	env.fog_sky_affect = 0.3
 	env.ssr_max_steps = 32
-	env.ssao_radius = 1.6
-	env.ssao_intensity = 2.2
-	env.ssao_power = 1.6
-	env.ssao_detail = 0.6
-	env.ssao_light_affect = 0.15
-	env.ssil_radius = 6.0
-	env.ssil_intensity = 0.8
+	# "yumshoq yorug'lik" (Minecraft smooth lighting kabi): burchaklar, devor-yer tutashuvi, daraxt va mashina
+	# ostlari keng va silliq qorayadi; AO quyosh tushgan joyda ham biroz seziladi, yorug'lik yuzalardan qaytadi (SSIL)
+	env.ssao_radius = 2.6
+	env.ssao_intensity = 2.8
+	env.ssao_power = 1.25
+	env.ssao_detail = 0.35
+	env.ssao_horizon = 0.06
+	env.ssao_sharpness = 0.9
+	env.ssao_light_affect = 0.32
+	env.ssao_ao_channel_affect = 0.6
+	env.ssil_radius = 5.0
+	env.ssil_intensity = 1.1
+	env.ssil_sharpness = 0.9
+	env.ssil_normal_rejection = 1.0
 	env.sdfgi_use_occlusion = true
 	env.sdfgi_cascades = 4
 	env.sdfgi_min_cell_size = 0.4
@@ -992,7 +1042,7 @@ func apply_quality(q: int, vd: float) -> void:
 	env.ssao_enabled = q >= 1
 	# RTX 3050 (yuqori) da 60+ FPS: qimmat effektlar faqat ultra'da (v0.7 da SDFGI+SSIL FPS ni 70 dan 35 ga tushirgan)
 	env.ssr_enabled = q >= 3
-	env.ssil_enabled = q >= 3
+	env.ssil_enabled = q >= 2     # yarim o'lchamda (pastda), RTX 3050 da ~1 ms
 	env.volumetric_fog_enabled = q >= 3
 	env.sdfgi_enabled = q >= 3
 	settings._apply_aa(get_viewport(), q)
@@ -1001,7 +1051,9 @@ func apply_quality(q: int, vd: float) -> void:
 	sun.directional_shadow_max_distance = [90.0, 140.0, 200.0, 300.0][q]
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if q <= 1 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	max_lights = [4, 12, 24, 32][q]
-	RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_LOW if q <= 2 else RenderingServer.ENV_SSAO_QUALITY_HIGH, true, 0.5, 2, 50, 300)
+	RenderingServer.environment_set_ssao_quality([RenderingServer.ENV_SSAO_QUALITY_VERY_LOW, RenderingServer.ENV_SSAO_QUALITY_LOW,
+		RenderingServer.ENV_SSAO_QUALITY_MEDIUM, RenderingServer.ENV_SSAO_QUALITY_HIGH][q], true, 0.5, 2, 50, 300)
+	RenderingServer.environment_set_ssil_quality(RenderingServer.ENV_SSIL_QUALITY_LOW if q <= 2 else RenderingServer.ENV_SSIL_QUALITY_MEDIUM, true, 0.5, 4, 50, 300)
 	# yumshoq soya chetlari (quyosh disk o'lchami bilan): past sifatda ham qattiq "zinapoya" chet bo'lmasin
 	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW,
 		RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][q])
@@ -1348,6 +1400,29 @@ func _save_game_inner() -> void:
 	state.prison = in_prison
 	state.on_foot = mode == "foot"
 	state.save()
+	_save_thumb(int(state.slot))
+	if hud and hud.has_method("saving_dot"):
+		hud.saving_dot()
+
+var last_frame: Image   # menyu ochilishidan oldingi toza kadr (saqlash rasmchasi uchun)
+## Saqlash kartasi uchun kichik rasm (42-maslahat): menyu ochiq bo'lsa, oldingi toza kadr olinadi.
+func _save_thumb(slot: int) -> void:
+	# headless (testlar): soxta renderer teksturasi yo'q, rasmcha olinmaydi
+	if DisplayServer.get_name() == "headless":
+		return
+	var img: Image = null
+	if menus and menus.any_open():
+		if last_frame == null:
+			return   # menyu ustidagi kadr rasmcha bo'lmasin
+		img = last_frame.duplicate()
+	elif not hud.visible or cinema.active:
+		return
+	elif get_viewport().get_texture():
+		img = get_viewport().get_texture().get_image()
+	if img == null or img.is_empty():
+		return
+	img.resize(384, 216, Image.INTERPOLATE_BILINEAR)
+	img.save_jpg("user://slot%d.jpg" % slot, 0.8)
 
 var _hud_was := true
 func pause(on: bool) -> void:
@@ -1358,6 +1433,7 @@ func pause(on: bool) -> void:
 		var hv: bool = hud.visible
 		hud.visible = false
 		await RenderingServer.frame_post_draw
+		last_frame = get_viewport().get_texture().get_image()
 		_hud_was = hv
 		menus.show_pause()
 	else:
@@ -1722,7 +1798,9 @@ func _check_laws(delta: float) -> void:
 				if _police_sees(80.0):
 					police.violation("Qizil chiroqdan o'tish", 1, 0, true)
 					econ.strike("qizil chiroq")
-				elif police.cool("red_cam", 10.0):
+				elif real_map and radars != null and radars.red_cam_near(p2, Vector2(f.x, f.z)) and police.cool("red_cam", 10.0):
+					radars.red_violation(p2)
+				elif not real_map and police.cool("red_cam", 10.0):
 					pay_fine(300000, "Qizil chiroqdan o'tish (kamera)")
 	_in_cross = inside
 
@@ -1805,7 +1883,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		if _poi_near != "" and interiors.has_room(_poi_near) and mode == "foot":
 			interiors.enter(_poi_near)
 			return
-		if life.pay_gang() or econ.change_tire() or acts.interact() or transport.interact() or places.interact() or crime.interact() or world.interact() or story.interact():
+		if life.pay_gang() or econ.change_tire() or (bazaar != null and bazaar.interact()) or acts.interact() or transport.interact() or places.interact() or crime.interact() or world.interact() or story.interact():
 			return
 		if _poi_near != "":
 			menus.open_shop(_poi_near)
@@ -1847,7 +1925,20 @@ func _inp() -> Dictionary:
 		"hb": not blocked and Input.is_action_pressed("handbrake"),
 		"run": not blocked and Input.is_action_pressed("run"),
 		"jump": not blocked and Input.is_action_pressed("handbrake"),
+		# geympad: bosim kuchi (haydash yordamchilari 50)
+		"thr": 0.0 if blocked else Input.get_action_strength("gas"),
+		"brk": 0.0 if blocked else Input.get_action_strength("brake"),
+		"st": 0.0 if blocked else Input.get_action_strength("left") - Input.get_action_strength("right"),
+		"analog": not blocked and _analog_in(),
 	}
+
+## Geympad tugmasi to'liq bosilmagan (0 va 1 orasida) bo'lsa analog kiritish.
+func _analog_in() -> bool:
+	for a in ["gas", "brake", "left", "right"]:
+		var s := Input.get_action_strength(a)
+		if s > 0.02 and s < 0.98:
+			return true
+	return false
 
 # ---------- asosiy sikl ----------
 
@@ -1937,6 +2028,8 @@ func _sl_process(delta: float) -> void:
 	if mode == "car":
 		radio.eng.top_speed = float(car.spec["max"])
 		radio.eng.small = car.is_two()
+		radio.eng.ext_gear = int(car.dyn.gear)
+		radio.eng.ext_thr = float(car.dyn.thr)
 		radio.eng.update(get_process_delta_time(), car.v, Input.is_action_pressed("gas") and not ui_open(), Input.is_action_pressed("brake"), Input.is_action_pressed("handbrake"), car.steer, car.grip)
 		radio.engine_vol = (0.0 if car.spec.get("rent", false) else (0.16 if car.is_two() else 0.22)) if cur_fuel() > 0.0 else 0.0
 		radio.horn_on = Input.is_action_pressed("horn") and not ui_open()
@@ -2034,6 +2127,8 @@ func _check_poi() -> void:
 			_poi_near = pz["id"]
 			prompt = interiors.door_prompt(_poi_near) if interiors.has_room(_poi_near) else "E: " + POI_ACTIONS.get(pz["id"], pz["name"])
 			break
+	if prompt == "" and bazaar != null:
+		prompt = bazaar.prompt(pp)
 	if prompt == "":
 		prompt = acts.prompt(pp)
 	if prompt == "":
@@ -2045,8 +2140,11 @@ func _check_poi() -> void:
 	if prompt == "":
 		prompt = world.prompt(pp)
 	if prompt == "" and mode == "foot" and world.near_cart(pp):
-		_poi_near = "somsa"
-		prompt = "E: somsa sotib olish"
+		if world.cart_queue_busy(pp):
+			prompt = "E: navbatga turish" if world._q_cart < 0 else ""
+		else:
+			_poi_near = "somsa"
+			prompt = "E: somsa sotib olish"
 	if prompt == "" and mode == "foot" and foot.position.distance_to(car.position) < 4.5:
 		prompt = "F: " + Lang.t("Mashinaga o'tirish")
 	hud.set_prompt(prompt)
@@ -2084,6 +2182,13 @@ func _camera(delta: float) -> void:
 		var sk: float = clampf(spd / 32.0, 0.0, 1.0)
 		cam.fov = 66.0 + sk * 14.0
 		var f: Vector3 = ct.basis.z.normalized()
+		# orqaga yurganda kamera orqaga qaraydi (yordamchilar 32), burilishda oldinroq qaraydi (31)
+		var rev_on: bool = assist != null and assist.is_on("rear_cam") and car.v < -1.2 and cam_mode == 0
+		_rev_k = move_toward(_rev_k, 1.0 if rev_on else 0.0, delta * 1.6)
+		if _rev_k > 0.0:
+			f = f.rotated(Vector3.UP, PI * smoothstep(0.0, 1.0, _rev_k))
+		_look_k = lerpf(_look_k, float(car.dyn.yaw) * 0.18, minf(1.0, delta * 2.5))
+		f = f.rotated(Vector3.UP, clampf(_look_k, -0.16, 0.16))
 		var two: bool = car.is_two()
 		var dist: float = (5.4 if two else 6.4) + sk * 1.6 if cam_mode == 0 else 13.0
 		var hgt: float = (1.75 if two else 2.05) + sk * 0.2 if cam_mode == 0 else 5.5
@@ -2156,6 +2261,8 @@ void fragment() {
 ## Kuchli urilish (96): kamera tebranadi, vaqt bir zum sekinlashadi.
 var _shake := 0.0
 var _cam_roll := 0.0
+var _rev_k := 0.0
+var _look_k := 0.0
 func _crash_fx(strength: float) -> void:
 	_shake = clampf(strength / 20.0, 0.2, 1.0)
 	if strength > 14.0 and Engine.time_scale >= 1.0:
@@ -2249,7 +2356,65 @@ func _ui_shots() -> void:
 			menus.hide_all()
 			cinema.mission_card(4, story.MISSIONS[3], ["Avtobozor", "Tanlash", "Savdolashish", "Hujjat", "Haydash"], 500000)],
 		["10b_mukofot", func(): cinema.reward_card("Birinchi mashina", 500000, 5)],
+		["11_saqlash", func():
+			menus.hide_all()
+			save_game()
+			menus._show("save")],
+		["12_tasdiq", func():
+			menus._show("slots_new")
+			menus._confirm(Lang.t("Bu joyda o'yin bor. Ustidan yozilsinmi?"), func(): pass)],
+		["13_uyqu", func():
+			pause(false)
+			cinema.sleep_card(23.2, 8.0)],
+		["14_yangi_kun", func(): state.day = int(state.day) + 1],
+		["15_tuman", func(): hud.district_reveal("Shayxontohur")],
+		["16_yutuq", func(): hud.achievement_drop("Birinchi ish", "Birinchi pulni halol topdingiz")],
+		["17_qongiroq", func(): phone.incoming("Ona", [["Ona", "Bolam, ovqatlandingmi?"]])],
+		["18_ob_havo", func():
+			phone._decline()
+			hud._wx_last = "Ochiq"
+			weather.set_weather("Momaqaldiroq")
+			hud._weather_check()],
+		["19_foto", func():
+			weather.set_weather("Ochiq")
+			phone.toggle_photo()],
+		["20_hamyon", func():
+			if phone.photo:
+				phone.toggle_photo()
+			phone._decline()
+			state.sim = true
+			for e in [["Oylik: kuryer", 1200000], ["Osh markazi", -45000], ["Benzin AI-92", -180000], ["Taksi buyurtmasi", 65000], ["Kommunal to'lov", -230000], ["Sovg'a: yutuq", 100000]]:
+				state.add_money(int(e[1]), String(e[0]))
+			menus.toggle_phone()
+			menus._open_app("bank")],
+		["21_xabarlar", func():
+			state.message("Ona", "Bolam, ovqatlandingmi? Kechqurun qo'ng'iroq qil.")
+			state.message("Botir aka", "Ertaga soat 9 da avtomaktabda kutaman.")
+			menus._phone_app = ""
+			menus._open_app("msg")],
+		["22_kontaktlar", func():
+			menus._phone_app = ""
+			menus._open_app("contacts")],
+		["23_yutuqlar", func():
+			menus._phone_app = ""
+			menus._open_app("achv")],
+		["24_ovqat", func():
+			menus.hide_all()
+			menus.open_shop("choyxona")],
+		["26_ypx", func():
+			menus.hide_all()
+			state.sim = true
+			econ.receipt(250000, "Tezlik oshirildi: 87 km/soat (60)")
+			econ.receipt(150000, "Qizil chiroqqa o'tildi")
+			state.unpaid[-1]["disc_until"] = int(state.day) + 7
+			menus.toggle_phone()
+			menus._open_app("ypx")],
+		["25_xabar_kartasi", func():
+			menus.hide_all()
+			state.message("Mahalla raisi", "Shanba kuni hashar: hovlini birga tozalaymiz.")],
 		["06_bosh_menyu", func():
+			if phone.photo:
+				phone.toggle_photo()
 			story.box.visible = false
 			story.dialog_open = false
 			to_main_menu()],
@@ -2269,7 +2434,7 @@ func _ui_shots() -> void:
 func _ui_check(nm: String) -> int:
 	var bad := 0
 	var vr := get_viewport().get_visible_rect().grow(-8.0)
-	for root in [menus, story.box, cinema]:
+	for root in [menus, story.box, cinema, hud, phone]:
 		for n in root.find_children("*", "Label", true, false):
 			var l := n as Label
 			if l.is_visible_in_tree() and l.text.strip_edges() != "":
@@ -2514,15 +2679,18 @@ func _pt_stats(tag: String) -> void:
 ## Kobra modeli: tashqaridan 5 burchak, eshik ochiq, haydash va salon (--kobrashots --tag=new). Rasmlar /tmp/ks_<tag>_*.png
 func _kobra_shots() -> void:
 	var tag := "x"
+	var ci := 0
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--tag="):
 			tag = a.substr(6)
+		if a.begins_with("--car="):
+			ci = int(a.substr(6))
 	start_game(3, true)
 	state.tut = 5
 	state.hour = 15.0
 	_update_env(true)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	car.set_spec(0, {})
+	car.set_spec(ci, {})
 	var p := Vector3(5, 0, -150)
 	car.reset_to(p, 0.0)
 	_snap_camera()
@@ -2620,6 +2788,210 @@ func _veh_shots() -> void:
 	get_tree().quit()
 
 ## Chorsu bozori: rastalar va odamlar.
+## Yangi yil archasi va muz shaharcha (shahar detali 73) kechqurun.
+func _ny_shot() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 19.5
+	_update_env(true)
+	_exit_car()
+	free_cam = true
+	var tp := Vector3(0, 0, 44)
+	foot.position = tp + Vector3(2.5, 0, -16)
+	await get_tree().create_timer(2.0).timeout
+	acts.holiday = "Yangi yil"
+	acts._build_deco()
+	print("NY deco children: ", acts._deco.get_child_count() if acts._deco else -1)
+	await get_tree().create_timer(0.5).timeout
+	cam.global_position = tp + Vector3(8, 2.4, -34)
+	cam.look_at(tp + Vector3(0, 9, 0), Vector3.UP)
+	await get_tree().create_timer(0.8).timeout
+	await _shot("/tmp/ny_0.png")
+	cam.global_position = tp + Vector3(-7, 1.8, -17)
+	cam.look_at(tp + Vector3(0, 5, 0), Vector3.UP)
+	await get_tree().create_timer(0.5).timeout
+	await _shot("/tmp/ny_1.png")
+	get_tree().quit()
+
+## Ko'cha manzaralari (36-38, 40): har birini yaqindan suratga oladi -> /tmp/street_<tur>.png
+func _street_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 8.0
+	_update_env(true)
+	_exit_car()
+	free_cam = true
+	await get_tree().create_timer(2.0).timeout
+	street._t = 999.0
+	for kind in ["sweep", "kids", "stool", "courier"]:
+		var sc: Dictionary = {}
+		for i in 12:
+			sc = street._spawn(kind, foot.global_position)
+			if not sc.is_empty():
+				break
+		if sc.is_empty():
+			print("STREETSHOT ", kind, " FAIL")
+			continue
+		if sc.has("spd"):
+			sc["along"] = 6.0
+			sc["spd"] = 0.01
+		street.scenes.append(sc)
+		await get_tree().create_timer(1.2).timeout
+		var n: Node3D = sc["node"]
+		var tgt := n.global_position
+		if kind == "kids":
+			tgt = (sc["kids"][0]["node"] as Node3D).global_position
+		var f := n.global_transform.basis.z if kind in ["sweep", "stool"] else Vector3(1, 0, 0)
+		if kind == "courier":
+			f = n.global_transform.basis.x
+		cam.global_position = tgt + f * 5.5 + Vector3(0, 1.7, 0)
+		cam.look_at(tgt + Vector3(0, 0.9, 0), Vector3.UP)
+		await get_tree().create_timer(0.4).timeout
+		await _shot("/tmp/street_%s.png" % kind)
+		print("STREETSHOT ", kind, " OK ", tgt)
+		for ch in n.get_children():
+			if ch.has_meta("ap"):
+				print("  anim ", (ch.get_meta("ap") as AnimationPlayer).current_animation, " ", ch.position)
+	get_tree().quit()
+
+## Metro bekati: kirish, to'lov, eskalator, platforma, poyezd, vagon, boshqa bekatda chiqish.
+## Suratlar /tmp/metro_N.png
+func _metro_test() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 9.0
+	state.money = 100000
+	_update_env(true)
+	_exit_car()
+	await get_tree().create_timer(2.0).timeout
+	var mt: Array = city.metro[0]
+	foot.position = Vector3(mt[1].x + 1.0, 0.3, mt[1].y + 1.0)
+	await get_tree().create_timer(0.5).timeout
+	print("METRO prompt: ", transport.prompt(foot.position))
+	interiors.instant = true
+	print("METRO enter: ", transport.interact(), " inside=", interiors.inside)
+	await get_tree().create_timer(1.0).timeout
+	var o: Vector3 = interiors.origin
+	var M = interiors.metro
+	var cams := []
+	free_cam = true
+	cam.global_position = o + Vector3(4, 2.0, 1.0)
+	cam.look_at(o + Vector3(0, 1.2, 12), Vector3.UP)
+	await _shot("/tmp/metro_0.png")
+	foot.position = o + Vector3(0, 0.12, 10.6)
+	await get_tree().create_timer(0.3).timeout
+	print("METRO hall prompt: ", interiors.prompt())
+	var m0: int = state.money
+	interiors.interact()
+	print("METRO paid: ", m0 - int(state.money), " stage ", M.stage)
+	foot.position = o + Vector3(0, 0.12, 15.0)
+	await get_tree().create_timer(0.3).timeout
+	print("METRO esc prompt: ", interiors.prompt())
+	interiors.interact()
+	cam.global_position = o + Vector3(3.5, -2.0, 22.0)
+	cam.look_at(o + Vector3(0, -6, 32), Vector3.UP)
+	await get_tree().create_timer(0.1).timeout
+	await _shot("/tmp/metro_1.png")
+	await get_tree().create_timer(1.0).timeout
+	print("METRO after esc stage ", M.stage, " foot ", foot.position - o)
+	foot.position = o + Vector3(0, -9.88, 44.0)
+	await get_tree().create_timer(0.3).timeout
+	print("METRO plat prompt: ", interiors.prompt())
+	cam.global_position = o + Vector3(2.0, -8.0, 42.0)
+	cam.look_at(o + Vector3(0, -8.5, 80), Vector3.UP)
+	await _shot("/tmp/metro_2.png")
+	M._wait_train(5 if city.metro.size() > 5 else 1)
+	await get_tree().create_timer(0.9).timeout
+	cam.global_position = o + Vector3(-3.0, -7.8, 60.0)
+	cam.look_at(o + Vector3(7.5, -9.0, 80), Vector3.UP)
+	await get_tree().create_timer(0.25).timeout
+	await _shot("/tmp/metro_3.png")
+	for k in 20:
+		await get_tree().create_timer(0.2).timeout
+		if M.stage == "ride":
+			M._t = 4.0
+			break
+	print("METRO stage ", M.stage)
+	cam.global_position = o + Vector3(40.0, -8.3, -7.5)
+	cam.look_at(o + Vector3(40.0, -9.0, 4.0), Vector3.UP)
+	await get_tree().create_timer(0.2).timeout
+	await _shot("/tmp/metro_4.png")
+	for k in 30:
+		await get_tree().create_timer(0.2).timeout
+		if interiors.metro and interiors.metro.stage == "arrived":
+			break
+	print("METRO arrived at ", interiors.metro.name_of(interiors.metro.here) if interiors.metro else "?", " stage ", interiors.metro.stage if interiors.metro else "-")
+	o = interiors.origin
+	cam.global_position = o + Vector3(-2.5, -8.0, 50.0)
+	cam.look_at(o + Vector3(2, -8.8, 85), Vector3.UP)
+	await get_tree().create_timer(0.3).timeout
+	await _shot("/tmp/metro_5.png")
+	foot.position = o + Vector3(0, -9.88, 44.0)
+	await get_tree().create_timer(0.2).timeout
+	print("METRO up prompt: ", interiors.prompt())
+	interiors.interact()
+	await get_tree().create_timer(1.0).timeout
+	foot.position = o + Vector3(0, 0.12, 2.2)
+	await get_tree().create_timer(0.2).timeout
+	print("METRO exit prompt: ", interiors.prompt(), " stage ", interiors.metro.stage)
+	interiors.interact()
+	await get_tree().create_timer(1.0).timeout
+	print("METRO out inside='", interiors.inside, "' pos ", foot.position)
+	print("METROTEST DONE")
+	get_tree().quit()
+
+## Bozorda savdolashish (57) va somsa navbati (59) tekshiruvi; /tmp/haggle_0.png, /tmp/queue_0.png
+func _haggle_test() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 12.5
+	state.money = 500000
+	_update_env(true)
+	_exit_car()
+	await get_tree().create_timer(2.0).timeout
+	var st: Dictionary = bazaar.stalls[0]
+	var r: Node3D = st["root"]
+	foot.global_position = r.global_transform * Vector3(0, 0, 1.5)
+	await get_tree().create_timer(1.0).timeout
+	print("HAGGLE prompt: ", bazaar.prompt(foot.global_position))
+	var m0: int = state.money
+	print("HAGGLE start: ", bazaar.interact())
+	for step in 3:
+		for k in 40:
+			await get_tree().process_frame
+			if story.choice_box.get_child_count() > 0:
+				break
+			if k % 5 == 4:
+				story._next()
+		print("HAGGLE price: ", bazaar._haggle.get("price"), " tries ", bazaar._haggle.get("tries"))
+		if step == 0:
+			await get_tree().create_timer(0.6).timeout
+			await _shot("/tmp/haggle_0.png")
+		var idx := 0 if step < 2 else 1
+		if story.choice_box.get_child_count() > idx:
+			(story.choice_box.get_child(idx) as BaseButton).pressed.emit()
+		await get_tree().create_timer(0.3).timeout
+	print("HAGGLE paid: ", m0 - int(state.money))
+	# somsa navbati
+	if not world.carts.is_empty():
+		var c: Vector2 = world.carts[0]
+		foot.global_position = Vector3(c.x, 0, c.y + 2.4)
+		await get_tree().create_timer(2.6).timeout
+		print("QUEUE len: ", world._queues.get(0, {}).get("nodes", []).size(), " prompt busy ", world.cart_queue_busy(foot.global_position))
+		print("QUEUE join: ", world.interact())
+		free_cam = true
+		cam.global_position = Vector3(c.x + 5, 1.8, c.y + 4)
+		cam.look_at(Vector3(c.x, 1.0, c.y + 1.5), Vector3.UP)
+		await get_tree().create_timer(0.5).timeout
+		await _shot("/tmp/queue_0.png")
+		for k in 30:
+			await get_tree().create_timer(1.0).timeout
+			if menus.any_open():
+				break
+		print("QUEUE shop open: ", menus.any_open())
+	print("HAGGLETEST DONE")
+	get_tree().quit()
+
 func _bazaar_shots() -> void:
 	start_game(3, true)
 	state.tut = 5
@@ -2627,9 +2999,16 @@ func _bazaar_shots() -> void:
 	_update_env(true)
 	_exit_car()
 	free_cam = true
-	var c := Vector3(360, 0, 360)
+	var c: Vector3 = bazaar.C
 	var views := [[Vector3(0, 2.0, 66), Vector3(0, 1.2, 50)], [Vector3(40, 1.7, 40), Vector3(33, 1.0, 33)], [Vector3(-46, 1.7, 30), Vector3(-42, 1.1, 20)], [Vector3(0, 30, 110), Vector3(0, 6, 30)]]
+	# ziravor rastasi yaqindan (15-burchak: 337.5 daraja)
+	var sa := TAU * 15.0 / 16.0
+	var so := Vector3(cos(sa), 0, sin(sa))
+	views.push_front([so * 58.6 + Vector3(0, 1.9, 0) + Vector3(-so.z, 0, so.x) * 1.5, so * 52.9 + Vector3(0, 1.0, 0)])
 	var k := 0
+	var hr := float(OS.get_environment("BAZ_HOUR")) if OS.get_environment("BAZ_HOUR") != "" else 10.0
+	state.hour = hr
+	_update_env(true)
 	for v in views:
 		foot.position = c + Vector3(v[0].x, 0, v[0].z) * 0.75
 		await get_tree().create_timer(1.5).timeout
@@ -2684,7 +3063,7 @@ func _ped_shots() -> void:
 	_exit_car()
 	await get_tree().create_timer(0.5).timeout
 	var line: float = City.GL[2]
-	var setups := [["chatA", ""], ["chatB", ""], ["act", "M_Phone"], ["bag", ""], ["box", ""], ["act", "M_Smoke"], ["act", "M_Drink"], ["down", ""], ["act", "M_Text"], ["walk", ""]]
+	var setups := [["chatA", ""], ["chatB", ""], ["act", "M_Phone"], ["bag", ""], ["box", ""], ["act", "M_Think"], ["act", "M_Drink"], ["down", ""], ["act", "M_Text"], ["walk", ""]]
 	var used := []
 	var along0 := 40.0
 	for k in setups.size():

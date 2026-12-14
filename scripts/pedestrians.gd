@@ -16,7 +16,7 @@ var _pair_t := 0.0
 ## To'xtab qiladigan ishlar: [animatsiya, qo'ldagi buyum]
 const ACTS := [
 	["M_Phone", "phone"], ["M_PhonePace", "phone"], ["M_Text", "phone"], ["M_Text2", "phone"],
-	["M_Smoke", ""], ["M_LookAround", ""], ["M_Drink", "bottle"], ["M_Think", ""], ["M_Count", ""],
+	["M_Stretch", ""], ["M_LookAround", ""], ["M_Drink", "bottle"], ["M_Think", ""], ["M_Count", ""],
 	["M_Stretch", ""], ["M_Pockets", ""], ["M_Bored", ""], ["M_IdleShift", ""], ["M_LookBehind", ""],
 ]
 const GREETS := ["M_Greet", "M_Handshake", "M_Wave"]
