@@ -718,12 +718,34 @@ static func random_look(rng: RandomNumberGenerator) -> Array:
 			o["tint_hair"] = HAIR_TINTS[brng.randi() % HAIR_TINTS.size()]
 			o["tint_skin"] = SKIN_TINTS[brng.randi() % SKIN_TINTS.size()]
 			o["shave"] = brng.randf() < 0.4
+			# maktab yoshidagi bola (1235, 1238): kichik bo'y, nisbatan katta bosh, qisqa oyoq;
+			# butun skelet bir xil kichrayadi, shuning uchun kattalar animatsiyasi qo'l-oyoqni cho'zmaydi.
+			# Qadami kichik: oyoq sirpanmasin deb animatsiya tezroq (walk_k = 1/bo'y).
+			var kpool: Array = (KID_F if fem else KID_M).filter(func(c): return pool.has(c))
+			if age == 0 and brng.randf() < 0.18 and not kpool.is_empty():
+				o["kid"] = true
+				o["char"] = kpool[brng.randi() % kpool.size()]
+				o["height"] = brng.randf_range(0.62, 0.76)
+				o["walk_k"] = 1.0 / float(o["height"])
+				o.erase("hat")
+				o["glasses"] = false
+				o["shave"] = true
+				o["tint_low"] = Color(0.32, 0.32, 0.38)   # maktab formasi: to'q shim/yubka
+				var kb: Dictionary = o["body"]
+				kb["head"] = 1.22
+				kb["thigh"] = float(kb["thigh"]) * 0.96
+				kb["calf"] = float(kb["calf"]) * 0.96
+				kb["weight"] = minf(float(kb["weight"]), 0.0)
+				kb["slouch"] = 0.0
 	return [shirt, pants, skin, hair, o]
 
 ## Realistik shahar odamlari (assets/people/chars/<nom>.scn). Multfilm/kostyumlilari olib tashlangan.
 const CHARS_M := ["ch01", "ch06", "ch08", "ch18", "ch21", "ch23", "ch31", "ch33", "ch38", "ch42"]
 const CHARS_F := ["ch02", "ch07", "ch13", "ch26", "ch27", "ch37"]
 const CHAR_SHARE := 0.88
+## Bolaga mos modellar (yosh yuz, krossovka; poshnali tufli, kal bosh, soqol yo'q)
+const KID_M := ["ch21", "ch31", "ch08"]
+const KID_F := ["ch02", "ch13", "ch37"]
 ## Boshida o'z kepkasi/quloqchini bor modellar: ularga do'ppi/ro'mol kiydirilmaydi
 const CAP_CHARS := ["ch06", "ch18", "ch42"]
 ## Kiyim teksturasiga ko'paytiriladigan ranglar (oq = asl rang). Toshkent ko'chasidagi sokin ranglar.
