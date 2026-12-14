@@ -83,7 +83,10 @@ func _spawn(spec: Dictionary, taxi: bool, extra: String, kind: String) -> void:
 	var cr := _rng.randf_range(0.8, 1.0)
 	# Hozircha faqat o'zimiz yasagan Kobra: internetdan olingan modellar (assets/vehicles, neksus/damoq/...)
 	# yo'l harakatida ishlatilmaydi. Politsiya/tez yordam roli (extra) saqlanadi, ko'rinish Kobra.
-	spec = CarFactory.SPECS[0].duplicate()
+	# o'zimiz yasagan modellar: Kobra, Neksus, Uchqun, Matis (politsiya/taksi/tez yordam Kobra bo'lib qoladi)
+	var own := [0, 0, 0, 1, 1, 2, 4]
+	var si: int = 0 if (extra != "" or taxi) else own[_rng.randi() % own.size()]
+	spec = CarFactory.SPECS[si].duplicate()
 	spec["col"] = _own_col(extra)
 	if SELF_MADE_ONLY:
 		kind = ""
@@ -399,7 +402,10 @@ func _sl_physics_process(delta: float) -> void:
 				if graph.node_signal[node] == 1:
 					var st: String = city.signal_state(node, c["e"])
 					var stop_at := to_end - 5.6
-					if (st == "red" or (st == "yellow" and stop_at > 6.0)) and stop_at > -0.5:
+					if city.night_flash:
+						# sariq miltillaydi: to'xtamasdan, sekinlab chorrahaga kiriladi
+						target = minf(target, 6.5 + maxf(0.0, stop_at) * 0.35)
+					elif (st == "red" or (st == "yellow" and stop_at > 6.0)) and stop_at > -0.5:
 						target = minf(target, maxf(0.0, (stop_at - 0.5) * 0.7))
 			# Damoq va avtobus bekatda to'xtaydi
 			if c["van"] and c["extra"] == "":

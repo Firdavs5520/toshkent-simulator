@@ -549,6 +549,11 @@ func clear_area(p: Vector2, r: float) -> void:
 		var half := maxf(float(o[3]), float(o[4])) * 0.5
 		if Vector2(o[0], o[1]).distance_to(p) < r + half * 0.8:
 			city._hidden_b[i] = true
+	# daraxt va to'xtab turgan mashinalar ham bu doirada qo'yilmaydi
+	if "_tree_clear" in city:
+		city._tree_clear.append([p, r])
+	if "parked" in city and city.parked != null and city.parked.has_method("reset_slots"):
+		city.parked.reset_slots()
 	# allaqachon qurilgan plitkalar qayta quriladi
 	for k in city.tiles.keys():
 		if city.tile_center(k).distance_to(p) < r + city.TILE:
