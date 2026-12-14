@@ -271,6 +271,21 @@ func leave() -> void:
 		main.snd.play("door_close", -6.0)
 	_fade(_do_leave)
 
+## Xonani bir necha kadrga bo'lib o'chiradi (master 4): bitta kadrda minglab tugun o'chsa qotish bo'lardi.
+## Xona uzoqda (x=16000+), yashiriladi va to'xtatiladi; bolalari har kadr 40 tadan bo'shatiladi.
+func _free_wave(n: Node) -> void:
+	if n is Node3D:
+		(n as Node3D).visible = false
+	n.process_mode = Node.PROCESS_MODE_DISABLED
+	while is_instance_valid(n) and n.get_child_count() > 0:
+		var k := mini(40, n.get_child_count())
+		for i in k:
+			n.get_child(n.get_child_count() - 1 - i).queue_free()
+		await get_tree().process_frame
+		await get_tree().process_frame
+	if is_instance_valid(n):
+		n.queue_free()
+
 ## Darhol chiqish (amaliy imtihon boshlanganda, sinovda).
 func leave_now() -> void:
 	if inside != "":
@@ -300,7 +315,7 @@ func _do_leave() -> void:
 	Humanoid.play(f.model, "Idle")
 	f.reset_physics_interpolation()
 	if room:
-		room.queue_free()
+		_free_wave(room)
 		room = null
 	metro = null
 	spots.clear()
@@ -790,11 +805,28 @@ func _npc(local: Vector3, yaw: float, anim: String, who := "", shirt := Color(0,
 ## Bo'sh o'rindiqqa mehmon o'tqazadi.
 func _seat_guest(s: Dictionary, anims: Array) -> Node3D:
 	var an: String = anims[_rng.randi() % anims.size()]
-	var p := _npc(s["p"] - origin + Vector3(sin(s["yaw"]), 0, cos(s["yaw"])) * -0.1 + Vector3(0, -0.03, 0), s["yaw"], an)
-	if an == "M_SitDrink":
+	var suri := String(s.get("kind", "")) == "suri"
+	var lp: Vector3 = s["p"] - origin
+	if not suri:
+		lp += Vector3(sin(s["yaw"]), 0, cos(s["yaw"])) * -0.1 + Vector3(0, -0.03, 0)
+	var p := _npc(lp, s["yaw"], an)
+	if suri:
+		an = _suri_anim(p, an)
+	if an == "M_SitDrink" or an == "O_ChoyC":
 		Humanoid.prop(p, "cup", true)
 	s["free"] = false
 	return p
+
+## So'rida o'tirgan odamga chordona kliplari (yo'q bo'lsa eski klip qoladi).
+func _suri_anim(m: Node3D, an: String) -> String:
+	var own := "O_ChoyC" if an == "M_SitDrink" else ("O_EatSpoonC" if an == "eat" else "O_Chordona")
+	if Humanoid.has_anim(m, own):
+		Humanoid.play(m, own)
+		return own
+	if an == "eat":
+		an = "M_SitDrink"
+	Humanoid.play(m, an)
+	return an
 
 ## Odamni xona ichida yurgizadi (soddalashtirilgan: to'g'ri chiziq).
 func _walk(n: Node3D, to_local: Vector3, then := Callable(), spd := 1.3) -> void:
@@ -2044,29 +2076,29 @@ func _suri(c: Vector3) -> void:
 			var cu := _box(Vector3(0.42, 0.28, 0.14), c + Vector3(-0.5 + float(k) * 1.0, 0.62, side * 0.9), _m(base.lightened(0.1), 0.95), false)
 			cu.rotation.x = side * 0.25
 	# xontaxta (past stol) va dasturxon
-	_box(Vector3(1.1, 0.06, 0.6), c + Vector3(0, 0.74, 0), _m(Color(0.5, 0.3, 0.15), 0.5), false)
+	_box(Vector3(1.1, 0.06, 0.6), c + Vector3(0, 0.84, 0), _m(Color(0.5, 0.3, 0.15), 0.5), false)
 	for lx in [-0.48, 0.48]:
 		for lz in [-0.24, 0.24]:
-			_box(Vector3(0.05, 0.24, 0.05), c + Vector3(lx, 0.6, lz), dark, false)
-	_box(Vector3(0.95, 0.005, 0.5), c + Vector3(0, 0.773, 0), _m(Color(0.92, 0.88, 0.78), 0.9), false)
+			_box(Vector3(0.05, 0.34, 0.05), c + Vector3(lx, 0.65, lz), dark, false)
+	_box(Vector3(0.95, 0.005, 0.5), c + Vector3(0, 0.873, 0), _m(Color(0.92, 0.88, 0.78), 0.9), false)
 	# choynak, piyolalar, non, mayiz
 	var blue := _m(Color(0.12, 0.35, 0.7), 0.25)
-	var tp := c + Vector3(0.3, 0.78, 0.05)
+	var tp := c + Vector3(0.3, 0.88, 0.05)
 	_ball(0.075, tp + Vector3(0, 0.06, 0), blue).scale = Vector3(1, 0.85, 1)
 	_cyl(0.012, 0.09, tp + Vector3(0.09, 0.07, 0), blue).rotation.z = -0.9
 	_cyl(0.03, 0.02, tp + Vector3(0, 0.13, 0), blue)
 	for k in 3:
-		_cyl(0.035, 0.04, c + Vector3(-0.1 + float(k) * 0.12, 0.8, -0.15), _m(Color(0.95, 0.95, 0.95), 0.25), false, null, 0.025)
-	_cyl(0.13, 0.025, c + Vector3(-0.3, 0.79, 0.05), _m(Color(0.82, 0.6, 0.32), 0.8))
-	_cyl(0.07, 0.03, c + Vector3(-0.05, 0.79, 0.12), _m(Color(0.35, 0.18, 0.1), 0.8))
+		_cyl(0.035, 0.04, c + Vector3(-0.1 + float(k) * 0.12, 0.9, -0.15), _m(Color(0.95, 0.95, 0.95), 0.25), false, null, 0.025)
+	_cyl(0.13, 0.025, c + Vector3(-0.3, 0.89, 0.05), _m(Color(0.82, 0.6, 0.32), 0.8))
+	_cyl(0.07, 0.03, c + Vector3(-0.05, 0.89, 0.12), _m(Color(0.35, 0.18, 0.1), 0.8))
 	# o'rindiqlar: har tomonda ikkitadan, xontaxtaga qarab
 	var busy := _rng.randf() < 0.6
 	var cl: Array = []
 	for side in [-1.0, 1.0]:
 		for off in [-0.42, 0.42]:
 			var yaw := 0.0 if side < 0 else PI
-			var sp := c + Vector3(off, 0.13, side * 0.78)
-			var st := {"p": origin + sp, "yaw": yaw, "free": true, "table": origin + c + Vector3(off * 0.6, 0.78, side * 0.18), "kind": "suri"}
+			var sp := c + Vector3(off, 0.505, side * 0.55)  # ildiz ko'rpacha ustida (O_Chordona)
+			var st := {"p": origin + sp, "yaw": yaw, "free": true, "table": origin + c + Vector3(off * 0.6, 0.88, side * 0.18), "kind": "suri"}
 			seats.append(st)
 			cl.append(st)
 	if busy:
@@ -2298,12 +2330,15 @@ func sit(s: Dictionary) -> void:
 	_seat = s
 	s["free"] = false
 	var yaw: float = s["yaw"]
-	f.position = (s["p"] as Vector3) + Vector3(sin(yaw), 0, cos(yaw)) * -0.04 + Vector3(0, 0.02, 0)
+	f.position = (s["p"] as Vector3) + (Vector3.ZERO if String(s["kind"]) == "suri" else Vector3(sin(yaw), 0, cos(yaw)) * -0.04 + Vector3(0, 0.02, 0))
 	f.velocity = Vector3.ZERO
 	f.facing = yaw
 	f.model.rotation.y = yaw
 	f.reset_physics_interpolation()
-	Humanoid.play(f.model, "M_Sit")
+	if String(s["kind"]) == "suri":
+		_suri_anim(f.model, "M_Sit")
+	else:
+		Humanoid.play(f.model, "M_Sit")
 	if String(s["kind"]) == "pc":
 		_start_quiz()
 		return
@@ -2392,15 +2427,21 @@ func order(it: Array) -> void:
 func _eat() -> void:
 	cafe["stage"] = "eat"
 	var f = main.foot
-	Humanoid.play(f.model, "M_SitDrink")
-	Humanoid.prop(f.model, "cup", true)
+	var on_suri: bool = seated and String(_seat.get("kind", "")) == "suri"
+	var ea := _suri_anim(f.model, "eat") if on_suri else "M_SitDrink"
+	if not on_suri:
+		Humanoid.play(f.model, ea)
+	Humanoid.prop(f.model, "cup", ea == "M_SitDrink")
 	if not cafe.has("plate") and seated:
 		cafe["plate"] = _plate(_seat["table"] - origin, inside)
 	await _wait(6.0)
 	if inside == "" or not seated:
 		return
 	Humanoid.prop(f.model, "cup", false)
-	Humanoid.play(f.model, "M_Sit")
+	if on_suri:
+		_suri_anim(f.model, "M_Sit")
+	else:
+		Humanoid.play(f.model, "M_Sit")
 	if cafe.get("paid", false):
 		_apply_food(cafe["dish"])
 		_clear_plate()

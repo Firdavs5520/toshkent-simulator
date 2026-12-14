@@ -13,7 +13,9 @@ const HAIR_COLS := [["Qora", Color(0.035, 0.03, 0.03)], ["To'q jigarrang", Color
 	["Kashtan", Color(0.26, 0.14, 0.07)], ["Och jigarrang", Color(0.38, 0.26, 0.15)], ["Kulrang", Color(0.42, 0.41, 0.4)]]
 const EYE_COLS := [["Qo'ng'ir", Color(0.36, 0.2, 0.09)], ["To'q qo'ng'ir", Color(0.18, 0.1, 0.05)], ["Yong'oq", Color(0.42, 0.33, 0.14)],
 	["Yashil", Color(0.26, 0.38, 0.2)], ["Kulrang-ko'k", Color(0.36, 0.45, 0.52)]]
-const HAIRS := [["kalta", "Kalta"], ["klassik", "Klassik"], ["fade", "Feyd"], ["tepasi_uzun", "Tepasi uzun"], ["jingalak", "Jingalak"], ["uzun", "Uzun"], ["kal", "Taqir"]]
+const HAIRS := [["kalta", "Kalta"], ["klassik", "Klassik"], ["fade", "Feyd"], ["tepasi_uzun", "Tepasi uzun"], ["jingalak", "Jingalak"], ["uzun", "Uzun"],
+	["harbiy", "Harbiycha"], ["yon_taroq", "Yonga taralgan"], ["orqaga", "Orqaga taralgan"], ["andercut", "Andercut"], ["kirpi", "Kirpi"],
+	["oldinga", "Oldinga taralgan"], ["jingalak_kalta", "Kalta jingalak"], ["tolqin", "To'lqinli"], ["kal", "Taqir"]]
 const BEARDS := [["yoq", "Yo'q"], ["moylov", "Mo'ylov"], ["echki", "Echki soqol"], ["kalta", "Kalta soqol"], ["qalin", "Qalin soqol"]]
 const TOPS := [["futbolka", "Futbolka"], ["polo", "Polo"], ["koylak", "Ko'ylak"], ["sviter", "Sviter"], ["xudi", "Xudi"], ["kurtka", "Kurtka"]]
 const BOTTOMS := [["jinsi", "Jinsi shim"], ["klassik", "Klassik shim"], ["sport", "Sport shim"], ["shorti", "Shorti"]]
@@ -172,6 +174,7 @@ static func body_dict(b: Dictionary) -> Dictionary:
 static var _cloth_sh: Shader
 static var _hair_sh: Shader
 static var _eye_sh: Shader
+static var _card_sh: Shader
 static var _body_sh: Shader
 
 const BUMP := """
@@ -319,6 +322,43 @@ void fragment() {
 """
 	return _cloth_sh
 
+## Soch tutamlari: har tasmada 20-30 ta tola, uchiga qarab siyraklashadi va ingichkalashadi.
+static func card_shader() -> Shader:
+	if _card_sh == null:
+		_card_sh = Shader.new()
+		_card_sh.code = """
+shader_type spatial;
+render_mode cull_disabled;
+uniform vec3 col : source_color = vec3(0.04);
+uniform float grey = 0.0;
+varying vec4 rp;
+void vertex() { rp = CUSTOM0; }
+""" + BUMP + """
+void fragment() {
+	float sd = rp.w * 97.0;
+	float x = UV.x * 18.0 + sd;
+	float id = floor(x);
+	float fx = fract(x);
+	float r = hsh(vec3(id, sd, 3.0));
+	// tola: ingichka chiziq, har biri o'z uzunligida tugaydi
+	float len = 0.55 + 0.45 * r;
+	float wdt = 0.46 * (1.0 - UV.y / len * 0.55);
+	float a = step(abs(fx - 0.5), wdt) * step(UV.y, len);
+	a *= 1.0 - smoothstep(0.7, 1.0, abs(UV.x * 2.0 - 1.0) + hsh(vec3(id, 1.0, sd)) * 0.3);
+	if (a < 0.5) { discard; }
+	float tone = 0.65 + 0.5 * hsh(vec3(id, sd, 9.0));
+	vec3 c = col * tone * mix(0.55, 1.15, UV.y);
+	float gm = step(1.0 - grey, hsh(vec3(id, sd, 5.0)));
+	c = mix(c, vec3(0.42, 0.41, 0.4) * tone, gm * 0.8);
+	if (!FRONT_FACING) { NORMAL = -NORMAL; }
+	ALBEDO = c;
+	ROUGHNESS = 0.55;
+	SPECULAR = 0.25;
+	AO = mix(0.35, 1.0, UV.y);
+}
+"""
+	return _card_sh
+
 ## Soch va soqol: tolalar, chekkada siyraklashadi (alpha scissor), oqarish.
 static func hair_shader() -> Shader:
 	if _hair_sh == null:
@@ -413,6 +453,9 @@ static func body_shader(src: Shader) -> Shader:
 		# soch chizig'i va soqol o'rni: silliq maydon (bo'yoq zonalari qirrali edi)
 		code = code.replace("if (z == 5) {", HERO_SKIN + "\n\tif (z == 5) {")
 		code = code.replace("ALBEDO = c;", "c *= 1.0 - clamp(wr, 0.0, 1.0) * age * 0.22 * float(z == 0 || z == 6);\n\tALBEDO = c;")
+		# qayta qurilgan tana tangentlari to'liq mos emas: normal xarita yumshoqroq, teri kamroq yaltiroq
+		code = code.replace("NORMAL_MAP = texture(skin_nrm, UV).rgb;", "NORMAL_MAP = texture(skin_nrm, UV).rgb;\n\t\tNORMAL_MAP_DEPTH = 0.35;")
+		code = code.replace("ROUGHNESS = rough;", "ROUGHNESS = max(rough, 0.68);\n\tSPECULAR = 0.3;")
 		_body_sh = Shader.new()
 		_body_sh.code = code
 	return _body_sh
@@ -474,6 +517,17 @@ static func dress(root: Node3D, sk: Skeleton3D, h: Dictionary) -> void:
 		mi.skeleton = NodePath("..")
 		parts[kind] = mi
 		heads.append(mi)
+	var cm := HeroMesh.cards(B, String(h["hair"]))
+	if cm:
+		var ci := MeshInstance3D.new()
+		ci.name = "Hero_cards"
+		ci.mesh = cm
+		ci.skin = body_mi.skin
+		ci.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sk.add_child(ci)
+		ci.skeleton = NodePath("..")
+		parts["cards"] = ci
+		heads.append(ci)
 	root.set_meta("hero_parts", parts)
 	root.set_meta("hero_heads", heads)
 	colors(root, h)
@@ -513,6 +567,15 @@ static func colors(root: Node3D, h: Dictionary) -> void:
 		m.set_shader_parameter("grey", clampf(float(h.get("age", 0.0)) * 0.5 - 0.05, 0.0, 0.5) * (1.4 if kind == "beard" else 1.0))
 		m.set_shader_parameter("curl", 1.0 if h["hair"] == "jingalak" and kind == "hair" else 0.0)
 		m.set_shader_parameter("edge_k", 0.6 if kind == "beard" else 1.0)
+	if parts.has("cards"):
+		var cmi: MeshInstance3D = parts["cards"]
+		var cmat := cmi.material_override as ShaderMaterial
+		if cmat == null:
+			cmat = ShaderMaterial.new()
+			cmat.shader = card_shader()
+			cmi.material_override = cmat
+		cmat.set_shader_parameter("col", hc)
+		cmat.set_shader_parameter("grey", clampf(float(h.get("age", 0.0)) * 0.5 - 0.05, 0.0, 0.5))
 	var bm: ShaderMaterial = root.get_meta("body_mat", null)
 	if bm:
 		var sk := skin_col(h)
@@ -524,7 +587,10 @@ static func colors(root: Node3D, h: Dictionary) -> void:
 		bm.set_shader_parameter("has_hair", 0.0 if h["hair"] == "kal" else 1.0)
 	for mi in root.get_meta("hero_heads", []):
 		if is_instance_valid(mi) and String(mi.name) == "Eyebrows" and mi.material_override is StandardMaterial3D:
-			(mi.material_override as StandardMaterial3D).albedo_color = hc.darkened(0.15)
+			var bmat := mi.material_override as StandardMaterial3D
+			bmat.albedo_color = hc.darkened(0.15)
+			bmat.roughness = 1.0
+			bmat.metallic_specular = 0.05
 		if is_instance_valid(mi) and String(mi.name) == "Eyes" and mi.material_override is ShaderMaterial:
 			(mi.material_override as ShaderMaterial).set_shader_parameter("iris", EYE_COLS[int(h["eye"])][1])
 

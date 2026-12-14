@@ -24,6 +24,8 @@ var _t := 0.0
 var _spawn_edges: Array = []   # [qirra] rank >= 1
 
 
+var extra_obstacles: Array = []    # {p: Vector2, f: Vector2, spd: float} (osm_buses.gd beradi)
+
 func setup(c, m, density: float) -> void:
 	city = c
 	main = m
@@ -353,6 +355,13 @@ func _sl_physics_process(delta: float) -> void:
 		if not grid.has(gk):
 			grid[gk] = []
 		grid[gk].append(o)
+	# avtobuslar (osm_buses.gd) to'siq sifatida: ularning orqasida to'xtaydi
+	for o in extra_obstacles:
+		var op2: Vector2 = o["p"]
+		var gk2 := Vector2i(floori(op2.x / 32.0), floori(op2.y / 32.0))
+		if not grid.has(gk2):
+			grid[gk2] = []
+		grid[gk2].append(o)
 	var place_left := 1      # bir kadrda ko'pi bilan bitta mashina qayta joylanadi (kadr sakrashlarisiz)
 	var base_d := delta
 	var fr := Engine.get_physics_frames()

@@ -10,7 +10,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1. [T] osm_city._load: OSM JSON hujjatini Variant o'rniga ustunli massivlarga o'tkazish (~330 MB RAM tejash) — XAR (bajarildi)
 2. [T] Avtotest turida 50 ms dan uzun kadrlarni nolga tushirish: har bosqich uchun spikes.log tahlili — OYN
 3. [T] Kirish (interyerga kirish) paytidagi qotishni yo'qotish: xonani oldindan fon ipida qurish — OYN
-4. [T] Chiqishda interyer tugunlarini bir necha kadrga bo'lib o'chirish (queue_free to'lqini) — OYN
+4. [T] Chiqishda interyer tugunlarini bir necha kadrga bo'lib o'chirish (queue_free to'lqini) — OYN (bajarildi)
 5. [T] police.gd:87 va osm_city tile ishchilari orasidagi RID poygasini tuzatish (exe yopilishda yiqilish) — OYN
 6. [T] Headless rejimda crash_report autoload sababli chiqishda osilib qolishni tuzatish — OYN
 7. [T] Sentry TLS -27648 xatosi: yuborishni fon ipiga olish, xato bo'lsa jim o'tkazib yuborish — OYN
@@ -33,14 +33,14 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 24. [T] M-xarita ochilganda 15 ms; maqsad 8 ms (yorliqlarni keshlash) — OYN
 25. [Z] GPS A* yo'l qidiruvini faqat Shayxontohur grafida ishlatish (tezroq) — OYN
 26. [Q] Past RAM (8 GB) mashinalarda avtomatik "Past" profil: tekstura o'lchami yarmi, trafik zichligi 60% — OYN
-27. [Q] Sozlamalarda "Tezlik ko'rsatkichi" (FPS, kadr vaqti, RAM) kichik burchak paneli — OYN
+27. [Q] Sozlamalarda "Tezlik ko'rsatkichi" (FPS, kadr vaqti, RAM) kichik burchak paneli — OYN (bajarildi)
 28. [T] NPC animatsiya LOD: 30 m dan uzoqda 15 Hz, 60 m dan uzoqda to'xtatish (anim_lod) — Shayxontohur olomonida tekshirish — OYN
 29. [T] Ko'p odam bir joyda (Chorsu) to'planganda kadr tushishini o'lchash va chegara qo'yish — OYN
 30. [Q] Ovoz manbalari soniga chegara (bir vaqtda 32 ta), uzoqdagilarni o'chirish — OYN
 31. [T] Radio WAV fon ipida yuklanishini tekshirish: stansiya almashganda qotmaslik — OYN
 32. [T] Mashinaga minish/tushishda kamera almashuvida 1 kadrlik sakrash — OYN
 33. [T] Saqlash (save) yozilayotganda kichik qotish: fon ipiga ko'chirish — OYN
-34. [Q] Avtosaqlash vaqtida ekranda kichik belgi, qotishsiz — OYN
+34. [Q] Avtosaqlash vaqtida ekranda kichik belgi, qotishsiz — OYN (bajarildi)
 35. [T] Yangi o'yin boshlanganda shahar yuklanishi: maqsad 20 soniyadan kam (SSD) — OYN
 36. [Q] Yuklash vaqtini avtotestda o'lchab, oldingi versiya bilan solishtirish — OYN
 37. [T] VRAM: 6 GB kartada 3 GB dan oshmasligi (Shayxontohur, Yuqori sifat) — OYN
@@ -53,10 +53,10 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 44. [Q] Ko'cha chiroqlari uchun yengil "soxta yorug'lik" (decal/emissive dog') o'rniga — OYN
 45. [T] Soyalar: quyosh soyasi kaskadlari sifatga qarab 2/3/4 — OYN
 46. [K] Avtomatik sifat tanlash (birinchi ishga tushirish) RTX 3050, GTX 1050, Intel UHD da qanday daraja tanlashini tekshirish — OYN
-47. [Q] Sozlamalarda FPS cheklovi 30/60/90/120/cheksiz va VSync — saqlanishini tekshirish — OYN
+47. [Q] Sozlamalarda FPS cheklovi 30/60/90/120/cheksiz va VSync — saqlanishini tekshirish — OYN (bajarildi)
 48. [T] Oyna rejimi almashganda (to'liq ekran/oyna) qotish va UI masshtab xatosi — OYN
-49. [T] Alt+Tab qilib qaytganda tovush va kadr tezligi tiklanishi — OYN
-50. [Q] Fokus yo'qolganda o'yin avtomatik pauza — OYN
+49. [T] Alt+Tab qilib qaytganda tovush va kadr tezligi tiklanishi — OYN (bajarildi)
+50. [Q] Fokus yo'qolganda o'yin avtomatik pauza — OYN (bajarildi)
 51. [T] Juda uzoq sessiyada (2 soat) o'yin soati va jismoniy taymerlar siljimasligi — OYN
 52. [Q] Crash bo'lganda oxirgi 200 qator logni saqlab, keyingi ishga tushishda "xabar yuborish" taklifi — OYN
 53. [T] godot.log hajmini cheklash (1.6 GB bo'lgan holat takrorlanmasin): 20 MB dan keyin aylanish — OYN
@@ -75,9 +75,9 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 66. [Z] SSAO/SSIL sifatini "O'rta" da arzonroq rejimga — OYN
 67. [Q] DLSS/FSR o'rniga Godot FSR2 masshtabi sozlamada (Ishlash/Sifat) — OYN
 68. [K] Har relizdan oldin "17-band test ro'yxati" bo'yicha avtomatik hisobot fayli production/qa/ — OYN
-69. [T] Saqlangan o'yin yuklanganda Shayxontohur tashqarisidagi joyda bo'lsa xavfsiz nuqtaga ko'chirish — OYN
-70. [T] Xarita chegarasidan (play_rect) chiqib ketish yo'llarini (mashina tezlikda devorni teshib o'tish) yopish — OYN
-71. [Q] Chegara yaqinida "Bu yer hali qurilmoqda" yumshoq xabar va qaytish — OYN
+69. [T] Saqlangan o'yin yuklanganda Shayxontohur tashqarisidagi joyda bo'lsa xavfsiz nuqtaga ko'chirish — OYN (bajarildi)
+70. [T] Xarita chegarasidan (play_rect) chiqib ketish yo'llarini (mashina tezlikda devorni teshib o'tish) yopish — OYN (bajarildi)
+71. [Q] Chegara yaqinida "Bu yer hali qurilmoqda" yumshoq xabar va qaytish — OYN (bajarildi)
 72. [T] Mashina juda tez yurganda tile yuklanishi ulgurmay bo'sh yer ko'rinishi — OYN
 73. [T] Jismoniy obyektlar uzoqda uxlatilishi (sleep) — 80 m dan keyin — OYN
 74. [Z] Piyodalar navigatsiyasi so'rovlarini bir kadrga ko'pi bilan N ta — OYN
@@ -345,18 +345,18 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 ## E. Shayxontohur binolari va mahalla uylari (326-465, navbat 2)
 
 326. [Q] Oddiy mahalla uylari real 3D: paxsa va g'isht devor, tom (shifer, temir), ayvon — BIN (qisman)
-327. [Q] Mahalla uyining 6 xil turi: bir qavatli eski, ikki qavatli yangi, qurilayotgan, sotuvdagi, tashlandiq, boy hovli — BIN
-328. [Q] Darvozalar: temir naqshli (4 tur bor), yog'och o'ymakor, oddiy temir varaq — rangi har xil — BIN
-329. [Q] 32-band: darvoza ustidagi kichik ayvon va o'ymakor yog'och eshiklar — BIN (qisman)
+327. [Q] Mahalla uyining 6 xil turi: bir qavatli eski, ikki qavatli yangi, qurilayotgan, sotuvdagi, tashlandiq, boy hovli — BIN (bajarildi)
+328. [Q] Darvozalar: temir naqshli (4 tur bor), yog'och o'ymakor, oddiy temir varaq — rangi har xil — BIN (bajarildi)
+329. [Q] 32-band: darvoza ustidagi kichik ayvon va o'ymakor yog'och eshiklar — BIN (bajarildi)
 330. [Q] Uy devorlarida ko'chgan suvoq, ostidan paxsa ko'rinadi (31-band) — BIN (bajarildi)
-331. [Q] Devor tagida namlik dog'i va oq tuz izi (185-188 bandlar, buildings ulushi) — BIN (qisman)
+331. [Q] Devor tagida namlik dog'i va oq tuz izi (185-188 bandlar, buildings ulushi) — BIN (bajarildi)
 332. [Q] To'y chodiri (shamiyona) hovli oldida — to'y kunlari — BIN
-333. [Q] Tom ustida suv baki, antenna, sun'iy yo'ldosh likopchasi — BIN
-334. [Q] Tom ustida qurutilayotgan meva (o'rik, uzum) yozda — BIN
-335. [Q] Hovli ichi (darvoza ochiq bo'lsa ko'rinadi): so'ri, tok ishkomi, tandir, gulzor — BIN
-336. [Q] Hovli devoridan oshib chiqqan tok va anor shoxlari — BIN
+333. [Q] Tom ustida suv baki, antenna, sun'iy yo'ldosh likopchasi — BIN (bajarildi)
+334. [Q] Tom ustida qurutilayotgan meva (o'rik, uzum) yozda — BIN (bajarildi)
+335. [Q] Hovli ichi (darvoza ochiq bo'lsa ko'rinadi): so'ri, tok ishkomi, tandir, gulzor — BIN (qisman)
+336. [Q] Hovli devoridan oshib chiqqan tok va anor shoxlari — BIN (bajarildi)
 337. [Q] Gaz hisoblagichi va quvur har uy devorida — BIN (bajarildi)
-338. [Q] Elektr hisoblagichi qutisi darvoza yonida — BIN
+338. [Q] Elektr hisoblagichi qutisi darvoza yonida — BIN (bajarildi)
 339. [Q] Ko'p qavatli uylar (Shayxontohurdagi 4-9 qavatli panel uylar) — OSM levels bo'yicha balandlik — BIN
 340. [Q] OSM da levels yo'q binolar uchun aqlli taxmin (maydon va turga qarab) — BIN
 341. [Q] Overture/Microsoft qo'shgan 3 761 bino uchun tom shakli va balandlik tekshiruvi — BIN
@@ -918,32 +918,32 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 ## L. Avtobuslar (2-navbat: tumandan keyin) (878-919, navbat 3)
 
 878. [Q] Shayxontohurdan o'tadigan haqiqiy avtobus yo'nalishlari (OSM route=bus) ro'yxati va o'yinga yuklash — XAR (bajarildi)
-879. [Q] Avtobus modeli: o'z dizaynimiz (katta shahar avtobusi), brendsiz, ichi modellashtirilgan — XAR
-880. [Q] Avtobus ichi: o'rindiqlar, tutqichlar, validator, haydovchi kabinasi, eshiklar — XAR
-881. [Q] Avtobus eshiklari ochilib-yopilishi animatsiyasi va ovozi — XAR
+879. [Q] Avtobus modeli: o'z dizaynimiz (katta shahar avtobusi), brendsiz, ichi modellashtirilgan — XAR (bajarildi)
+880. [Q] Avtobus ichi: o'rindiqlar, tutqichlar, validator, haydovchi kabinasi, eshiklar — XAR (bajarildi)
+881. [Q] Avtobus eshiklari ochilib-yopilishi animatsiyasi va ovozi — XAR (qisman)
 882. [Q] Bekatlar OSM dagi haqiqiy joylarda, bordyur cho'ntagi bilan — XAR
 883. [Q] Bekat tablosi (bus_tablo.gd bor): keyingi avtobus necha daqiqada — XAR
 884. [Q] Avtobus jadvali: kunduz har 8-12 daqiqa, tunda yo'q — XAR
-885. [Q] Avtobusga chiqish: o'yinchi bekatda kutadi, avtobus to'xtaydi, eshikdan kiradi — XAR
+885. [Q] Avtobusga chiqish: o'yinchi bekatda kutadi, avtobus to'xtaydi, eshikdan kiradi — XAR (qisman)
 886. [Q] To'lov: transport kartasi (validatorga tegizish) yoki naqd haydovchiga — "circle+E" yo'q — XAR
 887. [Q] Transport kartasini olish va to'ldirish: metro kassasi yoki kiosk — XAR
 888. [Q] Avtobusda o'tirish yoki turib tutqichni ushlash animatsiyasi — XAR
 889. [Q] Avtobus ichidan kamera: deraza tashqarisida shahar o'tadi — XAR
 890. [Q] Bekat e'loni ovozi ("Keyingi bekat: Chorsu") — XAR
-891. [Q] Kerakli bekatda tushish: tugma bosish (to'xtash so'rovi), eshik ochiladi — XAR
+891. [Q] Kerakli bekatda tushish: tugma bosish (to'xtash so'rovi), eshik ochiladi — XAR (bajarildi)
 892. [Q] Avtobusda vaqtni tezlashtirish (uzoq yo'lda) ixtiyoriy — XAR
 893. [Q] Avtobus ichida boshqa yo'lovchilar (o'tirgan, turgan, gaplashgan) — XAR
-894. [Q] Tirbandlikda avtobus ham turib qoladi — XAR
+894. [Q] Tirbandlikda avtobus ham turib qoladi — XAR (bajarildi)
 895. [Q] Avtobus haydovchisi bo'lib ishlash (keyinroq ish sifatida) — XAR
 896. [Q] Avtobus ichida mayda voqealar: joy bo'shatish (keksaga), cho'ntakkesar (ixtiyoriy) — XAR
 897. [Q] Avtobus yo'nalishlari M-xaritada qatlam sifatida — XAR
 898. [Q] GPS da "avtobus bilan" yo'l variantlari — XAR
-899. [Q] Avtobus AI: bekatda to'xtash, chiqib ketishda signal, yo'lakdan yurish — XAR
+899. [Q] Avtobus AI: bekatda to'xtash, chiqib ketishda signal, yo'lakdan yurish — XAR (qisman)
 900. [Q] Avtobus kechikishi va to'lib ketishi (tirbandlik soatlarida) — XAR
-901. [Q] Avtobus raqami old oynada va yon tomonda (LED tablo) — XAR
+901. [Q] Avtobus raqami old oynada va yon tomonda (LED tablo) — XAR (bajarildi)
 902. [Q] Bekatda kutish uchun skameyka, soyabon, xarita lavhasi — XAR
 903. [T] Avtobus burilishlarda boshqa mashinalarga tegishi (uzun mashina radiusi) — XAR
-904. [K] Avtobusda boshdan oxirgacha yurish testi — softlock yo'q — XAR
+904. [K] Avtobusda boshdan oxirgacha yurish testi — softlock yo'q — XAR (bajarildi)
 905. [Q] Elektrobus (yangi) va eski avtobus turlari — XAR
 906. [Q] Avtobus ovozi: dvigatel, pnevmatik eshik, tormoz shivirlashi — XAR
 907. [Q] Avtobus ichida reklama lavhalari (o'z brendlarimiz) — XAR
@@ -1021,7 +1021,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 970. [Q] Har model: LOD0/LOD1/LOD2, kolliziya shakli, g'ildirak markazlari — HAY
 971. [Q] Har model: ochiladigan eshiklar (4), kapot, bagaj — HAY
 972. [Q] Har model: rul aylanadi, spidometr va taxometr strelkalari ishlaydi — HAY
-973. [Q] Har model: fara, tormoz, povorotnik, orqa chiroqlar alohida material — HAY (qisman)
+973. [Q] Har model: fara, tormoz, povorotnik, orqa chiroqlar alohida material — HAY (bajarildi)
 974. [Q] Har model: oynalar shaffof, salon ko'rinadi, ichida haydovchi o'tiradi — HAY
 975. [Q] Har model: bo'yoq ranglari palitrasi (Toshkentga xos: oq, kumush, qora, qizil) — HAY (bajarildi)
 976. [Q] Har model: chang va loy qatlami (shader), yuvilganda toza — HAY
@@ -1175,7 +1175,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 
 1113. [Q] Yangi o'yin boshida qahramon yaratish (oyna oldida — "mirror" g'oyasi) — QAH (bajarildi)
 1114. [Q] Yuz: shakl, burun, ko'z, qosh, lab, iyak — slayderlar (yengil, real chegaralar) — QAH (bajarildi)
-1115. [Q] Soch turmagi 15+ (Toshkentga xos: kalta, "modniy", jingalak, kal) — QAH (qisman)
+1115. [Q] Soch turmagi 15+ (Toshkentga xos: kalta, "modniy", jingalak, kal) — QAH (bajarildi)
 1116. [Q] Soqol va mo'ylov turlari — QAH (bajarildi)
 1117. [Q] Teri rangi va yosh (18-35) — QAH (bajarildi)
 1118. [Q] Bo'y va gavda (ozg'in, o'rtacha, to'la, sportchi) — skelet proportsiyalari — QAH (bajarildi)
@@ -1184,8 +1184,8 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1121. [Q] Tug'ilgan joy ro'yxati (viloyatlar) — hikoyaga ta'sir — QAH (bajarildi)
 1122. [Q] Ovoz turi tanlash (kelajakda ovozli gaplar uchun) — QAH (olindi:QAH)
 1123. [Q] Tayyor shablonlar (6 ta) va "tasodifiy" tugma — QAH (qisman)
-1124. [Q] Yaratilgan qahramon pasport surati uchun yuz (DXM suratida ko'rinadi) — QAH (olindi:QAH)
-1125. [Q] Qahramon keyin sartaroshda, kiyim do'konida o'zgaradi — QAH (olindi:QAH)
+1124. [Q] Yaratilgan qahramon pasport surati uchun yuz (DXM suratida ko'rinadi) — QAH (bajarildi)
+1125. [Q] Qahramon keyin sartaroshda, kiyim do'konida o'zgaradi — QAH (bajarildi)
 1126. [Q] Qahramon yaratish ekrani dizayni: shisha panellar, ikat chiziq, Unbounded/Manrope — QAH (bajarildi)
 1127. [Q] Kamera: yuzga yaqinlashish, butun gavda, aylantirish — QAH (bajarildi)
 1128. [T] Qahramon terisi va kiyim chegarasida tirqish — QAH (qisman)
@@ -1198,8 +1198,8 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1135. [Q] Tish va tabassum (sahnalarda ko'rinadi) — QAH (olindi:QAH)
 1136. [Q] Qahramon yaratishda yorug'lik: studiya va ko'cha (oldindan ko'rish) — QAH (qisman)
 1137. [Q] Tanlangan kiyim va soch o'yin boshida qarindosh uyida oynada ko'rinadi — QAH (olindi:QAH)
-1138. [Q] Qahramonni keyin o'zgartirish faqat sartarosh, kiyim do'koni, sport zali orqali (realistik) — QAH (olindi:QAH)
-1139. [Q] Gavda sport zalida o'zgaradi (asta-sekin) — QAH (olindi:QAH)
+1138. [Q] Qahramonni keyin o'zgartirish faqat sartarosh, kiyim do'koni, sport zali orqali (realistik) — QAH (bajarildi)
+1139. [Q] Gavda sport zalida o'zgaradi (asta-sekin) — QAH (bajarildi)
 1140. [Q] Qahramon yaratish tezligi: 1 soniyadan kam yangilanish har slayderda — QAH (bajarildi)
 
 ## T. Animatsiyalar (o'zimiz va bake qilingan kutubxona) (1141-1225, navbat 5)
@@ -1269,14 +1269,14 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1203. [Q] Ayollar sumka ko'tarib yurishi (ikki qo'lda) — ANI
 1204. [Q] Telefonda gaplashib yurish (qo'l qulog'ida) — ANI
 1205. [Q] Soyabon ochish va ushlab yurish — ANI
-1206. [Q] Qishda qo'llarni ishqalash, sovqotish — ANI
-1207. [Q] Issiqda peshona artish — ANI
+1206. [Q] Qishda qo'llarni ishqalash, sovqotish — ANI (qisman)
+1207. [Q] Issiqda peshona artish — ANI (qisman)
 1208. [Q] Mashina kapotini ochib qarash (ustaxona, buzilganda) — ANI
 1209. [Q] G'ildirak almashtirish (domkrat) — ANI
 1210. [Q] Benzin quyish (pistolet ushlash) — ANI
 1211. [Q] Mashina oynasini artish (moyka) — ANI
 1212. [Q] Yuk ko'tarib aravaga ortish — ANI
-1213. [Q] Kitob o'qish (kutubxona, bekat) — ANI
+1213. [Q] Kitob o'qish (kutubxona, bekat) — ANI (qisman)
 1214. [Q] Kompyuterda yozish (ofis, DXM xodimi — Sit To Type bor) — ANI
 1215. [Q] Hujjatni muhrlash (xodim) — ANI
 1216. [Q] Kassir pul sanashi (Counting bor) — ANI

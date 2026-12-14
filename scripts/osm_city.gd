@@ -170,6 +170,13 @@ func build() -> void:
 	birds.name = "Birds"
 	add_child(birds)
 	birds.setup(self)
+	# avtobuslar: haqiqiy OSM yo'nalishlari bo'ylab (osm_buses.gd, o'yin threadi API si)
+	if not bus_routes.is_empty():
+		buses = preload("res://scripts/osm_buses.gd").new()
+		buses.name = "Buses"
+		add_child(buses)
+		buses.setup(self)
+		stats["bus_lines"] = buses.stats.get("lines", 0)
 	building = false
 	print("[osm] ", stats)
 
@@ -1245,6 +1252,7 @@ func _sl_process(delta: float) -> void:
 
 var parked: Node3D
 var birds: Node3D
+var buses: Node3D = null
 
 func set_focus(p: Vector3) -> void:
 	focus = p
@@ -1286,6 +1294,21 @@ func _update_tiles(all_now: bool) -> void:
 			_merge_tile(node)
 			add_child(node)
 			tiles[k] = node
+		return
+	# headless (dummy render) xotirasi oqimlar uchun xavfsiz emas: RID buzilib jurnal 25 GB gacha to'ladi.
+	# Testlarda plitkani asosiy oqimda, kadrga bittadan quramiz.
+	if DisplayServer.get_name() == "headless":
+		while not _queue.is_empty():
+			var k: String = _queue.pop_front()
+			if tiles.has(k) or _pending.has(k) or tile_center(k).distance_to(f) > LOAD_R + 60.0:
+				continue
+			var node := Node3D.new()
+			node.name = "tile_" + k
+			_fill_tile(node, k)
+			_merge_tile(node)
+			add_child(node)
+			tiles[k] = node
+			break
 		return
 	# fon oqimlarida qurish: ko'pi bilan 2 ta plitka bir vaqtda, sahnaga faqat asosiy oqimda qo'shiladi
 	while not _queue.is_empty() and _pending.size() < MAX_PENDING:

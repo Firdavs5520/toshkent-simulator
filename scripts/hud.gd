@@ -3454,6 +3454,10 @@ func top_info() -> Array:
 		return ["taxi", "%s so'm  ·  %.1f km qoldi" % [UI.fmt(fare), left / 1000.0]]
 	if j != null and String(j.kind) == "damoq" and int(j.cur) < j.stages.size():
 		return ["route", "Keyingi bekat  ·  %d / %d" % [int(j.cur) + 1, j.stages.size()]]
+	var bs = main.city.get("buses") if main.city != null else null
+	if bs != null and bs.riding != null:
+		var rt: Dictionary = bs.route_of(bs.riding)
+		return ["route", "№%s  ·  Keyingi bekat: %s" % [String(rt.get("ref", "")), bs.next_stop_name()]]
 	var I = main.interiors
 	if I != null and I.inside == "metro" and I.metro != null and String(I.metro.stage) == "ride":
 		return ["metro", "Keyingi bekat  ·  " + String(I.metro.name_of(int(I.metro.dest)))]
@@ -3617,7 +3621,11 @@ func refresh() -> void:
 			task_panel.visible = raw != ""
 	map.rotate_map = hs.get("map_rotate", true)
 	prison_l.text = "%s\n%d s" % [Lang.t("Qamoqxonada").to_upper(), int(main.in_prison)] if main.in_prison > 0.0 else ""
-	fps_l.text = ("%d FPS" % Engine.get_frames_per_second()) if hs.get("show_fps", false) else ""
+	if hs.get("show_fps", false):
+		# tezlik ko'rsatkichi (master 27): FPS, kadr vaqti, RAM
+		fps_l.text = "%d FPS · %.1f ms · %d MB" % [Engine.get_frames_per_second(), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, int(OS.get_static_memory_usage() / 1048576)]
+	else:
+		fps_l.text = ""
 	var tut: bool = hs.get("hud_help", true) and int(main.state.tut) < 5
 	help_l.text = "%s telefon · %s xarita · %s mashina · %s harakat · %s kamera · %s radio · %s menyu" % [
 		_key("phone"), _key("map"), _key("enter_car"), _key("interact"), _key("camera"), _key("radio"), _key("menu")] if tut else ""

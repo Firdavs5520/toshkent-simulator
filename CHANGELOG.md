@@ -1,5 +1,18 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.59 (2026-12-14)
+- Shayxontohurda haqiqiy avtobuslar: real yo'nalish raqamlari bilan yuradi va bekatlarda to'xtaydi.
+- Bekatda E bosing: manzilingizga boradigan avtobus keladi. Eshik oldida E bilan chiqasiz, yo'l kira 2 000 so'm. Avtobus kerakli bekatda o'zi tushiradi, E bossangiz keyingi bekatda tushasiz.
+- Avtobusda ketayotganda ekran tepasida yo'nalish raqami va keyingi bekat nomi ko'rinadi.
+- "Birinchi avtobus" missiyasi endi haqiqiy avtobusda o'tadi.
+- Kobra chiroqlari kechasi yonadi, orqa raqam bamperda.
+
+## v0.9.58 (2026-12-14)
+- Choyxonada so'rida chordona qurib o'tirasiz: o'z animatsiyalarimiz (choy ichish, qoshiqda ovqat yeyish). Xontaxta va dasturxon to'g'ri balandlikda.
+- Tuman chegarasiga yetganda "Bu yer hali qurilmoqda" degan ogohlantirish chiqadi, chegaradan o'tib ketsangiz eng yaqin ko'chaga qaytarasiz. Eski saqlanma tuman tashqarisida bo'lsa, uyga qaytarasiz.
+- Xonadan chiqishda xona bo'laklab tozalanadi: chiqishdagi qotish kamaydi.
+- FPS ko'rsatkichi endi kadr vaqti (ms) va xotirani (MB) ham ko'rsatadi. FPS chegarasiga 90 qo'shildi.
+
 ## v0.9.57 (2026-12-14)
 - Yangi interfeys "Tungi shahar" (prototip asosida) endi standart: HUD, bosh menyu, pauza va xarita, telefon, tezkor g'ildirak, jarimalar, yuklanish. Eski "Ko'k lavha" Sozlamalar > Qulaylik bo'limida qoldi.
 - O'yinda faqat Shayxontohur tumani qoldi. Uy, joylar, metro bekatlari, qamoq va navigator shu tuman ichida.

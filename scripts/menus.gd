@@ -13,6 +13,7 @@ const Glass = preload("res://scripts/glass.gd")
 const Sound = preload("res://scripts/sound.gd")
 const Neo = preload("res://scripts/ui_neo.gd")
 const Creator = preload("res://scripts/creator.gd")
+const Hero = preload("res://scripts/hero.gd")
 
 var main
 var cur := ""
@@ -1573,8 +1574,8 @@ func _settings() -> void:
 	_option(g, Lang.t("Sifat"), [Lang.t("Past"), Lang.t("O'rta"), Lang.t("Yuqori"), Lang.t("Ultra")], q, func(i): _ba_change(func(): st.set_value("quality", i)))
 	_slider(g, Lang.t("Ekran aniqligi") + " (FSR)", 0.5, 1.0, 0.05, float(st.data["render_scale"]), func(v): st.set_value("render_scale", v), "%")
 	_info(g, Lang.t("Anti-aliasing"), Lang.t("Maksimal · doim"))
-	var fps_vals := [0, 30, 60, 75, 120, 144]
-	var fps_names := [Lang.t("Cheksiz"), "30", "60", "75", "120", "144"]
+	var fps_vals := [0, 30, 60, 75, 90, 120, 144]
+	var fps_names := [Lang.t("Cheksiz"), "30", "60", "75", "90", "120", "144"]
 	_option(g, Lang.t("FPS chegarasi"), fps_names, maxi(0, fps_vals.find(int(st.data["fps_limit"]))), func(i): st.set_value("fps_limit", fps_vals[i]))
 	_check(g, Lang.t("Vertikal sinxron"), st.data["vsync"], func(on): st.set_value("vsync", on))
 	_check(g, Lang.t("To'liq ekran"), st.data["fullscreen"], func(on): st.set_value("fullscreen", on))
@@ -3075,7 +3076,7 @@ func _shop(id: String) -> void:
 			_text(vb, "Sport vaznni kamaytiradi, yugurishni tezlashtiradi va kayfiyatni ko'taradi. Ko'p yesangiz vazn ortadi.", 14, Color(0.7, 0.75, 0.8))
 			_close_btn(vb)
 		"sartarosh":
-			var vb := _dialog("Sartaroshxona", 620, 420)
+			var vb := _dialog("Sartaroshxona", 620, 420 if st.hero.is_empty() else 760)
 			_text(vb, "Soch: %d kun · soqol: %d kun" % [int(st.hair_days), int(st.beard_days)], 17, UI.GOLD)
 			_row(vb, "Soch oldirish (%s so'm)" % UI.fmt(main.econ.price(30000)), func():
 				_toast(main.style.haircut(false))
@@ -3087,6 +3088,8 @@ func _shop(id: String) -> void:
 				st.look["shaved"] = not bool(st.look.get("shaved", false))
 				main.style.apply_look()
 				_refresh())
+			if not st.hero.is_empty():
+				_barber_styles(vb)
 			_close_btn(vb)
 		"kiyim":
 			_fitting()
@@ -3189,6 +3192,9 @@ func _seq_ui() -> void:
 var _fit_orig := {}
 var _fit_try := {}
 func _fitting() -> void:
+	if not main.foot.hero.is_empty():
+		_fitting_hero()
+		return
 	var st = main.state
 	if _fit_orig.is_empty():
 		_fit_orig = {"outfit": String(st.look.get("outfit", "")), "hat": String(st.look.get("hat", ""))}
@@ -3271,6 +3277,13 @@ func _fitting() -> void:
 
 func _fit_cost() -> int:
 	var c := 0
+	if _fit_try.has("hero"):
+		var a: Dictionary = _fit_orig["hero"]
+		var b: Dictionary = _fit_try["hero"]
+		for k in HERO_PRICES:
+			if a[k] != b[k] or a[k + "_col"] != b[k + "_col"]:
+				c += main.econ.price(HERO_PRICES[k])
+		return c
 	if String(_fit_try["outfit"]) != String(_fit_orig["outfit"]):
 		c += main.econ.price(250000)
 	if String(_fit_try["hat"]) != String(_fit_orig["hat"]) and String(_fit_try["hat"]) != "":
@@ -3278,6 +3291,9 @@ func _fit_cost() -> int:
 	return c
 
 func _fit_apply() -> void:
+	if _fit_try.has("hero"):
+		main.foot.set_hero(_fit_try["hero"])
+		return
 	main.state.look["outfit"] = String(_fit_try["outfit"])
 	main.state.look["hat"] = String(_fit_try["hat"])
 	main.style.apply_look()
@@ -3295,10 +3311,129 @@ func _fit_cam() -> void:
 	main.cam.global_position = p + f * 2.1 + side * 0.6 + Vector3(0, 1.4, 0)
 	main.cam.look_at(p + side * 0.55 + Vector3(0, 1.05, 0), Vector3.UP)
 
+## Sartarosh: Ko'zgu qahramonining turmagi va soqolini o'zgartirish (pullik, darhol ko'rinadi).
+func _barber_styles(vb: Control) -> void:
+	var st = main.state
+	for part in [["hair", Hero.HAIRS, "Yangi turmak", 60000], ["beard", Hero.BEARDS, "Soqol shakli", 40000]]:
+		var k: String = part[0]
+		var items: Array = part[1]
+		var price: int = main.econ.price(part[3])
+		vb.add_child(Glass.cap((Lang.t(part[2]) + " · " + UI.fmt(price) + " so'm").to_upper(), 11))
+		var sel := 0
+		for i in items.size():
+			if items[i][0] == st.hero[k]:
+				sel = i
+		for r0 in range(0, items.size(), 4):
+			var sg := Glass.Seg.new(items.slice(r0, r0 + 4).map(func(a): return Lang.t(String(a[1]))), sel - r0 if sel >= r0 and sel < r0 + 4 else -1)
+			var off := r0
+			sg.picked.connect(func(j: int):
+				var v: String = items[off + j][0]
+				if v == st.hero[k]:
+					return
+				if int(st.money) < price:
+					_toast("Pul yetmaydi: %s so'm kerak" % UI.fmt(price), Color(1, 0.6, 0.4))
+					_refresh()
+					return
+				st.add_money(-price, "Sartaroshxona")
+				st.hero[k] = v
+				st.hair_days = 0
+				main.foot.set_hero(st.hero)
+				main.style.bump(8.0, "yangi soch turmagi")
+				_toast("Sartarosh ishini qoyil qildi!")
+				_refresh())
+			vb.add_child(sg)
+
+## Ko'zgu qahramoni uchun kiyib ko'rish: ustki kiyim, shim, poyabzal va ranglari (Hero ro'yxatlari).
+const HERO_PRICES := {"top": 180000, "bot": 150000, "shoe": 220000}
+func _fitting_hero() -> void:
+	var st = main.state
+	if _fit_orig.is_empty():
+		_fit_orig = {"hero": st.hero.duplicate(true)}
+		_fit_try = {"hero": st.hero.duplicate(true)}
+	var h: Dictionary = _fit_try["hero"]
+	var root := _FitRoot.new(self)
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.theme = Glass.theme()
+	add_child(root)
+	panel_node = root
+	_fit_cam()
+	var p := Glass.Pane.new(Vector2(26, 22), Glass.GLASS, 24.0, 4.0, Glass.ICE)
+	UI.anchor(p, 1, 0.5, 1, 0.5, -520, -420, -60, 420)
+	p.mouse_filter = Control.MOUSE_FILTER_STOP
+	root.add_child(p)
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	p.add_child(sc)
+	var vb := Glass.col(8)
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(vb)
+	vb.add_child(Glass.spaced(Lang.t("Kiyib ko'rish"), 24, 300, 0.24))
+	vb.add_child(Glass.lbl(Lang.t("Tanlang: darhol kiyib ko'rasiz. Yoqsa sotib oling."), 13, 400, Glass.SUB))
+	var cols: Array = Hero.CLOTH_COLS.map(func(a): return a[1])
+	for part in [["top", Hero.TOPS, "Ustki kiyim"], ["bot", Hero.BOTTOMS, "Shim"], ["shoe", Hero.SHOES, "Poyabzal"]]:
+		var k: String = part[0]
+		var items: Array = part[1]
+		vb.add_child(Glass.cap((Lang.t(part[2]) + " · " + UI.fmt(main.econ.price(HERO_PRICES[k])) + " so'm").to_upper(), 11))
+		var sel := 0
+		for i in items.size():
+			if items[i][0] == h[k]:
+				sel = i
+		for r0 in range(0, items.size(), 3):
+			var sg := Glass.Seg.new(items.slice(r0, r0 + 3).map(func(a): return Lang.t(String(a[1]))), sel - r0 if sel >= r0 and sel < r0 + 3 else -1)
+			var off := r0
+			sg.picked.connect(func(j: int):
+				h[k] = items[off + j][0]
+				if main.snd != null:
+					main.snd.play("cloth", -6.0)
+				_fit_apply()
+				_refresh())
+			vb.add_child(sg)
+		var fl := HFlowContainer.new()
+		fl.add_theme_constant_override("h_separation", 6)
+		for i in cols.size():
+			var sw = Creator.Swatch.new(cols[i], i == int(h[k + "_col"]))
+			sw.custom_minimum_size = Vector2(36, 36)
+			sw.pressed.connect(func():
+				h[k + "_col"] = i
+				_fit_apply()
+				_refresh())
+			fl.add_child(sw)
+		vb.add_child(fl)
+	vb.add_child(Glass.gap(6))
+	var cost := _fit_cost()
+	var tl := Glass.row(8)
+	tl.add_child(Glass.Ico.new("coin", 18.0, Glass.MONEY))
+	tl.add_child(Glass.lbl(UI.fmt(cost) + " so'm" if cost > 0 else Lang.t("O'zgarish yo'q"), 18, 600, Glass.MONEY if cost > 0 else Glass.SUB))
+	vb.add_child(tl)
+	var br := Glass.row(10)
+	var buy := UI.btn(Lang.t("Sotib olish"), func():
+		var c := _fit_cost()
+		if c <= 0:
+			return
+		if int(st.money) < c:
+			_toast("Pul yetmaydi: %s so'm kerak" % UI.fmt(c), Color(1, 0.6, 0.4))
+			return
+		st.add_money(-c, "Kiyim do'koni")
+		st.clothes_dirt = 0.0
+		main.style.bump(5.0, "yangi kiyim")
+		st.hero = Hero.sanitize(_fit_try["hero"])
+		_fit_orig = {"hero": st.hero.duplicate(true)}
+		_toast("Yangi kiyim sizga yarashdi!")
+		_refresh(), 16)
+	buy.disabled = cost <= 0
+	br.add_child(buy)
+	br.add_child(UI.btn(Lang.t("Qaytarish"), func():
+		_fit_try = {"hero": (_fit_orig["hero"] as Dictionary).duplicate(true)}
+		_fit_apply()
+		_refresh(), 16))
+	br.add_child(UI.btn(Lang.t("Chiqish"), func(): _close(), 16))
+	vb.add_child(br)
+
 func _fit_close() -> void:
 	if _fit_orig.is_empty():
 		return
-	_fit_try = _fit_orig.duplicate()
+	_fit_try = _fit_orig.duplicate(true)
 	_fit_apply()
 	_fit_orig = {}
 	_fit_try = {}
