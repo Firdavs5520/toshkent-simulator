@@ -1173,34 +1173,34 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 
 ## S. Qahramon yaratish (1113-1140, navbat 5)
 
-1113. [Q] Yangi o'yin boshida qahramon yaratish (oyna oldida — "mirror" g'oyasi) — QAH
-1114. [Q] Yuz: shakl, burun, ko'z, qosh, lab, iyak — slayderlar (yengil, real chegaralar) — QAH
-1115. [Q] Soch turmagi 15+ (Toshkentga xos: kalta, "modniy", jingalak, kal) — QAH
-1116. [Q] Soqol va mo'ylov turlari — QAH
-1117. [Q] Teri rangi va yosh (18-35) — QAH
-1118. [Q] Bo'y va gavda (ozg'in, o'rtacha, to'la, sportchi) — skelet proportsiyalari — QAH
-1119. [Q] Kiyim boshlang'ich to'plami (viloyatdan kelgan yigit uslubi) — QAH
-1120. [Q] Ism, familiya, otasining ismi va tug'ilgan sana — DXM jarayonida ishlatiladi — QAH
-1121. [Q] Tug'ilgan joy ro'yxati (viloyatlar) — hikoyaga ta'sir — QAH
-1122. [Q] Ovoz turi tanlash (kelajakda ovozli gaplar uchun) — QAH
-1123. [Q] Tayyor shablonlar (6 ta) va "tasodifiy" tugma — QAH
-1124. [Q] Yaratilgan qahramon pasport surati uchun yuz (DXM suratida ko'rinadi) — QAH
-1125. [Q] Qahramon keyin sartaroshda, kiyim do'konida o'zgaradi — QAH
-1126. [Q] Qahramon yaratish ekrani dizayni: shisha panellar, ikat chiziq, Unbounded/Manrope — QAH
-1127. [Q] Kamera: yuzga yaqinlashish, butun gavda, aylantirish — QAH
-1128. [T] Qahramon terisi va kiyim chegarasida tirqish — QAH
-1129. [T] Ba'zi soch turmaklari boshdan oshib ketishi (clipping) — QAH
-1130. [K] Har slayder chekka qiymatlarida animatsiyalar buzilmasligi — QAH
-1131. [Q] Qahramon ma'lumoti saqlanadi va yuklanadi (save tizimi bilan) — QAH
-1132. [Q] Ayol qahramon varianti (keyinroq, hikoya mosligi bilan) — QAH
-1133. [Q] Yuz shtrixlari: xol, chandiq, ajinlar (yoshga qarab) — QAH
-1134. [Q] Ko'z rangi va qosh qalinligi — QAH
-1135. [Q] Tish va tabassum (sahnalarda ko'rinadi) — QAH
-1136. [Q] Qahramon yaratishda yorug'lik: studiya va ko'cha (oldindan ko'rish) — QAH
-1137. [Q] Tanlangan kiyim va soch o'yin boshida qarindosh uyida oynada ko'rinadi — QAH
-1138. [Q] Qahramonni keyin o'zgartirish faqat sartarosh, kiyim do'koni, sport zali orqali (realistik) — QAH
-1139. [Q] Gavda sport zalida o'zgaradi (asta-sekin) — QAH
-1140. [Q] Qahramon yaratish tezligi: 1 soniyadan kam yangilanish har slayderda — QAH
+1113. [Q] Yangi o'yin boshida qahramon yaratish (oyna oldida — "mirror" g'oyasi) — QAH (bajarildi)
+1114. [Q] Yuz: shakl, burun, ko'z, qosh, lab, iyak — slayderlar (yengil, real chegaralar) — QAH (bajarildi)
+1115. [Q] Soch turmagi 15+ (Toshkentga xos: kalta, "modniy", jingalak, kal) — QAH (qisman)
+1116. [Q] Soqol va mo'ylov turlari — QAH (bajarildi)
+1117. [Q] Teri rangi va yosh (18-35) — QAH (bajarildi)
+1118. [Q] Bo'y va gavda (ozg'in, o'rtacha, to'la, sportchi) — skelet proportsiyalari — QAH (bajarildi)
+1119. [Q] Kiyim boshlang'ich to'plami (viloyatdan kelgan yigit uslubi) — QAH (bajarildi)
+1120. [Q] Ism, familiya, otasining ismi va tug'ilgan sana — DXM jarayonida ishlatiladi — QAH (bajarildi)
+1121. [Q] Tug'ilgan joy ro'yxati (viloyatlar) — hikoyaga ta'sir — QAH (bajarildi)
+1122. [Q] Ovoz turi tanlash (kelajakda ovozli gaplar uchun) — QAH (olindi:QAH)
+1123. [Q] Tayyor shablonlar (6 ta) va "tasodifiy" tugma — QAH (qisman)
+1124. [Q] Yaratilgan qahramon pasport surati uchun yuz (DXM suratida ko'rinadi) — QAH (olindi:QAH)
+1125. [Q] Qahramon keyin sartaroshda, kiyim do'konida o'zgaradi — QAH (olindi:QAH)
+1126. [Q] Qahramon yaratish ekrani dizayni: shisha panellar, ikat chiziq, Unbounded/Manrope — QAH (bajarildi)
+1127. [Q] Kamera: yuzga yaqinlashish, butun gavda, aylantirish — QAH (bajarildi)
+1128. [T] Qahramon terisi va kiyim chegarasida tirqish — QAH (qisman)
+1129. [T] Ba'zi soch turmaklari boshdan oshib ketishi (clipping) — QAH (qisman)
+1130. [K] Har slayder chekka qiymatlarida animatsiyalar buzilmasligi — QAH (qisman)
+1131. [Q] Qahramon ma'lumoti saqlanadi va yuklanadi (save tizimi bilan) — QAH (bajarildi)
+1132. [Q] Ayol qahramon varianti (keyinroq, hikoya mosligi bilan) — QAH (olindi:QAH)
+1133. [Q] Yuz shtrixlari: xol, chandiq, ajinlar (yoshga qarab) — QAH (olindi:QAH)
+1134. [Q] Ko'z rangi va qosh qalinligi — QAH (bajarildi)
+1135. [Q] Tish va tabassum (sahnalarda ko'rinadi) — QAH (olindi:QAH)
+1136. [Q] Qahramon yaratishda yorug'lik: studiya va ko'cha (oldindan ko'rish) — QAH (qisman)
+1137. [Q] Tanlangan kiyim va soch o'yin boshida qarindosh uyida oynada ko'rinadi — QAH (olindi:QAH)
+1138. [Q] Qahramonni keyin o'zgartirish faqat sartarosh, kiyim do'koni, sport zali orqali (realistik) — QAH (olindi:QAH)
+1139. [Q] Gavda sport zalida o'zgaradi (asta-sekin) — QAH (olindi:QAH)
+1140. [Q] Qahramon yaratish tezligi: 1 soniyadan kam yangilanish har slayderda — QAH (bajarildi)
 
 ## T. Animatsiyalar (o'zimiz va bake qilingan kutubxona) (1141-1225, navbat 5)
 

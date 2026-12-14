@@ -1,6 +1,8 @@
 extends RefCounted
 const Uniforms = preload("res://scripts/uniforms.gd")
 const SpikeLog = preload("res://scripts/spike_log.gd")
+const BodyShape = preload("res://scripts/body_shape.gd")
+const Hero = preload("res://scripts/hero.gd")
 ## Odam modeli (piyodalar va o'yinchi uchun). Meshlar umumiy, shuning uchun yengil.
 
 const CarFactory = preload("res://scripts/car_factory.gd")
@@ -312,9 +314,13 @@ static func build(shirt: Color, pants: Color, skin := Color(0.82, 0.62, 0.48), h
 	var hs: float = opts.get("height", 1.0)
 	var ws: float = hs * (1.0 + float(opts.get("girth", 0.0)) * 0.1)
 	arm.scale = Vector3(ws, hs, ws)
+	if opts.has("hero"):
+		Hero.dress(root, sk, opts["hero"])     # o'yinchi: Ko'zgu sozlamasi (yuz, soch, kiyim)
 	_accessories(root, head, opts, hair, female)
 	if opts.has("uniform"):
 		Uniforms.dress(root, String(opts["uniform"]))
+	if opts.has("body"):
+		BodyShape.apply(root, sk, opts["body"])
 	root.set_meta("walk", opts.get("walk", "Walk"))
 	root.set_meta("idle", opts.get("idle", "Idle"))
 	root.set_meta("walk_k", float(opts.get("walk_k", 1.0)))
@@ -357,6 +363,8 @@ static func _build_char(opts: Dictionary) -> Node3D:
 	root.set_meta("head", head)
 	var hs: float = cs * float(opts.get("height", 1.0))
 	arm.scale = Vector3(hs, hs, hs)
+	if opts.has("body"):
+		BodyShape.apply(root, sk, opts["body"])
 	root.set_meta("walk", opts.get("walk", "Walk"))
 	root.set_meta("idle", opts.get("idle", "Idle"))
 	root.set_meta("walk_k", float(opts.get("walk_k", 1.0)))
@@ -456,6 +464,9 @@ static func play(model: Node3D, anim: String, spd := 1.0) -> void:
 		anim = model.get_meta("idle", "Idle")
 	if not ap.has_animation(anim):
 		return
+	# uzun oyoqli odam kamroq qadam bosadi: oyoq yerda sirpanmasin (body_shape.gd)
+	if model.has_meta("stride") and (anim.contains("Walk") or anim.contains("Jog") or anim.contains("Sprint") or anim.contains("Run") or anim.contains("Carry")):
+		spd /= float(model.get_meta("stride"))
 	if ap.current_animation != anim:
 		ap.play(anim, 0.2)
 	ap.speed_scale = spd
