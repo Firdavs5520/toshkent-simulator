@@ -136,3 +136,8 @@
 1050	bajarildi	PR (player_car surface grip from OSM surface/smoothness + offroad)
 1205	qisman	ANI: O_SoyabonWalk/O_SoyabonTur + umbrella prop; yomg'irda 70% piyoda soyabon ochadi (pedestrians.gd)
 1213	qisman	ANI: kitob buyumi qo'lda (Humanoid.prop "book")
+1051	bajarildi	PR (notekis yo'lda kuzov silkinishi: tosh yo'l, tuproq, chuqurlar)
+1052	bajarildi	PR (taksi yo'lovchi 75 kg, yuk 600 kg: tezlanish/tormoz/og'ish)
+1049	qisman	PR (yozgi/qishki/eski shina tutishi; almashtirish vulkanizatsiyada keyin)
+1064	bajarildi	tekshirildi: model y=0, og'ish 5 darajagacha cheklangan, ag'darilmaydi
+1065	bajarildi	tekshirildi: model y=0, bordyurda sakramaydi

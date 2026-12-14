@@ -124,8 +124,24 @@ func _init() -> void:
 	check(is_equal_approx(PC.surface_grip("asphalt", "", false), 1.0), "asphalt full grip")
 	check(PC.surface_grip("cobblestone", "", false) < 0.9 and PC.surface_grip("", "", true) < 0.75, "cobble/offroad less grip")
 	check(PC.surface_grip("asphalt", "bad", false) < 1.0, "bad road less grip")
+	check(PC.tyre_grip("qishki", "Qor") > PC.tyre_grip("yozgi", "Qor") and PC.tyre_grip("eski", "Ochiq") < 1.0, "winter tyre better on snow, old tyre worse")
+	check(PC.surface_rough("asphalt", "", false) == 0.0 and PC.surface_rough("cobblestone", "", false) > 0.5, "cobble is rough, asphalt smooth")
+	# yuk: 4 yo'lovchi bilan 0-50 sekinroq
+	var t_empty := _t50(0.0)
+	var t_full := _t50(300.0)
+	check(t_full > t_empty * 1.1, "loaded car accelerates slower (%.2f vs %.2f s)" % [t_full, t_empty])
 	print("RESULT fails=%d" % fails)
 	quit(1 if fails > 0 else 0)
+
+
+func _t50(kg: float) -> float:
+	var d = _car("Neksus")
+	d.load_kg = kg
+	var t := 0.0
+	while d.v < 50.0 / 3.6 and t < 30.0:
+		d.step(1.0 / 60.0, {"thr": 1.0, "brk": 0.0, "st": 0.0, "hb": false}, {"grip": 1.0})
+		t += 1.0 / 60.0
+	return t
 
 
 ## Shina modeli (Pacejka), og'irlik ko'chishi va chegaradagi xatti-harakat.

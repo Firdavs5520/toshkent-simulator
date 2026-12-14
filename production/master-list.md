@@ -1100,10 +1100,10 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 
 1047. [Z] Fizika 4/10 → 7/10: Pacejka shinalar sozlamalari har model uchun (yangi modellar bilan) — HAY (qisman)
 1048. [Q] Har model uchun og'irlik, kuch, uzatmalar, tormoz qiymatlari (CHAR jadvali) — yangi modellar — HAY
-1049. [Q] Shina turi: yozgi, qishki, eski — tutish farqi — HAY
+1049. [Q] Shina turi: yozgi, qishki, eski — tutish farqi — HAY (qisman)
 1050. [Q] Yo'l qoplamasi bo'yicha tutish (asfalt, tosh, tuproq, ho'l, qor, muz) — HAY (bajarildi)
-1051. [Q] Chuqur va bumplardan o'tganda podveska harakati — HAY
-1052. [Q] Yuk yoki yo'lovchi soni og'irlikka ta'sir qiladi — HAY
+1051. [Q] Chuqur va bumplardan o'tganda podveska harakati — HAY (bajarildi)
+1052. [Q] Yuk yoki yo'lovchi soni og'irlikka ta'sir qiladi — HAY (bajarildi)
 1053. [Q] Qo'l tormozi bilan burilish (drift) — real chegara bilan — HAY
 1054. [Q] Dvigatel o'chib qolishi (mexanikada) va qayta o't oldirish — HAY
 1055. [Q] Benzin tugaganda itarish yoki evakuator (roadmap 81 qisman) — HAY
@@ -1115,8 +1115,8 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1061. [Q] Rul g'ildiragi va pedal (gamepad/rul qurilmasi) qo'llab-quvvatlash — HAY
 1062. [Q] Gamepad tebranishi: chuqur, urilish, ABS — HAY
 1063. [T] Past tezlikda mashina sirpanib ketishi (park qilishda) — HAY
-1064. [T] Yuqori tezlikda burilishda mashina ag'darilishi juda oson — HAY
-1065. [T] Bordyurga tegib mashina havoga sakrashi — HAY
+1064. [T] Yuqori tezlikda burilishda mashina ag'darilishi juda oson — HAY (bajarildi)
+1065. [T] Bordyurga tegib mashina havoga sakrashi — HAY (bajarildi)
 1066. [K] Telemetriya testi har modelda: 0-100, tormoz yo'li, burilish radiusi — HAY
 1067. [Q] Haydash kamerasi: tezlikda kamera uzoqlashadi, burilishda oldinga qaraydi — HAY
 1068. [Q] Salon kamerasi: bosh harakati, ko'zgularga qarash — HAY
