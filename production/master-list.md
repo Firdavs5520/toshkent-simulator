@@ -353,19 +353,19 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 332. [Q] To'y chodiri (shamiyona) hovli oldida — to'y kunlari — BIN (bajarildi)
 333. [Q] Tom ustida suv baki, antenna, sun'iy yo'ldosh likopchasi — BIN (bajarildi)
 334. [Q] Tom ustida qurutilayotgan meva (o'rik, uzum) yozda — BIN (bajarildi)
-335. [Q] Hovli ichi (darvoza ochiq bo'lsa ko'rinadi): so'ri, tok ishkomi, tandir, gulzor — BIN (qisman)
+335. [Q] Hovli ichi (darvoza ochiq bo'lsa ko'rinadi): so'ri, tok ishkomi, tandir, gulzor — BIN (bajarildi)
 336. [Q] Hovli devoridan oshib chiqqan tok va anor shoxlari — BIN (bajarildi)
 337. [Q] Gaz hisoblagichi va quvur har uy devorida — BIN (bajarildi)
 338. [Q] Elektr hisoblagichi qutisi darvoza yonida — BIN (bajarildi)
-339. [Q] Ko'p qavatli uylar (Shayxontohurdagi 4-9 qavatli panel uylar) — OSM levels bo'yicha balandlik — BIN
-340. [Q] OSM da levels yo'q binolar uchun aqlli taxmin (maydon va turga qarab) — BIN
-341. [Q] Overture/Microsoft qo'shgan 3 761 bino uchun tom shakli va balandlik tekshiruvi — BIN
-342. [T] Bino ustma-ust tushishi (OSM va ML konturi bir joyda ikki marta) — BIN
-343. [T] Yo'lga chiqib turgan bino konturlari (ML xatosi) — yo'l chetidan kesish — BIN
-344. [T] Juda kichik "bino"lar (2x2 m) — kiosk yoki o'chirish — BIN
-345. [Q] Birinchi qavati do'kon bo'lgan uylar: vitrina, yozuv, jalyuzi — BIN
-346. [Q] Do'kon peshlavhalari (8 tur bor) — Shayxontohurdagi har do'konga mos nom (o'ylab topilgan) — BIN
-347. [Q] Kechasi do'kon jalyuzilari yopiq, ba'zilari ochiq (24/7) — BIN
+339. [Q] Ko'p qavatli uylar (Shayxontohurdagi 4-9 qavatli panel uylar) — OSM levels bo'yicha balandlik — BIN (bajarildi)
+340. [Q] OSM da levels yo'q binolar uchun aqlli taxmin (maydon va turga qarab) — BIN (bajarildi)
+341. [Q] Overture/Microsoft qo'shgan 3 761 bino uchun tom shakli va balandlik tekshiruvi — BIN (qisman)
+342. [T] Bino ustma-ust tushishi (OSM va ML konturi bir joyda ikki marta) — BIN (bajarildi)
+343. [T] Yo'lga chiqib turgan bino konturlari (ML xatosi) — yo'l chetidan kesish — BIN (bajarildi)
+344. [T] Juda kichik "bino"lar (2x2 m) — kiosk yoki o'chirish — BIN (bajarildi)
+345. [Q] Birinchi qavati do'kon bo'lgan uylar: vitrina, yozuv, jalyuzi — BIN (bajarildi)
+346. [Q] Do'kon peshlavhalari (8 tur bor) — Shayxontohurdagi har do'konga mos nom (o'ylab topilgan) — BIN (bajarildi)
+347. [Q] Kechasi do'kon jalyuzilari yopiq, ba'zilari ochiq (24/7) — BIN (bajarildi)
 348. [Q] Shayxontohurdagi maktab binolari (OSM school) — sport maydoni, devor, darvoza — BIN
 349. [Q] Bog'chalar — rangli devor, o'yin maydonchasi — BIN
 350. [Q] Poliklinika va oilaviy shifokor punkti binolari — BIN
