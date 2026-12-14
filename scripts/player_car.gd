@@ -36,6 +36,7 @@ var _surf_t := 0.0
 var tyre := "yozgi"
 var rough := 0.0             # yo'l notekisligi 0..1 (1051): tosh yo'l, tuproq, chuqurlar
 var _bump_d := 0.0
+var _crank := 0.0            # shikastlangan motorni qayta o't oldirish (gaz bosib turiladi)
 var tail_light: OmniLight3D   # orqa qizil: tormozda yorqin, kechasi xira
 var lamp_f: Array[OmniLight3D] = []   # fara oynasini yorituvchi kichik chiroqlar
 var lamp_r: Array[OmniLight3D] = []
@@ -251,6 +252,7 @@ func drive(delta: float, inp: Dictionary, fuel: float, health: float) -> float:
 	if assist != null:
 		d_in = assist.filter(self, d_in, delta)
 	dyn.v = v
+	_engine_fault(delta, health, thr)
 	_surface(delta)
 	var turn: float = dyn.step(delta, d_in, {"grip": grip * surf_k, "mx": mx, "cut": fuel <= 0.0})
 	dyn.acc = base_acc
@@ -450,6 +452,24 @@ static func surface_rough(sf: String, sm: String, offroad: bool) -> float:
 	if sm in ["bad", "very_bad", "horrible", "very_horrible"]:
 		k += 0.35
 	return minf(1.0, k)
+
+## Motor shikasti (1078): holat 15% dan past bo'lsa motor ba'zan o'chadi; gazni 1.5 s bosib turilsa
+## qayta o't oladi (har urinish 60%). Mexanikada 1-uzatma ham o't oldiradi (vehicle_dyn.shift).
+func _engine_fault(delta: float, health: float, thr: float) -> void:
+	if is_two():
+		return
+	if not dyn.stalled:
+		if health < 15.0 and absf(v) > 2.0 and randf() < 0.025 * delta:
+			dyn.stalled = true
+			_crank = 0.0
+		return
+	if dyn.manual:
+		return
+	_crank = _crank + delta if thr > 0.3 else 0.0
+	if _crank >= 1.5:
+		_crank = 0.0
+		if health >= 15.0 or randf() < 0.6:
+			dyn.stalled = false
 
 ## Notekis yo'lda kuzov tebranadi (1051): har 0.7-2.5 m da kichik turtki, tezlik bilan kuchayadi.
 func _bumps(delta: float, sp: float) -> void:

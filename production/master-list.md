@@ -1132,7 +1132,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 
 1076. [Q] Urilganda pachoqlanish (roadmap 12): kuzov qismlari bo'yicha deformatsiya — HAY
 1077. [Q] Qismlar shikasti: fara sinadi, bamper osiladi, oyna yoriladi, eshik ochilmaydi — HAY (qisman)
-1078. [Q] Dvigatel shikasti: tutun, kuch kamayadi, o'chib qoladi — HAY (qisman)
+1078. [Q] Dvigatel shikasti: tutun, kuch kamayadi, o'chib qoladi — HAY (bajarildi)
 1079. [Q] Shina yorilishi va zapaska almashtirish (bor) — animatsiya bilan — HAY (qisman)
 1080. [Q] Ustaxona ichki joyi: mashinani ko'targich, usta, ehtiyot qismlar, narx kelishish — HAY
 1081. [Q] Ustaxonada ta'mir qadamlari: diagnostika, narx, kutish, tayyor SMS — HAY
