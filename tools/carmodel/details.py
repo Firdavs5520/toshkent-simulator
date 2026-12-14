@@ -6,6 +6,8 @@ from common import *
 import body as B
 import shell as S
 
+STY = {}   # per-car face (styles.STYLES[variant]); empty = Kobra
+
 
 def game_bvh(objs):
     verts, polys = [], []
@@ -248,13 +250,15 @@ def lamps(parts, M, root):
     hole_objs = [h for h in hole_objs if h is not None]
     for s, nm in ((1, "l"), (-1, "r")):
         v = View((-0.55 * s, -0.06, -1.0))
-        pts = HEAD_L if s > 0 else mirror_pts(HEAD_L)
+        hl = STY.get("head", HEAD_L)
+        pts = hl if s > 0 else mirror_pts(hl)
         out.append(make_lamp("headlight_" + nm, v, tree, pts, M, M["lens"], M["reflector"], 0.06, hole_objs,
                              extras=head_extras, parent=root))
         tree, _, _ = game_bvh(panels)
     for s, nm in ((1, "l"), (-1, "r")):
         v = View((-0.62 * s, -0.04, 1.0))
-        pts = TAIL_L if s > 0 else mirror_pts(TAIL_L)
+        tl = STY.get("tail", TAIL_L)
+        pts = tl if s > 0 else mirror_pts(tl)
         out.append(make_lamp("taillight_" + nm, v, tree, pts, M, M["tail_lens"], M["red_dark"], 0.045, hole_objs,
                              extras=tail_extras, parent=root, lens_off=0.002))
         tree, _, _ = game_bvh(panels)
@@ -305,9 +309,21 @@ def fog_poly(s):
              c[1] + 0.048 * math.sin(2 * math.pi * k / 20)) for k in range(20)]
 
 
+def _grilles():
+    return STY.get("upper", UPPER_GRILLE), STY.get("lower", LOWER_GRILLE), STY.get("intake", LOWER_INTAKE)
+
+
+def _yc(poly):
+    return (min(p[1] for p in poly) + max(p[1] for p in poly)) / 2
+
+
+def _w(poly):
+    return max(p[0] for p in poly) - min(p[0] for p in poly)
+
+
 def grille_cuts(parts, M):
     o = parts["body"]
-    for poly in (UPPER_GRILLE, LOWER_GRILLE, LOWER_INTAKE):
+    for poly in _grilles():
         c = prism_from_poly("grille_cut", poly, None, 2.05, 2.7, plane="xy")
         S.cut(o, c, M, "black")
 
@@ -323,31 +339,36 @@ def grille_inserts(parts, M, root):
             if hit is not None and hit.z > 1.9:
                 best = hit.z if best is None else min(best, hit.z)
         return best if best is not None else 2.2
+    UPPER_G, LOWER_G, INTAKE_G = _grilles()
     bm = bmesh.new()
     # lower grille: diamond lattice
-    zl = face_z(0, 0.60) - 0.035
+    yl = _yc(LOWER_G)
+    zl = face_z(0, yl) - 0.035
     for ang in (35, -35):
         r = Matrix.Rotation(math.radians(ang), 3, 'Z')
         for k in range(-22, 23):
             off = r @ Vector((0, k * 0.032, 0))
-            box(bm, (0 + off.x, 0.597 + off.y, zl), (1.6, 0.007, 0.018), 0, rot=r)
+            box(bm, (0 + off.x, yl + off.y, zl), (1.6, 0.007, 0.018), 0, rot=r)
     lat = new_obj("grille_lattice", bm, [M["gloss"]], parent=root, smooth=False)
-    clip = prism_from_poly("clip", shrink_poly(LOWER_GRILLE, -0.02), None, zl - 0.05, zl + 0.05, plane="xy")
+    clip = prism_from_poly("clip", shrink_poly(LOWER_G, -0.02), None, zl - 0.05, zl + 0.05, plane="xy")
     m = lat.modifiers.new("b", 'BOOLEAN'); m.operation = 'INTERSECT'; m.object = clip; m.solver = 'EXACT'; m.use_self = True
     apply_all(lat)
     bpy.data.objects.remove(clip, do_unlink=True)
     out.append(lat)
     # upper grille: two slats
     bm = bmesh.new()
-    zu = face_z(0, 0.80) - 0.02
-    for y in (0.787, 0.808):
-        box(bm, (0, y, zu), (0.70, 0.008, 0.02), 0)
-    zi = face_z(0, 0.345) - 0.025
-    box(bm, (0, 0.345, zi), (0.70, 0.006, 0.02), 0)
+    yu0, yu1 = min(p[1] for p in UPPER_G), max(p[1] for p in UPPER_G)
+    zu = face_z(0, (yu0 + yu1) / 2) - 0.02
+    n = STY.get("slats", 2)
+    for i in range(n):
+        box(bm, (0, yu0 + (yu1 - yu0) * (i + 1) / (n + 1), zu), (_w(UPPER_G) + 0.02, 0.008, 0.02), 0)
+    yi = _yc(INTAKE_G)
+    zi = face_z(0, yi) - 0.025
+    box(bm, (0, yi, zi), (_w(INTAKE_G) + 0.02, 0.006, 0.02), 0)
     out.append(new_obj("grille_slats", bm, [M["gloss"]], parent=root, smooth=False))
     # dark back plates behind every opening
     bm = bmesh.new()
-    for poly, zz in ((UPPER_GRILLE, zu - 0.03), (LOWER_GRILLE, zl - 0.05), (LOWER_INTAKE, zi - 0.03)):
+    for poly, zz in ((UPPER_G, zu - 0.03), (LOWER_G, zl - 0.05), (INTAKE_G, zi - 0.03)):
         vs = [bm.verts.new(g2b((x, y, zz))) for (x, y) in shrink_poly(poly, -0.06)]
         bm.faces.new(vs)
     out.append(new_obj("grille_back", bm, [M["black"]], parent=root, smooth=False))

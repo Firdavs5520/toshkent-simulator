@@ -1,0 +1,100 @@
+# 6-qism.
+## F | Landmarklar va tarixiy joylar | BIN | 2
+%% Z Hazrati Imom masjidi; Baroqxon madrasasi; Muyi Muborak; Qaffol Shoshiy maqbarasi; Tillashayx masjidi; Ko'kaldosh madrasasi; Juma masjidi; Chorsu gumbazi; Shayxontohur maqbarasi; Yunusxon maqbarasi; Qaldirg'ochbiy maqbarasi; Taxtapul darvozasi || o'lcham va shakl referens bo'yicha aniq; peshtoq, gumbaz va naqshlar yaqindan; tungi yoritish; atrofidagi maydon, yo'laklar va odamlar; LOD va uzoqdan siluet
+## I | Yorug'lik, osmon, ob-havo, rang | XAR | 2
+%% K Yomg'ir; Qor; Tuman; Jazirama issiq; Kuchli shamol || yo'llar va yuzalar ko'rinishi; odamlar kiyimi va xatti-harakati; ovoz foni; mashina tutishi va AI haydashi; kadr vaqti
+%% K Tong 06:00; Tush 13:00; Kechki 19:00; Tun 23:00 || Chorsu atrofi rasm va rang tuzatish; Hazrati Imom maydoni rasm va rang tuzatish; Navoiy ko'chasi rasm va rang tuzatish; Mahalla ko'chasi rasm va rang tuzatish; Taxtapul rasm va rang tuzatish
+## A | Tezlik, qotish va barqarorlik | OYN | 1
+%% K Chorsu bozori atrofi; Hazrati Imom maydoni; Navoiy ko'chasi tirbandlik soatida; Tor mahalla ko'chalari; Taxtapul darvozasi || kunduz o'rtacha FPS va eng uzun kadr; tunda chiroqlar bilan FPS; yomg'irda zarrachalar bilan FPS
+## AC | Ovoz va musiqa | OYN | 6
+%% Q Neksus; Damoq; Matis; Uchqun; Lochin; Kobra; Oqqush || dvigatel salt va tezlanish ovozi; eshik, signal va povorotnik ovozi; salon ichidan bo'g'iq ovoz
+Q Musiqa: o'zimiz yaratgan 20 ta trek (estrada, maqom ruhida, elektron) — litsenziya toza
+Q Radio DJ gaplari bepul TTS bilan (sifat tekshiruvi)
+Q Choyxona ichida eski magnitofondan maqom ovozi
+Q To'y musiqasi o'zimiz yaratgan (karnay-surnay, doira)
+## S | Qahramon yaratish | QAH | 5
+Q Yuz shtrixlari: xol, chandiq, ajinlar (yoshga qarab)
+Q Ko'z rangi va qosh qalinligi
+Q Tish va tabassum (sahnalarda ko'rinadi)
+Q Qahramon yaratishda yorug'lik: studiya va ko'cha (oldindan ko'rish)
+Q Tanlangan kiyim va soch o'yin boshida qarindosh uyida oynada ko'rinadi
+Q Qahramonni keyin o'zgartirish faqat sartarosh, kiyim do'koni, sport zali orqali (realistik)
+Q Gavda sport zalida o'zgaradi (asta-sekin)
+Q Qahramon yaratish tezligi: 1 soniyadan kam yangilanish har slayderda
+## T | Animatsiyalar (o'zimiz va bake qilingan kutubxona) | ANI | 5
+Q Animatsiya tezligi va qadam uzunligi har gavda o'lchamiga moslash (oyoq sirpanmasin)
+Q Yurish uslublari: shoshqaloq, sokin, keksa, bola, charchagan
+Q Eshik tutqichiga qo'l to'g'ri tushishi (IK)
+Q Narsa olishda qo'l narsaga yetishi (IK)
+Q Bosh va ko'z yaqin turgan odamga yoki qiziq narsaga qaraydi
+## L | Avtobuslar (2-navbat: tumandan keyin) | XAR | 3
+Q Avtobus bekatlarida haqiqiy marshrut raqamlari lavhasi
+Q Avtobusni o'tkazib yuborsa yugurib yetib olish (haydovchi kutib turishi mumkin)
+Q Avtobusda yo'lovchilar gapi (o'zbek/rus)
+Q Avtobus haydovchisi bilan salomlashish
+Q Avtobus yo'nalishlari jadvali telefonda
+Q Tunda oxirgi avtobus (22:30) — keyin taksi
+## M | Metro (3-navbat: avtobusdan keyin) | OYN | 4
+Q Metroda rasmga olish taqiqlangan belgisi (realistik qoida)
+Q Metro kassasida navbat ertalab
+Q Metroda keksaga joy berish (obro')
+## AA | Telefon | OYN | 6
+Q Telefonda Shayxontohur "Shahar qo'llanmasi": tarixiy joylar, ish vaqtlari, kashf qilish
+Q Telefon ilovalari ochilish tezligi 0.2 s, qotishsiz
+Q Telefon fon rasmlari: Shayxontohur suratlari (o'yinchi o'zi olgan)
+## AB | HUD va menyular | OYN | 6
+Q Sozlamalar menyusi bo'limlari: Grafika, Ovoz, Boshqaruv, Haydash, Til, Qulaylik, HUD
+Q Har sozlama yonida qisqa tushuntirish (o'zbekcha)
+Q "Standart holatga qaytarish" tugmasi har bo'limda
+Q Bosh menyudan "Yangiliklar" (versiya yozuvlari) oynasi
+## AF | Sozlamalar, saqlash, yangilovchi, xavfsizlik | OYN | 6
+Q ~ Yangilanish mavjud bo'lsa bosh menyuda belgi va bir tugma bilan yangilash (bor) — tekshirish
+Q Yangilanishdan keyin "nima yangi" oynasi bir marta
+Q Yangilanish yuklanmay qolsa (internet uzildi) davom ettirish
+Q Saqlash fayli buzilgan bo'lsa zaxira nusxadan tiklash
+Q Avtosaqlash har 5 daqiqa va muhim qadamlardan keyin
+## AG | Test va QA avtomatika | OYN | 1
+Q Avtotestga Shayxontohur bo'ylab 5 daqiqalik haydash turi (hitch hisoboti)
+Q Avtotestga piyoda tur (tor ko'chalar va hovlilar)
+Q Avtotestga ichki joylar turi (har biriga kirib chiqish)
+Q Har PR da avtomatik rasm to'plami preview/<versiya>/ ga
+Q Eksport include filtri testi: barcha ma'lumot fayllari exe ichida
+## AI | O'chirish va tozalash | OYN | 1
+O Shayxontohur tashqarisidagi interyer va missiya nuqtalari (play_rect dan tashqari) — ko'chirib, eskisini o'chirish
+O Ishlatilmayotgan sozlamalar (eski HUD uslublari tanlovlari)
+O Tarjimasi yo'q yoki ishlatilmaydigan eski matn kalitlari
+## AH | Huquq, litsenziya, kreditlar | YANGI | 9
+Q Musiqa va ovozlar uchun litsenziya ro'yxati (o'zimiz yaratganlar ham belgilanadi)
+Q Do'kon nomlari va brendlar ro'yxati: haqiqiy brendga o'xshashi yo'qligini tekshirish
+Q Haqiqiy shaxslar nomi ishlatilmasligi (siyosatchilar, mashhurlar)
+## AJ | Fasllar, bayramlar, mayda detallar | OYN | 7
+Q Hayit kuni ko'chalarda bayram kiyimidagi bolalar, mehmondorchilik
+Q Navro'zda Hazrati Imom atrofida sayil
+Q Yangi yilda Chorsuda archa va bozor
+Q Qishda qor bo'roni kuni — maktablar yopiq, bolalar qor o'ynaydi
+Q Yozda kechqurun favvoralar atrofida oilalar
+Q Kuzda uzum va anor savdosi
+## AK | Boshqa tumanlar (Shayxontohur ideal bo'lgandan keyin) | XAR | 8
+Q Shayxontohur tajribasidan "tuman shabloni" hujjati (qadamlar, asboblar, tekshiruvlar)
+Q Har yangi tuman uchun OSM + Overture + DEM yuklash skripti
+## AN | Xarita, mini-xarita, GPS | XAR | 2
+Q GPS da "eng tez", "eng qisqa", "radarlarsiz" variantlari
+Q M-xaritada belgi qo'yish (o'z nuqtasi) va unga yo'l
+Q Mini-xarita tunda qorong'iroq rangda
+## AO | Iqtisod va narxlar | YANGI | 6
+Q Bozorda narx kunning vaqtiga qarab (kechqurun arzonroq)
+Q Do'konlarda chegirma kunlari
+Q Inflyatsiya yo'q (oddiy), lekin fasl o'zgarishi bor
+## Z | Kundalik hayot va uy | OYN | 6
+Q Bozordan mahsulot olib uyda ovqat qilish arzonroq (kafe qimmat)
+Q Oshxonada retseptlar kitobi: osh, sho'rva, manti, lag'mon
+Q Ovqat pishirish mini-o'yini (vaqt va masalliq)
+Q Uyda choy damlash (choynak, piyola)
+Q Ertalab nonushta qilmasa kayfiyat tushadi
+## W | Yangi ichki joylar Shayxontohurda (har biri qadamma-qadam) | OYN | 5
+Q Kompyuter klubi (qimorsiz): soatlik to'lov, o'yinlar, do'stlar
+Q Kir yuvish xizmati (prachechnaya)
+Q Kalit yasash ustaxonasi
+Q Poyabzal ta'miri
+Q Kulolchilik ustaxonasi (Baroqxon yonida) — o'zing idish yasash mini-o'yini
+Q Hunarmandlar do'koni: do'ppi, pichoq, atlas

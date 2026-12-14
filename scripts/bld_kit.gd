@@ -163,7 +163,7 @@ const HOUSE_LO := 260.0       # undan nari eng yengil "_far" quti (~40 uchburcha
 ## Eski shahar devor bo'yoqlari: ohak oq, krem, och havorang, och yashil, och oxra.
 const HOUSE_PAINT := [Color(1.0, 0.99, 0.96), Color(0.98, 0.93, 0.84), Color(0.86, 0.92, 0.98), Color(0.9, 0.96, 0.9),
 	Color(1.0, 0.92, 0.76), Color(0.96, 0.95, 0.92), Color(0.78, 0.88, 0.97), Color(0.84, 0.95, 0.88),
-	Color(0.99, 0.88, 0.86), Color(0.97, 0.97, 0.88), Color(1.0, 0.86, 0.7), Color(0.93, 0.9, 0.86)]
+	Color(0.95, 0.84, 0.62), Color(0.97, 0.97, 0.88), Color(1.0, 0.86, 0.7), Color(0.93, 0.9, 0.86)]
 
 ## Mahalla uyini OBB ga ([cx, cz, ang, L, W]) joylaydi. street: uy markazidan ko'chaga tomon (ayvon teskari tomonda).
 ## two = ikki qavatli. Model izga sig'masa (juda kichik yoki cho'ziq) false: xarita o'z prizmasini quradi.

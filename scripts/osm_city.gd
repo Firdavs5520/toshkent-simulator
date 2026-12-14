@@ -42,6 +42,10 @@ var building := false
 var F := PackedFloat32Array()
 var graph
 var focus := Vector3.ZERO      # main.gd har kadr o'yinchi joyini beradi
+## Faqat Shayxontohur (Firdavs 2026-12-14 13:12): xaritaning qolgani o'chirilgan, ma'lumot va quvur saqlanadi.
+## `-- --fullmap` butun xaritani qaytaradi. play_rect: o'yin hududi (game thread GPS, M xarita, start nuqtalari uchun o'qiydi).
+var shx_only := not "--fullmap" in OS.get_cmdline_user_args()
+var play_rect := Rect2()
 var focus_set := false
 var tiles := {}                # "x,z" -> Node3D (to'liq)
 var far_tiles := {}            # "x,z" -> MeshInstance3D (silueti)
@@ -108,6 +112,10 @@ func build() -> void:
 	await _yield()
 	graph = RoadGraph.new()
 	graph.setup(doc, F)
+	var ext: Array = doc["meta"]["extent"]
+	play_rect = SHX if shx_only else Rect2(ext[0], ext[1], ext[2] - ext[0], ext[3] - ext[1])
+	if shx_only:
+		graph.set_limit(SHX)
 	for j in doc["junctions"]:
 		_junction_of_node[int(j["n"])] = j
 	stats["load_ms"] = Time.get_ticks_msec() - t0
@@ -960,6 +968,8 @@ func _osm_ground() -> void:
 	g.normal_texture = noise_normal(0.05, 2.0)
 	g.roughness = 1.0
 	plane(Vector3(c.x, 0, c.y), sz, ground_mat if ground_mat else g)
+	if shx_only:
+		_district_edge(SHX)
 	# butun xarita ostida tekis yer (plitka hali qurilmagan joyda ham yiqilib ketmaslik uchun)
 	var cs := CollisionShape3D.new()
 	cs.shape = WorldBoundaryShape3D.new()
@@ -1165,6 +1175,8 @@ func _update_tiles(all_now: bool) -> void:
 		for dz in range(-r, r + 1):
 			var k := "%d,%d" % [cx + dx, cz + dz]
 			var d := tile_center(k).distance_to(f)
+			if shx_only and not play_rect.intersects(Rect2(float(cx + dx) * TILE, float(cz + dz) * TILE, TILE, TILE)):
+				continue
 			if d < LOAD_R and not tiles.has(k):
 				want.append([d, k])
 	want.sort_custom(func(a, b): return a[0] < b[0])
@@ -4650,3 +4662,45 @@ func _tile_signs(node: Node3D, k: String, td: Dictionary) -> void:
 		node.add_child(root)
 	else:
 		root.free()
+
+
+## Hudud chegarasi: 40 m tashqarida ko'rinmas devor (mashina/piyoda chiqib ketmaydi) va 80 m baland tuman pardasi
+## (pastda quyuq, tepaga qarab shaffof): ufqda bo'shliq emas, uzoqdagi shahar tumanda ko'ringandek.
+func _district_edge(r: Rect2) -> void:
+	var g := r.grow(40.0)
+	var c := [g.position, Vector2(g.end.x, g.position.y), g.end, Vector2(g.position.x, g.end.y)]
+	var haze := ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+uniform vec4 col : source_color = vec4(0.78, 0.82, 0.86, 1.0);
+void fragment() {
+	float h = UV.y;   // 0 tepada, 1 pastda
+	ALBEDO = col.rgb;
+	ALPHA = clamp(pow(h, 1.6) * 0.96, 0.0, 1.0);
+}
+"""
+	haze.shader = sh
+	for i in 4:
+		var a: Vector2 = c[i]
+		var b: Vector2 = c[(i + 1) % 4]
+		var mid := (a + b) * 0.5
+		var L := a.distance_to(b)
+		var d := (b - a).normalized()
+		var bs := Basis(Vector3(d.x, 0, d.y), Vector3.UP, Vector3(-d.y, 0, d.x))
+		var wall := CollisionShape3D.new()
+		var bx := BoxShape3D.new()
+		bx.size = Vector3(L + 2.0, 40.0, 2.0)
+		wall.shape = bx
+		wall.transform = Transform3D(bs, Vector3(mid.x, 19.0, mid.y))
+		static_body.add_child(wall)
+		var qm := QuadMesh.new()
+		qm.size = Vector2(L + 160.0, 80.0)
+		var mi := MeshInstance3D.new()
+		mi.mesh = qm
+		mi.material_override = haze
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.transform = Transform3D(bs, Vector3(mid.x, 39.0, mid.y))
+		mi.name = "DistrictHaze%d" % i
+		add_child(mi)

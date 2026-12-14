@@ -138,6 +138,9 @@ func run(m) -> void:
 				["yol_past", P + F * 3.0 + Vector3(0, 5.5, 0), P + F * 14.0],
 				["yol_osmon", P + F * 2.0 - R * 9.0 + Vector3(0, 24.0, 0), P + F * 16.0],
 			]
+		if "--tourhigh" in OS.get_cmdline_user_args():     # hudud chegarasi: 500 m janubdan, 220 m balanddan shimolga qarab
+			var T3 := Vector3(pts[pi][1].x, 0, pts[pi][1].y)
+			views = [["chegara", T3 + Vector3(0, 220, -500), T3 + Vector3(0, 0, 200)]]
 		if pts[pi].size() > 3:
 			var Q: Vector2 = pts[pi][1]
 			var Q3 := Vector3(Q.x, 0, Q.y)

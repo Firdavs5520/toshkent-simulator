@@ -1,0 +1,402 @@
+## I | Yorug'lik, osmon, ob-havo, rang | XAR | 2
+Q Toshkent uchun quyosh yo'li (kenglik 41.3°) va fasl bo'yicha kun uzunligi
+Q Rang gradatsiyasi (LUT): har ob-havo uchun alohida — issiq yoz, kuz, qish, yomg'ir
+Q Tonemapper AgX/Filmic tanlash va ekspozitsiya avtomatikasi, kunduz yorug'i kuydirmasin
+Q Osmon: bulut qatlamlari, quyosh botishi ranglari, tungi yulduzlar (shahar nuri bilan xira)
+Q Yozda issiqdan havo titrashi (45-band, roadmap 355) asfalt ustida
+Q Tong: bo'sh tumanli ko'chalar, faqat non ko'targan odamlar (49-band)
+Q Yomg'ir: tomchilar, ho'l asfalt aksi (roadmap 113), soyabonli odamlar, ariqlar to'ladi
+Q Qor: tomlarda qor, yo'lda qor izi, qor ustida qadam ovozi (43, 48-band)
+Q Tuman: ertalab kuzda, uzoq binolar xira
+Q Chang bo'roni (bahorda kam) — sariq osmon
+Q Shamol: axlat, barglar, bayroqlar harakati (roadmap 354)
+Q Momaqaldiroq va chaqmoq (bahorda), chaqmoqda soyalar
+Q Kamera linzasida yomg'ir tomchilari (mashinadan qaraganda oynada)
+Q Mashina oynasida yomg'ir va dvornik (salon ko'rinishida)
+Q Fara nuri tuman va changda ko'rinadi (volumetric, roadmap 115)
+Q Tutun va bug': tandirdan, samovardan, kanalizatsiya lyukidan qishda
+Q Tunda shahar nuri osmonda (sarg'ish halqa)
+Q Oy fazalari va oy nuri
+Q Ob-havo prognozi telefonda haqiqiy o'yin ob-havosiga mos
+Q Fasl almashishi: bahor, yoz, kuz, qish — daraxt rangi, odamlar kiyimi
+T Kunduzi soyalarning juda qora bo'lishi (ambient yetishmasligi)
+T Ichki joydan chiqqanda ekspozitsiya keskin sakrashi — silliq moslashish
+T Tunda ba'zi binolar umuman qorong'i (deraza chirog'i yo'q) — tekshirish
+Q Har tuman/joy uchun o'z kayfiyat sozlamasi (Chorsu issiq rang, Hazrati Imom sovuqroq oq)
+Q "Oltin soat" kamera ko'rinishlari menyu foni uchun
+K Kun bo'yi har 2 soatda bir xil nuqtadan rasm: rang va yorug'lik baholash
+Q Sifat darajasi bo'yicha volumetric tuman yoqish/o'chirish
+Q Bloom chegarasi: oq devorlar porlamasin
+Q Ho'l yuzalarda yaltirash (yomg'irdan keyin 30 daqiqa)
+Q Qishda qisqa kun, yozda uzun kun
+## J | Trafik AI | XAR | 2
+Q Trafik zichligi soatga qarab (tong va kechki tirbandlik, tunda bo'sh)
+Q AI haydovchilar xarakteri: shoshqaloq, ehtiyotkor, taksichi, keksa
+Q AI yo'l chizig'ida yurishi, yo'lak almashtirishda signal berish
+Q AI qizil chiroqda to'xtashi va yashil bo'lganda biroz kechikib jo'nashi
+Q AI tezlik cheklovini va radarlarni hisobga olishi (radar 12 bor) — Shayxontohurda tekshirish
+Q AI piyoda zebrada bo'lsa to'xtashi
+Q AI tor mahalla ko'chalarida sekin yurishi, qarama-qarshi mashinaga yo'l berishi
+Q AI signal chalishi (tirbandlikda, kimdir to'sib qo'yganda)
+Q AI to'satdan to'xtagan mashinani aylanib o'tishi
+Q AI avtobus bekatida avtobusni aylanib o'tishi
+Q Taksilar yo'l chetida to'xtab yo'lovchi olishi
+Q Marshrutka (Damoq) istalgan joyda to'xtashi (50-band)
+Q Yuk mashinalari faqat tunda markazga kiradi
+Q Tez yordam, o't o'chirish, militsiya mashinalari sirena bilan, AI yo'l beradi
+Q To'y korteji: bezatilgan mashinalar, signal, sekin yurish (dam olish kunlari)
+Q Avariyalar: AI mashinalar kamdan-kam to'qnashadi, YPX keladi, tirbandlik
+Q AI mashinalar turli rangda va turli modelda (ready-made modellar kelgach)
+Q AI mashinalar eskirgan/toza/chang — har xil holatda
+Q Parkovka: AI mashinalar ko'cha chetiga to'xtab, odam tushib ketadi
+Q Hovlilardan mashina chiqishi va kirishi
+Q Trafik faqat Shayxontohur grafida (play_rect) — chegaradan tashqariga chiqmaydi, qaytib keladi
+T AI mashinalar bir-biriga kirib qolishi chorrahada
+T AI mashinalar burilishda trotuarga chiqishi
+T AI mashinalar to'xtab qolib, qayta jo'namasligi (deadlock)
+T AI mashinalar havoda paydo bo'lishi (spawn) o'yinchi ko'z oldida
+Q Spawn faqat ko'rinmaydigan joyda, 80 m dan uzoqda
+Q Velosipedchilar va samokatchilar yo'l chetida
+Q Kuryerlar mopedda shoshib (40-band)
+Q Eshak arava (eski shaharda, juda kam)
+Q AI o'yinchi mashinasiga urilsa to'xtab, haydovchi tushib janjal qiladi
+Q AI o'yinchi qizilda o'tsa signal chaladi
+Q Tirbandlikda AI haydovchilar oynani ochib gaplashadi (ovoz)
+Q Trafik AI ning tezlik byudjeti: 60 mashina yaqinda, uzoqdagilar soddalashtirilgan
+K Trafik 30 daqiqa ishlab, tiqilib qolgan chorraha bormi — avtomatik test
+Q Navigatorda tirbandlik ranglari (roadmap 352) trafik zichligidan
+Q AI mashinalar faralari tunda, tumanda, yomg'irda yonadi
+Q AI mashinalar dvornik ishlatadi yomg'irda
+Q Mashinalar ustida yuk (tomda shkaf, gilam) — kamdan-kam
+Q Ba'zi AI mashinalarda musiqa baland (oynasi ochiq)
+## K | Piyodalar va olomon | XAR | 2
+Q ~ Olomon zichligi va xilma-xilligi osm_peds da (todo qismi)
+Q Vaqtga qarab hayot: ertalab ishga, maktabga (37-band), tushlikda ovqatga, kechqurun oilalar
+Q Talabalar universitetlar yonida, keksalar skameykalarda, bolalar o'yin maydonchasida
+Q Ertalab darvoza oldini supurayotgan ayollar (36-band)
+Q Do'kon oldida taburetkada suhbatlashayotgan erkaklar (38-band)
+Q To'y kuni ko'chada stollar, karnay-surnay (39-band)
+Q Shaxmat va nard o'ynayotgan keksalar (choyxona, bog')
+Q Juma namoziga ketayotgan erkaklar oqimi
+Q Bozorga sumka bilan ketayotgan ayollar, qaytayotganlar to'la sumka bilan
+Q Telefonda gaplashib yurgan odamlar
+Q Juft bo'lib, guruh bo'lib yurgan odamlar (roadmap 122)
+Q Bolasini qo'lidan yetaklagan ota-onalar, kolyaskalar
+Q Velosipedda non tashiyotgan bolalar
+Q Piyodalar yomg'irda soyabon ochadi, tezroq yuradi, ayvon ostida kutadi
+Q Issiqda soya tomonda yuradi
+Q Piyodalar o'yinchi bilan to'qnashganda reaksiya (turtsa janjal bor) — yo'l berish, kechirim
+Q Piyodalar mashina yaqin kelsa sakrab qochadi
+Q Piyodalar avariya yoki janjal atrofida to'planadi, telefonda suratga oladi
+Q Piyodalar avtobus bekatida kutadi va avtobusga chiqadi (avtobus bosqichi bilan)
+Q Piyodalar do'kon, choyxona, masjidga kirib-chiqadi (eshik animatsiyasi)
+Q Navbatda turish (non do'koni, somsa — 59-band)
+Q Ko'cha sotuvchilari qichqiradi (57-band)
+Q Tilanchilar yo'q (realistik, lekin hurmatli) — o'rniga mahalla yordami voqealari
+Q Ko'chada it bilan sayr qilayotganlar
+Q ~ Ko'cha mushuklari va itlar (bor) — Shayxontohurga joylashtirish
+Q Kaptarlar (78-band bor) — Hazrati Imom maydonida ko'p, don sepayotgan odam
+Q Chumchuqlar va qarg'alar
+T Piyodalar devor ichidan o'tishi
+T Piyodalar yo'l o'rtasida to'xtab qolishi
+T Piyodalar bir joyda aylanib qolishi (navigatsiya xatosi)
+T Piyodalar oyog'i yerga sirpanishi (foot sliding) — animatsiya tezligi bilan bog'lash
+Q Olomon LOD: uzoqda oddiy karta odamlar, yaqinda to'liq
+Q Shayxontohurda bir vaqtda 150-250 piyoda (tezlik byudjeti ichida)
+K Chorsu bozori ichida 100 odam bilan kadr vaqti testi
+Q Piyodalar gaplari (barks): o'zbekcha va ruscha, vaziyatga mos
+Q Piyodalar o'yinchini tanisa salom beradi (mahalla obro'si yuqori bo'lsa)
+Q Ba'zi piyodalar o'yinchidan yo'l so'raydi (kichik voqea)
+## L | Avtobuslar (2-navbat: tumandan keyin) | XAR | 3
+Q Shayxontohurdan o'tadigan haqiqiy avtobus yo'nalishlari (OSM route=bus) ro'yxati va o'yinga yuklash
+Q Avtobus modeli: o'z dizaynimiz (katta shahar avtobusi), brendsiz, ichi modellashtirilgan
+Q Avtobus ichi: o'rindiqlar, tutqichlar, validator, haydovchi kabinasi, eshiklar
+Q Avtobus eshiklari ochilib-yopilishi animatsiyasi va ovozi
+Q Bekatlar OSM dagi haqiqiy joylarda, bordyur cho'ntagi bilan
+Q Bekat tablosi (bus_tablo.gd bor): keyingi avtobus necha daqiqada
+Q Avtobus jadvali: kunduz har 8-12 daqiqa, tunda yo'q
+Q Avtobusga chiqish: o'yinchi bekatda kutadi, avtobus to'xtaydi, eshikdan kiradi
+Q To'lov: transport kartasi (validatorga tegizish) yoki naqd haydovchiga — "circle+E" yo'q
+Q Transport kartasini olish va to'ldirish: metro kassasi yoki kiosk
+Q Avtobusda o'tirish yoki turib tutqichni ushlash animatsiyasi
+Q Avtobus ichidan kamera: deraza tashqarisida shahar o'tadi
+Q Bekat e'loni ovozi ("Keyingi bekat: Chorsu")
+Q Kerakli bekatda tushish: tugma bosish (to'xtash so'rovi), eshik ochiladi
+Q Avtobusda vaqtni tezlashtirish (uzoq yo'lda) ixtiyoriy
+Q Avtobus ichida boshqa yo'lovchilar (o'tirgan, turgan, gaplashgan)
+Q Tirbandlikda avtobus ham turib qoladi
+Q Avtobus haydovchisi bo'lib ishlash (keyinroq ish sifatida)
+Q Avtobus ichida mayda voqealar: joy bo'shatish (keksaga), cho'ntakkesar (ixtiyoriy)
+Q Avtobus yo'nalishlari M-xaritada qatlam sifatida
+Q GPS da "avtobus bilan" yo'l variantlari
+Q Avtobus AI: bekatda to'xtash, chiqib ketishda signal, yo'lakdan yurish
+Q Avtobus kechikishi va to'lib ketishi (tirbandlik soatlarida)
+Q Avtobus raqami old oynada va yon tomonda (LED tablo)
+Q Bekatda kutish uchun skameyka, soyabon, xarita lavhasi
+T Avtobus burilishlarda boshqa mashinalarga tegishi (uzun mashina radiusi)
+K Avtobusda boshdan oxirgacha yurish testi — softlock yo'q
+Q Elektrobus (yangi) va eski avtobus turlari
+Q Avtobus ovozi: dvigatel, pnevmatik eshik, tormoz shivirlashi
+Q Avtobus ichida reklama lavhalari (o'z brendlarimiz)
+Q Bekatda kutayotgan odamlar avtobus kelganda harakatga keladi
+Q Avtobus o'tib ketsa keyingisini kutish yoki taksi chaqirish taklifi
+## M | Metro (3-navbat: avtobusdan keyin) | OYN | 4
+Q Chorsu metro bekati ichi: o'z dizaynimiz, naqshlar, rang (61-band)
+Q G'afur G'ulom bekati ichi: alohida naqsh va rang
+Q Metro kirishida xavfsizlik tekshiruvi (ramka, sumka tekshirish)
+Q Jeton/karta: kassada sotib olish, turniketdan o'tish
+Q Eskalator: o'ngda turish, chapda shoshish (62-band)
+Q Platforma: poyezd kelishi, eshiklar ochilishi, odamlar chiqib-kirishi
+Q Poyezd vagoni ichi: o'rindiqlar, tutqichlar, xarita, e'lonlar
+Q Bekatlar orasidagi tunnel — qorong'i, chiroqlar o'tib ketadi
+Q Metro e'lonlari ovozi o'zbekcha ("Ehtiyot bo'ling, eshiklar yopiladi")
+Q Poyezd jadvali: 3-6 daqiqa, tunda yopiq (24:00-05:00)
+Q Metroda tushib, boshqa bekatdan (Shayxontohur ichida) chiqish
+Q Metro chiziqlari M-xaritada va GPS da
+Q Metro bekatida politsiya posti
+Q Metroda boshqa yo'lovchilar: talabalar, ishchilar, keksalar
+Q Metro ichida mayda do'konchalar yo'q (realistik), faqat kassa
+Q Metro bekatlari arxitekturasi: ustunlar, qandillar, marmar (o'z dizayn)
+Q Poyezd ovozi: kelish, tormoz, eshik, harakat
+Q Metro shovqini va aks-sado (ambience)
+T Hozirgi metro joyi va kirishlarni Shayxontohur ichiga to'g'ri joylash
+T Metroga tushish/chiqish paytidagi qotish (yuklash)
+K Metro bilan safar testi — softlock yo'q, saqlash ishlaydi
+Q Metro xaritasi lavhasi bekatda (o'z dizaynimiz)
+Q Metro bilan sayohat missiyasi (hikoyada)
+Q Metroda qolib ketgan buyum (kichik voqea)
+## N | Taksi va marshrutka | OYN | 3
+Q ~ Taksi ilovasi orqali chaqirish (bor) — Shayxontohur ichida ishlashi
+Q Ko'chada qo'l ko'tarib taksi to'xtatish (animatsiya)
+Q Taksichi bilan narx kelishish (savdolashish, bribery emas)
+Q Taksida o'tirish: orqa o'rindiq, haydovchi gaplashadi (hazil, sleng)
+Q Taksi yo'lda boshqa yo'lni tanlashi, tirbandlik
+Q Taksida to'lov: naqd yoki karta, chek telefonga
+Q Marshrutka (Damoq): raqami, yo'nalishi, istalgan joyda to'xtaydi
+Q Marshrutkada pul uzatish ("Uzatib yuboring!") — o'ziga xos lahza
+Q Marshrutkada tiqilinch, turib ketish
+Q Taksichi bo'lib ishlash: buyurtmalar, yo'lovchi baholaydi
+Q Taksi stansiyasi (Chorsu yonida) — taksichilar chaqiradi
+Q Taksichilar svetofor oldida yo'lovchi qidirishi
+K Taksi bilan safar testi barcha asosiy joylarga
+## O | Mashina modellari (tayyor litsenziyali) | HAY | 1
+Q Neksus: sMoKi modeli (90006f59) — badgelarni olib tashlash, eshiklarni ajratish, salon qo'shish
+Q Damoq: ItsDiyor modeli (bf0bdb9b) — import, o'lcham, salon, badgelar yo'q
+Q Lochin: uzb_rx7 (99f15833) — teksturalash, poligon soddalashtirish (367k → 60k)
+Q Matis: 61be0476 yoki iamsolskin 6a1a6ff1 — kelib chiqishi tekshirilgandan keyin
+Q Har yangi model uchun litsenziya yozuvi CREDITS va o'yindagi kreditlar ekranida
+Q Har modelda nomlar faqat bizniki: Neksus, Damoq, Uchqun, Matis, Kobra, Lochin
+Q Har model: LOD0/LOD1/LOD2, kolliziya shakli, g'ildirak markazlari
+Q Har model: ochiladigan eshiklar (4), kapot, bagaj
+Q Har model: rul aylanadi, spidometr va taxometr strelkalari ishlaydi
+Q Har model: fara, tormoz, povorotnik, orqa chiroqlar alohida material
+Q Har model: oynalar shaffof, salon ko'rinadi, ichida haydovchi o'tiradi
+Q Har model: bo'yoq ranglari palitrasi (Toshkentga xos: oq, kumush, qora, qizil)
+Q Har model: chang va loy qatlami (shader), yuvilganda toza
+Q Har model: davlat raqami joyi (old/orqa), O'zbekiston formatida o'z dizaynimiz
+Q Har model: oldin/keyin rasm to'plami (yon, old, orqa, salon)
+Q Gentra-ga o'xshash sedan uchun litsenziyali model qidirish (o'z nomi bilan)
+Q Spark-ga o'xshash kichik mashina uchun litsenziyali model (BHP3D rad etilgan)
+Q Kobalt-ga o'xshash sedan — bepul variant topilmasa, Firdavsdan pullik ($92) uchun ruxsat so'rash
+Q Malibu-ga o'xshash katta sedan (Oqqush nomi bilan)
+Q Tracker/Captiva-ga o'xshash krossover (litsenziyasi aniq model)
+Q Eski Jiguli-ga o'xshash mashina (mahallada ko'p) — o'z nomi
+Q Eski Volga-ga o'xshash mashina (kam, keksalarda)
+Q Labo-ga o'xshash kichik yuk mashinasi (bozor uchun)
+Q Isuzu-ga o'xshash shahar avtobusi va yuk mashinasi (brendsiz)
+Q Tez yordam mashinasi (Damoq asosida, oq-qizil)
+Q Militsiya mashinasi (Neksus/Kobra asosida, ko'k-oq, chiroqlar)
+Q O't o'chirish mashinasi
+Q Axlat mashinasi va suv sepuvchi
+Q Taksi bezagi (tom ustidagi chiroq, sariq rang)
+Q Mototsikl va moped (kuryerlar)
+Q Velosiped (bolalar, kuryerlar)
+O Ichki o'z yasagan Neksus/Uchqun/Matis (Kobra warp, 5/10) — tayyor modellar kelgach almashtirish
+Z Kobra o'z modeli — saqlab qolish yoki tayyor model bilan almashtirish qarori (sifat taqqoslash)
+T Hozirgi modellarda bir xil old qism (fascia) — hammada bir xil ko'rinish
+T Salonda haydovchi qo'llari rulga to'g'ri tushmasligi
+T G'ildiraklar kuzovga kirib ketishi (burilishda)
+K Har modelni haydash rasmlari: piyoda balandligidan, haydovchi o'rnidan, tepadan
+K Har model uchburchak va VRAM byudjeti
+Q Mashina rangini tanlash ustaxonada (bo'yash)
+Q Avtosalonda yangi mashinalar ko'rgazmasi (game thread bilan)
+Q Avtobazarda eski mashinalar (har xil holatda, narx yozuvi oynada)
+Q Mashina ichidagi mayda narsalar: tasbeh, osma hid, telefon ushlagich
+Q Orqa oynada stikerlar ("Ehtiyot bo'ling, bola bor" — 54-band)
+Q Tonirovka darajasi (qonuniy chegara bilan, YPX tekshiradi)
+## P | Haydash fizikasi va yordamchilar | HAY | 1
+Z ~ Fizika 4/10 → 7/10: Pacejka shinalar sozlamalari har model uchun (yangi modellar bilan)
+Q Har model uchun og'irlik, kuch, uzatmalar, tormoz qiymatlari (CHAR jadvali) — yangi modellar
+Q Shina turi: yozgi, qishki, eski — tutish farqi
+Q Yo'l qoplamasi bo'yicha tutish (asfalt, tosh, tuproq, ho'l, qor, muz)
+Q Chuqur va bumplardan o'tganda podveska harakati
+Q Yuk yoki yo'lovchi soni og'irlikka ta'sir qiladi
+Q Qo'l tormozi bilan burilish (drift) — real chegara bilan
+Q Dvigatel o'chib qolishi (mexanikada) va qayta o't oldirish
+Q Benzin tugaganda itarish yoki evakuator (roadmap 81 qisman)
+Q ~ Akkumulyator qishda o't olmasligi (bor) — Shayxontohurda tekshirish
+Q ~ 90-band: "Haqiqiy" rejim uskunalari ustaxonada o'rnatiladi (ustaxona joyi qurilmagan)
+Q Kruiz va cheklovchi tugmalari salonda ko'rinadi (rulda chiroq)
+Q Parking kamerasi tasviri salon ekranida
+Q Yo'ldosh ovozli maslahatlari (hozir matn + jiringlash) — bepul TTS bilan o'zbekcha ovoz
+Q Rul g'ildiragi va pedal (gamepad/rul qurilmasi) qo'llab-quvvatlash
+Q Gamepad tebranishi: chuqur, urilish, ABS
+T Past tezlikda mashina sirpanib ketishi (park qilishda)
+T Yuqori tezlikda burilishda mashina ag'darilishi juda oson
+T Bordyurga tegib mashina havoga sakrashi
+K Telemetriya testi har modelda: 0-100, tormoz yo'li, burilish radiusi
+Q Haydash kamerasi: tezlikda kamera uzoqlashadi, burilishda oldinga qaraydi
+Q Salon kamerasi: bosh harakati, ko'zgularga qarash
+Q Ko'zgularda orqa ko'rinish (sifat sozlamasi bilan)
+Q Mashinadan chiqmasdan oynani ochish, radio, chiroqlar boshqaruvi
+Q Avtomaktab imtihoni uchun maydoncha mashqlari (fizika bilan)
+## Q | Shikast, servis, benzin, moyka | HAY | 5
+Q Urilganda pachoqlanish (roadmap 12): kuzov qismlari bo'yicha deformatsiya
+Q Qismlar shikasti: fara sinadi, bamper osiladi, oyna yoriladi, eshik ochilmaydi
+Q Dvigatel shikasti: tutun, kuch kamayadi, o'chib qoladi
+Q ~ Shina yorilishi va zapaska almashtirish (bor) — animatsiya bilan
+Q Ustaxona ichki joyi: mashinani ko'targich, usta, ehtiyot qismlar, narx kelishish
+Q Ustaxonada ta'mir qadamlari: diagnostika, narx, kutish, tayyor SMS
+Q Moyka ichki joyi: navbat, yuvish jarayoni (ko'pik, suv), narx taxtasi
+Q Vulkanizatsiya ichi: shina balanslash, yamash, narx
+Q Benzin shoxobchasi: kolonkaga to'xtash, qopqoq ochish, quyish, kassada to'lash
+Q Metan shoxobchasi: navbat, hammaning tushib turishi (xavfsizlik), quyish
+Q ~ Moy almashtirish (bor) — ustaxonada modellashtirilgan jarayon
+Q Texnik ko'rik: markaz, tekshiruv qadamlari, guvohnoma
+Q Sug'urta: bo'lim, shartnoma, avariyada to'lov
+Q Avariyada YPX chaqirish, sxema chizish, aybdorni aniqlash
+Q Evakuator xizmati: chaqirish, mashinani olib ketish, jarima maydonchasi
+Q Jarima maydonchasidan mashinani olish (to'lov, hujjat)
+Q Mashina tozaligi kun sayin chang bilan oshadi
+Q ~ Avtomobil kaliti, signalizatsiya (bor) — model ichida tugma
+Q Garaj: mashinani qo'yish, ta'mir qilish, tuning (o'z uyida)
+Q Tuning ustaxonasi: disklar, tonirovka, spoyler (brendsiz), rang
+K Har shikast turini avtotestda tekshirish (urilish → qism holati → ta'mir)
+## R | Radar, YPX, jarimalar | HAY | 5
+Q Ko'chma radar va inspektor (5, 7, 8-bandlar)
+Q Jarimaga e'tiroz bildirish (apellyatsiya) — telefon yoki bo'limda (19-band)
+Q 26-29 bandlar: radar qolgan ishlari
+Q ~ 18-band: 3 ta kechiktirilgan jarimadan keyin YPX to'xtatishi — to'liq sahna
+Q YPX to'xtatganda sahna: chetga chiqish, hujjat so'rash, tekshirish, jarima yoki ogohlantirish
+Q YPX postlari (Shayxontohur chegaralarida)
+Q Hujjatsiz haydash jarimasi va mashinani jarima maydonchasiga olib ketish
+Q Mast holatda haydash tekshiruvi (alkotester) — 18+ qoidaga mos
+Q ~ Ko'rsatkich: guvohnoma ballari, mahrum qilish (bor) — telefon hujjatlarida
+Q ~ Pora mexanikasi yo'q: urinishda qo'shimcha jazo (bor) — sahnada tekshirish
+Q Radar kameralari Shayxontohurdagi haqiqiy joylarda (949 ta umumiy, SHX dagilarni tekshirish)
+K Jarima oqimi testi: kamera → SMS → to'lov → chegirma → kechikish
+## S | Qahramon yaratish | QAH | 5
+Q Yangi o'yin boshida qahramon yaratish (oyna oldida — "mirror" g'oyasi)
+Q Yuz: shakl, burun, ko'z, qosh, lab, iyak — slayderlar (yengil, real chegaralar)
+Q Soch turmagi 15+ (Toshkentga xos: kalta, "modniy", jingalak, kal)
+Q Soqol va mo'ylov turlari
+Q Teri rangi va yosh (18-35)
+Q Bo'y va gavda (ozg'in, o'rtacha, to'la, sportchi) — skelet proportsiyalari
+Q Kiyim boshlang'ich to'plami (viloyatdan kelgan yigit uslubi)
+Q Ism, familiya, otasining ismi va tug'ilgan sana — DXM jarayonida ishlatiladi
+Q Tug'ilgan joy ro'yxati (viloyatlar) — hikoyaga ta'sir
+Q Ovoz turi tanlash (kelajakda ovozli gaplar uchun)
+Q Tayyor shablonlar (6 ta) va "tasodifiy" tugma
+Q Yaratilgan qahramon pasport surati uchun yuz (DXM suratida ko'rinadi)
+Q Qahramon keyin sartaroshda, kiyim do'konida o'zgaradi
+Q Qahramon yaratish ekrani dizayni: shisha panellar, ikat chiziq, Unbounded/Manrope
+Q Kamera: yuzga yaqinlashish, butun gavda, aylantirish
+T Qahramon terisi va kiyim chegarasida tirqish
+T Ba'zi soch turmaklari boshdan oshib ketishi (clipping)
+K Har slayder chekka qiymatlarida animatsiyalar buzilmasligi
+Q Qahramon ma'lumoti saqlanadi va yuklanadi (save tizimi bilan)
+Q Ayol qahramon varianti (keyinroq, hikoya mosligi bilan)
+## T | Animatsiyalar (o'zimiz va bake qilingan kutubxona) | ANI | 5
+Q DXM jarayoni animatsiyalari: chipta olish, kutish, hujjat berish, suratga tushish, barmoq izi, imzo
+Q O'tirish va turish: stul, skameyka, so'ri (chordona), mashina o'rindig'i
+Q Choyxonada choy quyish, piyola ushlash, non sindirish
+Q Ovqat yeyish: qoshiq, qo'l bilan osh, somsa
+Q Do'konda javondan olish, savatga solish, kassaga qo'yish
+Q Pul berish va olish, karta terminalga tegizish
+Q Telefonni olish, qarash, qulog'iga tutish
+Q Eshik ochish ichkariga va tashqariga (kutubxonada bor) — bake va moslash
+Q ~ Mashinaga minish/tushish (bor) — eshik ochilishi bilan sinxron
+Q Mashina haydash: rul burish, uzatma almashtirish, signal
+Q Avtobusda tutqichni ushlab turish, validatorga karta tegizish
+Q Eskalatorda turish
+Q Salomlashish: qo'l berish, qo'lni ko'ksiga qo'yish (o'zbekcha)
+Q Ta'zim va hurmat ishoralari keksalarga
+Q ~ Namoz o'qish (bor) — masjidda, hurmatli kamera
+Q Poyabzal yechish va kiyish (masjid, uyga kirish)
+Q Dush qabul qilish (kamera xonadan tashqarida), yuvinish
+Q Uxlash: yotoqqa yotish, turish, cho'zilish
+Q Oshxonada ovqat pishirish: kesish, aralashtirish, qozon osish
+Q Supurish, gilam qoqish
+Q Kir yoyish
+Q Ko'tarish va olib yurish: sumka, quti, qop
+Q Arava itarish
+Q ~ Yugurish, sakrash, to'siqdan oshish (bor) — moslash
+Q Zinadan chiqish va tushish (oyoq pog'onaga to'g'ri tushadi — IK)
+Q Qiyalikda yurish (relyef bilan) — oyoq IK
+Q ~ Qo'l jangi zarbalari va himoya (bor) — o'yinchi va NPC
+Q Yiqilish va turish (ragdoll aralash)
+Q Jarohatlangan yurish
+Q Mast yurish (18+ qoidaga mos, kam)
+Q Kutish holatlari: soatga qarash, cho'ntak kovlash, telefon
+Q Suhbat ishoralari: bosh irg'ash, qo'l harakati, kulish
+Q Sotuvchi chaqirig'i ishorasi (bozor)
+Q Savdolashish ishoralari (qo'l silkish, "yo'q" ishorasi)
+Q Shaxmat va nard o'ynash
+Q Futbol o'ynash (bolalar)
+Q Velosiped haydash
+Q Mopedda yurish
+Q Yuz animatsiyasi: ko'z pirpiratish, gapirganda lab harakati (vizemalar)
+Q Qo'l barmoqlari: narsani ushlaganda to'g'ri holat
+Q Kiyim va soch harakati (cloth/hair) — chopon, ro'mol
+T Oyoq sirpanishi (foot sliding) barcha yurish tezliklarida
+T Qo'llar narsaga kirib ketishi (stol, piyola)
+T O'tirganda tananing stulga kirib ketishi
+T Animatsiyalar orasida keskin o'tish — blend vaqtlari
+K Har animatsiyani 3 xil gavda o'lchamida tekshirish (odamlar xilma-xilligi bilan)
+Q Animatsiya kutubxonasi ro'yxati (nomi, manba, litsenziya) tools/ da
+O Xom Mixamo fayllarini repoga qo'shmaslik (faqat bake) — mavjud xomlarini tekshirish
+## U | Odamlar xilma-xilligi (pauzada) | ODM | 6
+Z ~ Har NPC uchun skelet proportsiyalari (bo'y, yelka, qorin) — ishni davom ettirish
+Q Yuz variantlari: 30+ kombinatsiya (burun, ko'z, qosh, soqol)
+Q Yosh: o'smir, yigit, o'rta yosh, keksa — yurish ham farq qiladi
+Q Kiyim to'plamlari: ishchi, talaba, ofis, bozorchi, keksa (chopon, do'ppi), ayollar (ro'mol, atlas ko'ylak)
+Q Milliy kiyimlar (roadmap 121): do'ppi, chopon, belbog', atlas, adras
+Q Mavsumiy kiyimlar: qishda kurtka, telpak; yozda futbolka
+Q ~ Kasb kiyimlari: militsiya (bor), shifokor, oshpaz, quruvchi, supuruvchi (to'q sariq jilet)
+Q Sochlar va bosh kiyimlar xilma-xilligi
+Q Aksessuarlar: sumka, telefon, ko'zoynak, tasbeh, soyabon
+Q Bolalar modellari (maktab formasi)
+T Bir xil yuzli odamlar yonma-yon paydo bo'lishi
+K 100 odam rasmida takrorlanish foizi
+## V | Ichki joylar: mavjudlarini yaxshilash | OYN | 5
+Z DXM: Shayxontohur DXM joyiga ko'chirish (play_rect ichida)
+Z DXM: navbat tablosi ovozli chaqiruvi o'zbekcha ovoz bilan (hozir matn)
+Z ~ DXM: surat sifatsiz chiqsa qayta tushish (bor) — tekshirish
+Z DXM: ertasi kuni tayyor SMS va kartani olish — saqlashdan keyin ham ishlashini tekshirish
+Z SIM do'koni: tarif tanlash, pasport ko'rsatish, shartnoma imzolash, SIM o'rnatish
+Z Avtomaktab: nazariy test xonasi, maydoncha, shahar imtihoni — hammasi Shayxontohurda
+Z Choyxona "Chinor": stolga o'tirish, buyurtma, choy kelishi, to'lov — ofitsiant aylanishi
+Z ~ Osh markazi: tushlikda navbat (bor), qozon oldida oshpaz
+Z Kabobxona: mangal tutuni, buyurtma, kutish
+Z Fast-fud: kassa, raqam bilan chaqirish
+Z Tandir somsa: navbat, tandirdan olish, issiq somsa
+Z Pochta: posilka jo'natish/olish qadamlari, kommunal to'lov
+Z Kasalxona: ro'yxatdan o'tish, navbat, shifokor ko'rigi, retsept, dorixona
+Z Militsiya: ariza, jarima to'lash, jarima maydonchasi qog'ozi
+Z Kiyim do'koni: kiyib ko'rish xonasi, oyna, kassa
+Z Sartaroshxona: navbat, kreslo, soch olish (kamera), oynada natija
+Z Sport zali: mashg'ulot asboblari, murabbiy, ko'nikma o'sishi
+Z Kinoteatr: chipta, popkorn, zal, film (qisqa o'z filmimiz), chiqish
+Z Uy: oshxona, vannaxona, yotoq, mehmonxona — har biri ishlaydi
+Z ~ Chorsu bozori ichi: savdolashish (bor), har rastada boshqa tovar, tarozi
+Z Tandir non (guzar): navbat, non olish, issiq non hidi (zarracha)
+Z Guzar choyxonasi: keksalar suhbati, shaxmat, so'ri
+T Interyerlarning hammasini Shayxontohur ichiga (play_rect) ko'chirish va kirishlarni real binolarga bog'lash
+T Kirish eshigi va ichki xona o'lchami mos kelmasligi (ichkari tashqaridan katta)
+T Ichkarida kamera devor ichiga kirib ketishi
+T Ichkarida NPC lar bir-biriga kirib qolishi
+Q Har interyer uchun yaxshi kamera burchaklari (tor xonalarda)
+Q Har interyerda deraza orqali tashqari ko'rinishi (fon rasmi yoki haqiqiy)
+Q Har interyerda ish vaqti tashqi eshikda yozilgan
+Q Yopiq vaqtda eshik qulf, ichkarida chiroq o'chiq
+Q ~ Har to'lovdan keyin chek telefonga (bor joylarda) — hammasida tekshirish
