@@ -1292,20 +1292,20 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 
 ## U. Odamlar xilma-xilligi (pauzada) (1226-1239, navbat 6)
 
-1226. [Z] Har NPC uchun skelet proportsiyalari (bo'y, yelka, qorin) — ishni davom ettirish — ODM (qisman)
-1227. [Q] Yuz variantlari: 30+ kombinatsiya (burun, ko'z, qosh, soqol) — ODM
-1228. [Q] Yosh: o'smir, yigit, o'rta yosh, keksa — yurish ham farq qiladi — ODM
-1229. [Q] Kiyim to'plamlari: ishchi, talaba, ofis, bozorchi, keksa (chopon, do'ppi), ayollar (ro'mol, atlas ko'ylak) — ODM
-1230. [Q] Milliy kiyimlar (roadmap 121): do'ppi, chopon, belbog', atlas, adras — ODM
-1231. [Q] Mavsumiy kiyimlar: qishda kurtka, telpak; yozda futbolka — ODM
-1232. [Q] Kasb kiyimlari: militsiya (bor), shifokor, oshpaz, quruvchi, supuruvchi (to'q sariq jilet) — ODM (qisman)
-1233. [Q] Sochlar va bosh kiyimlar xilma-xilligi — ODM
-1234. [Q] Aksessuarlar: sumka, telefon, ko'zoynak, tasbeh, soyabon — ODM
-1235. [Q] Bolalar modellari (maktab formasi) — ODM
-1236. [T] Bir xil yuzli odamlar yonma-yon paydo bo'lishi — ODM
-1237. [K] 100 odam rasmida takrorlanish foizi — ODM
-1238. [T] Bolalar modellari kattalar animatsiyasida qo'llari cho'zilib ketishi — ODM
-1239. [Q] Odamlar terisi va kiyim matolari PBR (yaltiramasin) — ODM
+1226. [Z] Har NPC uchun skelet proportsiyalari (bo'y, yelka, qorin) — ishni davom ettirish — ODM (bajarildi)
+1227. [Q] Yuz variantlari: 30+ kombinatsiya (burun, ko'z, qosh, soqol) — ODM (olindi:ODM)
+1228. [Q] Yosh: o'smir, yigit, o'rta yosh, keksa — yurish ham farq qiladi — ODM (olindi:ODM)
+1229. [Q] Kiyim to'plamlari: ishchi, talaba, ofis, bozorchi, keksa (chopon, do'ppi), ayollar (ro'mol, atlas ko'ylak) — ODM (olindi:ODM)
+1230. [Q] Milliy kiyimlar (roadmap 121): do'ppi, chopon, belbog', atlas, adras — ODM (olindi:ODM)
+1231. [Q] Mavsumiy kiyimlar: qishda kurtka, telpak; yozda futbolka — ODM (olindi:ODM)
+1232. [Q] Kasb kiyimlari: militsiya (bor), shifokor, oshpaz, quruvchi, supuruvchi (to'q sariq jilet) — ODM (olindi:ODM)
+1233. [Q] Sochlar va bosh kiyimlar xilma-xilligi — ODM (olindi:ODM)
+1234. [Q] Aksessuarlar: sumka, telefon, ko'zoynak, tasbeh, soyabon — ODM (olindi:ODM)
+1235. [Q] Bolalar modellari (maktab formasi) — ODM (olindi:ODM)
+1236. [T] Bir xil yuzli odamlar yonma-yon paydo bo'lishi — ODM (bajarildi)
+1237. [K] 100 odam rasmida takrorlanish foizi — ODM (bajarildi)
+1238. [T] Bolalar modellari kattalar animatsiyasida qo'llari cho'zilib ketishi — ODM (olindi:ODM)
+1239. [Q] Odamlar terisi va kiyim matolari PBR (yaltiramasin) — ODM (olindi:ODM)
 
 ## V. Ichki joylar: mavjudlarini yaxshilash (1240-1313, navbat 5)
 
