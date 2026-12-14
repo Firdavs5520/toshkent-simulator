@@ -14,19 +14,29 @@ const CarFactory = preload("res://scripts/car_factory.gd")
 ## Joy: "poi:<id>", PLACES nomi yoki Vector2.
 const MISSIONS := [
 	{"t": "Toshkentga xush kelibsiz", "giver": "Jasur", "at": "poi:home",
-		"intro": [["Jasur", "Mana, uyga yetib keldik. Kecha seni vokzaldan olib keldim, bugundan boshlab o'zing yurasan, bratan."], ["Jasur", "Gap bunday: bu shaharda sen hujjatsiz — hech kimsan. Avval Davlat xizmatlari markaziga bor. Piyoda yur, shaharni ko'rasan. Uzoq bo'lsa, metro bor: yo'l kira 2 000 so'm."]],
-		"stages": [["poi:dxm", "Davlat xizmatlari markaziga boring", 0.0, 1.5, true, true]], "outro": [["Xodima", "Navbat raqamingiz... ha, keling. Pasport uchun ariza shu yerda."]], "pay": 100000, "after": "dxm"},
+		"intro": [["Jasur", "Mana, tog'amning hovlisi. Taxtapul — eski shaharning eng zo'r joyi. Bugundan bu sening uying, bratan."], ["Jasur", "Sumkang... to'xta, bu seniki emas-ku! Avtobusda almashib ketibdi. Mayli, egasi topilar."], ["Jasur", "Avval mahallani tani: Taxtapul darvozasi, Hazrati Imom, Chorsu. Bozordan issiq non ol. Keyin Davlat xizmatlari markazi: hujjatsiz bu shaharda hech kimsan."]],
+		"stages": [["Toshkent Siti", "Taxtapul darvozasini ko'ring", 0.0, 1.0, true, true], ["Mustaqillik maydoni", "Hazrati Imom majmuasiga boring", 0.0, 1.0, true, true],
+			["Chorsu bozori", "Chorsu bozoridan issiq non oling", 0.0, 2.0, true, true], ["poi:dxm", "Davlat xizmatlari markaziga boring", 0.0, 1.5, true, true]],
+		"outro": [["Xodima", "Navbat raqamingiz... ha, keling. Pasport uchun ariza shu yerda."]], "pay": 100000, "after": "dxm"},
 	{"t": "Yangi raqam", "giver": "Jasur", "at": "poi:dxm",
-		"intro": [["Jasur", "Ikki soatda chiqdingmi? Rekord, bratan! Endi sen ham toshkentliksan... qog'ozda."], ["Jasur", "Telefoning yo'qmi?! Toshkentda telefonsiz odam — choyxonasiz mahalladek. Bor, SIM karta ol. Chiroyli raqam so'rama, pulini o'zing to'laysan."]],
-		"stages": [["poi:sim", "Mobil aloqa do'koniga boring", 0.0, 1.5, true, true]], "after": "sim", "outro": [["Jasur", "Endi telefonda TezTaksi ilovasi ishlaydi: charchasang, taksi chaqir (TAB)."], ["Jasur", "Raqamingni Botir akaga berdim. Taksi parki egasi. Ko'p gapirmaydi, lekin gapirsa — gap."]], "pay": 50000},
-	{"t": "Avtomaktab", "giver": "Botir aka", "at": "poi:sim", "skip_if": "licence",
-		"intro": [["Botir aka", "Vaalaykum... ha, sen Jasurning odamisan. U seni maqtadi. Jasur hammani maqtaydi, shuning uchun o'zim sinayman."], ["Botir aka", "Menga haydovchi kerak. Lekin guvohnomasiz odamni mashinamga yaqin yo'latmayman. Avtomaktabga bor, imtihon pulini men to'layman."]],
-		"stages": [["poi:school", "Avtomaktabga boring", 0.0, 1.5, true, true]], "outro": [["Instruktor", "Pasportingiz bormi? Yaxshi. Avval kompyuterda 3 ta savol, keyin o'quv mashinamizda maydonchada haydaysiz. Qizil chiroqda to'xtang, hech narsaga urilmang."]], "pay": 60000, "after": "school"},
-	{"t": "Birinchi mashina", "giver": "Botir aka", "at": "poi:school", "need": "licence", "skip_if": "has_car", "car_gift": true,
-		"intro": [["Botir aka", "Guvohnoma qo'lingdami? Ko'rsat-chi... Hm, rasmda chiroyliroq ekansan."], ["Botir aka", "Mana kalit. Kobra eski, lekin halol mashina. O'ttiz yil menga xizmat qildi. Tirnasang, oyligingdan ushlayman."], ["Siz", "Rahmat, Botir aka! Avaylab haydayman."]],
-		"stages": [["Amir Temur xiyoboni", "Kobrani shahar markaziga haydang (W gaz, S tormoz, F tushish)"]], "outro": [["Botir aka (telefonda)", "Ko'rdim, svetoforda to'xtading. Yaxshi. Endi ish bor: mehmonxona oldida yo'lovchi kutyapti."]], "pay": 0},
+		"intro": [["Jasur", "Ikki soatda chiqdingmi? Rekord, bratan! Endi sen ham toshkentliksan... qog'ozda."], ["Jasur", "Telefoning yo'qmi?! Toshkentda telefonsiz odam — choyxonasiz mahalladek. Bor, SIM karta ol. Sumka egasi ham seni shu raqamdan topadi."]],
+		"stages": [["poi:sim", "Mobil aloqa do'koniga boring", 0.0, 1.5, true, true]], "after": "sim", "outro": [["Sumka egasi (telefonda)", "Alo, uka? Sumkalarimiz almashib ketibdi! Men avtomaktab oldidaman. Avtobusda keling, bekat shu yerda."], ["Jasur", "Avtobus — eng arzon yo'l: bekatda E bosib kuting, chiqqach kartani tegizing."]], "pay": 50000},
+	{"t": "Birinchi avtobus", "giver": "Jasur", "at": "poi:sim", "skip_if": "licence",
+		"intro": [["Jasur", "Bekat ana u yerda. Tablo qaysi avtobus necha daqiqada kelishini ko'rsatadi."], ["Jasur", "Avtobus kelganda E bosib chiq, yo'l kira 2 000 so'm. Avtomaktab bekatida tushasan. Sumkani almashtirib ol, men kutaman."]],
+		"stages": [["stop:sim", "Bekatga boring va avtobus kuting (E)", 0.0, 1.0, true, true], ["poi:school", "Avtobusda avtomaktabga boring", 0.0, 1.5, true, true]],
+		"outro": [["Sumka egasi", "Mana sizning sumkangiz! Ichida ona tandirining noni bor ekan, hidi butun avtobusga tarqaldi."], ["Sumka egasi", "Men shu avtomaktabda instruktorman, Botir akaning do'stiman. Yoziling, guvohnoma kerak bo'ladi."]], "pay": 30000},
+	{"t": "Avtomaktab", "giver": "Botir aka", "at": "poi:school", "skip_if": "licence",
+		"intro": [["Botir aka", "Vaalaykum... ha, sen Jasurning odamisan. U seni maqtadi. Jasur hammani maqtaydi, shuning uchun o'zim sinayman."], ["Botir aka", "Menga haydovchi kerak. Lekin guvohnomasiz odamni mashinamga yaqin yo'latmayman. Avtomaktabga yozil, imtihon pulini men to'layman."]],
+		"stages": [["poi:school", "Avtomaktabga kiring", 0.0, 1.5, true, true]], "outro": [["Instruktor", "Pasportingiz bormi? Yaxshi. Avval kompyuterda 3 ta savol, keyin o'quv mashinamizda maydonchada haydaysiz. Qizil chiroqda to'xtang, hech narsaga urilmang."]], "pay": 60000, "after": "school"},
+	{"t": "Metroda parkka", "giver": "Botir aka", "at": "poi:school", "need": "licence", "skip_if": "has_car",
+		"intro": [["Botir aka (telefonda)", "Guvohnoma oldingmi? Barakalla. Endi parkimga kel, G'afur G'ulom bekati yonida."], ["Botir aka (telefonda)", "Metroda kel: Chorsu bekatiga tush, karta ol, turniketdan o't, poyezdga chiq. Toshkent metrosini ko'rmagan odam Toshkentni ko'rmagan."]],
+		"stages": [["metro:Chorsu", "Chorsu metro bekatiga tushing (E)", 0.0, 1.0, true, true], ["metro:Gʻafur", "G'afur G'ulom bekatida chiqing", 0.0, 1.0, true, true]],
+		"outro": [["Botir aka", "Metroni ham o'rganding. Endi seni hech qayerda adashmaysan deb o'ylayman."]], "pay": 20000},
+	{"t": "Birinchi mashina", "giver": "Botir aka", "at": "metro:Gʻafur", "need": "licence", "skip_if": "has_car", "car_gift": true,
+		"intro": [["Botir aka", "Guvohnomangni ko'rsat-chi... Hm, rasmda chiroyliroq ekansan."], ["Botir aka", "Mana kalit. Kobra eski, lekin halol mashina. O'ttiz yil menga xizmat qildi. Tirnasang, oyligingdan ushlayman."], ["Siz", "Rahmat, Botir aka! Avaylab haydayman."]],
+		"stages": [["Amir Temur xiyoboni", "Kobrani Shayx Xovendi maqbarasi oldiga haydang (W gaz, S tormoz, F tushish)"]], "outro": [["Botir aka (telefonda)", "Ko'rdim, svetoforda to'xtading. Yaxshi. Endi ish bor: Ko'kaldosh oldida yo'lovchi kutyapti."]], "pay": 0},
 	{"t": "Botir akaning taksisi", "giver": "Botir aka", "at": "Amir Temur xiyoboni",
-		"intro": [["Botir aka", "Taksi ishi oddiy: yo'lovchini ol, aytgan joyiga eltib qo'y, pulni ol. Gapga solma, musiqani baland qo'yma."], ["Botir aka", "Mehmonxona oldida yo'lovchi kutyapti. Chorsuga olib bor. Svetoforda ham to'xta — bu Farg'ona emas."]],
+		"intro": [["Botir aka", "Taksi ishi oddiy: yo'lovchini ol, aytgan joyiga eltib qo'y, pulni ol. Gapga solma, musiqani baland qo'yma."], ["Botir aka", "Ko'kaldosh madrasasi oldida yo'lovchi kutyapti. Chorsuga olib bor. Svetoforda ham to'xta — bu Qarshi emas."]],
 		"stages": [["\"O'zbekiston\" mehmonxonasi", "Yo'lovchini oling"], ["Chorsu bozori", "Yo'lovchini Chorsuga olib boring"]],
 		"outro": [["Botir aka", "Hm. Yomon emas. Mashinani tirnamading, yo'lovchini qo'rqitmading. Ertaga yana kel."]], "pay": 150000},
 	{"t": "Issiq non", "giver": "Botir aka", "at": "Chorsu bozori",
@@ -52,7 +62,7 @@ const MISSIONS := [
 		"intro": [["Botir aka", "Sardorning mashinasi senikidan qimmat, lekin uyqusi senikidan yomon. Uzoqroq yur. Pochtaga odam kerak — kam pul, tinch uyqu."]],
 		"stages": [["poi:post", "Posilkalarni oling", 0.0, 1.5, true, true], ["Toshkent Siti", "Sitiga yetkazing", 100.0]], "outro": [["Pochtachi", "Rahmat! Sizday odamlar kam."]], "pay": 200000, "rep": 4},
 	{"t": "Tungi poyga", "giver": "Jasur", "at": "Toshkent Siti",
-		"intro": [["Jasur", "Bugun kechasi Siti yonida yigitlar yig'iladi. Hammasi \"men eng tez\" deydi. Bir sen ham ko'rsat, Farg'ona sharafi uchun!"]],
+		"intro": [["Jasur", "Bugun kechasi Siti yonida yigitlar yig'iladi. Hammasi \"men eng tez\" deydi. Bir sen ham ko'rsat, Qashqadaryo sharafi uchun!"]],
 		"stages": [[Vector2(240, 120), "Poyga: 1-nuqta", 0.0, 0.0, false], [Vector2(480, 360), "Poyga: 2-nuqta", 0.0, 0.0, false], [Vector2(240, -120), "Poyga: marraga!", 0.0, 0.0, false]],
 		"timer": 75.0, "outro": [["Jasur", "Ular hali ham marrani qidiryapti! Bratan, sen afsonasan. Faqat onamga aytma, u meni poygachi deb o'ylamasin."]], "pay": 400000},
 	{"t": "Bozordagi janjal", "giver": "Sotuvchi", "at": "Chorsu bozori",
@@ -385,10 +395,33 @@ func _pos(p) -> Vector2:
 	if s.begins_with("poi:"):
 		var v: Vector3 = main.city.poi_nodes[s.substr(4)]
 		return main.safety.free_point(Vector2(v.x, v.z))
+	if s.begins_with("metro:") or s.begins_with("stop:"):
+		return _special_pos(s)
+	s = String(main.jobs.ALIAS.get(s, s))
 	for pl in main.jobs.PLACES:
 		if pl[0] == s:
 			return pl[1]
 	return Vector2.ZERO
+
+## "metro:<nom>" = shu metro bekati kirishi (nom boshlanishi bo'yicha, bo'lmasa eng yaqini);
+## "stop:<poi id>" = shu joyga eng yaqin avtobus bekati.
+func _special_pos(s: String) -> Vector2:
+	var city = main.city
+	if s.begins_with("metro:"):
+		var nm := s.substr(6)
+		for ms in city.metro:
+			if String(ms[0]).begins_with(nm):
+				return ms[1]
+		return city.metro[0][1] if city.metro.size() > 0 else city.spawn
+	var v: Vector3 = city.poi_nodes.get(s.substr(5), Vector3(city.spawn.x, 0, city.spawn.y))
+	var best := Vector2(v.x, v.z)
+	var bd := INF
+	for b in city.bus_stops:
+		var d := (b as Vector2).distance_to(Vector2(v.x, v.z))
+		if d < bd and d > 25.0:
+			bd = d
+			best = b
+	return best
 
 func _pname(p) -> String:
 	if p is Vector2:
@@ -398,7 +431,11 @@ func _pname(p) -> String:
 		for pz in main.city.POIS:
 			if pz["id"] == s.substr(4):
 				return pz["name"]
-	return s
+	if s.begins_with("metro:"):
+		return "\"%s\" metro bekati" % s.substr(6)
+	if s.begins_with("stop:"):
+		return "Avtobus bekati"
+	return String(main.jobs.ALIAS.get(s, s))
 
 ## Hozirgi missiya (yo'lga mos kelmaydiganlari o'tkazib yuboriladi).
 func current() -> Dictionary:

@@ -137,7 +137,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 125. [Q] 47-band: yamoq asfalt to'rtburchaklari, chekkasi qora bitum chizig'i — XAR
 126. [Q] 48-band: yomg'irdan keyin chuqurlarda ko'lmak, asta quriydi — XAR
 127. [Q] 49-band: yo'l bo'ylab mayda yoriqlar to'ri (alligator) eski ko'chalarda — XAR
-128. [Q] 53-75 bandlar: yo'l belgilari partiyasi — OSM dagi barcha belgilar to'liq, o'z chizgan teksturamiz — XAR
+128. [Q] 53-75 bandlar: yo'l belgilari partiyasi — OSM dagi barcha belgilar to'liq, o'z chizgan teksturamiz — XAR (bajarildi)
 129. [Q] 76-80 bandlar: bordyur balandligi ko'cha turiga qarab (prospekt 18 sm, mahalla 8 sm, ba'zan yo'q) — XAR
 130. [Q] 82-86 bandlar: trotuar plitasi turlari (yangi bruschatka, eski asfalt, singan plita) — XAR
 131. [Q] 92-band: ariq suvi mavsumga qarab (bahor to'la, kuz quruq) — XAR
@@ -179,14 +179,14 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 167. [Z] Gaz quvurlari darvozalar ustidan ko'prik bo'lib o'tishi (mahallaga xos) — XAR
 168. [Q] Yo'l yoqasida elektr ustunlari va simlar (Shayxontohurda ko'p) — sim chiziqlari osilib turadi — XAR
 169. [Q] Svetofor ustunlari va kamera ustunlari (radar) bir uslubda — XAR
-170. [Q] Yo'l chetida "Ehtiyot bo'ling, bolalar" belgisi maktablar yonida — XAR
+170. [Q] Yo'l chetida "Ehtiyot bo'ling, bolalar" belgisi maktablar yonida — XAR (bajarildi)
 171. [Q] Maktab oldida sariq-qora zebra va tezlik bumplari — XAR
 172. [Q] Masjid oldida juma kuni mashinalar ikki qator turishi (tirbandlik) — vaqt bo'yicha — XAR
 173. [T] Yo'l chiziqlari yo'l chetidan chiqib ketgan joylar (keng burilishlarda) — XAR
 174. [T] Kolliziya: trotuar bordyuridan mashina sakrab ketishi (juda baland kolliziya) — XAR
 175. [T] Kolliziya: piyoda bordyurga qoqilib qolishi (step height) — XAR
 176. [Q] Yo'l ustidagi yozuvlar: "AVTOBUS", "TAKSI", "STOP" — o'zbekcha, kirill aralash eski joylarda — XAR
-177. [Q] Tor ko'chalarda bir tomonlama harakat belgilari — OSM oneway bo'yicha — XAR
+177. [Q] Tor ko'chalarda bir tomonlama harakat belgilari — OSM oneway bo'yicha — XAR (bajarildi)
 178. [K] Yo'l kengliklarini haqiqiy o'lchov bilan solishtirish (OSM lanes/width teglari) — XAR
 179. [Q] Lanes tegi bor yo'llarda chiziqlar soni aynan teg bo'yicha — XAR
 180. [Q] Burilish yo'laklari (turn lanes) OSM turn:lanes bo'yicha strelkalar — XAR
@@ -796,7 +796,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 760. [Q] AI mashinalar eskirgan/toza/chang — har xil holatda — XAR
 761. [Q] Parkovka: AI mashinalar ko'cha chetiga to'xtab, odam tushib ketadi — XAR
 762. [Q] Hovlilardan mashina chiqishi va kirishi — XAR
-763. [Q] Trafik faqat Shayxontohur grafida (play_rect) — chegaradan tashqariga chiqmaydi, qaytib keladi — XAR
+763. [Q] Trafik faqat Shayxontohur grafida (play_rect) — chegaradan tashqariga chiqmaydi, qaytib keladi — XAR (bajarildi)
 764. [T] AI mashinalar bir-biriga kirib qolishi chorrahada — XAR
 765. [T] AI mashinalar burilishda trotuarga chiqishi — XAR
 766. [T] AI mashinalar to'xtab qolib, qayta jo'namasligi (deadlock) — XAR
@@ -1204,19 +1204,19 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 
 ## T. Animatsiyalar (o'zimiz va bake qilingan kutubxona) (1141-1225, navbat 5)
 
-1141. [Q] DXM jarayoni animatsiyalari: chipta olish, kutish, hujjat berish, suratga tushish, barmoq izi, imzo — ANI
-1142. [Q] O'tirish va turish: stul, skameyka, so'ri (chordona), mashina o'rindig'i — ANI
-1143. [Q] Choyxonada choy quyish, piyola ushlash, non sindirish — ANI
-1144. [Q] Ovqat yeyish: qoshiq, qo'l bilan osh, somsa — ANI
+1141. [Q] DXM jarayoni animatsiyalari: chipta olish, kutish, hujjat berish, suratga tushish, barmoq izi, imzo — ANI (bajarildi)
+1142. [Q] O'tirish va turish: stul, skameyka, so'ri (chordona), mashina o'rindig'i — ANI (qisman)
+1143. [Q] Choyxonada choy quyish, piyola ushlash, non sindirish — ANI (qisman)
+1144. [Q] Ovqat yeyish: qoshiq, qo'l bilan osh, somsa — ANI (qisman)
 1145. [Q] Do'konda javondan olish, savatga solish, kassaga qo'yish — ANI
-1146. [Q] Pul berish va olish, karta terminalga tegizish — ANI
+1146. [Q] Pul berish va olish, karta terminalga tegizish — ANI (qisman)
 1147. [Q] Telefonni olish, qarash, qulog'iga tutish — ANI
 1148. [Q] Eshik ochish ichkariga va tashqariga (kutubxonada bor) — bake va moslash — ANI
 1149. [Q] Mashinaga minish/tushish (bor) — eshik ochilishi bilan sinxron — ANI (qisman)
 1150. [Q] Mashina haydash: rul burish, uzatma almashtirish, signal — ANI
 1151. [Q] Avtobusda tutqichni ushlab turish, validatorga karta tegizish — ANI
 1152. [Q] Eskalatorda turish — ANI
-1153. [Q] Salomlashish: qo'l berish, qo'lni ko'ksiga qo'yish (o'zbekcha) — ANI
+1153. [Q] Salomlashish: qo'l berish, qo'lni ko'ksiga qo'yish (o'zbekcha) — ANI (qisman)
 1154. [Q] Ta'zim va hurmat ishoralari keksalarga — ANI
 1155. [Q] Namoz o'qish (bor) — masjidda, hurmatli kamera — ANI (qisman)
 1156. [Q] Poyabzal yechish va kiyish (masjid, uyga kirish) — ANI
@@ -1228,13 +1228,13 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1162. [Q] Ko'tarish va olib yurish: sumka, quti, qop — ANI
 1163. [Q] Arava itarish — ANI
 1164. [Q] Yugurish, sakrash, to'siqdan oshish (bor) — moslash — ANI (qisman)
-1165. [Q] Zinadan chiqish va tushish (oyoq pog'onaga to'g'ri tushadi — IK) — ANI
-1166. [Q] Qiyalikda yurish (relyef bilan) — oyoq IK — ANI
+1165. [Q] Zinadan chiqish va tushish (oyoq pog'onaga to'g'ri tushadi — IK) — ANI (qisman)
+1166. [Q] Qiyalikda yurish (relyef bilan) — oyoq IK — ANI (qisman)
 1167. [Q] Qo'l jangi zarbalari va himoya (bor) — o'yinchi va NPC — ANI (qisman)
 1168. [Q] Yiqilish va turish (ragdoll aralash) — ANI
 1169. [Q] Jarohatlangan yurish — ANI
 1170. [Q] Mast yurish (18+ qoidaga mos, kam) — ANI
-1171. [Q] Kutish holatlari: soatga qarash, cho'ntak kovlash, telefon — ANI
+1171. [Q] Kutish holatlari: soatga qarash, cho'ntak kovlash, telefon — ANI (qisman)
 1172. [Q] Suhbat ishoralari: bosh irg'ash, qo'l harakati, kulish — ANI
 1173. [Q] Sotuvchi chaqirig'i ishorasi (bozor) — ANI
 1174. [Q] Savdolashish ishoralari (qo'l silkish, "yo'q" ishorasi) — ANI
@@ -1250,7 +1250,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1184. [T] O'tirganda tananing stulga kirib ketishi — ANI
 1185. [T] Animatsiyalar orasida keskin o'tish — blend vaqtlari — ANI
 1186. [K] Har animatsiyani 3 xil gavda o'lchamida tekshirish (odamlar xilma-xilligi bilan) — ANI
-1187. [Q] Animatsiya kutubxonasi ro'yxati (nomi, manba, litsenziya) tools/ da — ANI
+1187. [Q] Animatsiya kutubxonasi ro'yxati (nomi, manba, litsenziya) tools/ da — ANI (qisman)
 1188. [O] Xom Mixamo fayllarini repoga qo'shmaslik (faqat bake) — mavjud xomlarini tekshirish — ANI
 1189. [Q] Choyxonada so'rida yonboshlab o'tirish — ANI
 1190. [Q] Non ko'tarish (bir nechta non bag'riga bosib) — ANI
@@ -1281,7 +1281,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1215. [Q] Hujjatni muhrlash (xodim) — ANI
 1216. [Q] Kassir pul sanashi (Counting bor) — ANI
 1217. [Q] Ofitsiant patnis ko'tarib yurishi — ANI
-1218. [Q] Choy quyish (choynakdan piyolaga uch marta qaytarish odati) — ANI
+1218. [Q] Choy quyish (choynakdan piyolaga uch marta qaytarish odati) — ANI (qisman)
 1219. [Q] Animatsiya tezligi va qadam uzunligi har gavda o'lchamiga moslash (oyoq sirpanmasin) — ANI
 1220. [Q] Yurish uslublari: shoshqaloq, sokin, keksa, bola, charchagan — ANI
 1221. [Q] Eshik tutqichiga qo'l to'g'ri tushishi (IK) — ANI
@@ -2076,7 +2076,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1950. [Q] M-xaritada metro va avtobus qatlamlari — XAR
 1951. [Q] M-xaritada radar kameralar qatlami (bor) — Shayxontohurdagilarni tekshirish — XAR (qisman)
 1952. [T] GPS yo'li bir tomonlama ko'chaga teskari kirishi — XAR
-1953. [T] GPS yo'li chegaradan (play_rect) tashqariga chiqishi — XAR
+1953. [T] GPS yo'li chegaradan (play_rect) tashqariga chiqishi — XAR (bajarildi)
 1954. [K] Xarita va o'yin dunyosidagi joylar mosligi (10 nuqtada) — XAR
 1955. [Q] GPS da "eng tez", "eng qisqa", "radarlarsiz" variantlari — XAR
 1956. [Q] M-xaritada belgi qo'yish (o'z nuqtasi) va unga yo'l — XAR

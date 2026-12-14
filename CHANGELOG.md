@@ -1,5 +1,11 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.57 (2026-12-14)
+- Yangi interfeys "Tungi shahar" (prototip asosida) endi standart: HUD, bosh menyu, pauza va xarita, telefon, tezkor g'ildirak, jarimalar, yuklanish. Eski "Ko'k lavha" Sozlamalar > Qulaylik bo'limida qoldi.
+- O'yinda faqat Shayxontohur tumani qoldi. Uy, joylar, metro bekatlari, qamoq va navigator shu tuman ichida.
+- Yangi boshlanish: Qashqadaryodan kelgan avtobus, Taxtapuldagi tog'aning hovlisi, sumka almashib ketadi. Mahallani piyoda tanish (Taxtapul darvozasi, Hazrati Imom, Chorsu), keyin pasport, SIM karta, birinchi avtobus, avtomaktab, metroda Botir akaning parkiga borish, birinchi mashina.
+- Shayxontohur ko'chalarida yo'l belgilari, sun'iy notekisliklar, chuqurchalar va ko'lmaklar.
+
 ## v0.9.56 (2026-12-14)
 - Shayxontohur ko'chalari bo'yida ariqlar oqadi.
 - Yo'laklar va bordyurlar ko'cha turiga qarab: mahallada eski asfalt yo'lak, katta ko'chalarda oq-qora bordyur.

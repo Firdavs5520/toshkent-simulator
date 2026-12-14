@@ -84,6 +84,7 @@ var _near_seat: Dictionary = {}
 var _busy := false
 var _bound := 0.0
 var _hold := 0.0
+var _paid_card := false           # oxirgi to'lov kartadan (animatsiya uchun)
 var _rng := RandomNumberGenerator.new()
 var _layer: CanvasLayer
 var _ui: Control
@@ -294,6 +295,8 @@ func _do_leave() -> void:
 	f.facing = ret_facing + PI
 	f.model.rotation.y = f.facing
 	Humanoid.prop(f.model, "cup", false)
+	_wait_idle(false)
+	f.act_t = 0.0
 	Humanoid.play(f.model, "Idle")
 	f.reset_physics_interpolation()
 	if room:
@@ -988,6 +991,66 @@ func _build_dxm(w: float, d: float) -> void:
 static func _win_x(i: int) -> float:
 	return 7.5 - float(i) * 5.0
 
+# ----- O'yinchi va xodima harakatlari (o'zimizning O_ kliplar: tools/anim/author_clips.gd) -----
+
+## O'yinchini 3-oyna peshtaxtasi oldiga, qurilma ro'parasiga qo'yadi: o'ng qo'l qurilmaga tushadi.
+func _at_counter(dev_x: float) -> void:
+	var f = main.foot
+	f.position = origin + Vector3(dev_x + 0.12, 0.05, float(ROOMS["dxm"]["d"]) - 2.85)
+	f.velocity = Vector3.ZERO
+	f.facing = 0.0
+	f.model.rotation.y = 0.0
+	f.reset_physics_interpolation()
+
+## O'yinchi animatsiyasi (t < 0: klip uzunligicha). prop "" qo'ldagi buyumni yashiradi.
+func _pact(anim: String, t := -1.0, prop := "") -> void:
+	var f = main.foot
+	if f == null or f.model == null or not Humanoid.has_anim(f.model, anim):
+		return
+	Humanoid.prop(f.model, prop, prop != "")
+	f.act(anim, Humanoid.anim_len(f.model, anim) if t < 0.0 else t)
+
+## O'yinchini oddiy holatga qaytaradi (qo'ldagi buyum yashiriladi).
+func _pfree() -> void:
+	var f = main.foot
+	if f == null or f.model == null:
+		return
+	Humanoid.prop(f.model, "", false)
+	f.act_t = 0.0
+	Humanoid.play(f.model, "Idle")
+
+## Navbat kutganda o'yinchi tik turib tabloga qaraydi (Idle o'rniga O_WaitBoard).
+func _wait_idle(on: bool) -> void:
+	var f = main.foot
+	if f == null or f.model == null:
+		return
+	if on and Humanoid.has_anim(f.model, "O_WaitBoard"):
+		if not f.model.has_meta("idle0"):
+			f.model.set_meta("idle0", f.model.get_meta("idle", "Idle"))
+		f.model.set_meta("idle", "O_WaitBoard")
+	elif f.model.has_meta("idle0"):
+		f.model.set_meta("idle", f.model.get_meta("idle0"))
+		f.model.remove_meta("idle0")
+
+## 3-oyna xodimasi bir necha soniya boshqa harakat qiladi, keyin yana kompyuterda yozadi.
+func _clerk(anim: String, t := 3.5) -> void:
+	var c: Node3D = npcs.get("Xodima")
+	if c == null or not is_instance_valid(c) or not Humanoid.has_anim(c, anim):
+		return
+	Humanoid.play(c, anim)
+	get_tree().create_timer(t).timeout.connect(func():
+		if is_instance_valid(c):
+			Humanoid.play(c, "M_Type"))
+
+func _ticket_anim() -> void:
+	_pact("M_Button", 1.2)
+	await _wait(1.1)
+	_pact("O_TicketLook", -1.0, "ticket")
+	await _wait(2.5)
+	if String(dx.get("stage", "")) == "wait":
+		_pfree()
+		_wait_idle(true)
+
 func _upd_board() -> void:
 	if _board == null:
 		return
@@ -1043,6 +1106,7 @@ func take_ticket() -> void:
 	main.hud.toast("Chiptangiz: %s. Tabloni kuzating" % _ticket_name(int(dx["ticket"])), UI.GOLD)
 	_upd_board()
 	_upd_ticket()
+	_ticket_anim()
 
 ## Burchakdagi navbat tablosi: "SIZ" va "HOZIR" raqamlari, pastda izoh. Navbat kelganda karta yonadi.
 func _build_ticket_card() -> Control:
@@ -1105,6 +1169,9 @@ func _dxm_tick(delta: float) -> void:
 			_next_call()
 	elif st == "finger":
 		if _near.get("id", "") == "win" and not seated and not panel_open and Input.is_action_pressed("interact"):
+			if _hold <= 0.0:
+				_at_counter(_win_x(2) + 0.2)
+				_pact("O_Finger", FINGER_T + 2.0)
 			_hold += delta
 			if _hold >= FINGER_T:
 				finger_done()
@@ -1122,6 +1189,7 @@ func _next_call() -> void:
 	Sound.ui("msg", -8.0)
 	if n == int(dx["ticket"]):
 		dx["stage"] = "window"
+		_wait_idle(false)
 		main.hud.toast("%s → 3-OYNA. Navbatingiz keldi!" % _ticket_name(n), UI.NEON)
 		_say("Tablo", "%s raqamli fuqaro, 3-oynaga marhamat." % _ticket_name(n))
 	else:
@@ -1179,6 +1247,9 @@ func _win_cb() -> void:
 		"window":
 			dx["stage"] = "form"
 			_upd_ticket()
+			_at_counter(_win_x(2))
+			_pact("O_Salom")
+			_clerk("M_SitTalk", 6.0)
 			main.story.say([["Xodima", "Assalomu alaykum! %s? Pasport, birinchi marta. Ariza-anketani to'ldiring." % _ticket_name(int(dx["ticket"]))],
 				["Siz", "Ha, birinchi marta. Toshkentga yangi keldim."],
 				["Xodima", "Hammasi to'g'ri yozilsin: ism-familiya kartaga shunday chiqadi."]], open_form)
@@ -1210,6 +1281,8 @@ func open_form() -> void:
 		f = {"fam": hh["fam"], "ism": hh["ism"], "ota": hh["ota"], "day": hh["day"], "mon": hh["mon"], "year": hh["year"], "sex": 0,
 			"place": clampi(int(hh["place"]), 0, BIRTH_PLACES.size() - 1)}
 	var vb := _open_panel("Ariza-anketa · Biometrik pasport", 640, 640)
+	_at_counter(_win_x(2) + 0.7)
+	_pact("O_Sign", 600.0, "pen")   # panel ochilgandan keyin: _open_panel eski harakatni to'xtatadi
 	_txt(vb, "Ma'lumotlar lotin harflarida, hujjatdagidek yoziladi.", 15, Color(0.7, 0.8, 0.85))
 	var fields := {}
 	for k in [["fam", "Familiya"], ["ism", "Ism"], ["ota", "Otasining ismi"]]:
@@ -1297,11 +1370,21 @@ func submit_form(f: Dictionary) -> String:
 	dx["form"] = f
 	dx["stage"] = "pay"
 	Sound.ui("ui_click", -6.0)
+	if main.foot and inside == "dxm":
+		_at_counter(_win_x(2))
+		_pact("O_GiveDoc", -1.0, "doc")
+		_clerk("M_SitTalk", 4.0)
 	main.story.say([["Xodima", "Rahmat, %s %s. Endi davlat boji: %s so'm. Karta yoki naqd?" % [String(f["ism"]).capitalize(), String(f["fam"]).capitalize(), UI.fmt(main.menus.PRICE_PASSPORT)]]], _dxm_pay)
 	return ""
 
 func _dxm_pay() -> void:
 	_pay_panel("Davlat boji · pasport", int(main.menus.PRICE_PASSPORT), "Pasport boji", func():
+		if _paid_card:
+			_at_counter(_win_x(2) - 1.1)
+			_pact("O_CardTap", -1.0, "card")
+		else:
+			_at_counter(_win_x(2))
+			_pact("O_GiveDoc", -1.0, "cash")
 		dx["stage"] = "photo"
 		main.story.say([["Xodima", "To'lov qabul qilindi, kvitansiya chiqdi. Endi kameraga qarang: suratga olamiz."],
 			["Xodima", "Ko'zoynak yo'q, bosh kiyim yo'q, jilmaymang. Tayyormisiz?"]], take_photo))
@@ -1319,6 +1402,7 @@ func _pay_panel(head: String, sum: int, reason: String, on_ok: Callable) -> void
 				err.text = "Pul yetmaydi: yana %s so'm kerak. Ishlab keling (taksi, yetkazish)." % UI.fmt(sum - int(main.state.money))
 				Sound.ui("ui_error", -6.0)
 				return
+			_paid_card = hw.begins_with("Bank")
 			main.state.add_money(-sum, reason)
 			Sound.ui("cash", -6.0)
 			main.hud.toast(("Karta: " if hw.begins_with("Bank") else "Naqd: ") + "%s so'm to'landi" % UI.fmt(sum), UI.NEON)
@@ -1339,7 +1423,8 @@ func take_photo() -> void:
 	var to: Vector3 = camp - f.position
 	f.facing = atan2(to.x, to.z)
 	f.model.rotation.y = f.facing
-	Humanoid.play(f.model, "Idle")
+	Humanoid.prop(f.model, "", false)
+	_pact("O_PhotoPose", 30.0)
 	main.free_cam = true
 	var head: Vector3 = f.position + Vector3(0, 1.6, 0)
 	main.cam.global_position = head + (camp - head).normalized() * 0.95 + Vector3(0, 0.04, 0)
@@ -1379,6 +1464,7 @@ func take_photo() -> void:
 	main.free_cam = false
 	main._snap_camera()
 	lock = false
+	_pfree()
 	dx["stage"] = "finger"
 	_hold = 0.0
 	_say("Xodima", "Zo'r chiqdi. Endi o'ng qo'l ko'rsatkich barmog'ini skanerga qo'ying va bosib turing.")
@@ -1386,6 +1472,7 @@ func take_photo() -> void:
 func finger_done() -> void:
 	dx["stage"] = "sign"
 	_hold = 0.0
+	_pfree()
 	Sound.ui("ui_open", -6.0)
 	main.hud.toast("Barmoq izi olindi ✓", UI.NEON)
 	main.story.say([["Xodima", "Barmoq izi bazaga tushdi. Oxirgisi: planshetga imzo cheking."]], _dxm_sign)
@@ -1393,8 +1480,11 @@ func finger_done() -> void:
 func _dxm_sign() -> void:
 	_sign_panel("Elektron imzo", "Imzoingiz ID kartaga tushadi. Sichqoncha bilan chizing.", func(strokes: Array):
 		sign_done(strokes))
+	_at_counter(_win_x(2) + 0.7)
+	_pact("O_Sign", 600.0, "pen")
 
 func sign_done(strokes: Array) -> void:
+	_pfree()
 	dx["sign"] = strokes
 	dx["stage"] = "print"
 	_say("Xodima", "Hammasi tayyor. Karta chop etilyapti, bir daqiqa kuting.")
@@ -1404,6 +1494,18 @@ func sign_done(strokes: Array) -> void:
 	dx["stage"] = "take"
 	Sound.ui("msg", -6.0)
 	main.hud.toast("ID kartangiz tayyor: 3-oynadan oling", UI.GOLD)
+
+func _take_card_anim() -> void:
+	if main.foot == null or inside != "dxm":
+		return
+	_at_counter(_win_x(2))
+	_pact("O_TakeCard", -1.0, "card")
+	await _wait(3.0)
+	if inside == "dxm":
+		_pact("O_Salom")
+		await _wait(2.6)
+		if inside == "dxm":
+			_pfree()
 
 ## 14 xonali JShShIR: jins va asr, tug'ilgan sana (KKOOYY), tuman kodi, tartib raqam, nazorat raqami.
 static func make_pinfl(f: Dictionary, rg: RandomNumberGenerator) -> String:
@@ -1497,6 +1599,7 @@ func give_id() -> void:
 		(dx["photo"] as Image).save_png("user://id_photo.png")
 	dx["stage"] = "done"
 	_ticket_l.visible = false
+	_take_card_anim()
 	st.message("DXM", "Biometrik ID kartangiz berildi. Karta: %s · JShShIR: %s. Telefon → Hujjatlar." % [c.get("no", ""), c.get("pinfl", "")])
 	Sound.ui("mission_done", -6.0)
 	main.hud.toast("ID karta olindi! Endi SIM karta olishingiz mumkin", UI.NEON)
@@ -2645,6 +2748,8 @@ func _close_panel() -> void:
 	if _panel and is_instance_valid(_panel):
 		_panel.queue_free()
 	_panel = null
+	if main and main.foot and main.foot.act_t > 60.0:
+		_pfree()   # anketa/imzo paytidagi uzun harakat to'xtaydi
 	if panel_open:
 		panel_open = false
 		if main and not main.ui_open():

@@ -37,6 +37,9 @@ const MAP_PX := 250.0
 const STYLES := ["shisha", "tablo", "dasturxon", "minimal"]
 const ICE := Color(0.62, 0.88, 1.0)   # gumbaz koshinidan olingan yengil urg'u (shisha uslubi)
 
+const HudNeo = preload("res://scripts/hud_neo.gd")
+var neo: Control = null   # "Tungi shahar" HUD (UI prototipi, v0.9.56); null = Ko'k lavha
+
 ## Joriy uslub (sozlamadagi "hud_style").
 static var STYLE := "shisha"
 
@@ -1561,6 +1564,12 @@ func _build_shisha(m, city) -> void:
 	add_child(sig_icon)
 	if FrostPanel.lavha:
 		_lavha_restyle()
+	if String(main.settings.data.get("hud_look", "neo")) == "neo":
+		neo = HudNeo.new()
+		add_child(neo)
+		neo.setup(main, self)
+		neo.adopt_map(map)
+		_neo_hide()
 
 ## Ko'k lavha (Firdavs tanlovi 10:43): shisha HUD tugunlari qoladi, faqat ko'rinishi Toshkent ko'cha lavhalariga
 ## almashadi: xarita to'rtburchak ko'k plastinkada, ko'cha nomi alohida lavhada, pul oq emal lavhada (o'ng tepa),
@@ -1696,6 +1705,12 @@ func _lavha_restyle() -> void:
 	spd_box.add_child(lav_gauge)
 	UI.anchor(dmg_sil, 1, 1, 1, 1, -SM - 690, -SM - 150, -SM - 610, -SM - 20)
 	UI.anchor(sig_icon, 1, 1, 1, 1, -SM - 690, -SM - 250, -SM - 620, -SM - 160)
+
+## Tungi shahar rejimi: eski HUD tugunlari ko'rinmaydi (ma'lumotni hisoblashda davom etadi).
+func _neo_hide() -> void:
+	for n in [map_box, needs_box, street_box, cluster, spd_box, dmg_sil, sig_icon, toast_l]:
+		if n != null and n.visible:
+			n.visible = false
 
 var lav_hol: Control        # 67: bayram belgisi
 var lav_street_plate: Plate
@@ -3238,6 +3253,9 @@ func toast(t: String, color := UI.NEON) -> void:
 		elif kind == "calm":
 			Sound.ui("ui_back", -14.0)
 			_snd_t = 0.8
+	if neo != null:
+		neo.toast(who, t, HudNeo.C_HP if kind == "coin" else (HudNeo.C_RED if kind == "warn" else (HudNeo.C_GOLD if kind == "flag" else HudNeo.C_CYAN)))
+		return
 	if STYLE == "shisha":
 		_toast_shisha(kind, who, t)
 		return
@@ -3999,6 +4017,9 @@ func _sl_process(delta: float) -> void:
 		refresh()
 		if lav_num != null:
 			_lav_refresh()
+		if neo != null:
+			neo.update(delta)
+			_neo_hide()
 		# manzil ustidagi masofa (nom emas: belgilar qoidasi)
 		if main.marker != null and main.marker.visible and main.marker_label != null:
 			var mp3: Vector3 = main.player_pos()
