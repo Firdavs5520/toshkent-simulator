@@ -28,6 +28,9 @@ func run(m) -> void:
 	if "--tourbus" in OS.get_cmdline_user_args():
 		await _bus_test()
 		return
+	if "--tourbumps" in OS.get_cmdline_user_args():
+		await _bump_shots()
+		return
 	var city = main.city
 	var g = city.graph
 	var pts: Array = []
@@ -586,4 +589,56 @@ func _kiosk_shots() -> void:
 		shot += 1
 	idx.close()
 	print("[tour] kiosk shots ", shot)
+	get_tree().quit()
+
+
+## --tourbumps: road_bump_at (CPU) shader chizgan chuqur/lyuk ustiga tushadimi: qizil/ko'k nuqta + yuqoridan kadr.
+func _bump_shots() -> void:
+	var cam: Camera3D = main.get_viewport().get_camera_3d()
+	var city = main.city
+	main.free_cam = true
+	main.hud.visible = false
+	var found: Array = []
+	for c: Vector2 in [Vector2(1289, 3160), Vector2(3216, 2932), Vector2(1850, 3000), Vector2(2600, 2400)]:
+		var x := c.x - 60.0
+		while x < c.x + 60.0 and found.size() < 400:
+			var z := c.y - 60.0
+			while z < c.y + 60.0:
+				var k: int = city.road_bump_at(Vector2(x, z))
+				if k > 0:
+					found.append([Vector2(x, z), k])
+				z += 0.3
+			x += 0.3
+	print("[bumps] found ", found.size())
+	var mr := StandardMaterial3D.new(); mr.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mr.albedo_color = Color(1, 0, 0)
+	var mb := StandardMaterial3D.new(); mb.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mb.albedo_color = Color(0, 0.5, 1)
+	var sm := SphereMesh.new(); sm.radius = 0.035; sm.height = 0.07
+	for f in (found if not "--bumpclean" in OS.get_cmdline_user_args() else []):
+		var mi := MeshInstance3D.new(); mi.mesh = sm
+		mi.material_override = mr if f[1] == 1 else mb
+		main.add_child(mi)
+		mi.global_position = Vector3(f[0].x, 0.12, f[0].y)
+	# har turdan bir nechta: kadr markazi
+	var picks: Array = []
+	for want in [1, 2]:
+		var last := Vector2(INF, INF)
+		for f in found:
+			if f[1] == want and (f[0] as Vector2).distance_to(last) > 20.0 and picks.size() < (3 if want == 1 else 6):
+				picks.append(f); last = f[0]
+	var i := 0
+	for f in picks:
+		var p: Vector2 = f[0]
+		main.car.reset_to(Vector3(p.x + 40, 0.5, p.y + 40), 0.0)
+		cam.global_position = Vector3(p.x, 4.5, p.y + 0.01)
+		cam.look_at(Vector3(p.x, 0.0, p.y), Vector3(0, 0, -1))
+		for fr in 12:
+			await get_tree().process_frame
+		await main._shot("/tmp/tour/bump_%d_%s.png" % [i, "chuqur" if f[1] == 1 else "lyuk"])
+		i += 1
+		if f[1] == 2 and i == picks.size() - 1:      # oxirgi lyuk: yaqindan, yozuv ko'rinsin
+			cam.global_position = Vector3(p.x + 0.9, 1.1, p.y + 0.9)
+			cam.look_at(Vector3(p.x, 0.0, p.y), Vector3.UP)
+			for fr in 8:
+				await get_tree().process_frame
+			await main._shot("/tmp/tour/bump_lyuk_yaqin.png")
 	get_tree().quit()

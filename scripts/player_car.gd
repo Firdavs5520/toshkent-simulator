@@ -269,6 +269,7 @@ func drive(delta: float, inp: Dictionary, fuel: float, health: float) -> float:
 	else:
 		model.rotation.z = dyn.roll
 		model.rotation.x = dyn.pitch
+	_road_bumps(delta, fwd, left)
 	for w in model.get_meta("wheels"):
 		(w[1] as Node3D).rotation.x += (0.0 if dyn.locked else v) * delta / 0.34
 		if w[2]:
@@ -331,3 +332,36 @@ func _lights(delta: float, brk: float) -> void:
 ## Faralar yonishi kerakmi: nt 0 kunduz .. 1 tun, w ob-havo nomi.
 static func lights_on(nt: float, w: String) -> bool:
 	return nt > 0.35 or w.contains("Tuman") or w.contains("Yomg") or w.contains("Qor")
+
+
+var _rb_last := [0, 0]
+var _rb_t := 0.0
+var _jolt := 0.0
+var _jolt_y := 0.0
+
+## Yo'ldagi chuqur va lyuklar (osm_city.road_bump_at, shader bilan bir joyda): oldingi g'ildirak
+## tushganda kuzov silkinadi va ovoz chiqadi (master 124, 318).
+func _road_bumps(delta: float, fwd: Vector3, left: Vector3) -> void:
+	_jolt = move_toward(_jolt, 0.0, delta * 5.0)
+	var jy := -0.05 * _jolt * absf(sin(_jolt * 9.0))
+	model.position.y += jy - _jolt_y
+	_jolt_y = jy
+	model.rotation.x += 0.035 * _jolt * sin(_jolt * 14.0)
+	_rb_t -= delta
+	if _rb_t > 0.0 or absf(v) < 2.0:
+		return
+	_rb_t = 0.04
+	var m = get_tree().current_scene if is_inside_tree() else null
+	var city = m.get("city") if m != null else null
+	if city == null or not city.has_method("road_bump_at"):
+		return
+	for i in 2:
+		var wp := global_position + fwd * 1.3 + left * (0.75 if i == 0 else -0.75)
+		var k: int = city.road_bump_at(Vector2(wp.x, wp.z))
+		if k > 0 and k != _rb_last[i]:
+			var sp := minf(absf(v) / 14.0, 1.0)
+			_jolt = maxf(_jolt, (0.6 if k == 1 else 0.3) * (0.4 + 0.6 * sp))
+			var snd = m.get("snd")
+			if snd != null:
+				snd.at("road_bump" if k == 1 else "manhole_clank", wp, -6.0 + 6.0 * sp, 6.0, 40.0)
+		_rb_last[i] = k
