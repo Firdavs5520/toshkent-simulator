@@ -1,5 +1,8 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.52 (2026-12-14)
+- Shayxontohur mahallalarida uylar endi haqiqiy 3D: ayvon, o'ymakor eshiklar, darvoza soyabonlari (taxminan 7 900 uy).
+
 ## v0.9.51 (2026-12-14)
 - Yangi HUD "Ko'k lavha": Toshkent ko'cha lavhalari uslubidagi ko'k emal plastinkalar, oq ingichka chiziq va parchinlar, orqasi bilinar-bilinmas shaffof. Xira (blur) shisha butunlay olib tashlandi, shuning uchun HUD kompyuterni qotirmaydi.
 - To'liq spidometr: tezlik va RPM strelkalari, raqamli tezlik, uzatma (R/N/1-6), yoqilg'i va harorat, probeg, 13 ta chiroq (burilish, faralar, qo'l tormozi, kamar, dvigatel, akkumulyator, moy, eshik, ABS, ESP, kruiz) va tezlik chegarasi belgisi.
