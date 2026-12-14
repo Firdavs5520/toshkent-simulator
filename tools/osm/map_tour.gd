@@ -87,7 +87,11 @@ func run(m) -> void:
 		if only >= 0 and (pi not in only_set if not only_set.is_empty() else pi != only):
 			continue
 		var nm: String = pts[pi][0]
-		var r: Dictionary = g.nearest_road(pts[pi][1], 400.0, 2)
+		var r: Dictionary = {}
+		if "--touranyrank" in OS.get_cmdline_user_args():     # tor mahalla ko'chalari ham (rank 0)
+			r = g.nearest_road(pts[pi][1], 60.0, 0)
+		if r.is_empty():
+			r = g.nearest_road(pts[pi][1], 400.0, 2)
 		if r.is_empty():
 			r = g.nearest_road(pts[pi][1], 800.0, 1)
 		if r.is_empty():
