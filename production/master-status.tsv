@@ -59,3 +59,5 @@
 1218	qisman	ANI: O_ChoyQuy uch marta quyish; choynak buyumi keyin
 1165	qisman	ANI: scripts/foot_ik.gd oyoq pog'onaga tushadi (o'yinchi); NPC keyin
 1166	qisman	ANI: foot_ik qiyalikda oyoq tagi buriladi (o'yinchi)
+1223	qisman	ANI: scripts/head_look.gd o'yinchi boshi yaqin odamga buriladi; NPC va qiziq narsalar keyin
+1162	qisman	ANI: pedestrians.gd M_BagWalk/M_Carry + bag/box (bor)
