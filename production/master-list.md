@@ -1204,19 +1204,19 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 
 ## T. Animatsiyalar (o'zimiz va bake qilingan kutubxona) (1141-1225, navbat 5)
 
-1141. [Q] DXM jarayoni animatsiyalari: chipta olish, kutish, hujjat berish, suratga tushish, barmoq izi, imzo — ANI
+1141. [Q] DXM jarayoni animatsiyalari: chipta olish, kutish, hujjat berish, suratga tushish, barmoq izi, imzo — ANI (bajarildi)
 1142. [Q] O'tirish va turish: stul, skameyka, so'ri (chordona), mashina o'rindig'i — ANI
 1143. [Q] Choyxonada choy quyish, piyola ushlash, non sindirish — ANI
 1144. [Q] Ovqat yeyish: qoshiq, qo'l bilan osh, somsa — ANI
 1145. [Q] Do'konda javondan olish, savatga solish, kassaga qo'yish — ANI
-1146. [Q] Pul berish va olish, karta terminalga tegizish — ANI
+1146. [Q] Pul berish va olish, karta terminalga tegizish — ANI (qisman)
 1147. [Q] Telefonni olish, qarash, qulog'iga tutish — ANI
 1148. [Q] Eshik ochish ichkariga va tashqariga (kutubxonada bor) — bake va moslash — ANI
 1149. [Q] Mashinaga minish/tushish (bor) — eshik ochilishi bilan sinxron — ANI (qisman)
 1150. [Q] Mashina haydash: rul burish, uzatma almashtirish, signal — ANI
 1151. [Q] Avtobusda tutqichni ushlab turish, validatorga karta tegizish — ANI
 1152. [Q] Eskalatorda turish — ANI
-1153. [Q] Salomlashish: qo'l berish, qo'lni ko'ksiga qo'yish (o'zbekcha) — ANI
+1153. [Q] Salomlashish: qo'l berish, qo'lni ko'ksiga qo'yish (o'zbekcha) — ANI (qisman)
 1154. [Q] Ta'zim va hurmat ishoralari keksalarga — ANI
 1155. [Q] Namoz o'qish (bor) — masjidda, hurmatli kamera — ANI (qisman)
 1156. [Q] Poyabzal yechish va kiyish (masjid, uyga kirish) — ANI
@@ -1234,7 +1234,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1168. [Q] Yiqilish va turish (ragdoll aralash) — ANI
 1169. [Q] Jarohatlangan yurish — ANI
 1170. [Q] Mast yurish (18+ qoidaga mos, kam) — ANI
-1171. [Q] Kutish holatlari: soatga qarash, cho'ntak kovlash, telefon — ANI
+1171. [Q] Kutish holatlari: soatga qarash, cho'ntak kovlash, telefon — ANI (qisman)
 1172. [Q] Suhbat ishoralari: bosh irg'ash, qo'l harakati, kulish — ANI
 1173. [Q] Sotuvchi chaqirig'i ishorasi (bozor) — ANI
 1174. [Q] Savdolashish ishoralari (qo'l silkish, "yo'q" ishorasi) — ANI
@@ -1250,7 +1250,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1184. [T] O'tirganda tananing stulga kirib ketishi — ANI
 1185. [T] Animatsiyalar orasida keskin o'tish — blend vaqtlari — ANI
 1186. [K] Har animatsiyani 3 xil gavda o'lchamida tekshirish (odamlar xilma-xilligi bilan) — ANI
-1187. [Q] Animatsiya kutubxonasi ro'yxati (nomi, manba, litsenziya) tools/ da — ANI
+1187. [Q] Animatsiya kutubxonasi ro'yxati (nomi, manba, litsenziya) tools/ da — ANI (qisman)
 1188. [O] Xom Mixamo fayllarini repoga qo'shmaslik (faqat bake) — mavjud xomlarini tekshirish — ANI
 1189. [Q] Choyxonada so'rida yonboshlab o'tirish — ANI
 1190. [Q] Non ko'tarish (bir nechta non bag'riga bosib) — ANI
