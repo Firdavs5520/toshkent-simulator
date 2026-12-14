@@ -29,6 +29,7 @@ var assist = null            # driving_assist.gd (main beradi)
 var dmg_pull := 0.0          # urilgandan keyin rul tortishi
 var hit_dir := Vector3.ZERO
 var tune_engine := 0
+var tail_light: OmniLight3D   # orqa qizil: tormozda yorqin, kechasi xira
 
 func _ready() -> void:
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
@@ -43,6 +44,13 @@ func _ready() -> void:
 	head_light.rotation.y = PI
 	head_light.rotation.x = -0.12
 	add_child(head_light)
+	head_light.visible = false
+	tail_light = OmniLight3D.new()
+	tail_light.light_color = Color(1.0, 0.08, 0.04)
+	tail_light.omni_range = 2.6
+	tail_light.light_energy = 0.0
+	tail_light.shadow_enabled = false
+	add_child(tail_light)
 	smoke = GPUParticles3D.new()
 	var pm := ParticleProcessMaterial.new()
 	pm.direction = Vector3(0, 1, 0)
@@ -99,6 +107,8 @@ func set_spec(i: int, tuning: Dictionary, extra := "") -> void:
 	dyn.setup(spec, power)
 	dyn.reset()
 	head_light.light_color = tuning.get("lamp", Color(1.0, 0.97, 0.9))
+	head_light.position = Vector3(0, 0.72, float(spec["L"]) / 2.0 + 0.05)
+	tail_light.position = Vector3(0, 0.55, -float(spec["L"]) / 2.0 - 0.5)   # yerga tushadi, kuzovni qizilga bo'yamaydi
 	(shape.shape as BoxShape3D).size = Vector3(spec["W"], 1.2, spec["L"])
 	shape.position = Vector3(0, 0.9, 0)
 
@@ -251,6 +261,7 @@ func drive(delta: float, inp: Dictionary, fuel: float, health: float) -> float:
 		sw.rotation.z = -steer * 1.4
 		(interior.get_node("Speedo") as Label3D).text = "%d km/soat\n%.0f L" % [int(sp * 3.6), fuel]
 	smoke.emitting = health < 30.0
+	_lights(delta, brk)
 	if spec.get("rent", false):
 		return 0.0
 	var used: float = dyn.fuel_used(delta)
@@ -266,6 +277,7 @@ func idle(delta: float) -> void:
 	dyn.vl = 0.0
 	dyn.thr = 0.0
 	smoke.emitting = false
+	_lights(delta, 0.0)
 
 ## Xarita chegarasi (eski shahar 492 m; haqiqiy xaritada main.gd kattalashtiradi).
 var bound := 492.0
@@ -276,3 +288,23 @@ func reset_to(p: Vector3, h: float) -> void:
 	rotation.y = h
 	v = 0.0
 	dyn.reset()
+
+## Faralar: kechasi, yomg'ir/tuman/qorda o'zi yonadi; tormozda orqa chiroq yorqinlashadi.
+func _lights(delta: float, brk: float) -> void:
+	var m = get_tree().current_scene if is_inside_tree() else null
+	var nt := 0.0
+	var w := ""
+	if m != null:
+		nt = float(m.get("nt")) if m.get("nt") != null else 0.0
+		var wx = m.get("weather")
+		if wx != null and wx.get("weather") != null:
+			w = String(wx.weather)
+	var on := lights_on(nt, w)
+	head_light.visible = on or head_light.light_energy > 0.05   # HUD "fara" belgisi shundan o'qiydi
+	head_light.light_energy = move_toward(head_light.light_energy, 2.6 if on else 0.0, delta * 8.0)
+	var tgt := (1.6 if brk > 0.1 else 0.0) + (0.35 if on else 0.0)
+	tail_light.light_energy = move_toward(tail_light.light_energy, tgt, delta * 20.0)
+
+## Faralar yonishi kerakmi: nt 0 kunduz .. 1 tun, w ob-havo nomi.
+static func lights_on(nt: float, w: String) -> bool:
+	return nt > 0.35 or w.contains("Tuman") or w.contains("Yomg") or w.contains("Qor")

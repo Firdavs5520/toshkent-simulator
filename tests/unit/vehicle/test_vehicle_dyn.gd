@@ -116,6 +116,11 @@ func _init() -> void:
 		sm.step(1.0 / 60.0, {"thr": 0.3, "brk": 0.0, "st": 1.0, "hb": false}, {"grip": 1.0})
 	check(absf(sm.roll) > 0.005, "body rolls in a turn (roll=%.3f)" % sm.roll)
 	_tyre_tests()
+	# faralar: kunduz ochiq havoda o'chiq, tunda va yomg'ir/tumanda yonadi
+	var PC = load("res://scripts/player_car.gd")
+	check(not PC.lights_on(0.0, "Ochiq"), "lights off by day")
+	check(PC.lights_on(0.8, "Ochiq"), "lights on at night")
+	check(PC.lights_on(0.0, "Yomg'ir") and PC.lights_on(0.0, "Tuman"), "lights on in rain/fog")
 	print("RESULT fails=%d" % fails)
 	quit(1 if fails > 0 else 0)
 
