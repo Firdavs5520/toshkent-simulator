@@ -52,6 +52,42 @@ const TIPS := [
 	"Choyxonada osh payshanba kuni eng mazali bo'ladi.",
 ]
 
+## Toshkentda ko'pchilik o'zbekcha, bir qismi ruscha yoki aralash gapiradi (98).
+## "uz" | "ru" | "mix" ulushlari yoshga qarab.
+const TONGUE_P := [[0.70, 0.12], [0.72, 0.14], [0.80, 0.14]]   # [uz, ru], qolgani mix
+const RU_MOODS := {
+	"yaxshi": "Здравствуйте! Как вы?", "charchagan": "Привет... извините, сегодня очень устал.",
+	"shoshilgan": "Извините, я очень спешу!", "xursand": "Привет! Сегодня зарплату дали, настроение отличное!",
+	"xafa": "Здравствуйте. Хм... сегодня не везёт."}
+const MIX_MOODS := {
+	"yaxshi": "Салам, брат! Как дела, ishlar zo'rmi?", "charchagan": "Салам... вообще charchadim bugun.",
+	"shoshilgan": "Брат, извини, shoshib turibman!", "xursand": "Салам! Maoshni berishdi, короче настроение класс!",
+	"xafa": "Салам. Bugun omadim yo'q, вообще."}
+const RU_GOALS := {
+	"ish": "На работу иду, боюсь опоздать.", "oqish": "На пару иду, преподаватель строгий.",
+	"tushlik": "На обед вышел, тут рядом чайхана, плов отличный.", "uy": "Домой иду, устал.",
+	"bozor": "На Чорсу иду, говорят, морковь подешевела.", "non": "За лепёшками вышел, пока горячие.",
+	"masjid": "В мечеть иду, сынок.", "sayr": "Просто гуляю, погода хорошая.",
+	"buyurtma": "Заказ везу, клиент ждёт!", "mehmon": "К родственникам в гости идём."}
+const RU_JOBS := {"talaba": "студент", "oquvchi": "школьник", "kuryer": "курьер", "sotuvchi": "продавец", "dasturchi": "программист",
+	"oqituvchi": "учитель", "haydovchi": "таксист", "quruvchi": "строитель", "hamshira": "медсестра", "bank": "в банке",
+	"oshpaz": "повар", "ofis": "в офисе", "usta": "мастер"}
+const RU_TIPS := [
+	"На Чорсу утром самса горячая, потом заканчивается.", "Вечером в сквере Амира Темура красиво, огни.",
+	"В метро карту заранее пополните, бывает очередь.", "Радаров много, на Малом кольце не гоните.",
+	"В дождь такси дорожает, автобус дешевле.", "В ЦГУ сначала берёшь талон, потом ждёшь табло."]
+
+static func _tongue(rng: RandomNumberGenerator, age: int) -> String:
+	var tp: Array = TONGUE_P[clampi(age, 0, 2)]
+	var r := rng.randf()
+	return "uz" if r < float(tp[0]) else ("ru" if r < float(tp[0]) + float(tp[1]) else "mix")
+
+## Gaplashganda maslahat: odamning tiliga mos.
+static func tip(life: Dictionary, rng: RandomNumberGenerator) -> String:
+	if String(life.get("tongue", "uz")) == "ru":
+		return RU_TIPS[rng.randi() % RU_TIPS.size()]
+	return TIPS[rng.randi() % TIPS.size()]
+
 ## Yangi odam: piyoda qayta tug'ilganda (boshqa odam bo'lib chiqqanda) chaqiriladi.
 static func roll(rng: RandomNumberGenerator, age: int, fem: bool) -> Dictionary:
 	var nm: String = (NAMES_F if fem else NAMES_M)[rng.randi() % 20]
@@ -62,8 +98,14 @@ static func roll(rng: RandomNumberGenerator, age: int, fem: bool) -> Dictionary:
 	var jl: Array = JOBS[clampi(age, 0, 2)]
 	var job: Array = jl[rng.randi() % jl.size()]
 	var mood: Array = MOODS[rng.randi() % MOODS.size()]
-	return {"name": nm, "job": job[0], "job_n": job[1], "work": job[2], "from": DISTRICTS[rng.randi() % DISTRICTS.size()],
-		"mood": mood[0], "hello": mood[1], "years": [rng.randi_range(17, 29), rng.randi_range(30, 58), rng.randi_range(62, 84)][clampi(age, 0, 2)]}
+	var tg := _tongue(rng, age)
+	var hello: String = mood[1]
+	if tg == "ru":
+		hello = String(RU_MOODS.get(mood[0], hello))
+	elif tg == "mix":
+		hello = String(MIX_MOODS.get(mood[0], hello))
+	return {"tongue": tg, "name": nm, "job": job[0], "job_n": job[1], "work": job[2], "from": DISTRICTS[rng.randi() % DISTRICTS.size()],
+		"mood": mood[0], "hello": hello, "years": [rng.randi_range(17, 29), rng.randi_range(30, 58), rng.randi_range(62, 84)][clampi(age, 0, 2)]}
 
 ## Soatga va kasbga qarab hozirgi maqsad.
 static func goal(life: Dictionary, hour: float, rng: RandomNumberGenerator) -> String:
@@ -91,11 +133,18 @@ static func goal(life: Dictionary, hour: float, rng: RandomNumberGenerator) -> S
 static func lines(life: Dictionary) -> Array:
 	var nm: String = life["name"]
 	var g: Array = GOALS.get(life.get("goal", "sayr"), GOALS["sayr"])
+	var tg := String(life.get("tongue", "uz"))
+	if tg == "ru":
+		var me := "Я %s, мне %s, я из района %s." % [String(nm).split(" ")[0], life["years"], life["from"]]
+		me += " На пенсии, с внуками сижу." if life["job"] == "nafaqa" else " Работаю: %s." % String(RU_JOBS.get(life["job"], life["job_n"]))
+		return [[nm, life["hello"]], [nm, me], [nm, String(RU_GOALS.get(life.get("goal", "sayr"), RU_GOALS["sayr"]))]]
 	var who := "Men %s, %s yoshdaman, %sdanman." % [String(nm).split(" ")[0], life["years"], life["from"]]
 	if life["job"] == "nafaqa":
 		who += " Nafaqadaman, nevaralarim bilan ovoraman."
 	else:
 		who += " %s bo'lib ishlayman." % String(life["job_n"]).capitalize() if not (life["job"] in ["talaba", "oquvchi"]) else " %sman." % String(life["job_n"]).capitalize()
+	if tg == "mix":
+		who = "Короче, " + who.substr(0, 1).to_lower() + who.substr(1)
 	return [[nm, life["hello"]], [nm, who], [nm, g[0]]]
 
 static func speed_k(life: Dictionary) -> float:

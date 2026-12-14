@@ -126,7 +126,7 @@ func interact() -> bool:
 		main.hud.overhear(String(p["name"]), "Kechirasiz, shoshib turibman!", 2.5)
 		return true
 	_go(p, "talk", "M_Talk1" if Humanoid.has_anim(node, "M_Talk1") else "M_IdleShift", 999.0)
-	var tip: String = PedLife.TIPS[_rng.randi() % PedLife.TIPS.size()]
+	var tip: String = PedLife.tip(life, _rng)
 	main.story.ask(PedLife.lines(life), "Xayr, yaxshi boring", "Shahar haqida so'rash", func(i: int):
 		if i == 1:
 			main.story.say([[p["name"], tip]], func(): _end_talk(p))

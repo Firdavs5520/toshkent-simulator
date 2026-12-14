@@ -459,6 +459,8 @@ func _boot() -> void:
 		_prison_test()
 	elif "--loadshots" in args:
 		_load_shots()
+	elif "--tonguetest" in args:
+		_tongue_test()
 	elif "--shifttest" in args:
 		_shift_test()
 	elif "--sfxtest" in args:
@@ -3295,6 +3297,25 @@ func _load_shots() -> void:
 		await get_tree().create_timer(6.0).timeout
 		await _shot("/tmp/load_%s.png" % e[0])
 		print("LOAD shot ", e[0])
+	get_tree().quit()
+
+## O'zbekcha va ruscha gaplar (98): tillar ulushi, ruscha odamning hamma gaplari ruscha.
+func _tongue_test() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var cnt := {"uz": 0, "ru": 0, "mix": 0}
+	var ru_ok := true
+	for i in 600:
+		var lf: Dictionary = PedLife.roll(rng, i % 3, i % 2 == 0)
+		lf["goal"] = "ish"
+		cnt[lf["tongue"]] += 1
+		if lf["tongue"] == "ru":
+			for l in PedLife.lines(lf):
+				var t := String(l[1])
+				if not (t.contains("а") or t.contains("о") or t.contains("е")):
+					ru_ok = false
+	print("TONGUE ", cnt, " ru_ok=", ru_ok)
+	print("TONGUE RESULT ", "OK" if ru_ok and int(cnt["uz"]) > 380 and int(cnt["ru"]) > 40 and int(cnt["mix"]) > 40 else "FAIL")
 	get_tree().quit()
 
 ## Ish jadvali (86): ish vaqti, smena eslatmasi, smena bonusi.
