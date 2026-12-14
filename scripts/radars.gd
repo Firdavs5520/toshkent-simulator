@@ -60,7 +60,7 @@ func setup(m) -> void:
 	flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	flash_rect.color = Color(1, 1, 1, 0)
 	main.ui_root.add_child(flash_rect)
-	print("RADARS placed=", cams.size())
+	print("RADARS placed=", cams.size(), " real=", cams.filter(func(c): return c.get("real", false)).size())
 
 # ---------------- joylashtirish (30) ----------------
 
@@ -72,13 +72,16 @@ static func _h(i: int) -> int:
 	return (x ^ (x >> 13)) & 0x7fffffff
 
 func _place() -> void:
+	var real := _place_real()
 	var n: int = graph.edge_count()
 	var acc := 0.0
 	for e in n:
 		var rk: int = graph.e_rank[e]
 		var L: float = graph.e_len[e]
-		if rk < 3 or L < 140.0 or graph.e_ring[e]:
+		if rk < 3 or L < 140.0 or graph.e_ring[e] or graph.e_out(e):
 			continue
+		if _near_any(real, RoadGraph.sample(graph.e_pts[e], L * 0.55)[0], 300.0):
+			continue   # shu joyda haqiqiy kamera bor
 		acc += L
 		# taxminan har 1.6 km katta ko'chada bitta kamera
 		if acc < 1600.0 and _h(e) % 3 != 0:
@@ -106,7 +109,7 @@ func _place() -> void:
 		if graph.node_signal[nd] == 0 or _h(nd + 101) % 4 != 0:
 			continue
 		for e in graph.node_edges[nd]:
-			if graph.e_rank[e] < 3 or graph.e_len[e] < 60.0:
+			if graph.e_rank[e] < 3 or graph.e_len[e] < 60.0 or graph.e_out(e):
 				continue
 			# shu tugunga kirib keladigan yo'nalish
 			var into_fw: bool = graph.e_b[e] == nd
@@ -129,6 +132,42 @@ func _place() -> void:
 		if not _grid.has(k):
 			_grid[k] = []
 		_grid[k].append(i)
+
+## OSM dagi haqiqiy kameralar (build_city.py rsigns tur 4: speed_camera / surveillance) katta ko'chada (1111).
+## Bir-biriga 40 m dan yaqinlari bitta hisoblanadi. Qaytaradi: qo'yilgan kameralar joyi.
+func _place_real() -> Array:
+	var out: Array = []
+	var doc = main.city.get("doc") if main.city != null else null
+	if doc == null:
+		return out
+	for q in doc.get("rsigns", []):
+		if int(q[2]) != 4:
+			continue
+		var p := Vector2(float(q[0]), float(q[1]))
+		if _near_any(out, p, 40.0):
+			continue
+		var r: Dictionary = graph.nearest_road(p, 25.0, 2)
+		if r.is_empty():
+			continue
+		var e: int = int(r["edge"])
+		var L: float = graph.e_len[e]
+		var fw: bool = int(graph.e_f[e]) > 0
+		var line: PackedVector2Array = graph.e_pts[e]
+		var d: float = float(r["dist"])
+		if not fw:
+			line = line.duplicate()
+			line.reverse()
+			d = L - d
+		var i := _add(e, line, clampf(d, 2.0, maxf(2.0, L - 2.0)), "speed", graph.e_rank[e], false)
+		cams[i]["real"] = true
+		out.append(p)
+	return out
+
+static func _near_any(pts: Array, p: Vector2, r: float) -> bool:
+	for q in pts:
+		if p.distance_to(q) < r:
+			return true
+	return false
 
 func _add(e: int, line: PackedVector2Array, d: float, type: String, rk: int, hidden: bool) -> int:
 	var smp: Array = RoadGraph.sample(line, d)
