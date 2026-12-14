@@ -345,18 +345,18 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 ## E. Shayxontohur binolari va mahalla uylari (326-465, navbat 2)
 
 326. [Q] Oddiy mahalla uylari real 3D: paxsa va g'isht devor, tom (shifer, temir), ayvon — BIN (qisman)
-327. [Q] Mahalla uyining 6 xil turi: bir qavatli eski, ikki qavatli yangi, qurilayotgan, sotuvdagi, tashlandiq, boy hovli — BIN
-328. [Q] Darvozalar: temir naqshli (4 tur bor), yog'och o'ymakor, oddiy temir varaq — rangi har xil — BIN
-329. [Q] 32-band: darvoza ustidagi kichik ayvon va o'ymakor yog'och eshiklar — BIN (qisman)
+327. [Q] Mahalla uyining 6 xil turi: bir qavatli eski, ikki qavatli yangi, qurilayotgan, sotuvdagi, tashlandiq, boy hovli — BIN (bajarildi)
+328. [Q] Darvozalar: temir naqshli (4 tur bor), yog'och o'ymakor, oddiy temir varaq — rangi har xil — BIN (bajarildi)
+329. [Q] 32-band: darvoza ustidagi kichik ayvon va o'ymakor yog'och eshiklar — BIN (bajarildi)
 330. [Q] Uy devorlarida ko'chgan suvoq, ostidan paxsa ko'rinadi (31-band) — BIN (bajarildi)
-331. [Q] Devor tagida namlik dog'i va oq tuz izi (185-188 bandlar, buildings ulushi) — BIN (qisman)
+331. [Q] Devor tagida namlik dog'i va oq tuz izi (185-188 bandlar, buildings ulushi) — BIN (bajarildi)
 332. [Q] To'y chodiri (shamiyona) hovli oldida — to'y kunlari — BIN
-333. [Q] Tom ustida suv baki, antenna, sun'iy yo'ldosh likopchasi — BIN
-334. [Q] Tom ustida qurutilayotgan meva (o'rik, uzum) yozda — BIN
-335. [Q] Hovli ichi (darvoza ochiq bo'lsa ko'rinadi): so'ri, tok ishkomi, tandir, gulzor — BIN
-336. [Q] Hovli devoridan oshib chiqqan tok va anor shoxlari — BIN
+333. [Q] Tom ustida suv baki, antenna, sun'iy yo'ldosh likopchasi — BIN (bajarildi)
+334. [Q] Tom ustida qurutilayotgan meva (o'rik, uzum) yozda — BIN (bajarildi)
+335. [Q] Hovli ichi (darvoza ochiq bo'lsa ko'rinadi): so'ri, tok ishkomi, tandir, gulzor — BIN (qisman)
+336. [Q] Hovli devoridan oshib chiqqan tok va anor shoxlari — BIN (bajarildi)
 337. [Q] Gaz hisoblagichi va quvur har uy devorida — BIN (bajarildi)
-338. [Q] Elektr hisoblagichi qutisi darvoza yonida — BIN
+338. [Q] Elektr hisoblagichi qutisi darvoza yonida — BIN (bajarildi)
 339. [Q] Ko'p qavatli uylar (Shayxontohurdagi 4-9 qavatli panel uylar) — OSM levels bo'yicha balandlik — BIN
 340. [Q] OSM da levels yo'q binolar uchun aqlli taxmin (maydon va turga qarab) — BIN
 341. [Q] Overture/Microsoft qo'shgan 3 761 bino uchun tom shakli va balandlik tekshiruvi — BIN
@@ -1269,14 +1269,14 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1203. [Q] Ayollar sumka ko'tarib yurishi (ikki qo'lda) — ANI
 1204. [Q] Telefonda gaplashib yurish (qo'l qulog'ida) — ANI
 1205. [Q] Soyabon ochish va ushlab yurish — ANI
-1206. [Q] Qishda qo'llarni ishqalash, sovqotish — ANI
-1207. [Q] Issiqda peshona artish — ANI
+1206. [Q] Qishda qo'llarni ishqalash, sovqotish — ANI (qisman)
+1207. [Q] Issiqda peshona artish — ANI (qisman)
 1208. [Q] Mashina kapotini ochib qarash (ustaxona, buzilganda) — ANI
 1209. [Q] G'ildirak almashtirish (domkrat) — ANI
 1210. [Q] Benzin quyish (pistolet ushlash) — ANI
 1211. [Q] Mashina oynasini artish (moyka) — ANI
 1212. [Q] Yuk ko'tarib aravaga ortish — ANI
-1213. [Q] Kitob o'qish (kutubxona, bekat) — ANI
+1213. [Q] Kitob o'qish (kutubxona, bekat) — ANI (qisman)
 1214. [Q] Kompyuterda yozish (ofis, DXM xodimi — Sit To Type bor) — ANI
 1215. [Q] Hujjatni muhrlash (xodim) — ANI
 1216. [Q] Kassir pul sanashi (Counting bor) — ANI
