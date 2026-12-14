@@ -1364,6 +1364,26 @@ func _save_game_inner() -> void:
 	state.prison = in_prison
 	state.on_foot = mode == "foot"
 	state.save()
+	_save_thumb(int(state.slot))
+	if hud and hud.has_method("saving_dot"):
+		hud.saving_dot()
+
+var last_frame: Image   # menyu ochilishidan oldingi toza kadr (saqlash rasmchasi uchun)
+## Saqlash kartasi uchun kichik rasm (42-maslahat): menyu ochiq bo'lsa, oldingi toza kadr olinadi.
+func _save_thumb(slot: int) -> void:
+	var img: Image = null
+	if menus and menus.any_open():
+		if last_frame == null:
+			return   # menyu ustidagi kadr rasmcha bo'lmasin
+		img = last_frame.duplicate()
+	elif not hud.visible or cinema.active:
+		return
+	elif get_viewport().get_texture():
+		img = get_viewport().get_texture().get_image()
+	if img == null or img.is_empty():
+		return
+	img.resize(384, 216, Image.INTERPOLATE_BILINEAR)
+	img.save_jpg("user://slot%d.jpg" % slot, 0.8)
 
 var _hud_was := true
 func pause(on: bool) -> void:
@@ -1374,6 +1394,7 @@ func pause(on: bool) -> void:
 		var hv: bool = hud.visible
 		hud.visible = false
 		await RenderingServer.frame_post_draw
+		last_frame = get_viewport().get_texture().get_image()
 		_hud_was = hv
 		menus.show_pause()
 	else:
@@ -2291,6 +2312,17 @@ func _ui_shots() -> void:
 			menus.hide_all()
 			cinema.mission_card(4, story.MISSIONS[3], ["Avtobozor", "Tanlash", "Savdolashish", "Hujjat", "Haydash"], 500000)],
 		["10b_mukofot", func(): cinema.reward_card("Birinchi mashina", 500000, 5)],
+		["11_saqlash", func():
+			menus.hide_all()
+			save_game()
+			menus._show("save")],
+		["12_tasdiq", func():
+			menus._show("slots_new")
+			menus._confirm(Lang.t("Bu joyda o'yin bor. Ustidan yozilsinmi?"), func(): pass)],
+		["13_uyqu", func():
+			pause(false)
+			cinema.sleep_card(23.2, 8.0)],
+		["14_yangi_kun", func(): state.day = int(state.day) + 1],
 		["06_bosh_menyu", func():
 			story.box.visible = false
 			story.dialog_open = false

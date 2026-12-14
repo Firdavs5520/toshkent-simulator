@@ -1,4 +1,5 @@
 extends Node
+const Glass = preload("res://scripts/glass.gd")
 ## Sozlamalar: grafika, FPS, ovoz, boshqaruv, til. user://settings.cfg ga saqlanadi.
 
 const Lang = preload("res://scripts/lang.gd")
@@ -36,6 +37,7 @@ var data := {
 	"hud_help": true,
 	"hud_fade": true,
 	"colorblind": false,
+	"high_contrast": false,  # yuqori kontrast (58-maslahat): shisha to'qroq, matn yorqinroq
 	"crash_reports": true,
 	"crash_asked": false,  # xato hisobotlari uchun rozilik so'raldimi
 	"detect_ver": "",      # avto-sozlash qaysi versiyada qilingan (yangi versiyada qayta tekshiriladi)
@@ -216,6 +218,9 @@ func set_value(k: String, v) -> void:
 
 ## Hamma sozlamani o'yinga qo'llaydi.
 func apply() -> void:
+	Glass.high_contrast = bool(data.get("high_contrast", false))
+	Engine.set_meta("ui_hc", Glass.high_contrast)
+	Glass.setup_cursor()
 	# yuklash tugamaguncha 30 kadr chegarasi saqlanadi
 	Engine.max_fps = 30 if (main and not main.booted) else int(data["fps_limit"])
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if data["vsync"] else DisplayServer.VSYNC_DISABLED)

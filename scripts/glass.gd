@@ -247,7 +247,7 @@ void fragment() {
 		add_theme_stylebox_override("panel", sb)
 		mat = ShaderMaterial.new()
 		mat.shader = _sh
-		mat.set_shader_parameter("tint", tint)
+		mat.set_shader_parameter("tint", Color(tint.r * 0.6, tint.g * 0.6, tint.b * 0.6, minf(0.92, tint.a + 0.34)) if bool(Engine.get_meta("ui_hc", false)) else tint)
 		mat.set_shader_parameter("radius", radius)
 		mat.set_shader_parameter("soft", soft)
 		mat.set_shader_parameter("mode", float(mode))
@@ -916,4 +916,30 @@ static func theme() -> Theme:
 	t.set_stylebox("focus", "LineEdit", ln)
 	_theme = t
 	return t
+
+## Yuqori kontrast rejimi: barcha shisha panellar to'qroq va matn to'liq oq bo'ladi.
+static var high_contrast := false
+
+## Kursor (61-maslahat): oddiy holatda kichik oq nuqta, bosiladigan narsa ustida muzli halqa.
+static var _cursor_done := false
+static func setup_cursor() -> void:
+	if _cursor_done or DisplayServer.get_name() == "headless":
+		return
+	_cursor_done = true
+	var dot := Image.create(24, 24, false, Image.FORMAT_RGBA8)
+	var ring := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	for y in 24:
+		for x in 24:
+			var d := Vector2(x + 0.5 - 12, y + 0.5 - 12).length()
+			var a := clampf(4.6 - d, 0.0, 1.0)
+			var sh := clampf(6.5 - d, 0.0, 1.0) * 0.35
+			dot.set_pixel(x, y, Color(1, 1, 1, a) if a > 0.0 else Color(0, 0, 0, sh))
+	for y in 32:
+		for x in 32:
+			var d := Vector2(x + 0.5 - 16, y + 0.5 - 16).length()
+			var a := clampf(1.0 - absf(d - 11.0) / 1.2, 0.0, 1.0)
+			var c := clampf(2.6 - d, 0.0, 1.0)
+			ring.set_pixel(x, y, Color(ICE, maxf(a, c)))
+	Input.set_custom_mouse_cursor(ImageTexture.create_from_image(dot), Input.CURSOR_ARROW, Vector2(12, 12))
+	Input.set_custom_mouse_cursor(ImageTexture.create_from_image(ring), Input.CURSOR_POINTING_HAND, Vector2(16, 16))
 

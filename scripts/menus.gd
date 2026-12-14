@@ -10,6 +10,7 @@ const CarFactory = preload("res://scripts/car_factory.gd")
 const Humanoid = preload("res://scripts/humanoid.gd")
 const GameState = preload("res://scripts/game_state.gd")
 const Glass = preload("res://scripts/glass.gd")
+const Sound = preload("res://scripts/sound.gd")
 
 var main
 var cur := ""
@@ -410,14 +411,110 @@ func _last_slot() -> int:
 	return best
 
 func _slots(fresh: bool) -> void:
-	var vb := _dialog("Yangi o'yin" if fresh else "Yuklash", 620, 460)
-	for s in [1, 2, 3]:
-		var info := GameState.slot_info(s)
-		var t := "%d. %s" % [s, info if info != "" else Lang.t("Bo'sh joy")]
-		var b := _row(vb, t, func(): main.start_game(s, fresh), fresh or info != "")
-		if fresh and info != "":
-			b.text += "   (ustidan yoziladi)"
-	_row(vb, Lang.t("Orqaga"), func(): back())
+	_slot_screen(Lang.t("Yangi o'yin") if fresh else Lang.t("Yuklash"), "new" if fresh else "load")
+
+## Saqlash joylari (42-maslahat): 3 ta shisha karta, har birida o'yindan rasmcha, pul va sana.
+func _slot_screen(title: String, how: String) -> void:
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_STOP
+	root.theme = Glass.theme()
+	add_child(root)
+	panel_node = root
+	if main.in_game and Glass.Backdrop.last != null:
+		root.add_child(Glass.Backdrop.new(null, 0.3))
+	var sh := Glass.shade(Vector2(0, 1), 0.3, 0.7, 0.5)
+	sh.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(sh)
+	var stg := Glass.Stage.new()
+	root.add_child(stg)
+	stg.add_child(Glass.place(Glass.spaced(title, 40), 160, 200))
+	var row := Glass.row(28)
+	Glass.place(row, 160, 330)
+	stg.add_child(row)
+	var first: Control = null
+	for sl in [1, 2, 3]:
+		var info := GameState.slot_info(sl)
+		var card := _SlotCard.new(sl, info, Lang.t("Bo'sh joy"))
+		var ok := how != "load" or info != ""
+		card.disabled = not ok
+		card.pressed.connect(func():
+			if how == "save":
+				main.state.slot = sl
+				main.save_game()
+				_toast(Lang.t("Saqlandi") + ": %d" % sl)
+				_refresh()
+			elif how == "new" and info != "":
+				_confirm(Lang.t("Bu joyda o'yin bor. Ustidan yozilsinmi?"), func(): main.start_game(sl, true))
+			else:
+				main.start_game(sl, how == "new"))
+		row.add_child(card)
+		if ok and first == null:
+			first = card
+	if first:
+		first.call_deferred("grab_focus")
+	var hb := Glass.hints([["Esc", Lang.t("Ortga")], ["Enter", Lang.t("Tanlash")]])
+	Glass.place(hb, 160, 1080 - 96)
+	stg.add_child(hb)
+	if how == "new":
+		var warn := Glass.lbl(Lang.t("Band joy tanlansa, eski o'yin ustidan yoziladi."), 14, 500, Glass.SUB)
+		Glass.place(warn, 160, 760)
+		stg.add_child(warn)
+
+class _SlotCard extends Button:
+	var slot := 1
+	var info := ""
+	var empty_t := ""
+	var thumb: Texture2D
+	func _init(s: int, inf: String, et: String) -> void:
+		slot = s
+		info = inf
+		empty_t = et
+		flat = true
+		focus_mode = Control.FOCUS_ALL
+		custom_minimum_size = Vector2(512, 380)
+		for stn in ["normal", "hover", "pressed", "focus", "hover_pressed", "disabled"]:
+			add_theme_stylebox_override(stn, StyleBoxEmpty.new())
+		var pth := "user://slot%d.jpg" % s
+		if inf != "" and FileAccess.file_exists(pth):
+			var im := Image.load_from_file(pth)
+			if im:
+				thumb = ImageTexture.create_from_image(im)
+		mouse_entered.connect(queue_redraw)
+		mouse_exited.connect(queue_redraw)
+		focus_entered.connect(queue_redraw)
+		focus_exited.connect(queue_redraw)
+	func _draw() -> void:
+		var hv := (is_hovered() or has_focus()) and not disabled
+		var r := Rect2(Vector2.ZERO, size)
+		var bg := StyleBoxFlat.new()
+		bg.bg_color = Color(0.047, 0.07, 0.1, 0.55 if hv else 0.46)
+		bg.set_corner_radius_all(22)
+		bg.corner_detail = 10
+		bg.border_color = Color(0.62, 0.89, 1.0, 0.95) if hv else Color(1, 1, 1, 0.2)
+		bg.set_border_width_all(1)
+		bg.shadow_color = Color(0, 0, 0, 0.35)
+		bg.shadow_size = 16
+		bg.shadow_offset = Vector2(0, 6)
+		draw_style_box(bg, r)
+		var tr := Rect2(16, 16, size.x - 32, (size.x - 32) * 9.0 / 16.0)
+		var tb := StyleBoxFlat.new()
+		tb.bg_color = Color(1, 1, 1, 0.04)
+		tb.set_corner_radius_all(14)
+		draw_style_box(tb, tr)
+		if thumb:
+			draw_texture_rect(thumb, tr.grow(-1), false, Color(1, 1, 1, 1.0 if hv else 0.85))
+		else:
+			Glass.LineIcons.draw(self, "save" if info == "" else "play", tr.get_center(), 40.0, Color(1, 1, 1, 0.35), 1.6)
+		var f: Font = UI._font(Glass.MR, 600, 0)
+		var f2: Font = UI._font(Glass.MR, 500, 0)
+		var y := tr.end.y + 34.0
+		draw_string(f, Vector2(20, y), "%d" % slot, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.62, 0.89, 1.0) if hv else Color.WHITE)
+		var parts := info.split(" · ")
+		var main_t := empty_t if info == "" else UI.short(int(parts[0].replace(" so'm", "")))
+		draw_string(f, Vector2(52, y), main_t, HORIZONTAL_ALIGNMENT_LEFT, size.x - 72, 20, Color(1, 1, 1, 0.4) if info == "" else Color(0.45, 0.85, 0.6))
+		if parts.size() > 1:
+			draw_string(f2, Vector2(52, y + 26), parts[1], HORIZONTAL_ALIGNMENT_LEFT, size.x - 72, 14, Color(1, 1, 1, 0.55))
 
 # ---------- pauza ----------
 
@@ -841,15 +938,7 @@ func _pause_panel(kind: String) -> void:
 			_pause_info.add_child(c.get_meta("pc"))
 
 func _save_slots() -> void:
-	var vb := _dialog("Saqlash", 620, 420)
-	for s in [1, 2, 3]:
-		var info := GameState.slot_info(s)
-		_row(vb, "%d. %s" % [s, info if info != "" else Lang.t("Bo'sh joy")], func():
-			main.state.slot = s
-			main.save_game()
-			_toast("Saqlandi: %d-joy" % s)
-			_refresh())
-	_row(vb, Lang.t("Orqaga"), func(): back())
+	_slot_screen(Lang.t("Saqlash"), "save")
 
 # ---------- sozlamalar ----------
 
@@ -929,9 +1018,9 @@ func _settings() -> void:
 	_slider(g, Lang.t("Transport zichligi"), 0.3, 1.5, 0.1, float(st.data["traffic"]), func(v): st.set_value("traffic", v), "x")
 	# Ovoz
 	var a := _tab(holder, "Ovoz")
-	_slider(a, Lang.t("Umumiy ovoz"), 0.0, 1.0, 0.05, float(st.data["volume"]), func(v): st.set_value("volume", v), "%")
+	_slider(a, Lang.t("Umumiy ovoz"), 0.0, 1.0, 0.05, float(st.data["volume"]), func(v): st.set_value("volume", v); Sound.ui("cash", -2.0), "%")
 	_slider(a, Lang.t("Musiqa (radio)"), 0.0, 1.0, 0.05, float(st.data["music"]), func(v): st.set_value("music", v), "%")
-	_slider(a, Lang.t("Effektlar"), 0.0, 1.0, 0.05, float(st.data["sfx"]), func(v): st.set_value("sfx", v), "%")
+	_slider(a, Lang.t("Effektlar"), 0.0, 1.0, 0.05, float(st.data["sfx"]), func(v): st.set_value("sfx", v); Sound.ui("phone_ping", -2.0), "%")
 	# Boshqaruv
 	var k := _tab(holder, "Boshqaruv")
 	_slider(k, Lang.t("Sichqoncha sezgirligi"), 0.05, 1.0, 0.05, float(st.data["mouse"]), func(v): st.set_value("mouse", v), "")
@@ -974,6 +1063,9 @@ func _settings() -> void:
 	_check(u, Lang.t("Tugmalar yordami"), st.data["hud_help"], func(on): st.set_value("hud_help", on))
 	_check(u, Lang.t("Harakatsiz turganda HUD xiralashishi"), st.data["hud_fade"], func(on): st.set_value("hud_fade", on))
 	_check(u, Lang.t("Rang ko'rmaydiganlar rejimi"), st.data["colorblind"], func(on): st.set_value("colorblind", on))
+	_check(u, Lang.t("Yuqori kontrast"), st.data.get("high_contrast", false), func(on):
+		st.set_value("high_contrast", on)
+		_refresh())
 	_check(u, Lang.t("Xato hisobotlari (anonim)"), st.data["crash_reports"], func(on): st.set_value("crash_reports", on))
 	prof.visible = _set_tab == 0
 	_set_switch(_set_tab, false)
@@ -1847,13 +1939,14 @@ func _shop(id: String) -> void:
 				main.save_game()
 				_toast("Saqlandi"))
 			_row(vb, "Uxlash (ertalab 8:00 gacha)", func():
-				if st.hour > 8.0:
-					st.day += 1
-				st.hour = 8.0
-				main.life.slept()
-				main._update_env(true)
-				main.save_game()
-				_toast("Xayrli tong!"))
+				_close()
+				main.cinema.sleep_card(float(st.hour), 8.0, func():
+					if st.hour > 8.0:
+						st.day += 1
+					st.hour = 8.0
+					main.life.slept()
+					main._update_env(true)
+					main.save_game()))
 			var sy = main.style
 			_text(vb, "Kayfiyat: %s (%d) · uy tozaligi %d%% · kiyim %s · vazn %.1f kg" % [sy.mood_name(), int(st.mood), int(float(st.home_clean) * 100.0), "toza" if float(st.clothes_dirt) < 0.4 else "iflos", float(st.weight)], 15, UI.GOLD)
 			var hh := HFlowContainer.new()
@@ -2723,3 +2816,53 @@ class _IdPhoto extends Control:
 			draw_texture_rect(tex, r.grow(-4), false)
 		else:
 			Glass.LineIcons.draw(self, "user", size / 2.0, 54.0, Color(1, 1, 1, 0.8), 1.6)
+
+## Tasdiq (65-maslahat): xira fon ustida bitta shisha, savol va ikkita yumaloq belgi (ha / yo'q).
+func _confirm(text: String, on_yes: Callable) -> void:
+	if panel_node == null:
+		return
+	var ov := Control.new()
+	ov.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ov.mouse_filter = Control.MOUSE_FILTER_STOP
+	panel_node.add_child(ov)
+	var dim := ColorRect.new()
+	dim.color = Color(0.02, 0.03, 0.05, 0.55)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ov.add_child(dim)
+	var stg := Glass.Stage.new()
+	ov.add_child(stg)
+	var p := Glass.Pane.new(Vector2(40, 28), Glass.GLASS, 26.0, 4.0, Glass.ICE)
+	var v := Glass.col(22)
+	var l := Glass.lbl(text, 20, 500)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = 440
+	v.add_child(l)
+	var r := Glass.row(56)
+	r.alignment = BoxContainer.ALIGNMENT_CENTER
+	for it in [["check", Lang.t("Ha"), true], ["close", Lang.t("Yo'q"), false]]:
+		var c := Glass.col(8)
+		var b := Glass.RoundBtn.new(it[0], it[1], 56.0)
+		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		var yes: bool = it[2]
+		b.pressed.connect(func():
+			ov.queue_free()
+			if yes:
+				on_yes.call())
+		c.add_child(b)
+		var bl := Glass.lbl(it[1], 13, 500, Glass.SUB)
+		bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		c.add_child(bl)
+		r.add_child(c)
+		if not yes:
+			b.call_deferred("grab_focus")
+	v.add_child(r)
+	p.add_child(v)
+	stg.add_child(p)
+	p.modulate.a = 0.0
+	var centre := func():
+		p.position = Vector2(960, 540) - p.size / 2.0
+		p.create_tween().tween_property(p, "modulate:a", 1.0, Glass.T_IN)
+	centre.call_deferred()
+	p.resized.connect(func(): p.position = Vector2(960, 540) - p.size / 2.0)
+
