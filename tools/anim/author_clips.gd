@@ -440,6 +440,7 @@ func daily_clips() -> Array:
 	var book := {"rw": 1.0, "lw": 1.0, "r": Vector3(-0.1, 1.17, 0.3), "l": Vector3(0.1, 1.17, 0.3),
 		"rdir": Vector3(0.5, 0.25, 0.8), "ldir": Vector3(-0.5, 0.25, 0.8), "rn": Vector3(0.6, 0.8, -0.1), "ln": Vector3(-0.6, 0.8, -0.1),
 		"rgrip": 0.3, "lgrip": 0.3, "hpitch": 26.0, "hyaw": 0.0}
+	var umb := {"rw": 1.0, "r": Vector3(-0.13, 1.12, 0.2), "rdir": Vector3(0.25, 0.1, 1.0), "rn": Vector3(1, 0, 0), "rgrip": 1.0, "hyaw": 0.0, "hpitch": 0.0}
 	var kit_sit := {"rw": 1.0, "lw": 1.0, "r": Vector3(-0.1, 0.8, 0.32), "l": Vector3(0.1, 0.8, 0.32),
 		"rdir": Vector3(0.5, 0.25, 0.8), "ldir": Vector3(-0.5, 0.25, 0.8), "rn": Vector3(0.6, 0.8, -0.1), "ln": Vector3(-0.6, 0.8, -0.1),
 		"rgrip": 0.3, "lgrip": 0.3, "hpitch": 30.0, "lean": 6.0, "hyaw": 0.0}
@@ -482,4 +483,11 @@ func daily_clips() -> Array:
 			{"t": 4.6, "r": Vector3(0.05, 0.83, 0.33), "rdir": Vector3(0.6, 0.4, 0.7), "rn": Vector3(0.7, 0.3, -0.6)},
 			{"t": 5.2, "r": Vector3(-0.1, 0.8, 0.32), "rdir": Vector3(0.5, 0.25, 0.8), "rn": Vector3(0.6, 0.8, -0.1), "hyaw": -5.0},
 			{"t": 8.0, "hyaw": 0.0, "r": Vector3(-0.1, 0.8, 0.32)}]},
+		# Soyabon (yomg'irda): o'ng qo'l musht, dasta ko'krak oldida tik; yurish M_BagWalk asosida
+		{"name": "O_SoyabonWalk", "len": 1.2666667, "loop": true, "base": "M_BagWalk", "keys": [
+			({"t": 0.0} as Dictionary).merged(umb)]},
+		{"name": "O_SoyabonTur", "len": 6.0, "loop": true, "keys": [
+			({"t": 0.0} as Dictionary).merged(umb),
+			{"t": 3.0, "hyaw": 12.0, "hpitch": -6.0},
+			{"t": 6.0, "hyaw": 0.0, "hpitch": 0.0}]},
 	]
