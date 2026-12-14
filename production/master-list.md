@@ -1021,7 +1021,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 970. [Q] Har model: LOD0/LOD1/LOD2, kolliziya shakli, g'ildirak markazlari — HAY
 971. [Q] Har model: ochiladigan eshiklar (4), kapot, bagaj — HAY
 972. [Q] Har model: rul aylanadi, spidometr va taxometr strelkalari ishlaydi — HAY
-973. [Q] Har model: fara, tormoz, povorotnik, orqa chiroqlar alohida material — HAY (qisman)
+973. [Q] Har model: fara, tormoz, povorotnik, orqa chiroqlar alohida material — HAY (bajarildi)
 974. [Q] Har model: oynalar shaffof, salon ko'rinadi, ichida haydovchi o'tiradi — HAY
 975. [Q] Har model: bo'yoq ranglari palitrasi (Toshkentga xos: oq, kumush, qora, qizil) — HAY (bajarildi)
 976. [Q] Har model: chang va loy qatlami (shader), yuvilganda toza — HAY
