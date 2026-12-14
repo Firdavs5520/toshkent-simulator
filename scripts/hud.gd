@@ -1101,8 +1101,17 @@ func set_style(st: String) -> void:
 	_last_task = ""
 	_build_all()
 
+## Ekran chetidan xavfsiz masofa (76-maslahat): televizor va noutbuk ramkalari uchun 0-64 px.
+func apply_safe(px: float) -> void:
+	offset_left = px
+	offset_top = px
+	offset_right = -px
+	offset_bottom = -px
+
 func _build_all() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if main != null and main.settings != null:
+		apply_safe(float(main.settings.data.get("safe_area", 0.0)))
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	edge = ColorRect.new()
 	var em := ShaderMaterial.new()
@@ -2522,6 +2531,21 @@ func _fuel_warn() -> void:
 		t += " · " + Lang.t("zapravka") + " " + (("%d m" % int(best)) if best < 1000.0 else ("%.1f km" % (best / 1000.0)))
 	toast(t, Color(1.0, 0.5, 0.3))
 
+## Shisha rangi kun vaqtidan: tong (5-8) va shom (17-20) iliq qahrabo, tun moviy, kunduz neytral.
+func _tod_tint() -> void:
+	var h := float(main.state.hour)
+	var warm := Color(0.16, 0.09, 0.05)
+	var night := Color(0.03, 0.06, 0.13)
+	var c := Color(0, 0, 0, 0)
+	var dawn := clampf(1.0 - absf(h - 6.5) / 1.5, 0.0, 1.0)
+	var dusk := clampf(1.0 - absf(h - 18.5) / 1.5, 0.0, 1.0)
+	var nt := clampf(float(main.nt), 0.0, 1.0)
+	if maxf(dawn, dusk) > 0.05:
+		c = Color(warm, 0.35 * maxf(dawn, dusk))
+	elif nt > 0.5:
+		c = Color(night, 0.3 * nt)
+	Engine.set_meta("ui_tod", c)
+
 ## Ob-havo ogohlantirishi (89-maslahat): xavfli ob-havo boshlanganda tepada ingichka sariq
 ## chiziq va bir qator izoh 5 s ko'rinadi.
 const WX_WARN := {"Momaqaldiroq": "Momaqaldiroq: yo'llar sirpanchiq, tezlikni kamaytiring",
@@ -2798,17 +2822,26 @@ func _sl_process(delta: float) -> void:
 				_limit = _limit_here()
 				_fuel_warn()
 			_weather_check()
+			_tod_tint()
 		var moving: bool = sp > 0.5
 		_still_t = 0.0 if moving else _still_t + delta
 		_idle_t = 0.0 if not moving or main.police.wanted > 0 else _idle_t + delta
 		_fast_t = _fast_t + delta if sp > 9.0 else 0.0
 		# 5 soniya bir xil harakatdan keyin yordam va vazifa xiralashadi (GTA tamoyili: ekran bo'sh)
-		var want := 0.45 if (_idle_t > 5.0 or _fast_t > 4.0) and main.settings.data.get("hud_fade", true) else 1.0
+		var fade_on: bool = main.settings.data.get("hud_fade", true)
+		var want := 0.45 if (_idle_t > 5.0 or _fast_t > 4.0) and fade_on else 1.0
+		# 72-maslahat: 100 km/soatdan tez yurganda HUD ixchamlashadi (faqat xarita va tezlik qoladi)
+		var very_fast: bool = main.mode == "car" and sp > 27.8
+		if very_fast and fade_on:
+			want = 0.15
 		_fade = move_toward(_fade, want, delta * 2.0)
 		help_box.modulate.a = _fade
-		task_panel.modulate.a = 0.6 + 0.4 * _fade
+		task_panel.modulate.a = (0.6 + 0.4 * _fade) if not very_fast else _fade
 		if strip != null:
 			strip.modulate.a = 0.75 + 0.25 * _fade
+		# 74-maslahat: piyoda 8 s qimirlamay tursa xarita ham yarim xiralashadi
+		var map_want := 0.55 if (main.mode != "car" and _still_t > 8.0 and fade_on and main.target == null) else 1.0
+		map_box.modulate.a = move_toward(map_box.modulate.a, map_want, delta * 1.5)
 
 
 ## Spidometr yonidagi svetofor belgisi: o'yinchi polosasidagi chorrahaning chirog'i (100 m ichida).

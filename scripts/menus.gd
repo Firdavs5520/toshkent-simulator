@@ -545,6 +545,9 @@ func _pause() -> void:
 	root.add_child(shr)
 	var stg := Glass.Stage.new()
 	root.add_child(stg)
+	var gr := Glass.Girih.new(112.0, 0.06)
+	Glass.place(gr, 0, 0, 660, 1080)
+	stg.add_child(gr)
 	var st = main.state
 	var h := int(st.hour)
 	var mi := int((float(st.hour) - h) * 60.0)
@@ -1062,6 +1065,7 @@ func _settings() -> void:
 	_check(u, Lang.t("Xarita burilib boradi"), st.data.get("map_rotate", true), func(on): st.set_value("map_rotate", on))
 	_check(u, Lang.t("Tugmalar yordami"), st.data["hud_help"], func(on): st.set_value("hud_help", on))
 	_check(u, Lang.t("Harakatsiz turganda HUD xiralashishi"), st.data["hud_fade"], func(on): st.set_value("hud_fade", on))
+	_slider(u, Lang.t("Ekran chetidan masofa"), 0.0, 64.0, 4.0, float(st.data.get("safe_area", 0.0)), func(v): st.set_value("safe_area", v), "px")
 	_check(u, Lang.t("Rang ko'rmaydiganlar rejimi"), st.data["colorblind"], func(on): st.set_value("colorblind", on))
 	_check(u, Lang.t("Yuqori kontrast"), st.data.get("high_contrast", false), func(on):
 		st.set_value("high_contrast", on)
@@ -1159,7 +1163,7 @@ func _slider(vb: Control, label: String, mn: float, mx: float, step: float, val:
 	vl.custom_minimum_size.x = 56
 	vl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var upd := func(v: float):
-		vl.text = ("%d%%" % int(v * 100)) if unit == "%" else ("%.1f%s" % [v, unit] if unit != "m" else "%d m" % int(v))
+		vl.text = ("%d%%" % int(v * 100)) if unit == "%" else ("%d px" % int(v) if unit == "px" else ("%.1f%s" % [v, unit] if unit != "m" else "%d m" % int(v)))
 	upd.call(val)
 	s.value_changed.connect(upd)
 	s.drag_ended.connect(func(_c): cb.call(s.value))
