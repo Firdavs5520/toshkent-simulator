@@ -539,6 +539,31 @@ static func street_lamp() -> Array:
 	return [surf[0][0], lens.commit({})[0][0]]
 
 
+# ------------------------------------------------------------------ xiyobon o'rindig'i
+
+## Bog'/maydon o'rindig'i: cho'yan yon oyoqlar, 5 ta yog'och taxta (o'rindiq + suyanchiq). Old tomoni +Z, eni 1.9 m.
+## Qaytaradi [[mesh, material], ...] (MultiMesh uchun).
+static func bench() -> Array:
+	if not _cache.has("skameyka"):
+		var k := Kit.new()
+		for j in 3:
+			k.cbox("wood", Vector3(0, 0.44, 0.14 - j * 0.14), Vector3(1.9, 0.04, 0.12), 0.01)
+		for j in 2:
+			k.xf = Transform3D(Basis(Vector3.RIGHT, -0.22), Vector3(0, 0.62 + j * 0.17, -0.25 - j * 0.035))
+			k.cbox("wood", Vector3.ZERO, Vector3(1.9, 0.12, 0.035), 0.01)
+		k.xf = Transform3D.IDENTITY
+		for x in [-0.78, 0.78]:
+			k.cbox("dark", Vector3(x, 0.21, 0.12), Vector3(0.06, 0.42, 0.06), 0.01)
+			k.cbox("dark", Vector3(x, 0.21, -0.2), Vector3(0.06, 0.42, 0.06), 0.01)
+			k.cbox("dark", Vector3(x, 0.42, -0.04), Vector3(0.07, 0.04, 0.44), 0.01)
+			k.xf = Transform3D(Basis(Vector3.RIGHT, -0.22), Vector3(x, 0.7, -0.27))
+			k.cbox("dark", Vector3.ZERO, Vector3(0.06, 0.5, 0.05), 0.01)
+			k.xf = Transform3D.IDENTITY
+			k.cbox("dark", Vector3(x, 0.55, 0.12), Vector3(0.06, 0.04, 0.3), 0.01)
+		_cache["skameyka"] = k.commit(mats())
+	return _cache["skameyka"]
+
+
 # ------------------------------------------------------------------ avtobus bekati
 
 ## Avtobus bekati (6): egilgan tom, orqa va yon shisha, yog'och o'rindiq, yoritilgan e'lon qutisi,

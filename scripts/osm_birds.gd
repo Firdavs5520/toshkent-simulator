@@ -14,7 +14,7 @@ const MAX_SPARROW := 60
 const Y_WALK := 0.22
 
 const SHOP_KINDS := ["bakery", "cafe", "fast_food", "restaurant", "confectionery", "convenience", "supermarket"]
-const SQUARE_KINDS := ["place_of_worship", "marketplace", "artwork", "memorial"]
+const SQUARE_KINDS := ["place_of_worship", "marketplace", "artwork", "memorial", "city_gate"]
 
 var city: Node3D
 var graph
