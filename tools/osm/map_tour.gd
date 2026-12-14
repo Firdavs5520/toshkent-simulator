@@ -19,6 +19,9 @@ func run(m) -> void:
 	if "--tourkiosk" in OS.get_cmdline_user_args():
 		await _kiosk_shots()
 		return
+	if "--tourbirds" in OS.get_cmdline_user_args():
+		await _bird_shots()
+		return
 	var city = main.city
 	var g = city.graph
 	var pts: Array = []
@@ -391,6 +394,64 @@ func _roadcheck(city, g) -> Array:
 	fo.close()
 	print("[roadcheck] checked=", checked, " bad=", total, " places=", arr.size())
 	return arr
+
+
+## --tourbirds: boshlanish joyi atrofidagi qush to'dalari (kaptar, chumchuq) yaqindan, so'ng o'yinchi
+## yaqinlashganda uchib ketishi.
+func _bird_shots() -> void:
+	var cam: Camera3D = main.get_viewport().get_camera_3d()
+	main.free_cam = true
+	main.hud.visible = false
+	var sp: Vector2 = main.city.spawn
+	main.car.reset_to(Vector3(sp.x, 0.5, sp.y), 0.0)
+	for fr in 40:
+		await get_tree().process_frame
+	var b = main.city.birds
+	print("[tour] birds ", b.stats)
+	var fl: Array = (b._flocks as Array).duplicate()
+	fl.sort_custom(func(a, c): return (a["c"] as Vector2).distance_to(sp) < (c["c"] as Vector2).distance_to(sp))
+	var idx := FileAccess.open("/tmp/tour/index.txt", FileAccess.WRITE)
+	var n := 0
+	var seen := {}
+	for f in fl:
+		if n >= 4 or int(seen.get(f["kind"], 0)) >= 2 or int(f["state"]) != 0:
+			continue
+		seen[f["kind"]] = int(seen.get(f["kind"], 0)) + 1
+		var c: Vector2 = f["c"]
+		var away := (c - sp).normalized() if c.distance_to(sp) > 1.0 else Vector2(1, 0)
+		main.car.reset_to(Vector3(c.x + away.x * 25.0, 0.5, c.y + away.y * 25.0), 0.0)
+		for fr in 10:
+			await get_tree().process_frame
+		var k := 1.0 if f["kind"] == "kaptar" else 0.55
+		var c3 := Vector3(c.x, 0.3, c.y)
+		# kamera uzoqda (qushlar cho'chimasin), tor ko'rish burchagi bilan yaqinlashtiriladi
+		var fov0 := cam.fov
+		cam.fov = 14.0 * k + 4.0
+		cam.global_position = c3 + Vector3(9.0, 2.2, 6.0)
+		cam.look_at(c3 + Vector3(0, -0.15, 0), Vector3.UP)
+		for fr in 8:
+			await get_tree().process_frame
+		var b0: Dictionary = f["birds"][0]
+		print("[tour] flock ", f["id"], " state=", f["state"], " b0=", b0["p"], " cam=", cam.global_position, " focus=", main.city.focus, " vis=", (b._mm[f["kind"]] as MultiMesh).visible_instance_count)
+		var fn := "/tmp/tour/b%02d_%s_yerda.png" % [n, f["kind"]]
+		await main._shot(fn)
+		idx.store_line("%s at %s crumbs=%d" % [fn, c, (f["crumbs"] as Array).size()])
+		cam.global_position = c3 + Vector3(1.5, 1.6, 1.0)
+		for fr in 3:
+			await get_tree().process_frame
+		cam.fov = 40.0
+		cam.global_position = c3 + Vector3(7.0, 1.8, 5.0)
+		cam.look_at(c3 + Vector3(0, 1.0, 0), Vector3.UP)
+		for fr in 2:
+			await get_tree().process_frame
+		fn = "/tmp/tour/b%02d_%s_uchdi.png" % [n, f["kind"]]
+		await main._shot(fn)
+		idx.store_line(fn)
+		cam.fov = fov0
+		n += 1
+	idx.close()
+	print("[tour] bird shots ", n)
+	get_tree().quit()
 
 
 ## --tourkiosk: o'yin boshlanadigan joyga eng yaqin kiosklar (har turdan bittadan), ko'cha darajasida

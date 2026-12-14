@@ -134,6 +134,10 @@ func build() -> void:
 	parked.update(focus)
 	stats["parked_ms"] = Time.get_ticks_msec() - t0
 	stats["parked"] = parked.stats
+	birds = preload("res://scripts/osm_birds.gd").new()
+	birds.name = "Birds"
+	add_child(birds)
+	birds.setup(self)
 	print("[osm] ", stats)
 
 
@@ -448,6 +452,8 @@ void fragment() {
 	vec3 base = texture(noise, wp.xz * 0.05).rgb;
 	base *= 0.92 + texture(noise, wp.xz * 0.6).r * 0.25;
 	float n = u2.x;
+	float mh_out = 0.0;
+	float oil_out = 0.0;
 	float marks = 0.0;
 	float yellow = 0.0;
 	if (n > 0.5) {
@@ -467,6 +473,33 @@ void fragment() {
 		vec2 fc = fract(vec2(UV.x * 1.5, v / 4.5));
 		float inpatch = step(0.86, pr) * step(0.08, fc.x) * step(fc.x, 0.92) * step(0.1, fc.y) * step(fc.y, 0.9);
 		base = mix(base, base * vec3(0.78, 0.79, 0.82), inpatch);
+		// yoriqlarni to'ldirgan qora bitum chiziqlari (yamoq chetlari bo'ylab ham)
+		float seal = (1.0 - smoothstep(0.0, 0.012, abs(nz(wp.xz * 0.05 + 3.3) - 0.5))) * step(0.55, nz(wp.xz * 0.013 + 1.7));
+		seal = max(seal, inpatch * (1.0 - step(0.1, fc.x) * step(fc.x, 0.9) * step(0.12, fc.y) * step(fc.y, 0.88)));
+		base = mix(base, vec3(0.07, 0.07, 0.075), seal * 0.85);
+		// moy dog'lari: qator o'rtasida, svetofor oldida (to'xtab turadigan joy) ko'proq
+		float stopz = max(1.0 - smoothstep(6.0, 20.0, v), 1.0 - smoothstep(6.0, 20.0, L - v));
+		float oil = smoothstep(0.62 - 0.12 * stopz, 0.86, nz(wp.xz * 0.32 + 11.0)) * (1.0 - smoothstep(0.12, 0.3, abs(lane - 0.5)));
+		base *= 1.0 - 0.32 * oil;
+		// quduq lyuklari (cho'yan, aylana naqshli, atrofida beton halqa): har 38 m katakda ehtimol bilan
+		vec2 mc = vec2(floor(UV.x), floor(v / 38.0));
+		float mr = fract(sin(dot(mc + floor(wp.xz / 211.0), vec2(41.3, 289.1))) * 15731.7);
+		float mh = 0.0;
+		float mhr = 0.0;
+		if (mr > 0.55 && n > 0.5) {
+			vec2 mcen = vec2((mc.x + 0.3 + 0.4 * fract(mr * 7.0)) * lw, (mc.y + 0.5) * 38.0);
+			float d = length(vec2(xm, v) - mcen);
+			mh = 1.0 - step(0.34, d);
+			mhr = step(0.34, d) * (1.0 - step(0.46, d));
+			float groove = step(0.5, fract(d * 18.0)) * step(0.06, d) * step(d, 0.3);
+			vec2 q = vec2(xm, v) - mcen;
+			float grid = step(0.82, fract(q.x * 12.0)) + step(0.82, fract(q.y * 12.0));
+			vec3 iron = vec3(0.13, 0.125, 0.12) * (1.0 + 0.35 * groove + 0.15 * clamp(grid, 0.0, 1.0) * step(d, 0.22));
+			base = mix(base, iron, mh);
+			base = mix(base, vec3(0.36, 0.35, 0.33), mhr);
+		}
+		mh_out = mh;
+		oil_out = oil;
 		// bordyur yonidagi chang va qum
 		float edge = min(xm, W - xm);
 		base = mix(base, vec3(0.42, 0.39, 0.34), (1.0 - smoothstep(0.0, 0.8, edge)) * 0.5);
@@ -506,6 +539,8 @@ void fragment() {
 	ALBEDO = mix(base, paint * (0.75 + 0.25 * wear), marks * (0.65 + 0.35 * wear));
 	ALBEDO *= mix(1.0, 0.62, wet);
 	ROUGHNESS = mix(mix(0.86, 0.6, marks), 0.12, wet);
+	// lyuk temiri va moy dog'i silliqroq yaltiraydi
+	if (n > 0.5) { ROUGHNESS = mix(ROUGHNESS, 0.45, max(mh_out, oil_out * 0.6)); }
 	SPECULAR = mix(0.3, 0.55, wet);
 	// normal dunyo koordinatasida: ustma-ust tushgan lentalar (chorraha, kesishgan ko'chalar) bir xil
 	// yoritiladi, shuning uchun z-fighting oq chiziqli bant bo'lib ko'rinmaydi (tangent mesh ga bog'liq emas)
@@ -862,6 +897,7 @@ func _process(delta: float) -> void:
 func _sl_process(delta: float) -> void:
 	_t += delta
 	_phase += delta
+	_check_night_flash(delta)
 	_update_signals()
 	if beacon_mat:
 		beacon_mat.emission_energy_multiplier = 4.0 if fmod(_t, 1.4) < 0.5 else 0.2
@@ -872,9 +908,12 @@ func _sl_process(delta: float) -> void:
 	_update_tiles(false)
 	if parked:
 		parked.update(focus)
+	if birds:
+		birds.update(focus, delta)
 
 
 var parked: Node3D
+var birds: Node3D
 
 func set_focus(p: Vector3) -> void:
 	focus = p
@@ -997,16 +1036,101 @@ func _fill_tile(node: Node3D, k: String) -> void:
 	_tile_stops(node, k)
 	_tile_walls(node, k, td.get("l", []))
 	_tile_old_lanes(node, k, td)
+	_tile_gas_pipes(node, k, td.get("l", []))
+	_tile_street_items(node, k)
+	_tile_ground_life(node, k, td)
 	_tile_yards(node, k, td)
 
 
 ## Yo'llar: har qirra qatnov qismlari (o'rtada bo'lak bo'lsa ikkita), trotuarlar, bordyurlar,
+var _ad_meshes: Array = []
+## Ustunlarga yopishtirilgan qog'oz e'lonlar (5): "Ijaraga", "Ustalar", telefon raqamli yirtiladigan
+## varaqlar. Koddan chizilgan 4 xil varaq; har ustunning ~40% ida 1-3 ta, piyoda tomonda 1.4-1.9 m da.
+func _pole_ads(node: Node3D, k: String, poles: Array[Transform3D]) -> void:
+	if _ad_meshes.is_empty():
+		for v in 4:
+			var img := Image.create(64, 96, false, Image.FORMAT_RGBA8)
+			var rng := RandomNumberGenerator.new()
+			rng.seed = 900 + v
+			var paper: Color = [Color(0.95, 0.94, 0.9), Color(0.98, 0.93, 0.62), Color(0.86, 0.92, 0.98), Color(0.97, 0.86, 0.86)][v]
+			img.fill(paper)
+			# sarlavha (qalin), matn qatorlari, pastda yirtiladigan raqamli tasmalar
+			img.fill_rect(Rect2i(6, 6, 52, 10), Color(0.08, 0.08, 0.1) if v != 3 else Color(0.7, 0.08, 0.08))
+			for ln in 5:
+				var w := rng.randi_range(30, 52)
+				img.fill_rect(Rect2i(6, 22 + ln * 7, w, 3), Color(0.25, 0.25, 0.28))
+			for t in 7:
+				var x := 3 + t * 8
+				img.fill_rect(Rect2i(x + 3, 64, 2, 26), Color(0.2, 0.2, 0.25))
+				if rng.randf() < 0.35:
+					img.fill_rect(Rect2i(x, 62, 8, 34), Color(0, 0, 0, 0))   # yirtib olingan
+				else:
+					img.fill_rect(Rect2i(x, 62, 1, 34), Color(0.7, 0.7, 0.68))
+			# chetlari eskirgan, buklangan
+			for q in 40:
+				img.set_pixel(rng.randi_range(0, 63), rng.randi_range(0, 95), paper.darkened(rng.randf_range(0.1, 0.3)))
+			img.generate_mipmaps()
+			var mt := StandardMaterial3D.new()
+			mt.albedo_texture = ImageTexture.create_from_image(img)
+			mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+			mt.alpha_scissor_threshold = 0.5
+			mt.roughness = 0.9
+			mt.cull_mode = BaseMaterial3D.CULL_DISABLED
+			var qm := QuadMesh.new()
+			qm.size = Vector2(0.2, 0.3)
+			_ad_meshes.append([qm, mt])
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(k) + 313
+	var per: Array = [[], [], [], []]
+	for px in poles:
+		if r.randf() > 0.4:
+			continue
+		for i in r.randi_range(1, 3):
+			var y := r.randf_range(1.4, 1.9) - 4.25
+			var ang := r.randf_range(-0.9, 0.9)
+			var off := Vector3(sin(ang) * 0.1, y, -cos(ang) * 0.1)
+			var bs := px.basis * Basis(Vector3.UP, PI + ang) * Basis(Vector3.FORWARD, r.randf_range(-0.08, 0.08))
+			per[r.randi() % 4].append(Transform3D(bs, px * off))
+	for v in 4:
+		_mm(node, per[v], _ad_meshes[v][0], _ad_meshes[v][1])
+		if not per[v].is_empty():
+			(node.get_child(node.get_child_count() - 1) as GeometryInstance3D).visibility_range_end = 70.0
+
+var _cbw: ShaderMaterial
+## Oq-qora navbatlashgan bordyur bo'yog'i: tepa yuzada UV.y (ko'cha bo'ylab metr), yon devorda UV.x.
+func _curb_bw_mat() -> ShaderMaterial:
+	if _cbw == null:
+		var sh := Shader.new()
+		sh.code = """
+shader_type spatial;
+render_mode cull_disabled;
+varying vec3 wn;
+void vertex() { wn = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz; }
+float h(float x) { return fract(sin(x * 91.7) * 43758.5); }
+void fragment() {
+	float u = abs(wn.y) > 0.5 ? UV.y : UV.x;
+	float seg = floor(u / 1.0);
+	float blk = step(0.5, fract(u / 2.0));
+	vec3 white = vec3(0.86, 0.86, 0.83) * (0.9 + 0.1 * h(seg));
+	vec3 black = vec3(0.08, 0.08, 0.085);
+	// bo'yoq eskirgan: ba'zi joylarda kulrang beton ko'rinadi
+	float worn = step(0.82, h(seg * 3.1 + floor(UV.x * 4.0)));
+	vec3 c = mix(white, black, blk);
+	ALBEDO = mix(c, vec3(0.6, 0.59, 0.56), worn * 0.7);
+	ROUGHNESS = 0.8;
+}
+"""
+		_cbw = ShaderMaterial.new()
+		_cbw.shader = sh
+	return _cbw
+
 ## chorrahalar, svetoforlar, chiroqlar.
 func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 	var road := _Mesh.new()
 	road.custom = true
 	var walk := _Mesh.new()
 	var curb := _Mesh.new()
+	var curb_bw := _Mesh.new()     # katta ko'chalarda oq-qora bo'yalgan bordyur (4)
 	var med := _Mesh.new()
 	var poles: Array[Transform3D] = []
 	var heads: Array[Transform3D] = []
@@ -1068,14 +1192,15 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 				for side: float in [1.0, -1.0]:
 					for run in _walk_runs(line, side * (cw / 2.0 + sw * 0.5), side * (cw / 2.0 + 0.1), side * (cw / 2.0 + sw), e):
 						var sl := _sub(line, run.x, run.y)
+						var cm: _Mesh = curb_bw if rank <= 2 else curb
 						if side > 0.0:
 							walk.ribbon(sl, cw / 2.0 + 0.2, cw / 2.0 + sw, Y_WALK)
-							curb.ribbon(sl, cw / 2.0, cw / 2.0 + 0.2, Y_WALK + 0.01)
-							curb.wall(sl, cw / 2.0, Y_ROAD, Y_WALK + 0.01, true)
+							cm.ribbon(sl, cw / 2.0, cw / 2.0 + 0.2, Y_WALK + 0.01)
+							cm.wall(sl, cw / 2.0, Y_ROAD, Y_WALK + 0.01, true)
 						else:
 							walk.ribbon(sl, -cw / 2.0 - sw, -cw / 2.0 - 0.2, Y_WALK)
-							curb.ribbon(sl, -cw / 2.0 - 0.2, -cw / 2.0, Y_WALK + 0.01)
-							curb.wall(sl, -cw / 2.0, Y_ROAD, Y_WALK + 0.01, false)
+							cm.ribbon(sl, -cw / 2.0 - 0.2, -cw / 2.0, Y_WALK + 0.01)
+							cm.wall(sl, -cw / 2.0, Y_ROAD, Y_WALK + 0.01, false)
 			# ko'cha chiroqlari: katta ko'chalarda har 32 m
 			if rank >= 2:
 				var d := 14.0
@@ -1121,13 +1246,14 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 					pave.tris(cp, ci, Y_ROAD - 0.012)
 		if j["sig"]:
 			_signals_for(j, poles, sig_x)
-	var parts := [[road, road_mat, true], [jm, road_mat, true], [walk, walk_mat, true], [pave, walk_mat, true], [curb, curb_mat, true], [med, median_mat, true]]
+	var parts := [[road, road_mat, true], [jm, road_mat, true], [walk, walk_mat, true], [pave, walk_mat, true], [curb, curb_mat, true], [curb_bw, _curb_bw_mat(), true], [med, median_mat, true]]
 	for p in parts:
 		var mi := _add_mesh(node, (p[0] as _Mesh).commit(), p[1], false)
 		if mi:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.set_meta("lamps", lamps_out)
 	_mm(node, poles, pole_mesh, pole_mat)
+	_pole_ads(node, k, poles)
 	_mm(node, heads, head_mesh, lamp_mat)
 	for key in sig_x:
 		if key == "head":
@@ -1243,7 +1369,24 @@ const SIG_BLINK := 3.0      # yashil 3 marta miltillaydi
 const SIG_AMBER := 3.0
 
 ## Guruh holati: [rang, qolgan soniya, miltillash payti yonganmi].
+## Tunda (23:30-05:30) svetoforlar sariq miltillaydi: hamma yo'nalish ehtiyotkorlik bilan o'tadi.
+var night_flash := false
+var _nf_t := 0.0
+func _check_night_flash(delta: float) -> void:
+	_nf_t -= delta
+	if _nf_t > 0.0:
+		return
+	_nf_t = 1.0
+	var sc := get_tree().current_scene
+	if sc == null or not ("state" in sc) or sc.state == null or not ("hour" in sc.state):
+		return
+	var h: float = fposmod(float(sc.state.hour), 24.0)
+	night_flash = h >= 23.5 or h < 5.5
+
+
 func sig_phase(group: int) -> Array:
+	if night_flash:
+		return ["yellow", 0.0, fmod(_phase, 1.0) < 0.5]
 	var t := fmod(_phase, SIG_CYCLE)
 	var half := SIG_CYCLE / 2.0
 	var active := group == (0 if t < half else 1)
@@ -1304,7 +1447,7 @@ func light_state_for(p: Vector2, f: Vector2, max_d := 100.0) -> Dictionary:
 	if best < 0:
 		return {}
 	var ph := sig_phase(_sig_group(best, be))
-	return {"state": ph[0], "secs": ph[1], "dist": bd, "blink": not bool(ph[2]) or (ph[0] == "green" and float(ph[1]) <= SIG_BLINK)}
+	return {"state": ph[0], "secs": ph[1], "dist": bd, "night": night_flash, "blink": night_flash or not bool(ph[2]) or (ph[0] == "green" and float(ph[1]) <= SIG_BLINK)}
 
 
 func _proj_on(pts: PackedVector2Array, p: Vector2) -> float:
@@ -2191,6 +2334,14 @@ func _tile_stops(node: Node3D, k: String) -> void:
 			var c: Vector2 = nr["point"] + rt * (cw / 2.0 + maxf(sw, 2.5) * 0.65 + 0.4)
 			if _tree_on_road(c, false, e):
 				continue
+			# o'zimiz yasagan bekat (street_kit): old tomoni yo'lga; yo'nalish raqamlari joyga bog'liq
+			var rs := absi(hash(st["name"]) + int(p.x) * 7)
+			var routes := "%d  %d\n%d" % [3 + rs % 140, 3 + (rs / 140) % 140, 3 + (rs / 19600) % 140]
+			var bk := StreetKit.bus_stop(String(st.get("name", "")), routes)
+			var fz := -rt
+			bk.transform = Transform3D(Basis(Vector3(fz.y, 0, -fz.x), Vector3.UP, Vector3(fz.x, 0, fz.y)), Vector3(c.x, Y_WALK, c.y) + Vector3(rt.x, 0, rt.y) * 0.3)
+			node.add_child(bk)
+			continue
 			var back := c + rt * 0.75
 			var steel := Color(0.32, 0.36, 0.4)
 			for sx in [-1.0, 1.0]:
@@ -2326,6 +2477,192 @@ func _tile_old_lanes(node: Node3D, k: String, td: Dictionary) -> void:
 	_add_mesh(node, water.commit(), water_mat, false)
 	_add_mesh(node, lip.commit(), bank_mat, false)
 	_mm(node, planks, plank_mesh, StreetKit.mats()["wood"], true)
+
+
+## Yer qatlamidagi tirik mayda narsalar (25, 27): bo'lak ko'chalar o'rtasidagi gulzorlar (atirgul, barqutgul),
+## devor tagida va trotuar chetida o'tlar, mayda toshlar; eski shahar tuproq chekkalarida ko'proq.
+func _tile_ground_life(node: Node3D, k: String, td: Dictionary) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(k) + 4242
+	var xs := {"ot": [], "gul_q": [], "gul_s": [], "tosh": []}
+	var put := func(kind: String, q: Vector2, y: float, sc: float) -> void:
+		(xs[kind] as Array).append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3(sc, sc * r.randf_range(0.8, 1.2), sc)), Vector3(q.x, y, q.y)))
+	for ei in td.get("e", []):
+		var e: int = ei
+		var L: float = graph.e_len[e]
+		var cut: Vector2 = graph.e_cut[e]
+		var md: float = graph.e_med[e]
+		var cw: float = graph.carriage_width(e)
+		var sw: float = graph.e_sw[e]
+		var rank: int = graph.e_rank[e]
+		var old := _is_old_lane(e)
+		var d := cut.x + 3.0
+		var fk := "gul_q" if e % 2 == 0 else "gul_s"
+		while d < L - cut.y - 3.0:
+			var sp: Array = RoadGraph.sample(graph.e_pts[e], d)
+			var q: Vector2 = sp[0]
+			var dir: Vector2 = sp[1]
+			var rt := Vector2(-dir.y, dir.x)
+			var step := 1.4
+			if tile_key(q) == k:
+				if md >= 3.0:
+					for sd in [-1.0, 1.0]:
+						put.call(fk, q + rt * sd * (md / 2.0 - 0.7) + dir * r.randf_range(-0.2, 0.2), Y_WALK + 0.06, r.randf_range(0.8, 1.15))
+					if md >= 5.0 and r.randf() < 0.5:
+						put.call("gul_s" if fk == "gul_q" else "gul_q", q + rt * r.randf_range(-0.6, 0.6), Y_WALK + 0.06, 1.0)
+				elif old:
+					step = 1.8
+					for sd in [-1.0, 1.0]:
+						if r.randf() < 0.55:
+							put.call("ot", q + rt * sd * (cw / 2.0 + r.randf_range(0.1, 2.3)), Y_ROAD - 0.02, r.randf_range(0.7, 1.3))
+						if r.randf() < 0.12:
+							put.call("tosh", q + rt * sd * (cw / 2.0 + r.randf_range(0.2, 2.2)), Y_ROAD - 0.02, r.randf_range(0.8, 1.6))
+				elif sw > 0.0 and rank >= 3:
+					step = r.randf_range(2.5, 6.0)
+					var sd := -1.0 if r.randf() < 0.5 else 1.0
+					if r.randf() < 0.45:
+						put.call("ot", q + rt * sd * (cw / 2.0 + sw + 0.12), Y_ROAD, r.randf_range(0.6, 1.0))
+			else:
+				step = 4.0
+			d += step
+	# devor tagidagi o'tlar va toshlar (mahalla devorlari, ko'cha tomonda ham ichkarida ham)
+	for li in td.get("l", []):
+		var l: Dictionary = doc["lines"][li]
+		if l["k"] != "mwall" and l["k"] != "wall":
+			continue
+		var raw := P(l["pts"])
+		for i in raw.size() - 1:
+			var a := raw[i]
+			var b := raw[i + 1]
+			var Lw := a.distance_to(b)
+			if Lw < 1.0 or tile_key((a + b) * 0.5) != k:
+				continue
+			var nrm := Vector2(-(b - a).y, (b - a).x) / Lw
+			var t := r.randf_range(0.0, 1.5)
+			while t < Lw:
+				var q := a.lerp(b, t / Lw)
+				var sd := -1.0 if r.randf() < 0.5 else 1.0
+				if r.randf() < 0.5:
+					put.call("ot", q + nrm * sd * r.randf_range(0.15, 0.35), Y_ROAD - 0.02, r.randf_range(0.6, 1.2))
+				elif r.randf() < 0.15:
+					put.call("tosh", q + nrm * sd * r.randf_range(0.2, 0.5), Y_ROAD - 0.02, r.randf_range(0.8, 1.5))
+				t += r.randf_range(1.0, 2.4)
+	for kind in xs:
+		if (xs[kind] as Array).is_empty():
+			continue
+		var tf: Array = StreetKit.tuft(kind)
+		_mm(node, xs[kind], tf[0], tf[1])
+		var gi := node.get_child(node.get_child_count() - 1) as GeometryInstance3D
+		gi.visibility_range_end = 90.0 if kind == "ot" or kind == "tosh" else 160.0
+		gi.visibility_range_end_margin = 10.0
+		gi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+
+
+## Bankomat, to'lov terminali, pochta qutisi, dorixona xochi (23, 30): OSM nuqtalari yonidagi trotuar
+## tashqi chetiga, yo'lga qaratib. Do'konlarning bir qismi yonida to'lov terminali.
+func _tile_street_items(node: Node3D, k: String) -> void:
+	if not doc.has("_poi_tiles"):
+		var idx := {}
+		for pz in doc["pois"]:
+			var pk := tile_key(Vector2(pz["p"][0], pz["p"][1]))
+			if not idx.has(pk):
+				idx[pk] = []
+			idx[pk].append(pz)
+		doc["_poi_tiles"] = idx
+	var map := {"bank": "atm", "atm": "atm", "post_office": "pochta", "pharmacy": "dorixona", "convenience": "terminal", "supermarket": "terminal"}
+	var used := {}
+	for pz in doc["_poi_tiles"].get(k, []):
+		var kind: String = map.get(pz["kind"], "")
+		if kind == "":
+			continue
+		var p := Vector2(pz["p"][0], pz["p"][1])
+		if kind == "terminal" and absi(hash(pz["name"]) + int(p.x)) % 3 != 0:
+			continue
+		var nr: Dictionary = graph.nearest_road(p, 45.0, 1)
+		if nr.is_empty():
+			continue
+		var e: int = nr["edge"]
+		var sw: float = graph.e_sw[e]
+		if sw < 1.5:
+			continue
+		var d: Vector2 = nr["dir"]
+		var side := 1.0 if (p - (nr["point"] as Vector2)).dot(Vector2(-d.y, d.x)) >= 0.0 else -1.0
+		var rt := Vector2(-d.y, d.x) * side
+		var c: Vector2 = (nr["point"] as Vector2) + rt * (graph.carriage_width(e) / 2.0 + sw - 0.45)
+		var ck := Vector2i(floori(c.x / 3.0), floori(c.y / 3.0))
+		if used.has(ck) or _tree_on_road(c, false, e):
+			continue
+		used[ck] = true
+		var it := StreetKit.street_item(kind)
+		var fz := -rt
+		it.transform = Transform3D(Basis(Vector3(fz.y, 0, -fz.x), Vector3.UP, Vector3(fz.x, 0, fz.y)), Vector3(c.x, Y_WALK, c.y))
+		node.add_child(it)
+
+
+var pipe_mesh: CylinderMesh
+var pipe_mat: StandardMaterial3D
+## Sariq gaz quvurlari (Toshkent mahallalari, 7): mahalla devorlari bo'ylab ko'cha tomonda 1.9 m balandda
+## qisqa kronshteynlarda; har 4-6 m da tayanch, uchida yerga tushadigan tik quvur. Devorlarning ~60% ida.
+func _tile_gas_pipes(node: Node3D, k: String, lines: Array) -> void:
+	if pipe_mesh == null:
+		pipe_mesh = CylinderMesh.new()
+		pipe_mesh.top_radius = 0.045
+		pipe_mesh.bottom_radius = 0.045
+		pipe_mesh.height = 1.0
+		pipe_mesh.radial_segments = 6
+		pipe_mesh.rings = 1
+		pipe_mesh.cap_top = false
+		pipe_mesh.cap_bottom = false
+		pipe_mat = StandardMaterial3D.new()
+		pipe_mat.albedo_color = Color(0.86, 0.68, 0.12)
+		pipe_mat.roughness = 0.55
+		pipe_mat.metallic_specular = 0.6
+	var xs: Array = []
+	var Y := 1.9
+	for li in lines:
+		var l: Dictionary = doc["lines"][li]
+		if l["k"] != "mwall":
+			continue
+		var hs := absi(int(li) * 2654435761)
+		if hs % 10 >= 6:
+			continue
+		var raw := P(l["pts"])
+		if raw.size() < 2:
+			continue
+		var started := false
+		for i in raw.size() - 1:
+			var a := raw[i]
+			var b := raw[i + 1]
+			var L := a.distance_to(b)
+			if L < 1.0 or tile_key((a + b) * 0.5) != k:
+				continue
+			var d := (b - a) / L
+			var nrm := Vector2(-d.y, d.x)
+			# ko'cha tomoni: eng yaqin yo'l qaysi tomonda bo'lsa
+			var nr: Dictionary = graph.nearest_road((a + b) * 0.5, 40.0, 0)
+			if not nr.is_empty() and (nr["point"] - (a + b) * 0.5).dot(nrm) < 0.0:
+				nrm = -nrm
+			var off := nrm * 0.2
+			var A := a + off
+			var B := b + off
+			var mid := (A + B) * 0.5
+			# gorizontal quvur: Y o'qi bo'ylab silindr -> devor yo'nalishiga yotqizilgan
+			var dir3 := Vector3(d.x, 0, d.y)
+			var b3 := Basis(dir3.cross(Vector3.UP).normalized(), dir3, Vector3.UP).orthonormalized()
+			xs.append(Transform3D(b3.scaled_local(Vector3(1, L + 0.04, 1)), Vector3(mid.x, Y, mid.y)))
+			# kronshteynlar (qisqa ko'ndalang quvurcha devorga)
+			var nb := maxi(1, int(L / 4.5))
+			for t in nb + 1:
+				var q := a.lerp(b, float(t) / nb) + nrm * 0.1
+				var n3 := Vector3(nrm.x, 0, nrm.y)
+				var bb := Basis(n3.cross(Vector3.UP).normalized(), n3, Vector3.UP).orthonormalized()
+				if bb.determinant() > 0:
+					xs.append(Transform3D(bb.scaled_local(Vector3(0.7, 0.22, 0.7)), Vector3(q.x, Y, q.y)))
+			# boshida yerga tushadigan tik quvur (uyga kirish)
+			if not started:
+				started = true
+				xs.append(Transform3D(Basis().scaled(Vector3(1, Y, 1)), Vector3(A.x, Y * 0.5, A.y)))
+	_mm(node, xs, pipe_mesh, pipe_mat, false)
 
 
 func _tile_walls(node: Node3D, k: String, lines: Array) -> void:
