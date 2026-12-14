@@ -68,6 +68,14 @@ func run(m) -> void:
 				pts.append(["joy_%d" % i, Vector2(float(c[0]), float(c[1])), -1.0, ""])
 				i += 1
 			only = -1
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--tourplaces="):   # --tourplaces=nom:x,z;nom:x,z : nomli joylar, oddiy 4 kadr
+			pts = []
+			for it in a.substr(13).split(";"):
+				var nv := it.split(":")
+				var c := nv[1].split(",")
+				pts.append([nv[0], Vector2(float(c[0]), float(c[1]))])
+			only = -1
 	var look := Vector2(INF, INF)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--tourlook="):    # --tourlook=x,z : qo'shimcha kadr shu nuqtaga qaratilgan
@@ -79,7 +87,11 @@ func run(m) -> void:
 		if only >= 0 and (pi not in only_set if not only_set.is_empty() else pi != only):
 			continue
 		var nm: String = pts[pi][0]
-		var r: Dictionary = g.nearest_road(pts[pi][1], 400.0, 2)
+		var r: Dictionary = {}
+		if "--touranyrank" in OS.get_cmdline_user_args():     # tor mahalla ko'chalari ham (rank 0)
+			r = g.nearest_road(pts[pi][1], 60.0, 0)
+		if r.is_empty():
+			r = g.nearest_road(pts[pi][1], 400.0, 2)
 		if r.is_empty():
 			r = g.nearest_road(pts[pi][1], 800.0, 1)
 		if r.is_empty():
@@ -252,6 +264,19 @@ func run(m) -> void:
 			var tri := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 			var dc := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
 			print("[tour] render %02d %s tri=%d draws=%d" % [pi, v[0], tri, dc])
+		if "--tourmap" in OS.get_cmdline_user_args():     # M xarita: shu joyga markazlangan, yaqinlashtirilgan
+			main.free_cam = false
+			main.hud.visible = true
+			main.hud.toggle_bigmap()
+			main.hud.bigmap.pan = pts[pi][1]
+			main.hud.bigmap.zoom = 3.0
+			main.hud.bigmap.queue_redraw()
+			for f3 in 40:
+				await get_tree().process_frame
+			await main._shot("/tmp/tour/%02d_%s_xarita.png" % [pi, nm])
+			main.hud.toggle_bigmap()
+			main.hud.visible = false
+			main.free_cam = true
 		idx.store_line("%02d %s p=%s edge=%d %s lanes=%d+%d tiles=%d yo'ldagi_daraxt=%d" % [pi, nm, p, e, g.e_name[e], g.e_f[e], g.e_bk[e], city.tiles.size(), bad])
 		idx.flush()
 		print("[tour] ", pi, " ", nm)
