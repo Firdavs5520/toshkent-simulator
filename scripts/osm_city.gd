@@ -550,6 +550,9 @@ uniform sampler2D noise : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D nrm : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D agg : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float wet = 0.0;
+uniform float night = 0.0;   // 0 kun .. 1 tun: chiziqlar fara nurini qaytaradi (master 123)
+// "STOP" 5x7 harflari, qatorlar yuqoridan (S, T, O, P), bitlar chapdan o'ngga (master 121)
+const int STOPG[28] = {15, 16, 16, 14, 1, 1, 30, 31, 4, 4, 4, 4, 4, 4, 14, 17, 17, 17, 17, 17, 14, 30, 17, 17, 30, 16, 16, 16};
 varying vec3 wp;
 varying vec4 c0;
 varying vec2 u2;
@@ -726,6 +729,25 @@ void fragment() {
 		}
 		if (sa > 1.5 && v > 5.0 && v < 5.45 && xm < c * lw) marks += 1.0;
 		if (sb > 1.5 && v < L - 5.0 && v > L - 5.45 && xm > c * lw) marks += 1.0;
+		// stop-chiziq oldida har qatorda "STOP" yozuvi: cho'zilgan harflar (haydovchiga to'g'ri o'qiladi)
+		if (L > 30.0 && lw > 2.6) {
+			float lx2 = (fract(UV.x) - 0.5) * lw;
+			float dd = -1.0;
+			float sx = 1.0;
+			if (sb > 1.5 && xm > c * lw) dd = (L - 5.45) - v;
+			if (sa > 1.5 && xm < c * lw) { dd = v - 5.45; sx = -1.0; }
+			float ty = (dd - 0.7) / 3.2;
+			float tx = (sx * lx2 + 0.42 * lw) / (0.84 * lw);
+			if (ty > 0.0 && ty < 1.0 && tx > 0.0 && tx < 1.0) {
+				int li = int(floor(tx * 4.0));
+				int col = int(floor(fract(tx * 4.0) * 6.0));
+				int row = int(floor(ty * 7.0));
+				if (col < 5) {
+					int bits = STOPG[li * 7 + row];
+					marks += float((bits >> (4 - col)) & 1);
+				}
+			}
+		}
 	}
 	// yoriqlar (faqat eski joylarda; mahalla va tor ko'chalarda hamma joyda)
 	float old_a = smoothstep(0.5, 0.7, nz(wp.xz * 0.011 + 7.0));
@@ -824,6 +846,9 @@ void fragment() {
 	if (cls > 3.5 && cls < 4.5) pa *= 0.55 + 0.45 * smoothstep(0.3, 0.7, nz(wp.xz * 0.04 + 2.0));
 	ALBEDO = mix(base, paint, pa);
 	ALBEDO *= mix(1.0, 0.62, wet);
+	// tunda bo'yoqdagi shisha sharchalar fara nurini qaytaradi: yaqin (15-70 m) chiziqlar yaltiraydi
+	float cam_d = length(wp - CAMERA_POSITION_WORLD);
+	EMISSION = paint * pa * night * 0.55 * (1.0 - smoothstep(15.0, 70.0, cam_d)) * (1.0 - 0.5 * wet);
 	ROUGHNESS = mix(mix(rough, 0.62, pa), 0.12, wet * (cls > 0.5 && cls < 1.5 ? 0.3 : 1.0));
 	// lyuk temiri va moy dog'i silliqroq yaltiraydi
 	if (n > 0.5) { ROUGHNESS = mix(ROUGHNESS, 0.45, max(mh_out, oil_out * 0.6)); }
@@ -1380,6 +1405,7 @@ func _fill_tile(node: Node3D, k: String) -> void:
 	_tile_stops(node, k)
 	_tile_crossings(node, k)
 	_tile_signs(node, k, td)
+	_tile_street_names(node, k, td)
 	_tile_walls(node, k, td.get("l", []))
 	_tile_old_lanes(node, k, td)
 	_tile_street_ariqs(node, k, td)
@@ -1773,6 +1799,9 @@ func _check_night_flash(delta: float) -> void:
 		return
 	var h: float = fposmod(float(sc.state.hour), 24.0)
 	night_flash = h >= 23.5 or h < 5.5
+	if road_mat:
+		var nf := clampf(maxf((h - 18.5) / 1.5, (6.5 - h) / 1.5), 0.0, 1.0)
+		road_mat.set_shader_parameter("night", nf)
 
 
 func sig_phase(group: int) -> Array:
@@ -4622,6 +4651,86 @@ func _build_sign_grid() -> void:
 		if not _sign_grid.has(kk):
 			_sign_grid[kk] = []
 		(_sign_grid[kk] as Array).append(q)
+	# ko'cha nomi lavhalari uchun umumiy mesh/material (fon oqimlar faqat o'qiydi)
+	var pole := CylinderMesh.new()
+	pole.top_radius = 0.035
+	pole.bottom_radius = 0.04
+	pole.height = 2.9
+	pole.radial_segments = 8
+	_sn_pole = pole
+	var plate := BoxMesh.new()
+	plate.size = Vector3(1.0, 1.0, 1.0)
+	_sn_plate = plate
+	_sn_pole_mat = m(Color(0.42, 0.43, 0.44), 0.5)
+	_sn_pole_mat.metallic = 0.6
+	_sn_plate_mat = m(Color(0.07, 0.24, 0.55), 0.4)
+
+var _sn_pole: Mesh
+var _sn_plate: Mesh
+var _sn_pole_mat: StandardMaterial3D
+var _sn_plate_mat: StandardMaterial3D
+
+## Ko'cha nomi lavhalari (master 143): chorrahada har nomli ko'cha uchun burchakdagi ustunda ko'k lavha,
+## oq yozuv (haqiqiy OSM nomi), ko'chaga parallel, ikki tomondan o'qiladi. Yaqinda ko'rinadi (55 m).
+func _tile_street_names(node: Node3D, k: String, td: Dictionary) -> void:
+	var tk := k.split(",")
+	if not SHX.intersects(Rect2(float(tk[0]) * TILE, float(tk[1]) * TILE, TILE, TILE)) or _sn_pole == null:
+		return
+	var poles: Array = []
+	var plates: Array = []
+	var seen := {}
+	for ei in td.get("e", []):
+		var e: int = ei
+		var nm: String = graph.e_name[e]
+		if nm == "" or graph.e_rank[e] < 1 or graph.e_len[e] < 30.0:
+			continue
+		for end in [0, 1]:
+			var nd: int = graph.e_a[e] if end == 0 else graph.e_b[e]
+			var nes: Array = graph.node_edges[nd]
+			if nes.size() < 3:
+				continue
+			var other := false
+			for o in nes:
+				if graph.e_name[o] != nm:
+					other = true
+			var key := "%d|%s" % [nd, nm]
+			if not other or seen.has(key):
+				continue
+			seen[key] = true
+			var cut: Vector2 = graph.e_cut[e]
+			var L: float = graph.e_len[e]
+			var s := cut.x + 1.5 if end == 0 else L - cut.y - 1.5
+			var sp: Array = RoadGraph.sample(graph.e_pts[e], clampf(s, 0.0, L))
+			var d: Vector2 = sp[1]
+			var rt := Vector2(-d.y, d.x) * (1.0 if end == 0 else -1.0)
+			var sw: float = graph.e_sw[e]
+			var c: Vector2 = sp[0] + rt * (graph.carriage_width(e) / 2.0 + clampf(sw * 0.75, 0.6, 2.2))
+			if tile_key(c) != k or not SHX.has_point(c) or _tree_on_road(c, false, e):
+				continue
+			var y0 := Y_WALK if sw > 0.0 else Y_ROAD
+			poles.append(Transform3D(Basis.IDENTITY, Vector3(c.x, y0 + 1.45, c.y)))
+			var w := clampf(0.075 * nm.length() + 0.25, 0.8, 2.4)
+			var dx := Vector3(d.x, 0, d.y)
+			var bx := Basis(dx * w, Vector3(0, 0.3, 0), dx.cross(Vector3.UP) * 0.025)
+			var pc := Vector3(c.x, y0 + 2.6, c.y) + Vector3(d.x, 0, d.y) * (w * 0.5 - 0.05)
+			plates.append(Transform3D(bx, pc))
+			for side in [1.0, -1.0]:
+				var lb := Label3D.new()
+				lb.text = nm
+				lb.font_size = 40
+				lb.outline_size = 0
+				lb.pixel_size = 0.0042
+				lb.modulate = Color(0.97, 0.97, 0.97)
+				lb.double_sided = false
+				lb.shaded = true
+				lb.visibility_range_end = 55.0
+				var fwd: Vector3 = Vector3(-rt.x, 0, -rt.y) * float(side)
+				lb.transform = Transform3D(Basis(Vector3.UP.cross(fwd), Vector3.UP, fwd), pc + fwd * 0.016)
+				node.add_child(lb)
+	_mm(node, poles, _sn_pole, _sn_pole_mat, true)
+	var pm := _mm(node, plates, _sn_plate, _sn_plate_mat, false)
+	if pm:
+		pm.visibility_range_end = 120.0
 
 
 ## r ichidagi eng yaqin OSM belgisi (tur kinds ichida) yoki [].
