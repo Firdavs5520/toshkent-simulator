@@ -933,13 +933,20 @@ func _env() -> void:
 	env.fog_aerial_perspective = 0.55
 	env.fog_sky_affect = 0.3
 	env.ssr_max_steps = 32
-	env.ssao_radius = 1.6
-	env.ssao_intensity = 2.2
-	env.ssao_power = 1.6
-	env.ssao_detail = 0.6
-	env.ssao_light_affect = 0.15
-	env.ssil_radius = 6.0
-	env.ssil_intensity = 0.8
+	# "yumshoq yorug'lik" (Minecraft smooth lighting kabi): burchaklar, devor-yer tutashuvi, daraxt va mashina
+	# ostlari keng va silliq qorayadi; AO quyosh tushgan joyda ham biroz seziladi, yorug'lik yuzalardan qaytadi (SSIL)
+	env.ssao_radius = 2.6
+	env.ssao_intensity = 2.8
+	env.ssao_power = 1.25
+	env.ssao_detail = 0.35
+	env.ssao_horizon = 0.06
+	env.ssao_sharpness = 0.9
+	env.ssao_light_affect = 0.32
+	env.ssao_ao_channel_affect = 0.6
+	env.ssil_radius = 5.0
+	env.ssil_intensity = 1.1
+	env.ssil_sharpness = 0.9
+	env.ssil_normal_rejection = 1.0
 	env.sdfgi_use_occlusion = true
 	env.sdfgi_cascades = 4
 	env.sdfgi_min_cell_size = 0.4
@@ -983,7 +990,7 @@ func apply_quality(q: int, vd: float) -> void:
 	env.ssao_enabled = q >= 1
 	# RTX 3050 (yuqori) da 60+ FPS: qimmat effektlar faqat ultra'da (v0.7 da SDFGI+SSIL FPS ni 70 dan 35 ga tushirgan)
 	env.ssr_enabled = q >= 3
-	env.ssil_enabled = q >= 3
+	env.ssil_enabled = q >= 2     # yarim o'lchamda (pastda), RTX 3050 da ~1 ms
 	env.volumetric_fog_enabled = q >= 3
 	env.sdfgi_enabled = q >= 3
 	settings._apply_aa(get_viewport(), q)
@@ -992,7 +999,9 @@ func apply_quality(q: int, vd: float) -> void:
 	sun.directional_shadow_max_distance = [90.0, 140.0, 200.0, 300.0][q]
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if q <= 1 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	max_lights = [4, 12, 24, 32][q]
-	RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_LOW if q <= 2 else RenderingServer.ENV_SSAO_QUALITY_HIGH, true, 0.5, 2, 50, 300)
+	RenderingServer.environment_set_ssao_quality([RenderingServer.ENV_SSAO_QUALITY_VERY_LOW, RenderingServer.ENV_SSAO_QUALITY_LOW,
+		RenderingServer.ENV_SSAO_QUALITY_MEDIUM, RenderingServer.ENV_SSAO_QUALITY_HIGH][q], true, 0.5, 2, 50, 300)
+	RenderingServer.environment_set_ssil_quality(RenderingServer.ENV_SSIL_QUALITY_LOW if q <= 2 else RenderingServer.ENV_SSIL_QUALITY_MEDIUM, true, 0.5, 4, 50, 300)
 	# yumshoq soya chetlari (quyosh disk o'lchami bilan): past sifatda ham qattiq "zinapoya" chet bo'lmasin
 	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW,
 		RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][q])

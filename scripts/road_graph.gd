@@ -8,6 +8,8 @@ extends RefCounted
 ## Koordinata: Vector2(x, z) metr, o'yindagidek (shimol = +Z, sharq = -X).
 
 const CELL := 64.0
+## Eski shahar mahallalari (o'yin koordinatalari: x g'arbga, z shimolga)
+const OLD_CITY := Rect2(500.0, 600.0, 5300.0, 3700.0)
 
 var node_pos := PackedVector2Array()
 var pos := PackedVector2Array()      # nav.gd bilan mos: pos[id] (= node_pos)
@@ -53,6 +55,13 @@ func setup(doc: Dictionary, F: PackedFloat32Array) -> void:
 		e_lw.append(float(e["lw"]))
 		e_med.append(float(e["med"]))
 		e_sw.append(float(e["sw"]))
+		# Eski shahar (Taxtapul, Shayxontohur, Chorsu): mahalla tor ko'chalari 2 x 2.45 m, trotuarsiz,
+		# devorgacha tuproq/ariq chekkasi qoladi (OSM living_street = lw 3.0, sw 1.5, rank 0).
+		var pa: Array = nodes[int(e["a"])]
+		if int(e["rk"]) == 0 and float(e["lw"]) <= 3.0 and float(e["med"]) == 0.0 \
+				and OLD_CITY.has_point(Vector2(float(pa[0]), float(pa[1]))):
+			e_lw[i] = 2.45
+			e_sw[i] = 0.0
 		e_spd.append(float(e["spd"]) / 3.6)
 		e_rank.append(int(e["rk"]))
 		e_name.append(str(e.get("name", "")))
