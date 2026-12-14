@@ -345,7 +345,6 @@ func _lights(delta: float, brk: float) -> void:
 static func lights_on(nt: float, w: String) -> bool:
 	return nt > 0.35 or w.contains("Tuman") or w.contains("Yomg") or w.contains("Qor")
 
-<<<<<<< HEAD
 ## Qoplama: yo'l grafidan (OSM surface/smoothness) va yo'ldan chiqqanini (o't, tuproq) aniqlaydi.
 func _surface(delta: float) -> void:
 	_surf_t -= delta
@@ -378,7 +377,7 @@ static func surface_grip(sf: String, sm: String, offroad: bool) -> float:
 	if sm in ["bad", "very_bad", "horrible", "very_horrible"]:
 		k *= 0.92
 	return k
-=======
+
 static var _ao: StandardMaterial3D
 ## Yumaloq qorong'i dog' (markazi to'q, chetlari yo'qoladi): g'ildiraklar ostida yer bilan bog'lanish.
 static func _ao_mat() -> StandardMaterial3D:
@@ -401,4 +400,3 @@ static func _ao_mat() -> StandardMaterial3D:
 	_ao.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_ao.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	return _ao
->>>>>>> origin/main
