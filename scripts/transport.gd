@@ -5,6 +5,7 @@ const SpikeLog = preload("res://scripts/spike_log.gd")
 
 const CarFactory = preload("res://scripts/car_factory.gd")
 const UI = preload("res://scripts/ui_kit.gd")
+const Sound = preload("res://scripts/sound.gd")
 
 const BUS_FARE := 2000
 const METRO_FARE := 2000
@@ -17,11 +18,13 @@ var _rent_t := 0.0
 var _bus: Node3D = null
 var _bus_t := -1.0
 var _bus_stop := Vector2.ZERO
-# haqiqiy avtobus (city.buses, xarita threadi): chaqirilgan avtobus, bekat, eshik oldida turibdimi
-var _rbus: Node3D = null
-var _rb_stop := Vector2.INF
-var _rb_here := false
+# haqiqiy avtobus (city.buses, xarita threadi): jadval bo'yicha keladi, o'yinchi eshikdan kiradi,
+# ichida validator yoki haydovchiga to'laydi, "To'xtash" tugmasini bosib tushadi (circle+E yo'q).
 var _rb_conn = null
+var _rb_pay := 0          # minganda to'lanmagan yo'l kira
+var _rb_stop_req := false # "To'xtash" tugmasi bosilgan
+var _rb_wait := 0.0       # bekatda kutish vaqti (jadval kafolati uchun)
+var _rb_wait_p := Vector2.INF
 var _fade: ColorRect
 
 func setup(m) -> void:
@@ -100,51 +103,88 @@ func _rb_connect() -> void:
 	bs.fare.connect(_on_bus_fare)
 	bs.player_alighted.connect(_on_bus_alighted)
 
-func _on_bus_arrived(bus: Node3D, sp: Vector2, _nm: String) -> void:
-	if bus == _rbus and sp.distance_to(_rb_stop) < 40.0:
-		_rb_here = true
-		main.hud.toast("Avtobus keldi! E: chiqish", UI.NEON)
-
-func _on_bus_departed(bus: Node3D, sp: Vector2) -> void:
+func _on_bus_arrived(bus: Node3D, _sp: Vector2, nm: String) -> void:
 	var bs = _buses()
-	if bus == _rbus and bs.riding != bus and sp.distance_to(_rb_stop) < 40.0 and _rb_here:
-		_rb_here = false
-		_rbus = null
-		main.hud.toast("Avtobus ketib qoldi. E: yana kutish", Color(1, 0.7, 0.4))
-
-func _on_bus_fare(bus: Node3D, amount: int) -> void:
-	var st = main.state
-	if int(st.money) < amount:
-		_buses().refuse(bus)
-		main.hud.toast("Yo'l kira uchun pul yo'q", Color(1, 0.5, 0.4))
+	if bus != bs.riding:
 		return
-	st.add_money(-amount, "Avtobus yo'l kirasi")
+	var nx: String = bs.next_stop_name()
+	main.hud.toast("Bekat: %s.  Keyingi bekat: %s" % [nm, nx], UI.CYAN)
+	var w = _dest()
+	if w != null and not _rb_stop_req and _next_is_dest(bs, w):
+		main.hud.toast("Keyingi bekat manzilingizga eng yaqin: E bilan To'xtash tugmasini bosing", UI.NEON)
+
+func _on_bus_departed(_bus: Node3D, _sp: Vector2) -> void:
+	pass
+
+## Yo'l kira kiraverishda emas, ichkarida to'lanadi (validator yoki haydovchi): faqat pul yetishini tekshiramiz.
+func _on_bus_fare(bus: Node3D, amount: int) -> void:
+	if int(main.state.money) < amount:
+		_buses().refuse(bus)
+		main.hud.toast("Yo'l kira uchun pul yo'q (%s so'm)" % UI.fmt(amount), Color(1, 0.5, 0.4))
+		return
+	_rb_pay = amount
 
 func _on_bus_alighted(_sp: Vector2, nm: String) -> void:
-	_rbus = null
-	_rb_here = false
-	_rb_stop = Vector2.INF
 	var st = main.state
+	if _rb_pay > 0:
+		_pay_bus(false)   # to'lamagan bo'lsa tushishda haydovchiga naqd beradi
+	_rb_stop_req = false
 	st.stats["bus"] = int(st.stats.get("bus", 0)) + 1
 	main.hud.toast("%s bekatida tushdingiz" % nm if nm != "" else "Bekatda tushdingiz", UI.CYAN)
 
-## Manzil (yo'l belgisi yoki missiya) bo'lsa: shu bekatdan o'tadigan, manzilga eng yaqin boradigan yo'nalish.
-func _best_ref(stop: Dictionary) -> String:
-	var w = _dest()
-	var refs: Array = stop["refs"]
-	if w == null or refs.size() < 2:
-		return String(refs[0]) if not refs.is_empty() else ""
-	var best := String(refs[0])
-	var bd := INF
-	for ln in _buses().lines:
-		if not ln["ref"] in refs:
-			continue
-		for s2 in ln["stops"]:
-			var d: float = (s2["p"] as Vector2).distance_to(w)
-			if d < bd:
-				bd = d
-				best = String(ln["ref"])
-	return best
+## Keyingi bekat qolgan bekatlar ichida manzilga eng yaqinmi.
+func _next_is_dest(bs, w: Vector2) -> bool:
+	var b: Dictionary = bs._dict(bs.riding)
+	if b.is_empty():
+		return false
+	var stops: Array = b["line"]["stops"]
+	var ni := int(b["next"])
+	if ni >= stops.size():
+		return false
+	var dn: float = (stops[ni]["p"] as Vector2).distance_to(w)
+	for i in range(ni + 1, stops.size()):
+		if (stops[i]["p"] as Vector2).distance_to(w) < dn:
+			return false
+	return true
+
+func _pay_bus(card: bool) -> void:
+	var st = main.state
+	var bs = _buses()
+	var rt: Dictionary = bs.route_of(bs.riding) if bs.riding != null else {}
+	var ref := String(rt.get("ref", ""))
+	st.add_money(-_rb_pay, "Avtobus №%s yo'l kirasi" % ref)
+	if card:
+		st.message("Hamyon", "Chek: Avtobus №%s, %s. Karta: -%s so'm." % [ref, _rname(rt), UI.fmt(_rb_pay)])
+		main.hud.toast("Validator: karta qabul qilindi  ·  chek telefonda", UI.NEON)
+	else:
+		main.hud.toast("Haydovchiga %s so'm berdingiz" % UI.fmt(_rb_pay), UI.CYAN)
+	_rb_pay = 0
+
+## Jadval kafolati: bekatda 25 s kutgan odamga shu bekatdan o'tadigan avtobus albatta keladi
+## (atrofda avtobus bo'lmasa ham o'yin qotib qolmasin). Tugma yo'q, faqat kutish.
+func _bus_schedule(delta: float) -> void:
+	var bs = _buses()
+	if bs == null or bs.riding != null or main.mode != "foot":
+		_rb_wait = 0.0
+		return
+	var q: Vector3 = main.player_pos()
+	var q2 := Vector2(q.x, q.z)
+	if _rb_wait_p.distance_to(q2) > 18.0:
+		var near: Array = bs.stops_near(q2, 18.0)
+		_rb_wait = 0.0
+		_rb_wait_p = near[0]["p"] if not near.is_empty() else Vector2.INF
+		return
+	_rb_wait += delta
+	if _rb_wait >= 25.0:
+		_rb_wait = -60.0   # keyingi kafolat bir daqiqadan keyin
+		bs.request_bus(_rb_wait_p, "")
+
+## "5 avtobus: Feruza mavzesi => Chorsu" -> "Feruza mavzesi – Chorsu"
+func _rname(rt: Dictionary) -> String:
+	var nm := String(rt.get("name", ""))
+	if ":" in nm:
+		nm = nm.get_slice(":", 1).strip_edges()
+	return nm.replace("=>", "–").replace("->", "–")
 
 func _dest():
 	var w = main.waypoint
@@ -152,18 +192,38 @@ func _dest():
 		w = main.target
 	return w
 
+## Eshigi ochiq turgan va o'yinchi eshik oldida (3 m) bo'lgan avtobus.
+func _bus_at_door(p: Vector3):
+	var bs = _buses()
+	for b in bs.active:
+		if b["state"] != "dwell" or float(b["door"]) < 0.5:
+			continue
+		for d in b["doors"]:
+			if float(d[2]) > 0.0 and Vector2((d[0] as Node3D).global_position.x - p.x, (d[0] as Node3D).global_position.z - p.z).length() < 3.0:
+				return b["node"]
+	return null
+
 func prompt(p: Vector3) -> String:
 	if main.mode != "foot":
 		return ""
 	var bs = _buses()
 	if bs != null:
 		if bs.riding != null:
-			return "E: keyingi bekatda tushish  ·  " + bs.next_stop_name()
-		if _rbus != null:
-			var rt: Dictionary = bs.route_of(_rbus)
-			if _rb_here:
-				return "E: №%s avtobusga chiqish (%s so'm)" % [String(rt.get("ref", "")), UI.fmt(bs.FARE)]
-			return "№%s avtobus kelmoqda..." % String(rt.get("ref", ""))
+			if _rb_pay > 0:
+				return "E: yo'l kirani to'lash (%s so'm)  ·  validator yoki haydovchi" % UI.fmt(_rb_pay)
+			var rb: Dictionary = bs._dict(bs.riding)
+			if not rb.is_empty() and rb["state"] == "dwell":
+				return "E: eshikdan tushish  ·  " + String(rb["line"]["stops"][int(rb["next"]) - 1]["name"])
+			if _rb_stop_req:
+				return "To'xtash so'raldi  ·  keyingi bekat: " + bs.next_stop_name()
+			return "E: To'xtash tugmasi  ·  keyingi bekat: " + bs.next_stop_name()
+		var db = _bus_at_door(p)
+		if db != null:
+			var rt: Dictionary = bs.route_of(db)
+			return "E: avtobusga kirish  ·  №%s %s" % [String(rt.get("ref", "")), _rname(rt)]
+		var near: Array = bs.stops_near(Vector2(p.x, p.z), 18.0)
+		if not near.is_empty():
+			return "%s bekati  ·  bu yerdan: №%s  ·  avtobusni kuting, tablo jadvalni ko'rsatadi" % [String(near[0]["name"]), ", №".join(near[0]["refs"])]
 	if _bus_t >= 0.0:
 		return "Avtobus kutilmoqda... %d s" % int(_bus_t) if _bus == null else "E: avtobusga chiqish (%s so'm)" % UI.fmt(BUS_FARE)
 	if near_rack(p):
@@ -171,8 +231,6 @@ func prompt(p: Vector3) -> String:
 	var m := near_metro(p)
 	if m != "":
 		return "E: metroga tushish \"%s\"" % m
-	if bs != null and not bs.stops_near(Vector2(p.x, p.z), 18.0).is_empty():
-		return "E: avtobus kutish"
 	if near_stop(p) != Vector2.INF:
 		return "E: avtobus kutish"
 	return ""
@@ -187,27 +245,31 @@ func interact() -> bool:
 	var bs = _buses()
 	if bs != null:
 		if bs.riding != null:
-			bs.request_stop(bs.riding)
-			main.hud.toast("Keyingi bekatda tushasiz", UI.CYAN)
-			return true
-		if _rbus != null and is_instance_valid(_rbus):
-			if _rb_here and bs.board_player(_rbus):
-				var w = _dest()
-				if w != null:
-					bs.ride_to(_rbus, w)
-				var rt: Dictionary = bs.route_of(_rbus)
-				main.hud.toast("№%s  ·  %s" % [String(rt.get("ref", "")), String(rt.get("name", ""))], UI.CYAN)
-			return true
-		var near: Array = bs.stops_near(Vector2(p.x, p.z), 18.0)
-		if not near.is_empty() and not near_rack(p) and near_metro(p) == "":
-			var stop: Dictionary = near[0]
-			var ref := _best_ref(stop)
-			_rbus = bs.request_bus(stop["p"], ref)
-			if _rbus != null:
-				_rb_stop = stop["p"]
-				_rb_here = false
-				main.hud.toast("№%s avtobus kutilmoqda  ·  %s" % [ref, String(stop["name"])], UI.CYAN)
+			if _rb_pay > 0:
+				var rt: Dictionary = bs.route_of(bs.riding)
+				main.story.ask([["Haydovchi", "№%s. Yo'l kira %s so'm. Karta bo'lsa validatorga tekkizing." % [String(rt.get("ref", "")), UI.fmt(_rb_pay)]]],
+					"Karta: validator", "Naqd: haydovchiga", func(i): _pay_bus(i == 0))
 				return true
+			var rb: Dictionary = bs._dict(bs.riding)
+			if not rb.is_empty() and rb["state"] == "dwell":
+				bs.request_stop(bs.riding)   # eshik ochiq: shu bekatda tushib ketamiz
+				return true
+			if not _rb_stop_req and not rb.is_empty():
+				var stops: Array = rb["line"]["stops"]
+				_rb_stop_req = true
+				bs.ride_to(bs.riding, stops[mini(int(rb["next"]), stops.size() - 1)]["p"])
+				Sound.ui("ui_click")
+				main.hud.toast("Dzin! To'xtash so'raldi: keyingi bekatda eshik ochiladi", UI.CYAN)
+			return true
+		var db = _bus_at_door(p)
+		if db != null:
+			if bs.board_player(db):
+				_rb_stop_req = false
+				var rt: Dictionary = bs.route_of(db)
+				main.hud.toast("№%s  ·  %s. Ichkarida yo'l kirani to'lang" % [String(rt.get("ref", "")), _rname(rt)], UI.CYAN)
+			return true
+		if not bs.stops_near(Vector2(p.x, p.z), 18.0).is_empty() and not near_rack(p) and near_metro(p) == "":
+			return true   # bekatda E hech narsa chaqirmaydi: avtobus jadval bo'yicha keladi
 	if near_rack(p):
 		main.menus.open_shop("ijara")
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -414,12 +476,7 @@ func _sl_process(delta: float) -> void:
 				else:
 					main.state.add_money(-per, "Ijara: daqiqa")
 	_rb_connect()
-	if _rbus != null:
-		var bs = _buses()
-		var q: Vector3 = main.player_pos()
-		if not is_instance_valid(_rbus) or (bs.riding == null and (Vector2(q.x, q.z).distance_to(_rb_stop) > 30.0 or main.mode != "foot")):
-			_rbus = null
-			_rb_here = false
+	_bus_schedule(delta)
 	if _bus_t >= 0.0:
 		var pp: Vector3 = main.player_pos()
 		if Vector2(pp.x, pp.z).distance_to(_bus_stop) > 12.0 or main.mode != "foot":

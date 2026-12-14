@@ -2001,7 +2001,8 @@ func _input(e: InputEvent) -> void:
 		cam_yaw -= e.relative.x * s
 		var iy := -1.0 if settings.data.get("invert_y", false) else 1.0
 		cam_pitch = clampf(cam_pitch - e.relative.y * s * iy, -1.2, 0.5)
-		if mode == "car" and cam_mode == 2:
+		var bus_ride: bool = city != null and city.get("buses") != null and city.buses.riding != null
+		if (mode == "car" and cam_mode == 2) or bus_ride:
 			_in_yaw = clampf(_in_yaw - e.relative.x * s, -1.3, 1.3)
 			_in_pitch = clampf(_in_pitch - e.relative.y * s * iy, -0.4, 0.3)
 
@@ -2455,6 +2456,16 @@ var _in_pitch := 0.0
 func _camera(delta: float) -> void:
 	if free_cam or seq.busy():
 		return
+	# avtobusda yo'lovchi: kamera o'rindiqdagi ko'z joyida (xarita threadi cam_inside nuqtasi)
+	var bsr = city.get("buses") if city != null else null
+	if bsr != null and bsr.riding != null and is_instance_valid(bsr.riding):
+		var ci := bsr.riding.find_child("cam_inside", true, false) as Node3D
+		if ci != null:
+			cam.global_transform = ci.global_transform
+			cam.rotate_object_local(Vector3.UP, _in_yaw)
+			cam.rotate_object_local(Vector3.RIGHT, _in_pitch)
+			cam.fov = 70.0
+			return
 	# fizika 60 Hz da, ekran esa tezroq: interpolyatsiya qilingan holatdan foydalanamiz
 	if mode == "car":
 		var ct: Transform3D = car.get_global_transform_interpolated()
@@ -4066,50 +4077,92 @@ func _bus_test() -> void:
 		get_tree().quit()
 		return
 	var stop: Dictionary = near[0]
-	# manzil: shu bekatdan o'tadigan yo'nalishda 3 bekat keyingisi
-	var dest := Vector2.INF
-	for ln in bs.lines:
-		if not ln["ref"] in stop["refs"]:
-			continue
-		var sts: Array = ln["stops"]
-		for i in sts.size():
-			if (sts[i]["p"] as Vector2).distance_to(stop["p"]) < 40.0 and i + 3 < sts.size():
-				dest = sts[i + 3]["p"]
-				break
-		if dest != Vector2.INF:
-			break
-	if dest == Vector2.INF:
-		print("BUSTEST FAIL no dest")
-		get_tree().quit()
-		return
-	waypoint = dest
 	foot.global_position = Vector3(stop["p"].x, city.Y_WALK + 0.3, stop["p"].y)
 	foot.reset_physics_interpolation()
+	var shots := DisplayServer.get_name() != "headless"
 	await get_tree().create_timer(0.5).timeout
 	print("BUSTEST stop ", stop["name"], " refs ", stop["refs"], " prompt: ", transport.prompt(foot.global_position))
-	print("BUSTEST request ", transport.interact(), " bus ", transport._rbus)
 	Engine.time_scale = 4.0
+	if shots:
+		bs.request_bus(stop["p"], "")   # rasm rejimi sekin: jadval kafolatini kutmaymiz
+	# E bosilmaydi: avtobus jadval bo'yicha keladi; eshigi ochilgan avtobus eshigi oldiga boramiz
+	var bus: Node3D = null
 	var t := 0.0
-	while not transport._rb_here and t < 120.0:
+	while bus == null and t < 150.0:
 		await get_tree().create_timer(1.0).timeout
 		t += 1.0
-		if int(t) % 15 == 0 and is_instance_valid(transport._rbus):
-			var bd: Dictionary = bs._dict(transport._rbus)
-			print("BUSTEST t=", t, " bus ", transport._rbus.global_position, " state ", bd.get("state"), " d=", Vector2(transport._rbus.global_position.x, transport._rbus.global_position.z).distance_to(stop["p"]))
+		if shots:   # dasturiy render kadri ~2 s, avtobus kadrda 0.3 s dan oshmaydi: simulyatsiyani tezlatamiz
+			for k in 8:
+				bs._sl_process(0.3)
 		foot.global_position = Vector3(stop["p"].x, city.Y_WALK + 0.3, stop["p"].y)
-	print("BUSTEST arrived=", transport._rb_here, " after ", t, " s; prompt: ", transport.prompt(foot.global_position))
+		for b in bs.active:
+			if b["state"] == "dwell" and (Vector2(b["node"].global_position.x, b["node"].global_position.z)).distance_to(stop["p"]) < 25.0:
+				bus = b["node"]
+	print("BUSTEST bus at stop=", bus != null, " after ", t, " s")
+	if bus == null:
+		print("BUSTEST RESULT FAIL")
+		get_tree().quit()
+		return
+	var bd: Dictionary = bs._dict(bus)
+	var door: Node3D = null
+	for d in bd["doors"]:
+		if float(d[2]) > 0.0:
+			door = d[0]
+	foot.global_position = door.global_position - bus.global_transform.basis.x.normalized() * 1.4
+	foot.global_position.y = city.Y_WALK + 0.3
+	# manzil: shu avtobus yo'nalishida 3 bekat keyingi
+	var sts: Array = bd["line"]["stops"]
+	var dest: Vector2 = sts[mini(int(bd["next"]) + 2, sts.size() - 1)]["p"]
+	waypoint = dest
+	while float(bd["door"]) < 0.6:
+		await get_tree().process_frame
+	print("BUSTEST door dist ", door.global_position.distance_to(foot.global_position), " door y ", door.global_position.y)
+	if shots:
+		Engine.time_scale = 1.0
+		free_cam = true
+		cam.global_position = foot.global_position + bus.global_transform.basis.x.normalized() * -6.0 + Vector3(0, 2.0, 0) - bus.global_transform.basis.z * 4.0
+		cam.look_at(door.global_position + Vector3(0, 1.0, 0), Vector3.UP)
+		await get_tree().create_timer(0.3).timeout
+		await _shot("/tmp/bus_1_bekat.png")
+	print("BUSTEST door prompt: ", transport.prompt(foot.global_position))
 	var m0 := int(state.money)
-	print("BUSTEST board ", transport.interact(), " riding=", bs.riding != null, " paid ", m0 - int(state.money), " top ", hud.top_info())
+	print("BUSTEST board ", transport.interact(), " riding=", bs.riding != null, " pay_due ", transport._rb_pay, " prompt: ", transport.prompt(foot.global_position))
+	transport._pay_bus(true)
+	print("BUSTEST paid ", m0 - int(state.money), " msg ", state.messages[0] if state.messages.size() > 0 else "", " top ", hud.top_info())
+	if shots:
+		free_cam = false
+		await get_tree().create_timer(1.5).timeout
+		await _shot("/tmp/bus_2_ichida.png")
+	Engine.time_scale = 4.0
 	var alighted := [false, ""]
 	bs.player_alighted.connect(func(_p, nm): alighted[0] = true; alighted[1] = nm)
+	bs.arrived.connect(func(bb, ap, nm): if bb == bus: print("BUSTEST arrived ", nm, " d_dest ", ap.distance_to(dest), " next=", bs._dict(bus).get("next"), " ride=", bs._ride.get("target", -1)))
 	t = 0.0
+	var pressed := false
 	while not alighted[0] and t < 600.0:
 		await get_tree().create_timer(1.0).timeout
 		t += 1.0
+		if shots:   # dasturiy render kadri ~2 s, avtobus kadrda 0.3 s dan oshmaydi: simulyatsiyani tezlatamiz
+			for k in 8:
+				bs._sl_process(0.3)
+		if shots and bs.riding != null and bs._dict(bus).get("state") == "dwell" and t > 3.0:
+			print("BUSTEST shot-mode alight: ", transport.prompt(foot.global_position), " -> ", transport.interact())
+			pressed = true
+			dest = Vector2(foot.global_position.x, foot.global_position.z)
+		if not pressed and bs.riding != null and bs._dict(bus).get("state") == "drive" and transport._next_is_dest(bs, dest):
+			pressed = true
+			print("BUSTEST stop button state=", bs._dict(bus).get("state"), " next=", bs._dict(bus).get("next"), " prompt: ", transport.prompt(foot.global_position), " -> ", transport.interact(), " ride=", bs._ride.get("target", -1))
 	Engine.time_scale = 1.0
 	var fp := Vector2(foot.global_position.x, foot.global_position.z)
 	print("BUSTEST alighted=", alighted[0], " at ", alighted[1], " dist_to_dest ", fp.distance_to(dest), " visible ", foot.visible, " bus_stat ", state.stats.get("bus", 0))
-	print("BUSTEST RESULT ", "OK" if alighted[0] and fp.distance_to(dest) < 60.0 and m0 - int(state.money) == 2000 else "FAIL")
+	if shots:
+		await get_tree().create_timer(0.5).timeout
+		free_cam = true
+		cam.global_position = foot.global_position + Vector3(4, 2.2, 4)
+		cam.look_at(foot.global_position + Vector3(0, 1.0, 0), Vector3.UP)
+		await get_tree().create_timer(0.3).timeout
+		await _shot("/tmp/bus_3_tushdi.png")
+	print("BUSTEST RESULT ", "OK" if pressed and alighted[0] and fp.distance_to(dest) < 60.0 and m0 - int(state.money) == 2000 else "FAIL")
 	get_tree().quit()
 
 func _stop_shots() -> void:

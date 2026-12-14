@@ -1,5 +1,12 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.60 (2026-12-14)
+- Avtobus endi haqiqiy hayotdagidek: bekatda E bilan chaqirilmaydi, jadval bo'yicha o'zi keladi. Bekat yozuvi va tablo qaysi raqamlar o'tishini ko'rsatadi.
+- Avtobus eshigi oldida E: ichkariga kirasiz. Ichkarida yo'l kirani validatorga karta tekkizib (chek telefonga keladi) yoki haydovchiga naqd to'laysiz.
+- Bekat yaqinlashganda E: "To'xtash" tugmasi, keyingi bekatda eshik ochiladi. Har bekatda e'lon, kerakli bekat oldidan eslatma. Eshik ochiq turganda E bosib shu bekatda tushasiz.
+- Avtobusda ko'rinish o'rindiqdan, sichqoncha bilan atrofga qaraysiz.
+- Binolar: hovlilarda to'y shamiyonasi, ikki qavatli boy hovlilar, tandir, gulzorlar, o'ymakor darvozalar (ba'zilari yarim ochiq); yo'l ustida turgan 47 ta uy olib tashlandi.
+
 ## v0.9.59 (2026-12-14)
 - Shayxontohurda haqiqiy avtobuslar: real yo'nalish raqamlari bilan yuradi va bekatlarda to'xtaydi.
 - Bekatda E bosing: manzilingizga boradigan avtobus keladi. Eshik oldida E bilan chiqasiz, yo'l kira 2 000 so'm. Avtobus kerakli bekatda o'zi tushiradi, E bossangiz keyingi bekatda tushasiz.
