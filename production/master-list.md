@@ -128,14 +128,14 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 116. [Z] 215-band: OSM surface tegi bor ~600 ko'chaning hammasi o'z qoplamasi bilan — XAR (qisman)
 117. [Q] 214-band: Copernicus DEM bo'yicha relyef — Chorsu 433 m, Taxtapul 458 m nishablik — XAR
 118. [Q] 6-band: chorrahalarda yo'l yuzasi birlashuvi (choklar ko'rinmasin) — XAR
-119. [Q] 12-band: lyuk qopqoqlari (yumaloq, kvadrat), yo'l sathidan biroz past/baland — XAR
+119. [Q] 12-band: lyuk qopqoqlari (yumaloq, kvadrat), yo'l sathidan biroz past/baland — XAR (bajarildi)
 120. [Q] 13-band: yo'l chetidagi yomg'ir panjaralari (drain) ostida qorong'ilik — XAR
 121. [Q] 21-band: chorrahada to'xtash chizig'i va "STOP" yozuvi o'zbekcha — XAR (bajarildi)
 122. [Q] 22-band: burilish strelkalari bo'yalgan (o'chgan/yangi) — XAR
 123. [Q] 24-band: tunda yo'l chiziqlarining nur qaytarishi (fara yorug'ida) — XAR (bajarildi)
-124. [Q] 46-band: chuqurlar (pothole) — mashina urilganda silkinish va ovoz — XAR
+124. [Q] 46-band: chuqurlar (pothole) — mashina urilganda silkinish va ovoz — XAR (bajarildi)
 125. [Q] 47-band: yamoq asfalt to'rtburchaklari, chekkasi qora bitum chizig'i — XAR
-126. [Q] 48-band: yomg'irdan keyin chuqurlarda ko'lmak, asta quriydi — XAR
+126. [Q] 48-band: yomg'irdan keyin chuqurlarda ko'lmak, asta quriydi — XAR (bajarildi)
 127. [Q] 49-band: yo'l bo'ylab mayda yoriqlar to'ri (alligator) eski ko'chalarda — XAR
 128. [Q] 53-75 bandlar: yo'l belgilari partiyasi — OSM dagi barcha belgilar to'liq, o'z chizgan teksturamiz — XAR (bajarildi)
 129. [Q] 76-80 bandlar: bordyur balandligi ko'cha turiga qarab (prospekt 18 sm, mahalla 8 sm, ba'zan yo'q) — XAR
@@ -331,9 +331,9 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 313. [Q] Ariq kesishgan joyda kichik shlyuz (temir qopqoq) — XAR
 314. [Q] Beton ariq devorida yosun va suv izi — XAR
 315. [Q] Quruq ariqda axlat (plastik idish) — juda kam, realistik — XAR
-316. [Q] Lyuk qopqoqlari ustida o'zbekcha/ruscha yozuv (o'z dizaynimiz) — XAR
+316. [Q] Lyuk qopqoqlari ustida o'zbekcha/ruscha yozuv (o'z dizaynimiz) — XAR (bajarildi)
 317. [Q] Ochiq qolgan lyuk (xavfli) — ustida to'siq, tasodifiy voqea — XAR
-318. [Q] Lyuk ustidan mashina o'tganda "taq" ovozi — XAR
+318. [Q] Lyuk ustidan mashina o'tganda "taq" ovozi — XAR (bajarildi)
 319. [Q] Yomg'ir panjarasi (drain) ostiga suv oqib tushishi yomg'irda — XAR
 320. [Q] Trotuar chetida bekat oldida yuqori bordyur (avtobusga chiqish uchun) — XAR
 321. [T] Trotuar va bino devori orasida havoda turgan yoki yerga botgan qismlar — XAR
@@ -353,19 +353,19 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 332. [Q] To'y chodiri (shamiyona) hovli oldida — to'y kunlari — BIN (bajarildi)
 333. [Q] Tom ustida suv baki, antenna, sun'iy yo'ldosh likopchasi — BIN (bajarildi)
 334. [Q] Tom ustida qurutilayotgan meva (o'rik, uzum) yozda — BIN (bajarildi)
-335. [Q] Hovli ichi (darvoza ochiq bo'lsa ko'rinadi): so'ri, tok ishkomi, tandir, gulzor — BIN (bajarildi)
+335. [Q] Hovli ichi (darvoza ochiq bo'lsa ko'rinadi): so'ri, tok ishkomi, tandir, gulzor — BIN (qisman)
 336. [Q] Hovli devoridan oshib chiqqan tok va anor shoxlari — BIN (bajarildi)
 337. [Q] Gaz hisoblagichi va quvur har uy devorida — BIN (bajarildi)
 338. [Q] Elektr hisoblagichi qutisi darvoza yonida — BIN (bajarildi)
-339. [Q] Ko'p qavatli uylar (Shayxontohurdagi 4-9 qavatli panel uylar) — OSM levels bo'yicha balandlik — BIN (bajarildi)
-340. [Q] OSM da levels yo'q binolar uchun aqlli taxmin (maydon va turga qarab) — BIN (bajarildi)
-341. [Q] Overture/Microsoft qo'shgan 3 761 bino uchun tom shakli va balandlik tekshiruvi — BIN (qisman)
-342. [T] Bino ustma-ust tushishi (OSM va ML konturi bir joyda ikki marta) — BIN (bajarildi)
-343. [T] Yo'lga chiqib turgan bino konturlari (ML xatosi) — yo'l chetidan kesish — BIN (bajarildi)
-344. [T] Juda kichik "bino"lar (2x2 m) — kiosk yoki o'chirish — BIN (bajarildi)
-345. [Q] Birinchi qavati do'kon bo'lgan uylar: vitrina, yozuv, jalyuzi — BIN (bajarildi)
-346. [Q] Do'kon peshlavhalari (8 tur bor) — Shayxontohurdagi har do'konga mos nom (o'ylab topilgan) — BIN (bajarildi)
-347. [Q] Kechasi do'kon jalyuzilari yopiq, ba'zilari ochiq (24/7) — BIN (bajarildi)
+339. [Q] Ko'p qavatli uylar (Shayxontohurdagi 4-9 qavatli panel uylar) — OSM levels bo'yicha balandlik — BIN
+340. [Q] OSM da levels yo'q binolar uchun aqlli taxmin (maydon va turga qarab) — BIN
+341. [Q] Overture/Microsoft qo'shgan 3 761 bino uchun tom shakli va balandlik tekshiruvi — BIN
+342. [T] Bino ustma-ust tushishi (OSM va ML konturi bir joyda ikki marta) — BIN
+343. [T] Yo'lga chiqib turgan bino konturlari (ML xatosi) — yo'l chetidan kesish — BIN
+344. [T] Juda kichik "bino"lar (2x2 m) — kiosk yoki o'chirish — BIN
+345. [Q] Birinchi qavati do'kon bo'lgan uylar: vitrina, yozuv, jalyuzi — BIN
+346. [Q] Do'kon peshlavhalari (8 tur bor) — Shayxontohurdagi har do'konga mos nom (o'ylab topilgan) — BIN
+347. [Q] Kechasi do'kon jalyuzilari yopiq, ba'zilari ochiq (24/7) — BIN
 348. [Q] Shayxontohurdagi maktab binolari (OSM school) — sport maydoni, devor, darvoza — BIN
 349. [Q] Bog'chalar — rangli devor, o'yin maydonchasi — BIN
 350. [Q] Poliklinika va oilaviy shifokor punkti binolari — BIN
@@ -615,7 +615,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 588. [Q] Kanalga axlat tashlash taqiqlangan belgisi — XAR
 589. [Q] Favvoralar suvi zarrachalari va ovozi, yozda bolalar o'ynaydi — XAR
 590. [Q] Hovuz (bog'larda) — o'rdaklar — XAR
-591. [Q] Yomg'irdan keyin ko'lmaklar aksi (46-band) va asta qurishi — XAR
+591. [Q] Yomg'irdan keyin ko'lmaklar aksi (46-band) va asta qurishi — XAR (qisman)
 592. [Q] Qishda kanal chetlarida yupqa muz — XAR
 593. [Q] Bog'larda yo'laklar: shag'al, asfalt, tosh plitka — XAR
 594. [Q] Bog'larda skameykalar, axlat qutilari, chiroqlar (bir uslubda) — XAR
