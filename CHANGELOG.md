@@ -1,5 +1,10 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.21 (2026-12-14)
+- Uchta yangi mashina modeli, o'zimiz yasadik: Neksus (ixcham sedan), Uchqun (kichik xetchbek) va Matis (juda kichik shahar mashinasi). Har birining o'z o'lchami, g'ildirak bazasi va salon joyi bor, eshiklar ochiladi, rul aylanadi.
+- Oldin bu mashinalar o'rnida kichraytirilgan Kobra chiqardi.
+- Kobra: tom ustidagi qora chiziqlar olib tashlandi.
+
 ## v0.9.20 (2026-12-14)
 - O'zimiz yasagan daraxtlar (uch xil masofa darajasi), yumshoqroq yorug'lik va soyalar (SSAO/SSIL).
 - Eski shahar (Taxtapul, Shayxontohur): tor mahalla ko'chalari va ariqlar.
