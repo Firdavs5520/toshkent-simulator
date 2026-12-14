@@ -130,12 +130,17 @@ def leaf(m, x0, x1, variant, rng, wicket=False):
         m.box(wx1 - 0.13, 1.0, -T / 2 - 0.06, wx1 - 0.07, 1.04, -T / 2, "aluminium")
 
 
-def m_gate(variant):
-    m = Mod("gate%d" % variant)
+def m_gate(variant, opened=False):
+    """opened: the right leaf swung 80 deg into the yard (-z) on its hinge, so the yard shows through (335)."""
+    m = Mod("gate%d%s" % (variant, "_open" if opened else ""))
     rng = random.Random(variant)
     h = GW / 2
     leaf(m, -h, -0.01, variant, rng, wicket=True)
+    i0 = len(m.v)
     leaf(m, 0.01, h, variant, rng)
+    if opened:
+        c, s_ = math.cos(math.radians(-80)), math.sin(math.radians(-80))
+        m.v[i0:] = [(h + (x - h) * c + z * s_, y, -(x - h) * s_ + z * c) for (x, y, z) in m.v[i0:]]
     # crest over the opening: arch (variant 0/1) or straight bar with spikes (2) or tin canopy (3)
     if variant in (0, 1):
         seg = 10
@@ -695,7 +700,7 @@ def main():
     out = argv[0] if argv else "assets/bldkit/mh.glb"
     bpy.ops.wm.read_factory_settings(use_empty=True)
     import houses
-    mods = [m_gate(v) for v in range(4)] + [m_gate_wood(), m_post(), m_suri(), m_firewood(), m_tap(), m_gate_canopy()] + [m_wall(v) for v in range(4)] + [m_gas_bend(), m_wall_green(0), m_wall_green(1), m_emeter(), m_tandir(), m_flowerbed(), m_shamiyona()] + houses.house_mods()
+    mods = [m_gate(v) for v in range(4)] + [m_gate(v, True) for v in range(4)] + [m_gate_wood(), m_post(), m_suri(), m_firewood(), m_tap(), m_gate_canopy()] + [m_wall(v) for v in range(4)] + [m_gas_bend(), m_wall_green(0), m_wall_green(1), m_emeter(), m_tandir(), m_flowerbed(), m_shamiyona()] + houses.house_mods()
     mats = kit.make_mats()
     tris = 0
     for i, m in enumerate(mods):
