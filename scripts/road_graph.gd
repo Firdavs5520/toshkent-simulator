@@ -32,6 +32,23 @@ var e_sf: Array[String] = []         # OSM surface (asphalt, paving_stones, conc
 var e_sm: Array[String] = []         # OSM smoothness (good, bad, very_bad...) yoki ""
 var e_cut := PackedVector2Array()    # chorrahadan kesilgan masofa (boshi, oxiri)
 var _grid := {}                      # Vector2i -> [qirra]
+var limit := Rect2()                 # o'yin hududi (bo'sh = butun xarita); tashqaridagi qirralar yo'q hisoblanadi
+var _out := PackedByteArray()        # qirra -> 1 agar hududdan tashqarida
+
+
+## O'yin hududini cheklash: ikki uchi ham r dan tashqaridagi qirralar transport, piyoda, GPS va xaritada ishlatilmaydi.
+func set_limit(r: Rect2) -> void:
+	limit = r
+	_out.resize(e_a.size())
+	_out.fill(0)
+	if r.has_area():
+		for e in e_a.size():
+			if not r.has_point(node_pos[e_a[e]]) or not r.has_point(node_pos[e_b[e]]):
+				_out[e] = 1
+
+
+func e_out(e: int) -> bool:
+	return e < _out.size() and _out[e] == 1
 
 
 ## doc: tashkent.city JSON qismi, F: nuqtalar massivi (x, z ketma-ket).
@@ -140,7 +157,7 @@ func nearest_road(p: Vector2, r := 200.0, min_rank := 0) -> Dictionary:
 	var best := {}
 	var bd := INF
 	for e in edges_near(p, r):
-		if e_rank[e] < min_rank:
+		if e_rank[e] < min_rank or e_out(e):
 			continue
 		var line := e_pts[e]
 		var acc := 0.0
@@ -226,7 +243,7 @@ func sidewalk_line(e: int, side: int) -> PackedVector2Array:
 func exits(node: int, from_edge := -1) -> Array:
 	var out := []
 	for e in node_edges[node]:
-		if e == from_edge and node_edges[node].size() > 1:
+		if (e == from_edge and node_edges[node].size() > 1) or e_out(e):
 			continue
 		if e_a[e] == node and e_f[e] > 0:
 			out.append([e, true])
@@ -367,7 +384,7 @@ static func _hpop(hk: PackedFloat32Array, hv: PackedInt32Array) -> int:
 func segments(min_rank := 0) -> Array:
 	var out := []
 	for e in e_a.size():
-		if e_rank[e] < min_rank:
+		if e_rank[e] < min_rank or e_out(e):
 			continue
 		var line := e_pts[e]
 		for i in line.size() - 1:
