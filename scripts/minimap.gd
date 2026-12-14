@@ -109,6 +109,9 @@ func _gui_input(e: InputEvent) -> void:
 		var mm := e as InputEventMouseMotion
 		if _drag:
 			pan += mm.relative / _scale()
+			var pr = city.get("play_rect")
+			if pr is Rect2 and (pr as Rect2).has_area() and bool(city.get("shx_only")):
+				pan = pan.clamp((pr as Rect2).position, (pr as Rect2).end)
 		hover = {}
 		hover_pos = mm.position
 		var bd := 16.0

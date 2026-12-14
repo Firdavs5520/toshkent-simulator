@@ -60,3 +60,7 @@
 17	bajarildi	mavjud: _far_lod prizmalar + bldkit_lod shader (impostordan arzon)
 18	bajarildi	PR 59+: har plitkaga ArrayOccluder3D (to'g'ri burchakli binolar ichidagi qutilar), project use_occlusion_culling
 21	bajarildi	PR 24: daraxt LODlari 32/64/256 m kataklarda, visibility_range bilan
+1142	qisman	ANI: O_Chordona (so'rida oyoq chalishtirib), stul M_Sit bor
+1143	qisman	ANI: O_Choy piyola, O_NonSindir (stul+so'ri)
+1144	qisman	ANI: O_EatSpoon qoshiq (stul+so'ri); qo'lda osh keyin
+1218	qisman	ANI: O_ChoyQuy uch marta quyish; choynak buyumi keyin

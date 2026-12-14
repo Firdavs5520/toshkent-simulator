@@ -185,6 +185,14 @@ func load_slot(s: int) -> bool:
 		elif mi >= 2:
 			mission = mi + 2
 		story_ver = 2
+	if int(story_ver) < 3:
+		# v0.9.57: Shayxontohur boshlanishi: "Birinchi avtobus" (2) va "Metroda parkka" (4) qo'shildi
+		var mj := int(mission)
+		if mj == 2:
+			mission = 3
+		elif mj >= 3:
+			mission = mj + 2
+		story_ver = 3
 	return true
 
 static func slot_info(s: int) -> String:

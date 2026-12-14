@@ -1205,9 +1205,9 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 ## T. Animatsiyalar (o'zimiz va bake qilingan kutubxona) (1141-1225, navbat 5)
 
 1141. [Q] DXM jarayoni animatsiyalari: chipta olish, kutish, hujjat berish, suratga tushish, barmoq izi, imzo — ANI (bajarildi)
-1142. [Q] O'tirish va turish: stul, skameyka, so'ri (chordona), mashina o'rindig'i — ANI
-1143. [Q] Choyxonada choy quyish, piyola ushlash, non sindirish — ANI
-1144. [Q] Ovqat yeyish: qoshiq, qo'l bilan osh, somsa — ANI
+1142. [Q] O'tirish va turish: stul, skameyka, so'ri (chordona), mashina o'rindig'i — ANI (qisman)
+1143. [Q] Choyxonada choy quyish, piyola ushlash, non sindirish — ANI (qisman)
+1144. [Q] Ovqat yeyish: qoshiq, qo'l bilan osh, somsa — ANI (qisman)
 1145. [Q] Do'konda javondan olish, savatga solish, kassaga qo'yish — ANI
 1146. [Q] Pul berish va olish, karta terminalga tegizish — ANI (qisman)
 1147. [Q] Telefonni olish, qarash, qulog'iga tutish — ANI
@@ -1281,7 +1281,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1215. [Q] Hujjatni muhrlash (xodim) — ANI
 1216. [Q] Kassir pul sanashi (Counting bor) — ANI
 1217. [Q] Ofitsiant patnis ko'tarib yurishi — ANI
-1218. [Q] Choy quyish (choynakdan piyolaga uch marta qaytarish odati) — ANI
+1218. [Q] Choy quyish (choynakdan piyolaga uch marta qaytarish odati) — ANI (qisman)
 1219. [Q] Animatsiya tezligi va qadam uzunligi har gavda o'lchamiga moslash (oyoq sirpanmasin) — ANI
 1220. [Q] Yurish uslublari: shoshqaloq, sokin, keksa, bola, charchagan — ANI
 1221. [Q] Eshik tutqichiga qo'l to'g'ri tushishi (IK) — ANI

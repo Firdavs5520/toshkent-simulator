@@ -11,6 +11,7 @@ const Humanoid = preload("res://scripts/humanoid.gd")
 const GameState = preload("res://scripts/game_state.gd")
 const Glass = preload("res://scripts/glass.gd")
 const Sound = preload("res://scripts/sound.gd")
+const Neo = preload("res://scripts/ui_neo.gd")
 const Creator = preload("res://scripts/creator.gd")
 
 var main
@@ -304,6 +305,16 @@ class _LoadLine extends Control:
 	func _draw() -> void:
 		var y := size.y / 2.0
 		draw_line(Vector2(0, y), Vector2(size.x, y), Color(1, 1, 1, 0.2), 2.0, true)
+		if bool(Engine.get_meta("ui_neo", false)):
+			# prototip: havorang -> oltin chiziq
+			var n := 24
+			for i in n:
+				var t0 := float(i) / n * p
+				var t1 := float(i + 1) / n * p
+				var c := Color("00f0ff").lerp(Color("ffb800"), float(i) / n)
+				draw_line(Vector2(size.x * t0, y), Vector2(size.x * t1, y), Color(c, 0.3), 8.0, true)
+				draw_line(Vector2(size.x * t0, y), Vector2(size.x * t1, y), c, 3.0, true)
+			return
 		draw_line(Vector2(0, y), Vector2(size.x * p, y), Color(1, 1, 1, 0.25), 6.0, true)
 		draw_line(Vector2(0, y), Vector2(size.x * p, y), Color(1, 1, 1, 0.95), 2.0, true)
 
@@ -336,6 +347,9 @@ func show_main() -> void:
 ## Bosh menyu (shisha): orqada Toshkent ustidan sekin parvoz, chapda bitta ustun tugmalar (41-maslahat).
 var _menu_mus := true
 func _main_menu() -> void:
+	if Neo.active(main):
+		_main_menu_neo()
+		return
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(root)
@@ -420,6 +434,116 @@ func _main_menu() -> void:
 		var c: Control = vb.get_child(i)
 		c.modulate.a = 0.0
 		create_tween().tween_property(c, "modulate:a", 1.0, 0.3).set_delay(0.3 + i * 0.06)
+
+## Bosh menyu "Tungi shahar" (UI prototipi 1-menyu): chapda katta logotip, uning ostida katta sarlavhali bandlar,
+## o'ng tepada profil kartasi, pastda mualliflar va tugma maslahatlari. Orqada Toshkent ustidan parvoz.
+func _main_menu_neo() -> void:
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(root)
+	panel_node = root
+	var sh := Glass.shade(Vector2(1, 0), 0.78, 0.0, 0.55)
+	UI.anchor(sh, 0, 0, 1, 1, 0, 0, 0, 0)
+	root.add_child(sh)
+	var stg := Glass.Stage.new()
+	root.add_child(stg)
+	var logo := VBoxContainer.new()
+	logo.add_theme_constant_override("separation", 0)
+	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	Glass.place(logo, 150, 168)
+	logo.add_child(Neo.spaced("TOSHKENT", 34, Color.WHITE, 0.62, 400))
+	logo.add_child(Neo.lbl("SIMULATOR", 80, Color.WHITE, UI.title_font(900)))
+	logo.add_child(Glass.gap(10))
+	logo.add_child(Neo.Duo.new(360, 4))
+	logo.add_child(Glass.gap(22))
+	logo.add_child(Neo.spaced("v%s · TUNGI SHAHAR" % main.updater.VERSION, 13, Color(1, 1, 1, 0.85), 0.3, 500))
+	stg.add_child(logo)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 6)
+	Glass.place(vb, 150, 470, 760, 0)
+	stg.add_child(vb)
+	var items := []
+	var last := _last_slot()
+	if last > 0:
+		var inf := GameState.slot_info(last)
+		items.append([Lang.t("O'yinni davom ettirish"), Lang.t("Oxirgi saqlash") + ": " + inf.get_slice(" · ", 1), false, func(): main.start_game(last, false)])
+	items.append([Lang.t("Yangi o'yin"), Lang.t("Toshkentda yangi hayot: eski shahardan boshlanadi"), false, func(): _show("slots_new")])
+	items.append([Lang.t("Yuklash"), Lang.t("10 ta saqlash joyi"), false, func(): _show("slots_load")])
+	items.append([Lang.t("Onlayn rejim"), "", true, Callable()])
+	items.append([Lang.t("Sozlamalar"), Lang.t("Grafika, ovoz, boshqaruv, HUD"), false, func(): _show("settings")])
+	var up_new: bool = main.updater.has_update()
+	if up_new:
+		items.append([Lang.t("Yangilash"), Lang.t("yangi") + ": v" + String(main.updater.latest).trim_prefix("v"), false, func(): _show("update")])
+	items.append([Lang.t("Chiqish"), "", false, func(): get_tree().quit()])
+	var first: Button
+	for it in items:
+		var b := Neo.Item.new(String(it[0]), String(it[1]), bool(it[2]))
+		if not bool(it[2]):
+			b.pressed.connect(it[3])
+		vb.add_child(b)
+		if first == null and not bool(it[2]):
+			first = b
+	if first:
+		first.call_deferred("grab_focus")
+	# profil kartasi: oxirgi saqlashdagi ism, kun va pul
+	var nm := Lang.t("Mehmon")
+	var l1 := Lang.t("YANGI O'YINCHI")
+	var l2 := ""
+	if last > 0:
+		var cf := ConfigFile.new()
+		if cf.load(GameState.path(last)) == OK:
+			var idc = cf.get_value("g", "id_card", {})
+			if idc is Dictionary and String(idc.get("ism", "")) != "":
+				nm = String(idc.get("ism", ""))
+			l1 = "%s %d" % [Lang.t("KUN"), int(cf.get_value("g", "day", 1))]
+			l2 = Lang.t("Naqd") + ": " + UI.fmt(int(cf.get_value("g", "money", 0))) + " so'm"
+	var pc := Neo.profile_card(nm, l1, l2)
+	Glass.place(pc, 1920 - 80 - 300, 60, 300, 0)
+	stg.add_child(pc)
+	# kichik havolalar: nima yangi, mualliflar, yangilash
+	var links := HBoxContainer.new()
+	links.add_theme_constant_override("separation", 28)
+	for ln in [[Lang.t("Nima yangi") + " · v" + main.updater.VERSION, func(): _show("changelog")], [Lang.t("Mualliflar"), func(): _show("credits")],
+			[Lang.t("Yangilanishni tekshirish"), func(): _show("update")]]:
+		var lb := Button.new()
+		lb.flat = true
+		lb.text = String(ln[0])
+		lb.focus_mode = Control.FOCUS_NONE
+		lb.add_theme_font_override("font", UI.body_font(700))
+		lb.add_theme_font_size_override("font_size", 15)
+		lb.add_theme_color_override("font_color", Color(1, 1, 1, 0.62))
+		lb.add_theme_color_override("font_hover_color", Neo.CYAN)
+		for st2 in ["normal", "hover", "pressed", "focus"]:
+			lb.add_theme_stylebox_override(st2, StyleBoxEmpty.new())
+		lb.pressed.connect(ln[1])
+		links.add_child(lb)
+	Glass.place(links, 140, 1080 - 112)
+	stg.add_child(links)
+	var credits := Neo.lbl("Xarita: © OpenStreetMap hissadorlari · Shriftlar: Unbounded, Manrope (OFL)", 13, Color(1, 1, 1, 0.45), UI.body_font(600))
+	Glass.place(credits, 150, 1080 - 64)
+	stg.add_child(credits)
+	var hints := HBoxContainer.new()
+	hints.add_theme_constant_override("separation", 26)
+	hints.add_child(Neo.key_hint("ENTER", Lang.t("Tanlash")))
+	hints.add_child(Neo.key_hint("ESC", Lang.t("Orqaga")))
+	hints.alignment = BoxContainer.ALIGNMENT_END
+	Glass.place(hints, 1920 - 80 - 420, 1080 - 76, 420, 0)
+	stg.add_child(hints)
+	var mus := Glass.RoundBtn.new("music", Lang.t("Musiqa"), 40.0)
+	Glass.place(mus, 1920 - 80 - 300 - 64, 72)
+	mus.on = _menu_mus
+	mus.pressed.connect(func():
+		_menu_mus = not _menu_mus
+		mus.on = _menu_mus
+		mus.queue_redraw()
+		main.radio.menu_music(_menu_mus))
+	stg.add_child(mus)
+	logo.modulate.a = 0.0
+	create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).tween_property(logo, "modulate:a", 1.0, 0.9)
+	for i in vb.get_child_count():
+		var c: Control = vb.get_child(i)
+		c.modulate.a = 0.0
+		create_tween().tween_property(c, "modulate:a", 1.0, 0.26).set_delay(0.3 + i * 0.05)
 
 ## O'zgarishlar ro'yxati (211)
 func _changelog(title := "Nima yangi", path := "res://CHANGELOG.md") -> void:
@@ -697,6 +821,9 @@ var _pause_info: VBoxContainer
 var _pause_right: Control
 const WEEK := ["Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma", "Shanba", "Yakshanba"]
 func _pause() -> void:
+	if Neo.active(main):
+		_pause_neo()
+		return
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -787,6 +914,260 @@ func _pause() -> void:
 		create_tween().tween_property(root, "modulate:a", 1.0, Glass.T_IN)
 		for i in lst.get_child_count():
 			Glass.appear.call_deferred(lst.get_child(i), 0.03 * i, 0.0)
+
+## Pauza "Tungi shahar" (UI prototipi 3-xarita): tepada bo'limlar, chapda xarita kartasi, o'ngda faol vazifa va
+## belgilar, pastda naqd pul va kun. Orqada bir marta olingan xira kadr (har kadr emas).
+var _pz_tab := "map"
+var _pz_body: Control
+var _pz_tabs: Array = []
+func _pause_neo() -> void:
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(root)
+	panel_node = root
+	root.add_child(Glass.Backdrop.new(get_viewport(), 0.22))
+	var dim := ColorRect.new()
+	dim.color = Color(0.03, 0.035, 0.06, 0.62)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(dim)
+	var stg := Glass.Stage.new()
+	root.add_child(stg)
+	var st = main.state
+	# bo'limlar
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 46)
+	Glass.place(tabs, 120, 64)
+	stg.add_child(tabs)
+	_pz_tabs.clear()
+	var first: Button
+	for tb in [["map", Lang.t("Xarita")], ["tasks", Lang.t("Topshiriqlar")], ["stats", Lang.t("Statistika")], ["settings", Lang.t("Sozlamalar")]]:
+		var b := Button.new()
+		b.flat = true
+		b.text = String(tb[1]).to_upper()
+		b.add_theme_font_override("font", UI.title_font(800))
+		b.add_theme_font_size_override("font_size", 24)
+		b.add_theme_color_override("font_color", Color(1, 1, 1, 0.55))
+		b.add_theme_color_override("font_hover_color", Color.WHITE)
+		b.add_theme_color_override("font_focus_color", Color.WHITE)
+		for sn in ["normal", "hover", "pressed", "focus"]:
+			b.add_theme_stylebox_override(sn, StyleBoxEmpty.new())
+		b.set_meta("tab", tb[0])
+		var k: String = tb[0]
+		b.pressed.connect(func():
+			if k == "settings":
+				_show("settings")
+			else:
+				_pz_show(k))
+		tabs.add_child(b)
+		_pz_tabs.append(b)
+		if first == null:
+			first = b
+	var pz := Neo.spaced(Lang.t("Pauza").to_upper(), 18, Color(1, 1, 1, 0.8), 0.9, 500)
+	pz.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	Glass.place(pz, 1920 - 120 - 300, 74, 300, 0)
+	stg.add_child(pz)
+	_pz_body = Control.new()
+	_pz_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	Glass.place(_pz_body, 0, 0, 1920, 1080)
+	stg.add_child(_pz_body)
+	# pastki qator: naqd, kun, vaqt | tugmalar
+	var foot := HBoxContainer.new()
+	foot.add_theme_constant_override("separation", 40)
+	Glass.place(foot, 120, 1080 - 92)
+	stg.add_child(foot)
+	var h := int(st.hour)
+	for kv in [[Lang.t("Naqd"), UI.fmt(int(st.money)) + " so'm"], [Lang.t("Kun"), "%d · %s" % [int(st.day), Lang.t(WEEK[(int(st.day) + 5) % 7])]],
+			[Lang.t("Vaqt"), "%02d:%02d" % [h, int((float(st.hour) - h) * 60.0)]], [Lang.t("Yutuqlar"), str(st.achievements.size())]]:
+		var r := HBoxContainer.new()
+		r.add_theme_constant_override("separation", 6)
+		r.add_child(Neo.lbl(String(kv[0]) + ":", 16, Color(1, 1, 1, 0.7), UI.body_font(600)))
+		r.add_child(Neo.lbl(String(kv[1]), 16, Color.WHITE, HudNeo_num()))
+		foot.add_child(r)
+	var act := HBoxContainer.new()
+	act.add_theme_constant_override("separation", 12)
+	act.alignment = BoxContainer.ALIGNMENT_END
+	Glass.place(act, 1920 - 120 - 900, 1080 - 104, 900, 0)
+	stg.add_child(act)
+	for a in [[Lang.t("Saqlash"), func(): _show("save")], [Lang.t("Yordam"), func(): _pz_show("keys")], [Lang.t("Bosh menyu"), func(): main.to_main_menu()],
+			[Lang.t("Chiqish"), _pause_quit]]:
+		var b := Button.new()
+		b.text = String(a[0])
+		b.pressed.connect(a[1])
+		act.add_child(b)
+	act.add_child(Neo.key_hint("ESC", Lang.t("O'yinga qaytish")))
+	_pz_show(_pz_tab if _pz_tab != "keys" else "map")
+	if first:
+		first.call_deferred("grab_focus")
+	if not _no_anim:
+		root.modulate.a = 0.0
+		create_tween().tween_property(root, "modulate:a", 1.0, Glass.T_IN)
+
+static func HudNeo_num() -> Font:
+	return preload("res://scripts/hud_neo.gd").num_font(UI.body_font(800))
+
+func _pz_show(k: String) -> void:
+	_pz_tab = k
+	for b in _pz_tabs:
+		var on: bool = String(b.get_meta("tab")) == k
+		b.add_theme_color_override("font_color", Color.WHITE if on else Color(1, 1, 1, 0.55))
+		for c in b.get_children():
+			c.queue_free()
+		if on:
+			var ul := ColorRect.new()
+			ul.color = Neo.CYAN
+			ul.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(ul)
+			ul.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+			ul.offset_top = 2
+			ul.offset_bottom = 5
+	for c in _pz_body.get_children():
+		c.queue_free()
+	var st = main.state
+	var pp: Vector3 = main.player_pos()
+	match k:
+		"map":
+			var card := PanelContainer.new()
+			var cs := preload("res://scripts/hud_neo.gd").glass(false, 20)
+			cs.bg_color = Color(0.04, 0.055, 0.085, 0.92)
+			cs.set_content_margin_all(0)
+			card.add_theme_stylebox_override("panel", cs)
+			card.clip_contents = true
+			Glass.place(card, 120, 190, 1200, 760)
+			_pz_body.add_child(card)
+			var mm := preload("res://scripts/minimap.gd").new()
+			mm.city = main.city
+			mm.main = main
+			mm.big = true
+			mm.vector = true
+			mm.clip_contents = true
+			mm.mouse_filter = Control.MOUSE_FILTER_STOP
+			card.add_child(mm)
+			mm.zoom = 2.2
+			mm.pan = Vector2(pp.x, pp.z)
+			if "road_col" in mm:
+				mm.road_col = Color(0.42, 0.55, 0.9, 0.9)
+				mm.bld_col = Color(0.16, 0.26, 0.5, 0.5)
+				mm.route_col = Neo.CYAN
+			var dl := Neo.spaced(String(main.story.district(Vector2(pp.x, pp.z))).to_upper(), 20, Color(1, 1, 1, 0.75), 0.25, 700)
+			Glass.place(dl, 150, 900)
+			_pz_body.add_child(dl)
+			_pz_right(st)
+		"tasks":
+			_pause_right = Glass.col(26)
+			Glass.place(_pause_right, 120, 190, 760, 0)
+			_pz_body.add_child(_pause_right)
+			_pause_side("today")
+			_pz_right(st)
+		"keys":
+			_pause_right = Glass.col(26)
+			Glass.place(_pause_right, 120, 190, 760, 0)
+			_pz_body.add_child(_pause_right)
+			_pause_side("keys")
+			_pz_right(st)
+		"stats":
+			var grid := GridContainer.new()
+			grid.columns = 3
+			grid.add_theme_constant_override("h_separation", 24)
+			grid.add_theme_constant_override("v_separation", 24)
+			Glass.place(grid, 120, 200, 1200, 0)
+			_pz_body.add_child(grid)
+			var km := 0.0
+			for v in st.odo.values():
+				km += float(v)
+			var stv: Dictionary = st.stats
+			for e in [[Lang.t("Naqd pul"), UI.fmt(int(st.money)) + " so'm"], [Lang.t("O'yindagi kun"), str(int(st.day))], [Lang.t("Yurilgan yo'l"), "%.1f km" % km],
+					[Lang.t("Taksi safarlari"), str(int(stv.get("taxi", 0)))], [Lang.t("Yetkazishlar"), str(int(stv.get("delivery", 0)))], [Lang.t("Jarimalar"), str(int(stv.get("fines", 0)))],
+					[Lang.t("Yutuqlar"), str(st.achievements.size())], [Lang.t("Obro'"), str(int(st.rep))], [Lang.t("Kashf qilingan tumanlar"), str(st.seen_dist.size())]]:
+				var c := PanelContainer.new()
+				c.add_theme_stylebox_override("panel", preload("res://scripts/hud_neo.gd").glass(true, 18))
+				c.custom_minimum_size = Vector2(384, 120)
+				var v := VBoxContainer.new()
+				v.add_child(Neo.lbl(String(e[0]).to_upper(), 12, Neo.GOLD, UI.body_font(800)))
+				v.add_child(Neo.lbl(String(e[1]), 34, Color.WHITE, UI.title_font(800)))
+				c.add_child(v)
+				grid.add_child(c)
+			_pz_right(st)
+
+## O'ng ustun: faol vazifa kartasi (masofa, tavsif, sariq tugma) va belgilar izohi.
+func _pz_right(st) -> void:
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 22)
+	Glass.place(col, 1380, 190, 420, 0)
+	_pz_body.add_child(col)
+	var HN = preload("res://scripts/hud_neo.gd")
+	var card := PanelContainer.new()
+	var cs: StyleBoxFlat = HN.glass(true, 20)
+	cs.set_content_margin_all(26)
+	card.add_theme_stylebox_override("panel", cs)
+	col.add_child(card)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	card.add_child(v)
+	v.add_child(Neo.spaced(Lang.t("Faol vazifa").to_upper(), 11, Neo.GOLD, 0.3, 700))
+	var raw: String = String(main.hud.task_l.text) if main.hud and main.hud.get("task_l") else ""
+	var plain := RegEx.create_from_string("\\[[^\\]]*\\]").sub(raw, "", true).strip_edges()
+	var tl := Neo.lbl(plain if plain != "" else Lang.t("Shaharni kezing"), 26, Color.WHITE, UI.title_font(800))
+	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tl.custom_minimum_size.x = 360
+	v.add_child(tl)
+	var tp = main.target
+	var pp: Vector3 = main.player_pos()
+	if tp != null:
+		var tv: Vector2 = tp
+		v.add_child(Neo.lbl(String(main.story.district(tv)), 15, Color(1, 1, 1, 0.75), UI.body_font(600)))
+		var L := 0.0
+		var r: PackedVector2Array = main.route
+		for i in range(maxi(0, r.size() - 1)):
+			L += r[i].distance_to(r[i + 1])
+		if L <= 0.0:
+			L = Vector2(pp.x, pp.z).distance_to(tv)
+		v.add_child(Glass.gap(8))
+		v.add_child(Neo.lbl("%.1f km" % (L / 1000.0), 46, Color.WHITE, UI.title_font(900)))
+		var nm := String(main.target_name)
+		if nm != "":
+			var dsc := Neo.lbl(nm, 15, Color(1, 1, 1, 0.78), UI.body_font(600))
+			dsc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			dsc.custom_minimum_size.x = 360
+			v.add_child(dsc)
+		v.add_child(Glass.gap(10))
+		var gb := Button.new()
+		gb.text = Lang.t("Belgilash · yo'l chizish").to_upper()
+		gb.add_theme_font_override("font", UI.body_font(800))
+		gb.add_theme_font_size_override("font_size", 15)
+		var gs := StyleBoxFlat.new()
+		gs.bg_color = Neo.GOLD
+		gs.set_corner_radius_all(10)
+		gs.content_margin_top = 14
+		gs.content_margin_bottom = 14
+		for sn in ["normal", "hover", "pressed", "focus"]:
+			var g2: StyleBoxFlat = gs.duplicate()
+			if sn == "hover" or sn == "focus":
+				g2.bg_color = Neo.GOLD.lightened(0.15)
+			gb.add_theme_stylebox_override(sn, g2)
+		for fc in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
+			gb.add_theme_color_override(fc, Color(0.06, 0.05, 0.02))
+		gb.pressed.connect(func():
+			main.set_waypoint(tv)
+			main.pause(false))
+		v.add_child(gb)
+	var lg := PanelContainer.new()
+	lg.add_theme_stylebox_override("panel", HN.glass(true, 20))
+	col.add_child(lg)
+	var lv := VBoxContainer.new()
+	lv.add_theme_constant_override("separation", 10)
+	lg.add_child(lv)
+	for e in [[Neo.GOLD, Lang.t("Faol vazifa")], [Neo.CYAN, Lang.t("Do'kon va xizmatlar")], [Color("10b981"), Lang.t("Uy")], [Color("2563eb"), Lang.t("Militsiya")]]:
+		var r := HBoxContainer.new()
+		r.add_theme_constant_override("separation", 12)
+		var dot := ColorRect.new()
+		dot.color = e[0]
+		dot.custom_minimum_size = Vector2(10, 14)
+		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		r.add_child(dot)
+		r.add_child(Neo.lbl(String(e[1]), 15, Color.WHITE, UI.body_font(700)))
+		lv.add_child(r)
 
 ## O'ng ustun: "today" = kundalik + vazifa; "keys" = boshqaruv.
 func _pause_side(kind: String) -> void:
@@ -1241,6 +1622,8 @@ func _settings() -> void:
 	_slider(u, Lang.t("Interfeys kattaligi"), 0.8, 1.4, 0.05, float(st.data["ui_scale"]), func(v): st.set_value("ui_scale", v), "x")
 	_check(u, Lang.t("Mini-xarita"), st.data["hud_map"], func(on): st.set_value("hud_map", on))
 	_check(u, Lang.t("Spidometr"), st.data["hud_speedo"], func(on): st.set_value("hud_speedo", on))
+	_option(u, Lang.t("HUD ko'rinishi"), [Lang.t("Tungi shahar"), Lang.t("Ko'k lavha")], 0 if String(st.data.get("hud_look", "neo")) == "neo" else 1,
+		func(i): st.set_value("hud_look", "neo" if i == 0 else "lavha"); main.hud.toast(Lang.t("HUD ko'rinishi o'yin qayta ochilganda almashadi"), Color.WHITE))
 	_option(u, Lang.t("Asboblar paneli"), [Lang.t("To'liq"), Lang.t("Faqat tezlik")], int(st.data.get("hud_gauge", 0)), func(i): st.set_value("hud_gauge", i))
 	_slider(u, Lang.t("HUD shaffofligi"), 0.0, 20.0, 1.0, float(st.data.get("hud_alpha", 8.0)), func(v): st.set_value("hud_alpha", v), " %")
 	_check(u, Lang.t("Svetofor belgisi"), st.data.get("hud_signal", true), func(on): st.set_value("hud_signal", on))
@@ -1546,8 +1929,26 @@ func _phone() -> void:
 	UI.anchor(shr, 0.55, 0, 1, 1, 0, 0, 0, 0)
 	root.add_child(shr)
 	# Ko'k lavha (176): telefon korpusi ko'k emal, qirrasi oq-ingichka (g'ilof rangi bilan aralash)
-	var body_p := Glass.Pane.new(Vector2(10, 10), Color(0.085, 0.24, 0.5, 0.95), 44.0, 4.0, Color(case_c, 1.0).lerp(Color(0.96, 0.95, 0.91), 0.6))
+	var neo := Neo.active(main)
+	var body_p := Glass.Pane.new(Vector2(10, 10), Color(0.055, 0.065, 0.1, 0.96) if neo else Color(0.085, 0.24, 0.5, 0.95), 44.0, 4.0,
+		Color(1, 1, 1, 0.18) if neo else Color(case_c, 1.0).lerp(Color(0.96, 0.95, 0.91), 0.6))
 	UI.anchor(body_p, 1, 0.5, 1, 0.5, -440, -400, -60, 400)
+	if neo:
+		# Tungi shahar telefoni: qora ramka (g'ilof rangida ingichka qirra) va tepada "orolcha"
+		var bez := Panel.new()
+		var bzs := StyleBoxFlat.new()
+		bzs.bg_color = Color(0.02, 0.02, 0.03, 1.0)
+		bzs.set_corner_radius_all(56)
+		bzs.border_color = Color(case_c, 0.55).lerp(Color(0.25, 0.27, 0.32, 1.0), 0.5)
+		bzs.set_border_width_all(3)
+		bzs.shadow_color = Color(0, 0, 0, 0.5)
+		bzs.shadow_size = 24
+		bzs.anti_aliasing = true
+		bez.add_theme_stylebox_override("panel", bzs)
+		bez.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		UI.anchor(bez, 1, 0.5, 1, 0.5, -452, -412, -48, 412)
+		root.add_child(bez)
+		root.call_deferred("add_child", _pill())
 	body_p.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(body_p)
 	var screen := Control.new()
@@ -1580,7 +1981,7 @@ func _phone() -> void:
 	var bat: int = ph.battery()
 	if st.sim:
 		bar.add_child(Glass.Ico.new("signal", 14.0, Color(1, 1, 1, 0.8)))
-	bar.add_child(Glass.lbl("UZ-Mobile" if st.sim else Lang.t("SIM yo'q"), 12, 600, Color(1, 1, 1, 0.8)))
+	bar.add_child(Glass.lbl(("LOLA 5G · %d%%" % bat if neo else "UZ-Mobile") if st.sim else Lang.t("SIM yo'q"), 12, 700, Color(1, 1, 1, 0.85)))
 	bar.add_child(Glass.Ico.new("battery", 16.0, Glass.DANGER if bat <= 15 else Color(1, 1, 1, 0.8)))
 	var sc := ScrollContainer.new()
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1597,10 +1998,10 @@ func _phone() -> void:
 		# 177: tepada oq emal lavha: soat, kun, sana, ob-havo
 		var cpl := PanelContainer.new()
 		var csb := StyleBoxFlat.new()
-		csb.bg_color = Color(0.96, 0.95, 0.91, 0.97)
+		csb.bg_color = Color(0, 0, 0, 0) if neo else Color(0.96, 0.95, 0.91, 0.97)
 		csb.set_corner_radius_all(12)
 		csb.border_color = Color(0.114, 0.31, 0.612, 0.85)
-		csb.set_border_width_all(2)
+		csb.set_border_width_all(0 if neo else 2)
 		csb.content_margin_top = 8
 		csb.content_margin_bottom = 10
 		cpl.add_theme_stylebox_override("panel", csb)
@@ -1608,10 +2009,13 @@ func _phone() -> void:
 		cvb.add_theme_constant_override("separation", 0)
 		cpl.add_child(cvb)
 		body.add_child(cpl)
-		var clock := Glass.lbl("%02d:%02d" % [h, int((st.hour - h) * 60)], 58, 300, Color(0.075, 0.22, 0.46))
+		var clock := Glass.lbl("%02d:%02d" % [h, int((st.hour - h) * 60)], 58, 300, Color.WHITE if neo else Color(0.075, 0.22, 0.46))
+		if neo:
+			clock.add_theme_font_override("font", UI.title_font(700))
+			clock.add_theme_font_size_override("font_size", 64)
 		clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cvb.add_child(clock)
-		var dl := Glass.lbl("%s · %d-kun · %d°" % [Lang.t(WEEK[(int(st.day) + 5) % 7]).to_upper(), int(st.day), _temp()], 13, 700, Color(0.075, 0.22, 0.46, 0.8))
+		var dl := Glass.lbl("%s · %d-kun · %d°" % [Lang.t(WEEK[(int(st.day) + 5) % 7]).to_upper(), int(st.day), _temp()], 13, 700, Color(1, 1, 1, 0.75) if neo else Color(0.075, 0.22, 0.46, 0.8))
 		dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cvb.add_child(dl)
 		_phone_today(body)
@@ -1747,6 +2151,17 @@ func _app_icon(app: Array, badge: int, label := true) -> Control:
 		box.add_child(l)
 	return box
 
+## Telefon tepasidagi qora "orolcha" (Tungi shahar).
+func _pill() -> Panel:
+	var p := Panel.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.0, 0.0, 0.0, 1.0)
+	sb.set_corner_radius_all(16)
+	p.add_theme_stylebox_override("panel", sb)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UI.anchor(p, 1, 0.5, 1, 0.5, -250 - 60, -392, -250 + 60, -362)
+	return p
+
 class _GlassApp extends Control:
 	var kind := "info"
 	var badge := 0
@@ -1761,9 +2176,13 @@ class _GlassApp extends Control:
 		var r := minf(size.x, size.y) * 0.5 - 1.0
 		# 176: ilova belgisi ko'k lavha kvadratchada (oq ichki chiziq, 2 ta parchin)
 		var rr := Rect2(Vector2(1, 1), size - Vector2(2, 2))
+		var neo := bool(Engine.get_meta("ui_neo", false))
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.114, 0.31, 0.612).lightened(0.1 if hv else 0.0)
-		sb.set_corner_radius_all(11)
+		sb.bg_color = (Color(0.07, 0.094, 0.141, 0.95).lightened(0.08 if hv else 0.0)) if neo else Color(0.114, 0.31, 0.612).lightened(0.1 if hv else 0.0)
+		sb.set_corner_radius_all(14 if neo else 11)
+		if neo:
+			sb.border_color = Color(0.0, 0.94, 1.0, 0.7) if hv else Color(1, 1, 1, 0.12)
+			sb.set_border_width_all(1)
 		sb.shadow_color = Color(0, 0, 0, 0.25)
 		sb.shadow_size = 4
 		sb.shadow_offset = Vector2(0, 2)
@@ -1773,8 +2192,10 @@ class _GlassApp extends Control:
 		ln.set_border_width_all(1)
 		ln.border_color = Color(0.96, 0.95, 0.91, 0.9 if hv else 0.6)
 		ln.set_corner_radius_all(8)
-		draw_style_box(ln, rr.grow(-4.0))
-		Glass.LineIcons.draw(self, kind, c, r * 0.78, Color(1.0, 0.85, 0.3) if hv else Color(0.96, 0.95, 0.91), 1.6)
+		if not neo:
+			draw_style_box(ln, rr.grow(-4.0))
+		var icol := (Color(1.0, 0.72, 0.0) if hv else Color(0.0, 0.94, 1.0)) if neo else (Color(1.0, 0.85, 0.3) if hv else Color(0.96, 0.95, 0.91))
+		Glass.LineIcons.draw(self, kind, c, r * 0.78, icol, 1.6)
 		if badge > 0:
 			var bc := c + Vector2(r * 0.72, -r * 0.72)
 			draw_circle(bc, 9.0, Color(1.0, 0.36, 0.36))
@@ -2142,16 +2563,20 @@ func _phone_body(body: Control) -> void:
 				fr2.add_child(dl2)
 				fc.add_child(fr2)
 				var fi: int = i
-				_row(fc, Lang.t("To'lash"), func():
+				var pb := _row(fc, Lang.t("To'lash"), func():
 					main.econ.pay_fine(fi)
 					_refresh(), int(st.money) >= fsum)
+				if Neo.active(main):
+					Neo.gold(pb)
 				fp.add_child(fc)
 				body.add_child(fp)
 			tot = main.econ.fines_total()
 			if st.unpaid.size() > 1:
-				_row(body, "%s: %s so'm" % [Lang.t("Hammasini to'lash"), UI.fmt(tot)], func():
+				var ab := _row(body, "%s: %s so'm" % [Lang.t("Hammasini to'lash"), UI.fmt(tot)], func():
 					main.econ.pay_all_fines()
 					_refresh(), int(st.money) >= tot)
+				if Neo.active(main):
+					Neo.gold(ab)
 		"stats":
 			body.add_child(UI.lbl("Statistika", 24, UI.NEON))
 			_text(body, "Unvon: %s" % main.econ.title(), 18, UI.GOLD)

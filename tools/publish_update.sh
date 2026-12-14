@@ -7,6 +7,7 @@ cd "$(dirname "$0")/.."
 VER=$(grep -oP 'const VERSION := "\K[^"]+' scripts/updater.gd)
 REPO=$(grep -oP 'const REPO := "\K[^"]+' scripts/updater.gd)
 TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
 cp build/ToshkentSimulator.exe "$TMP/"
 SHA=$(sha256sum build/ToshkentSimulator.exe | cut -d' ' -f1)
 (cd "$TMP" && zip -q -9 ToshkentSimulator.zip ToshkentSimulator.exe && rm ToshkentSimulator.exe)

@@ -537,6 +537,21 @@ func _st(v: Vector3) -> Vector3:
 ## Tugagach `done` chaqiriladi. Enter yoki Esc bilan o'tkazib yuborish mumkin.
 func play_intro(done: Callable) -> void:
 	ST = main.real_xy3(ST0)
+	var shx: bool = main.real_map and bool(main.city.get("shx_only"))
+	if shx:
+		# faqat Shayxontohur: avtobus uyga (Taxtapul) yaqin bekatda to'xtaydi; sahna ko'cha bo'ylab
+		# sahna +z bo'ylab suriladi: yo'li shimol-janub bo'ylab ketgan eng yaqin bekat, odamlar trotuarda
+		var sp: Vector2 = main.city.spawn
+		var fp := sp
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 7
+		for t in 80:
+			var rs: Array = main.random_road_spot(rng, 350.0, "sidewalk", sp)
+			if rs.is_empty() or absf((rs[1] as Vector2).y) < 0.93:
+				continue
+			fp = rs[0]
+			break
+		ST = Vector3(fp.x, 0, fp.y - 24.0)
 	intro = true
 	_hint.visible = true
 	letterbox(true, 0.01)
@@ -594,6 +609,9 @@ func play_intro(done: Callable) -> void:
 		# 6. Shahar panoramasi va o'yin nomi
 		[ST + Vector3(4, 2.5, 30), ST + Vector3(30, 70, 70), ST + Vector3(0, 1.5, 24), main.real_xy3(Vector3(60, 10, -200)), 8.0, _beat6],
 	]
+	if shx:
+		shots = shots.slice(2)
+		shots[0][5] = _beat_shx
 	_skip_cb = done
 	play_shots(shots, false, func(): _end_intro(done))
 
@@ -610,21 +628,30 @@ func _beat1() -> void:
 	title_card("Ertalab, 07:40", "TOSHKENT", 4.5)
 
 func _beat2() -> void:
-	subtitle("", "Farg'onadan tezyurar poyezd \"Burgut\" yetib keldi.", 4.0)
+	subtitle("", "Qashqadaryodan kelgan avtobus Toshkentga yetib keldi.", 4.0)
 
 func _beat3() -> void:
 	Humanoid.play(_hero, "Walk")
 	var tw := create_tween()
 	tw.tween_property(_hero, "position", ST + Vector3(0.3, 0, 23.6), 6.3)
 	tw.tween_callback(Humanoid.play.bind(_hero, "Idle"))
-	title_card("Farg'onalik yigit", "YANGI HAYOT", 3.6, UI.NEON)
+	title_card("Qashqadaryolik yigit", "YANGI HAYOT", 3.6, UI.NEON)
+
+## Shayxontohur boshlanishi: Qashqadaryodan kelgan avtobus, sumka almashgan.
+func _beat_shx() -> void:
+	title_card("Ertalab, 07:40", "ESKI SHAHAR", 3.4)
+	_later(3.6, subtitle.bind("", "Qashqadaryodan kelgan avtobus Shayxontohurda to'xtadi.", 3.0))
+	Humanoid.play(_hero, "Walk")
+	var tw := create_tween()
+	tw.tween_property(_hero, "position", ST + Vector3(0.3, 0, 23.6), 6.3)
+	tw.tween_callback(Humanoid.play.bind(_hero, "Idle"))
 
 func _beat4() -> void:
 	_hero.position = ST + Vector3(0.3, 0, 23.6)
 	Humanoid.play(_hero, "Idle")
 	Humanoid.play(_jasur, "Idle_Talking")
-	subtitle("Jasur", "Keldingmi, do'stim! Farg'onadan yo'l qanday bo'ldi?", 3.2)
-	_later(3.9, subtitle.bind("Jasur", "Toshkentga xush kelibsiz! Bugun mehmonimsan, uyga olib boraman.", 3.0))
+	subtitle("Jasur", "Keldingmi, do'stim! Qarshidan yo'l qanday bo'ldi?", 3.2)
+	_later(3.9, subtitle.bind("Jasur", "Toshkentga xush kelibsan! Tog'amning hovlisi shu yaqinda, Taxtapulda.", 3.0))
 
 func _beat5() -> void:
 	Humanoid.play(_jasur, "Idle")
