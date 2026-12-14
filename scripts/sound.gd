@@ -8,7 +8,14 @@ const SpikeLog = preload("res://scripts/spike_log.gd")
 const ROOT := "res://assets/audio/"
 const BUSES := ["Music", "SFX", "Ambience", "UI", "Voice"]
 ## Shahar fon ovozlari: nom -> papka
-const AMB := ["amb_city_day", "amb_city_night", "amb_rain", "amb_crowd", "amb_park", "amb_kids", "amb_tv"]
+const AMB := ["amb_city_day", "amb_city_night", "amb_rain", "amb_crowd", "amb_park", "amb_kids", "amb_tv", "amb_pigeons", "amb_yard"]
+## Tuman ovoz foni (yo'l xaritasi 131): eski shaharda kaptarlar va olomon, mahallalarda hovli ovozlari
+## (gilam qoqish, usta bolg'asi) va qushlar, markazda shahar shovqini kuchliroq.
+const OLD_KEYS := ["kaldosh", "hazrati imom", "taxtapul", "chorsu", "xovendi"]
+const CENTER_KEYS := ["amir temur xiyoboni", "mustaqillik"]
+const OLD_R := 1500.0
+const CENTER_R := 1300.0
+var _anchors := {}          # "old"/"center" -> Array[Vector2]
 
 static var inst: Node = null
 
@@ -18,7 +25,8 @@ var _last := {}                      # tur -> oxirgi variant (ketma-ket bir xil 
 var _pool: Array[AudioStreamPlayer] = []
 var _pool3: Array[AudioStreamPlayer3D] = []
 var _amb := {}                       # nom -> AudioStreamPlayer
-var _amb_want := {}                  # nom -> chiziqli balandlik 0..1
+var _amb_want := {}
+var district_kind := ""                 # "old", "mahalla", "center" yoki "" (sinov va HUD uchun)                  # nom -> chiziqli balandlik 0..1
 var _duck := 0.0                     # 0..1
 var indoor := false                  # bino ichida: shahar ovozi uzoqdan, bo'g'iq
 var _t := 0.0
@@ -238,6 +246,18 @@ func _sl_process(d: float) -> void:
 	if main.city.poi_nodes.has("bazaar"):
 		var bz: Vector3 = main.city.poi_nodes["bazaar"]
 		crowd = clampf(1.0 - pp.distance_to(bz) / 140.0, 0.0, 1.0)
+	# tuman xarakteri: eski shahar (Chorsu, Ko'kaldosh, Hazrati Imom atrofi), markaz (Amir Temur xiyoboni), qolgani mahalla
+	var day := (1.0 - night) * (1.0 - rain)
+	var kind := _district_kind(Vector2(pp.x, pp.z))
+	district_kind = kind
+	if kind == "old":
+		crowd = maxf(crowd, 0.35)
+		_amb_want["amb_pigeons"] = (0.45 if foot else 0.15) * day * (0.5 if winter else 1.0)
+	elif kind == "mahalla":
+		_amb_want["amb_yard"] = (0.32 if foot and h > 8.0 and h < 19.0 else 0.0) * day * (0.4 if winter else 1.0)
+	elif kind == "center":
+		_amb_want["amb_city_day"] = 0.7 * (1.0 - night)
+	_amb_want["amb_park"] = (0.22 if foot and h > 5.5 and h < 19.0 and not winter and kind != "center" else 0.0) * (1.0 - rain)
 	_amb_want["amb_crowd"] = 0.6 * crowd * (1.0 - night * 0.7)
 	# mashina ichida shahar ovozi bo'g'iq va pastroq
 	var in_car: bool = main.mode == "car"
@@ -247,6 +267,31 @@ func _sl_process(d: float) -> void:
 		lp.cutoff_hz = 900.0 if indoor else (1400.0 if in_car else 20000.0)
 	AudioServer.set_bus_volume_db(a, (-14.0 if indoor else (-5.0 if in_car else 0.0)) + lerpf(0.0, -8.0, _duck))
 	_fade_amb(d)
+
+## Joy turi: shahar yorliqlaridan topilgan langarlarga masofa bo'yicha.
+func _district_kind(p: Vector2) -> String:
+	if _anchors.is_empty() and main.city != null and "labels" in main.city:
+		_anchors = {"old": [], "center": []}
+		for l in main.city.labels:
+			var nm := String(l[0]).to_lower()
+			for k in OLD_KEYS:
+				if nm.contains(k):
+					_anchors["old"].append(l[1])
+			for k in CENTER_KEYS:
+				if nm.contains(k):
+					_anchors["center"].append(l[1])
+		if main.city.poi_nodes.has("bazaar"):
+			var bz: Vector3 = main.city.poi_nodes["bazaar"]
+			_anchors["old"].append(Vector2(bz.x, bz.z))
+	if _anchors.is_empty():
+		return ""
+	for q in _anchors["old"]:
+		if p.distance_to(q) < OLD_R:
+			return "old"
+	for q in _anchors["center"]:
+		if p.distance_to(q) < CENTER_R:
+			return "center"
+	return "mahalla"
 
 var _muf := 0.0
 

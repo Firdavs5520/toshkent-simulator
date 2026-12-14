@@ -1,5 +1,14 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.42 (2026-12-14)
+- Mashina radiosida 4 ta yangi stansiya, musiqasi o'zimizniki: Toshkent FM (estrada), Maqom FM, Retro 90 va Lo-fi Chilonzor. Har stansiyaning o'z jingli va boshlovchisi bor (vaqt va ob-havoni aytadi). "Mening musiqam" ham qoldi.
+- Radio faqat mashinada eshitiladi, tushsangiz ovozi asta pasayadi.
+- 2 yulduzdan qidiruvda quvish musiqasi chaladi, radio pasayadi.
+- Choyxona, osh va kabobxonada maqom, do'kon, fastfud va sartaroshxonada estrada, sport zalida retro yangraydi.
+- Har mahallaning o'z ovozi: eski shaharda kaptarlar va olomon, mahallalarda kunduzi hovli shovqini, markazda shahar g'ala-g'ovuri, bog'larda qushlar.
+- Yuklanish ekranida Toshkentning haqiqiy joylari rasmi (Ko'kaldosh madrasasi, Hazrati Imom, Taxtapul darvozasi, Xalqlar do'stligi saroyi) asta yaqinlashib turadi.
+- Missiya bahosi: har missiya oxirida 1–3 yulduz. Tez bajarsangiz, militsiyaga tushmasangiz va mashinani urmasangiz 3 yulduz va +10% pul. Eng yaxshi baho saqlanadi.
+
 ## v0.9.41 (2026-12-14)
 - O'z uyingiz endi haqiqiy kvartira: "Uy va garaj" eshigidan kirasiz. Dahliz, hammom, oshxona, yotoqxona va mehmonxona, deraza ortida kechki Chilonzor.
 - Har ish o'z joyida: karavotda uxlaysiz (kechasi ertalabgacha, kunduzi 2 soat dam), dushda yuvinasiz, plitada osh damlaysiz (qolgani muzlatkichga tushadi), muzlatkichdan ovqat olasiz, choy damlaysiz, supurgi bilan uyni tozalaysiz, kir yuvasiz.

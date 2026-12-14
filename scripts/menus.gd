@@ -221,6 +221,35 @@ const FACTS := [
 ## Yuklanish (shisha, 33-maslahat): xira Toshkent ko'rinishi, keng harfli tuman nomi,
 ## ingichka oq jarayon chizig'i va bitta qiziq fakt.
 var load_line: Control
+## Yuklanish rasmlari (yo'l xaritasi 130): o'yin ichida olingan haqiqiy shahar kadrlari, joy nomi bilan.
+const LOAD_PICS := [["kokaldosh", "Eski shahar", "Ko'kaldosh madrasasi"], ["imom", "Shayxontohur", "Hazrati Imom majmuasi"],
+	["temur", "Markaz", "Amir Temur xiyoboni"], ["taxtapul", "Eski shahar", "Taxtapul darvozasi"],
+	["chilonzor", "Toshkent", "Chilonzor"], ["dostlik", "Olmazor", "Xalqlar do'stligi saroyi"], ["chorsu", "Eski shahar", "Chorsu bozori"]]
+var load_img: TextureRect
+var load_title: Label
+var load_cap: Label
+var _load_was := false
+
+func _pick_loading() -> void:
+	var opts: Array = []
+	for e in LOAD_PICS:
+		if ResourceLoader.exists("res://assets/ui/loading/%s.jpg" % e[0]):
+			opts.append(e)
+	if opts.is_empty() or load_img == null:
+		return
+	var e: Array = opts[randi() % opts.size()]
+	load_img.texture = load("res://assets/ui/loading/%s.jpg" % e[0])
+	load_img.modulate = Color(0.8, 0.82, 0.88)
+	if load_cap:
+		load_cap.text = Lang.t(String(e[1])).to_upper()
+	if load_title:
+		load_title.text = String(e[2]).to_upper()
+	# sekin yaqinlashish (Ken Burns)
+	load_img.pivot_offset = Vector2(960, 540)
+	load_img.scale = Vector2.ONE
+	var tw := load_img.create_tween()
+	tw.tween_property(load_img, "scale", Vector2(1.07, 1.07), 14.0).set_trans(Tween.TRANS_SINE)
+
 func _build_loading() -> void:
 	loading = Control.new()
 	loading.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -236,6 +265,7 @@ func _build_loading() -> void:
 	img.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	img.modulate = Color(0.62, 0.66, 0.74)
 	loading.add_child(img)
+	load_img = img
 	var stg := Glass.Stage.new()
 	loading.add_child(stg)
 	var v := Glass.col(12)
@@ -244,9 +274,11 @@ func _build_loading() -> void:
 	var c1 := Glass.cap("Toshkent", 12, Color(Glass.ICE, 0.95))
 	c1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(c1)
+	load_cap = c1
 	var t := Glass.spaced("Chilonzor", 56)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
+	load_title = t
 	load_l = Glass.lbl(Lang.t("1977-yildan beri metro bilan"), 15, 500, Color(1, 1, 1, 0.7))
 	load_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(load_l)
@@ -276,6 +308,9 @@ class _LoadLine extends Control:
 
 func show_loading(p: float, text: String) -> void:
 	loading.visible = p < 1.0
+	if loading.visible and not _load_was:
+		_pick_loading()
+	_load_was = loading.visible
 	load_bar.value = p * 100.0
 	if load_line:
 		load_line.p = p

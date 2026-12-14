@@ -455,6 +455,12 @@ func _boot() -> void:
 		_ba_shots()
 	elif "--prisontest" in args:
 		_prison_test()
+	elif "--loadshots" in args:
+		_load_shots()
+	elif "--gradetest" in args:
+		_grade_test()
+	elif "--radiotest" in args:
+		_radio_test()
 	elif "--hometest" in args:
 		_home_test()
 	elif "--fighttest" in args:
@@ -3237,6 +3243,127 @@ func _bump_test() -> void:
 		await _shot("/tmp/bump_%d.png" % i)
 	var ok: bool = best["st"] == "react" and int(best["bumps"]) >= 5 and int(state.rep) < rep0
 	print("BUMP RESULT ", "OK" if ok else "FAIL", " ", seen, " rep ", rep0, "->", state.rep)
+	get_tree().quit()
+
+## Yuklanish ekrani rasmlari (130): HUD siz shahar joylari, har biri o'z vaqtida: /tmp/load_<id>.png
+const LOAD_SHOTS := [["kokaldosh", "kaldosh", 18.3, Vector3(38, 12, 30), 9.0], ["imom", "hazrati imom", 10.5, Vector3(-40, 14, 36), 8.0],
+	["temur", "amir temur xiyoboni", 18.6, Vector3(34, 34, -40), 4.0], ["taxtapul", "taxtapul", 17.4, Vector3(24, 7, 22), 5.0],
+	["chilonzor", "chilonzor-11", 8.2, Vector3(45, 20, 40), 10.0], ["dostlik", "xalqlar do'stligi", 17.8, Vector3(-130, 45, 120), 10.0],
+	["chorsu", "#bazaar", 12.5, Vector3(40, 22, 44), 6.0]]
+func _load_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	if OS.get_environment("PREVIEW") != "":
+		settings.data["quality"] = 3
+		settings.apply()
+	var only := OS.get_environment("LOAD_ONLY")
+	for e in LOAD_SHOTS:
+		if only != "" and not String(e[0]) in only.split(","):
+			continue
+		var tgt := Vector2.INF
+		if String(e[1]) == "#bazaar" and bazaar:
+			var bc: Vector3 = bazaar.C
+			tgt = Vector2(bc.x, bc.z)
+		elif String(e[1]).begins_with("#"):
+			var pv: Vector3 = city.poi_nodes.get(String(e[1]).substr(1), Vector3.ZERO)
+			tgt = Vector2(pv.x, pv.z)
+		else:
+			for l in city.labels:
+				if String(l[0]).to_lower().contains(String(e[1])):
+					tgt = l[1]
+					break
+		if tgt == Vector2.INF:
+			print("LOAD missing ", e[0])
+			continue
+		state.hour = float(e[2])
+		_update_env(true)
+		_place_on_foot(Vector3(tgt.x, 0.3, tgt.y) + Vector3(e[3].x, 0, e[3].z) * 0.6)
+		hud.visible = false
+		free_cam = true
+		var t3 := Vector3(tgt.x, float(e[4]), tgt.y)
+		cam.global_position = t3 + Vector3(e[3].x, e[3].y, e[3].z)
+		cam.look_at(t3, Vector3.UP)
+		cam.reset_physics_interpolation()
+		await get_tree().create_timer(6.0).timeout
+		await _shot("/tmp/load_%s.png" % e[0])
+		print("LOAD shot ", e[0])
+	get_tree().quit()
+
+## Missiya bahosi (73): toza va tez = 3, qidiruv + shikast = 1; kartochka rasmi.
+func _grade_test() -> void:
+	start_game(3, true)
+	state.tut = 5
+	await get_tree().create_timer(2.0).timeout
+	story._active_t = "Sinov"
+	story._grade_begin({}, 2)
+	var g1: Array = story.grade_now()
+	police.wanted = 2
+	story._grade_tick()
+	police.wanted = 0
+	state.health[state.car] = float(state.health.get(state.car, 100.0)) - 40.0
+	var g2: Array = story.grade_now()
+	story._active_t = ""
+	var ok: bool = int(g1[0]) == 3 and int(g2[0]) == 1
+	print("GRADE g1=", g1[0], " g2=", g2[0])
+	cinema.reward_card("Birinchi mashina", 180000, 3, [2, [["clock", "3:12", true], ["cap", "1★", false], ["car", "butun", true]]])
+	await get_tree().create_timer(2.6).timeout
+	await _shot("/tmp/grade_card.png")
+	print("GRADE RESULT ", "OK" if ok else "FAIL")
+	get_tree().quit()
+
+## Radio (132) va vaziyatga mos musiqa (133): stansiyalar, jingl, quvish, choyxona.
+func _radio_test() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 12.0
+	_update_env(true)
+	await get_tree().create_timer(2.0).timeout
+	var got: Array = []
+	for i in 5:
+		var nm: String = radio.next_station()
+		await get_tree().create_timer(0.6).timeout
+		var sp: String = radio.file_player.stream.resource_path.get_file() if radio.file_player.stream else "-"
+		got.append("%s:%s:%s" % [nm, sp, radio.file_player.playing])
+	print("RADIO stations ", got)
+	var st_ok := true
+	for g in got.slice(0, 4):
+		if not ":true" in g or ":-:" in g:
+			st_ok = false
+	# jingldan keyin trek
+	radio.station = 0
+	radio.next_station()
+	radio._next_file()
+	await get_tree().create_timer(0.3).timeout
+	var tr_ok: bool = radio._phase == "track" and radio.file_player.stream.resource_path.contains("radio_fm")
+	police.wanted = 3
+	await get_tree().create_timer(3.0).timeout
+	var chase_ok: bool = radio.chase.playing and radio._chase_v > 0.5
+	police.wanted = 0
+	police.clear() if police.has_method("clear") else null
+	_exit_car()
+	await get_tree().create_timer(1.0).timeout
+	interiors.instant = true
+	var cp: Vector3 = city.poi_nodes.get("choyxona", Vector3.ZERO)
+	_place_on_foot(cp + Vector3(1, 0.3, 0))
+	await get_tree().create_timer(0.3).timeout
+	interiors.enter("choyxona")
+	await get_tree().create_timer(2.0).timeout
+	var venue_ok: bool = radio.venue.playing and radio._venue_id == "radio_maqom"
+	interiors.leave_now()
+	await get_tree().create_timer(0.5).timeout
+	var amb := []
+	for want in ["kaldosh", "chilonzor"]:
+		for l in city.labels:
+			if String(l[0]).to_lower().contains(want):
+				var q: Vector2 = l[1]
+				_place_on_foot(Vector3(q.x, 0.3, q.y))
+				break
+		await get_tree().create_timer(2.5).timeout
+		amb.append("%s=%s/%s/%.2f/%.2f" % [want, hud._last_dist, snd.district_kind, snd._amb_want.get("amb_pigeons", 0.0), snd._amb_want.get("amb_yard", 0.0)])
+	print("RADIO amb ", amb)
+	var amb_ok: bool = String(amb[0]).contains("/old/") and String(amb[1]).contains("/mahalla/")
+	var ok: bool = st_ok and tr_ok and chase_ok and venue_ok and amb_ok
+	print("RADIO RESULT ", "OK" if ok else "FAIL", " stations ", st_ok, " track ", tr_ok, " chase ", chase_ok, " venue ", venue_ok, " ", radio._venue_id)
 	get_tree().quit()
 
 ## O'z uyingiz (30): kvartira xonalari, uxlash, ovqat, dush: /tmp/home_N.png

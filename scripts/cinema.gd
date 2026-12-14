@@ -357,6 +357,28 @@ func _rew(kind: String, val: String, note: String, col: Color) -> VBoxContainer:
 	v.custom_minimum_size.x = 110
 	return v
 
+## Missiya bahosi: 3 ta yulduz, olinganlari birin-ketin yonadi (73).
+class _Stars extends Control:
+	var n := 3
+	var t := 0.0
+	func _init(k: int) -> void:
+		n = k
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _process(dt: float) -> void:
+		t += dt
+		if t < 3.0:
+			queue_redraw()
+	func _draw() -> void:
+		var gold := Color(1.0, 0.82, 0.38)
+		for i in 3:
+			var c := Vector2(size.x / 2.0 + (i - 1) * 56.0, size.y / 2.0)
+			var on := i < n and t > 0.5 + i * 0.35
+			var k := clampf((t - 0.5 - i * 0.35) / 0.25, 0.0, 1.0) if i < n else 0.0
+			var r := 22.0 * (1.0 + 0.25 * sin(k * PI))
+			if on:
+				draw_circle(c, r + 4.0, Color(gold, 0.14))
+			LineIcons.draw(self, "star", c, r, gold if on else Color(1, 1, 1, 0.25), 2.4)
+
 ## Rangli muhr: ingichka halqa, ichida belgi, sekin porlaydi.
 class _SealRing extends Control:
 	var kind := "flag"
@@ -380,7 +402,7 @@ class _SealRing extends Control:
 
 ## Missiya tugaganda (glass): "BAJARILDI", nomi, mukofotlar birin-ketin markazda paydo bo'ladi,
 ## keyin mini-xarita tomonga uchib ketadi (41-maslahat), pul hisoblagichi aylanadi.
-func reward_card(mission: String, money: int, rep: int) -> void:
+func reward_card(mission: String, money: int, rep: int, grade: Array = []) -> void:
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -406,6 +428,24 @@ func reward_card(mission: String, money: int, rep: int) -> void:
 	ul.color = Glass.ICE
 	Glass.place(ul, 960 - 36, 484, 72, 2)
 	stg.add_child(ul)
+	var py := 520.0
+	if grade.size() == 2:
+		py = 610.0
+		var stars := _Stars.new(int(grade[0]))
+		Glass.place(stars, 960 - 100, 494, 200, 52)
+		stg.add_child(stars)
+		var wr := Glass.row(28)
+		wr.alignment = BoxContainer.ALIGNMENT_CENTER
+		for w in grade[1]:
+			var hb := Glass.row(6)
+			var good: bool = w[2]
+			var c := Glass.ICE if good else Glass.SUB
+			var ic := Glass.Ico.new(String(w[0]), 16.0, c)
+			hb.add_child(ic)
+			hb.add_child(Glass.lbl(String(w[1]), 14, 500, c))
+			wr.add_child(hb)
+		Glass.place(wr, 0, 552, 1920, 24)
+		stg.add_child(wr)
 	var items := []
 	if money != 0:
 		items.append(["coin", "", "so'm", Glass.MONEY if money >= 0 else Glass.DANGER, true])
@@ -428,8 +468,8 @@ func reward_card(mission: String, money: int, rep: int) -> void:
 			k += 1
 		pane.add_child(rw)
 		stg.add_child(pane)
-		pane.resized.connect(func(): pane.position = Vector2(960 - pane.size.x / 2.0, 520))
-		pane.position = Vector2(840, 520)
+		pane.resized.connect(func(): pane.position = Vector2(960 - pane.size.x / 2.0, py))
+		pane.position = Vector2(840, py)
 	var upd := func(v: float):
 		if ml:
 			ml.text = ("+" if money >= 0 else "−") + UI.fmt(absi(int(v)))

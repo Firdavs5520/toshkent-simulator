@@ -488,6 +488,45 @@ func _need_ok(m: Dictionary) -> bool:
 
 var _active_t := ""   # boshlangan missiya (shartli o'tkazib yuborish unga tegmaydi)
 
+## Missiya bahosi (73): vaqt, qidiruv va mashina shikasti hisobga olinadi.
+var _g_t0 := 0.0
+var _g_wanted := 0
+var _g_car_hp := 100.0
+var _g_par := 300.0
+
+func _car_hp() -> float:
+	return float(main.state.health.get(main.state.car, 100.0))
+
+func _grade_begin(m: Dictionary, n_stages: int) -> void:
+	_g_t0 = Time.get_ticks_msec() / 1000.0
+	_g_wanted = 0
+	_g_car_hp = _car_hp()
+	_g_par = float(m.get("par", 150.0 + 110.0 * n_stages))
+
+func _grade_tick() -> void:
+	if _active_t != "" and main.police:
+		_g_wanted = maxi(_g_wanted, int(main.police.wanted))
+
+## 1..3 yulduz va sabablar: [yulduz, [ikonka, izoh, yaxshimi]...]
+func grade_now() -> Array:
+	var used := Time.get_ticks_msec() / 1000.0 - _g_t0
+	var lost := _g_car_hp - _car_hp()
+	var why := []
+	var s := 3
+	var fast := used <= _g_par
+	why.append(["clock", "%d:%02d" % [int(used) / 60, int(used) % 60], fast])
+	if not fast:
+		s -= 1
+	var clean := _g_wanted == 0
+	why.append(["cap", Lang.t("toza") if clean else "%d★" % _g_wanted, clean])
+	if not clean:
+		s -= 1
+	var safe := lost < 15.0
+	why.append(["car", Lang.t("butun") if safe else "−%d%%" % int(lost), safe])
+	if not safe:
+		s -= 1
+	return [maxi(1, s), why]
+
 func _start(m: Dictionary) -> void:
 	_active_t = String(m["t"])
 	if m.get("car_gift", false):
@@ -508,6 +547,7 @@ func _start(m: Dictionary) -> void:
 		_finish()
 		return
 	main.jobs.start_custom("story", stages, 0, float(m.get("timer", -1.0)))
+	_grade_begin(m, stages.size())
 	var names := []
 	for d in stages:
 		names.append(String(d["name"]))
@@ -542,6 +582,14 @@ func _finish() -> void:
 	if m.is_empty():
 		return
 	var pay: int = int(m.get("pay", 0))
+	var gr := grade_now()
+	var stars: int = gr[0]
+	var key := String(m["t"])
+	var best: int = int(st.grades.get(key, 0))
+	if stars > best:
+		st.grades[key] = stars
+	if pay > 0 and stars == 3:
+		pay = int(pay * 1.1)   # a'lo baho: +10%
 	if pay != 0:
 		st.add_money(pay if pay < 0 else main.econ.wage(pay), ("Syujet: " if pay > 0 else "Uyga jo'natildi: ") + String(m["t"]))
 	st.rep = int(st.rep) + int(m.get("rep", 0))
@@ -550,7 +598,7 @@ func _finish() -> void:
 	st.mission = int(st.mission) + 1
 	_active_t = ""
 	var nx := current()
-	main.cinema.reward_card(String(m["t"]), pay if pay < 0 else (main.econ.wage(pay) if pay > 0 else 0), int(m.get("rep", 0)))
+	main.cinema.reward_card(String(m["t"]), pay if pay < 0 else (main.econ.wage(pay) if pay > 0 else 0), int(m.get("rep", 0)), gr)
 	main.radio.sting(false)
 	# suhbatdan keyin kerakli oyna darhol ochiladi (pasport, SIM, imtihon): o'yinchi qidirib yurmaydi
 	var af := String(m.get("after", ""))
@@ -686,6 +734,7 @@ func _process(_d: float) -> void:
 	SpikeLog.end()
 
 func _sl_process(_d: float) -> void:
+	_grade_tick()
 	if dialog_open and text_l.visible_ratio < 1.0:
 		_type_t += _d
 		text_l.visible_ratio = minf(1.0, _type_t * 45.0 / maxf(1.0, text_l.text.length()))

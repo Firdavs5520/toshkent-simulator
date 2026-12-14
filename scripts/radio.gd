@@ -1,5 +1,6 @@
 extends Node
 const SpikeLog = preload("res://scripts/spike_log.gd")
+const Sound = preload("res://scripts/sound.gd")
 ## Radio: kod bilan yaratilgan musiqa (mualliflik huquqi muammosi yo'q)
 ## va o'yin papkasidagi "radio" papkasidan o'zingizning .mp3/.ogg fayllaringiz.
 ## Shuningdek dvigatel ovozi, signal va sirena.
@@ -11,11 +12,35 @@ var file_player: AudioStreamPlayer
 var engine: AudioStreamPlayer
 var epb: AudioStreamGeneratorPlayback
 const RATE := 22050.0
-const STATIONS := ["O'chiq", "Toshkent FM (doira)", "Retro FM", "Mening musiqam"]
+const STATIONS := ["O'chiq", "Toshkent FM", "Maqom FM", "Retro 90", "Lo-fi Chilonzor", "Mening musiqam"]
+## Har stansiya: o'z musiqamiz (tools: /home/claude/work/radiogen/radio.py, numpy sintez), jingl va boshlovchi gaplari.
+const CATS := ["", "radio_fm", "radio_maqom", "radio_retro", "radio_lofi"]
+const JINGLE := ["", "j_fm", "j_maqom", "j_retro", "j_lofi"]
+const USER := 5
+const HOST := {
+	1: ["Toshkent FM! Soat {time}, shahar uyg'oq, biz ham.", "Ob-havo: {weather}. Haydovchilar, ehtiyot bo'ling!", "Tirbandlik xabari: Chilonzorda harakat zich, aylanma yo'lni tanlang.",
+		"Reklama: \"Chinor\" choyxonasi, oshimiz bilan maqtanamiz!", "Hozir eng ko'p so'ralgan qo'shiq. Sizga atab!", "Salom, Toshkent! Do'stlaringizga qo'ng'iroq qilishni unutmang."],
+	2: ["Maqom FM. Shashmaqom ohanglari, sokin kayfiyat.", "Soat {time}. Choyingiz sovumasin, aziz tinglovchi.", "Ustoz sozandalardan ilhomlangan kuy. Doira va nay.",
+		"Reklama: Chorsu bozori, ziravorlar qatori har kuni ochiq!"],
+	3: ["Retro 90! Kassetalar davri qaytdi!", "Soat {time}. To'qsoninchi yillar ruhida davom etamiz!", "Esingizdami, diskotekada shu kuyga raqs tushardik?",
+		"Reklama: TezTaksi, ilovada bir bosishda mashina!"],
+	4: ["Lo-fi Chilonzor. Sekin, tinch, faqat siz va yo'l.", "Soat {time}. Tashqarida {weather}. Shoshilmang.", "Kechki shahar chiroqlari ostida yana bir kuy.",
+		"Ishdan keyin dam oling. Biz shu yerdamiz."],
+}
+const HOST_DB := -6.0
 var station := 0
 var volume := 0.6
 var sfx := 0.8          # effektlar balandligi (206)
 var _files: Array[String] = []
+var _phase := ""            # "jingle" yoki "track"
+var _track_i := {}          # stansiya -> joriy trek
+var _host_t := 0.0
+var _rv := 0.0              # radio eshitilishi (mashinada 1, piyoda 0)
+var chase: AudioStreamPlayer      # quvish musiqasi (133)
+var venue: AudioStreamPlayer      # joy musiqasi: choyxonada maqom, fast-fudda estrada (133)
+var _chase_v := 0.0
+var _venue_v := 0.0
+var _venue_id := ""
 var _file_i := 0
 var _t := 0.0       # musiqa vaqti (namunalar)
 var _seed := 1
@@ -49,6 +74,15 @@ func setup(m) -> void:
 	file_player.bus = "Music"
 	add_child(file_player)
 	file_player.finished.connect(_next_file)
+	chase = AudioStreamPlayer.new()
+	chase.bus = "Music"
+	chase.volume_db = -60.0
+	add_child(chase)
+	venue = AudioStreamPlayer.new()
+	venue.bus = "Music"
+	venue.volume_db = -60.0
+	add_child(venue)
+	venue.finished.connect(func(): _venue_id = "")
 	_scan()
 
 func _gen_player(rate := RATE) -> AudioStreamPlayer:
@@ -74,18 +108,74 @@ func _scan() -> void:
 func next_station() -> String:
 	station = (station + 1) % STATIONS.size()
 	file_player.stop()
-	if station == 3:
+	_host_t = 0.0
+	if station == USER:
 		_scan()
 		if _files.is_empty():
 			main.hud.toast("radio papkasiga .mp3 fayl qo'ying", Color.WHITE)
 		else:
 			_file_i = -1
 			_next_file()
+	elif station > 0:
+		_jingle_then_track(true)
 	_seed = station * 17 + 3
 	return STATIONS[station]
 
+## Stansiya treklari (Sound bankida yuklangan).
+func _tracks(st_i: int) -> Array:
+	if Sound.inst == null or st_i <= 0 or st_i >= CATS.size():
+		return []
+	return Sound.inst.bank.get(CATS[st_i], [])
+
+func _jingle_then_track(first: bool) -> void:
+	var tr := _tracks(station)
+	if tr.is_empty():
+		return
+	_phase = "jingle"
+	var j = null
+	if Sound.inst and Sound.inst.bank.has("radio_jingle"):
+		for js in Sound.inst.bank["radio_jingle"]:
+			if String((js as AudioStream).resource_path).get_file().begins_with(JINGLE[station]):
+				j = js
+	if j != null:
+		file_player.stream = j
+		file_player.play()
+	else:
+		_play_track(first)
+	if not first or randf() < 0.6:
+		_host_line()
+
+func _play_track(first: bool) -> void:
+	var tr := _tracks(station)
+	if tr.is_empty():
+		return
+	_phase = "track"
+	var i := int(_track_i.get(station, randi() % tr.size()))
+	if not first:
+		i = (i + 1) % tr.size()
+	_track_i[station] = i
+	file_player.stream = tr[i]
+	file_player.play(0.0 if not first else randf_range(0.0, 20.0))
+
+## Boshlovchi gapi (matn: ekranda stansiya nomi bilan; ovoz yo'q, faqat jingl).
+func _host_line() -> void:
+	if main == null or main.hud == null or main.mode != "car" or not HOST.has(station):
+		return
+	var lines: Array = HOST[station]
+	var t: String = lines[randi() % lines.size()]
+	var h: float = float(main.state.hour)
+	var w: String = String(main.weather.weather).to_lower() if main.weather else "ochiq"
+	t = t.replace("{time}", "%02d:%02d" % [int(h), int((h - floorf(h)) * 60.0)]).replace("{weather}", w)
+	main.hud.overhear("Radio · " + String(STATIONS[station]), t, 5.0)
+
 func _next_file() -> void:
-	if station != 3 or _files.is_empty():
+	if station > 0 and station < USER:
+		if _phase == "jingle":
+			_play_track(false if _track_i.has(station) else true)
+		else:
+			_jingle_then_track(false)
+		return
+	if station != USER or _files.is_empty():
 		return
 	_file_i = (_file_i + 1) % _files.size()
 	var path := _files[_file_i]
@@ -216,48 +306,15 @@ const SCALE_B := [0, 2, 4, 7, 9, 12, 14, 16]     # pentatonika
 func _note_freq(base: float, semis: int) -> float:
 	return base * pow(2.0, semis / 12.0)
 
-func _sample_music() -> float:
-	var sec := _t / RATE
-	var bpm := 104.0 if station == 1 else 118.0
-	var beat := sec * bpm / 60.0
-	var step := int(beat * 2.0)           # 8-lik notalar
-	var frac := beat * 2.0 - floorf(beat * 2.0)
-	var bar := int(beat / 4.0)
-	var s := 0.0
-	# doira / baraban
-	var pat := [1, 0, 0, 1, 0, 0, 1, 0] if station == 1 else [1, 0, 1, 0, 1, 0, 1, 1]
-	var hit: int = pat[step % 8]
-	if hit == 1:
-		var env := exp(-frac * 18.0)
-		s += sin(TAU * (70.0 + 60.0 * exp(-frac * 30.0)) * sec) * env * 0.5
-	if step % 2 == 1:
-		s += (randf() * 2.0 - 1.0) * exp(-frac * 40.0) * 0.12
-	# bas
-	var prog := [0, 0, 5, 7] if station == 1 else [0, 9, 5, 7]
-	var root: int = prog[bar % 4]
-	var bf := _note_freq(55.0, root)
-	s += (1.0 if fmod(sec * bf, 1.0) < 0.5 else -1.0) * 0.07
-	# kuy
-	var sc: Array = SCALE_A if station == 1 else SCALE_B
-	var h := (step * 7 + bar * 13 + _seed) % 16
-	if h < 11:
-		var semis: int = sc[(h * 3 + bar) % sc.size()] + root
-		var mf := _note_freq(440.0 if station == 1 else 330.0, semis)
-		var env2 := exp(-frac * (4.0 if station == 1 else 7.0))
-		var ph := fmod(sec * mf, 1.0)
-		s += (sin(ph * TAU) + 0.3 * sin(ph * TAU * 2.0)) * env2 * 0.16
-	return s
-
 func _process(_d: float) -> void:
 	SpikeLog.begin("radio:p")
 	_sl_process(_d)
 	SpikeLog.end()
 
 func _sl_process(_d: float) -> void:
-	var gen_on := station in [1, 2]
 	if pb:
 		var n := pb.get_frames_available()
-		if not _menu and not gen_on and _ping_t < 0.0 and _sting_t < 0.0:
+		if not _menu and _ping_t < 0.0 and _sting_t < 0.0:
 			# jim: namuna-namuna hisoblamaymiz, bir martada sukut beriladi
 			if n > 0:
 				var z := PackedVector2Array()
@@ -269,9 +326,6 @@ func _sl_process(_d: float) -> void:
 			if _menu:
 				v = _sample_theme() * volume
 				_mt += 1.0
-			elif gen_on:
-				v = _sample_music() * volume
-				_t += 1.0
 			if _ping_t >= 0.0:
 				v += _sample_ping() * sfx
 				if _ping_t >= 0.0:
@@ -303,5 +357,51 @@ func _sl_process(_d: float) -> void:
 						out += sin(_sphase * TAU) * 0.05
 					buf[i] += Vector2(out, out)
 			epb.push_buffer(buf)
+	_situational(_d)
 	if file_player.playing:
-		file_player.volume_db = linear_to_db(maxf(0.001, volume))
+		var want := 1.0 if main != null and (main.mode == "car" or station == USER) else 0.0
+		_rv = move_toward(_rv, want, _d * 1.5)
+		# quvish musiqasi chalinayotganda radio pasayadi
+		file_player.volume_db = linear_to_db(maxf(0.001, volume * _rv * (1.0 - 0.7 * _chase_v)))
+	if main != null and main.mode == "car" and station > 0 and station < USER:
+		_host_t += _d
+		if _host_t > 95.0:
+			_host_t = 0.0
+			_host_line()
+
+## Vaziyatga mos musiqa (133): militsiya quvganda tarang sikl; choyxona, osh markazi,
+## kabobxonada sekin maqom, fast-fud va somsaxonada estrada (joyning o'z radiosi).
+func _situational(d: float) -> void:
+	if main == null or not main.in_game:
+		_chase_v = move_toward(_chase_v, 0.0, d)
+		_venue_v = move_toward(_venue_v, 0.0, d)
+	else:
+		var w: int = int(main.police.wanted) if main.police else 0
+		_chase_v = move_toward(_chase_v, 1.0 if w >= 2 and main.in_prison <= 0.0 else 0.0, d * (0.6 if w >= 2 else 0.25))
+		var vid := ""
+		if main.interiors and main.interiors.inside in ["choyxona", "osh", "kabob"]:
+			vid = "radio_maqom"
+		elif main.interiors and main.interiors.inside in ["fastfud", "somsa", "kiyim", "sartarosh"]:
+			vid = "radio_fm"
+		elif main.interiors and main.interiors.inside == "sport":
+			vid = "radio_retro"
+		if vid != "" and vid != _venue_id and Sound.inst and Sound.inst.bank.has(vid):
+			var arr: Array = Sound.inst.bank[vid]
+			venue.stream = arr[randi() % arr.size()]
+			venue.play(randf_range(0.0, 30.0))
+			_venue_id = vid
+		var in_venue: bool = vid != "" and vid == _venue_id
+		_venue_v = move_toward(_venue_v, 1.0 if in_venue else 0.0, d * 0.8)
+		if _venue_v <= 0.0 and venue.playing and not in_venue:
+			venue.stop()
+			_venue_id = ""
+	if _chase_v > 0.0 and not chase.playing and Sound.inst and Sound.inst.bank.has("music_chase"):
+		var cs: AudioStream = Sound.inst.bank["music_chase"][0]
+		if cs is AudioStreamOggVorbis:
+			(cs as AudioStreamOggVorbis).loop = true
+		chase.stream = cs
+		chase.play()
+	elif _chase_v <= 0.0 and chase.playing:
+		chase.stop()
+	chase.volume_db = linear_to_db(maxf(0.0001, volume * 0.8 * _chase_v))
+	venue.volume_db = linear_to_db(maxf(0.0001, volume * 0.35 * _venue_v))
