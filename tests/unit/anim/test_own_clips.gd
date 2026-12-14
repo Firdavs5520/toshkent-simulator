@@ -5,8 +5,9 @@ extends SceneTree
 const Humanoid = preload("res://scripts/humanoid.gd")
 const CLIPS := ["O_Salom", "O_GiveDoc", "O_TakeCard", "O_CardTap", "O_Finger", "O_Sign", "O_PhotoPose", "O_WaitBoard", "O_TicketLook",
 	"O_Chordona", "O_ChoyQuy", "O_ChoyQuyC", "O_EatSpoon", "O_EatSpoonC", "O_NonSindir", "O_NonSindirC", "O_Choy", "O_ChoyC", "O_Fotiha", "O_FotihaC",
-	"O_SalomKeksa", "O_QolBerish", "O_Chaqir", "O_Yoq", "O_Savdo"]
-const LOOPS := ["O_Sign", "O_PhotoPose", "O_WaitBoard", "O_Chordona", "O_EatSpoon", "O_EatSpoonC", "O_Choy", "O_ChoyC", "O_Chaqir"]
+	"O_SalomKeksa", "O_QolBerish", "O_Chaqir", "O_Yoq", "O_Savdo",
+	"O_QolIshqa", "O_PeshonaArt", "O_Kitob", "O_KitobSit"]
+const LOOPS := ["O_Sign", "O_PhotoPose", "O_WaitBoard", "O_Chordona", "O_EatSpoon", "O_EatSpoonC", "O_Choy", "O_ChoyC", "O_Chaqir", "O_QolIshqa", "O_Kitob", "O_KitobSit"]
 const TABLE_TOP := 0.75      # kafe stoli (interiors.gd _chair table y 0.78)
 const XONTAXTA := 0.37       # so'ri yuzasidan xontaxta (city.gd choyxona)
 const COUNTER_TOP := 1.145   # DXM peshtaxtasi (interiors.gd _build_dxm)

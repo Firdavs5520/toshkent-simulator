@@ -1269,14 +1269,14 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1203. [Q] Ayollar sumka ko'tarib yurishi (ikki qo'lda) — ANI
 1204. [Q] Telefonda gaplashib yurish (qo'l qulog'ida) — ANI
 1205. [Q] Soyabon ochish va ushlab yurish — ANI
-1206. [Q] Qishda qo'llarni ishqalash, sovqotish — ANI
-1207. [Q] Issiqda peshona artish — ANI
+1206. [Q] Qishda qo'llarni ishqalash, sovqotish — ANI (qisman)
+1207. [Q] Issiqda peshona artish — ANI (qisman)
 1208. [Q] Mashina kapotini ochib qarash (ustaxona, buzilganda) — ANI
 1209. [Q] G'ildirak almashtirish (domkrat) — ANI
 1210. [Q] Benzin quyish (pistolet ushlash) — ANI
 1211. [Q] Mashina oynasini artish (moyka) — ANI
 1212. [Q] Yuk ko'tarib aravaga ortish — ANI
-1213. [Q] Kitob o'qish (kutubxona, bekat) — ANI
+1213. [Q] Kitob o'qish (kutubxona, bekat) — ANI (qisman)
 1214. [Q] Kompyuterda yozish (ofis, DXM xodimi — Sit To Type bor) — ANI
 1215. [Q] Hujjatni muhrlash (xodim) — ANI
 1216. [Q] Kassir pul sanashi (Counting bor) — ANI

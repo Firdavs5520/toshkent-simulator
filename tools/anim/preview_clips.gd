@@ -61,7 +61,7 @@ func _init() -> void:
 			var old := p.get_node_or_null("Counter")
 			if old:
 				old.free()
-			var sit: bool = nm.begins_with("O_Eat") or nm.begins_with("O_Non") or nm.begins_with("O_Choy") or nm.begins_with("O_Fotiha") or nm == "O_Chordona"
+			var sit: bool = nm.begins_with("O_Eat") or nm.begins_with("O_Non") or nm.begins_with("O_Choy") or nm.begins_with("O_Fotiha") or nm == "O_Chordona" or nm == "O_KitobSit"
 			if sit:
 				var cr: bool = nm.ends_with("C") or nm == "O_Chordona"
 				var c3 := ct.duplicate()
