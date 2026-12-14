@@ -76,3 +76,7 @@
 1166	qisman	ANI: foot_ik qiyalikda oyoq tagi buriladi (o'yinchi)
 1223	qisman	ANI: scripts/head_look.gd o'yinchi boshi yaqin odamga buriladi; NPC va qiziq narsalar keyin
 1162	qisman	ANI: pedestrians.gd M_BagWalk/M_Carry + bag/box (bor)
+1154	qisman	ANI: O_SalomKeksa chuqur ta'zim
+1153	qisman	ANI: O_Salom + O_QolBerish (chap qo'l ko'ksida)
+1173	qisman	ANI: O_Chaqir sotuvchi chaqirig'i (Chorsu sotuvchilari)
+1174	qisman	ANI: O_Savdo, O_Yoq (Chorsu xaridorlari)

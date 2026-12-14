@@ -1217,7 +1217,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1151. [Q] Avtobusda tutqichni ushlab turish, validatorga karta tegizish — ANI
 1152. [Q] Eskalatorda turish — ANI
 1153. [Q] Salomlashish: qo'l berish, qo'lni ko'ksiga qo'yish (o'zbekcha) — ANI (qisman)
-1154. [Q] Ta'zim va hurmat ishoralari keksalarga — ANI
+1154. [Q] Ta'zim va hurmat ishoralari keksalarga — ANI (qisman)
 1155. [Q] Namoz o'qish (bor) — masjidda, hurmatli kamera — ANI (qisman)
 1156. [Q] Poyabzal yechish va kiyish (masjid, uyga kirish) — ANI
 1157. [Q] Dush qabul qilish (kamera xonadan tashqarida), yuvinish — ANI
@@ -1236,8 +1236,8 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1170. [Q] Mast yurish (18+ qoidaga mos, kam) — ANI
 1171. [Q] Kutish holatlari: soatga qarash, cho'ntak kovlash, telefon — ANI (qisman)
 1172. [Q] Suhbat ishoralari: bosh irg'ash, qo'l harakati, kulish — ANI
-1173. [Q] Sotuvchi chaqirig'i ishorasi (bozor) — ANI
-1174. [Q] Savdolashish ishoralari (qo'l silkish, "yo'q" ishorasi) — ANI
+1173. [Q] Sotuvchi chaqirig'i ishorasi (bozor) — ANI (qisman)
+1174. [Q] Savdolashish ishoralari (qo'l silkish, "yo'q" ishorasi) — ANI (qisman)
 1175. [Q] Shaxmat va nard o'ynash — ANI
 1176. [Q] Futbol o'ynash (bolalar) — ANI
 1177. [Q] Velosiped haydash — ANI
