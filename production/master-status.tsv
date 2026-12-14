@@ -1,2 +1,7 @@
 # Master ro'yxat holati. Qator: raqam<TAB>holat<TAB>izoh. Holatlar: yangi, olindi:<EGA>, qisman, bajarildi, rad.
 # Threadlar o'z bandini olganda va bitirganda shu yerga yozadi, keyin: python3 tools/masterlist/build.py
+1141	olindi:ANI	DXM: 9 ta o'z klip (O_*), har bosqichga ulandi
+1146	olindi:ANI	O_CardTap, O_GiveDoc (naqd)
+1153	olindi:ANI	O_Salom: qo'l ko'ksiga, ta'zim
+1171	olindi:ANI	O_WaitBoard: tabloga qarash, soatga qarash
+1187	olindi:ANI	tools/anim/author_clips.gd ro'yxati

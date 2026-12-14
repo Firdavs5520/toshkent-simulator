@@ -41,6 +41,7 @@ const MALE := "res://assets/people/Regular_Male_FullBody.gltf"
 const FEMALE := "res://assets/people/Regular_Female_FullBody.gltf"
 const ANIMS := "res://assets/people/UAL1_Standard.glb"
 const MIXAMO := "res://assets/people/mixamo_lib.res"
+const OWN := "res://assets/people/own_lib.res"   # o'zimiz yasagan kliplar (tools/anim/author_clips.gd), O_ bilan
 static var _scenes := {}
 static var _lib: AnimationLibrary
 static var _body_mesh := {}        # jins -> bo'yalgan ArrayMesh
@@ -59,6 +60,10 @@ static func _anim_lib() -> AnimationLibrary:
 			var mx: AnimationLibrary = load(MIXAMO)
 			for an in mx.get_animation_list():
 				_lib.add_animation(an, mx.get_animation(an))
+		if ResourceLoader.exists(OWN):
+			var ow: AnimationLibrary = load(OWN)
+			for an in ow.get_animation_list():
+				_lib.add_animation(an, ow.get_animation(an))
 		for n in ["Idle", "Walk", "Walk_Formal", "Jog_Fwd", "Sprint", "Driving", "Sitting_Idle", "Idle_Talking", "Crouch_Idle", "Crouch_Fwd", "Push", "Swim_Idle", "Swim_Fwd", "Dance", "Jump"]:
 			if _lib.has_animation(n):
 				_lib.get_animation(n).loop_mode = Animation.LOOP_LINEAR
@@ -414,6 +419,17 @@ static func prop(model: Node3D, kind: String, on: bool) -> void:
 				m.albedo_color = Color(0.62, 0.46, 0.3)
 				m.roughness = 1.0
 				mi.position = Vector3(0.0, 0.02, 0.38)
+			"card", "ticket", "doc", "cash", "pen":
+				# hujjatlar: ID/bank karta, navbat chiptasi, anketa varag'i, pul, stilus
+				var b := BoxMesh.new()
+				b.size = {"card": Vector3(0.054, 0.086, 0.003), "ticket": Vector3(0.06, 0.08, 0.002), "doc": Vector3(0.16, 0.22, 0.006),
+					"cash": Vector3(0.07, 0.15, 0.008), "pen": Vector3(0.009, 0.14, 0.009)}[kind]
+				mi.mesh = b
+				m.albedo_color = {"card": Color(0.75, 0.86, 0.9), "ticket": Color(0.97, 0.96, 0.9), "doc": Color(0.96, 0.96, 0.94),
+					"cash": Color(0.55, 0.66, 0.5), "pen": Color(0.12, 0.12, 0.14)}[kind]
+				mi.position = Vector3(0.0, 0.1, 0.035) if kind != "pen" else Vector3(0.0, 0.07, 0.03)
+				if kind == "pen":
+					mi.rotation.x = 0.6
 			"bottle", "cup":
 				var c := CylinderMesh.new()
 				c.top_radius = 0.03 if kind == "bottle" else 0.04
