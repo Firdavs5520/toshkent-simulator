@@ -308,7 +308,7 @@ func clips() -> Array:
 			{"t": 1.1, "r": Vector3(-0.08, 1.24, 0.26), "rdir": Vector3(0.6, 0.7, 0.2), "rn": Vector3(0, 0.2, -1), "lean": 0.0, "hpitch": 26.0},
 			{"t": 2.0, "rw": 1.0, "r": Vector3(-0.08, 1.24, 0.26), "hpitch": 25.0},
 			{"t": 2.6, "rw": 0.0, "r": rest_r, "rdir": down, "rn": Vector3(1, 0, 0), "hpitch": 0.0}]},
-	] + sit_clips()
+	] + sit_clips() + greet_clips()
 
 ## Chordona: so'ri ustida oyoqlarni chalishtirib o'tirish. Odam ildizi so'ri yuzasida (y=0).
 ## Tos M_Sit dan 0.37 m past; stol klipidagi qo'l nishonlari ham shuncha pastga (xontaxta ~0.37 m).
@@ -383,3 +383,51 @@ func sit_clips() -> Array:
 		{"t": 5.4, "l": Vector3(0.0, 0.88, 0.34), "ldir": Vector3(-0.8, 0.2, 0.5), "rw": 1.0, "lw": 1.0, "hpitch": 12.0},
 		{"t": 6.6, "rw": 0.0, "lw": 0.0, "r": lap_r, "l": lap_l, "rdir": Vector3(0.3, -0.3, 1), "ldir": Vector3(-0.3, -0.3, 1), "rn": ldn, "ln": ldn, "rgrip": 0.0, "lgrip": 0.0, "lean": 0.0}]}
 	return [rest, quy, chordona(quy), eat, chordona(eat), non, chordona(non), choy, chordona(choy), fot, chordona(fot)]
+
+## Salomlashish va bozor ishoralari (tik turib, asos M_Idle).
+func greet_clips() -> Array:
+	var rest_r := Vector3(-0.22, 0.95, 0.06)
+	var rest_l := Vector3(0.22, 0.95, 0.06)
+	var down := Vector3(0, -1, 0.1)
+	var chest_l := {"lw": 1.0, "l": Vector3(0.1, 1.25, 0.15), "ldir": Vector3(-0.8, 0.55, 0.05), "ln": Vector3(0, 0, -1), "lgrip": 0.1}
+	return [
+		# Keksaga salom: qo'l ko'ksida, chuqurroq va sekinroq ta'zim
+		{"name": "O_SalomKeksa", "len": 3.4, "keys": [
+			{"t": 0.0, "rw": 0.0, "r": rest_r, "rdir": down, "rn": Vector3(1, 0, 0), "bow": 0.0, "lean": 0.0},
+			{"t": 0.6, "rw": 1.0, "r": Vector3(-0.12, 1.25, 0.15), "rdir": Vector3(0.8, 0.55, 0.05), "rn": Vector3(0, 0, -1), "rgrip": 0.1},
+			{"t": 1.0, "bow": 0.0, "lean": 0.0},
+			{"t": 1.7, "bow": 22.0, "lean": 14.0},
+			{"t": 2.4, "bow": 8.0, "lean": 4.0, "rw": 1.0},
+			{"t": 3.4, "rw": 0.0, "bow": 0.0, "lean": 0.0, "r": rest_r, "rdir": down, "rn": Vector3(1, 0, 0)}]},
+		# Qo'l berib ko'rishish: o'ng qo'l oldinga, chap qo'l ko'ksida, ikki marta silkitish
+		{"name": "O_QolBerish", "len": 3.0, "keys": [
+			({"t": 0.0, "rw": 0.0, "r": rest_r, "rdir": down, "rn": Vector3(1, 0, 0), "lw": 0.0} as Dictionary),
+			({"t": 0.6, "rw": 1.0, "r": Vector3(-0.1, 1.12, 0.36), "rdir": Vector3(0.25, -0.1, 1), "rn": Vector3(1, 0, 0), "rgrip": 0.55, "bow": 8.0, "lean": 5.0} as Dictionary).merged(chest_l),
+			{"t": 1.0, "r": Vector3(-0.1, 1.08, 0.37)},
+			{"t": 1.3, "r": Vector3(-0.1, 1.14, 0.36)},
+			{"t": 1.6, "r": Vector3(-0.1, 1.08, 0.37)},
+			{"t": 2.1, "r": Vector3(-0.1, 1.12, 0.36), "rw": 1.0, "lw": 1.0, "bow": 4.0},
+			{"t": 3.0, "rw": 0.0, "lw": 0.0, "r": rest_r, "l": rest_l, "rdir": down, "ldir": down, "rn": Vector3(1, 0, 0), "ln": Vector3(-1, 0, 0), "bow": 0.0, "lean": 0.0, "rgrip": 0.0, "lgrip": 0.0}]},
+		# Sotuvchi chaqirig'i: kaft tepaga, barmoqlar "keling" deb bukiladi (takrorlanadi)
+		{"name": "O_Chaqir", "len": 1.6, "loop": true, "keys": [
+			{"t": 0.0, "rw": 1.0, "r": Vector3(-0.2, 1.18, 0.3), "rdir": Vector3(0.1, 0.25, 1), "rn": Vector3(0, 1, 0), "rgrip": 0.0, "hyaw": -6.0},
+			{"t": 0.4, "r": Vector3(-0.19, 1.2, 0.26), "rgrip": 0.75},
+			{"t": 0.8, "r": Vector3(-0.2, 1.18, 0.3), "rgrip": 0.0},
+			{"t": 1.2, "r": Vector3(-0.19, 1.2, 0.26), "rgrip": 0.75, "hyaw": 6.0},
+			{"t": 1.6, "r": Vector3(-0.2, 1.18, 0.3), "rgrip": 0.0, "hyaw": -6.0}]},
+		# "Yo'q" ishorasi: kaft oldinga, qo'l chapga-o'ngga, bosh chayqaladi
+		{"name": "O_Yoq", "len": 1.8, "keys": [
+			{"t": 0.0, "rw": 0.0, "r": rest_r, "rdir": down, "rn": Vector3(1, 0, 0)},
+			{"t": 0.4, "rw": 1.0, "r": Vector3(-0.16, 1.32, 0.3), "rdir": Vector3(0, 1, 0.15), "rn": Vector3(0, 0, 1), "hyaw": 0.0},
+			{"t": 0.65, "r": Vector3(-0.24, 1.32, 0.3), "hyaw": 12.0},
+			{"t": 0.9, "r": Vector3(-0.08, 1.32, 0.3), "hyaw": -12.0},
+			{"t": 1.15, "r": Vector3(-0.22, 1.32, 0.3), "hyaw": 8.0, "rw": 1.0},
+			{"t": 1.8, "rw": 0.0, "r": rest_r, "rdir": down, "rn": Vector3(1, 0, 0), "hyaw": 0.0}]},
+		# Savdolashish: ikki kaft ochiq tepaga ("nega bunaqa qimmat?"), yelka qisish
+		{"name": "O_Savdo", "len": 2.6, "keys": [
+			{"t": 0.0, "rw": 0.0, "lw": 0.0, "r": rest_r, "l": rest_l, "rdir": down, "ldir": down, "rn": Vector3(1, 0, 0), "ln": Vector3(-1, 0, 0)},
+			{"t": 0.6, "rw": 1.0, "lw": 1.0, "r": Vector3(-0.26, 1.1, 0.28), "l": Vector3(0.26, 1.1, 0.28), "rdir": Vector3(-0.3, 0.1, 1), "ldir": Vector3(0.3, 0.1, 1),
+				"rn": Vector3(0, 1, 0), "ln": Vector3(0, 1, 0), "lean": -3.0, "hpitch": -4.0, "hyaw": 6.0},
+			{"t": 1.5, "r": Vector3(-0.28, 1.13, 0.27), "l": Vector3(0.28, 1.13, 0.27), "rw": 1.0, "lw": 1.0, "hyaw": -4.0},
+			{"t": 2.6, "rw": 0.0, "lw": 0.0, "r": rest_r, "l": rest_l, "rdir": down, "ldir": down, "rn": Vector3(1, 0, 0), "ln": Vector3(-1, 0, 0), "lean": 0.0, "hpitch": 0.0, "hyaw": 0.0}]},
+	]

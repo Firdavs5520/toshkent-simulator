@@ -85,3 +85,7 @@
 885	qisman	PR 63: request_bus/board_player API; eshikdan kirish animatsiyasi yo'q
 899	qisman	PR 63: bekatda to'xtash, o'ng bo'lak; signal yo'q
 904	bajarildi	PR avtobus: map_tour --tourbus: kutish->minish->yurish->Stadionda tushish, xatosiz
+1154	qisman	ANI: O_SalomKeksa chuqur ta'zim
+1153	qisman	ANI: O_Salom + O_QolBerish (chap qo'l ko'ksida)
+1173	qisman	ANI: O_Chaqir sotuvchi chaqirig'i (Chorsu sotuvchilari)
+1174	qisman	ANI: O_Savdo, O_Yoq (Chorsu xaridorlari)
