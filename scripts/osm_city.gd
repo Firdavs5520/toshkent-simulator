@@ -1887,6 +1887,9 @@ func _model_fit(kind: int, levels: int, h: float, poly: PackedVector2Array, obb:
 const KIT_PAINT := [Color(1.0, 0.95, 0.84), Color(0.97, 0.9, 0.78), Color(1.0, 0.99, 0.96), Color(1.0, 0.9, 0.86),
 	Color(1.0, 0.96, 0.78), Color(0.93, 0.95, 0.87), Color(0.98, 0.93, 0.86), Color(0.9, 0.94, 0.98)]
 
+## g'isht rangi: atlas g'ishti sarg'ish, shuning uchun oqqa yaqin tuslar (to'q tus to'q sariq bo'lib ketadi)
+const BRICK_TINT := [Color8(250, 244, 234), Color8(255, 250, 244), Color8(240, 232, 222), Color8(248, 238, 230), Color8(236, 236, 232)]
+
 func _kit_paint(seed_v: int, cell: Vector2i) -> Color:
 	var pi := seed_v % KIT_PAINT.size()
 	if ((seed_v / 7) % 991) / 991.0 < 0.65:
@@ -1898,14 +1901,22 @@ func _kit_paint(seed_v: int, cell: Vector2i) -> Color:
 ## Panel uylar: 2-6 qavat = p5 (Chilonzor "xrushchyovka"lari), 7-16 qavat = p9 (lojiyali, beton panjarali).
 func _kit_building(kb, roofs: _Mesh, faces: PackedVector3Array, kind: int, lv: int,
 		poly: PackedVector2Array, obb: Array, seed_v: int) -> bool:
-	if kb == null or kind != KIND_PANEL or lv < 2 or lv > 16:
+	if kb == null:
 		return false
-	var kname := "p5" if lv <= 6 else "p9"
-	if not kit.dims.has(kname):
+	var shx := HOUSE_KIT_AREA.has_point(Vector2(float(obb[0]), float(obb[1])))
+	var kname := ""
+	if kind == KIND_PANEL and lv >= 2 and lv <= 16:
+		kname = "p5" if lv <= 6 else "p9"
+	elif shx and lv >= 1 and lv <= 16 and (kind == KIND_LOW or kind == KIND_COMMERCIAL or kind == KIND_PUBLIC or (kind == KIND_PANEL and lv < 2)):
+		kname = "b4" if lv <= 6 else "p9"   # Shayxontohur: g'isht uylar, do'kon, maktab, idora (tools/bldkit/kit.py build_b4)
+	if kname == "" or not kit.dims.has(kname):
 		return false
-	if float(obb[3]) < 9.0 or float(obb[4]) < 6.0 or _rectness(poly, obb) < 0.8:
+	# Shayxontohurda L va egri izli binolar ham modul bilan (qirra bo'yicha quriladi), boshqa joyda faqat to'rtburchak
+	if float(obb[3]) < 9.0 or float(obb[4]) < 6.0 or _rectness(poly, obb) < (0.25 if shx else 0.8):
 		return false
 	var col := _kit_paint(seed_v, Vector2i(floori(float(obb[0]) / 350.0), floori(float(obb[1]) / 350.0)))
+	if kname == "b4":
+		col = (BRICK_TINT[seed_v % BRICK_TINT.size()] as Color)
 	var g = graph
 	var rd := func(p: Vector2, _o: Vector2) -> float:
 		var r: Dictionary = g.nearest_road(p, 60.0, 1)
