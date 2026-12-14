@@ -1,5 +1,12 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.28 (2026-12-14)
+- Telefon ekranida joriy missiya va bugungi 3 ta vazifa kartasi: belgi, 1/3 hisob va ingichka chiziq. Har kuni yangi uchta vazifa (osh yeyish, surat olish, savdolashish, mashina yuvish...).
+- Mahalla obro'si: soat yonida uy belgisi va 5 ta nuqta. Obro' o'zgarganda bir necha soniya chiqadi, yangi nuqta yonadi.
+- Kasal bo'lsangiz yurak belgisi urib turadi, og'ir bo'lsa yurak urishi eshitiladi. Dorixona yoki 103 haqida xotirjam eslatma chiqadi.
+- "Pul yetmaydi", "yopiq" kabi xabarlar endi qizil xavf emas, iliq rangda va yumshoq ovoz bilan.
+- Saqlangan o'yinni yuklash xavfsizroq: faqat o'yinga tegishli ma'lumotlar o'qiladi.
+
 ## v0.9.27 (2026-12-14)
 - Tab tugmasini bosib tursangiz shisha g'ildirak ochiladi, o'yin sekinlashadi: telefon, xarita, hujjatlar, hamyon, foto, radio. Sichqoncha bilan tanlab qo'yib yuborasiz. Qisqa bosish telefonni ochadi.
 - Mashinada urilganda spidometr yonida mashinaning ustdan ko'rinishi chiqadi: qayeri urilgani qizil yonadi, shikast foizi, teshik g'ildirak.
