@@ -2217,10 +2217,14 @@ func _sl_process(delta: float) -> void:
 	# navigator
 	if target != null:
 		_route_t -= delta
+		if _route_task >= 0 and WorkerThreadPool.is_task_completed(_route_task):
+			_route_t = 0.0      # tayyor yo'lni darhol olamiz
+		elif route.size() < 2 and _route_task < 0:
+			_route_t = 0.0
 		if _route_t <= 0.0:
 			_route_t = 0.8
 			var pp := player_pos()
-			route = nav.route(Vector2(pp.x, pp.z), target)
+			_route_update(Vector2(pp.x, pp.z))
 			if waypoint != null and job_target == null and Vector2(pp.x, pp.z).distance_to(waypoint) < 12.0:
 				waypoint = null
 				hud.toast("Manzilga yetdingiz", UI.NEON)
@@ -2235,6 +2239,32 @@ func _sl_process(delta: float) -> void:
 	if _save_t <= 0.0:
 		_save_t = 60.0
 		save_game()
+
+## GPS yo'li orqa oqimda hisoblanadi (katta shaharda A* 60-100 ms olardi va har 0.8 s qotirardi).
+## Yangidan faqat manzil o'zgarsa yoki o'yinchi oxirgi hisobdan 20 m uzoqlashsa; aks holda
+## yo'lning boshi o'yinchiga suriladi.
+var _route_task := -1
+var _route_res := PackedVector2Array()
+var _route_from := Vector2(INF, INF)
+var _route_to = null
+func _route_update(p2: Vector2) -> void:
+	if _route_task >= 0 and WorkerThreadPool.is_task_completed(_route_task):
+		WorkerThreadPool.wait_for_task_completion(_route_task)
+		_route_task = -1
+		if _route_to == target:
+			route = _route_res
+	var need: bool = _route_to != target or p2.distance_to(_route_from) > 20.0 or route.size() < 2
+	if need and _route_task < 0:
+		_route_from = p2
+		_route_to = target
+		var g = nav
+		var b: Vector2 = target
+		if "--syncroute" in OS.get_cmdline_user_args():
+			route = g.route(p2, b)
+			return
+		_route_task = WorkerThreadPool.add_task(func(): _route_res = g.route(p2, b), false, "gps route")
+	if route.size() >= 2 and not need:
+		route[0] = p2
 
 ## Birinchi kirishda o'rgatish (173): har bosqich bajarilganda keyingisi.
 var _tut_start := Vector3.ZERO

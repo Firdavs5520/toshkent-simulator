@@ -1,5 +1,11 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.45 (2026-12-14)
+- Qotish tuzatildi: o'yin ancha silliq ishlaydi. Shahardagi 300 dan ortiq odamning harakati endi uzoqda kamroq hisoblanadi, uzoqdagi odamlar soya tashlamaydi.
+- Yo'ldagi mashinalar yengillashdi (har biri 120 bo'lak o'rniga 30 ga yaqin), uzoqdagilari kamroq yangilanadi.
+- Bosh menyu musiqasi endi kompyuterni yuklamaydi, dvigatel ovozi ham tezroq hisoblanadi.
+- Kompyuter qiynalsa (FPS 30 dan past), o'yin o'zi odamlar va soyalarni yengillashtiradi.
+
 ## v0.9.44 (2026-12-14)
 - Bosh menyuda doimiy "Yangilash" qatori. Yangi versiya chiqsa, u yashil bo'lib "yangi: vX" deb yonadi (menyu ochiq turganda ham).
 - Menyu orqasida endi haqiqiy Toshkent xaritasi: kechki payt Ko'kaldosh madrasasi, Hazrati Imom, Taxtapul darvozasi va Xalqlar do'stligi saroyi ustidan sekin uchiladi.
