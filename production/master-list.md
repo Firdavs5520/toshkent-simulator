@@ -129,14 +129,14 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 117. [Q] 214-band: Copernicus DEM bo'yicha relyef — Chorsu 433 m, Taxtapul 458 m nishablik — XAR
 118. [Q] 6-band: chorrahalarda yo'l yuzasi birlashuvi (choklar ko'rinmasin) — XAR
 119. [Q] 12-band: lyuk qopqoqlari (yumaloq, kvadrat), yo'l sathidan biroz past/baland — XAR (bajarildi)
-120. [Q] 13-band: yo'l chetidagi yomg'ir panjaralari (drain) ostida qorong'ilik — XAR
+120. [Q] 13-band: yo'l chetidagi yomg'ir panjaralari (drain) ostida qorong'ilik — XAR (bajarildi)
 121. [Q] 21-band: chorrahada to'xtash chizig'i va "STOP" yozuvi o'zbekcha — XAR (bajarildi)
-122. [Q] 22-band: burilish strelkalari bo'yalgan (o'chgan/yangi) — XAR
+122. [Q] 22-band: burilish strelkalari bo'yalgan (o'chgan/yangi) — XAR (bajarildi)
 123. [Q] 24-band: tunda yo'l chiziqlarining nur qaytarishi (fara yorug'ida) — XAR (bajarildi)
 124. [Q] 46-band: chuqurlar (pothole) — mashina urilganda silkinish va ovoz — XAR (bajarildi)
-125. [Q] 47-band: yamoq asfalt to'rtburchaklari, chekkasi qora bitum chizig'i — XAR
+125. [Q] 47-band: yamoq asfalt to'rtburchaklari, chekkasi qora bitum chizig'i — XAR (bajarildi)
 126. [Q] 48-band: yomg'irdan keyin chuqurlarda ko'lmak, asta quriydi — XAR (bajarildi)
-127. [Q] 49-band: yo'l bo'ylab mayda yoriqlar to'ri (alligator) eski ko'chalarda — XAR
+127. [Q] 49-band: yo'l bo'ylab mayda yoriqlar to'ri (alligator) eski ko'chalarda — XAR (bajarildi)
 128. [Q] 53-75 bandlar: yo'l belgilari partiyasi — OSM dagi barcha belgilar to'liq, o'z chizgan teksturamiz — XAR (bajarildi)
 129. [Q] 76-80 bandlar: bordyur balandligi ko'cha turiga qarab (prospekt 18 sm, mahalla 8 sm, ba'zan yo'q) — XAR
 130. [Q] 82-86 bandlar: trotuar plitasi turlari (yangi bruschatka, eski asfalt, singan plita) — XAR

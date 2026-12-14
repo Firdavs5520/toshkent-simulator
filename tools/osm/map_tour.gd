@@ -102,6 +102,15 @@ func run(m) -> void:
 		var r: Dictionary = {}
 		if "--touranyrank" in OS.get_cmdline_user_args():     # tor mahalla ko'chalari ham (rank 0)
 			r = g.nearest_road(pts[pi][1], 60.0, 0)
+		if "--tourold" in OS.get_cmdline_user_args():     # eng yaqin eski asfalt ko'cha (road_cls 2-3, >40 m)
+			var bo := INF
+			for e3 in g.edges_near(pts[pi][1], 300.0):
+				var c3: int = city.road_cls(e3)
+				if (c3 == 2 or c3 == 3) and float(g.e_len[e3]) > 40.0 and not g.e_out(e3):
+					var mp: Vector2 = RoadGraph.sample(g.e_pts[e3], float(g.e_len[e3]) * 0.5)[0]
+					if mp.distance_to(pts[pi][1]) < bo:
+						bo = mp.distance_to(pts[pi][1])
+						r = g.nearest_road(mp, 5.0, 0)
 		if r.is_empty():
 			r = g.nearest_road(pts[pi][1], 400.0, 2)
 		if r.is_empty():
@@ -238,6 +247,10 @@ func run(m) -> void:
 						views.append(["svetofor_%dm" % int(dist2), eye, Vector3(npos.x, 2.6, npos.y)])
 						if dist2 == 45.0:
 							views.append(["hud_svetofor", eye, Vector3(npos.x, 2.6, npos.y), lane_p, dir2])
+							# strelkalar (stop-chiziqdan 24-29 m): yuqori-orqadan
+							var ad: float = (Lr - cut2 - 27.0) if at_b2 else (cut2 + 27.0)
+							var ap: Vector2 = RoadGraph.sample(g.e_pts[best_e], ad)[0] + rt2 * float(g.e_med[best_e]) * 0.5 + rt2 * float(g.carriage_width(best_e)) * 0.25
+							views.append(["strelka", Vector3(ap.x, 7.0, ap.y) - fw * 7.0, Vector3(ap.x, 0.0, ap.y) + fw * 2.0])
 					print("[tour] sig node ", bn, " edge ", best_e, " ", g.e_name[best_e])
 		if look.x != INF and "--tourwho" in OS.get_cmdline_user_args():
 			var sp := get_viewport().world_3d.direct_space_state
