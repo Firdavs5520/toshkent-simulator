@@ -1,5 +1,10 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.47 (2026-12-14)
+- Katta ishlar: to'da xo'jayini sizga ishonch hosil qilganda (obro' yetganda) 3 ta katta ish taklif qiladi: "Ombor ishi", "Kechki karvon", "Siti zargarlik do'koni". Avval kuzatib kutasiz, keyin yukni olib qochasiz, militsiyadan qutulasiz va ustaxonaga topshirasiz. Pul katta, lekin obro' tushadi va halol yo'l yopiladi.
+- O'tkinchilar endi faqat o'zbekcha emas: ba'zilar ruscha, ba'zilar aralash ("Салам, брат, ishlar zo'rmi?") gapiradi. Shahar haqidagi maslahatlari ham o'z tilida.
+- Yuklanish ekraniga yangi Chorsu bozori rasmi qo'shildi.
+
 ## v0.9.46 (2026-12-14)
 - Qotish tuzatildi: o'yin ancha silliq ishlaydi. Shahardagi 300 dan ortiq odamning harakati endi uzoqda kamroq hisoblanadi, uzoqdagi odamlar soya tashlamaydi.
 - Yo'ldagi mashinalar yengillashdi (har biri 120 bo'lak o'rniga 30 ga yaqin), uzoqdagilari kamroq yangilanadi.
