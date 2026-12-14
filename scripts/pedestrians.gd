@@ -12,6 +12,8 @@ var main
 var peds: Array = []
 var _rng := RandomNumberGenerator.new()
 var _pair_t := 0.0
+var _umb_t := 1.0
+var _raining := false
 
 ## To'xtab qiladigan ishlar: [animatsiya, qo'ldagi buyum]
 const ACTS := [
@@ -157,6 +159,31 @@ func ped_pos(p: Dictionary) -> Vector3:
 func _face(p: Dictionary, d: float) -> float:
 	return ((PI / 2.0 * d) if p["axis_x"] else (0.0 if d > 0.0 else PI))
 
+## Yomg'ir (ANI 1205): bo'sh qo'lli odamlarning ko'pchiligi soyabon ochadi, tugasa yopadi.
+func _rain_umbrellas(on: bool) -> void:
+	if on == _raining:
+		return
+	_raining = on
+	for p in peds:
+		var n: Node3D = p["node"]
+		if on and p["carry"] == "" and _rng.randf() < 0.7:
+			p["carry"] = "umbrella"
+			n.set_meta("umb_prev", [n.get_meta("walk", "Walk"), n.get_meta("walk_k", 1.0), n.get_meta("idle", "Idle")])
+			n.set_meta("walk", "O_SoyabonWalk")
+			n.set_meta("walk_k", 0.95)
+			n.set_meta("idle", "O_SoyabonTur")
+		elif not on and p["carry"] == "umbrella":
+			p["carry"] = ""
+			var pv: Array = n.get_meta("umb_prev")
+			n.set_meta("walk", pv[0])
+			n.set_meta("walk_k", pv[1])
+			n.set_meta("idle", pv[2])
+		else:
+			continue
+		if p["st"] == "walk":
+			_walk(p)
+			Humanoid.play(n, "Walk")
+
 ## Holatga o'tish (animatsiya va buyum bilan).
 func _go(p: Dictionary, st: String, anim: String, t: float, prop := "") -> void:
 	p["st"] = st
@@ -194,6 +221,10 @@ func _sl_physics_process(delta: float) -> void:
 	var in_car: bool = main.mode == "car"
 	var car_v: float = main.car_speed() if in_car else 0.0
 	var horn: bool = in_car and main.radio != null and main.radio.horn_on
+	_umb_t -= delta
+	if _umb_t <= 0.0:
+		_umb_t = 2.0
+		_rain_umbrellas(main.weather != null and main.weather.weather == "Yomg'ir")
 	_pair_t -= delta
 	if _pair_t <= 0.0:
 		_pair_t = 0.5

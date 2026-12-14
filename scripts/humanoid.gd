@@ -417,7 +417,7 @@ static func _build_char(opts: Dictionary) -> Node3D:
 	root.set_meta("limbs", [])
 	return root
 
-## Qo'ldagi buyum: "phone", "bag", "box", "bottle", "cup". Bir marta yaratiladi, keyin yoqib/o'chiriladi.
+## Qo'ldagi buyum: "phone", "bag", "box", "bottle", "cup", "card"..., "book", "umbrella". Bir marta yaratiladi, keyin yoqib/o'chiriladi.
 static func prop(model: Node3D, kind: String, on: bool) -> void:
 	var props: Dictionary = model.get_meta("props", {})
 	if not on:
@@ -478,6 +478,53 @@ static func prop(model: Node3D, kind: String, on: bool) -> void:
 				if kind == "bottle":
 					m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 				mi.position = Vector3(0.0, 0.08, 0.04)
+			"book":
+				# ochiq kitob: ikki qo'l orasida, sahifalar ko'zga qaragan (O_Kitob, O_KitobSit).
+				# Joy tools/anim/probe_hand.gd bilan o'lchangan (hand_r fazosi).
+				var b := BoxMesh.new()
+				b.size = Vector3(0.27, 0.2, 0.012)
+				mi.mesh = b
+				m.albedo_color = [Color(0.45, 0.12, 0.1), Color(0.1, 0.2, 0.4), Color(0.15, 0.32, 0.2)][randi() % 3]
+				mi.transform = Transform3D(Vector3(-0.418, 0.616, -0.668), Vector3(-0.175, 0.667, 0.725), Vector3(-0.891, -0.42, 0.171), Vector3(-0.052, 0.115, -0.011))
+				for sx in [-1.0, 1.0]:
+					var pg := MeshInstance3D.new()
+					var pb := BoxMesh.new()
+					pb.size = Vector3(0.125, 0.185, 0.008)
+					pg.mesh = pb
+					var pm := StandardMaterial3D.new()
+					pm.albedo_color = Color(0.95, 0.93, 0.86)
+					pm.roughness = 0.9
+					pg.material_override = pm
+					pg.position = Vector3(sx * 0.066, 0.0, 0.01)
+					pg.rotation.y = -sx * 0.12
+					mi.add_child(pg)
+			"umbrella":
+				# soyabon: dasta musht ichidan boshning ustiga (O_SoyabonWalk, O_SoyabonTur)
+				var c := CylinderMesh.new()
+				c.top_radius = 0.008
+				c.bottom_radius = 0.008
+				c.height = 0.98
+				c.radial_segments = 6
+				mi.mesh = c
+				m.albedo_color = Color(0.1, 0.1, 0.11)
+				m.metallic = 0.6
+				mi.transform = Transform3D(Vector3(-0.959, 0.199, -0.203), Vector3(-0.257, -0.302, 0.918), Vector3(0.121, 0.932, 0.34), Vector3(-0.003, 0.049, 0.008))
+				mi.translate_object_local(Vector3(0, 0.39, 0))
+				var cv := MeshInstance3D.new()
+				var cm := CylinderMesh.new()
+				cm.top_radius = 0.015
+				cm.bottom_radius = 0.52
+				cm.height = 0.2
+				cm.radial_segments = 14
+				cm.cap_bottom = false
+				cv.mesh = cm
+				var um := StandardMaterial3D.new()
+				um.albedo_color = [Color(0.05, 0.05, 0.07), Color(0.08, 0.12, 0.3), Color(0.45, 0.08, 0.1), Color(0.2, 0.3, 0.25)][randi() % 4]
+				um.roughness = 0.5
+				um.cull_mode = BaseMaterial3D.CULL_DISABLED
+				cv.material_override = um
+				cv.position = Vector3(0, 0.42, 0)
+				mi.add_child(cv)
 		mi.material_override = m
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		att.add_child(mi)
