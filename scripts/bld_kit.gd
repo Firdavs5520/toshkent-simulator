@@ -157,12 +157,13 @@ func put_gate(batch: Batch, a: Vector2, b: Vector2, ht: float, col: Color, gate_
 
 ## Eski shahar hovli uylari (tools/bldkit/houses.py): model qaysi o'lchamga qurilgan (uzun tomon, chuqurlik).
 ## +z = ko'cha tomoni, -z = hovli (ayvon). Uzoqda "_lo" varianti (HOUSE_NEAR dan nari).
-const HOUSE_DIMS := {"h0": Vector2(10.0, 8.0), "h1": Vector2(11.0, 8.0), "h2": Vector2(10.0, 8.0), "h3": Vector2(11.0, 8.0), "h4": Vector2(10.0, 8.0)}
+const HOUSE_DIMS := {"h0": Vector2(10.0, 8.0), "h1": Vector2(11.0, 8.0), "h2": Vector2(10.0, 8.0), "h3": Vector2(11.0, 8.0), "h4": Vector2(10.0, 8.0), "h5": Vector2(11.0, 8.0), "h6": Vector2(10.0, 8.0)}
 const HOUSE_NEAR := 140.0
 const HOUSE_LO := 260.0       # undan nari eng yengil "_far" quti (~40 uchburchak)
 ## Eski shahar devor bo'yoqlari: ohak oq, krem, och havorang, och yashil, och oxra.
 const HOUSE_PAINT := [Color(1.0, 0.99, 0.96), Color(0.98, 0.93, 0.84), Color(0.86, 0.92, 0.98), Color(0.9, 0.96, 0.9),
-	Color(1.0, 0.92, 0.76), Color(0.96, 0.95, 0.92)]
+	Color(1.0, 0.92, 0.76), Color(0.96, 0.95, 0.92), Color(0.78, 0.88, 0.97), Color(0.84, 0.95, 0.88),
+	Color(0.99, 0.88, 0.86), Color(0.97, 0.97, 0.88), Color(1.0, 0.86, 0.7), Color(0.93, 0.9, 0.86)]
 
 ## Mahalla uyini OBB ga ([cx, cz, ang, L, W]) joylaydi. street: uy markazidan ko'chaga tomon (ayvon teskari tomonda).
 ## two = ikki qavatli. Model izga sig'masa (juda kichik yoki cho'ziq) false: xarita o'z prizmasini quradi.
@@ -170,7 +171,7 @@ func put_house(batch: Batch, obb: Array, street: Vector2, two: bool, seed_v: int
 	if not meshes.has("mh/h0"):
 		return false
 	var L := float(obb[3]); var W := float(obb[4])
-	var names := ["h0", "h1", "h2", "h4"]
+	var names := ["h0", "h1", "h2", "h4", "h5", "h6", "h0", "h1"]
 	var nm: String = "h3" if two else names[h32(seed_v, 41) % names.size()]
 	var d: Vector2 = HOUSE_DIMS[nm]
 	var sx := L / d.x; var sz := W / d.y
