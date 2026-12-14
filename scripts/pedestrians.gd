@@ -5,6 +5,7 @@ const SpikeLog = preload("res://scripts/spike_log.gd")
 ## signal chalinsa qaraydi; urib yuborilsa yiqilib, keyin turadi.
 
 const Humanoid = preload("res://scripts/humanoid.gd")
+const Workwear = preload("res://scripts/workwear.gd")
 
 var city
 var main
@@ -69,6 +70,8 @@ func new_life(p: Dictionary) -> void:
 	p["life"] = life
 	p["name"] = life["name"]
 	p["bumps"] = 0
+	if p.has("node"):
+		Workwear.dress(p["node"], String(life["job"]))   # farrosh, quruvchi, kuryer ish kiyimida
 	_set_goal(p)
 
 func _set_goal(p: Dictionary) -> void:
