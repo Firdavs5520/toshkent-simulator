@@ -1,0 +1,118 @@
+# Avto-merge: Claude threadlarining PRlari testdan o'tsa, main ga o'zi qo'shiladi.
+# Auto-merge: PRs from this repo's claude/* branches are tested headless and merged into main
+# when the checks pass. Forks never get here, and PRs that change .github/ are never merged
+# by the bot (the owner merges those by hand).
+name: Test va avto-merge
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [main]
+
+concurrency:
+  group: auto-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: 4.7.2
+
+jobs:
+  test:
+    name: Godot headless test
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.event.pull_request.head.ref, 'claude/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Godot keshi
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux
+
+      - name: Godot yuklab olish
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          curl -sSL --retry 4 -o g.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q g.zip && rm g.zip
+          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot && chmod +x godot
+
+      - name: Import (skriptlar va resurslar)
+        run: |
+          timeout 900 ~/godot/godot --headless --path . --import 2>&1 | tee import.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" import.log; then
+            echo "::error::Import paytida skript xatosi"; exit 1
+          fi
+
+      - name: Autotest
+        run: |
+          set +e
+          timeout 900 ~/godot/godot --headless --path . -- --autotest > autotest.log 2>&1
+          rc=$?
+          set -e
+          grep "AUTOTEST" autotest.log || true
+          if ! grep -q "AUTOTEST DONE" autotest.log; then
+            tail -60 autotest.log
+            echo "::error::Autotest oxirigacha yetmadi (rc=$rc)"; exit 1
+          fi
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" autotest.log; then
+            echo "::error::Autotestda skript xatosi"; exit 1
+          fi
+
+      - name: Unit testlar
+        run: |
+          shopt -s globstar nullglob
+          fail=0
+          for t in tests/unit/**/test_*.gd; do
+            echo "== $t"
+            timeout 120 ~/godot/godot --headless --path . -s "$t" > ut.log 2>&1 || true
+            grep -E "^(PASS|FAIL|RESULT)" ut.log || true
+            if ! grep -q "RESULT fails=0" ut.log || grep -qE "SCRIPT ERROR|Parse Error" ut.log; then
+              echo "::error::$t o'tmadi"; tail -30 ut.log; fail=1
+            fi
+          done
+          exit $fail
+
+      - name: Loglar
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-logs
+          path: "*.log"
+          retention-days: 7
+
+  merge:
+    name: main ga qo'shish
+    needs: test
+    if: >-
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.event.pull_request.head.ref, 'claude/') &&
+      !contains(github.event.pull_request.labels.*.name, 'no-auto-merge')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Merge
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # .github/ ni o'zgartiradigan PRlarni bot qo'shmaydi: ularni egasi o'zi qo'shadi.
+          if gh api "repos/$REPO/pulls/$PR/files?per_page=100" --paginate --jq '.[].filename' | grep -q '^\.github/'; then
+            echo "::notice::PR .github/ ni o'zgartiradi: egasi qo'lda qo'shadi."
+            exit 0
+          fi
+          # sha: test qilingan commitning o'zi qo'shiladi (keyin push bo'lgan bo'lsa, rad etiladi).
+          gh api -X PUT "repos/$REPO/pulls/$PR/merge" -f merge_method=merge -f sha="$SHA"

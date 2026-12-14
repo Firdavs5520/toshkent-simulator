@@ -70,6 +70,14 @@ Geympad ham ishlaydi.
 2. `assets/cars/` papkasiga `kobra.glb`, `neksus.glb`, `uchqun.glb`, `damoq.glb` yoki `matis.glb` nomi bilan qo'ying.
 3. Model old tomoni +Z ga qaragan, uzunligi metrda bo'lishi kerak. Logotiplarni olib tashlang.
 
+## PRlar avtomatik qo'shiladi (CI)
+`.github/workflows/auto-merge.yml`: shu repodagi `claude/*` shoxchasidan `main` ga ochilgan har bir PR
+GitHub Actions'da Godot 4.7.2 headless bilan tekshiriladi (import, `-- --autotest` "AUTOTEST DONE" gacha,
+`tests/unit/**/test_*.gd` "RESULT fails=0"). Hammasi o'tsa, PR merge-commit bilan o'zi qo'shiladi.
+Qoidalar: forklar hech qachon; draft PR kutadi; `no-auto-merge` yorlig'i bor PR qo'shilmaydi;
+`.github/` ni o'zgartiradigan PRni faqat egasi qo'shadi. Windows exe eksporti va `updates` ga chiqarish
+avvalgidek threadda qoladi.
+
 ## Yangi versiya chiqarish (avto-yangilanish uchun)
 
 1. `scripts/updater.gd` dagi `VERSION` ni oshiring (masalan "0.3.0").
