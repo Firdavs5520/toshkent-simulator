@@ -366,8 +366,8 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 345. [Q] Birinchi qavati do'kon bo'lgan uylar: vitrina, yozuv, jalyuzi — BIN (bajarildi)
 346. [Q] Do'kon peshlavhalari (8 tur bor) — Shayxontohurdagi har do'konga mos nom (o'ylab topilgan) — BIN (bajarildi)
 347. [Q] Kechasi do'kon jalyuzilari yopiq, ba'zilari ochiq (24/7) — BIN (bajarildi)
-348. [Q] Shayxontohurdagi maktab binolari (OSM school) — sport maydoni, devor, darvoza — BIN
-349. [Q] Bog'chalar — rangli devor, o'yin maydonchasi — BIN
+348. [Q] Shayxontohurdagi maktab binolari (OSM school) — sport maydoni, devor, darvoza — BIN (qisman)
+349. [Q] Bog'chalar — rangli devor, o'yin maydonchasi — BIN (bajarildi)
 350. [Q] Poliklinika va oilaviy shifokor punkti binolari — BIN
 351. [Q] Mahalla fuqarolar yig'ini binosi (har mahallada), oldida bayroq — BIN
 352. [Q] Kichik mahalla masjidlari (har mahallada): gumbaz, minora, tahoratxona — BIN
@@ -1193,9 +1193,9 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1130. [K] Har slayder chekka qiymatlarida animatsiyalar buzilmasligi — QAH (qisman)
 1131. [Q] Qahramon ma'lumoti saqlanadi va yuklanadi (save tizimi bilan) — QAH (bajarildi)
 1132. [Q] Ayol qahramon varianti (keyinroq, hikoya mosligi bilan) — QAH (olindi:QAH)
-1133. [Q] Yuz shtrixlari: xol, chandiq, ajinlar (yoshga qarab) — QAH (olindi:QAH)
+1133. [Q] Yuz shtrixlari: xol, chandiq, ajinlar (yoshga qarab) — QAH (bajarildi)
 1134. [Q] Ko'z rangi va qosh qalinligi — QAH (bajarildi)
-1135. [Q] Tish va tabassum (sahnalarda ko'rinadi) — QAH (olindi:QAH)
+1135. [Q] Tish va tabassum (sahnalarda ko'rinadi) — QAH (bajarildi)
 1136. [Q] Qahramon yaratishda yorug'lik: studiya va ko'cha (oldindan ko'rish) — QAH (qisman)
 1137. [Q] Tanlangan kiyim va soch o'yin boshida qarindosh uyida oynada ko'rinadi — QAH (olindi:QAH)
 1138. [Q] Qahramonni keyin o'zgartirish faqat sartarosh, kiyim do'koni, sport zali orqali (realistik) — QAH (bajarildi)

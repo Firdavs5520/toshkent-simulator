@@ -459,6 +459,21 @@ static func prop(model: Node3D, kind: String, on: bool) -> void:
 				m.albedo_color = Color(0.62, 0.46, 0.3)
 				m.roughness = 1.0
 				mi.position = Vector3(0.0, 0.02, 0.38)
+			"scissors":
+				# sartarosh qaychisi: ikki ingichka po'lat tig' va qora halqalar
+				var b := BoxMesh.new()
+				b.size = Vector3(0.012, 0.13, 0.004)
+				mi.mesh = b
+				m.albedo_color = Color(0.78, 0.8, 0.82)
+				m.metallic = 0.9
+				m.roughness = 0.25
+				mi.position = Vector3(0.0, 0.11, 0.035)
+				mi.rotation.z = 0.12
+				var b2 := MeshInstance3D.new()
+				b2.mesh = b
+				b2.rotation.z = -0.24
+				b2.material_override = m
+				mi.add_child(b2)
 			"card", "ticket", "doc", "cash", "pen":
 				# hujjatlar: ID/bank karta, navbat chiptasi, anketa varag'i, pul, stilus
 				var b := BoxMesh.new()
