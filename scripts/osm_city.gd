@@ -205,18 +205,25 @@ func _materials() -> void:
 	road_mat.shader = _road_shader()
 	road_mat.set_shader_parameter("noise", noise_color(0.05, Color(0.24, 0.24, 0.25), Color(0.31, 0.31, 0.32), 512))
 	road_mat.set_shader_parameter("nrm", asphalt_normal)
+	road_mat.set_shader_parameter("agg", _asphalt_tex())
 	walk_mat = StandardMaterial3D.new()
-	walk_mat.albedo_texture = paver_tex()
+	walk_mat.albedo_texture = _brick_paver_tex()
 	walk_mat.uv1_triplanar = true
 	walk_mat.uv1_world_triplanar = true
-	walk_mat.uv1_scale = Vector3(0.25, 0.25, 0.25)
+	walk_mat.uv1_scale = Vector3(0.5, 0.5, 0.5)
 	walk_mat.roughness = 0.95
-	walk_mat.albedo_color = Color(0.62, 0.61, 0.59)
+	walk_mat.albedo_color = Color(0.8, 0.79, 0.77)
+	walk_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	walk_mat.normal_enabled = true
 	walk_mat.normal_texture = noise_normal(0.1, 1.5, 256)
 	walk_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	curb_mat = m(Color(0.72, 0.71, 0.68), 0.9)
 	curb_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	curb_mat.albedo_color = Color(0.86, 0.86, 0.85)
+	curb_mat.albedo_texture = _curb_tex()
+	curb_mat.uv1_triplanar = true
+	curb_mat.uv1_world_triplanar = true
+	curb_mat.uv1_scale = Vector3(1.0, 1.0, 1.0)
 	median_mat = StandardMaterial3D.new()
 	median_mat.albedo_texture = noise_color(0.08, Color(0.3, 0.42, 0.2), Color(0.42, 0.5, 0.26), 256)
 	median_mat.uv1_triplanar = true
@@ -440,6 +447,7 @@ render_mode cull_disabled;
 // CUSTOM0 = (uzunlik, boshi: 1 zebra 2 stop, oxiri: 1 zebra 2 stop, qator eni)
 uniform sampler2D noise : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D nrm : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform sampler2D agg : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float wet = 0.0;
 varying vec3 wp;
 varying vec4 c0;
@@ -452,8 +460,10 @@ void vertex() {
 float band(float x, float c, float w) { return step(abs(x - c), w * 0.5); }
 float nz(vec2 p) { return clamp((pow(texture(noise, p).r, 1.0 / 2.2) - 0.24) / 0.07, 0.0, 1.0); }
 void fragment() {
-	vec3 base = texture(noise, wp.xz * 0.05).rgb;
-	base *= 0.92 + texture(noise, wp.xz * 0.6).r * 0.25;
+	// asfalt: tosh donachalari (aggregate) 2 masshtabda + katta dog'lar
+	vec3 ag = texture(agg, wp.xz * 0.35).rgb * 0.6 + texture(agg, wp.xz * 0.083 + 0.37).rgb * 0.4;
+	float macro = texture(noise, wp.xz * 0.012).r;
+	vec3 base = ag * (0.86 + macro * 0.55);
 	float n = u2.x;
 	float mh_out = 0.0;
 	float oil_out = 0.0;
@@ -468,18 +478,28 @@ void fragment() {
 		float W = n * lw;
 		float v = UV.y;
 		float lane = fract(UV.x);
-		// g'ildirak izlari
-		base *= 1.0 - 0.06 * (band(lane, 0.27, 0.16) + band(lane, 0.73, 0.16));
-		// yamoqlar: qator bo'ylab to'rtburchak ta'mirlangan asfalt (yangiroq = to'qroq)
-		vec2 cell = floor(vec2(UV.x * 1.5, v / 4.5));
-		float pr = fract(sin(dot(cell + floor(wp.xz / 97.0), vec2(12.9898, 78.233))) * 43758.5453);
-		vec2 fc = fract(vec2(UV.x * 1.5, v / 4.5));
-		float inpatch = step(0.86, pr) * step(0.08, fc.x) * step(fc.x, 0.92) * step(0.1, fc.y) * step(fc.y, 0.9);
-		base = mix(base, base * vec3(0.78, 0.79, 0.82), inpatch);
-		// yoriqlarni to'ldirgan qora bitum chiziqlari (yamoq chetlari bo'ylab ham)
-		float seal = (1.0 - smoothstep(0.0, 0.012, abs(nz(wp.xz * 0.05 + 3.3) - 0.5))) * step(0.55, nz(wp.xz * 0.013 + 1.7));
-		seal = max(seal, inpatch * (1.0 - step(0.1, fc.x) * step(fc.x, 0.9) * step(0.12, fc.y) * step(fc.y, 0.88)));
-		base = mix(base, vec3(0.07, 0.07, 0.075), seal * 0.85);
+		// qayta asfaltlangan bo'laklar: 40-120 m uzunlikda, ko'ndalang choki bilan (yangisi to'qroq, eskisi och kulrang)
+		float sec_id = floor(v / 55.0);
+		float sec_r = fract(sin(sec_id * 17.31 + floor(wp.x / 300.0) * 3.7 + floor(wp.z / 300.0) * 1.3) * 4375.85);
+		float age = sec_r;                       // 0 yangi .. 1 eski
+		base *= mix(0.78, 1.12, age);
+		base = mix(base, base * vec3(1.0, 0.98, 0.94), age * 0.4);
+		float sf = fract(v / 55.0);
+		float seam = (1.0 - smoothstep(0.03, 0.08, min(sf, 1.0 - sf) * 55.0)) * step(10.0, v) * step(v, L - 10.0);
+		base = mix(base, vec3(0.08), seam * 0.7);
+		// g'ildirak izlari: tosh ochilgan, och va silliq yo'laklar
+		float trk = smoothstep(0.11, 0.03, abs(lane - 0.27)) + smoothstep(0.11, 0.03, abs(lane - 0.73));
+		base = mix(base, base * 1.1 + 0.015, trk * (0.35 + 0.4 * age));
+		// yamoqlar: notekis chetli ta'mirlangan joylar (yangi qora asfalt), chetida bitum
+		float pn = nz(wp.xz * 0.21 + 5.0) * 0.7 + nz(wp.xz * 0.9 + 2.0) * 0.3;
+		float pz = step(0.62, nz(wp.xz * 0.017 + 9.0));
+		float inpatch = smoothstep(0.66, 0.68, pn) * pz;
+		base = mix(base, ag * 0.72, inpatch);
+		float pedge = (smoothstep(0.645, 0.665, pn) - smoothstep(0.675, 0.7, pn)) * pz;
+		// yoriqlarni to'ldirgan qora bitum chiziqlari (eski bo'laklarda ko'p)
+		float seal = (1.0 - smoothstep(0.0, 0.01, abs(nz(wp.xz * 0.05 + 3.3) - 0.5))) * step(0.5, nz(wp.xz * 0.013 + 1.7)) * step(0.45, age);
+		seal = max(seal, pedge);
+		base = mix(base, vec3(0.06, 0.06, 0.065), seal * 0.8);
 		// moy dog'lari: qator o'rtasida, svetofor oldida (to'xtab turadigan joy) ko'proq
 		float stopz = max(1.0 - smoothstep(6.0, 20.0, v), 1.0 - smoothstep(6.0, 20.0, L - v));
 		float oil = smoothstep(0.62 - 0.12 * stopz, 0.86, nz(wp.xz * 0.32 + 11.0)) * (1.0 - smoothstep(0.12, 0.3, abs(lane - 0.5)));
@@ -505,7 +525,9 @@ void fragment() {
 		oil_out = oil;
 		// bordyur yonidagi chang va qum
 		float edge = min(xm, W - xm);
-		base = mix(base, vec3(0.42, 0.39, 0.34), (1.0 - smoothstep(0.0, 0.8, edge)) * 0.5);
+		float gut = 1.0 - smoothstep(0.0, 0.7, edge);
+		base = mix(base, vec3(0.4, 0.37, 0.32) * (0.8 + 0.4 * nz(wp.xz * 0.5)), gut * 0.55);
+		base *= 1.0 - 0.25 * gut * step(0.72, nz(wp.xz * 1.7 + 4.0));
 		if (lined) {
 			marks += band(xm, 0.3, 0.14) + band(xm, W - 0.3, 0.14);
 			float near_end = step(v, 22.0) + step(L - 22.0, v);
@@ -528,6 +550,20 @@ void fragment() {
 		// zebra (piyoda o'tish joyi) va stop-chiziq
 		if (mod(sa, 2.0) > 0.5 && v > 0.8 && v < 4.4) marks += step(fract(xm / 1.1), 0.5) * step(0.4, xm) * step(xm, W - 0.4);
 		if (mod(sb, 2.0) > 0.5 && v < L - 0.8 && v > L - 4.4) marks += step(fract(xm / 1.1), 0.5) * step(0.4, xm) * step(xm, W - 0.4);
+		// yo'nalish strelkalari: svetofor oldidan 24-30 m da, har qatorda (ko'p qatorli ko'chalarda)
+		if (n - c >= 2.0 || c >= 2.0) {
+			float lx = (fract(UV.x) - 0.5) * lw;
+			float ae = L - v - 24.0;            // oxiriga boruvchilar (xm > c*lw)
+			float as_ = v - 24.0;               // boshiga boruvchilar (xm < c*lw)
+			float aa = 0.0;
+			if (sb > 1.5 && xm > c * lw && n - c >= 2.0 && ae > 0.0 && ae < 5.0) aa = ae;
+			if (sa > 1.5 && xm < c * lw && c >= 2.0 && as_ > 0.0 && as_ < 5.0) aa = as_;
+			if (aa > 0.0) {
+				float shaft = step(abs(lx), 0.09) * step(1.3, aa);
+				float head = step(aa, 1.3) * step(abs(lx), 0.45 * aa / 1.3);
+				marks += max(shaft, head);
+			}
+		}
 		if (sa > 1.5 && v > 5.0 && v < 5.45 && xm < c * lw) marks += 1.0;
 		if (sb > 1.5 && v < L - 5.0 && v > L - 5.45 && xm > c * lw) marks += 1.0;
 	}
@@ -538,10 +574,13 @@ void fragment() {
 	marks = clamp(marks, 0.0, 1.0);
 	marks *= 1.0 - 0.5 * old_a * smoothstep(0.4, 0.8, nz(wp.xz * 0.7));
 	float wear = smoothstep(0.35, 0.75, texture(noise, wp.xz * 0.9 + 3.1).g * 1.6);
-	vec3 paint = mix(vec3(0.92, 0.92, 0.88), vec3(0.95, 0.78, 0.2), yellow);
-	ALBEDO = mix(base, paint * (0.75 + 0.25 * wear), marks * (0.65 + 0.35 * wear));
+	// bo'yoq donador: tosh uchlari orasidan asfalt ko'rinadi
+	float grain = smoothstep(0.25, 0.55, texture(agg, wp.xz * 1.3).r * 2.2);
+	vec3 paint = mix(vec3(0.84, 0.84, 0.8), vec3(0.9, 0.72, 0.18), yellow);
+	float pa = marks * (0.45 + 0.4 * wear) * (0.55 + 0.45 * grain);
+	ALBEDO = mix(base, paint, pa);
 	ALBEDO *= mix(1.0, 0.62, wet);
-	ROUGHNESS = mix(mix(0.86, 0.6, marks), 0.12, wet);
+	ROUGHNESS = mix(mix(0.9, 0.62, pa), 0.12, wet);
 	// lyuk temiri va moy dog'i silliqroq yaltiraydi
 	if (n > 0.5) { ROUGHNESS = mix(ROUGHNESS, 0.45, max(mh_out, oil_out * 0.6)); }
 	SPECULAR = mix(0.3, 0.55, wet);
@@ -3734,5 +3773,89 @@ func _plaza_tex() -> ImageTexture:
 					else:
 						c = c.darkened(r.randf_range(0.0, 0.05))
 					img.set_pixel(bx * cell + xx, by * cell + yy, c)
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
+
+## Asfalt teksturasi (o'zimiz chizamiz): qora bitum ichida turli rangli tosh donachalari, 2 m katak.
+func _asphalt_tex() -> ImageTexture:
+	var sz := 512
+	var img := Image.create(sz, sz, false, Image.FORMAT_RGB8)
+	var r := RandomNumberGenerator.new()
+	r.seed = 4040
+	img.fill(Color(0.2, 0.2, 0.205))
+	for y in sz:
+		for x in sz:
+			var v := 0.17 + r.randf() * 0.07
+			img.set_pixel(x, y, Color(v, v, v * 1.02))
+	for i in 26000:
+		var x := r.randi() % sz
+		var y := r.randi() % sz
+		var g := r.randf_range(0.3, 0.52)
+		var tint := r.randf_range(-0.03, 0.03)
+		var c := Color(g + tint, g, g - tint * 0.5)
+		var rad := 1 if r.randf() < 0.8 else 2
+		for dy in range(-rad + 1, rad):
+			for dx in range(-rad + 1, rad):
+				img.set_pixel((x + dx + sz) % sz, (y + dy + sz) % sz, c.darkened(0.15 * float(absi(dx) + absi(dy))))
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
+## Bordyur toshi: 1 m bloklar, orasida choklar, ozgina sinilgan qirralar va kir (dunyo triplanar, 1 m = 1 tekstura).
+func _curb_tex() -> ImageTexture:
+	var sz := 128
+	var img := Image.create(sz, sz, false, Image.FORMAT_RGB8)
+	var r := RandomNumberGenerator.new()
+	r.seed = 909
+	for y in sz:
+		for x in sz:
+			var v := 0.66 + r.randf_range(-0.05, 0.05)
+			if y > sz - 22:
+				v -= 0.12 * float(y - (sz - 22)) / 22.0     # pastki qismi kirroq
+			img.set_pixel(x, y, Color(v, v * 0.99, v * 0.96))
+	for y in sz:
+		for x in 3:
+			img.set_pixel(x, y, Color(0.3, 0.3, 0.29))
+	for i in 18:
+		var cx := r.randi() % sz
+		var cy := r.randi() % sz
+		for k in 6:
+			img.set_pixel((cx + k) % sz, cy, Color(0.45, 0.44, 0.42))
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
+
+## Trotuar: Toshkentdagi kichik beton "kirpich" plitkalar (20 x 10 sm), yarim surilgan qatorlar,
+## kulrang tuslar orasida ba'zan qizg'ish va to'q plitka, choklarda qum va kir. 512 px = 2 m.
+func _brick_paver_tex() -> ImageTexture:
+	var sz := 512
+	var img := Image.create(sz, sz, false, Image.FORMAT_RGB8)
+	var r := RandomNumberGenerator.new()
+	r.seed = 3131
+	img.fill(Color(0.36, 0.34, 0.31))
+	var bw := 51.2
+	var bh := 25.6
+	for row in 20:
+		var off := 0.0 if row % 2 == 0 else bw * 0.5
+		for col in 11:
+			var x0 := int(col * bw + off)
+			var y0 := int(row * bh)
+			var v := r.randf_range(0.58, 0.72)
+			var c := Color(v, v * 0.985, v * 0.955)
+			var pick := r.randf()
+			if pick < 0.05:
+				c = Color(v * 0.9, v * 0.76, v * 0.68)
+			elif pick < 0.16:
+				c = c.darkened(0.18)
+			for yy in range(2, int(bh) - 1):
+				for xx in range(2, int(bw) - 1):
+					var e := r.randf_range(-0.025, 0.025)
+					var edge := 0.0
+					if xx < 4 or yy < 4 or xx > int(bw) - 4 or yy > int(bh) - 4:
+						edge = -0.04
+					img.set_pixel(posmod(x0 + xx, sz), y0 + yy, Color(c.r + e + edge, c.g + e + edge, c.b + e + edge))
 	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
