@@ -12,7 +12,7 @@ const ACTIONS := [
 	["phone", "Telefon", KEY_TAB], ["radio", "Radio stansiyasi", KEY_Q], ["horn", "Signal", KEY_H], ["reset", "Mashinani yo'lga qaytarish", KEY_R],
 	["photo", "Fotorejim", KEY_P], ["menu", "Menyu / pauza", KEY_ESCAPE],
 	["punch", "Musht (piyoda)", KEY_G], ["block", "Himoyalanish (piyoda)", KEY_B],
-	["cruise", "Kruiz-kontrol", KEY_C], ["limiter", "Tezlik cheklovchi", KEY_L], ["gear_up", "Uzatma yuqori (mexanika)", KEY_X], ["gear_down", "Uzatma past (mexanika)", KEY_Z],
+	["cruise", "Kruiz-kontrol", KEY_C], ["limiter", "Tezlik cheklovchi", KEY_L], ["hazard", "Avariya chirog'i", KEY_K], ["gear_up", "Uzatma yuqori (mexanika)", KEY_X], ["gear_down", "Uzatma past (mexanika)", KEY_Z],
 ]
 
 var data := {

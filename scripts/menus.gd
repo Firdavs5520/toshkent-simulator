@@ -1528,7 +1528,8 @@ func _phone() -> void:
 	var shr := Glass.shade(Vector2(-1, 0), 0.55, 0.0, 0.55)
 	UI.anchor(shr, 0.55, 0, 1, 1, 0, 0, 0, 0)
 	root.add_child(shr)
-	var body_p := Glass.Pane.new(Vector2(10, 10), Color(0.045, 0.065, 0.09, 0.66), 44.0, 4.0, Color(case_c, 1.0).lerp(Glass.ICE, 0.5))
+	# Ko'k lavha (176): telefon korpusi ko'k emal, qirrasi oq-ingichka (g'ilof rangi bilan aralash)
+	var body_p := Glass.Pane.new(Vector2(10, 10), Color(0.085, 0.24, 0.5, 0.95), 44.0, 4.0, Color(case_c, 1.0).lerp(Color(0.96, 0.95, 0.91), 0.6))
 	UI.anchor(body_p, 1, 0.5, 1, 0.5, -440, -400, -60, 400)
 	body_p.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(body_p)
@@ -1576,12 +1577,26 @@ func _phone() -> void:
 		var gap0 := Control.new()
 		gap0.custom_minimum_size.y = 26
 		body.add_child(gap0)
-		var clock := Glass.lbl("%02d:%02d" % [h, int((st.hour - h) * 60)], 64, 200)
+		# 177: tepada oq emal lavha: soat, kun, sana, ob-havo
+		var cpl := PanelContainer.new()
+		var csb := StyleBoxFlat.new()
+		csb.bg_color = Color(0.96, 0.95, 0.91, 0.97)
+		csb.set_corner_radius_all(12)
+		csb.border_color = Color(0.114, 0.31, 0.612, 0.85)
+		csb.set_border_width_all(2)
+		csb.content_margin_top = 8
+		csb.content_margin_bottom = 10
+		cpl.add_theme_stylebox_override("panel", csb)
+		var cvb := VBoxContainer.new()
+		cvb.add_theme_constant_override("separation", 0)
+		cpl.add_child(cvb)
+		body.add_child(cpl)
+		var clock := Glass.lbl("%02d:%02d" % [h, int((st.hour - h) * 60)], 58, 300, Color(0.075, 0.22, 0.46))
 		clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		body.add_child(clock)
-		var dl := Glass.lbl("%s · %d-kun · %d°" % [Lang.t(WEEK[(int(st.day) + 5) % 7]), int(st.day), _temp()], 13, 500, Glass.SUB)
+		cvb.add_child(clock)
+		var dl := Glass.lbl("%s · %d-kun · %d°" % [Lang.t(WEEK[(int(st.day) + 5) % 7]).to_upper(), int(st.day), _temp()], 13, 700, Color(0.075, 0.22, 0.46, 0.8))
 		dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		body.add_child(dl)
+		cvb.add_child(dl)
 		_phone_today(body)
 		# oxirgi xabar: bitta shisha karta
 		var last: Array = []
@@ -1699,7 +1714,12 @@ func _app_icon(app: Array, badge: int, label := true) -> Control:
 	ic.tooltip_text = Lang.t(String(app[1]))
 	ic.gui_input.connect(func(e: InputEvent):
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-			_open_app(id))
+			# 178: lavha bir marta ichkariga botib chiqadi, keyin ilova ochiladi
+			ic.pivot_offset = ic.size * 0.5
+			var tw := ic.create_tween()
+			tw.tween_property(ic, "scale", Vector2(0.88, 0.88), 0.06)
+			tw.tween_property(ic, "scale", Vector2.ONE, 0.08)
+			tw.tween_callback(func(): _open_app(id)))
 	box.add_child(ic)
 	if label:
 		var l := Glass.lbl(Lang.t(String(app[1])), 11, 500, Color(1, 1, 1, 0.78))
@@ -1722,9 +1742,22 @@ class _GlassApp extends Control:
 	func _draw() -> void:
 		var c := size / 2.0
 		var r := minf(size.x, size.y) * 0.5 - 1.0
-		draw_circle(c, r, Color(1, 1, 1, 0.13 if hv else 0.07))
-		draw_arc(c, r, 0, TAU, 48, Color(1, 1, 1, 0.5 if hv else 0.22), 1.0, true)
-		Glass.LineIcons.draw(self, kind, c, r * 0.86, Color(0.62, 0.89, 1.0) if hv else Color.WHITE, 1.6)
+		# 176: ilova belgisi ko'k lavha kvadratchada (oq ichki chiziq, 2 ta parchin)
+		var rr := Rect2(Vector2(1, 1), size - Vector2(2, 2))
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.114, 0.31, 0.612).lightened(0.1 if hv else 0.0)
+		sb.set_corner_radius_all(11)
+		sb.shadow_color = Color(0, 0, 0, 0.25)
+		sb.shadow_size = 4
+		sb.shadow_offset = Vector2(0, 2)
+		draw_style_box(sb, rr)
+		var ln := StyleBoxFlat.new()
+		ln.draw_center = false
+		ln.set_border_width_all(1)
+		ln.border_color = Color(0.96, 0.95, 0.91, 0.9 if hv else 0.6)
+		ln.set_corner_radius_all(8)
+		draw_style_box(ln, rr.grow(-4.0))
+		Glass.LineIcons.draw(self, kind, c, r * 0.78, Color(1.0, 0.85, 0.3) if hv else Color(0.96, 0.95, 0.91), 1.6)
 		if badge > 0:
 			var bc := c + Vector2(r * 0.72, -r * 0.72)
 			draw_circle(bc, 9.0, Color(1.0, 0.36, 0.36))

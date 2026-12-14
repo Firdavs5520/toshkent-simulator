@@ -590,11 +590,15 @@ class Item extends Button:
 		var s := _sel()
 		if s:
 			var r := Rect2(Vector2.ZERO, size)
+			# Ko'k lavha (187): tanlangan band ko'k lavha, sariq hoshiya bilan
 			var sb := StyleBoxFlat.new()
-			sb.bg_color = Color(1, 1, 1, 0.13)
-			sb.set_corner_radius_all(int(size.y / 2.0))
-			sb.shadow_color = Color(ICE, 0.1)
-			sb.shadow_size = 10
+			sb.bg_color = Color(0.114, 0.31, 0.612, 0.92)
+			sb.set_corner_radius_all(9)
+			sb.border_color = Color(1.0, 0.82, 0.25, 0.95)
+			sb.set_border_width_all(2)
+			sb.shadow_color = Color(0, 0, 0, 0.25)
+			sb.shadow_size = 6
+			sb.shadow_offset = Vector2(0, 3)
 			sb.anti_aliasing = true
 			draw_style_box(sb, r)
 		var ic := ICE if s else Color(1, 1, 1, 0.3 if disabled else 0.92)
@@ -618,7 +622,7 @@ class Toggle extends Button:
 		button_pressed = on
 		_k = 1.0 if on else 0.0
 		flat = true
-		custom_minimum_size = Vector2(52, 30)
+		custom_minimum_size = Vector2(66, 30)
 		size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		for st in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
 			add_theme_stylebox_override(st, StyleBoxEmpty.new())
@@ -628,17 +632,19 @@ class Toggle extends Button:
 		focus_entered.connect(queue_redraw)
 		focus_exited.connect(queue_redraw)
 	func _draw() -> void:
-		var r := Rect2(Vector2(4, (size.y - 24) / 2.0), Vector2(44, 24))
+		# Ko'k lavha (190): kichik lavha "HA" yoki "YO'Q"
+		var r := Rect2(Vector2(2, (size.y - 26) / 2.0), Vector2(62, 26))
 		var sb := StyleBoxFlat.new()
-		sb.set_corner_radius_all(12)
-		sb.bg_color = Color(1, 1, 1, 0.16).lerp(Color(ICE, 0.9), _k)
+		sb.set_corner_radius_all(6)
+		sb.bg_color = Color(1, 1, 1, 0.08).lerp(Color(0.114, 0.31, 0.612, 0.95), _k)
+		sb.border_color = Color(0.96, 0.95, 0.91, 0.35).lerp(Color(1.0, 0.82, 0.25), _k)
+		sb.set_border_width_all(2 if _k > 0.5 else 1)
 		sb.anti_aliasing = true
-		if _k > 0.5:
-			sb.shadow_color = Color(ICE, 0.35 * _k)
-			sb.shadow_size = 8
 		draw_style_box(sb, r)
-		var kx := lerpf(r.position.x + 12, r.end.x - 12, _k)
-		draw_circle(Vector2(kx, r.get_center().y), 9.0, Color(1, 1, 1, 0.92))
+		var f: Font = UI._font(MR, 800, 0)
+		var t := "HA" if _k > 0.5 else "YO'Q"
+		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		draw_string(f, r.get_center() + Vector2(-w * 0.5, 5), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.96, 0.95, 0.91, 0.55 + 0.45 * _k))
 		if has_focus():
 			draw_arc(r.get_center(), 30, 0, TAU, 32, Color(ICE, 0.0))
 
@@ -692,12 +698,12 @@ static func slider(mn: float, mx: float, step: float, val: float) -> HSlider:
 	s.custom_minimum_size = Vector2(240, 28)
 	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var track := StyleBoxFlat.new()
-	track.bg_color = Color(1, 1, 1, 0.22)
+	track.bg_color = Color(0.96, 0.95, 0.91, 0.55)   # Ko'k lavha (189): oq chiziq, ko'k to'ldirish
 	track.set_corner_radius_all(2)
 	track.content_margin_top = 2
 	track.content_margin_bottom = 2
 	var fill := StyleBoxFlat.new()
-	fill.bg_color = ICE
+	fill.bg_color = Color(0.2, 0.45, 0.85)
 	fill.set_corner_radius_all(2)
 	fill.content_margin_top = 2
 	fill.content_margin_bottom = 2
@@ -723,6 +729,8 @@ static func _knob(hi: bool) -> Texture2D:
 			var c := Color(1, 1, 1, maxf(a * 0.95, glow))
 			if a < 0.5 and hi:
 				c = Color(ICE.r, ICE.g, ICE.b, glow)
+			if d < 2.6:
+				c = Color(0.36, 0.4, 0.47)   # parchin
 			img.set_pixel(x, y, c)
 	var t := ImageTexture.create_from_image(img)
 	_knobs[hi] = t
