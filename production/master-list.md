@@ -1146,7 +1146,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1089. [Q] Avariyada YPX chaqirish, sxema chizish, aybdorni aniqlash — HAY
 1090. [Q] Evakuator xizmati: chaqirish, mashinani olib ketish, jarima maydonchasi — HAY
 1091. [Q] Jarima maydonchasidan mashinani olish (to'lov, hujjat) — HAY
-1092. [Q] Mashina tozaligi kun sayin chang bilan oshadi — HAY
+1092. [Q] Mashina tozaligi kun sayin chang bilan oshadi — HAY (bajarildi)
 1093. [Q] Avtomobil kaliti, signalizatsiya (bor) — model ichida tugma — HAY (qisman)
 1094. [Q] Garaj: mashinani qo'yish, ta'mir qilish, tuning (o'z uyida) — HAY
 1095. [Q] Tuning ustaxonasi: disklar, tonirovka, spoyler (brendsiz), rang — HAY
