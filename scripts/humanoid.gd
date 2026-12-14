@@ -683,6 +683,7 @@ static func random_look(rng: RandomNumberGenerator) -> Array:
 		o["hat_col"] = [Color(0.1, 0.1, 0.12), Color(0.8, 0.15, 0.15), Color(0.9, 0.9, 0.9)][rng.randi() % 3]
 	# yurish uslubi
 	var walks: Array
+	# turish: qo'lini yonga ochib turadigan kliplar (UAL Idle, M_LookAround) olib tashlandi, bo'shashgan turish ko'proq
 	var idles: Array
 	if age == 2:
 		walks = ["M_OldWalk", "M_OldWalk", "Walk"]
@@ -690,10 +691,10 @@ static func random_look(rng: RandomNumberGenerator) -> Array:
 		o["walk_k"] = 0.8
 	elif fem:
 		walks = ["M_FemWalk", "M_FemWalk", "Walk", "M_HappyWalk"]
-		idles = ["M_Idle", "M_IdleShift", "M_Text", "M_Phone", "M_LookAround"]
+		idles = ["M_Idle", "M_IdleShift", "M_Idle", "M_IdleShift", "M_Text", "M_Phone"]
 	else:
 		walks = ["Walk", "Walk_Formal", "M_HappyWalk", "M_SadWalk", "Walk"]
-		idles = ["M_Idle", "M_IdleShift", "M_Bored", "M_Phone", "M_LookAround", "Idle", "M_Text"]
+		idles = ["M_Idle", "M_IdleShift", "M_Bored", "M_Phone", "M_Idle", "M_IdleShift", "M_Text"]
 	o["walk"] = walks[rng.randi() % walks.size()]
 	o["idle"] = idles[rng.randi() % idles.size()]
 	o["age"] = age
