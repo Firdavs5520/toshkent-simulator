@@ -114,7 +114,7 @@ func _show(nm: String, push := true) -> void:
 		"docs": _docs()
 		"save": _save_slots()
 		"changelog": _changelog()
-		"credits": _changelog("Mualliflar", "res://CREDITS.txt")
+		"credits": _credits_roll()
 		"seq": _seq_ui()
 		"seller": _seller_ui()
 		_:
@@ -397,6 +397,116 @@ func _changelog(title := "Nima yangi", path := "res://CHANGELOG.md") -> void:
 		elif line.strip_edges() != "" and not line.begins_with("# "):
 			_text(inner, line.replace("- ", "• "), 15)
 	_row(vb, Lang.t("Orqaga"), func(): back())
+
+## Mualliflar (shisha maslahati 99): tungi Toshkent ustida film oxiridagidek sekin ko'tariluvchi yozuvlar.
+## Bosh menyuda soat vaqtincha tunga o'tkaziladi, yopilganda qaytadi. Esc / sichqoncha: orqaga.
+var _cred_hour := -1.0
+func _credits_roll() -> void:
+	var root := _CreditsRoot.new(self)
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_STOP
+	root.theme = Glass.theme()
+	add_child(root)
+	panel_node = root
+	if not main.in_game:
+		_cred_hour = float(main.state.hour)
+		main.state.hour = 22.6
+		main._update_env(true)
+	elif Glass.Backdrop.last != null:
+		root.add_child(Glass.Backdrop.new(null, 0.45))
+	for d in [Vector2(0, 1), Vector2(0, -1)]:
+		var sh := Glass.shade(d, 0.0, 0.7, 0.2)
+		sh.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		root.add_child(sh)
+	var stg := Glass.Stage.new()
+	stg.clip_contents = true
+	root.add_child(stg)
+	var col := Glass.col(10)
+	col.custom_minimum_size.x = 900
+	col.position = Vector2(510, 1080)
+	stg.add_child(col)
+	var t0 := Glass.spaced("TOSHKENT SIMULATOR", 46, 300)
+	t0.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(t0)
+	var t1 := Glass.lbl(Lang.t("Mualliflar"), 16, 400, Glass.SUB)
+	t1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(t1)
+	col.add_child(Glass.gap(70))
+	var f := FileAccess.open("res://CREDITS.txt", FileAccess.READ)
+	var txt := f.get_as_text() if f else ""
+	for line in txt.split("\n"):
+		var ln := line.strip_edges()
+		if ln == "" or ln.begins_with("# "):
+			continue
+		var l: Label
+		if ln.begins_with("## "):
+			col.add_child(Glass.gap(44))
+			l = Glass.cap(ln.substr(3).to_upper(), 13, Glass.ICE)
+		else:
+			ln = ln.trim_prefix("- ")
+			var url := ""
+			for w in ln.split(" "):
+				if "sketchfab.com" in w or "creativecommons" in w or w.begins_with("http") or "opengameart" in w:
+					url = w
+			if url != "" and ln.length() > url.length() + 4:
+				ln = ln.replace(url, "").strip_edges().trim_suffix(",")
+			l = Glass.lbl(ln, 17, 400, Color(1, 1, 1, 0.9))
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 900
+		col.add_child(l)
+	col.add_child(Glass.gap(120))
+	var end := Glass.spaced(Lang.t("Rahmat!"), 34, 300)
+	end.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(end)
+	var e2 := Glass.lbl(Lang.t("Toshkentda ko'rishguncha"), 15, 400, Glass.SUB)
+	e2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(e2)
+	var hint := Glass.hints([["Esc", Lang.t("Orqaga")]])
+	stg.add_child(Glass.place(hint, 1700, 1010))
+	root.col = col
+
+func _credits_close() -> void:
+	if _cred_hour >= 0.0:
+		main.state.hour = _cred_hour
+		_cred_hour = -1.0
+		main._update_env(true)
+
+class _CreditsRoot extends Control:
+	var menus
+	var col: Control
+	var speed := 38.0
+	func _init(m) -> void:
+		menus = m
+	func _process(delta: float) -> void:
+		if col == null:
+			return
+		col.position.y -= delta * speed
+		if col.position.y + col.size.y < -40.0:
+			col.position.y = 1080.0
+	func _gui_input(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed:
+			if e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+				speed = minf(speed + 30.0, 260.0)
+			elif e.button_index == MOUSE_BUTTON_WHEEL_UP:
+				speed = maxf(speed - 30.0, -120.0)
+			else:
+				_leave()
+			accept_event()
+	func _unhandled_input(e: InputEvent) -> void:
+		if e.is_action_pressed("ui_cancel"):
+			_leave()
+			get_viewport().set_input_as_handled()
+	func _leave() -> void:
+		if menus.stack.is_empty():
+			if menus.main.in_game:
+				menus.hide_all()
+			else:
+				menus._show("main", false)
+		else:
+			menus.back()
+	func _exit_tree() -> void:
+		menus._credits_close()
 
 func _last_slot() -> int:
 	var best := 0

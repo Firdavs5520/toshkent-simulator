@@ -429,6 +429,8 @@ func _boot() -> void:
 		_glass2_shots()
 	elif "--glass3shots" in args:
 		_glass3_shots()
+	elif "--glass4shots" in args:
+		_glass4_shots()
 	elif "--haggletest" in args:
 		_haggle_test()
 	elif "--metrotest" in args:
@@ -3014,6 +3016,39 @@ func _glass3_shots() -> void:
 	var m0: int = int(state.money)
 	state.load_slot(9)
 	print("G3 load money kept ", typeof(state.money) == TYPE_INT, " ", int(state.money) == m0, " dailies ", state.dailies.size())
+	get_tree().quit()
+
+## Shisha 4: tungi Toshkent ustida mualliflar, DXM navbat tablosi: /tmp/g4_N.png
+func _glass4_shots() -> void:
+	await get_tree().create_timer(4.0).timeout
+	menus._show("credits")
+	await get_tree().create_timer(3.0).timeout
+	var cr = menus.panel_node
+	cr.col.position.y = 300.0
+	await get_tree().create_timer(0.3).timeout
+	await _shot("/tmp/g4_0.png")
+	print("G4 credits hour ", state.hour, " col h ", cr.col.size.y)
+	cr._leave()
+	await get_tree().create_timer(0.5).timeout
+	print("G4 after credits hour ", state.hour, " cur ", menus.cur)
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 11.0
+	_update_env(true)
+	_exit_car()
+	await get_tree().create_timer(2.0).timeout
+	interiors.enter("dxm")
+	await get_tree().create_timer(2.0).timeout
+	interiors.take_ticket()
+	interiors.dx["stage"] = "wait"
+	interiors._upd_ticket()
+	await get_tree().create_timer(0.5).timeout
+	await _shot("/tmp/g4_1.png")
+	print("G4 ticket ", interiors._tk_mine.text, " now ", interiors._tk_now.text, " note ", interiors._tk_note.text, " vis ", interiors._ticket_l.visible)
+	interiors.dx["stage"] = "window"
+	interiors._upd_ticket()
+	await get_tree().create_timer(0.4).timeout
+	await _shot("/tmp/g4_2.png")
 	get_tree().quit()
 
 ## Bekat tablosi, jadval, bekatdagi taksichi va avtobus (64, 65): /tmp/stop_N.png

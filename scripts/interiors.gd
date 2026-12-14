@@ -53,6 +53,8 @@ const BIRTH_PLACES := ["Toshkent sh., Chilonzor tumani", "Toshkent sh., Yunusobo
 	"Toshkent sh., Shayxontohur tumani", "Samarqand viloyati", "Farg'ona viloyati", "Andijon viloyati", "Namangan viloyati",
 	"Buxoro viloyati", "Qashqadaryo viloyati", "Surxondaryo viloyati", "Xorazm viloyati", "Qoraqalpog'iston Respublikasi"]
 
+const Glass = preload("res://scripts/glass.gd")
+const Lang = preload("res://scripts/lang.gd")
 var main
 var inside := ""                  # hozirgi xona id, tashqarida ""
 var room: Node3D
@@ -80,7 +82,11 @@ var _rng := RandomNumberGenerator.new()
 var _layer: CanvasLayer
 var _ui: Control
 var _panel: Control
-var _ticket_l: Label
+var _ticket_l: Control           # navbat tablosi: shisha karta o'ng tomonda (shisha maslahati 88)
+var _tk_mine: Label
+var _tk_now: Label
+var _tk_note: Label
+var _tk_pane
 var _count_l: Label
 var _flash: ColorRect
 var _board: Label3D
@@ -117,9 +123,7 @@ func setup(m) -> void:
 	_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui.theme = UI.theme()
 	_layer.add_child(_ui)
-	_ticket_l = UI.lbl("", 20, UI.GOLD)
-	UI.anchor(_ticket_l, 1, 0.3, 1, 0.3, -380, 0, -24, 60)
-	_ticket_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_ticket_l = _build_ticket_card()
 	_ticket_l.visible = false
 	_ui.add_child(_ticket_l)
 	_count_l = UI.title("", 140, Color.WHITE)
@@ -1017,13 +1021,58 @@ func take_ticket() -> void:
 	_upd_board()
 	_upd_ticket()
 
+## Burchakdagi navbat tablosi: "SIZ" va "HOZIR" raqamlari, pastda izoh. Navbat kelganda karta yonadi.
+func _build_ticket_card() -> Control:
+	var hold := Control.new()
+	hold.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UI.anchor(hold, 1, 0, 1, 0, -300, 150, -40, 300)
+	var p = Glass.Pane.new(Vector2(20, 14), Color(0.047, 0.07, 0.1, 0.5), 20.0, 14.0, Glass.ICE)
+	p.size_flags_horizontal = Control.SIZE_SHRINK_END
+	p.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	p.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	hold.add_child(p)
+	_tk_pane = p
+	var c := Glass.col(8)
+	p.add_child(c)
+	var hr := Glass.row(8)
+	hr.add_child(Glass.Ico.new("user", 14.0, Glass.SUB))
+	hr.add_child(Glass.cap(Lang.t("Elektron navbat").to_upper(), 11))
+	c.add_child(hr)
+	var r := Glass.row(22)
+	for k in 2:
+		var cc := Glass.col(0)
+		cc.add_child(Glass.cap(Lang.t("Siz" if k == 0 else "Hozir").to_upper(), 10, Glass.ICE if k == 0 else Glass.SUB))
+		var n := Glass.lbl("", 30, 600 if k == 0 else 300, Glass.TXT if k == 0 else Color(1, 1, 1, 0.75))
+		cc.add_child(n)
+		if k == 0:
+			_tk_mine = n
+		else:
+			_tk_now = n
+		r.add_child(cc)
+	c.add_child(r)
+	_tk_note = Glass.lbl("", 12, 500, Glass.SUB)
+	c.add_child(_tk_note)
+	return hold
+
 func _upd_ticket() -> void:
 	var st := String(dx.get("stage", ""))
 	_ticket_l.visible = inside == "dxm" and st in ["wait", "window"]
-	if st == "wait":
-		_ticket_l.text = "Chipta: %s\nHozir: %s" % [_ticket_name(int(dx["ticket"])), _ticket_name(int(dx["called"]))]
-	elif st == "window":
-		_ticket_l.text = "%s → 3-OYNA" % _ticket_name(int(dx["ticket"]))
+	if not _ticket_l.visible:
+		return
+	var mine := int(dx["ticket"])
+	var now := int(dx.get("called", mine))
+	_tk_mine.text = _ticket_name(mine)
+	_tk_now.text = _ticket_name(now)
+	var turn := st == "window"
+	if turn:
+		_tk_now.text = _ticket_name(mine)
+		_tk_note.text = Lang.t("Navbatingiz keldi: 3-oyna")
+		_tk_note.add_theme_color_override("font_color", Glass.ICE)
+	else:
+		var ahead := maxi(0, mine - now)
+		_tk_note.text = Lang.t("Oldingizda %d kishi · o'tirib kuting") % ahead if ahead > 0 else Lang.t("Keyingisi siz")
+		_tk_note.add_theme_color_override("font_color", Glass.SUB)
+	_tk_pane.set_selected(turn)
 
 func _dxm_tick(delta: float) -> void:
 	var st := String(dx.get("stage", ""))
