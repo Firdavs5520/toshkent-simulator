@@ -253,6 +253,25 @@ func _prune_outside(r: Rect2) -> void:
 	stats["prune_mb"] = int((m0 - OS.get_static_memory_usage()) / 1048576)
 
 
+## Haqiqiy avtobus yo'nalishlari (OSM route=bus, Shayxontohur ichidagi bo'laklari, master 878):
+## {ref, name, kind, parts: [PackedVector2Array yo'nalish bo'yicha], stops: [[Vector2, nom]]}.
+var bus_routes: Array = []
+
+## p dan r ichida bekati bor yo'nalishlar raqamlari (takrorsiz, raqam bo'yicha saralangan). Bekat tablosi
+## va avtobus API shu orqali haqiqiy raqamlarni ko'rsatadi (master 913-914).
+func routes_at(p: Vector2, r := 45.0) -> Array:
+	var out: Array = []
+	for rt in bus_routes:
+		if rt["ref"] == "" or rt["ref"] in out:
+			continue
+		for st in rt["stops"]:
+			if (st[0] as Vector2).distance_to(p) < r:
+				out.append(rt["ref"])
+				break
+	out.sort_custom(func(a, b): return a.to_int() < b.to_int())
+	return out
+
+
 func P(rng_: Array) -> PackedVector2Array:
 	return RoadGraph.pts(F, rng_)
 
@@ -3856,6 +3875,15 @@ func _map_data_osm() -> void:
 			metro.append([s["name"], p])
 		elif s["kind"] == "bus":
 			bus_stops.append(p)
+	for r in doc.get("routes", []):
+		var parts: Array = []
+		for pr in r["parts"]:
+			parts.append(P(pr))
+		var stops: Array = []
+		for st in r["stops"]:
+			stops.append([Vector2(st[0], st[1]), String(st[2])])
+		bus_routes.append({"ref": String(r["ref"]), "name": String(r["name"]), "kind": String(r["kind"]),
+			"parts": parts, "stops": stops})
 	for pz in doc["pois"]:
 		var k: String = pz["kind"]
 		if k in ["suburb", "neighbourhood", "quarter"]:

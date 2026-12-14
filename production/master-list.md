@@ -917,7 +917,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 
 ## L. Avtobuslar (2-navbat: tumandan keyin) (878-919, navbat 3)
 
-878. [Q] Shayxontohurdan o'tadigan haqiqiy avtobus yo'nalishlari (OSM route=bus) ro'yxati va o'yinga yuklash — XAR
+878. [Q] Shayxontohurdan o'tadigan haqiqiy avtobus yo'nalishlari (OSM route=bus) ro'yxati va o'yinga yuklash — XAR (bajarildi)
 879. [Q] Avtobus modeli: o'z dizaynimiz (katta shahar avtobusi), brendsiz, ichi modellashtirilgan — XAR
 880. [Q] Avtobus ichi: o'rindiqlar, tutqichlar, validator, haydovchi kabinasi, eshiklar — XAR
 881. [Q] Avtobus eshiklari ochilib-yopilishi animatsiyasi va ovozi — XAR
@@ -952,8 +952,8 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 910. [Q] Bekat oldida kutayotganlar uchun kiosk (suv, gazeta) — XAR
 911. [Q] Avtobusda konduktor yoki validator tekshiruvchisi (kamdan-kam) — XAR
 912. [Q] Avtobus kartasi balansi telefonda — XAR
-913. [Q] Avtobus bekatlari nomlari haqiqiy (OSM name) — XAR
-914. [Q] Avtobus bekatlarida haqiqiy marshrut raqamlari lavhasi — XAR
+913. [Q] Avtobus bekatlari nomlari haqiqiy (OSM name) — XAR (bajarildi)
+914. [Q] Avtobus bekatlarida haqiqiy marshrut raqamlari lavhasi — XAR (bajarildi)
 915. [Q] Avtobusni o'tkazib yuborsa yugurib yetib olish (haydovchi kutib turishi mumkin) — XAR
 916. [Q] Avtobusda yo'lovchilar gapi (o'zbek/rus) — XAR
 917. [Q] Avtobus haydovchisi bilan salomlashish — XAR
