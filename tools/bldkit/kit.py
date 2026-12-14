@@ -1098,7 +1098,9 @@ def to_bpy(m, mats):
                 uvl.data[li].uv = uvs[k]
             else:
                 p = pts[k]
-                if a[1] >= a[0] and a[1] >= a[2]:       # horizontal face: x, z
+                if uvs is not None:                      # pre-tiled faces (houses.tile_uv): metres in the region
+                    uu, vv = uvs[k]
+                elif a[1] >= a[0] and a[1] >= a[2]:     # horizontal face: x, z
                     uu, vv = p[0] + 2.0, p[2] + 2.0
                 elif a[0] >= a[2]:                       # faces along x: z, y
                     uu, vv = p[2] + 2.0, p[1]

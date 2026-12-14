@@ -356,16 +356,52 @@ def m_tap():
     return m
 
 
+def m_gate_canopy():
+    """Little roof over the yard gate (darvoza ayvoni): a tin lean-to on two carved wooden brackets, with a
+    scalloped fascia board. Modelled for the 2.2 m opening (x), origin on the wall line at the gate top,
+    reaching 0.95 m out to the street (+z) and 0.25 m into the yard."""
+    m = Mod("gcanopy")
+    W2 = GW / 2 + 0.35
+    zb, zf = -0.25, 0.95
+    y0, y1 = 0.42, 0.12             # back (high) and front (low) edge heights above the gate top
+    tin = (0.55, 0.62, 0.62, 0)
+    top = [(-W2, y0, zb), (W2, y0, zb), (W2, y1, zf), (-W2, y1, zf)]
+    m.poly(top[::-1], "corrugated", tin)     # faces up
+    m.poly(top, "wood_boards", (0.7, 0.55, 0.38, 0))   # boarded underside
+    # fascia with scallops (small triangles) along the front
+    m.box(-W2, y1 - 0.14, zf - 0.03, W2, y1, zf, "wood_boards", (0.55, 0.38, 0.24, 0), skip=("back",))
+    n = 12
+    for k in range(n):
+        x0 = -W2 + 2 * W2 * k / n
+        x1 = -W2 + 2 * W2 * (k + 1) / n
+        m.poly([(x0, y1 - 0.14, zf), ((x0 + x1) / 2, y1 - 0.24, zf), (x1, y1 - 0.14, zf)][::-1], "wood_boards", (0.55, 0.38, 0.24, 0))
+    # side boards
+    for x in (-W2, W2):
+        m.box(x - 0.02, y1 - 0.14, zb, x + 0.02, y0, zf, "wood_boards", (0.55, 0.38, 0.24, 0))
+    # carved brackets under the front, fixed to the posts
+    for x in (-GW / 2 - 0.2, GW / 2 + 0.2):
+        m.box(x - 0.05, -0.55, -0.02, x + 0.05, y1 - 0.14, 0.12, "wood_boards", (0.5, 0.34, 0.22, 0))
+        for k in range(4):
+            zz = 0.12 + k * 0.2
+            yy = -0.42 + k * 0.12
+            m.box(x - 0.04, yy, zz - 0.12, x + 0.04, y1 - 0.14, zz + 0.08, "wood_boards", (0.5, 0.34, 0.22, 0), skip=("back",))
+    # little lamp under it
+    m.box(-0.08, -0.05, 0.25, 0.08, y1 - 0.14, 0.35, "rail_steel", (0.3, 0.3, 0.3, 0))
+    m.glass(-0.07, -0.25, 0.07, -0.05, 0.36, kit.GLASS_LAMP, 0.5)
+    return m
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     out = argv[0] if argv else "assets/bldkit/mh.glb"
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    mods = [m_gate(v) for v in range(4)] + [m_post(), m_suri(), m_firewood(), m_tap()]
+    import houses
+    mods = [m_gate(v) for v in range(4)] + [m_post(), m_suri(), m_firewood(), m_tap(), m_gate_canopy()] + houses.house_mods()
     mats = kit.make_mats()
     tris = 0
     for i, m in enumerate(mods):
         o = kit.to_bpy(m, mats)
-        o.location = (i * 5.0, 0, 0)
+        o.location = (i * 14.0, 0, 0)
         t = sum(len(f[0]) - 2 for f in m.f)
         tris += t
         print("module %-12s %6d tris" % (m.name, t))

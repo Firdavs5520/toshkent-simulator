@@ -31,10 +31,17 @@ func _ready() -> void:
 	var cam := Camera3D.new(); cam.fov = 60.0; add_child(cam)
 	DirAccess.make_dir_recursive_absolute("/tmp/kit")
 	for key in OS.get_environment("LM").split(","):
-		var root := (load("res://assets/bldkit/lm_%s.glb" % key) as PackedScene).instantiate() as Node3D
+		var root: Node3D
+		if key.begins_with("mh:"):
+			root = _kit_module(key.substr(3))
+		else:
+			root = (load("res://assets/bldkit/lm_%s.glb" % key) as PackedScene).instantiate() as Node3D
 		add_child(root)
 		var aabb := AABB()
 		var first := true
+		for mmi in root.find_children("*", "MultiMeshInstance3D", true, false):
+			aabb = (mmi as MultiMeshInstance3D).multimesh.mesh.get_aabb()
+			first = false
 		for mi in root.find_children("*", "MeshInstance3D", true, false):
 			var m := mi as MeshInstance3D
 			for si in m.mesh.get_surface_count():
@@ -57,8 +64,28 @@ func _ready() -> void:
 			cam.look_at_from_position(views[v][0] + Vector3(c.x, 0, 0), views[v][1] + Vector3(c.x, 0, 0))
 			for f in 10:
 				await get_tree().process_frame
-			get_viewport().get_texture().get_image().save_png("/tmp/kit/lmp_%s_%s.png" % [key, v])
+			get_viewport().get_texture().get_image().save_png("/tmp/kit/lmp_%s_%s.png" % [key.replace(":", "_"), v])
 			print("[lmp] ", key, " ", v)
 		root.queue_free()
 		await get_tree().process_frame
 	get_tree().quit()
+
+
+## Mahalla to'plami moduli (mh.glb dagi nomi bo'yicha) o'yindagidek: MultiMesh, devor rangi INSTANCE_CUSTOM da.
+func _kit_module(name: String) -> Node3D:
+	var kit = load("res://scripts/bld_kit.gd").new()
+	kit.load_kits()
+	var root := Node3D.new()
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = kit.meshes[name if name.contains("/") else "mh/" + name]
+	mm.instance_count = 1
+	mm.set_instance_transform(0, Transform3D.IDENTITY)
+	mm.set_instance_custom_data(0, Color(0.96, 0.9, 0.78, 0.4))
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	if OS.get_environment("NOSH") != "":
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mmi)
+	return root
