@@ -1,4 +1,5 @@
 extends Node3D
+const Uniforms = preload("res://scripts/uniforms.gd")
 const SpikeLog = preload("res://scripts/spike_log.gd")
 ## Syujet (32, 72-76, 360-363): 20 missiya, dialoglar va tanlovlar; halol yoki ko'cha yo'li, ikki xil oxir.
 ## Kolleksiya (222): shahar bo'ylab 100 ta anor, tumanlarni 100% tugatish (311), yashirin missiya (46, 223).
@@ -267,7 +268,11 @@ func make_person(who: String) -> Node3D:
 	var lk: Array
 	if who == "Siz":
 		return main.foot.clone_model()
-	if LOOKS.has(who):
+	if who == "Leytenant":
+		var urng := RandomNumberGenerator.new()
+		urng.seed = 18
+		lk = Uniforms.look("iib", urng)
+	elif LOOKS.has(who):
 		lk = LOOKS[who]
 	else:
 		var h := absi(hash(who))

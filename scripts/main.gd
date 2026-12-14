@@ -1,5 +1,6 @@
 extends Node3D
 const PedLife = preload("res://scripts/ped_life.gd")
+const Uniforms = preload("res://scripts/uniforms.gd")
 const SpikeLog = preload("res://scripts/spike_log.gd")
 ## Toshkent Simulator: asosiy skript.
 ## Hamma tizimlarni birlashtiradi: shahar, transport, piyodalar, militsiya, ishlar,
@@ -444,6 +445,10 @@ func _boot() -> void:
 		_routeline_shots()
 	elif "--batest" in args:
 		_ba_shots()
+	elif "--policeshots" in args:
+		_police_shots()
+	elif "--uniformshot" in args:
+		_uniform_shot()
 	elif "--romolshot" in args:
 		_romol_shot()
 	elif "--lifetest" in args:
@@ -3195,6 +3200,79 @@ func _bump_test() -> void:
 		await _shot("/tmp/bump_%d.png" % i)
 	var ok: bool = best["st"] == "react" and int(best["bumps"]) >= 5 and int(state.rep) < rep0
 	print("BUMP RESULT ", "OK" if ok else "FAIL", " ", seen, " rep ", rep0, "->", state.rep)
+	get_tree().quit()
+
+## Ko'chadagi YPX posti va PPS patruli (18): /tmp/pol_0.png, /tmp/pol_1.png
+func _police_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 10.5
+	_update_env(true)
+	_exit_car()
+	free_cam = true
+	await get_tree().create_timer(2.5).timeout
+	street._t = 999.0
+	street.force = {"none": 1}
+	var k := 0
+	for kind in ["ypx_post", "pps"]:
+		var sc: Dictionary = {}
+		for i in 12:
+			sc = street._spawn(kind, foot.global_position)
+			if not sc.is_empty():
+				break
+		if sc.is_empty():
+			print("POLICE ", kind, " FAIL")
+			continue
+		street.scenes.append(sc)
+		var n: Node3D = sc["node"]
+		var tgt: Node3D = sc.get("officer", n.get_child(0))
+		var fwd: Vector3 = tgt.global_transform.basis.z
+		var sidev := Vector3(fwd.z, 0, -fwd.x)
+		var look: Vector3 = tgt.global_position + Vector3(0, 1.1, 0)
+		if sc.has("car"):
+			var cg: Vector3 = (sc["car"] as Node3D).global_position
+			print("POLICE car ", cg, " officer ", tgt.global_position)
+			look = (look + cg) * 0.5
+			sidev = (cg - tgt.global_position).normalized()
+			cam.global_position = look + fwd * 7.0 - sidev * 4.0 + Vector3(0, 1.4, 0)
+		else:
+			cam.global_position = tgt.global_position + fwd * 4.5 + sidev * 2.0 + Vector3(0, 1.8, 0)
+		cam.look_at(look, Vector3.UP)
+		await get_tree().create_timer(1.2).timeout
+		await _shot("/tmp/pol_%d.png" % k)
+		print("POLICE ", kind, " OK at ", n.global_position)
+		k += 1
+	get_tree().quit()
+
+## Uniformalar (18): YPX, PPS, IIB oldidan va orqasidan: /tmp/uni_0.png, /tmp/uni_1.png
+func _uniform_shot() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 11.0
+	_update_env(true)
+	_exit_car()
+	await get_tree().create_timer(2.0).timeout
+	var fp: Vector3 = foot.global_position
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var ms: Array = []
+	for i in 3:
+		var lk: Array = Uniforms.look(["ypx", "pps", "iib"][i], rng, i == 1 and false)
+		var m := Humanoid.build(lk[0], lk[1], lk[2], lk[3], lk[4])
+		add_child(m)
+		m.global_position = fp + Vector3(-1.0 + 1.0 * i, 0, 3.4)
+		m.rotation.y = PI
+		Humanoid.play(m, "M_Idle")
+		ms.append(m)
+	free_cam = true
+	cam.global_position = fp + Vector3(0, 1.5, 1.2)
+	cam.look_at(fp + Vector3(0, 1.2, 3.4))
+	await get_tree().create_timer(1.5).timeout
+	await _shot("/tmp/uni_0.png")
+	for m in ms:
+		(m as Node3D).rotation.y = 0.0
+	await get_tree().create_timer(0.5).timeout
+	await _shot("/tmp/uni_1.png")
 	get_tree().quit()
 
 ## Ro'mol yuzni yopmasligi: /tmp/romol.png

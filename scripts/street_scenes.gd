@@ -19,6 +19,7 @@ const CarFactory = preload("res://scripts/car_factory.gd")
 const UI = preload("res://scripts/ui_kit.gd")
 const Interiors = preload("res://scripts/interiors.gd")
 const RoadGraph = preload("res://scripts/road_graph.gd")
+const Uniforms = preload("res://scripts/uniforms.gd")
 
 var main
 ## {kind, node, pos, ...}
@@ -38,6 +39,8 @@ const HAYIT_GIVER := ["Hayit muborak, bolajonlarim! Mana, oling.", "Ilohim katta
 const FAN_LINES := ["Ole-ole-ole!", "Bugun albatta yutamiz!", "Gol bo'ladi, ko'rasan!", "Hakam, ko'zingni och!", "Oldinga, Toshkent!"]
 const TOY_LINES := ["Kuyov-kelinga baxt tilaymiz!", "Karnay-surnay yangrasin!", "O'tiring, osh suzilyapti!", "Qani, o'yinga tushamiz!"]
 const NAVRUZ_LINES := ["Sumalakni tong otguncha kavlash kerak.", "Tilak tilab qozonga tosh soling!", "Navro'z muborak, qo'shni!", "Bolalar, ehtiyot bo'linglar, olov!"]
+const YPX_LINES := ["Haydovchi, tezlikni kamaytiring!", "Hujjatlaringiz joyidami, uka?", "Xavfsizlik kamarini taqing!", "Piyodalarga yo'l bering, ko'rmayapsizmi?", "Qizil chiroqda to'xtanglar!"]
+const PPS_LINES := ["Bugun tinch, xudoga shukur.", "Bozor tomonda bir janjal bo'lgan ekan, hal qilindi.", "Kechqurun maydonda odam ko'p bo'ladi, ehtiyot bo'laylik.", "Fuqaro, hammasi joyidami?", "Ratsiyaga quloq sol, chaqirishyapti."]
 const MOTOR_LINES := ["To'y korteji! Baxtli bo'lishsin!", "Kelin-kuyovni olib ketishyapti."]
 
 ## Sinov uchun: bo'sh bo'lmasa wanted() shu ro'yxatni qaytaradi.
@@ -63,7 +66,7 @@ func _sl_process(delta: float) -> void:
 		match String(s["kind"]):
 			"kids", "hayit", "fans":
 				_kids_step(s, delta)
-			"hayit_door", "navruz", "street_toy", "taxi_stop":
+			"hayit_door", "navruz", "street_toy", "taxi_stop", "ypx_post", "pps":
 				_talk_step(s, delta)
 			"motorcade":
 				_motor_step(s, delta)
@@ -94,6 +97,10 @@ func wanted(h: float) -> Dictionary:
 		w["courier"] = 3
 	if h >= 7.0 and h < 23.5:
 		w["taxi_stop"] = 1
+	if h >= 7.0 and h < 21.0:
+		w["ypx_post"] = 1
+	if h >= 9.0 or h < 1.0:
+		w["pps"] = 1
 	if not force.is_empty():
 		return force
 	var hol: String = String(main.acts.holiday) if main.acts != null else ""
@@ -162,7 +169,96 @@ func _spawn(kind: String, pp: Vector3) -> Dictionary:
 			return _spawn_roar()
 		"taxi_stop":
 			return _spawn_taxi_stop(pp)
+		"ypx_post":
+			return _spawn_ypx(pp)
+		"pps":
+			return _spawn_pps(pp)
 	return {}
+
+# ---------- 18: YPX inspektori chorrahada, PPS patruli bekatda ----------
+
+func _officer(kind: String) -> Node3D:
+	var lk: Array = Uniforms.look(kind, _rng, kind == "pps" and _rng.randf() < 0.3)
+	return Humanoid.build(lk[0], lk[1], lk[2], lk[3], lk[4])
+
+## Katta chorraha (3+ yo'l, kamida bittasi katta) yonidagi trotuar chetida YPX inspektori (tayoqcha bilan qo'l siltaydi).
+func _spawn_ypx(pp: Vector3) -> Dictionary:
+	var g = main.city.graph
+	if g == null:
+		return {}
+	var p2 := Vector2(pp.x, pp.z)
+	var best := -1
+	var be := -1
+	var bd := INF
+	for e in g.edges_near(p2, 200.0):
+		for nd in [g.e_a[e], g.e_b[e]]:
+			var ne: Array = g.node_edges[nd]
+			if ne.size() < 3 or g.e_rank[e] < 3:
+				continue
+			var d: float = g.node_pos[nd].distance_to(p2)
+			if d < 45.0 or d > 190.0 or d >= bd:
+				continue
+			bd = d
+			best = nd
+			be = e
+	if best < 0:
+		return {}
+	var line: PackedVector2Array = g.e_pts[be]
+	var at_a: bool = g.e_a[be] == best
+	var dist := 14.0 if at_a else float(g.e_len[be]) - 14.0
+	if g.e_len[be] < 30.0:
+		return {}
+	var sm: Array = RoadGraph.sample(line, dist)
+	var q: Vector2 = sm[0]
+	var dir: Vector2 = sm[1]
+	var right := Vector2(-dir.y, dir.x)
+	var half: float = float(g.carriage_width(be)) * 0.5
+	var curb_y: float = 0.22 if g.e_sw[be] > 0.0 else 0.0
+	var side := 1.0
+	var spot := q + right * side * (half + 0.75)
+	var root := Node3D.new()
+	add_child(root)
+	root.global_position = Vector3(spot.x, curb_y, spot.y)
+	var off := Vector3(-right.x, 0, -right.y) * side
+	var m := _officer("ypx")
+	root.add_child(m)
+	m.rotation.y = atan2(off.x, off.z)
+	_anim(m, ["M_Idle"])
+	return {"kind": "ypx_post", "node": root, "officer": m, "said": 0.0, "far": 230.0, "pairs": [["YPX inspektori", YPX_LINES]], "wave_t": 4.0}
+
+## Ikki PPS xodimi bekat yonida turib gaplashadi.
+func _spawn_pps(pp: Vector3) -> Dictionary:
+	if main.tablo == null or not ("doc" in main.city):
+		return {}
+	var p2 := Vector2(pp.x, pp.z)
+	var cands := []
+	for st in main.city.doc["stations"]:
+		if st["kind"] != "bus":
+			continue
+		var p := Vector2(st["p"][0], st["p"][1])
+		var d := p.distance_to(p2)
+		if d > 40.0 and d < 150.0:
+			cands.append(p)
+	if cands.is_empty():
+		return {}
+	var p: Vector2 = cands[_rng.randi() % cands.size()]
+	var xf: Transform3D = main.tablo._place(p)
+	if xf.origin == Vector3.INF:
+		return {}
+	var root := Node3D.new()
+	add_child(root)
+	root.global_transform = xf
+	var a := _officer("pps")
+	var b := _officer("pps")
+	root.add_child(a)
+	root.add_child(b)
+	a.position = Vector3(-6.0, 0, 0.6)
+	b.position = Vector3(-6.0, 0, -0.4)
+	a.rotation.y = PI
+	b.rotation.y = 0.0
+	_anim(a, ["M_Talk1", "M_IdleShift"])
+	_anim(b, ["M_Idle"])
+	return {"kind": "pps", "node": root, "said": 0.0, "far": 200.0, "pairs": [["PPS xodimi", PPS_LINES]]}
 
 ## Stadion ichidan kelayotgan muxlislar shovqini (74).
 func _spawn_roar() -> Dictionary:
@@ -636,6 +732,14 @@ func _warm(parent: Node3D, pos: Vector3, e := 1.4, r := 9.0) -> void:
 
 ## Navbat bilan gaplashuv: o'yinchi yaqin bo'lsa har 5 soniyada bir qator.
 func _talk_step(s: Dictionary, d: float) -> void:
+	if s.has("officer"):
+		s["wave_t"] = float(s["wave_t"]) - d
+		if float(s["wave_t"]) <= 0.0:
+			var om: Node3D = s["officer"]
+			var waving: bool = s.get("waving", false)
+			_anim(om, ["M_Idle"] if waving else ["M_Wave", "M_Point"])
+			s["waving"] = not waving
+			s["wave_t"] = _rng.randf_range(6.0, 11.0) if waving else 2.4
 	if s.has("ring"):
 		var ring: Node3D = s["ring"]
 		ring.rotation.y += d * 0.9

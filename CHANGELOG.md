@@ -1,5 +1,10 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.37 (2026-12-14)
+- Militsiya uniformalari: YPX inspektori (yorqin nimcha, "YPX" yozuvi, oq-qora tayoqcha), PPS patruli (ratsiya, yengda ko'k bog'ich, kamar), IIB xodimi (to'q ko'k forma). Hammasida furajka, pogon va ko'krak nishoni bor (o'zimizning dizayn).
+- Kunduzi katta chorrahalarda trotuar chetida YPX inspektori turadi va tayoqcha bilan haydovchilarga ishora qiladi. Bekatlar yonida PPS patruli gaplashib turadi. Yaqinlashsangiz gaplarini eshitasiz.
+- Militsiya bo'limidagi leytenant endi uniformada.
+
 ## v0.9.36 (2026-12-14)
 - Har bir o'tkinchining o'z hayoti bor: ismi (Barno opa, Karim ota...), yoshi, kasbi, qaysi tumandanligi, kayfiyati va soatga qarab maqsadi (ertalab ishga yoki darsga, tushda tushlikka, kechqurun uyga, bozorga, non olgani). Shoshilganlar tezroq yuradi, bozorga ketayotganlar sumka ko'taradi.
 - Ko'chadagi odamga yaqinlashib E bossangiz gaplashasiz: o'zini tanishtiradi, qayoqqa ketayotganini aytadi, so'rasangiz shahar haqida maslahat beradi. Shoshilgan odam to'xtamaydi, sizni turtgan odam esa gaplashmaydi.

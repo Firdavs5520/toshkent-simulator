@@ -1,4 +1,5 @@
 extends RefCounted
+const Uniforms = preload("res://scripts/uniforms.gd")
 const SpikeLog = preload("res://scripts/spike_log.gd")
 ## Odam modeli (piyodalar va o'yinchi uchun). Meshlar umumiy, shuning uchun yengil.
 
@@ -312,6 +313,8 @@ static func build(shirt: Color, pants: Color, skin := Color(0.82, 0.62, 0.48), h
 	var ws: float = hs * (1.0 + float(opts.get("girth", 0.0)) * 0.1)
 	arm.scale = Vector3(ws, hs, ws)
 	_accessories(root, head, opts, hair, female)
+	if opts.has("uniform"):
+		Uniforms.dress(root, String(opts["uniform"]))
 	root.set_meta("walk", opts.get("walk", "Walk"))
 	root.set_meta("idle", opts.get("idle", "Idle"))
 	root.set_meta("walk_k", float(opts.get("walk_k", 1.0)))
@@ -530,6 +533,8 @@ static func _accessories(root: Node3D, head: Node3D, opts: Dictionary, hair: Col
 			b.position = Vector3(sin(ang) * 0.072, 0.16, -0.01 + cos(ang) * 0.072)
 			b.rotation.y = ang
 			head.add_child(b)
+	elif hat == "furajka":
+		Uniforms.cap(head, String(opts.get("uniform", "iib")))
 	elif hat == "kepka":
 		var col: Color = opts.get("hat_col", Color(0.15, 0.2, 0.32))
 		var km := StandardMaterial3D.new()
