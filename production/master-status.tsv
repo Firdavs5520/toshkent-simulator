@@ -141,3 +141,9 @@
 1049	qisman	PR (yozgi/qishki/eski shina tutishi; almashtirish vulkanizatsiyada keyin)
 1064	bajarildi	tekshirildi: model y=0, og'ish 5 darajagacha cheklangan, ag'darilmaydi
 1065	bajarildi	tekshirildi: model y=0, bordyurda sakramaydi
+1063	bajarildi	tekshirildi: test "parking-speed turn has no slide" (kinematik burilish past tezlikda)
+1067	bajarildi	main._camera: tezlikda uzoqlashadi + FOV, burilishda oldinga qaraydi (oldin qilingan)
+1073	bajarildi	rear_cam yordamchisi uchala presetda yoqilgan: orqaga yurganda kamera orqaga buriladi
+1054	bajarildi	vehicle_dyn: mexanikada o'chib qoladi (antistall o'chiq), 1-uzatmada qayta o't oladi, drive_hud yozadi
+1055	qisman	evakuator telefon orqali bor (menus tow); itarish yo'q
+1112	bajarildi	PR (tests/unit/radars/test_fine_flow.gd: kamera -> SMS -> 50% -> to'liq -> x2 bir marta)

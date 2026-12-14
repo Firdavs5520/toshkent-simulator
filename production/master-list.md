@@ -1105,8 +1105,8 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1051. [Q] Chuqur va bumplardan o'tganda podveska harakati — HAY (bajarildi)
 1052. [Q] Yuk yoki yo'lovchi soni og'irlikka ta'sir qiladi — HAY (bajarildi)
 1053. [Q] Qo'l tormozi bilan burilish (drift) — real chegara bilan — HAY
-1054. [Q] Dvigatel o'chib qolishi (mexanikada) va qayta o't oldirish — HAY
-1055. [Q] Benzin tugaganda itarish yoki evakuator (roadmap 81 qisman) — HAY
+1054. [Q] Dvigatel o'chib qolishi (mexanikada) va qayta o't oldirish — HAY (bajarildi)
+1055. [Q] Benzin tugaganda itarish yoki evakuator (roadmap 81 qisman) — HAY (qisman)
 1056. [Q] Akkumulyator qishda o't olmasligi (bor) — Shayxontohurda tekshirish — HAY (qisman)
 1057. [Q] 90-band: "Haqiqiy" rejim uskunalari ustaxonada o'rnatiladi (ustaxona joyi qurilmagan) — HAY (qisman)
 1058. [Q] Kruiz va cheklovchi tugmalari salonda ko'rinadi (rulda chiroq) — HAY
@@ -1114,17 +1114,17 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1060. [Q] Yo'ldosh ovozli maslahatlari (hozir matn + jiringlash) — bepul TTS bilan o'zbekcha ovoz — HAY
 1061. [Q] Rul g'ildiragi va pedal (gamepad/rul qurilmasi) qo'llab-quvvatlash — HAY
 1062. [Q] Gamepad tebranishi: chuqur, urilish, ABS — HAY
-1063. [T] Past tezlikda mashina sirpanib ketishi (park qilishda) — HAY
+1063. [T] Past tezlikda mashina sirpanib ketishi (park qilishda) — HAY (bajarildi)
 1064. [T] Yuqori tezlikda burilishda mashina ag'darilishi juda oson — HAY (bajarildi)
 1065. [T] Bordyurga tegib mashina havoga sakrashi — HAY (bajarildi)
 1066. [K] Telemetriya testi har modelda: 0-100, tormoz yo'li, burilish radiusi — HAY
-1067. [Q] Haydash kamerasi: tezlikda kamera uzoqlashadi, burilishda oldinga qaraydi — HAY
+1067. [Q] Haydash kamerasi: tezlikda kamera uzoqlashadi, burilishda oldinga qaraydi — HAY (bajarildi)
 1068. [Q] Salon kamerasi: bosh harakati, ko'zgularga qarash — HAY
 1069. [Q] Ko'zgularda orqa ko'rinish (sifat sozlamasi bilan) — HAY
 1070. [Q] Mashinadan chiqmasdan oynani ochish, radio, chiroqlar boshqaruvi — HAY
 1071. [Q] Avtomaktab imtihoni uchun maydoncha mashqlari (fizika bilan) — HAY
 1072. [T] Qo'l tormozi tortilgan holda mashinadan tushsa mashina siljishi — HAY
-1073. [T] Orqaga yurishda kamera noqulay burchakka o'tishi — HAY
+1073. [T] Orqaga yurishda kamera noqulay burchakka o'tishi — HAY (bajarildi)
 1074. [T] Mashina suvga (kanalga) tushsa nima bo'lishi aniqlanmagan — cho'kish, evakuator — HAY
 1075. [Q] Mashina ag'darilsa qayta o'girish (odamlar yordamida yoki evakuator) — HAY
 
@@ -1169,7 +1169,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1109. [Q] Ko'rsatkich: guvohnoma ballari, mahrum qilish (bor) — telefon hujjatlarida — HAY (qisman)
 1110. [Q] Pora mexanikasi yo'q: urinishda qo'shimcha jazo (bor) — sahnada tekshirish — HAY (qisman)
 1111. [Q] Radar kameralari Shayxontohurdagi haqiqiy joylarda (949 ta umumiy, SHX dagilarni tekshirish) — HAY
-1112. [K] Jarima oqimi testi: kamera → SMS → to'lov → chegirma → kechikish — HAY
+1112. [K] Jarima oqimi testi: kamera → SMS → to'lov → chegirma → kechikish — HAY (bajarildi)
 
 ## S. Qahramon yaratish (1113-1140, navbat 5)
 
