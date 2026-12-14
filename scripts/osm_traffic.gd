@@ -122,6 +122,25 @@ func _spawn(spec: Dictionary, taxi: bool, extra: String, kind: String) -> void:
 
 
 ## Mashinani o'yinchidan SPAWN_MIN..SPAWN_MAX uzoqlikdagi tasodifiy ko'chaga qo'yish.
+var _event_t := 0.0
+var _motorcade: Array[Vector2] = []
+var _match_near := false
+var _stadium := Vector2.ZERO
+## Shahar voqealari: to'y kortieji mashinalari joyi va futbol kuni stadion yaqinligi (har 0.3 s).
+func _update_events(p2: Vector2) -> void:
+	_motorcade.clear()
+	for n in get_tree().get_nodes_in_group("motorcade"):
+		if n is Node3D and (n as Node3D).is_inside_tree():
+			var gp: Vector3 = (n as Node3D).global_position
+			if Vector2(gp.x, gp.z).distance_to(p2) < RADIUS:
+				_motorcade.append(Vector2(gp.x, gp.z))
+	_match_near = false
+	var pl = main.get("places") if main != null else null
+	if pl != null and pl.has_method("matchday") and pl.matchday():
+		_stadium = pl.STADIUM
+		_match_near = _stadium.distance_to(p2) < 600.0 + RADIUS
+
+
 func _place(c: Dictionary, first: bool) -> void:
 	var pp: Vector3 = main.player_pos() if main.has_method("player_pos") and main.get("car") != null else Vector3(city.spawn.x, 0, city.spawn.y)
 	var p2 := Vector2(pp.x, pp.z)
@@ -130,6 +149,12 @@ func _place(c: Dictionary, first: bool) -> void:
 		var ang := _rng.randf() * TAU
 		var r := _rng.randf_range(lo + 20.0, SPAWN_MAX)
 		var q := p2 + Vector2(cos(ang), sin(ang)) * r
+		# futbol kuni: stadion atrofidagi 600 m ichida mashinalar zich (muxlislar keladi)
+		if _match_near and attempt < 20 and _rng.randf() < 0.65:
+			var sq: Vector2 = _stadium + Vector2(cos(ang), sin(ang)) * _rng.randf_range(60.0, 600.0)
+			var sd := sq.distance_to(p2)
+			if sd > lo + 20.0 and sd < RADIUS - 20.0:
+				q = sq
 		var near: Dictionary = graph.nearest_road(q, 60.0, 1)
 		if near.is_empty():
 			continue
@@ -312,6 +337,10 @@ func _sl_physics_process(delta: float) -> void:
 	_t += delta
 	var pp: Vector3 = main.player_pos()
 	var p2 := Vector2(pp.x, pp.z)
+	_event_t -= delta
+	if _event_t <= 0.0:
+		_event_t = 0.3
+		_update_events(p2)
 	var rush: float = main.world.rush_k() if main.get("world") != null else 1.0
 	# qo'shni mashinalar uchun to'r (O(n²) o'rniga), 32 m katak
 	var grid := {}
@@ -383,6 +412,12 @@ func _sl_physics_process(delta: float) -> void:
 				target = 0.0
 			else:
 				target = minf(target, float(o["spd"]) + (ahead - gap_need) * 0.4)
+		# to'y kortieji (street_scenes.gd, "motorcade" guruhi): svetoforga bo'ysunmaydi, to'siq sifatida
+		for mc in _motorcade:
+			var dm: Vector2 = mc - mp
+			var am := dm.dot(f)
+			if am > 0.0 and am < 22.0 and absf(dm.cross(f)) < 2.6:
+				target = minf(target, maxf(0.0, (am - 8.0) * 0.5))
 		# o'yinchi
 		var dp := p2 - mp
 		var ap := dp.dot(f)
