@@ -176,6 +176,36 @@ def m_gate(variant):
     return m
 
 
+def m_gate_wood():
+    """gate4: old carved wooden darvoza (o'ymakor eshik): two thick plank leaves with a moulded frame, two raised
+    panels each with an eight-point star rosette, iron studs, a ring knocker, and a small carved lintel beam with
+    a tin top. Natural / oiled wood colour (not the instance gate paint)."""
+    m = Mod("gate4")
+    WD, WDD, WDL = (0.5, 0.33, 0.2, 0), (0.36, 0.23, 0.14, 0), (0.6, 0.42, 0.26, 0)
+    h = GW / 2
+    for x0, x1 in ((-h, -0.01), (0.01, h)):
+        m.box(x0, 0.03, -0.05, x1, GH, 0.05, "paint_brown", WD)
+        for (y0, y1) in ((0.18, 1.0), (1.12, GH - 0.15)):          # raised panels on the street face
+            m.box(x0 + 0.1, y0, 0.05, x1 - 0.1, y1, 0.075, "paint_brown", WDD, skip=("back",))
+            m.box(x0 + 0.15, y0 + 0.05, 0.075, x1 - 0.15, y1 - 0.05, 0.09, "paint_brown", WDL, skip=("back",))
+            kit.star8(m, (x0 + x1) / 2, (y0 + y1) / 2, min(x1 - x0, y1 - y0) * 0.28, 0.09, 0.11, "paint_brown", WDD)
+        for yy in (0.12, 1.06, GH - 0.08):                          # iron studs on the rails
+            for k in range(4):
+                xx = x0 + 0.12 + (x1 - x0 - 0.24) * k / 3
+                m.box(xx - 0.018, yy - 0.018, 0.05, xx + 0.018, yy + 0.018, 0.07, "rail_steel", (0.2, 0.2, 0.2, 0), skip=("back",))
+        kx = x1 - 0.12 if x0 < 0 else x0 + 0.12
+        m.box(kx - 0.04, 1.05, 0.09, kx + 0.04, 1.13, 0.12, "gold", (0.45, 0.36, 0.22, 0))
+    # carved lintel beam + tin drip on top
+    m.box(-h - 0.3, GH, -0.12, h + 0.3, GH + 0.22, 0.14, "paint_brown", WDD)
+    for k in range(9):
+        xx = -h - 0.2 + (GW + 0.4) * k / 8
+        m.box(xx - 0.05, GH + 0.03, 0.14, xx + 0.05, GH + 0.19, 0.17, "paint_brown", WDL, skip=("back",))
+    m.quad((-h - 0.35, GH + 0.22, -0.16), (h + 0.35, GH + 0.22, -0.16), (h + 0.35, GH + 0.3, 0.0), (-h - 0.35, GH + 0.3, 0.0), "corrugated", (0.55, 0.57, 0.56, 0))
+    m.quad((-h - 0.35, GH + 0.3, 0.0), (h + 0.35, GH + 0.3, 0.0), (h + 0.35, GH + 0.22, 0.2), (-h - 0.35, GH + 0.22, 0.2), "corrugated", (0.55, 0.57, 0.56, 0))
+    m.box(-0.05, 0.0, -0.05, 0.05, 0.03, 0.05, "steps", (0.7, 0.68, 0.64, 0))
+    return m
+
+
 def m_post():
     """Gate post 0.45 x 0.45 (brick, plastered, painted in the wall colour), 2.6 m nominal, with a cap."""
     m = Mod("gpost")
@@ -227,11 +257,16 @@ def m_wall(variant):
             a, b = -h + WL * i / 4, -h + WL * (i + 1) / 4
             q = [(a, 0.32, z), (b, 0.32, z), (b, tops[i + 1], z), (a, tops[i], z)]
             m.poly(q if sg > 0 else [q[1], q[0], q[3], q[2]], "plaster", GRIME)
+            if variant in (0, 3):   # white salt tide line where the damp dries out
+                zs = z + sg * 0.002
+                q = [(a, tops[i] - 0.02, zs), (b, tops[i + 1] - 0.02, zs), (b, tops[i + 1] + 0.05, zs), (a, tops[i] + 0.06, zs)]
+                m.poly(q if sg > 0 else [q[1], q[0], q[3], q[2]], "plaster", (0.97, 0.96, 0.93, 0))
         if sg > 0:
             _streak(m, -0.9 + 0.3 * variant, 0.22, yc, 0.7, z)
             _streak(m, 0.6 - 0.2 * variant, 0.16, yc, 0.45, z)
     if variant == 1:      # plaster fallen off: the paxsa (rammed clay) under it
-        m.poly([(0.3, 1.0, WT + 0.003), (0.95, 0.9, WT + 0.003), (1.15, 1.3, WT + 0.003), (0.85, 1.6, WT + 0.003), (0.35, 1.45, WT + 0.003)],
+        m.poly([(0.42, 0.98, WT + 0.003), (0.7, 0.86, WT + 0.003), (1.02, 0.95, WT + 0.003), (1.18, 1.22, WT + 0.003), (1.08, 1.5, WT + 0.003),
+                (0.8, 1.62, WT + 0.003), (0.5, 1.5, WT + 0.003), (0.32, 1.22, WT + 0.003)],
                "plaster", (0.62, 0.5, 0.38, 0))
     if variant == 2:      # small vent hole
         m.box(-0.12, 1.75, WT - 0.001, 0.12, 1.9, WT + 0.002, "rubber", (0.15, 0.14, 0.13, 0), skip=("back",))
@@ -240,6 +275,201 @@ def m_wall(variant):
         m.hcyl(-h - 0.02, h + 0.02, GAS_WY, z, 0.032, "enamel", GAS, seg=4)
         for x in (-0.75, 0.75):
             m.box(x - 0.02, GAS_WY - 0.06, WT, x + 0.02, GAS_WY - 0.03, z, "rail_steel", (0.4, 0.4, 0.4, 0), skip=("back",))
+    return m
+
+
+def m_wall_green(variant):
+    """Garden growing over a street wall from the yard: 0 = grape vine draped over the coping and hanging down
+    the street face, 1 = pomegranate crown above the wall with red fruit. Same frame as m_wall."""
+    m = Mod("wgreen%d" % variant)
+    rng = random.Random(40 + variant)
+    h = WL / 2
+    if variant == 0:
+        for i in range(6):                                  # woody stems over the top
+            x = -h + 0.3 + (WL - 0.6) * i / 5 + rng.uniform(-0.1, 0.1)
+            m.box(x - 0.02, WH - 0.02, -WT - 0.1, x + 0.02, WH + 0.04, WT + 0.06, "wood_boards", (0.36, 0.26, 0.18, 0))
+        for i in range(12):
+            x = -h + 0.15 + (WL - 0.3) * i / 11
+            leaf_cluster(m, rng, x, WH + 0.1, 0.0, 0.25, 5, 1.35)
+            drop = rng.uniform(0.3, 0.9)                     # curtain hanging down the street face
+            for k in range(3):
+                leaf_cluster(m, rng, x + rng.uniform(-0.12, 0.12), WH - 0.1 - drop * (k + 1) / 3, WT + 0.07, 0.1, 1, 1.25)
+    else:
+        # multi-stemmed bush: stems lean out of the yard over the wall (sheared boxes)
+        for (x0, x1, z1) in ((-0.1, -0.55, 0.0), (0.1, 0.25, 0.1), (0.2, 0.8, -0.05)):
+            y0, y1, z0, w = WH - 0.6, WH + 0.9, -WT - 0.35, 0.03
+            P = [(x0 - w, y0, z0), (x0 + w, y0, z0), (x1 + w, y1, z1), (x1 - w, y1, z1)]
+            Q = [(x0 - w, y0, z0 + 2 * w), (x0 + w, y0, z0 + 2 * w), (x1 + w, y1, z1 + 2 * w), (x1 - w, y1, z1 + 2 * w)]
+            m.poly(P[::-1], "wood_boards", (0.34, 0.25, 0.18, 0)); m.poly(Q, "wood_boards", (0.34, 0.25, 0.18, 0))
+        for _ in range(55):                                  # small glossy dark leaves, dense crown
+            leaf_cluster(m, rng, rng.uniform(-1.0, 1.1), rng.uniform(WH + 0.3, WH + 1.35), rng.uniform(-0.4, 0.3), 0.16, 3, 0.75)
+        for _ in range(7):                                   # pomegranates
+            x, y, z = rng.uniform(-0.8, 0.9), rng.uniform(WH + 0.4, WH + 1.0), rng.uniform(-0.15, 0.3)
+            m.box(x - 0.045, y - 0.045, z - 0.045, x + 0.045, y + 0.045, z + 0.045, "enamel", (0.62, 0.1, 0.08, 0))
+    return m
+
+
+def m_emeter():
+    """Electricity meter box on a gate post (street face +z at z = 0): grey steel box, window, seal, cable up."""
+    m = Mod("emeter")
+    m.box(-0.14, -0.2, 0.0, 0.14, 0.2, 0.13, "rail_steel", (0.55, 0.57, 0.56, 0), skip=("back",))
+    m.box(-0.08, 0.02, 0.13, 0.08, 0.12, 0.134, "rubber", (0.25, 0.3, 0.33, 0), skip=("back",))
+    m.box(-0.02, -0.12, 0.13, 0.02, -0.08, 0.14, "enamel", (0.7, 0.1, 0.1, 0), skip=("back",))
+    m.box(-0.015, 0.2, 0.05, 0.015, 1.1, 0.08, "rubber", (0.1, 0.1, 0.1, 0), skip=("back",))
+    return m
+
+
+def m_tandir():
+    """Clay tandir (bread oven) on a brick plinth: a beehive of stacked rings with the mouth on top, soot round
+    the mouth, a little tin lid. Size ~1.2 m."""
+    m = Mod("tandir")
+    BR = (0.95, 0.88, 0.8, 0)
+    m.box(-0.6, 0.0, -0.6, 0.6, 0.45, 0.6, "brick", BR, skip=("bottom",))
+    prof = [(0.5, 0.45), (0.55, 0.65), (0.54, 0.85), (0.48, 1.02), (0.36, 1.15), (0.24, 1.2)]
+    seg = 12
+    for k in range(len(prof) - 1):
+        (r0, y0), (r1, y1) = prof[k], prof[k + 1]
+        for i in range(seg):
+            a0, a1 = math.tau * i / seg, math.tau * (i + 1) / seg
+            c = (0.78, 0.6, 0.44, 0) if k < 3 else (0.6, 0.48, 0.38, 0)
+            m.quad((r0 * math.cos(a0), y0, r0 * math.sin(a0)), (r0 * math.cos(a1), y0, r0 * math.sin(a1)),
+                   (r1 * math.cos(a1), y1, r1 * math.sin(a1)), (r1 * math.cos(a0), y1, r1 * math.sin(a0)), "plaster", c)
+    m.poly([(0.22 * math.cos(math.tau * i / seg), 1.205, 0.22 * math.sin(math.tau * i / seg)) for i in range(seg)][::-1], "rubber", (0.1, 0.09, 0.08, 0))
+    m.cyl(0.42, 0.45, 0.47, 0.35, 0.18, "aluminium", (0.6, 0.6, 0.58, 0), seg=8)     # lid leaning by the oven
+    return m
+
+
+def m_flowerbed():
+    """Gulzor: 3 x 1.2 m bed with a brick rim, roses on short stems and marigolds, frame like the other props."""
+    m = Mod("gulzor")
+    rng = random.Random(11)
+    BR = (0.9, 0.8, 0.72, 0)
+    for (x0, z0, x1, z1) in ((-1.5, -0.6, 1.5, -0.5), (-1.5, 0.5, 1.5, 0.6), (-1.5, -0.5, -1.4, 0.5), (1.4, -0.5, 1.5, 0.5)):
+        m.box(x0, 0.0, z0, x1, 0.18, z1, "brick", BR, skip=("bottom",))
+    m.poly([(-1.4, 0.12, 0.5), (1.4, 0.12, 0.5), (1.4, 0.12, -0.5), (-1.4, 0.12, -0.5)], "bitumen", (0.42, 0.33, 0.25, 0))
+    cols = [(0.75, 0.1, 0.14), (0.9, 0.4, 0.5), (0.95, 0.75, 0.15), (0.95, 0.5, 0.1), (0.95, 0.92, 0.85)]
+    for i in range(16):
+        x, z = rng.uniform(-1.25, 1.25), rng.uniform(-0.35, 0.35)
+        h = rng.uniform(0.35, 0.7)
+        m.box(x - 0.01, 0.12, z - 0.01, x + 0.01, h, z + 0.01, "plaster", (0.2, 0.36, 0.14, 0), skip=("bottom",))
+        leaf_cluster(m, rng, x, h * 0.6, z, 0.06, 2, 0.6)
+        c = rng.choice(cols)
+        r = rng.uniform(0.04, 0.06)
+        m.box(x - r, h, z - r, x + r, h + r * 1.3, z + r, "plaster", (*c, 0))
+    return m
+
+
+def _ds(m, pts, mat, c_out, c_in):
+    """Two-sided fabric: pts CCW seen from the outside get c_out, the reversed face c_in."""
+    m.poly(pts, mat, c_out)
+    m.poly(pts[::-1], mat, c_in)
+
+
+def m_shamiyona():
+    """To'y shamiyonasi (332): 8 x 5 m wedding tent set up in the yard behind the gate. White steel poles, gabled
+    roof of white and red stripes with a cream pleated lining, gold scalloped valance, cream pleated walls on three
+    sides, the street side (+z) open with tied-back curtains; inside a red carpet, two long tables with white cloths,
+    fruit plates and covered chairs with gold sashes. Ridge 3.7 m so it shows over a 2.6 m wall."""
+    m = Mod("shamiyona")
+    rng = random.Random(7)
+    X, Z, EH, RH = 4.0, 2.5, 2.6, 3.7
+    WH = (0.95, 0.94, 0.9, 0)
+    RED = (0.7, 0.1, 0.13, 0)
+    CREAM = (0.93, 0.86, 0.68, 0)
+    GOLD = (0.88, 0.66, 0.2, 0)
+    POLE = (0.9, 0.9, 0.88, 0)
+    for x in (-X, -X / 3, X / 3, X):
+        for z in (-Z, Z):
+            m.cyl(x, 0.0, EH, z, 0.035, "aluminium", POLE, seg=6, caps=False)
+        m.cyl(x, EH, RH, 0.0, 0.03, "aluminium", POLE, seg=6, caps=False)   # ridge prop
+    # roof: 8 stripes per slope along x
+    n = 8
+    for i in range(n):
+        x0, x1 = -X - 0.15 + (2 * X + 0.3) * i / n, -X - 0.15 + (2 * X + 0.3) * (i + 1) / n
+        c = WH if i % 2 == 0 else RED
+        _ds(m, [(x0, EH, Z + 0.15), (x1, EH, Z + 0.15), (x1, RH, 0.0), (x0, RH, 0.0)], "plaster", c, CREAM)
+        _ds(m, [(x1, EH, -Z - 0.15), (x0, EH, -Z - 0.15), (x0, RH, 0.0), (x1, RH, 0.0)], "plaster", c, CREAM)
+    for sx in (-1, 1):   # gable triangles
+        tri = [(sx * (X + 0.15), EH, -Z - 0.15), (sx * (X + 0.15), EH, Z + 0.15), (sx * (X + 0.15), RH, 0.0)]
+        _ds(m, tri if sx > 0 else tri[::-1], "plaster", WH, CREAM)
+    # scalloped gold valance hanging under the eaves, all four sides
+    def valance(p0, p1, teeth):
+        (ax, az), (bx, bz) = p0, p1
+        for k in range(teeth):
+            t0, t1, tm = k / teeth, (k + 1) / teeth, (k + 0.5) / teeth
+            q0 = (ax + (bx - ax) * t0, az + (bz - az) * t0)
+            q1 = (ax + (bx - ax) * t1, az + (bz - az) * t1)
+            qm = (ax + (bx - ax) * tm, az + (bz - az) * tm)
+            pts = [(q0[0], EH, q0[1]), (q0[0], EH - 0.22, q0[1]), (qm[0], EH - 0.36, qm[1]), (q1[0], EH - 0.22, q1[1]), (q1[0], EH, q1[1])]
+            _ds(m, pts[::-1], "plaster", GOLD, GOLD)
+    E = X + 0.15, Z + 0.15
+    valance((-E[0], E[1]), (E[0], E[1]), 16)
+    valance((E[0], -E[1]), (-E[0], -E[1]), 16)
+    valance((E[0], E[1]), (E[0], -E[1]), 10)
+    valance((-E[0], -E[1]), (-E[0], E[1]), 10)
+    # pleated walls: back (-z) and both ends, zigzag 0.06 deep
+    def pleats(p0, p1, nrm, k):
+        (ax, az), (bx, bz) = p0, p1
+        for j in range(k):
+            t0, t1 = j / k, (j + 1) / k
+            o0 = 0.06 if j % 2 else 0.0
+            o1 = 0.0 if j % 2 else 0.06
+            a = (ax + (bx - ax) * t0 + nrm[0] * o0, az + (bz - az) * t0 + nrm[1] * o0)
+            b = (ax + (bx - ax) * t1 + nrm[0] * o1, az + (bz - az) * t1 + nrm[1] * o1)
+            _ds(m, [(a[0], 0.02, a[1]), (b[0], 0.02, b[1]), (b[0], EH - 0.2, b[1]), (a[0], EH - 0.2, a[1])], "plaster", CREAM, CREAM)
+    pleats((X, -Z), (-X, -Z), (0, -1), 32)
+    pleats((-X, -Z), (-X, Z), (-1, 0), 20)
+    pleats((X, Z), (X, -Z), (1, 0), 20)
+    # tied-back curtain bundles at the open front corners + gold tie
+    for x in (-X + 0.25, X - 0.25):
+        m.box(x - 0.18, 0.02, Z - 0.12, x + 0.18, EH - 0.2, Z + 0.02, "plaster", CREAM)
+        m.box(x - 0.2, 1.1, Z - 0.14, x + 0.2, 1.2, Z + 0.04, "plaster", GOLD)
+    # carpet with a border
+    m.poly([(-X + 0.1, 0.045, Z - 0.1), (X - 0.1, 0.045, Z - 0.1), (X - 0.1, 0.045, -Z + 0.1), (-X + 0.1, 0.045, -Z + 0.1)], "plaster", (0.62, 0.2, 0.16, 0))
+    m.poly([(-X + 0.4, 0.05, Z - 0.4), (X - 0.4, 0.05, Z - 0.4), (X - 0.4, 0.05, -Z + 0.4), (-X + 0.4, 0.05, -Z + 0.4)], "plaster", (0.46, 0.07, 0.1, 0))
+    fruit = [(0.85, 0.15, 0.12), (0.95, 0.7, 0.15), (0.45, 0.62, 0.2), (0.5, 0.18, 0.4)]
+    for tz in (-0.85, 0.85):
+        m.box(-3.0, 0.0, tz - 0.4, 3.0, 0.76, tz + 0.4, "plaster", WH, skip=("bottom",))   # cloth to the floor
+        for i in range(6):
+            px = -2.5 + i
+            m.box(px - 0.17, 0.76, tz - 0.17, px + 0.17, 0.79, tz + 0.17, "plaster", (0.97, 0.97, 0.95, 0))
+            for _ in range(3):
+                fx, fz = px + rng.uniform(-0.08, 0.08), tz + rng.uniform(-0.08, 0.08)
+                r = 0.045
+                m.box(fx - r, 0.79, fz - r, fx + r, 0.79 + 2 * r, fz + r, "plaster", (*rng.choice(fruit), 0))
+        for side in (-1, 1):
+            cz = tz + side * 0.62
+            for i in range(10):
+                cx = -2.7 + i * 0.6
+                m.box(cx - 0.2, 0.05, cz - 0.2, cx + 0.2, 0.47, cz + 0.2, "plaster", WH, skip=("bottom",))   # covered seat
+                b0, b1 = (cz + side * 0.14, cz + side * 0.2)
+                zo, zi = max(b0, b1), min(b0, b1)
+                # tapered covered back, leaning 4 cm outwards at the top
+                lean = side * 0.04
+                bot = [(cx - 0.2, 0.47), (cx + 0.2, 0.47)]
+                top = [(cx - 0.15, 1.0), (cx + 0.15, 1.0)]
+                for zz, flip in ((zo, side > 0), (zi, side < 0)):
+                    q = [(bot[0][0], 0.47, zz), (bot[1][0], 0.47, zz), (top[1][0], 1.0, zz + lean), (top[0][0], 1.0, zz + lean)]
+                    m.poly(q if flip else q[::-1], "plaster", WH)
+                m.quad((cx - 0.15, 1.0, zi + lean), (cx - 0.15, 1.0, zo + lean), (cx + 0.15, 1.0, zo + lean), (cx + 0.15, 1.0, zi + lean), "plaster", WH)
+                for sx in (-1, 1):
+                    q = [(cx + sx * 0.2, 0.47, zi), (cx + sx * 0.2, 0.47, zo), (cx + sx * 0.15, 1.0, zo + lean), (cx + sx * 0.15, 1.0, zi + lean)]
+                    m.poly(q if sx < 0 else q[::-1], "plaster", WH)
+                # gold sash with a bow on the outer face
+                zb = zo + 0.012 if side > 0 else zi - 0.012
+                yb, lb = 0.66, side * 0.0145
+                band = [(cx - 0.185, yb - 0.04, zb), (cx + 0.185, yb - 0.04, zb), (cx + 0.18, yb + 0.04, zb + lb), (cx - 0.18, yb + 0.04, zb + lb)]
+                m.poly(band if side > 0 else band[::-1], "plaster", GOLD)
+                for sx in (-1, 1):
+                    bow = [(cx, yb, zb + 0.022 * side), (cx + sx * 0.09, yb + 0.06, zb + 0.022 * side), (cx + sx * 0.09, yb - 0.06, zb + 0.022 * side)]
+                    m.poly(bow if (sx < 0) == (side > 0) else bow[::-1], "plaster", GOLD)
+                    tail = [(cx, yb, zb + 0.022 * side), (cx + sx * 0.05, yb - 0.2, zb + 0.022 * side), (cx + sx * 0.01, yb - 0.2, zb + 0.022 * side)]
+                    m.poly(tail if (sx > 0) == (side > 0) else tail[::-1], "plaster", GOLD)
+    # string of warm bulbs under the ridge and along both eaves
+    for zl, yl in ((0.0, RH - 0.12), (-Z + 0.2, EH - 0.05), (Z - 0.2, EH - 0.05)):
+        for i in range(14):
+            x = -X + 0.3 + i * (2 * X - 0.6) / 13
+            m.box(x - 0.03, yl - 0.07, zl - 0.03, x + 0.03, yl - 0.01, zl + 0.03, "plastic_white", (1.0, 0.85, 0.45, 0))
     return m
 
 
@@ -257,14 +487,14 @@ def m_gas_bend():
     return m
 
 
-def leaf_cluster(m, rng, cx, cy, cz, r, n):
+def leaf_cluster(m, rng, cx, cy, cz, r, n, size=1.0):
     """Vine leaves: small rotated double-sided cards around a point (grape leaves are big: 12-18 cm)."""
     greens = [(0.22, 0.42, 0.14), (0.3, 0.5, 0.16), (0.18, 0.36, 0.12), (0.36, 0.52, 0.2), (0.26, 0.46, 0.1)]
     for _ in range(n):
         x = cx + rng.uniform(-r, r)
         z = cz + rng.uniform(-r, r)
         y = cy + rng.uniform(-0.12, 0.08)
-        s = rng.uniform(0.13, 0.22)
+        s = rng.uniform(0.13, 0.22) * size
         a = rng.uniform(0, math.tau)
         tilt = rng.uniform(-0.6, 0.6)
         ca, sa = math.cos(a), math.sin(a)
@@ -465,7 +695,7 @@ def main():
     out = argv[0] if argv else "assets/bldkit/mh.glb"
     bpy.ops.wm.read_factory_settings(use_empty=True)
     import houses
-    mods = [m_gate(v) for v in range(4)] + [m_post(), m_suri(), m_firewood(), m_tap(), m_gate_canopy()] + [m_wall(v) for v in range(4)] + [m_gas_bend()] + houses.house_mods()
+    mods = [m_gate(v) for v in range(4)] + [m_gate_wood(), m_post(), m_suri(), m_firewood(), m_tap(), m_gate_canopy()] + [m_wall(v) for v in range(4)] + [m_gas_bend(), m_wall_green(0), m_wall_green(1), m_emeter(), m_tandir(), m_flowerbed(), m_shamiyona()] + houses.house_mods()
     mats = kit.make_mats()
     tris = 0
     for i, m in enumerate(mods):

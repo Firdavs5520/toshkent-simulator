@@ -101,7 +101,7 @@ func _load_meshes(kit: String, ps: PackedScene) -> void:
 ## Mahalla darvozasi (osm_city._tile_walls dan): a..b ochiq joy, ht devor balandligi, inn hovli ichiga qaragan
 ## normal. Darvoza tavaqalari (4 xil naqsh), ikki ustun va ba'zi hovlilarda darvoza ortida tok ostidagi so'ri.
 ## mh.glb bo'lmasa false qaytaradi (xarita o'z oddiy darvozasini quradi). obbs bo'sh = so'ri qo'yilmaydi.
-func put_gate(batch: Batch, a: Vector2, b: Vector2, ht: float, col: Color, gate_col: Color, seed_v: int, inn: Vector2, obbs: Array) -> bool:
+func put_gate(batch: Batch, a: Vector2, b: Vector2, ht: float, col: Color, gate_col: Color, seed_v: int, inn: Vector2, obbs: Array, road_free := Callable()) -> bool:
 	if not meshes.has("mh/gate0"):
 		return false
 	var L := a.distance_to(b)
@@ -118,6 +118,8 @@ func put_gate(batch: Batch, a: Vector2, b: Vector2, ht: float, col: Color, gate_
 	var gw := L - 0.8
 	var gh := ht + 0.15
 	var v := h32(seed_v, 31) % 4
+	if meshes.has("mh/gate4") and hf(seed_v, 30) < 0.2:   # eski o'ymakor yog'och darvoza
+		v = 4
 	var gc := Color(gate_col.r, gate_col.g, gate_col.b, hf(seed_v, 32))
 	batch.put("mh/gate%d" % v, Transform3D(Basis(x3 * (gw / 2.2), Vector3.UP * (gh / 2.2), z3), Vector3(mid.x, 0, mid.y)), gc)
 	# darvoza ayvoni (32): har ikkinchi-uchinchi darvoza ustida kichik tunuka soyabon, o'ymakor kronshteynlarda
@@ -130,10 +132,30 @@ func put_gate(batch: Batch, a: Vector2, b: Vector2, ht: float, col: Color, gate_
 		batch.put("mh/gasu", Transform3D(Basis(x3 * (L / 3.0), Vector3.UP * (gh + 0.6 - gy), z3), Vector3(cm.x, gy, cm.y)), Color(1, 1, 1, 0))
 	var pc := Color(col.r, col.g, col.b, 0.5)
 	var pb := Basis(x3, Vector3.UP * ((ht + 0.35) / 2.6), z3)
-	for e in [(a + b) * 0.5 - Vector2(x3.x, x3.z) * (L * 0.5 - 0.2), (a + b) * 0.5 + Vector2(x3.x, x3.z) * (L * 0.5 - 0.2)]:
+	var posts := [(a + b) * 0.5 - Vector2(x3.x, x3.z) * (L * 0.5 - 0.2), (a + b) * 0.5 + Vector2(x3.x, x3.z) * (L * 0.5 - 0.2)]
+	for e in posts:
 		batch.put("mh/gpost", Transform3D(pb, Vector3(e.x, 0, e.y)), pc)
+	# elektr hisoblagich qutisi darvoza ustunining ko'cha yuzida
+	if meshes.has("mh/emeter") and hf(seed_v, 41) < 0.7:
+		var ep: Vector2 = posts[h32(seed_v, 42) % 2]
+		var eo := ep + Vector2(z3.x, z3.z) * 0.235
+		batch.put("mh/emeter", Transform3D(Basis(x3, Vector3.UP, z3), Vector3(eo.x, 1.45, eo.y)), Color(1, 1, 1, 0))
+	# to'y shamiyonasi (332): ~3% hovlida darvoza ortida 8x5 m chodir, tomi devordan oshib ko'rinadi
+	var toy := false
+	if not obbs.is_empty() and meshes.has("mh/shamiyona") and hf(seed_v, 48) < 0.03:
+		var tc := mid + inw * 3.4
+		var tx := Vector2(x3.x, x3.z)
+		toy = true
+		for u in [-4.3, -2.0, 0.0, 2.0, 4.3]:
+			for w in [-2.6, 0.0, 2.6]:
+				var tp: Vector2 = tc + tx * float(u) + inw * float(w)
+				if _obb_hit(tp, obbs) or (road_free.is_valid() and not road_free.call(tp)):
+					toy = false
+		if toy:
+			var tz := Vector3(-inw.x, 0, -inw.y)
+			batch.put("mh/shamiyona", Transform3D(Basis(Vector3.UP.cross(tz), Vector3.UP, tz), Vector3(tc.x, 0, tc.y)), Color(1, 1, 1, 0))
 	# hovli devori yonida: qishga o'tin/ko'mir, burchakda suv krani va chelak
-	if not obbs.is_empty():
+	if not obbs.is_empty() and not toy:
 		var in3 := Vector3(inw.x, 0, inw.y)
 		var bx := Vector3.UP.cross(in3)
 		var bx2 := Vector2(bx.x, bx.z)
@@ -145,8 +167,16 @@ func put_gate(batch: Batch, a: Vector2, b: Vector2, ht: float, col: Color, gate_
 			var tp := mid + inw * 1.2 + bx2 * (L * 0.5 + 1.6)
 			if not _obb_hit(tp, obbs):
 				batch.put("mh/tap", Transform3D(Basis(bx, Vector3.UP, in3), Vector3(tp.x, 0, tp.y)), Color(1, 1, 1, 0))
+	# hovli burchagida tandir yoki gulzor (darvozadan 2.5 m ichkarida, so'rining qarama-qarshi tomonida)
+	if not obbs.is_empty() and not toy and meshes.has("mh/tandir"):
+		var sd := 1.6 if hf(seed_v, 34) < 0.5 else -1.6
+		var q := mid + inw * 2.6 + Vector2(x3.x, x3.z) * (sd + signf(sd) * 1.2)
+		var pick := hf(seed_v, 47)
+		var key := "mh/tandir" if pick < 0.3 else ("mh/gulzor" if pick < 0.65 else "")
+		if key != "" and not _obb_hit(q, obbs) and not _obb_hit(q + inw * 1.0, obbs) and not _obb_hit(q - Vector2(x3.x, x3.z) * 1.6, obbs) and not _obb_hit(q + Vector2(x3.x, x3.z) * 1.6, obbs):
+			batch.put(key, Transform3D(Basis(x3, Vector3.UP, z3), Vector3(q.x, 0, q.y)), Color(1, 1, 1, 0))
 	# so'ri: darvozadan 4 m ichkarida, bino ichiga tushmasa
-	if not obbs.is_empty() and hf(seed_v, 33) < 0.5 and meshes.has("mh/suri"):
+	if not obbs.is_empty() and not toy and hf(seed_v, 33) < 0.5 and meshes.has("mh/suri"):
 		var side := -1.6 if hf(seed_v, 34) < 0.5 else 1.6
 		var c := mid + inw * 4.2 + Vector2(x3.x, x3.z) * side
 		var ok_s := true
@@ -162,7 +192,7 @@ func put_gate(batch: Batch, a: Vector2, b: Vector2, ht: float, col: Color, gate_
 
 ## Eski shahar hovli uylari (tools/bldkit/houses.py): model qaysi o'lchamga qurilgan (uzun tomon, chuqurlik).
 ## +z = ko'cha tomoni, -z = hovli (ayvon). Uzoqda "_lo" varianti (HOUSE_NEAR dan nari).
-const HOUSE_DIMS := {"h0": Vector2(10.0, 8.0), "h1": Vector2(11.0, 8.0), "h2": Vector2(10.0, 8.0), "h3": Vector2(11.0, 8.0), "h4": Vector2(10.0, 8.0), "h5": Vector2(11.0, 8.0), "h6": Vector2(10.0, 8.0)}
+const HOUSE_DIMS := {"h0": Vector2(10.0, 8.0), "h1": Vector2(11.0, 8.0), "h2": Vector2(10.0, 8.0), "h3": Vector2(11.0, 8.0), "h4": Vector2(10.0, 8.0), "h5": Vector2(11.0, 8.0), "h6": Vector2(10.0, 8.0), "h7": Vector2(10.0, 8.0), "h8": Vector2(11.0, 8.0), "h9": Vector2(11.0, 8.0)}
 const HOUSE_NEAR := 140.0
 const HOUSE_LO := 260.0       # undan nari eng yengil "_far" quti (~40 uchburchak)
 ## Eski shahar devor bo'yoqlari: ohak oq, krem, och havorang, och yashil, och oxra.
@@ -190,6 +220,9 @@ func put_wall(batch: Batch, a: Vector2, b: Vector2, ht: float, col: Color, seed_
 	batch.set_cell(mid)
 	var t := Transform3D(Basis(Vector3(d.x, 0, d.y) * ((L + 0.1) / 3.0), Vector3.UP * (ht / 2.6), z3), Vector3(mid.x, 0, mid.y))
 	batch.put("mh/wall%d" % v, t, Color(col.r, col.g, col.b, hf(seed_v, 52)))
+	# hovlidan oshib chiqqan tok yoki anor (har 5-6 bo'lakdan biri)
+	if street != Vector2.ZERO and meshes.has("mh/wgreen0") and hf(seed_v, 53) < 0.18:
+		batch.put("mh/wgreen%d" % (h32(seed_v, 54) % 2), t, Color(1, 1, 1, 0))
 	return true
 
 
@@ -201,6 +234,14 @@ func put_house(batch: Batch, obb: Array, street: Vector2, two: bool, seed_v: int
 	var L := float(obb[3]); var W := float(obb[4])
 	var names := ["h0", "h1", "h2", "h4", "h5", "h6", "h0", "h1"]
 	var nm: String = "h3" if two else names[h32(seed_v, 41) % names.size()]
+	if two and meshes.has("mh/h9") and hf(seed_v, 46) < 0.3:   # boy hovli: oq ustunli ikki qavatli
+		nm = "h9"
+	# kam uchraydigan uylar: tashlandiq (~3%) va qurilayotgan (~4%)
+	var rare := hf(seed_v, 45)
+	if not two and rare < 0.03 and meshes.has("mh/h7"):
+		nm = "h7"
+	elif rare > 0.96 and meshes.has("mh/h8"):
+		nm = "h8"
 	var d: Vector2 = HOUSE_DIMS[nm]
 	var sx := L / d.x; var sz := W / d.y
 	if sx < 0.6 or sx > 1.8 or sz < 0.55 or sz > 1.6:

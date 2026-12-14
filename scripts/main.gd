@@ -467,6 +467,8 @@ func _boot() -> void:
 		_fest_shots()
 	elif "--stopshots" in args:
 		_stop_shots()
+	elif "--bustest" in args:
+		_bus_test()
 	elif "--glass2shots" in args:
 		_glass2_shots()
 	elif "--glass3shots" in args:
@@ -1466,6 +1468,7 @@ func start_game(slot: int, fresh: bool) -> void:
 		# Ko'zgu sozlamasi (creator.gd) yoki odatiy qahramon
 		state.hero = Hero.sanitize(pending_hero) if not pending_hero.is_empty() else Hero.default_hero()
 		pending_hero = {}
+		state.weight = 75.0 + float(state.hero["body"]["weight"]) * 25.0   # Ko'zgu vazni = o'yindagi vazn
 	elif not state.hero.is_empty():
 		state.hero = Hero.sanitize(state.hero)
 	foot.set_hero(state.hero)
@@ -4043,6 +4046,72 @@ func _life_test() -> void:
 	get_tree().quit()
 
 ## Bekat tablosi, jadval, bekatdagi taksichi va avtobus (64, 65): /tmp/stop_N.png
+## Haqiqiy avtobus (city.buses) bilan to'liq safar: bekatda kutish, chiqish, yo'l kira, manzil bekatida tushish.
+func _bus_test() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 9.0
+	state.money = 50000
+	_exit_car()
+	await get_tree().create_timer(2.0).timeout
+	var bs = city.get("buses")
+	if bs == null or bs.lines.is_empty():
+		print("BUSTEST FAIL no buses")
+		get_tree().quit()
+		return
+	var sp := Vector2(foot.global_position.x, foot.global_position.z)
+	var near: Array = bs.stops_near(sp, 900.0)
+	if near.is_empty():
+		print("BUSTEST FAIL no stop near spawn")
+		get_tree().quit()
+		return
+	var stop: Dictionary = near[0]
+	# manzil: shu bekatdan o'tadigan yo'nalishda 3 bekat keyingisi
+	var dest := Vector2.INF
+	for ln in bs.lines:
+		if not ln["ref"] in stop["refs"]:
+			continue
+		var sts: Array = ln["stops"]
+		for i in sts.size():
+			if (sts[i]["p"] as Vector2).distance_to(stop["p"]) < 40.0 and i + 3 < sts.size():
+				dest = sts[i + 3]["p"]
+				break
+		if dest != Vector2.INF:
+			break
+	if dest == Vector2.INF:
+		print("BUSTEST FAIL no dest")
+		get_tree().quit()
+		return
+	waypoint = dest
+	foot.global_position = Vector3(stop["p"].x, city.Y_WALK + 0.3, stop["p"].y)
+	foot.reset_physics_interpolation()
+	await get_tree().create_timer(0.5).timeout
+	print("BUSTEST stop ", stop["name"], " refs ", stop["refs"], " prompt: ", transport.prompt(foot.global_position))
+	print("BUSTEST request ", transport.interact(), " bus ", transport._rbus)
+	Engine.time_scale = 4.0
+	var t := 0.0
+	while not transport._rb_here and t < 120.0:
+		await get_tree().create_timer(1.0).timeout
+		t += 1.0
+		if int(t) % 15 == 0 and is_instance_valid(transport._rbus):
+			var bd: Dictionary = bs._dict(transport._rbus)
+			print("BUSTEST t=", t, " bus ", transport._rbus.global_position, " state ", bd.get("state"), " d=", Vector2(transport._rbus.global_position.x, transport._rbus.global_position.z).distance_to(stop["p"]))
+		foot.global_position = Vector3(stop["p"].x, city.Y_WALK + 0.3, stop["p"].y)
+	print("BUSTEST arrived=", transport._rb_here, " after ", t, " s; prompt: ", transport.prompt(foot.global_position))
+	var m0 := int(state.money)
+	print("BUSTEST board ", transport.interact(), " riding=", bs.riding != null, " paid ", m0 - int(state.money), " top ", hud.top_info())
+	var alighted := [false, ""]
+	bs.player_alighted.connect(func(_p, nm): alighted[0] = true; alighted[1] = nm)
+	t = 0.0
+	while not alighted[0] and t < 600.0:
+		await get_tree().create_timer(1.0).timeout
+		t += 1.0
+	Engine.time_scale = 1.0
+	var fp := Vector2(foot.global_position.x, foot.global_position.z)
+	print("BUSTEST alighted=", alighted[0], " at ", alighted[1], " dist_to_dest ", fp.distance_to(dest), " visible ", foot.visible, " bus_stat ", state.stats.get("bus", 0))
+	print("BUSTEST RESULT ", "OK" if alighted[0] and fp.distance_to(dest) < 60.0 and m0 - int(state.money) == 2000 else "FAIL")
+	get_tree().quit()
+
 func _stop_shots() -> void:
 	var only_taxi := OS.get_environment("STOP_ONLY") == "taxi"
 	start_game(3, true)
@@ -4964,15 +5033,28 @@ func _crowd_shots() -> void:
 			Humanoid.play(h, String(h.get_meta("idle")) if row == 0 else String(h.get_meta("walk")))
 	free_cam = true
 	foot.visible = false
+	car.visible = false
+	hud.visible = false
 	for k in 2:
-		cam.position = base + Vector3(0, 1.4, -2.5 + k * 3.0)
+		cam.position = base + Vector3(0, 1.5, -1.0 + k * 3.0)
 		cam.look_at(base + Vector3(0, 1.0, 5.0 + k * 3.0), Vector3.UP)
 		await get_tree().create_timer(1.2).timeout
+		hud.visible = false
 		await _shot("/tmp/crowd_%d.png" % k)
 	cam.position = base + Vector3(-2.4, 1.5, 3.2)
 	cam.look_at(base + Vector3(-2.4, 1.3, 5.0), Vector3.UP)
 	await get_tree().create_timer(0.4).timeout
 	await _shot("/tmp/crowd_close.png")
+	# yon ko'rinish: bo'y, qomat, qorin farqi ko'rinsin
+	for h in get_children():
+		if h is Node3D and h.has_meta("ap") and absf((h as Node3D).position.z - (base.z + 5.0)) < 0.1:
+			(h as Node3D).rotation.y = PI / 2.0
+			Humanoid.play(h, "Idle")
+	cam.position = base + Vector3(0, 1.0, -0.5)
+	cam.look_at(base + Vector3(0, 0.95, 5.0), Vector3.UP)
+	await get_tree().create_timer(1.0).timeout
+	hud.visible = false
+	await _shot("/tmp/crowd_side.png")
 	print("CROWD ok")
 	get_tree().quit()
 

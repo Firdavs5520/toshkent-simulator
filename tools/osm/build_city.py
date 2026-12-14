@@ -607,7 +607,9 @@ def add_walls(h, edges, blds):
         last = None
         for i, c in enumerate(cands):
             key = c[3]
-            if bad[i] or (last is not None and (last[0] != key or last[1] != i - 1)):
+            # a run must stay continuous: offset curves of looping edges can jump, which drew km-long walls
+            jump = bool(run) and math.dist(run[-1][0][1], c[0][0]) > 1.0
+            if bad[i] or jump or (last is not None and (last[0] != key or last[1] != i - 1)):
                 if len(run) >= 3:
                     h.lines.append({"kind": kind, "pts": [run[0][0][0]] + [r[0][1] for r in run], "w": ht, "name": "gen"})
                     n += 1

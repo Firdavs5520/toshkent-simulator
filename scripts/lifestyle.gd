@@ -101,6 +101,14 @@ func food_effect(name: String) -> void:
 func _apply_body() -> void:
 	var w: float = float(main.state.weight)
 	main.foot.run_mult = clampf(1.12 - (w - 72.0) * 0.012, 0.75, 1.12)
+	var h: Dictionary = main.state.hero
+	if not h.is_empty():
+		# Ko'zgu qahramoni: vazn gavda surgichiga o'tadi (model cho'zilmaydi), sezilarli o'zgarishda qayta quriladi
+		var nw := clampf((w - 75.0) / 25.0, -0.6, 1.0)
+		if absf(float(h["body"]["weight"]) - nw) > 0.04:
+			h["body"]["weight"] = nw
+			main.foot.set_hero(h)
+		return
 	if main.foot.model:
 		var k := clampf(1.0 + (w - 75.0) * 0.012, 0.85, 1.45)
 		main.foot.model.scale = Vector3(k, 1.0, k)
@@ -118,6 +126,11 @@ func train() -> String:
 	st.weight = maxf(58.0, float(st.weight) - 0.7)
 	st.hour = fmod(float(st.hour) + 1.0, 24.0)
 	main.acts.add_xp("stamina", 3.0)
+	if not st.hero.is_empty():
+		# sport zalida mushak asta-sekin o'sadi (~30 mashg'ulotda to'liq)
+		var b: Dictionary = st.hero["body"]
+		b["muscle"] = minf(1.0, float(b["muscle"]) + 0.035)
+		main.foot.set_hero(st.hero)
 	_apply_body()
 	bump(6.0, "sport")
 	main.econ.event("gym")
