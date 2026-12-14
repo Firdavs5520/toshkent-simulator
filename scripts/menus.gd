@@ -12,6 +12,7 @@ const GameState = preload("res://scripts/game_state.gd")
 const Glass = preload("res://scripts/glass.gd")
 const Sound = preload("res://scripts/sound.gd")
 const Neo = preload("res://scripts/ui_neo.gd")
+const Creator = preload("res://scripts/creator.gd")
 
 var main
 var cur := ""
@@ -466,7 +467,7 @@ func _main_menu_neo() -> void:
 	if last > 0:
 		var inf := GameState.slot_info(last)
 		items.append([Lang.t("O'yinni davom ettirish"), Lang.t("Oxirgi saqlash") + ": " + inf.get_slice(" · ", 1), false, func(): main.start_game(last, false)])
-	items.append([Lang.t("Yangi o'yin"), Lang.t("Toshkentda yangi hayot: avtovokzaldan boshlanadi"), false, func(): _show("slots_new")])
+	items.append([Lang.t("Yangi o'yin"), Lang.t("Toshkentda yangi hayot: eski shahardan boshlanadi"), false, func(): _show("slots_new")])
 	items.append([Lang.t("Yuklash"), Lang.t("10 ta saqlash joyi"), false, func(): _show("slots_load")])
 	items.append([Lang.t("Onlayn rejim"), "", true, Callable()])
 	items.append([Lang.t("Sozlamalar"), Lang.t("Grafika, ovoz, boshqaruv, HUD"), false, func(): _show("settings")])
@@ -685,6 +686,18 @@ func _last_slot() -> int:
 				best = s
 	return best
 
+## Ko'zgu (creator.gd): yangi o'yindan oldin qahramonni sozlash. Tayyor -> o'yin shu qahramon bilan boshlanadi.
+func _creator(sl: int) -> void:
+	_clear()
+	cur = "creator"
+	var cr = Creator.new(main.pending_hero)
+	add_child(cr)
+	panel_node = cr
+	cr.done.connect(func(h: Dictionary):
+		main.pending_hero = h
+		main.start_game(sl, true))
+	cr.cancelled.connect(func(): _show("slots_new", false))
+
 func _slots(fresh: bool) -> void:
 	_slot_screen(Lang.t("Yangi o'yin") if fresh else Lang.t("Yuklash"), "new" if fresh else "load")
 
@@ -720,7 +733,9 @@ func _slot_screen(title: String, how: String) -> void:
 				_toast(Lang.t("Saqlandi") + ": %d" % sl)
 				_refresh()
 			elif how == "new" and info != "":
-				_confirm(Lang.t("Bu joyda o'yin bor. Ustidan yozilsinmi?"), func(): main.start_game(sl, true))
+				_confirm(Lang.t("Bu joyda o'yin bor. Ustidan yozilsinmi?"), func(): _creator(sl))
+			elif how == "new":
+				_creator(sl)
 			else:
 				main.start_game(sl, how == "new"))
 		row.add_child(card)
