@@ -32,6 +32,10 @@ var tune_engine := 0
 var surf_k := 1.0            # yo'l qoplamasi tutishi (1 asfalt), 0.3 s da yangilanadi
 var surf_name := "asfalt"
 var _surf_t := 0.0
+## Shina turi (1049): "yozgi", "qishki", "eski". Qorda yozgi/eski shina ko'p sirpanadi.
+var tyre := "yozgi"
+var rough := 0.0             # yo'l notekisligi 0..1 (1051): tosh yo'l, tuproq, chuqurlar
+var _bump_d := 0.0
 var tail_light: OmniLight3D   # orqa qizil: tormozda yorqin, kechasi xira
 var lamp_f: Array[OmniLight3D] = []   # fara oynasini yorituvchi kichik chiroqlar
 var lamp_r: Array[OmniLight3D] = []
@@ -276,6 +280,7 @@ func drive(delta: float, inp: Dictionary, fuel: float, health: float) -> float:
 	position.x = clampf(position.x, -bound, bound)
 	position.z = clampf(position.z, -bound, bound)
 	var sp := absf(v)
+	_bumps(delta, sp)
 	if is_two():
 		model.rotation.z = lerpf(model.rotation.z, -steer * minf(1.0, sp / maxf(dyn.top, 1.0)) * 0.42, minf(1.0, delta * 6.0))
 		model.rotation.x = 0.0
@@ -388,11 +393,14 @@ func _surface(delta: float) -> void:
 	var m = get_tree().current_scene if is_inside_tree() else null
 	if m == null or not bool(m.get("real_map")) or m.get("city") == null or m.city.get("graph") == null:
 		return
+	var wx = m.get("weather")
+	var tk := tyre_grip(tyre, String(wx.weather) if wx != null and wx.get("weather") != null else "")
 	var g = m.city.graph
 	var r: Dictionary = g.nearest_road(Vector2(position.x, position.z), 60.0, 0)
 	if r.is_empty():
 		surf_name = "tuproq"
-		surf_k = surface_grip("", "", true)
+		surf_k = surface_grip("", "", true) * tk
+		rough = surface_rough("", "", true)
 		return
 	var e: int = int(r["edge"])
 	var half := (float(g.e_f[e]) + float(g.e_bk[e])) * float(g.e_lw[e]) * 0.5 + float(g.e_med[e]) * 0.5
@@ -400,7 +408,8 @@ func _surface(delta: float) -> void:
 	var sf: String = g.e_sf[e] if e < g.e_sf.size() else ""
 	var sm: String = g.e_sm[e] if e < g.e_sm.size() else ""
 	surf_name = "tuproq" if off else (sf if sf != "" else "asfalt")
-	surf_k = surface_grip(sf, sm, off)
+	surf_k = surface_grip(sf, sm, off) * tk
+	rough = surface_rough(sf, sm, off)
 
 ## Qoplama tutish koeffitsienti: asfalt 1, tosh/beton biroz kam, tuproq/o't 0.7, yomon yo'l yana kam.
 static func surface_grip(sf: String, sm: String, offroad: bool) -> float:
@@ -411,6 +420,41 @@ static func surface_grip(sf: String, sm: String, offroad: bool) -> float:
 	if sm in ["bad", "very_bad", "horrible", "very_horrible"]:
 		k *= 0.92
 	return k
+
+## Shina va ob-havo (main.gd car.grip allaqachon yomg'ir 0.75 / qor 0.5 beradi; bu shunga nisbatan):
+## qishki shina qorda ancha yaxshi, quruqda biroz kam; eski shina hamma joyda yomonroq.
+static func tyre_grip(t: String, w: String) -> float:
+	var wet := w.contains("Yomg")
+	var snow := w.contains("Qor")
+	match t:
+		"qishki":
+			return 1.6 if snow else (1.05 if wet else 0.95)
+		"eski":
+			return 0.9 if snow else (0.85 if wet else 0.88)
+	return 1.0
+
+## Qoplama notekisligi 0..1: asfalt 0, tosh yo'l 0.8, tuproq 0.7; yomon holat qo'shimcha.
+static func surface_rough(sf: String, sm: String, offroad: bool) -> float:
+	if offroad:
+		return 0.75
+	var k: float = {"asphalt": 0.0, "concrete": 0.1, "paving_stones": 0.4, "sett": 0.75, "cobblestone": 0.9,
+		"compacted": 0.45, "gravel": 0.6, "fine_gravel": 0.5, "unpaved": 0.65, "dirt": 0.7, "ground": 0.7, "grass": 0.6, "sand": 0.5}.get(sf, 0.0)
+	if sm in ["bad", "very_bad", "horrible", "very_horrible"]:
+		k += 0.35
+	return minf(1.0, k)
+
+## Notekis yo'lda kuzov tebranadi (1051): har 0.7-2.5 m da kichik turtki, tezlik bilan kuchayadi.
+func _bumps(delta: float, sp: float) -> void:
+	if rough <= 0.0 or sp < 1.5 or is_two():
+		return
+	_bump_d -= sp * delta
+	if _bump_d > 0.0:
+		return
+	_bump_d = randf_range(0.7, 2.5)
+	var k := rough * minf(1.0, sp / 14.0)
+	var hole := randf() < 0.06 * rough   # ba'zan chuqur: kattaroq silkinish
+	var a := 0.55 if hole else 0.16
+	dyn.bump(randf_range(-1.0, 1.0) * a * k, randf_range(-1.0, 1.0) * a * 0.8 * k)
 
 static var _ao: StandardMaterial3D
 ## Yumaloq qorong'i dog' (markazi to'q, chetlari yo'qoladi): g'ildiraklar ostida yer bilan bog'lanish.

@@ -161,8 +161,8 @@ func start(k: String) -> void:
 		"taxi":
 			var a := _rand_place(pp)
 			var b := _rand_place(a[1], 250.0)
-			stages = [{"pos": a[1], "name": a[0], "text": "Yo'lovchi kutmoqda: %s" % a[0], "stop": true, "wait": 1.5, "msg": "Yo'lovchi o'tirdi"},
-				{"pos": b[1], "name": b[0], "text": "Yo'lovchini %sga olib boring" % b[0], "stop": true, "wait": 1.0}]
+			stages = [{"pos": a[1], "name": a[0], "text": "Yo'lovchi kutmoqda: %s" % a[0], "stop": true, "wait": 1.5, "msg": "Yo'lovchi o'tirdi", "load": 75.0},
+				{"pos": b[1], "name": b[0], "text": "Yo'lovchini %sga olib boring" % b[0], "stop": true, "wait": 1.0, "load": 0.0}]
 			pay = int(12000 + a[1].distance_to(b[1]) * 70)
 		"delivery":
 			var post: Vector3 = main.city.poi_nodes["post"]
@@ -216,8 +216,8 @@ func start(k: String) -> void:
 			# yuk tashish (236): Chorsudan chekka hududlarga
 			main.set_temp_vehicle(3, "")
 			var dst: Vector2 = main.on_road(main.real_xy([Vector2(-470, 470), Vector2(470, -470), Vector2(-470, -300), Vector2(470, 300)][randi() % 4]))
-			stages = [{"pos": main.on_road(main.real_xy(Vector2(360, 305))), "name": "Chorsu bozori", "text": "Yuk: Chorsu bozoridan mahsulot oling", "stop": true, "wait": 4.0, "msg": "Yuk ortildi. Ehtiyot haydang!"},
-				{"pos": dst, "name": "Ombor", "text": "Yukni omborga yetkazing (urilsangiz pul kamayadi)", "stop": true, "wait": 3.0}]
+			stages = [{"pos": main.on_road(main.real_xy(Vector2(360, 305))), "name": "Chorsu bozori", "text": "Yuk: Chorsu bozoridan mahsulot oling", "stop": true, "wait": 4.0, "msg": "Yuk ortildi. Ehtiyot haydang!", "load": 600.0},
+				{"pos": dst, "name": "Ombor", "text": "Yukni omborga yetkazing (urilsangiz pul kamayadi)", "stop": true, "wait": 3.0, "load": 0.0}]
 			pay = 220000
 		"patrol":
 			# militsiya patruli (85, 23): faqat guvohnoma va pasport bilan
@@ -342,6 +342,8 @@ func fail(reason: String) -> void:
 	stop(true)
 
 func stop(restore := true) -> void:
+	if main.car != null:
+		main.car.dyn.load_kg = 0.0
 	if kind in ["damoq", "ambulance", "wedding", "fire", "truck", "patrol"] and restore:
 		main.restore_vehicle()
 	if kind == "school":
@@ -414,6 +416,8 @@ func _sl_process(delta: float) -> void:
 	main.hud.set_hint("")
 	if s.has("msg"):
 		main.hud.toast(s["msg"])
+	if s.has("load") and main.car != null:
+		main.car.dyn.load_kg = float(s["load"])   # yo'lovchi / yuk og'irligi (1052)
 	if int(s.get("wanted", 0)) > 0:
 		main.police.violation("Katta o'g'irlik", int(s["wanted"]), 0, true)
 	cur += 1
