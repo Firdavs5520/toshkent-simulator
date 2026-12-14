@@ -123,6 +123,7 @@ func build() -> void:
 	await _yield()
 	_build_plazas()
 	_map_data_osm()
+	_build_cross_grid()
 	_near_stop(Vector2.ZERO, 0.0)     # bekat to'rini asosiy oqimda quramiz (fon oqimlar faqat o'qiydi)
 	_areas_global()
 	_water_global()
@@ -1196,6 +1197,7 @@ func _fill_tile(node: Node3D, k: String) -> void:
 	_tile_buildings(node, td.get("b", []))
 	_tile_trees(node, k, td)
 	_tile_stops(node, k)
+	_tile_crossings(node, k)
 	_tile_walls(node, k, td.get("l", []))
 	_tile_old_lanes(node, k, td)
 	_tile_gas_pipes(node, k, td.get("l", []))
@@ -1336,9 +1338,9 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 			var fa := 0.0
 			var fb := 0.0
 			if pi == 0 and a_j:
-				fa = (1.0 if zebra and _zebra_ok(full, s0 + 1.5, e) else 0.0) + (2.0 if a_sig else 0.0)
+				fa = (1.0 if zebra and _zebra_ok(full, s0 + 1.5, e) and _zebra_real(full, s0 + 2.5, cls) else 0.0) + (2.0 if a_sig else 0.0)
 			if pi == npieces - 1 and b_j:
-				fb = (1.0 if zebra and _zebra_ok(full, s1 - 1.5, e) else 0.0) + (2.0 if b_sig else 0.0)
+				fb = (1.0 if zebra and _zebra_ok(full, s1 - 1.5, e) and _zebra_real(full, s1 - 2.5, cls) else 0.0) + (2.0 if b_sig else 0.0)
 			if md > 0.0 and f > 0 and bk > 0:
 				# chap qatnov qismi (b -> a), o'ng (a -> b)
 				road.road_ribbon(line, -cw / 2.0, -md / 2.0, Y_ROAD, bk, bk, lw, lined, plen_real, fa if fa < 2.0 else fa, fb, cls)
@@ -1885,6 +1887,9 @@ func _model_fit(kind: int, levels: int, h: float, poly: PackedVector2Array, obb:
 const KIT_PAINT := [Color(1.0, 0.95, 0.84), Color(0.97, 0.9, 0.78), Color(1.0, 0.99, 0.96), Color(1.0, 0.9, 0.86),
 	Color(1.0, 0.96, 0.78), Color(0.93, 0.95, 0.87), Color(0.98, 0.93, 0.86), Color(0.9, 0.94, 0.98)]
 
+## g'isht rangi: atlas g'ishti sarg'ish, shuning uchun oqqa yaqin tuslar (to'q tus to'q sariq bo'lib ketadi)
+const BRICK_TINT := [Color8(250, 244, 234), Color8(255, 250, 244), Color8(240, 232, 222), Color8(248, 238, 230), Color8(236, 236, 232)]
+
 func _kit_paint(seed_v: int, cell: Vector2i) -> Color:
 	var pi := seed_v % KIT_PAINT.size()
 	if ((seed_v / 7) % 991) / 991.0 < 0.65:
@@ -1896,14 +1901,22 @@ func _kit_paint(seed_v: int, cell: Vector2i) -> Color:
 ## Panel uylar: 2-6 qavat = p5 (Chilonzor "xrushchyovka"lari), 7-16 qavat = p9 (lojiyali, beton panjarali).
 func _kit_building(kb, roofs: _Mesh, faces: PackedVector3Array, kind: int, lv: int,
 		poly: PackedVector2Array, obb: Array, seed_v: int) -> bool:
-	if kb == null or kind != KIND_PANEL or lv < 2 or lv > 16:
+	if kb == null:
 		return false
-	var kname := "p5" if lv <= 6 else "p9"
-	if not kit.dims.has(kname):
+	var shx := HOUSE_KIT_AREA.has_point(Vector2(float(obb[0]), float(obb[1])))
+	var kname := ""
+	if kind == KIND_PANEL and lv >= 2 and lv <= 16:
+		kname = "p5" if lv <= 6 else "p9"
+	elif shx and lv >= 1 and lv <= 16 and (kind == KIND_LOW or kind == KIND_COMMERCIAL or kind == KIND_PUBLIC or (kind == KIND_PANEL and lv < 2)):
+		kname = "b4" if lv <= 6 else "p9"   # Shayxontohur: g'isht uylar, do'kon, maktab, idora (tools/bldkit/kit.py build_b4)
+	if kname == "" or not kit.dims.has(kname):
 		return false
-	if float(obb[3]) < 9.0 or float(obb[4]) < 6.0 or _rectness(poly, obb) < 0.8:
+	# Shayxontohurda L va egri izli binolar ham modul bilan (qirra bo'yicha quriladi), boshqa joyda faqat to'rtburchak
+	if float(obb[3]) < 9.0 or float(obb[4]) < 6.0 or _rectness(poly, obb) < (0.25 if shx else 0.8):
 		return false
 	var col := _kit_paint(seed_v, Vector2i(floori(float(obb[0]) / 350.0), floori(float(obb[1]) / 350.0)))
+	if kname == "b4":
+		col = (BRICK_TINT[seed_v % BRICK_TINT.size()] as Color)
 	var g = graph
 	var rd := func(p: Vector2, _o: Vector2) -> float:
 		var r: Dictionary = g.nearest_road(p, 60.0, 1)
@@ -2766,6 +2779,18 @@ func road_cls(e: int) -> int:
 		return _cls_cache[e]
 	var c := 0
 	var p: Vector2 = graph.e_pts[e][0]
+	var sf: String = graph.e_sf[e] if e < graph.e_sf.size() else ""
+	if SHX.has_point(p) and sf != "":
+		# OSM da qoplama yozilgan bo'lsa o'shani olamiz (haqiqiy ko'cha qanday bo'lsa shunday)
+		if sf in ["unpaved", "dirt", "ground", "gravel", "compacted", "fine_gravel", "earth", "mud", "sand", "pebblestone", "grass"]:
+			c = 1
+		elif sf in ["paving_stones", "sett", "cobblestone", "unhewn_cobblestone", "bricks", "stone", "paving_stones:30"]:
+			c = 7
+		elif sf.begins_with("concrete"):
+			c = 6
+	if c != 0:
+		_cls_cache[e] = c
+		return c
 	if SHX.has_point(p):
 		var rank: int = graph.e_rank[e]
 		var h := (e * 2654435761) % 100
@@ -3271,6 +3296,93 @@ static func _area(pg: PackedVector2Array) -> float:
 
 
 ## Zebra faqat o'z qatnov qismida: chorraha murakkab bo'lib, zebra joyi boshqa ko'chaning ustiga tushsa chizilmaydi.
+## Shayxontohurda zebra faqat OSM dagi haqiqiy piyoda o'tish joyi bor joyda (12 m ichida, belgili yoki svetoforli).
+func _zebra_real(line: PackedVector2Array, d: float, cls: int) -> bool:
+	if cls == 0:
+		return true
+	var q: Vector2 = RoadGraph.sample(line, d)[0]
+	for c in _crossings_near(q, 12.0):
+		if int(c[2]) >= 1:
+			return true
+	return false
+
+
+var _cross_grid := {}
+
+## OSM crossings (build_city.py "crossings": [x, z, tur]) 64 m katakli to'rda; asosiy oqimda quriladi.
+func _crossings_near(p: Vector2, r: float) -> Array:
+	var out := []
+	var c := Vector2i(floori(p.x / 64.0), floori(p.y / 64.0))
+	for dx in range(-1, 2):
+		for dy in range(-1, 2):
+			for q in _cross_grid.get(c + Vector2i(dx, dy), []):
+				if Vector2(q[0], q[1]).distance_to(p) < r:
+					out.append(q)
+	return out
+
+
+func _build_cross_grid() -> void:
+	for q in doc.get("crossings", []):
+		var kk := Vector2i(floori(float(q[0]) / 64.0), floori(float(q[1]) / 64.0))
+		if not _cross_grid.has(kk):
+			_cross_grid[kk] = []
+		(_cross_grid[kk] as Array).append(q)
+
+
+var _zebra_mat: StandardMaterial3D
+
+## Chorrahadan uzoqdagi haqiqiy zebralar (ko'cha o'rtasida, maktab, bozor, masjid oldida): yo'l ustiga oq yo'llar.
+func _tile_crossings(node: Node3D, k: String) -> void:
+	if _cross_grid.is_empty():
+		return
+	var zm := _Mesh.new()
+	var tk := k.split(",")
+	var c0 := Vector2(float(tk[0]) * TILE, float(tk[1]) * TILE)
+	var seen := {}
+	for cx in range(floori(c0.x / 64.0), floori((c0.x + TILE) / 64.0) + 1):
+		for cy in range(floori(c0.y / 64.0), floori((c0.y + TILE) / 64.0) + 1):
+			for q in _cross_grid.get(Vector2i(cx, cy), []):
+				var p := Vector2(q[0], q[1])
+				if int(q[2]) < 1 or tile_key(p) != k or not SHX.has_point(p) or seen.has(p):
+					continue
+				seen[p] = true
+				var r: Dictionary = graph.nearest_road(p, 8.0, 1)
+				if r.is_empty():
+					continue
+				var e: int = r["edge"]
+				if road_cls(e) < 3 or graph.e_sw[e] <= 0.0:
+					continue
+				var pt: Vector2 = r["point"]
+				# chorraha yonidagilarini shader o'zi chizadi
+				var na: Vector2 = graph.node_pos[graph.e_a[e]]
+				var nb: Vector2 = graph.node_pos[graph.e_b[e]]
+				var cut: Vector2 = graph.e_cut[e]
+				if pt.distance_to(na) < cut.x + 6.0 or pt.distance_to(nb) < cut.y + 6.0:
+					continue
+				var d: Vector2 = r["dir"]
+				var rt := Vector2(-d.y, d.x)
+				var hw: float = graph.carriage_width(e) * 0.5 - 0.4
+				var x := -hw
+				while x < hw - 0.3:
+					var a := pt + rt * x - d * 1.7
+					var b := pt + rt * (x + 0.5) - d * 1.7
+					var poly := PackedVector2Array([a, b, b + d * 3.4, a + d * 3.4])
+					zm.tris(poly, PackedInt32Array([0, 1, 2, 0, 2, 3]), Y_ROAD + 0.006)
+					x += 1.1
+	if zm.v.is_empty():
+		return
+	if _zebra_mat == null:
+		_zebra_mat = StandardMaterial3D.new()
+		_zebra_mat.albedo_texture = noise_color(0.09, Color(0.62, 0.62, 0.6), Color(0.86, 0.86, 0.82), 128)
+		_zebra_mat.uv1_triplanar = true
+		_zebra_mat.uv1_world_triplanar = true
+		_zebra_mat.uv1_scale = Vector3(0.4, 0.4, 0.4)
+		_zebra_mat.roughness = 0.7
+	var mi := _add_mesh(node, zm.commit(), _zebra_mat, false)
+	if mi:
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
 func _zebra_ok(line: PackedVector2Array, d: float, e: int) -> bool:
 	var sp: Array = RoadGraph.sample(line, d)
 	var q: Vector2 = sp[0]
