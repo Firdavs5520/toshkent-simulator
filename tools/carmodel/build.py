@@ -63,10 +63,15 @@ for ob in bpy.context.scene.objects:
             ob.data.set_sharp_from_angle(angle=math.radians(38))
         except Exception as e:
             pass
+VAR = args[args.index("variant") + 1] if "variant" in args else ""
+if VAR:
+    import variants
+    V = variants.apply(VAR, root)
+    print("VARIANT", VAR, variants.report(V))
 tris = sum(sum(len(p.vertices) - 2 for p in ob.data.polygons) for ob in bpy.context.scene.objects if ob.type == 'MESH')
 print("TOTAL tris", tris, "time", time.time() - t0)
 os.makedirs("/tmp/cv", exist_ok=True)
-bpy.ops.wm.save_as_mainfile(filepath="/tmp/cv/kobra.blend")
+bpy.ops.wm.save_as_mainfile(filepath="/tmp/cv/%s.blend" % (VAR or "kobra"))
 if "export" in args:
     out = args[args.index("export") + 1]
     for ob in bpy.context.scene.objects:
@@ -78,4 +83,4 @@ views = [a for a in args if a in __import__("preview").VIEWS]
 if views:
     import preview
     cam = preview.setup(20, (800, 450))
-    preview.shoot(cam, views, "/tmp/cv", "k_")
+    preview.shoot(cam, views, "/tmp/cv", (VAR or "kobra")[:1] + "_")
