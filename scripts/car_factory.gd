@@ -7,7 +7,7 @@ extends RefCounted
 
 const SPECS := [
 	{"name": "Kobra", "kind": "oilaviy sedan", "col": Color(0.95, 0.95, 0.94), "L": 4.5, "W": 1.75, "max": 33.0, "acc": 9.0, "shape": "sedan", "price": 0, "tank": 45.0},
-	{"name": "Neksus", "kind": "klassik sedan", "col": Color(0.55, 0.59, 0.62), "L": 4.34, "W": 1.69, "max": 30.0, "acc": 8.0, "shape": "sedan", "price": 60000000, "tank": 48.0},
+	{"name": "Neksus", "kind": "klassik sedan", "col": Color(0.55, 0.59, 0.62), "L": 4.48, "W": 1.66, "max": 30.0, "acc": 8.0, "shape": "sedan", "price": 60000000, "tank": 48.0},
 	{"name": "Uchqun", "kind": "kichik xetchbek", "col": Color(0.82, 0.21, 0.18), "L": 3.64, "W": 1.59, "max": 28.0, "acc": 8.5, "shape": "hatch", "price": 45000000, "tank": 35.0},
 	{"name": "Damoq", "kind": "mikroavtobus", "col": Color(0.95, 0.95, 0.93), "L": 3.7, "W": 1.45, "max": 24.0, "acc": 6.5, "shape": "van", "price": 50000000, "tank": 38.0},
 	{"name": "Matis", "kind": "juda kichik mashina", "col": Color(0.44, 0.69, 0.29), "L": 3.46, "W": 1.49, "max": 26.0, "acc": 8.0, "shape": "hatch", "price": 30000000, "tank": 35.0},
@@ -256,7 +256,8 @@ const MODEL_FIX := {
 	# kobra: o'zimiz noldan chizgan model (tools/carmodel, Blender skripti): g'ildiraklar, eshiklar va rul alohida tugunlar
 	"kobra": {"yaw": 0.0, "glb_wheels": true, "cabin_fixed": true, "cabin": {"hip": Vector3(0.37, 0.53, -0.15), "eye": Vector3(0.37, 1.22, -0.26),
 		"wheel": Vector3(0.37, 0.90, 0.323), "wheel_tilt": -0.42}, "badges": [0.735, 0.95], "plates": [0.44, 0.565]},
-	"neksus": {"yaw": 0.0, "glb_wheels": true, "cabin_fixed": true, "cabin": {"hip": Vector3(0.361, 0.514, -0.108), "eye": Vector3(0.361, 1.213, -0.212), "wheel": Vector3(0.361, 0.873, 0.337), "wheel_tilt": -0.42}, "badges": [0.713, 0.921], "plates": [0.427, 0.548]},
+	# Neksus: tayyor CC BY model (sMoKi), tools/carmodel/import_ready.py bilan eshik/g'ildirak/salon qo'shilgan
+	"neksus": {"yaw": 0.0, "glb_wheels": true, "cabin_fixed": true, "cabin": {"hip": Vector3(0.37, 0.502, -0.124), "eye": Vector3(0.37, 1.193, -0.234), "wheel": Vector3(0.37, 0.764, 0.317), "wheel_tilt": -0.42}, "badges": [0.64, 0.86], "plates": [0.40, 0.72]},
 	"uchqun": {"yaw": 0.0, "glb_wheels": true, "cabin_fixed": true, "cabin": {"hip": Vector3(0.339, 0.498, -0.246), "eye": Vector3(0.339, 1.204, -0.343), "wheel": Vector3(0.339, 0.846, 0.171), "wheel_tilt": -0.42}, "badges": [0.691, 0.893], "plates": [0.414, 0.531]},
 	"damoq": {"yaw": PI, "cabin": {"hip": Vector3(0.32, 0.85, 0.95)}, "wheel_a": 0.0, "badges": [0.8, 1.0], "plates": [0.55, 0.84]},
 	"matis": {"yaw": 0.0, "glb_wheels": true, "cabin_fixed": true, "cabin": {"hip": Vector3(0.318, 0.461, -0.243), "eye": Vector3(0.318, 1.144, -0.343), "wheel": Vector3(0.318, 0.783, 0.189), "wheel_tilt": -0.42}, "badges": [0.639, 0.827], "plates": [0.383, 0.492]},
@@ -265,16 +266,45 @@ const OWN_GLB := "res://assets/cars/kobra.glb"
 const KOBRA_L := 4.5
 
 ## O'z modelimizdagi "paint" materialini kerakli rangga almashtiradi (tuning rangi ham ishlaydi).
-static func _repaint(n: Node, col: Color) -> void:
+static func _repaint(n: Node, col: Color, mask := "") -> void:
 	if n is MeshInstance3D:
 		var mi := n as MeshInstance3D
 		if mi.mesh != null:
 			for i in mi.mesh.get_surface_count():
 				var m := mi.mesh.surface_get_material(i)
-				if m != null and String(m.resource_name).to_lower().begins_with("paint"):
+				if m == null:
+					continue
+				var mn := String(m.resource_name).to_lower()
+				if mn.begins_with("painttex"):
+					var pm := _paint_tex(m, col, mask)
+					if pm:
+						mi.set_surface_override_material(i, pm)
+				elif mn.begins_with("paint"):
 					mi.set_surface_override_material(i, paint(col))
 	for ch in n.get_children():
-		_repaint(ch, col)
+		_repaint(ch, col, mask)
+
+## Tayyor modelning teksturali kuzovi: maska (<model>_mask.png) ostidagi och kulrang joy rangga ko'paytiriladi,
+## zang, iflos, rezina va chiroqlar o'z holicha qoladi.
+static var _ptex := {}
+static func _paint_tex(m: Material, col: Color, mpath: String) -> Material:
+	var base := m as BaseMaterial3D
+	if base == null:
+		return null
+	var key := str(base.get_instance_id()) + str(col)
+	if _ptex.has(key):
+		return _ptex[key]
+	if mpath == "" or not ResourceLoader.exists(mpath):
+		return null
+	var d := base.duplicate() as BaseMaterial3D
+	var im := Image.create(4, 4, false, Image.FORMAT_RGB8)
+	im.fill(col)
+	d.detail_enabled = true
+	d.detail_mask = load(mpath)
+	d.detail_albedo = ImageTexture.create_from_image(im)
+	d.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+	_ptex[key] = d
+	return d
 
 const LOGO_WORDS := ["logo", "badge", "emblem", "chevrolet", "daewoo", "chevy", "znachok", "emblema"]
 static var _models := {}
@@ -755,7 +785,7 @@ static func build(spec: Dictionary, taxi := false, extra := "", tuning := {}) ->
 		glb = OWN_GLB
 	if (extra == "" or extra == "police") and ResourceLoader.exists(glb):
 		var model := real_model(glb, spec)
-		_repaint(model, Color(0.96, 0.96, 0.95) if extra == "police" else tuning.get("color", spec["col"]))
+		_repaint(model, Color(0.96, 0.96, 0.95) if extra == "police" else tuning.get("color", spec["col"]), glb.get_basename() + "_mask.png")
 		body_root.add_child(model)
 		var ptxt0: String = tuning.get("plate", "") if tuning.get("plate", "") != "" else plate_text(extra)
 		var hl0: float = float(model.get_meta("len", spec["L"])) / 2.0
