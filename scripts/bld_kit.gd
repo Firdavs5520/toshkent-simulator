@@ -118,6 +118,8 @@ func put_gate(batch: Batch, a: Vector2, b: Vector2, ht: float, col: Color, gate_
 	var gw := L - 0.8
 	var gh := ht + 0.15
 	var v := h32(seed_v, 31) % 4
+	if meshes.has("mh/gate4") and hf(seed_v, 30) < 0.2:   # eski o'ymakor yog'och darvoza
+		v = 4
 	var gc := Color(gate_col.r, gate_col.g, gate_col.b, hf(seed_v, 32))
 	batch.put("mh/gate%d" % v, Transform3D(Basis(x3 * (gw / 2.2), Vector3.UP * (gh / 2.2), z3), Vector3(mid.x, 0, mid.y)), gc)
 	# darvoza ayvoni (32): har ikkinchi-uchinchi darvoza ustida kichik tunuka soyabon, o'ymakor kronshteynlarda
@@ -168,7 +170,7 @@ func put_gate(batch: Batch, a: Vector2, b: Vector2, ht: float, col: Color, gate_
 
 ## Eski shahar hovli uylari (tools/bldkit/houses.py): model qaysi o'lchamga qurilgan (uzun tomon, chuqurlik).
 ## +z = ko'cha tomoni, -z = hovli (ayvon). Uzoqda "_lo" varianti (HOUSE_NEAR dan nari).
-const HOUSE_DIMS := {"h0": Vector2(10.0, 8.0), "h1": Vector2(11.0, 8.0), "h2": Vector2(10.0, 8.0), "h3": Vector2(11.0, 8.0), "h4": Vector2(10.0, 8.0), "h5": Vector2(11.0, 8.0), "h6": Vector2(10.0, 8.0)}
+const HOUSE_DIMS := {"h0": Vector2(10.0, 8.0), "h1": Vector2(11.0, 8.0), "h2": Vector2(10.0, 8.0), "h3": Vector2(11.0, 8.0), "h4": Vector2(10.0, 8.0), "h5": Vector2(11.0, 8.0), "h6": Vector2(10.0, 8.0), "h7": Vector2(10.0, 8.0), "h8": Vector2(11.0, 8.0)}
 const HOUSE_NEAR := 140.0
 const HOUSE_LO := 260.0       # undan nari eng yengil "_far" quti (~40 uchburchak)
 ## Eski shahar devor bo'yoqlari: ohak oq, krem, och havorang, och yashil, och oxra.
@@ -210,6 +212,12 @@ func put_house(batch: Batch, obb: Array, street: Vector2, two: bool, seed_v: int
 	var L := float(obb[3]); var W := float(obb[4])
 	var names := ["h0", "h1", "h2", "h4", "h5", "h6", "h0", "h1"]
 	var nm: String = "h3" if two else names[h32(seed_v, 41) % names.size()]
+	# kam uchraydigan uylar: tashlandiq (~3%) va qurilayotgan (~4%)
+	var rare := hf(seed_v, 45)
+	if not two and rare < 0.03 and meshes.has("mh/h7"):
+		nm = "h7"
+	elif rare > 0.96 and meshes.has("mh/h8"):
+		nm = "h8"
 	var d: Vector2 = HOUSE_DIMS[nm]
 	var sx := L / d.x; var sz := W / d.y
 	if sx < 0.6 or sx > 1.8 or sz < 0.55 or sz > 1.6:

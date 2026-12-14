@@ -345,8 +345,8 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 ## E. Shayxontohur binolari va mahalla uylari (326-465, navbat 2)
 
 326. [Q] Oddiy mahalla uylari real 3D: paxsa va g'isht devor, tom (shifer, temir), ayvon — BIN (qisman)
-327. [Q] Mahalla uyining 6 xil turi: bir qavatli eski, ikki qavatli yangi, qurilayotgan, sotuvdagi, tashlandiq, boy hovli — BIN
-328. [Q] Darvozalar: temir naqshli (4 tur bor), yog'och o'ymakor, oddiy temir varaq — rangi har xil — BIN
+327. [Q] Mahalla uyining 6 xil turi: bir qavatli eski, ikki qavatli yangi, qurilayotgan, sotuvdagi, tashlandiq, boy hovli — BIN (qisman)
+328. [Q] Darvozalar: temir naqshli (4 tur bor), yog'och o'ymakor, oddiy temir varaq — rangi har xil — BIN (bajarildi)
 329. [Q] 32-band: darvoza ustidagi kichik ayvon va o'ymakor yog'och eshiklar — BIN (qisman)
 330. [Q] Uy devorlarida ko'chgan suvoq, ostidan paxsa ko'rinadi (31-band) — BIN (bajarildi)
 331. [Q] Devor tagida namlik dog'i va oq tuz izi (185-188 bandlar, buildings ulushi) — BIN (bajarildi)

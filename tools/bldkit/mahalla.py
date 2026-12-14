@@ -176,6 +176,36 @@ def m_gate(variant):
     return m
 
 
+def m_gate_wood():
+    """gate4: old carved wooden darvoza (o'ymakor eshik): two thick plank leaves with a moulded frame, two raised
+    panels each with an eight-point star rosette, iron studs, a ring knocker, and a small carved lintel beam with
+    a tin top. Natural / oiled wood colour (not the instance gate paint)."""
+    m = Mod("gate4")
+    WD, WDD, WDL = (0.5, 0.33, 0.2, 0), (0.36, 0.23, 0.14, 0), (0.6, 0.42, 0.26, 0)
+    h = GW / 2
+    for x0, x1 in ((-h, -0.01), (0.01, h)):
+        m.box(x0, 0.03, -0.05, x1, GH, 0.05, "paint_brown", WD)
+        for (y0, y1) in ((0.18, 1.0), (1.12, GH - 0.15)):          # raised panels on the street face
+            m.box(x0 + 0.1, y0, 0.05, x1 - 0.1, y1, 0.075, "paint_brown", WDD, skip=("back",))
+            m.box(x0 + 0.15, y0 + 0.05, 0.075, x1 - 0.15, y1 - 0.05, 0.09, "paint_brown", WDL, skip=("back",))
+            kit.star8(m, (x0 + x1) / 2, (y0 + y1) / 2, min(x1 - x0, y1 - y0) * 0.28, 0.09, 0.11, "paint_brown", WDD)
+        for yy in (0.12, 1.06, GH - 0.08):                          # iron studs on the rails
+            for k in range(4):
+                xx = x0 + 0.12 + (x1 - x0 - 0.24) * k / 3
+                m.box(xx - 0.018, yy - 0.018, 0.05, xx + 0.018, yy + 0.018, 0.07, "rail_steel", (0.2, 0.2, 0.2, 0), skip=("back",))
+        kx = x1 - 0.12 if x0 < 0 else x0 + 0.12
+        m.box(kx - 0.04, 1.05, 0.09, kx + 0.04, 1.13, 0.12, "gold", (0.45, 0.36, 0.22, 0))
+    # carved lintel beam + tin drip on top
+    m.box(-h - 0.3, GH, -0.12, h + 0.3, GH + 0.22, 0.14, "paint_brown", WDD)
+    for k in range(9):
+        xx = -h - 0.2 + (GW + 0.4) * k / 8
+        m.box(xx - 0.05, GH + 0.03, 0.14, xx + 0.05, GH + 0.19, 0.17, "paint_brown", WDL, skip=("back",))
+    m.quad((-h - 0.35, GH + 0.22, -0.16), (h + 0.35, GH + 0.22, -0.16), (h + 0.35, GH + 0.3, 0.0), (-h - 0.35, GH + 0.3, 0.0), "corrugated", (0.55, 0.57, 0.56, 0))
+    m.quad((-h - 0.35, GH + 0.3, 0.0), (h + 0.35, GH + 0.3, 0.0), (h + 0.35, GH + 0.22, 0.2), (-h - 0.35, GH + 0.22, 0.2), "corrugated", (0.55, 0.57, 0.56, 0))
+    m.box(-0.05, 0.0, -0.05, 0.05, 0.03, 0.05, "steps", (0.7, 0.68, 0.64, 0))
+    return m
+
+
 def m_post():
     """Gate post 0.45 x 0.45 (brick, plastered, painted in the wall colour), 2.6 m nominal, with a cap."""
     m = Mod("gpost")
@@ -511,7 +541,7 @@ def main():
     out = argv[0] if argv else "assets/bldkit/mh.glb"
     bpy.ops.wm.read_factory_settings(use_empty=True)
     import houses
-    mods = [m_gate(v) for v in range(4)] + [m_post(), m_suri(), m_firewood(), m_tap(), m_gate_canopy()] + [m_wall(v) for v in range(4)] + [m_gas_bend(), m_wall_green(0), m_wall_green(1), m_emeter()] + houses.house_mods()
+    mods = [m_gate(v) for v in range(4)] + [m_gate_wood(), m_post(), m_suri(), m_firewood(), m_tap(), m_gate_canopy()] + [m_wall(v) for v in range(4)] + [m_gas_bend(), m_wall_green(0), m_wall_green(1), m_emeter()] + houses.house_mods()
     mats = kit.make_mats()
     tris = 0
     for i, m in enumerate(mods):
