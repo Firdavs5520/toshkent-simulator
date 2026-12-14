@@ -207,7 +207,8 @@ func _boot() -> void:
 		# qo'lda quriladigan joylar o'rnidagi OSM binolari olib tashlanadi (stadion, vokzal, bog', Chorsu bozori)
 		for rc in RESERVED:
 			city.reserve(Vector2(rc[0], rc[1]), rc[2])
-	city.build()
+	await city.build()
+	_boot_us = Time.get_ticks_usec()
 	menus.show_loading(0.45, Lang.t("Shahar qurilmoqda"))
 	await _frames(1)
 	if real_map:
@@ -246,9 +247,11 @@ func _boot() -> void:
 	traffic = OsmTraffic.new() if real_map else Traffic.new()
 	add_child(traffic)
 	traffic.setup(city, self, float(settings.data["traffic"]))
+	await _frames(1)   # Windows "javob bermayapti" demasin
 	peds = OsmPeds.new() if real_map else Peds.new()
 	add_child(peds)
 	peds.setup(city, self, int(140 * float(settings.data["traffic"])))
+	await _frames(1)   # Windows "javob bermayapti" demasin
 	police = Police.new()
 	add_child(police)
 	police.setup(self)
@@ -282,6 +285,7 @@ func _boot() -> void:
 	world.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(world)
 	world.setup(self)
+	await _frames(1)   # Windows "javob bermayapti" demasin
 	tablo = BusTablo.new()
 	add_child(tablo)
 	tablo.setup(self)
@@ -293,6 +297,7 @@ func _boot() -> void:
 	street.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(street)
 	street.setup(self)
+	await _frames(1)   # Windows "javob bermayapti" demasin
 	story = Story.new()
 	story.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(story)
@@ -312,12 +317,15 @@ func _boot() -> void:
 	places.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(places)
 	places.setup(self)
+	await _frames(1)   # Windows "javob bermayapti" demasin
 	interiors = Interiors.new()
 	add_child(interiors)
 	interiors.setup(self)
+	await _frames(1)   # Windows "javob bermayapti" demasin
 	decor = Decor.new()
 	add_child(decor)
 	decor.setup(city, self)
+	await _frames(1)   # Windows "javob bermayapti" demasin
 	bazaar = Bazaar.new()
 	add_child(bazaar)
 	bazaar.setup(self)
@@ -338,6 +346,7 @@ func _boot() -> void:
 	ui_root.add_child(hud)
 	ui_root.move_child(hud, 0)
 	hud.setup(self, city)
+	await _frames(1)   # Windows "javob bermayapti" demasin
 	hud.visible = false
 	radial = Radial.new()
 	ui_root.add_child(radial)
@@ -350,6 +359,7 @@ func _boot() -> void:
 	radars.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(radars)
 	radars.setup(self)
+	await _frames(1)   # Windows "javob bermayapti" demasin
 	drive_hud = DriveHud.new()
 	ui_root.add_child(drive_hud)
 	ui_root.move_child(drive_hud, 1)
@@ -363,6 +373,8 @@ func _boot() -> void:
 	menus.show_loading(1.0, "Tayyor")
 	await _frames(1)
 	booted = true
+	_boot_us = 0
+	print("BOOT tayyor: %.1f s, eng uzun bo'lak %.0f ms" % [Time.get_ticks_msec() / 1000.0, boot_worst_ms])
 	settings.boot_end()
 	if settings.safe_mode:
 		hud.toast(Lang.t("Oldingi safar o'yin oxirigacha ochilmadi: grafika pasaytirildi (Sozlamalarda o'zgartirsa bo'ladi)"), UI.GOLD)
@@ -984,9 +996,18 @@ func _hud_shots() -> void:
 		await _shot("/tmp/hud_ichkari.png")
 	get_tree().quit()
 
+var _boot_us := 0
+var boot_worst_ms := 0.0
 func _frames(n: int) -> void:
+	# yuklash paytidagi eng uzun "javobsiz" bo'lak (Windows 5 s dan keyin "javob bermayapti" deydi)
+	if _boot_us > 0:
+		var ms := float(Time.get_ticks_usec() - _boot_us) / 1000.0
+		boot_worst_ms = maxf(boot_worst_ms, ms)
+		if ms > 500.0:
+			print("BOOT uzun bo'lak %.0f ms" % ms)
 	for i in n:
 		await get_tree().process_frame
+	_boot_us = Time.get_ticks_usec()
 
 ## Shaderlarni oldindan tayyorlash: kamera shaharning har tomoniga qaraydi, tun/kun,
 ## yomg'ir/qor va salon bir marta chiziladi. Shunda o'yin paytida FPS tushib ketmaydi.
