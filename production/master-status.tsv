@@ -158,3 +158,5 @@
 1055	qisman	evakuator telefon orqali bor (menus tow); itarish yo'q
 1112	bajarildi	PR (tests/unit/radars/test_fine_flow.gd: kamera -> SMS -> 50% -> to'liq -> x2 bir marta)
 1111	bajarildi	PR (8 ta haqiqiy OSM kamera joyi SHXda + qoida bo'yicha qolganlari; tuman tashqarisidagilar olib tashlandi: 948 -> 116)
+1077	qisman	PR (fara/orqa chiroq sinadi, saqlanadi, ta'mir narxida; bamper/oyna/eshik keyin)
+1078	bajarildi	PR (tutun, kuch kamayadi; 15% dan past motor o'chadi, gaz bosib turilsa qayta o't oladi)

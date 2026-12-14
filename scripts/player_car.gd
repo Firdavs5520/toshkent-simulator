@@ -36,6 +36,7 @@ var _surf_t := 0.0
 var tyre := "yozgi"
 var rough := 0.0             # yo'l notekisligi 0..1 (1051): tosh yo'l, tuproq, chuqurlar
 var _bump_d := 0.0
+var _crank := 0.0            # shikastlangan motorni qayta o't oldirish (gaz bosib turiladi)
 var tail_light: OmniLight3D   # orqa qizil: tormozda yorqin, kechasi xira
 var lamp_f: Array[OmniLight3D] = []   # fara oynasini yorituvchi kichik chiroqlar
 var lamp_r: Array[OmniLight3D] = []
@@ -251,6 +252,7 @@ func drive(delta: float, inp: Dictionary, fuel: float, health: float) -> float:
 	if assist != null:
 		d_in = assist.filter(self, d_in, delta)
 	dyn.v = v
+	_engine_fault(delta, health, thr)
 	_surface(delta)
 	var turn: float = dyn.step(delta, d_in, {"grip": grip * surf_k, "mx": mx, "cut": fuel <= 0.0})
 	dyn.acc = base_acc
@@ -338,14 +340,22 @@ func _lights(delta: float, brk: float) -> void:
 		if wx != null and wx.get("weather") != null:
 			w = String(wx.weather)
 	var on := lights_on(nt, w)
+	var bh := 0
+	var bt := 0
+	if m != null and m.get("state") != null and not bool(m.get("temp_vehicle")):
+		var pd: Dictionary = m.state.parts.get(m.state.car, {})
+		bh = int(pd.get("hl", 0))
+		bt = int(pd.get("tl", 0))
 	head_light.visible = on or head_light.light_energy > 0.05   # HUD "fara" belgisi shundan o'qiydi
-	head_light.light_energy = move_toward(head_light.light_energy, 2.6 if on else 0.0, delta * 8.0)
+	head_light.light_energy = move_toward(head_light.light_energy, (2.6 * (1.0 - bh * 0.5)) if on else 0.0, delta * 8.0)
 	var tgt := (1.6 if brk > 0.1 else 0.0) + (0.35 if on else 0.0)
-	tail_light.light_energy = move_toward(tail_light.light_energy, tgt, delta * 20.0)
-	for l in lamp_f:
-		l.light_energy = head_light.light_energy * 0.6
-	for l in lamp_r:
-		l.light_energy = tail_light.light_energy * 1.4
+	tail_light.light_energy = move_toward(tail_light.light_energy, tgt * (1.0 - bt * 0.5), delta * 20.0)
+	var hk := 1.0 / (1.0 - bh * 0.5) if bh < 2 else 0.0   # qolgan butun chiroq o'z yorug'ligida
+	var tk := 1.0 / (1.0 - bt * 0.5) if bt < 2 else 0.0
+	for i in lamp_f.size():
+		lamp_f[i].light_energy = 0.0 if i < bh else head_light.light_energy * 0.6 * hk
+	for i in lamp_r.size():
+		lamp_r[i].light_energy = 0.0 if i < bt else tail_light.light_energy * 1.4 * tk
 
 ## Faralar yonishi kerakmi: nt 0 kunduz .. 1 tun, w ob-havo nomi.
 static func lights_on(nt: float, w: String) -> bool:
@@ -442,6 +452,24 @@ static func surface_rough(sf: String, sm: String, offroad: bool) -> float:
 	if sm in ["bad", "very_bad", "horrible", "very_horrible"]:
 		k += 0.35
 	return minf(1.0, k)
+
+## Motor shikasti (1078): holat 15% dan past bo'lsa motor ba'zan o'chadi; gazni 1.5 s bosib turilsa
+## qayta o't oladi (har urinish 60%). Mexanikada 1-uzatma ham o't oldiradi (vehicle_dyn.shift).
+func _engine_fault(delta: float, health: float, thr: float) -> void:
+	if is_two():
+		return
+	if not dyn.stalled:
+		if health < 15.0 and absf(v) > 2.0 and randf() < 0.025 * delta:
+			dyn.stalled = true
+			_crank = 0.0
+		return
+	if dyn.manual:
+		return
+	_crank = _crank + delta if thr > 0.3 else 0.0
+	if _crank >= 1.5:
+		_crank = 0.0
+		if health >= 15.0 or randf() < 0.6:
+			dyn.stalled = false
 
 ## Notekis yo'lda kuzov tebranadi (1051): har 0.7-2.5 m da kichik turtki, tezlik bilan kuchayadi.
 func _bumps(delta: float, sp: float) -> void:
