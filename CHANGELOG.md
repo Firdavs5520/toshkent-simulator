@@ -1,5 +1,15 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.25 (2026-12-14)
+- Hayit kunlari bolalar bayram kiyimida uyma-uy yurib "Hayit muborak!" deydi, qo'shni opalar shirinlik beradi. Bolalarga o'zingiz ham hayitlik berishingiz mumkin (obro' oshadi).
+- Navro'z kechasi uy oldilarida sumalak qozoni: ayollar kapgir bilan kavlaydi, qo'shiq va doira, bolalar davra o'yini, rangli chiroqlar. Mahalla hovlisida arg'imchoq ham bor.
+- Futbol kuni muxlislar bayroq va sharf bilan stadionga yo'l oladi, stadion yonida muxlislar shovqini eshitiladi.
+- To'y kuni bezatilgan mashinalar korteji (lenta, sharlar, gul) signal chalib ko'chadan o'tadi.
+- To'y kechasi ko'chada shiypon ostida uzun dasturxon, osh, non, choy, mehmonlar, karnay-surnaychilar, doira va o'yinga tushayotganlar. Ovozlar o'zimiz yaratgan.
+- Mahalla to'yi va sumalagida ham karnay-surnay va Navro'z qo'shig'i chalinadi, tutun endi yumaloq.
+- Politsiyaga "pora taklif qilish" tugmasi olib tashlandi: o'yinda pora umuman yo'q.
+- Binolar o'zimiz yasagan: panel uylar detallari, mahalla darvozalari va so'rilar, 12 ta mashhur bino (Taxtapul darvozasi, Shayxontohur maqbaralari yangi).
+
 ## v0.9.24 (2026-12-14)
 - Metro endi haqiqiy bekat: ichkariga tushasiz, kassa va karta terminali, turniketga karta tekkizasiz, eskalatorda pastga tushasiz (o'ngda turiladi, chapdan shoshilganlar o'tadi).
 - Har bekatning o'z rangi, ustun shakli, qandili va devor naqshi (girih yoki ikat), devorda katta bekat nomi, platformada poyezd tablosi.

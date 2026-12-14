@@ -48,3 +48,5 @@ Ovozlar (assets/audio), hammasi CC0:
 
 Hovli jihozlari (assets/props/courtyard) va yer teksturalari (assets/textures/ground_*): Toshkent Simulator jamoasi o'zi yasagan (CC0).
 Mashhur binolar izlari (assets/city/landmarks.city): © OpenStreetMap contributors (ODbL).
+
+O'zimiz sintez qilgan ovozlar: karnay-surnay, Navro'z qo'shig'i, mashina signali, stadion muxlislari (tools: numpy + ffmpeg).
