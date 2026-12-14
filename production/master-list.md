@@ -1,5 +1,7 @@
 # Master ishlar ro'yxati
 
+TASDIQLANGAN: 2026-12-14 13:49 Firdavs: "hammasini qil" (1-2025 hammasi, navbat tartibida).
+
 Jami 2025 ta ish. Manba: tools/masterlist/items_*.txt, holat: production/master-status.tsv.
 Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat = bosqich (1 birinchi).
 
