@@ -1,0 +1,155 @@
+# 4-qism: mavjud guruhlarga qo'shimchalar va yangi guruhlar.
+## B | Shayxontohur yo'llari: qolgan partiyalar | XAR | 2
+%% K Navoiy ko'chasi; Abdulla Qodiriy ko'chasi; Beruniy ko'chasi; Farobiy ko'chasi; Sag'bon ko'chasi; Zarqaynar ko'chasi; Qorasaroy ko'chasi; Ko'kcha darvoza ko'chasi; Samarqand darvoza ko'chasi; Shayxontohur ko'chasi || yo'l qoplamasi, kengligi va chiziqlari haqiqatga mos; trotuar, bordyur va daraxt qatori; svetofor, belgilar va zebralar OSM bo'yicha; kechki va tungi yoritish; haydovchi va piyoda rasmlari oldin/keyin
+## E | Shayxontohur binolari va mahalla uylari | BIN | 2
+%% Z Ko'kcha mahallasi; Sebzor atrofi; Qorasaroy atrofi; Taxtapul atrofi; Chorsu atrofi; Hazrati Imom atrofi || uy turlari va tom shakllari real; darvozalar, devorlar va ko'cha yuzi; hovli ichi va daraxtlar; do'konlar va guzar; piyoda ko'zi bilan 10 ta rasm va 1-10 baho
+Q Panel uylarning har birida OSM levels bo'yicha aniq qavatlar soni va podyezdlar soni
+Q Uylar orasidagi hovlilarda garaj, kir yoyish, o'yin maydoni (yards) — Shayxontohurdagi har hovliga
+Q Ko'p qavatli uylar tagida birinchi qavat do'konlarining kirishlari trotuarga
+Q Tom ustidagi reklama yozuvlari (eski, o'z nomimiz bilan) baland uylarda
+Q Binolarda kondensator suv quvurlari va konditsioner shlanglari
+Q Panel uylarda qavatlar orasidagi choklar (germetik qora chiziqlar)
+Q Eski uylarda yog'och derazalar, oyna ortida gazeta yopishtirilgan
+Q Darvozalar ustidagi chiroq (kechasi yoniq) va qo'ng'iroq tugmasi
+## J | Trafik AI | XAR | 2
+Q Trafik mashinalarida haydovchi va yo'lovchi modellari (bo'sh mashina yurmasin)
+Q Trafik AI uchun mashina turlari ulushi: Neksus 25%, Damoq 15%, Matis 15%, Uchqun 15%, boshqalar
+Q AI mashinalarni o'yinchi kuzatsa bir xil manzilga tinimsiz yurmasin — tasodifiy maqsadlar
+Q Avtobus va marshrutka bekatlarida trafik ularni kutadi yoki aylanib o'tadi
+Q Tor ko'chada qarama-qarshi kelgan ikki mashina: biri orqaga yuradi
+## K | Piyodalar va olomon | XAR | 2
+%% Q Talaba; Zavod ishchisi; Bozor sotuvchisi; Keksa ota; Keksa ona; Yosh ona; Maktab bolasi; Taksichi; Supuruvchi; Imom; Quruvchi; Ofis xodimi || kun tartibi (soatlar bo'yicha joylar); kiyimi va ko'rinishi; o'ziga xos gaplari (o'zbek/rus); o'yinchiga reaksiyasi
+## O | Mashina modellari (tayyor litsenziyali) | HAY | 1
+%% K Neksus; Damoq; Matis; Uchqun; Lochin; Kobra; Oqqush || o'yindagi o'lcham haqiqiy proportsiyaga mos; salon va asboblar paneli; tunda chiroqlar; shikast holati; tezlik byudjeti (uchburchak, VRAM)
+## T | Animatsiyalar (o'zimiz va bake qilingan kutubxona) | ANI | 5
+Q Choyxonada so'rida yonboshlab o'tirish
+Q Non ko'tarish (bir nechta non bag'riga bosib)
+Q Tandirga non yopish (novvoy NPC)
+Q Somsa tandirdan cho'p bilan olish
+Q Oshpaz qozonda osh aralashtirish (katta kapgir)
+Q Qassob go'sht chopishi
+Q Sotuvchi tarozida tortishi
+Q Ziravorni qoshiqda paketga solish
+Q Gilam qoqish (hovlida)
+Q Ariqdan chelak bilan suv olish
+Q Darvozani ochish va yopish (ikki tavaqali)
+Q Supurgi bilan supurish (ko'cha supuruvchi)
+Q Bolalar quvlashmachoq o'ynashi
+Q Keksalar hassaga suyanib yurishi
+Q Ayollar sumka ko'tarib yurishi (ikki qo'lda)
+Q Telefonda gaplashib yurish (qo'l qulog'ida)
+Q Soyabon ochish va ushlab yurish
+Q Qishda qo'llarni ishqalash, sovqotish
+Q Issiqda peshona artish
+Q Mashina kapotini ochib qarash (ustaxona, buzilganda)
+Q G'ildirak almashtirish (domkrat)
+Q Benzin quyish (pistolet ushlash)
+Q Mashina oynasini artish (moyka)
+Q Yuk ko'tarib aravaga ortish
+Q Kitob o'qish (kutubxona, bekat)
+Q Kompyuterda yozish (ofis, DXM xodimi — Sit To Type bor)
+Q Hujjatni muhrlash (xodim)
+Q Kassir pul sanashi (Counting bor)
+Q Ofitsiant patnis ko'tarib yurishi
+Q Choy quyish (choynakdan piyolaga uch marta qaytarish odati)
+## V | Ichki joylar: mavjudlarini yaxshilash | OYN | 5
+%% K DXM; SIM do'koni; Avtomaktab; Choyxona Chinor; Osh markazi; Kabobxona; Fast-fud; Tandir somsa; Pochta; Kasalxona; Militsiya bo'limi; Kiyim do'koni; Sartaroshxona; Sport zali; Kinoteatr; Uy; Chorsu bozori ichi; Tandir non; Guzar choyxonasi || Shayxontohurdagi real joyga ko'chirilgan va eshigi real binoda; ichkari rasmlari 1-10 baho (8 dan past bo'lsa tuzatish)
+## Y | Missiyalar va ishlar (Shayxontohurda) | OYN | 5
+%% Q Taksichi; Kuryer; Quruvchi; Bozor sotuvchisi; Oshpaz; Sartarosh; Usta; Ofis xodimi || ish joyi real modellashtirilgan; ishga kirish suhbati va hujjatlar; kunlik vazifa mini-o'yini; daraja, maosh va ko'nikma oshishi
+Q Shayxontohur bo'ylab "Eski shahar sirlari" — 5 qismli yashirin hikoya (tarixiy joylar orqali)
+Q "Choyxona do'sti" — bitta keksa bilan har kuni shaxmat, yutsang hikoya ochiladi
+Q "Bozordagi raqib" — sotuvchi sizning rastangizga xalaqit beradi, halol yo'l bilan yengish
+Q "Tungi non" — tunda novvoyxonada ishlab, saharda non tarqatish
+Q "To'y mashinasi" — to'y kortejida haydovchi bo'lish, vaqtida yetkazish
+Q "Yo'qolgan bola" — Chorsuda adashgan bolani ota-onasiga topish
+Q "Qishki gaz" — qo'shnining gazi o'chgan, ustani topish
+Q "Kanal qutqaruvi" — Bo'zsuvga tushib ketgan mushukni olish
+Q "Turist yo'lda" — chet ellik turistga Hazrati Imomga yo'l ko'rsatish (ingliz tilida bir-ikki so'z)
+Q "Birinchi maosh" — oilaga sovg'a olib, viloyatga yuborish (pochta orqali)
+## AA | Telefon | OYN | 6
+Q Kalendar ilovasi: bayramlar, ish jadvali, to'lovlar
+Q Kontaktga ism berish va o'chirish
+Q Ovozli xabarlar messenjerda (qisqa)
+Q Telefon qulf ekrani: vaqt, bildirishnomalar
+Q Telefonda mashina kaliti ilovasi (signalizatsiya, eshik qulfi)
+Q Navigatorda "uyga" tugmasi
+## AB | HUD va menyular | OYN | 6
+Q Birinchi ochilishda til tanlash ekrani (o'zbek, rus, ingliz)
+Q Bosh menyuda "Davom etish" eng so'nggi saqlashdan
+Q Yuklash ekranida Shayxontohur haqidagi qiziq faktlar (haqiqiy, tekshirilgan)
+Q ~ Pauza menyusida aylanuvchi 3D maketi (bor) — Shayxontohur maketi
+Q ~ Missiyaga kirish "film sarlavhasi" (bor) — barcha yangi missiyalarga
+Q HUD da yo'l nomi va tezlik cheklovi (mashinada)
+Q HUD da ob-havo va harorat (kichik)
+Q Interaksiya ko'rsatkichi: "circle" emas, kichik matn yoki ikonka obyekt yonida
+## AC | Ovoz va musiqa | OYN | 6
+%% Q Chorsu bozori; Hazrati Imom maydoni; Navoiy ko'chasi; Mahalla ko'chasi; Bo'zsuv kanali bo'yi; Metro bekati || kunduzgi ovoz foni; tungi ovoz foni; yomg'ir paytidagi ovoz foni
+## A | Tezlik, qotish va barqarorlik | OYN | 1
+Q Har guruh (yo'llar, binolar, odamlar, mashinalar, UI) uchun kadr vaqti byudjeti jadvali
+Q --probe chiqishida eng og'ir 10 tugun ro'yxati
+Q Laptopda batareyada ishlaganda avtomatik "tejash" taklifi
+T Ekran o'lchami o'zgartirilganda (oyna rejimida) post-effektlar qayta yaratilishi qotishi
+T Kamera tez aylantirilganda (sichqoncha) tile yuklash portlashi
+## AM | Kamera va boshqaruv | OYN | 6
+Q Piyoda kamera: yelka ortidan, chap/o'ng yelka almashtirish
+Q Tor ko'chalarda kamera devorga urilmay yaqinlashishi
+Q Ichki joylarda kamera avtomatik yaqinroq va pastroq
+Q Birinchi shaxs rejimi (piyoda va mashinada)
+Q Mashina kamerasi variantlari: uzoq, yaqin, kapot, salon
+Q Kino kamera rejimi (sahnalar uchun) — phantom camera uslubi
+Q Kamera tebranishini o'chirish (qulaylik)
+Q Sichqoncha sezgirligi va invert
+Q Gamepad to'liq qo'llab-quvvatlash: Xbox, PlayStation, oddiy
+Q Gamepad sezgirligi va o'lik zona sozlamasi
+Q Klaviatura tugmalarini qayta tayinlash
+Q Ekranda tugma maslahatlari qurilmaga qarab
+Q Yugurish/yurish almashtirish (toggle) sozlamasi
+Q Avtomatik yurish (uzoq yo'lda)
+T Kamera ba'zan qahramon ichiga kirib ketishi
+T Zinapoyada kamera silkinishi
+Q ~ Fotorejim (bor): Shayxontohur uchun filtrlar va ramkalar
+Q Fotorejimda vaqt va ob-havoni o'zgartirish
+## AN | Xarita, mini-xarita, GPS | XAR | 2
+Q Mini-xaritada faqat Shayxontohur, chegarada xira gradient
+Q Mini-xaritada binolar haqiqiy shakli, landmarklar ikonka bilan
+Q Mini-xaritada bir tomonlama ko'chalar strelkalari (yaqinlashtirganda)
+Q GPS: piyoda yo'l (tor yo'laklar va hovlilar orqali)
+Q GPS: avtobus/metro bilan yo'l varianti (3-4 navbat bilan)
+Q GPS ovozi o'zbekcha: "200 metrdan keyin o'ngga, Sag'bon ko'chasiga"
+Q GPS yo'l chizig'i yo'lda (dunyoda) yengil ko'rsatkich sifatida, sozlamada o'chiriladi
+Q ~ M-xaritada joylar qidiruvi o'zbekcha nomlar bilan (bor) — Shayxontohur joylari
+Q ~ M-xaritada ish vaqtlari va "hozir ochiq" belgisi (bor) — yangi joylarga
+Q M-xaritada kashf qilingan joylar foizi
+Q M-xaritada metro va avtobus qatlamlari
+Q ~ M-xaritada radar kameralar qatlami (bor) — Shayxontohurdagilarni tekshirish
+T GPS yo'li bir tomonlama ko'chaga teskari kirishi
+T GPS yo'li chegaradan (play_rect) tashqariga chiqishi
+K Xarita va o'yin dunyosidagi joylar mosligi (10 nuqtada)
+## AO | Iqtisod va narxlar | YANGI | 6
+Q Narxlar jadvali ma'lumot faylida: non, somsa, osh, choy, taksi, avtobus, benzin, ijara
+Q Narxlar 2026 Toshkent darajasida (taxminiy, realistik so'mda)
+Q Maosh darajalari har ish uchun va o'sishi
+Q Oylik xarajat balansi: ijara + kommunal + ovqat ≈ boshlang'ich maoshning 70%
+Q Mashina narxlari (yangi va eski) va ularga yetish vaqti (birinchi mashina ~3-5 o'yin soati)
+Q Pul doim biror narsaga kerak (roadmap 67): yangi maqsadlar ro'yxati
+Q Fasl bo'yicha narx o'zgarishi (qishda meva qimmat)
+Q Savdolashishda chegirma chegarasi (10-20%)
+Q Jarimalar miqdori (haqiqiy BHM nisbatida, o'yinga moslab)
+Q Iqtisod balansini tekshiruvchi skript (simulyatsiya 30 o'yin kuni)
+## AP | Qulaylik (accessibility) | OYN | 6
+Q Subtitr o'lchami va fon
+Q Rang ko'rlik rejimlari (3 tur)
+Q Matn o'lchamini kattalashtirish
+Q Kamera tebranishi va harakat xiraligini o'chirish
+Q Bir qo'lda o'ynash uchun tugmalar
+Q Tez-tez bosishni ushlab turishga almashtirish (va aksincha)
+Q Muhim ovozlar uchun ekran belgisi (eshitmaydiganlar uchun)
+Q Missiya vaqtini sekinlashtirish yoki o'chirish (Mehmon qiyinligi)
+## AQ | Hujjatlar va ish tartibi (threadlar uchun) | YANGI | 1
+Q Ushbu master ro'yxat holatini production/master-status.tsv da har PR bilan yangilash qoidasi
+Q production/roadmap-status.md ga master ro'yxat bo'limi va havola
+Q Har thread o'z bandlarini olishdan oldin "olindi" belgisi (bir band ikki threadda bo'lmasin)
+Q Har relizdan keyin master ro'yxat sahifasini yangilash
+Q Har PR izohida master ro'yxat raqamlari (masalan "MR 123, 124")
+Q Threadlar to'xtaganda qayerda qolgani production/session-state ga yoziladi
+Q Yangi g'oyalar master ro'yxatga faqat yangi guruh sifatida oxiriga qo'shiladi

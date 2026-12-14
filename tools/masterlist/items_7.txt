@@ -1,0 +1,77 @@
+# 7-qism: tuzatishlar va qolgan ishlar.
+## AG | Test va QA avtomatika | OYN | 1
+T Avtotest exe 3 marta ishga tushirilganda 1 tasida chiqishda yiqilish (RID poygasi) — 10/10 o'tishi kerak
+T Unit testlar ba'zan chiqmasdan osilib qolishi (timeout bilan o'ldirish o'rniga to'g'ri chiqish)
+Q CI da Godot import keshini saqlash (tezroq PR tekshiruvi)
+Q Avtomatik "circle + E" qidiruvchi: kodda belgi-doira bilan interaksiya qolganini topadi
+## X | Hikoya boshlanishi (Shayxontohur ichida) | OYN | 5
+T Ochilish sahnasida qahramon boshlanish nuqtasi Shayxontohur ichida emas (eski Chilonzor) — ko'chirish
+T Hikoya missiyalari orasida telefon SMS kelmay qolishi (saqlash/yuklashdan keyin)
+T Missiya maqsad belgisi yopiq binoga ko'rsatishi (ish vaqti tashqarisida)
+## V | Ichki joylar: mavjudlarini yaxshilash | OYN | 5
+T DXM ichida navbat tablosi raqami o'yinchi raqamidan o'tib ketsa qayta chaqirilmasligi
+T Kafeda o'tirgandan keyin turish tugmasi ishlamay qolishi
+T Interyerdan chiqqanda qahramon eshik oldida emas, boshqa joyda paydo bo'lishi
+T Interyerda vaqt to'xtab qolishi yoki juda tez o'tishi
+T Interyerda NPC lar ish vaqti tugagach ham qolib ketishi
+## O | Mashina modellari (tayyor litsenziyali) | HAY | 1
+T Mashina salonida haydovchi oyoqlari pedallarga to'g'ri kelmasligi
+T Mashina oynalari ichkaridan ko'rinmasligi (bir tomonli yuza)
+T Mashina soyasi g'ildiraklar ostida yo'q (AO dog'i yetishmaydi)
+O Kod ichida qolgan haqiqiy model nomlari (Nexia, Gentra, Spark...) — faqat bizning nomlar
+## P | Haydash fizikasi va yordamchilar | HAY | 1
+T Qo'l tormozi tortilgan holda mashinadan tushsa mashina siljishi
+T Orqaga yurishda kamera noqulay burchakka o'tishi
+T Mashina suvga (kanalga) tushsa nima bo'lishi aniqlanmagan — cho'kish, evakuator
+Q Mashina ag'darilsa qayta o'girish (odamlar yordamida yoki evakuator)
+## J | Trafik AI | XAR | 2
+T AI mashinalar o'yinchi mashinasini ko'rmay orqadan urishi
+T Trafik mashinalari tunda chiroqsiz yurishi
+T Ba'zi AI mashinalar yo'ldan chiqib hovliga kirib qolishi
+## K | Piyodalar va olomon | XAR | 2
+T Piyodalar ichki joy eshigiga kirib g'oyib bo'lishi (eshik yopiq bo'lsa ham)
+T Piyodalar tunda ham kunduzgi kabi ko'p
+T Piyodalarning qadam ovozi uzoqdan ham baland
+## E | Shayxontohur binolari va mahalla uylari | BIN | 2
+T Tom va devor tutashgan joyda yorug'lik o'tadigan tirqish
+T Ba'zi ML konturli binolar juda baland (noto'g'ri qavat taxmini)
+T Bino fasad teksturasi cho'zilib ketgan (stretched UV) uzun binolarda
+T Bino LOD o'tishida rang farqi (yaqin va uzoq rangi har xil)
+## B | Shayxontohur yo'llari: qolgan partiyalar | XAR | 2
+T Yo'l shaderida uzoqda ko'rinadigan takroriy naqsh (tiling)
+T Zebra chiziqlari yo'l yuzasiga "z-fighting" bilan miltillashi
+T Yo'l chetidagi panjara (avenue fence) bekat oldida uzilmay qolgan joylar
+## H | Ko'cha detallari va mebel | XAR | 2
+T Kiosklar trotuar o'rtasini to'sib qo'yishi (piyodalar o'tolmaydi)
+T Ko'cha chiroqlari kunduzi yoniq qolishi
+## AB | HUD va menyular | OYN | 6
+T HUD da pul o'zgarganda animatsiya ikki marta chiqishi
+T M-xarita yopilganda kamera bir lahza noto'g'ri joyda
+T Pauza menyusidan chiqqanda tugma bosilgan holatda qolishi (qahramon yuguradi)
+## AC | Ovoz va musiqa | OYN | 6
+T Ichki joyga kirganda ko'cha ovozi to'liq o'chmasligi
+T Radio mashinadan tushganda ham eshitilib turishi
+T Azon va musiqa bir vaqtda baland chalinishi — azonda musiqa pasaysin
+## AD | Militsiya va jinoyat yo'li | OYN | 6
+T Qidiruv yulduzi sababsiz chiqishi (tasodifan NPC ga tegib ketganda)
+T Militsiya o'yinchini ichki joy ichida ham ta'qib qila boshlashi
+## AF | Sozlamalar, saqlash, yangilovchi, xavfsizlik | OYN | 6
+T Saqlashdan keyin ob-havo va vaqt to'g'ri tiklanmasligi
+T Yuklangandan keyin mashina havoda yoki bino ichida paydo bo'lishi
+T Sozlamada til almashtirganda ba'zi matnlar eski tilda qolishi
+## AA | Telefon | OYN | 6
+T Telefon ochiq holda missiya sahnasi boshlansa telefon yopilmasligi
+T SMS lar tartibi saqlashdan keyin aralashib ketishi
+## T | Animatsiyalar (o'zimiz va bake qilingan kutubxona) | ANI | 5
+T Qahramon burilganda oyoqlari joyida aylanishi (turn-in-place yo'q)
+T Yugurishdan to'xtaganda keskin to'xtash (Run To Stop ishlatilmagan)
+## U | Odamlar xilma-xilligi (pauzada) | ODM | 6
+T Bolalar modellari kattalar animatsiyasida qo'llari cho'zilib ketishi
+Q Odamlar terisi va kiyim matolari PBR (yaltiramasin)
+## AR | Odamlar bilan muloqot va dialog | OYN | 6
+T Dialog paytida NPC boshqa tomonga qarab turishi
+## AH | Huquq, litsenziya, kreditlar | YANGI | 9
+K Repodagi har .glb modelda brend yozuvi yoki logotip yo'qligini rasm bilan tekshirish
+## AI | O'chirish va tozalash | OYN | 1
+O Takrorlangan funksiyalar (bir xil ish qiladigan ikki helper) — birlashtirish
+O Eski rasm testlari (preview) dan foydalanilmaydiganlari — loyiha papkasidan, Firdavs ruxsati bilan

@@ -1,0 +1,313 @@
+## W | Yangi ichki joylar Shayxontohurda (har biri qadamma-qadam) | OYN | 5
+%% Q Bank filiali; Dorixona; Supermarket; Benzin shoxobchasi do'koni; Avtosalon; Avtobazar; Hammom; Mahalla masjidi; Mahalla fuqarolar yig'ini; Notarius idorasi; Soliq inspeksiyasi; Migratsiya va propiska bo'limi; Ijara agentligi; Kutubxona; Telefon ta'mirlash ustaxonasi; Mebel do'koni; To'yxona; Restoran; Qassob do'koni; Atelye (tikuvchi); Gul do'koni; Fotostudiya || tashqi ko'rinish va kirish eshigi real binoda; ichki xonalar va mebel; xodimlar ishi va navbat; qadamma-qadam xizmat jarayoni; narx, to'lov va telefonga chek; ish vaqti, yopiq holat va kamera burchaklari
+Q Bank: karta ochish (pasport, shartnoma, PIN tanlash), karta 3 kunda tayyor SMS
+Q Bank: kredit olish (daromad ma'lumotnomasi, oylik to'lov jadvali), pora yo'q
+Q Bank: bankomatdan pul yechish va hisob to'ldirish animatsiyasi
+Q Dorixona: retsept bilan dori olish, maslahat, arzonroq analog taklifi
+Q Supermarket: savat yoki aravacha, javondan olish, tarozida tortish, kassa, paket
+Q Avtosalon: mashina tanlash, test-drayv, shartnoma, kredit yoki naqd, raqam olish
+Q Avtobazar: sotuvchi bilan savdolashish, mashinani tekshirish (kapot, yurgan masofa), notariusda rasmiylashtirish
+Q Hammom: kassa, yechinish xonasi, bug' xonasi, dellak xizmati, choy
+Q Propiska: ariza, uy egasining roziligi, hujjatlar, muhr — keyin ishga kirish ochiladi
+Q Ijara agentligi: kvartira ko'rish (Shayxontohurda 3 variant), shartnoma, oldindan to'lov
+Q Kutubxona: a'zo bo'lish, kitob olish, o'qish zali (ko'nikma o'sishi)
+Q Telefon ta'mirlash: singan ekranni almashtirish, kutish, tayyor qo'ng'iroq
+Q To'yxona: mehmon bo'lib kirish (hikoya), stollar, karnay-surnay, raqs
+Q Restoran: band qilish, ofitsiant, menyu, hisob
+Q Atelye: kostyum buyurtma qilish (o'lcham olish), tayyor bo'lishini kutish
+Q Fotostudiya: hujjat uchun surat (DXM ga muqobil), oilaviy surat
+Q Mahalla masjidi: tahorat xonasi, namoz vaqtlari taxtasi, imom bilan suhbat (hikoya)
+Q Mahalla idorasi: ma'lumotnoma olish, mahalla raisi bilan uchrashuv (obro')
+Q Choyxona va guzar uchun "mahalla yangiliklari" — keksalar hikoya maslahatlari beradi
+Q Har ichki joyga o'z musiqa/ovoz fonini qo'shish (bank sokin, bozor shovqinli)
+K Har yangi ichki joyni "circle+E yo'q" qoidasi bo'yicha tekshirish ro'yxati
+## X | Hikoya boshlanishi (Shayxontohur ichida) | OYN | 5
+Q Hikoya rejasini (ochilish 1-16, missiya oqimi 17-35) Firdavsga qisqa ko'rinishda ko'rsatish — u hali javob bermagan
+Q Kirish sahnasi: viloyatdan avtobusda kelish, Shayxontohurga tushish (avtobus bosqichi bilan bog'liq)
+Q Birinchi tun: qarindoshning uyi (Shayxontohur mahallasida) — tanishuv sahnasi
+Q Birinchi kun: piyoda, telefon eski, SIM yo'q — guzarda yo'l so'rash
+Q ~ 1-missiya: DXM da ID karta olish (bor, Shayxontohurga ko'chirish)
+Q 2-missiya: SIM karta (pasportdan keyin)
+Q 3-missiya: Chorsuda birinchi ish (yuk tashish yoki sotuvchiga yordam)
+Q 4-missiya: propiska va ijara kvartira topish
+Q 5-missiya: bank kartasi va birinchi maosh
+Q 6-missiya: avtomaktabga yozilish
+Q 7-missiya: guvohnoma imtihoni (nazariya, maydoncha, shahar)
+Q 8-missiya: birinchi mashina — maxsus, chiroyli sahna (kino kamera, musiqa)
+Q Har missiya boshida va oxirida qisqa kino sahna (letterbox, HUD yashirin)
+Q Hikoya qahramonlari: qarindosh (amaki), mahalla raisi, Chorsu sotuvchisi, avtomaktab ustozi, yangi do'st, raqib
+Q Har qahramonning o'z xarakteri, gapirish uslubi, hazili (ts-uzbek-writing qoidalari)
+Q Telefon SMS va qo'ng'iroqlari qadamlarni bog'laydi
+Q Birinchi 20 daqiqa softlocksiz — avtotest bilan
+T Mavjud story.gd missiyalarini Shayxontohur joylariga ko'chirish
+T Missiya belgilari play_rect tashqarisida qolib ketgan joylarni tuzatish
+Q Qiyinlik tanlovi: Mehmon / Toshkentlik / Haqiqiy hayot
+Q Kunlik maqsadlar ro'yxati (bugungi kundalik) — hikoyaga mos
+Q "Toshkentda kim bo'ldim" yakuniy natija ekrani (uzoq maqsad)
+Q Tanlovlarning oqibati: kimga yordam berganing keyin qaytib keladi
+Q Hikoyada halol va noqonuniy yo'l tanlovi (birinchi bor 4-5 missiyada)
+Q Sahnalarda ovozli gaplar (bepul TTS bilan o'zbekcha, sifat tekshirilgandan keyin)
+Q Subtitrlar (o'zbek, rus, ingliz)
+Q Sahnani o'tkazib yuborish tugmasi (Esc ushlab turish)
+Q Missiyani qayta boshlash nuqtalari (checkpoint)
+## Y | Missiyalar va ishlar (Shayxontohurda) | OYN | 5
+Q Chorsu: "Ziravor yetkazish" — 5 rastaga ziravor tarqatish, birida narx janjali
+Q Chorsu: "Yo'qolgan hamyon" — egasini topish (halol yo'l mukofoti)
+Q Chorsu: "Arava poygasi" — "Pasta!" deb arava bilan tovar tashish, vaqt
+Q Hazrati Imom: "Turistlarga gid" — 4 joyni ko'rsatish, savollarga javob
+Q Hazrati Imom: "Kitob ko'rgazmasi" — muzeyga kitob yetkazish, ehtiyotkorlik
+Q Taxtapul: "Eski usta" — darvoza ta'miri uchun usta topish
+Q Mahalla: "To'yga tayyorgarlik" — stol tashish, osh qozoni, karnaychilarni chaqirish
+Q Mahalla: "Hashar" — ariq tozalash, daraxt ekish (obro')
+Q Mahalla: "Qo'shni kampir" — dori olib kelish, choy ichish
+Q Mahalla: "Yo'qolgan mushuk" — tomlar ustidan qidirish
+Q Guzar: "Non yetkazish" — velosipedda tong saharda non tarqatish
+Q Choyxona: "Osh kuni" — oshpazga yordam (sabzi to'g'rash mini-o'yini)
+Q Avtomaktab: "Imtihon kuni" — asabiy ustoz, kutilmagan to'siq
+Q Taksi ishi: 10 ta yo'lovchi, har birining o'z hikoyasi
+Q Kuryer ishi: ovqat yetkazish, sovib qolmasin
+Q Quruvchi ishi: g'isht terish mini-o'yini (Shayxontohurdagi qurilish)
+Q Bozor sotuvchisi ishi: rasta ijarasi, tovar olish, sotish, savdolashish
+Q Oshpaz ishi: osh markazida shogird bo'lish
+Q Sartarosh ishi: mijozlar soch turmagini tanlaydi
+Q Usta ishi: konditsioner, kran ta'miri qo'ng'iroq bo'yicha
+Q Ofis xodimi ishi: ish suhbati, kiyim talabi, kunlik vazifalar
+Q Har ishda daraja va ko'nikmalar (roadmap 69 bor) — yangi ishlarga
+Q ~ Ish jadvali (bor): kechiksang oylik kamayadi
+Q Tasodifiy ko'cha voqealari: avariyaga yordam, adashgan bola, yo'l so'ragan turist
+Q Mahalla obro'si: yaxshi ishlar → mahallada salomlashish, chegirma
+Q ~ Yashirin missiyalar (bor) — Shayxontohurda yangilari: eski xarita, tom ustidagi kaptarboz
+Q Kollektsiya: Shayxontohur eski eshiklari suratlari (telefon kamerasi bilan)
+Q Kollektsiya: 20 ta naqsh topish (girih)
+Q Mini-o'yin: nard (choyxonada, pulsiz — qimor yo'q)
+Q Mini-o'yin: shaxmat keksalar bilan
+Q Mini-o'yin: kaptar uchirish
+Q Missiya bahosi (yulduzlar) va qayta o'ynash
+T Missiyada ketma-ketlik buzilsa (NPC yo'qolsa) qayta paydo qilish — softlock yo'q
+K Har missiyani avtotestda boshdan oxirigacha o'ynash (bot)
+## Z | Kundalik hayot va uy | OYN | 6
+Q Ehtiyojlar: ochlik, chanqoq, charchoq, gigiyena, kayfiyat — HUD halqalari bilan
+Q Uyda dush (vannaxonaga kirib), suv isitgich, sovun
+Q Uyda ovqat pishirish: muzlatgichdan mahsulot, plita, qozon — retsept bilan
+Q Uyda stolga o'tirib ovqatlanish
+Q Uyda uxlash: yotoq, budilnik, vaqt o'tishi
+Q Uyda kir yuvish mashinasi va kir yoyish
+Q Uyni tozalash (chang, idish) — kayfiyatga ta'sir
+Q Mebel sotib olish va joylashtirish (mebel do'konidan yetkazib berish)
+Q Kommunal to'lovlar: gaz, elektr, suv — kvitansiya pochta qutisida, to'lash ilova yoki pochtada
+Q Ijara to'lovi har oy, uy egasi qo'ng'iroq qiladi
+Q Narxlar o'zgarishi (bozor narxlari, roadmap 50 qisman) — fasl bo'yicha
+Q Jamg'arma va bank omonati
+Q Kredit to'lovi kechiksa jarima va SMS
+Q ~ Ovqatlar ta'siri (bor): osh kuch beradi, somsa tez to'ydiradi
+Q Kasallik: shamollash (qishda), dorixona, kasalxona
+Q Sog'liq: jarohatdan keyin tuzalish vaqti
+Q Uy hayvoni (roadmap 90 qisman): mushuk yoki it, ovqat, veterinar
+Q Qo'shnilar: salom, yordam so'rash, ziyofatga chaqirish
+Q ~ Oila: ota-onaga qo'ng'iroq (bor), viloyatga pul yuborish
+Q Do'stlar: birga choyxona, futbol
+Q Sovchilik va to'y (oflayn hikoya sifatida) — juda keyin
+Q Kiyimlar iflos bo'ladi, yuvish kerak
+Q Soch o'sadi, sartaroshga borish kerak
+Q Kun tartibi: ertalab nonushta, ishga, kechqurun dam olish — tavsiya
+Q Uyga mehmon kelishi (choy, dasturxon yozish)
+Q Uy ichi kamerasi: tor xonalarda yaxshi burchak
+## AA | Telefon | OYN | 6
+Q ~ Telefon dizayni: haqiqiy smartfon, o'z ikonkalarimiz (bor) — hamma ilovalar bir uslubda
+Q Qo'ng'iroqlar: kontaktlar, kiruvchi qo'ng'iroq ekrani, rad etish
+Q SMS: banklar, DXM, operator, do'stlar — o'qilmagan belgisi
+Q Messenjer guruhlari: mahalla guruhi, oila guruhi, ish guruhi (kulgili xabarlar)
+Q ~ Bank ilovasi: balans, o'tkazmalar (bor), kommunal to'lov, tarix
+Q ~ Taksi ilovasi (bor) — haydovchi kelayotgani xaritada
+Q ~ Ovqat yetkazish ilovasi (bor) — kuryer haqiqiy keladi (eshikni taqillatadi)
+Q Xarita va GPS: o'zbekcha ovozli yo'nalish (bepul TTS)
+Q Kamera va galereya: suratga olish, saqlash (fotorejim bilan)
+Q Musiqa pleyer: o'z musiqalarimiz
+Q Ob-havo ilovasi
+Q Yangiliklar ilovasi: o'yindagi voqealar (avariyalar, bayramlar, sizning ishlaringiz)
+Q ~ Hujjatlar bo'limi (bor): ID karta, guvohnoma, SIM, bank kartasi, propiska
+Q ~ Ijtimoiy tarmoq (bor): postlar, layklar — Shayxontohur joylaridan suratlar
+Q Ish qidirish ilovasi: vakansiyalar, suhbatga yozilish
+Q Uy-joy ilovasi: ijaraga e'lonlar
+Q Mashina sotish ilovasi: e'lonlar, qo'ng'iroq, uchrashuv
+Q Eslatmalar: missiya qadamlari, xarid ro'yxati
+Q Soat va budilnik
+Q Sozlamalar: rinton, fon rasmi, ovoz
+Q Telefon zaryadi: tugasa ishlamaydi, uyda yoki kafeda zaryadlash
+Q Telefonni yo'qotish yoki sindirish (ta'mirga berish)
+Q Telefon ochiqligida yurish mumkin (sekin), haydashda xavfli (YPX jarima)
+Q Telefon animatsiyasi: qo'lga olish, ekran o'yinchi qo'lida
+T Telefon ekrani ochilganda HUD bilan ustma-ust tushishi
+T Telefonda uzun matnlar sig'masligi
+Q ~ Telefon mini-o'yinlari (bor) — qimorsiz
+## AB | HUD va menyular | OYN | 6
+Z ~ Ko'k lavha HUD maslahatlarining qolgan todo/part bandlari (36-37, 44-45, 77-78, 88-90, 106, 127, 132-133, 138-140, 145, 147, 151-152, 155, 166, 168-169, 173, 181, 183, 185, 188, 194, 199)
+Q Yangi UI prototipini (PR 41 blueprint) o'yinga asosiy uslub qilib kiritish, Ko'k lavha sozlamada qoladi
+Q Asosiy menyu: jonli fon (Shayxontohur uchishi), logotip animatsiyasi
+Q Logotipdagi Chevrolet/Malibu belgilarini olib tashlash (do'kondan oldin shart)
+Q Saqlash slotlari 10 ta, har birida rasm, joy, vaqt
+Q Pauza menyusi: orqa fon xira, xarita, missiyalar, telefon, sozlamalar
+Q Yuklash ekrani: Shayxontohur rasmlari va maslahatlar (o'zbekcha)
+Q M-xarita: 3D rejim, kashf qilish %, kollektsiyalar, radarlardan qochish yo'li, metro/piyoda yo'nalish
+Q M-xaritada faqat Shayxontohur (qolgani qorong'i), chegara chizig'i
+Q Mini-xarita yumaloq, pastki chapda, sog'liq va ehtiyoj halqalari
+Q Pul va soat yuqori o'ngda, spidometr pastki o'ngda (mashinada)
+Q Bildirishnomalar bir-birining ustiga chiqmasin (navbat)
+Q HUD kerak bo'lmaganda yashirinadi (piyoda turganda, sahnada)
+Q Missiya matni qisqa, yuqori chapda
+Q Kreditlar ekrani: barcha asset mualliflari, OSM, shriftlar
+Q Statistika ekrani: yurgan masofa, ishlagan pul, missiyalar
+Q ~ Yutuqlar ekrani (bor) — Shayxontohurga mos yangilari
+Q Boshqaruv sozlamalari: tugmalarni qayta tayinlash
+Q Gamepad uchun HUD ikonkalari (tugma belgilari almashadi)
+Q Ikonkalar "yorliqlarni ko'rsatish" sozlamasi
+Q Esc doim orqaga qaytaradi — hamma oynalarda tekshirish
+Q 0.2 s animatsiyalar, tugma ovozlari
+T Turli o'lchamli ekranlarda UI chekkadan chiqib ketishi
+T Ba'zi oynalarda sichqoncha va klaviatura fokusi yo'qolishi
+K Har ekran rasmi production/qa/evidence ga (UI qoidasi)
+## AC | Ovoz va musiqa | OYN | 6
+Q Har ko'cha turiga o'z ovoz foni: prospekt shovqini, mahalla jimligi, bozor (Chorsu), masjid hovlisi
+Q Azon besh vaqt, haqiqiy namoz vaqti bo'yicha, uzoqlik bilan so'nadi
+Q Qadam tovushlari yuza bo'yicha: asfalt, tosh, tuproq, yog'och, gilam, marmar
+Q ~ Mashina dvigateli RPM va uzatma bilan (bor sintez) — har modelga o'z ovozi
+Q Eshik ovozlari: mashina, uy, do'kon (qo'ng'iroqcha)
+Q Shina ovozlari: chiyillash, tosh yo'l, ko'lmak
+Q Urilish ovozlari: yengil, og'ir, oyna sinishi
+Q Signal ovozlari har mashinaga har xil
+Q Avtobus va metro ovozlari (L, M guruhlari bilan)
+Q Odamlar ovozi: o'zbekcha/ruscha shivir-shivir, bozor qichqiriqlari
+Q Bolalar o'yini ovozi maktab va hovlilardan
+Q Tandir va choyxona ovozi (samovar, piyola)
+Q Itlar hurishi tunda, xo'rozlar tongda (roadmap 359 qisman)
+Q Chigirtka yozda, qor g'ichirlashi qishda
+Q Yomg'ir va shamol ovozlari, tomga tushgan yomg'ir
+Q Derazalardan TV va oshxona ovozi kechqurun (42-band)
+Q To'y ovozi: karnay-surnay, doira, qo'shiq
+Q ~ Radio stansiyalari (bor) — o'z musiqalarimiz, DJ gaplari o'zbekcha
+Q ~ Vaziyatga mos musiqa (bor) — missiya, ta'qib, tinch sayr
+Q Menyu va UI ovozlari (tugma, ochilish, xato)
+Q Ovoz kanallari: musiqa, effektlar, shahar, ovoz, UI — alohida slayderlar
+Q Dialog paytida musiqa pasayadi (ducking)
+Q Masofa bilan so'nish va devorlar orqasida bo'g'iq ovoz
+Q Ichki joylarda aks-sado (reverb) xona o'lchamiga qarab
+K Ovoz balansi testi: hech narsa juda baland emas (LUFS o'lchov)
+T Bir vaqtda juda ko'p bir xil ovoz (masalan 20 ta signal) — chegaralash
+T Ba'zi ovozlar keskin uzilishi (fade yo'q)
+## AD | Militsiya va jinoyat yo'li | OYN | 6
+Q ~ Qidiruv darajasi 1-5 (bor) — Shayxontohur ko'chalarida ta'qib marshrutlari
+Q ~ Ta'qibda yo'l to'sish (bor) — tor ko'chalarda realistik
+Q ~ Yashirinish (bor): hovlilar, tor yo'laklar
+Q Hibsga olish sahnasi: kishan, mashinaga o'tqazish, bo'limga
+Q Tergov xonasi: savol-javob, tanlovlar
+Q Sud: zal, sudya, advokat, hukm (jarima, shartli, qamoq)
+Q ~ Qamoqxona (bor): kun tartibi, qochish (ixtiyoriy)
+Q ~ Jinoyat yo'li hikoyasi: o'z xo'jayinlari (bor), qaytib halol yo'lga o'tish imkoni
+Q Mashina o'g'irlash 1-30 (driving thread) — signalizatsiya, kalitsiz o't oldirish mini-o'yini
+Q ~ Militsiya bo'lib o'ynash (bor) — Shayxontohurda patrul missiyalari
+Q Qurolli militsiya (roadmap 20) — faqat og'ir jinoyatda, kam
+Q Pora yo'q, qimor yo'q — har yangi jinoyat missiyasida tekshirish
+Q Guvohlar militsiyaga qo'ng'iroq qiladi (telefon bilan)
+Q Jinoyat obro'ga ta'sir: mahallada sizdan qochishadi
+T Ta'qibda militsiya mashinalari devorga kirib qolishi
+## AE | Til va matnlar | OYN | 6
+Q Barcha yangi matnlar o'zbek lotin, tabiiy, hazil bilan (ts-uzbek-writing)
+Q Rus tili tarjimasi (lang.gd) — yangi matnlarni qo'shish
+Q Ingliz tili tarjimasi
+Q Kirill yozuvidagi eski lavhalar (ko'cha muhiti uchun)
+Q NPC gaplari bazasi: 500+ qisqa gap vaziyatlar bo'yicha
+Q Ovozli gaplar: bepul TTS (Kokoro/VoxCPM) o'zbek sifati tekshiruvi; yaxshi bo'lmasa Firdavsdan pullik variant so'rash
+T Matnlardagi imlo xatolari va o' / g' harflari (ʻ belgisi bir xil)
+T Uzun ruscha matnlar tugmalardan chiqib ketishi
+K Barcha ekranlarni 3 tilda rasmga olish
+Q Shriftda o'zbek harflari (oʻ gʻ) to'g'ri ko'rinishi barcha o'lchamlarda
+## AF | Sozlamalar, saqlash, yangilovchi, xavfsizlik | OYN | 6
+Q ~ Sozlamalar: sifat oldindan tanlovlari, slayderlar, FPS cheklovi, VSync (bor) — yangi parametrlar
+Q Sozlamalarni o'zgartirganda jonli ko'rinish (oldin/keyin)
+Q Qulaylik: subtitr o'lchami, rang ko'rlik rejimi, kamera tebranishini o'chirish
+Q ~ Saqlash fayllari tekshiriladi, ixtiyoriy resurs yuklanmaydi (bor) — yangi maydonlar bilan
+Q Eski versiya saqlashlarini yangi versiyaga ko'chirish (migratsiya) — Shayxontohurga o'tish bilan
+Q ~ Yangilovchi: imzolangan manifest, eski versiyaga qaytmaslik (bor) — har relizda tekshirish
+Q Yangilanish yozuvlari o'zbekcha, qisqa
+Q Yangilovchi yuklash 100 MB dan kichik zip (GitHub limiti)
+Q ~ Sentry: shaxsiy ma'lumot yo'q (bor) — yangi maydonlarni tekshirish
+Q Crash hisobotida qurilma ma'lumoti (GPU, RAM) — ism yo'q
+T Sozlama saqlanmay qolishi (ba'zi slayderlar)
+T Saqlash slotini o'chirish tasdiqsiz
+K Saqlash → yopish → yuklash testi har relizda
+## AG | Test va QA avtomatika | OYN | 1
+Q CI: har PR da exe eksport + avtotest + birinchi 20 daqiqa hikoya boti
+Q Rasm turi (screenshot tour): haydovchi, piyoda, yon, osmondan — Shayxontohurning 30 nuqtasi
+Q Rasmlarni oldingi versiya bilan solishtirish (pixel farq) va hisobot
+Q Uchib turgan/botgan obyektlarni topuvchi avtomatik test (raycast pastga)
+Q Kolliziyasiz devorlarni topuvchi test
+Q Missiya boti: har missiyani o'ynab chiqadi
+Q Ichki joylar boti: har joyga kirib, xizmat oladi, chiqadi
+Q Tezlik turi: hitch hisoboti PR izohiga
+Q Xotira turi: 30 daqiqa soak test
+Q Ovoz testi: LUFS va eng baland ovoz
+Q Til testi: tarjima kalitlari yetishmasligi
+Q Saqlash testi: har saqlash maydoni yuklanadi
+Q Yangilovchi testi: eski versiyadan yangiga yangilanish
+K production/qa/ da har reliz uchun QA hisoboti
+K QA hisoboti 11-73 (qayta tekshirilmagan 63 band) — qayta tekshirish
+## AH | Huquq, litsenziya, kreditlar | YANGI | 9
+Q Har asset uchun manba, muallif, litsenziya yozuvi (CREDITS.txt va o'yin ichida) — tekshiruv skripti
+Q Yuklab olingan modellardagi brend yozuvlari va badgelarni tekshirish (avtomatik ro'yxat)
+Q ~ OSM krediti "© OpenStreetMap contributors" (bor) — Overture va Microsoft ML krediti qo'shish
+Q Copernicus DEM krediti
+Q Shriftlar litsenziyasi (Unbounded, Manrope — OFL) kreditda
+Q Do'konga chiqishdan oldin to'liq huquqiy tekshiruv (brendlar, logotip, yosh reytingi)
+Q Maxfiylik siyosati matni (o'zbek, rus, ingliz)
+Q Yosh reytingi (IARC) savolnomasi uchun ma'lumot
+O Litsenziyasi noaniq yoki tijoratga ruxsatsiz assetlarni topib o'chirish
+K Repoda xom Mixamo fayllari yo'qligini tekshirish
+## AI | O'chirish va tozalash | OYN | 1
+O Ishlatilmaydigan eski Chilonzor shahar kodi (chilonzor.gd, city.gd eski qismlari) — bayroq ortida qoldirish yoki o'chirish qarori
+O Eski HUD uslublari (tablo, dasturxon, minimal, qog'oz xarita) — rad etilgan, koddan olib tashlash
+O Eski yuklab olingan mashinalar qoldiqlari (assets va kod havolalari)
+O 1 500 to'qilgan bino olib tashlandi — boshqa tumanlarda ham generator qoldiqlari tekshirish
+O Ishlatilmaydigan shaderlar va materiallar
+O Ishlatilmaydigan rasm va ovoz fayllari (asset audit)
+O Eski "circle + E" belgilari qolgan joylar — hammasini topib almashtirish
+O Repodagi katta eski build fayllari (agar bo'lsa) — tarixni tozalash emas, faqat yangilarini qo'shmaslik
+O Eski test skriptlari (scrubtest.gd va boshqalar) — keraksizini o'chirish
+O Loyiha fayllaridagi eski setup.exe va zip fayllar (project-files) — Firdavs ruxsati bilan
+Z Kod tuzilmasi: main.gd ni kichik modullarga bo'lish (o'qish oson)
+Z interiors.gd (3 000+ qator) ni joy bo'yicha fayllarga bo'lish
+Z Hamma sozlanadigan qiymatlarni (narxlar, vaqtlar) ma'lumot fayliga chiqarish
+K Kodda "TODO" va "shortcut" izohlarini ro'yxatga olish
+## AJ | Fasllar, bayramlar, mayda detallar | OYN | 7
+Q Navro'z: sumalak qozoni mahallada (roadmap 331 qisman), ko'pkari mini-o'yini, bahor bezaklari
+Q Ramazon: iftor vaqtida bo'sh ko'chalar (roadmap 332), iftorga taklif, masjidlarda tarovih
+Q Ro'za va Qurbon hayiti: bayram namozi, mehmonga borish, sovg'alar
+Q ~ Mustaqillik kuni: bayroqlar, konsert (bor), salyut
+Q ~ Yangi yil: archa (bor), Chorsuda yarmarka, qor
+Q Xotira va qadrlash kuni (9-may): keksalarga gul
+Q O'qituvchilar kuni, Bilimlar kuni (1-sentabr): maktab bolalari gul bilan
+Q Kuzda paxta emas, shaharda barg supurish, qovun-tarvuz bozori
+Q Yozda chillaxona issiq, odamlar soyada, kech ko'chaga chiqadi
+Q Qishda gaz bosimi pasayishi (uyda sovuq) — kichik voqea
+Q Futbol kuni: muxlislar, bayroqlar
+Q To'y mavsumi (kuz): har dam olish kuni kortejlar
+Q ~ Tug'ilgan kun va gap-gashtak (bor) — Shayxontohurga moslash
+Q ~ Mahalla "osh" kuni (bor) — guzarda
+Q Har fasl uchun menyu foni va yuklash rasmlari
+## AK | Boshqa tumanlar (Shayxontohur ideal bo'lgandan keyin) | XAR | 8
+Q Chilonzor: panel uylar, Chilonzor bozori, metro — Shayxontohur shabloni bilan
+Q Olmazor: Shayxontohurga qo'shni, keyingi tuman sifatida
+Q Yunusobod: keng yo'llar, yangi uylar
+Q Markaz (Mirobod/Yakkasaroy): yangi minoralar, Amir Temur xiyoboni
+Q Tumanlar orasida chegarani ochish tartibi va o'tish
+Q Har tumanning o'z ko'rinishi, ovozi, kayfiyati
+Q Sergeli mashina bozori (roadmap 57)
+Q Bodomzor, Mingo'rik, Qo'yliq bozorlari (roadmap 322)
+Q Toshkent teleminorasi (uzoqdan siluet sifatida Shayxontohurdan ham)
+## AL | Mobil va do'konlar (eng oxiri) | YANGI | 9
+Q Sensorli boshqaruv (virtual joystick, tugmalar)
+Q Telefonlar uchun sifat profili (Mobile renderer)
+Q Batareya tejash rejimi
+Q Android sinov versiyasi (yopiq, faqat Firdavs uchun)
+Q Steam sahifasi uchun rasmlar va treyler joylari (roadmap 135)
+Q Do'kon rasmlari va matnlari (o'zbek, rus, ingliz)
+Q Onlayn imkoniyatlar (do'stlar, chat) — keyingi bosqich, hozir qilinmaydi
