@@ -1,5 +1,10 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.20 (2026-12-14)
+- O'zimiz yasagan daraxtlar (uch xil masofa darajasi), yumshoqroq yorug'lik va soyalar (SSAO/SSIL).
+- Eski shahar (Taxtapul, Shayxontohur): tor mahalla ko'chalari va ariqlar.
+- Yo'l kameralari oldida transport sekinlaydi.
+
 ## v0.9.19 (2026-12-14)
 - Yangi tumanga kirganda tepada 3 soniya tuman nomi chiqadi.
 - Yutuq olinganda tepadan oltin yulduzli shisha karta tushadi.
