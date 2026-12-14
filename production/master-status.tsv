@@ -46,8 +46,10 @@
 330	bajarildi	PR 51 (uy: g'isht), devor wall1: paxsa ko'rinadi
 331	qisman	BIN: devor/uy tagida chang-namlik izi (tuz izi hali yo'q)
 337	bajarildi	PR 51 (gaz quvuri + hisoblagich har uyda), darvoza ustidan U-quvur
-1009	qisman	PR (Neksus clean paint mask, clear tinted glass, shelf fit; A-pillar inside still rough)
+1009	bajarildi	PR 56 + A-pillar fix (Kobra salon, clean paint, clear glass)
 975	bajarildi	osm_traffic OWN_COLS (oq, kumush, qora, kulrang, qizil)
+1010	bajarildi	PR 60 (auto headlights night/rain/fog, brake light)
+973	qisman	PR 60 (head spot + brake glow light; lamp meshes not emissive yet)
 1141	bajarildi	PR 59 ANI: 9 ta o'z klip (O_*), har DXM bosqichi
 1146	qisman	ANI: O_CardTap, naqd O_GiveDoc (DXM); do'konlar keyin
 1153	qisman	ANI: O_Salom qo'l ko'ksiga + ta'zim
