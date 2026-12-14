@@ -572,7 +572,20 @@ func real_xy(p: Vector2) -> Vector2:
 		if d < bd:
 			bd = d
 			best = a
-	return (best[1] as Vector2) + (p - (best[0] as Vector2))
+	return shx_fold((best[1] as Vector2) + (p - (best[0] as Vector2)))
+
+## Faqat Shayxontohur rejimi: o'yin hududidan tashqaridagi nuqtani tuman ichiga barqaror joylaydi
+## (har xil joylar har xil joyga tushadi), keyin eng yaqin ko'chaga.
+func shx_fold(q: Vector2) -> Vector2:
+	if city == null or not bool(city.get("shx_only")):
+		return q
+	var pr: Rect2 = city.play_rect
+	if pr.has_area() and pr.grow(-40.0).has_point(q):
+		return q
+	var inner := pr.grow(-220.0)
+	var f := inner.position + Vector2(fposmod(q.x * 0.618 + q.y * 0.21, inner.size.x), fposmod(q.y * 0.618 - q.x * 0.17, inner.size.y))
+	var r: Dictionary = city.graph.nearest_road(f, 400.0, 1)
+	return r.get("point", f)
 
 func real_xy3(v: Vector3) -> Vector3:
 	var q := real_xy(Vector2(v.x, v.z))
@@ -1303,6 +1316,8 @@ func clear_target() -> void:
 
 ## Xaritada sichqoncha bilan belgilangan nuqta
 func set_waypoint(w: Vector2) -> void:
+	if real_map and bool(city.get("shx_only")):
+		w = w.clamp(city.play_rect.position, city.play_rect.end)
 	if waypoint != null and (waypoint as Vector2).distance_to(w) < 15.0:
 		waypoint = null
 		hud.toast("Belgi olib tashlandi", UI.CYAN)
@@ -1482,7 +1497,7 @@ func start_game(slot: int, fresh: bool) -> void:
 			_place_on_foot(state.player_pos + Vector3(0, 0.3, 0))
 		_snap_camera()
 	if fresh:
-		state.story_ver = 2
+		state.story_ver = 3
 		if _intro_allowed() or force_new_start:
 			# yangi boshlanish: o'yinchi uyda piyoda, mashina "Birinchi mashina" missiyasida beriladi
 			state.car_locked = true
@@ -5417,11 +5432,12 @@ func _open_test() -> void:
 	force_new_start = true
 	start_game(2, true)
 	force_new_start = false
+	_shx_report()
 	print("OPENTEST start mode=", mode, " locked=", state.car_locked, " car_vis=", car.visible, " mission=", state.mission)
 	_try_enter_car()
 	jobs.start("taxi")
 	print("OPENTEST blocked mode=", mode, " job='", jobs.kind, "'")
-	for i in 3:
+	for i in 4:
 		var m: Dictionary = story.current()
 		print("OPENTEST mission ", state.mission, " ", m.get("t", ""))
 		story._start(m)
@@ -5442,6 +5458,13 @@ func _open_test() -> void:
 	print("OPENTEST school kind=", jobs.kind, " mode=", mode, " temp=", temp_vehicle, " car_vis=", car.visible)
 	await _run_stages()
 	print("OPENTEST licence=", state.licence, " mode=", mode, " temp=", temp_vehicle, " car_vis=", car.visible)
+	# metro syujeti: Chorsu -> G'afur G'ulom (bekatlar Shayxontohur ichida)
+	var mm: Dictionary = story.current()
+	print("OPENTEST mission ", state.mission, " ", mm.get("t", ""), " need_ok=", story._need_ok(mm))
+	story._start(mm)
+	print("OPENTEST   metro stages=", jobs.stages.size(), " p0=", jobs.stages[0]["pos"] if jobs.stages.size() > 0 else null)
+	await _run_stages()
+	_flush_dialog()
 	story._start(story.current())
 	print("OPENTEST gift locked=", state.car_locked, " car_vis=", car.visible, " dist=", foot.position.distance_to(car.position))
 	foot.position = car.position + Vector3(1.5, 0, 0)
@@ -5458,6 +5481,22 @@ func _open_test() -> void:
 	old.load_slot(9)
 	print("OPENTEST migrate 11 -> ", old.mission, " ", story.MISSIONS[old.mission]["t"])
 	DirAccess.remove_absolute("user://slot9.cfg")
+
+## Faqat Shayxontohur: spawn, joylar, metro, qamoq tuman ichidami (SHXCHECK qatorlari).
+func _shx_report() -> void:
+	if not real_map or not bool(city.get("shx_only")):
+		return
+	var pr: Rect2 = city.play_rect
+	var out := []
+	for id in city.real_pois:
+		if not pr.has_point(city.real_pois[id]):
+			out.append(id)
+	for e in poi_list():
+		if not pr.has_point(e["pos"]):
+			out.append("list:" + String(e["id"]))
+	print("SHXCHECK spawn ", city.spawn, " in=", pr.has_point(city.spawn), " prison in=", pr.has_point(prison_pos()), " metro=", city.metro.map(func(x): return x[0]), " pois=", city.real_pois.size(), " outside=", out)
+	var fp := Vector3(foot.position)
+	print("SHXCHECK player ", fp, " in=", pr.has_point(Vector2(fp.x, fp.z)), " district=", story.district(Vector2(fp.x, fp.z)))
 
 ## Sinov: ichki xonalar (DXM to'liq pasport jarayoni, SIM, avtomaktab, kafe, kassa, xizmat, ish vaqti).
 func _inter_test() -> void:
@@ -5808,6 +5847,8 @@ func _run_stages() -> void:
 		if not jobs.active():
 			return
 		var p: Vector2 = jobs.stages[jobs.cur]["pos"]
+		if real_map and bool(city.get("shx_only")) and not city.play_rect.has_point(p):
+			print("SHXCHECK stage OUTSIDE ", jobs.kind, " ", jobs.stages[jobs.cur].get("name", ""), " ", p)
 		if bool(jobs.stages[jobs.cur].get("foot", false)) or mode != "car":
 			foot.position = Vector3(p.x, 0.3, p.y)
 			foot.velocity = Vector3.ZERO

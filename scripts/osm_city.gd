@@ -3748,6 +3748,8 @@ func _map_data_osm() -> void:
 	var seen_metro := {}
 	for s in doc["stations"]:
 		var p := Vector2(s["p"][0], s["p"][1])
+		if shx_only and not play_rect.has_point(p):
+			continue   # faqat Shayxontohur: tashqaridagi bekatlar o'yinda yo'q
 		if s["kind"] == "metro" and s["name"] != "" and not seen_metro.has(s["name"]):
 			seen_metro[s["name"]] = true
 			metro.append([s["name"], p])
@@ -3799,6 +3801,9 @@ func _spawn_and_pois() -> void:
 	for ms in metro:
 		if "Chilonzor" in String(ms[0]) or "Чиланзар" in String(ms[0]):
 			chil_p = ms[1]
+	if shx_only:
+		# Faqat Shayxontohur (Firdavs, 14-dek): uy = tog'aning Taxtapul yonidagi hovlisi
+		chil_p = _ll(41.3366, 69.2552)
 	# metro yonidagi eng yaqin UZUN ko'cha (chorraha ichidagi qisqa bog'lovchilar emas)
 	spawn = chil_p
 	var bsp := INF
@@ -3827,6 +3832,8 @@ func _spawn_and_pois() -> void:
 			var key := "%d,%d" % [int(p.x), int(p.y)]
 			if used.has(key):
 				continue
+			if shx_only and not play_rect.grow(-60.0).has_point(p):
+				continue
 			var d := p.distance_to(spawn)
 			if d < bd:
 				bd = d
@@ -3835,6 +3842,13 @@ func _spawn_and_pois() -> void:
 			used["%d,%d" % [int(best.x), int(best.y)]] = true
 			var rp: Dictionary = graph.nearest_road(best, 200.0, 1)
 			real_pois[id] = rp.get("point", best)
+		elif shx_only:
+			# Shayxontohurda bunday joy yo'q: tuman ichida spawn atrofida aylana bo'ylab bir joy (id bo'yicha barqaror)
+			var ang := float(hash(id) % 360) * PI / 180.0
+			var q := spawn + Vector2.from_angle(ang) * (500.0 + float(hash(id + "r") % 700))
+			q = q.clamp(play_rect.position + Vector2(150, 150), play_rect.end - Vector2(150, 150))
+			var rq: Dictionary = graph.nearest_road(q, 400.0, 1)
+			real_pois[id] = rq.get("point", q)
 	_place_prison()
 	real_pois["home"] = spawn
 	poi_nodes["home"] = Vector3(spawn.x, 0, spawn.y)
@@ -3851,6 +3865,8 @@ func prison_pos() -> Vector2:
 
 func _place_prison() -> void:
 	var best := Vector2(1500, -1500)
+	if shx_only:
+		best = play_rect.position + Vector2(380.0, play_rect.size.y - 380.0)
 	var bd := INF
 	for a in doc["areas"]:
 		if a["k"] != "industrial":
@@ -3867,6 +3883,10 @@ func _place_prison() -> void:
 			if not Geometry2D.is_point_in_polygon(c + q, poly):
 				ok = false
 		var d := c.length()
+		if shx_only:
+			if not play_rect.grow(-80.0).has_point(c):
+				continue
+			d = c.distance_to(play_rect.get_center()) + 900.0
 		if ok and d > 800.0 and d < bd:
 			bd = d
 			best = c
