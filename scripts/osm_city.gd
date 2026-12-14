@@ -3296,6 +3296,7 @@ func _tile_walls(node: Node3D, k: String, lines: Array) -> void:
 		var raw := P(l["pts"])
 		# build_city.py chiziqlarni soddalashtiradi: to'g'ri devor 2 nuqta bo'lib qoladi -> 3 m bo'laklarga
 		var line := PackedVector2Array()
+		var line_ri := PackedInt32Array()   # har bo'lak qaysi asl chiziq qismidan (ko'cha tomoni shu qism uchun bir marta)
 		for ri in raw.size() - 1:
 			var sl := raw[ri].distance_to(raw[ri + 1])
 			# yaratilgan mahalla devorlarida ba'zan km lik sakrash bor (build_city chiziq yig'ish xatosi): bo'lmaymiz,
@@ -3303,8 +3304,10 @@ func _tile_walls(node: Node3D, k: String, lines: Array) -> void:
 			var ns := 1 if kind == "mwall" and sl > 80.0 else maxi(1, roundi(sl / 3.0))
 			for si in ns:
 				line.append(raw[ri].lerp(raw[ri + 1], float(si) / ns))
+				line_ri.append(ri)
 		if raw.size() > 0:
 			line.append(raw[raw.size() - 1])
+		var street_dir := {}
 		var ht := float(l["w"])
 		var hs := int(li) * 2654435761
 		var col: Color = WALL_COLS[abs(hs) % WALL_COLS.size()] if kind == "mwall" else Color(0.78, 0.76, 0.72)
@@ -3354,8 +3357,18 @@ func _tile_walls(node: Node3D, k: String, lines: Array) -> void:
 				wm.box_prism(mid + inn, ang, L - 0.8, 0.08, 0.05, ht + 0.15, gate_col)
 				wm.box_prism(mid + inn, ang, L - 0.8, 0.1, ht + 0.15, ht + 0.3, gate_col.darkened(0.25))
 			else:
-				wm.box_prism(mid, ang, L + 0.12, 0.24, 0.0, ht, col)
-				wm.box_prism(mid, ang, L + 0.14, 0.34, ht, ht + 0.07, col.darkened(0.18))
+				var kit_ok := false
+				if gb and kind == "mwall":
+					# ko'cha tomoni: shu asl chiziq qismi o'rtasidan eng yaqin yo'l (40 m ichida bo'lmasa ichki devor)
+					var ri: int = line_ri[i]
+					if not street_dir.has(ri):
+						var rm := (raw[ri] + raw[ri + 1]) * 0.5
+						var nr: Dictionary = graph.nearest_road(rm, 40.0, 0)
+						street_dir[ri] = Vector2.ZERO if nr.is_empty() else (Vector2(nr["point"]) - rm).normalized()
+					kit_ok = kit.put_wall(gb, a, b, ht, col, absi(hs / (i + 3)), street_dir[ri])
+				if not kit_ok:
+					wm.box_prism(mid, ang, L + 0.12, 0.24, 0.0, ht, col)
+					wm.box_prism(mid, ang, L + 0.14, 0.34, ht, ht + 0.07, col.darkened(0.18))
 			faces.append_array([A, B, B + Vector3(0, ht, 0), A, B + Vector3(0, ht, 0), A + Vector3(0, ht, 0)])
 	node.set_meta("faces", faces)
 	if gb and not gb.xf.is_empty():

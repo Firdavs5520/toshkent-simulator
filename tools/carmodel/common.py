@@ -1,4 +1,4 @@
-"""Shared helpers for the procedural 'Kobra' sedan (Cobalt-like). Game coords: X lateral (+X = driver/left),
+"""Shared helpers for the procedural 'Kobra' sedan. Game coords: X lateral (+X = driver/left),
 Y up, Z forward. Blender coords: (X, -Z, Y). glTF export maps Blender back to game coords."""
 import bpy, bmesh, math
 from mathutils import Vector, Matrix
