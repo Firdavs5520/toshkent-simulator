@@ -154,6 +154,8 @@ func _ready() -> void:
 	settings = Settings.new()
 	settings.main = self
 	add_child(settings)
+	Glass.neo = String(settings.data.get("hud_look", "neo")) == "neo"   # Tungi shahar uslubi (UI prototipi)
+	Engine.set_meta("ui_neo", Glass.neo)
 	state = GameState.new()
 	_post_fx()
 	cinema = Cinema.new()
@@ -2673,6 +2675,13 @@ func _ui_shots() -> void:
 		["25_xabar_kartasi", func():
 			menus.hide_all()
 			state.message("Mahalla raisi", "Shanba kuni hashar: hovlini birga tozalaymiz.")],
+		["27_gildirak", func():
+			menus.hide_all()
+			radial.open()
+			var ev := InputEventMouseMotion.new()
+			ev.relative = Vector2(0, -90)
+			radial._input(ev)],
+		["28_gildirak_yop", func(): radial.close()],
 		["06_bosh_menyu", func():
 			if phone.photo:
 				phone.toggle_photo()
@@ -3134,7 +3143,7 @@ func _glass2_shots() -> void:
 	radial._input(ev)
 	await get_tree().create_timer(0.3).timeout
 	await _shot("/tmp/g2_0.png")
-	print("G2 radial sel ", radial.sel, " ", radial.ITEMS[radial.sel][0], " time_scale ", Engine.time_scale)
+	print("G2 radial sel ", radial.sel, " ", radial._items[radial.sel][0], " time_scale ", Engine.time_scale)
 	radial.close()
 	print("G2 radial closed time_scale ", Engine.time_scale)
 	# 2: mashinada shikastlanish

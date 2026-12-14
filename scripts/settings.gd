@@ -32,6 +32,7 @@ var data := {
 	"ui_scale": 1.0,
 	"hud_map": true,
 	"hud_speedo": true,
+	"hud_look": "neo",      # "neo" Tungi shahar (UI prototipi) yoki "lavha" Ko'k lavha
 	"hud_gauge": 0,         # 0 to'liq asboblar, 1 faqat tezlik
 	"hud_alpha": 8.0,       # Ko'k lavha shaffofligi, % (0-20)
 	"hud_signal": true,
