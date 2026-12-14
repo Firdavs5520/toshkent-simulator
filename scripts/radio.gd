@@ -56,6 +56,11 @@ const EngineAudio = preload("res://scripts/engine_audio.gd")
 var eng := EngineAudio.new()
 ## Bir martalik effekt: "door_open", "door_close", "start", "shift".
 func play_sfx(kind: String) -> void:
+	# haqiqiy yozuv bo'lsa (CC0), o'shani chalamiz; bo'lmasa sintez
+	if main != null and main.snd != null and kind in ["door_open", "door_close"]:
+		var at: Vector3 = main.car.global_position if main.car != null else Vector3.ZERO
+		if main.snd.at("car_" + kind, at, -2.0, 5.0, 40.0):
+			return
 	eng.shot(kind)
 var _siren := false
 var _hphase := 0.0

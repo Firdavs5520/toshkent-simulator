@@ -3,6 +3,7 @@
 Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (egasi 2026-12-12).
 
 ## Hisob 2026-12-14 (hamma ro'yxatlar)
+Yangilanish 2026-12-14 09:00 UTC (v0.9.44): bajarildi 756 (25%, kecha 525), qisman 599, boshlanmagan 1 443. 1-363 da 7, 8, 9, 18, 19, 22, 25, 30, 73, 86, 97, 130-133 bajarildi deb belgilandi.
 Chatda 12-14 dekabrda tasdiqlangan 53 ta ro'yxat, jami 2 976 band tekshirildi: bajarildi 525 (18%), bor lekin sodda 45, qisman 611, boshlanmagan 1 662, keyinga 32, rad/almashtirildi 36, takror 2, qayta tekshirilmagan 63 (QA 11-73).
 To'liq ro'yxat: production/audit/hisob-2026-12-14.md; sahifa https://claude.ai/artifact/7rzFHZLdqd4pc2HcEq9uVA; reja hujjatida "Hisob" varag'i.
 Bu fayldagi 1-363 uchun tuzatishlar: 10, 128, 130, 237 qisman; 139 bajarildi; 60 almashtirildi; 47, 175, 224, 242, 251 mobil yoki keyinga (egasi qarori).
@@ -22,9 +23,9 @@ Bu fayldagi 1-363 uchun tuzatishlar: 10, 128, 130, 237 qisman; 139 bajarildi; 60
 - [x] 4. Yuzli 3D odam va animatsiyalar (v0.7)
 - [x] 5. Qahramonni sozlash, kiyim do'koni
 - [x] 6. Ochlik, charchoq, ovqat, uyqu (v0.5)
-- [~] 7. Aholi bilan gaplashish (v0.6 qisman)
-- [ ] 8. Turtsangiz janjal qilish
-- [ ] 9. Har bir odamning o'z hayoti
+- [x] 7. Aholi bilan gaplashish (v0.6 qisman) (14-dek, v0.9.35-44)
+- [x] 8. Turtsangiz janjal qilish (14-dek, v0.9.35-44)
+- [x] 9. Har bir odamning o'z hayoti (14-dek, v0.9.35-44)
 
 ## Mashinalar
 - [~] 10. Har xil 3D mashinalar (v0.7) (14-dek: internetdan olingan mashinalar olib tashlandi, faqat o'zimizning Kobra)
@@ -37,23 +38,23 @@ Bu fayldagi 1-363 uchun tuzatishlar: 10, 128, 130, 237 qisman; 139 bajarildi; 60
 - [~] 17. Har bir mashinaning o'z saloni (qisman)
 
 ## Militsiya va qonun
-- [ ] 18. YPX, PPS, IIB uniformalari
-- [ ] 19. Yo'l to'sish va vertolyot
+- [x] 18. YPX, PPS, IIB uniformalari (14-dek, v0.9.35-44)
+- [x] 19. Yo'l to'sish va vertolyot (14-dek, v0.9.35-44)
 - [ ] 20. Qurolli militsiya
 - [x] 21. Radar va kameralar (v0.5)
-- [ ] 22. Ochilib-yopiladigan qamoqxona, qochish
+- [x] 22. Ochilib-yopiladigan qamoqxona, qochish (14-dek, v0.9.35-44)
 - [x] 23. Militsiya va davlat ishiga kirish (v0.6)
 
 ## Qurol va jang
 - [ ] 24. To'pponcha, qurol do'koni
-- [ ] 25. Qo'l jangi, jarohat, kasalxona
+- [x] 25. Qo'l jangi, jarohat, kasalxona (14-dek, v0.9.35-44)
 
 ## Haqiqiy Toshkent
 - [x] 26. OpenStreetMap ko'chalari (v0.9)
 - [x] 27. Nest One, Hilton, Siti va boshqa binolar (v0.9, 8 ta landmark)
 - [~] 28. Tumanlar (v0.4 qisman)
 - [x] 29. Ichiga kiriladigan binolar (v0.9.6-0.9.10: 15 joy, xonalarga bo'lingan)
-- [~] 30. O'z uyingiz va garaj (oldin qisman)
+- [x] 30. O'z uyingiz va garaj (oldin qisman) (14-dek, v0.9.35-44)
 - [x] 31. Ariq, chinor, bozor, metro kirishlari (v0.4)
 
 ## O'yin jarayoni
@@ -106,7 +107,7 @@ Bu fayldagi 1-363 uchun tuzatishlar: 10, 128, 130, 237 qisman; 139 bajarildi; 60
 - [x] 70. Tasodifiy voqealar (v0.6)
 - [x] 71. Har tumanning o'z xo'jayini (v0.7, crime.gd)
 - [x] 72. Missiyada 2–3 xil yo'l (v0.6)
-- [~] 73. Missiya bahosi (v0.6 qisman)
+- [x] 73. Missiya bahosi (v0.6 qisman) (14-dek, v0.9.35-44)
 - [~] 74. Katta o'g'irlik missiyalari (v0.6 qisman)
 - [x] 75. Tanlovli syujet (v0.6)
 - [x] 76. Qahramonlar hikoyalari (v0.6)
@@ -119,7 +120,7 @@ Bu fayldagi 1-363 uchun tuzatishlar: 10, 128, 130, 237 qisman; 139 bajarildi; 60
 - [x] 83. Yashirinish usullari
 - [x] 84. Pora o'yinda yo'q (urinish qo'shimcha jazo beradi)
 - [x] 85. Militsiya bo'lib o'ynash (v0.6)
-- [~] 86. Ish jadvali (v0.5 qisman)
+- [x] 86. Ish jadvali (v0.5 qisman) (14-dek, v0.9.35-44)
 - [x] 87. Kasallik va dorixona (v0.5)
 - [x] 88. Kommunal to'lovlar (v0.5)
 - [x] 89. Uy jihozlari (v0.5)
@@ -130,7 +131,7 @@ Bu fayldagi 1-363 uchun tuzatishlar: 10, 128, 130, 237 qisman; 139 bajarildi; 60
 - [o] 94. Haftalik tadbirlar
 - [o] 95. O'yinchilar savdosi
 - [x] 96. Kamera tebranishi, sekin avariya (v0.6)
-- [ ] 97. Har harakatga ovoz
+- [x] 97. Har harakatga ovoz (14-dek, v0.9.35-44)
 - [ ] 98. O'zbekcha va ruscha gaplar
 - [x] 99. Ob-havo o'yinga ta'sir qiladi (v0.6)
 - [~] 100. Qiziqarli birinchi 10 daqiqa (v0.7 qisman)
@@ -165,10 +166,10 @@ Bu fayldagi 1-363 uchun tuzatishlar: 10, 128, 130, 237 qisman; 139 bajarildi; 60
 - [x] 127. Haqiqiy telefon interfeysi
 - [~] 128. Chiroyli xarita (v0.9.14 shisha M-xarita, qisman)
 - [x] 129. Jonli asosiy menyu foni (v0.7)
-- [~] 130. Yuklanish ekrani rasmlari (qisman, 14-dek hisob)
-- [ ] 131. Tumanlar ovoz foni
-- [ ] 132. Radio stansiyalari
-- [ ] 133. Vaziyatga mos musiqa
+- [x] 130. Yuklanish ekrani rasmlari (qisman, 14-dek hisob) (14-dek, v0.9.35-44)
+- [x] 131. Tumanlar ovoz foni (14-dek, v0.9.35-44)
+- [x] 132. Radio stansiyalari (14-dek, v0.9.35-44)
+- [x] 133. Vaziyatga mos musiqa (14-dek, v0.9.35-44)
 - [ ] 134. Oddiy, taniqli ikonka
 - [ ] 135. Trailer uchun joylar
 

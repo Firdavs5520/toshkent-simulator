@@ -189,6 +189,8 @@ func enter(id: String) -> bool:
 		_wait_open(id)
 		return false
 	_busy = true
+	if main.snd != null:
+		main.snd.play("door_open", -6.0)
 	_fade(func(): _do_enter(id))
 	return true
 
@@ -258,6 +260,8 @@ func leave() -> void:
 	if inside == "" or _busy:
 		return
 	_busy = true
+	if main.snd != null:
+		main.snd.play("door_close", -6.0)
 	_fade(_do_leave)
 
 ## Darhol chiqish (amaliy imtihon boshlanganda, sinovda).
@@ -1186,6 +1190,8 @@ func _win_cb() -> void:
 
 ## Ariza-anketa: familiya, ism, otasining ismi, tug'ilgan sana, jinsi, tug'ilgan joyi.
 func open_form() -> void:
+	if main.snd != null:
+		main.snd.play("pages", -8.0)
 	var f: Dictionary = dx.get("form", {"fam": "Karimov", "ism": "Sardor", "ota": "Akmal o'g'li", "day": 14, "mon": 3, "year": 2001, "sex": 0, "place": 0})
 	var vb := _open_panel("Ariza-anketa · Biometrik pasport", 640, 640)
 	_txt(vb, "Ma'lumotlar lotin harflarida, hujjatdagidek yoziladi.", 15, Color(0.7, 0.8, 0.85))

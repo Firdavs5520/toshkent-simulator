@@ -184,11 +184,18 @@ static func low_ram() -> bool:
 
 const BOOT_LOCK := "user://boot.lock"
 var safe_mode := false   # oldingi ishga tushish oxiriga yetmagan bo'lsa
+var failed_boots := 0     # ketma-ket nechta ishga tushish oxiriga yetmagan
 
 ## Ishga tushish boshlanishi: oldingi safar yuklash tugamagan bo'lsa (qotgan/yopilgan),
 ## bu safar xavfsiz (past) grafikada boshlaymiz.
 func boot_begin() -> void:
 	if FileAccess.file_exists(BOOT_LOCK):
+		var lf := FileAccess.open(BOOT_LOCK, FileAccess.READ)
+		var txt := lf.get_as_text() if lf else ""
+		if lf:
+			lf.close()
+		# fayl ichida "n|vaqt": eski versiyalar faqat vaqt yozgan (= 1 marta)
+		failed_boots = (int(txt.get_slice("|", 0)) if txt.contains("|") else 0) + 1
 		safe_mode = true
 		_user_vals = {}
 		for k in ["quality", "render_scale", "view_distance", "traffic"]:
@@ -200,7 +207,7 @@ func boot_begin() -> void:
 		print("BOOT: oldingi yuklash tugamagan, xavfsiz grafika yoqildi")
 	var f := FileAccess.open(BOOT_LOCK, FileAccess.WRITE)
 	if f:
-		f.store_string(Time.get_datetime_string_from_system())
+		f.store_string("%d|%s" % [failed_boots, Time.get_datetime_string_from_system()])
 		f.close()
 
 func boot_end() -> void:

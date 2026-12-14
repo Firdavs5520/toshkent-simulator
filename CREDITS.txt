@@ -45,6 +45,12 @@ Ovozlar (assets/audio), hammasi CC0:
 - Bolalar ovozi: "Children voices" — Yaroslav_Novikov (opengameart.org)
 - Derazadan televizor: o'yin uchun kod bilan yaratilgan
 - Telefon, pul, missiya ovozlari: o'yin uchun kod bilan yaratilgan
+- Eshiklar: "Door open/close set" — qubodup (opengameart.org, CC0)
+- Mashina eshigi: "Car sound effects pack" — GGBotNet; "Car door SFX" — looneybits (opengameart.org, CC0)
+- Musht, yiqilish, likopcha, qadamlar (gilam, yog'och, plitka, maysa): "Impact Sounds" — Kenney (kenney.nl, CC0)
+- Kiyim, varaq, qozon, g'ichirlash, tangalar, ilgak: "RPG Audio" — Kenney (kenney.nl, CC0)
+- Mushuk: "Cat purr meow" — Kerzoven; "Meow" — IgnasD; "Kitten mew" — AntumDeluge (opengameart.org, CC0)
+- Dush suvi: "100 CC0 SFX 2" — rubberduck (opengameart.org, CC0)
 
 Hovli jihozlari (assets/props/courtyard) va yer teksturalari (assets/textures/ground_*): Toshkent Simulator jamoasi o'zi yasagan (CC0).
 Mashhur binolar izlari (assets/city/landmarks.city): © OpenStreetMap contributors (ODbL).

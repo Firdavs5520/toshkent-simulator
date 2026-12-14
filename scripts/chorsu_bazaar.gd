@@ -407,6 +407,8 @@ func _buy() -> void:
 		main.hud.toast("Pul yetmaydi", Color(1, 0.5, 0.35))
 		return
 	st.add_money(-pr, "Chorsu: " + String(g[0]))
+	if main.snd != null:
+		main.snd.play("coins", -6.0)
 	st.hunger = minf(100.0, float(st.hunger) + float(g[3]))
 	st.energy = minf(100.0, float(st.energy) + float(g[4]))
 	var saved := int(_haggle["base"] * 1.25) - pr

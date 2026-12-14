@@ -1,5 +1,15 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.44 (2026-12-14)
+- Bosh menyuda doimiy "Yangilash" qatori. Yangi versiya chiqsa, u yashil bo'lib "yangi: vX" deb yonadi (menyu ochiq turganda ham).
+- Menyu orqasida endi haqiqiy Toshkent xaritasi: kechki payt Ko'kaldosh madrasasi, Hazrati Imom, Taxtapul darvozasi va Xalqlar do'stligi saroyi ustidan sekin uchiladi.
+
+## v0.9.43 (2026-12-14)
+- Tuzatish: o'yin bir marta oxirigacha ochilmasa (yopilsa yoki qotsa), keyingi safar eski kichik shahar ochilib qolardi. Endi haqiqiy Toshkent xaritasi doim qoladi, faqat grafika vaqtincha pasayadi.
+- Har harakatga ovoz: eshik ochilishi va yopilishi, mashina eshigi, musht va yiqilish, dush suvi, qozon, likopcha, karavot g'ichirlashi, kiyim almashtirish, anketa varaqlari, bozorda tanga, mushuk miyovlashi.
+- Qadam ovozi polga qarab: uyda va choyxonada gilam va yog'och, boshqa binolarda plitka, bog'da maysa.
+- Ish jadvali: har ishning ish vaqti bor (masalan yetkazib berish 8:00–21:00, poyga faqat kechasi). Telefondagi "Ishlar"da smena tanlaysiz (ertalab, kunduzi yoki kechqurun): smena boshlanganda SMS keladi, smenada bajarilgan ish +20% to'lanadi, ketma-ket kunlar sanaladi.
+
 ## v0.9.42 (2026-12-14)
 - Mashina radiosida 4 ta yangi stansiya, musiqasi o'zimizniki: Toshkent FM (estrada), Maqom FM, Retro 90 va Lo-fi Chilonzor. Har stansiyaning o'z jingli va boshlovchisi bor (vaqt va ob-havoni aytadi). "Mening musiqam" ham qoldi.
 - Radio faqat mashinada eshitiladi, tushsangiz ovozi asta pasayadi.
