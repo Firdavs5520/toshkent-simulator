@@ -49,6 +49,7 @@ var _queue: Array[String] = []
 var _hidden_b := {}            # bino indeksi -> true (qo'lda qurilgan joy o'rnida)
 var _junction_of_node := {}    # tugun -> chorraha yozuvi
 var road_mat: ShaderMaterial
+var walk_old_mat: StandardMaterial3D
 var walk_mat: StandardMaterial3D
 var curb_mat: StandardMaterial3D
 var median_mat: StandardMaterial3D
@@ -224,6 +225,18 @@ func _materials() -> void:
 	road_mat.set_shader_parameter("noise", noise_color(0.05, Color(0.24, 0.24, 0.25), Color(0.31, 0.31, 0.32), 512))
 	road_mat.set_shader_parameter("nrm", asphalt_normal)
 	road_mat.set_shader_parameter("agg", _asphalt_tex())
+	walk_old_mat = StandardMaterial3D.new()
+	# eski asfalt trotuar (mahalla, ba'zi o'rta ko'chalar): och kulrang, donador, yamoqli (16, 81)
+	walk_old_mat.albedo_texture = _asphalt_tex()
+	walk_old_mat.uv1_triplanar = true
+	walk_old_mat.uv1_world_triplanar = true
+	walk_old_mat.uv1_scale = Vector3(0.35, 0.35, 0.35)
+	walk_old_mat.albedo_color = Color(1.5, 1.47, 1.4)
+	walk_old_mat.roughness = 0.95
+	walk_old_mat.detail_enabled = true
+	walk_old_mat.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+	walk_old_mat.detail_albedo = noise_color(0.04, Color(0.72, 0.7, 0.66), Color(1.0, 1.0, 1.0), 256)
+	walk_old_mat.detail_uv_layer = BaseMaterial3D.DETAIL_UV_1
 	walk_mat = StandardMaterial3D.new()
 	walk_mat.albedo_texture = _brick_paver_tex()
 	walk_mat.uv1_triplanar = true
@@ -1294,6 +1307,7 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 	var road := _Mesh.new()
 	road.custom = true
 	var walk := _Mesh.new()
+	var walk_old := _Mesh.new()   # eski asfalt trotuar (Shayxontohur mahalla ko'chalari)
 	var curb := _Mesh.new()
 	var curb_bw := _Mesh.new()     # katta ko'chalarda oq-qora bo'yalgan bordyur (4)
 	var med := _Mesh.new()
@@ -1373,6 +1387,12 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 					for run in _walk_runs(line, side * (cw / 2.0 + sw * 0.5), side * (cw / 2.0 + 0.1), side * (cw / 2.0 + sw), e):
 						var sl := _sub(line, run.x, run.y)
 						var cm: _Mesh = curb_bw if rank <= 2 else curb
+						var wk: _Mesh = walk
+						if cls != 0:
+							# Shayxontohur: oq-qora bordyur faqat o'rta va katta ko'chada (15); mahallada eski asfalt trotuar
+							cm = curb_bw if cls >= 4 else curb
+							if cls == 3 or (cls == 4 and (e % 3) == 0):
+								wk = walk_old
 						if cls == 5:
 							# prospektda trotuar chetida past yashil-oq panjara (1): chorraha va bekat oldida ochiq
 							var fl := RoadGraph.offset_line(sl, side * (cw / 2.0 + 0.4))
@@ -1389,11 +1409,11 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 								var U := Vector3(0, 1.2, 0)
 								ffaces.append_array([A, B, B + U, A, B + U, A + U])
 						if side > 0.0:
-							walk.ribbon(sl, cw / 2.0 + 0.2, cw / 2.0 + sw, Y_WALK)
+							wk.ribbon(sl, cw / 2.0 + 0.2, cw / 2.0 + sw, Y_WALK)
 							cm.ribbon(sl, cw / 2.0, cw / 2.0 + 0.2, Y_WALK + 0.01)
 							cm.wall(sl, cw / 2.0, Y_ROAD, Y_WALK + 0.01, true)
 						else:
-							walk.ribbon(sl, -cw / 2.0 - sw, -cw / 2.0 - 0.2, Y_WALK)
+							wk.ribbon(sl, -cw / 2.0 - sw, -cw / 2.0 - 0.2, Y_WALK)
 							cm.ribbon(sl, -cw / 2.0 - 0.2, -cw / 2.0, Y_WALK + 0.01)
 							cm.wall(sl, -cw / 2.0, Y_ROAD, Y_WALK + 0.01, false)
 			# ko'cha chiroqlari: katta ko'chalarda har 32 m
@@ -1441,7 +1461,7 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 					pave.tris(cp, ci, Y_ROAD - 0.012)
 		if j["sig"]:
 			_signals_for(j, poles, sig_x)
-	var parts := [[road, road_mat, true], [jm, road_mat, true], [walk, walk_mat, true], [pave, walk_mat, true], [curb, curb_mat, true], [curb_bw, _curb_bw_mat(), true], [med, median_mat, true]]
+	var parts := [[road, road_mat, true], [jm, road_mat, true], [walk, walk_mat, true], [walk_old, walk_old_mat, true], [pave, walk_mat, true], [curb, curb_mat, true], [curb_bw, _curb_bw_mat(), true], [med, median_mat, true]]
 	for p in parts:
 		var mi := _add_mesh(node, (p[0] as _Mesh).commit(), p[1], false)
 		if mi:
