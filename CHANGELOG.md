@@ -1,5 +1,14 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.18 (2026-12-14)
+- Mashina haydash butunlay yangi: og'irlik, tutilish, tormoz yo'li, burilishda og'ish, qo'l tormozi bilan drift. Har mashinaning o'z xarakteri (Damoq og'ir va chayqaladi, Matis yengil va tejamkor).
+- Uzatmalar qutisi: avtomat yoki mexanika (X/Z tugmalari, mexanikada motor o'chib qolishi mumkin). Benzin sarfi mashinaga va gaz bosishga qarab.
+- Yangi "Haydash" sozlamalari: Yengil / O'rtacha / Haqiqiy rejim va 16 ta yordamchi (ABS, ESP, kruiz-kontrol C, tezlik cheklovchi L, avto-tormoz, qatorda ushlash, parkovka datchigi, ko'r zona, orqa kamera va boshqalar).
+- Yo'ldosh maslahatlari: birinchi marta kerak bo'lganda qisqa maslahat chiqadi; benzin kam bo'lsa eng yaqin zapravkani ko'rsatadi; safar oxirida yulduzli baho kartasi.
+- Shahar yo'llarida 949 ta yo'l kamerasi: tezlik, o'rtacha tezlik, qizil chiroq va yashirin kameralar. 120 m oldin belgi, tepada kamera ogohlantirishi, kechasi infraqizil chiroq.
+- Kameraga tushsangiz chaqnaydi, 1-2 daqiqadan keyin rasmi bilan SMS jarima keladi. 2 kun ichida to'lasangiz 50% chegirma, kechiksangiz ikki barobar.
+- Kameralar mini-xarita va katta xaritada ko'rinadi.
+
 ## v0.9.17 (2026-12-14)
 - Saqlash joylari shisha kartalar: har birida o'yindan kichik rasm, pul va sana. Band joy ustidan yozishdan oldin "Ha / Yo'q" so'raladi.
 - Uxlash: soat millari aylanadi, ertalab "TONG" yozuvi; yangi kun boshlanganda markazda "N-KUN" va hafta kuni.

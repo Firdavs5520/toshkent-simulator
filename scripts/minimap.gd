@@ -518,6 +518,19 @@ func _draw_vector() -> void:
 			if big:
 				var pc: Color = pz["col"]
 				draw_circle(sp + Vector2(rad * 0.68, rad * 0.68), 3.6, Color(pc, 0.95 if not shut else 0.4))
+	# radar kameralar (Radarlar 20, 24): kichik qizil nuqta + kamera belgisi
+	if show_poi and main.get("radars") != null and main.radars.graph != null:
+		var pc0: Vector3 = main.player_pos()
+		var rr3 := 2600.0 if big else 260.0
+		for rp in main.radars.map_points(Vector2(pc0.x, pc0.z), rr3):
+			var sp2: Vector2 = xf * (rp[0] as Vector2)
+			if not big and sp2.distance_to(cen) > rr2:
+				continue
+			if big and not Rect2(Vector2.ZERO, size).grow(-10).has_point(sp2):
+				continue
+			var rad2 := 8.0 if big else 6.5
+			draw_circle(sp2, rad2, Color(0.75, 0.12, 0.12, 0.85))
+			LineIcons.draw(self, "camera", sp2, rad2 * 1.4, Color(1, 1, 1, 0.95), 1.6)
 	if big and show_districts:
 		var lf := UI.body_font(300)
 		# yozuvlar ustma-ust tushmasin: avval tumanlar/dahalar, keyin mahallalar; to'qnashgani tashlanadi
