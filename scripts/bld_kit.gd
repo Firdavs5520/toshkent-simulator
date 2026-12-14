@@ -121,7 +121,11 @@ func put_gate(batch: Batch, a: Vector2, b: Vector2, ht: float, col: Color, gate_
 	if meshes.has("mh/gate4") and hf(seed_v, 30) < 0.2:   # eski o'ymakor yog'och darvoza
 		v = 4
 	var gc := Color(gate_col.r, gate_col.g, gate_col.b, hf(seed_v, 32))
-	batch.put("mh/gate%d" % v, Transform3D(Basis(x3 * (gw / 2.2), Vector3.UP * (gh / 2.2), z3), Vector3(mid.x, 0, mid.y)), gc)
+	# 335: ~15% darvozaning bir tavaqasi hovliga ochiq turadi (so'ri, tandir, gulzor ko'rinadi); to'y chodiri bor joyda emas
+	var gkey := "mh/gate%d" % v
+	if v < 4 and not obbs.is_empty() and hf(seed_v, 48) >= 0.03 and hf(seed_v, 49) < 0.15 and meshes.has(gkey + "_open"):
+		gkey += "_open"
+	batch.put(gkey, Transform3D(Basis(x3 * (gw / 2.2), Vector3.UP * (gh / 2.2), z3), Vector3(mid.x, 0, mid.y)), gc)
 	# darvoza ayvoni (32): har ikkinchi-uchinchi darvoza ustida kichik tunuka soyabon, o'ymakor kronshteynlarda
 	if meshes.has("mh/gcanopy") and hf(seed_v, 38) < 0.45:
 		batch.put("mh/gcanopy", Transform3D(Basis(x3 * (gw / 2.2), Vector3.UP, z3), Vector3(mid.x, gh, mid.y)), Color(1, 1, 1, hf(seed_v, 39)))
