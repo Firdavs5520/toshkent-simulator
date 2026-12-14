@@ -26,6 +26,7 @@ Mixamo (Adobe) personajlari (shahar odamlari va o'yinchi kiyimlari), Adobe shart
 
 Xarita / Map data: © OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright).
 Shahar yo'llari, binolar, parklar va suv OpenStreetMap ma'lumotidan (Geofabrik Uzbekistan extract) tools/osm/build_city.py bilan yasalgan.
+Shayxontohur tumani qo'shimcha bino konturlari: Overture Maps Foundation (release 2026-11-18.0, buildings theme, ODbL 1.0), ular ichida Microsoft Global ML Building Footprints (ODbL). Relyef: Copernicus GLO-30 DEM © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA.
 
 ## Haqiqiy xaritadagi binolar (Sketchfab, CC BY 4.0)
 - "5 storey residential building" — bean (alwayshasbean), CC BY 4.0, https://sketchfab.com/3d-models/5-storey-residential-building-3468ccfd9e35495fb377f7c6d67518ae

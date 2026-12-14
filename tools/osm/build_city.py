@@ -12,7 +12,7 @@ Chiqish fayli (gzip):  [u32 json_len][json][float32 / int32 bloklar]
 Koordinata: metr, o'yindagidek: shimol = +Z, sharq = -X. Origin = Amir Temur xiyoboni.
 Yer tekis (Toshkent deyarli tekis), balandlik yo'q.
 """
-import sys, math, json, gzip, struct, zlib
+import os, sys, math, json, gzip, struct, zlib
 from collections import defaultdict
 
 import osmium
@@ -95,8 +95,11 @@ class H(osmium.SimpleHandler):
         hw = t.get("highway")
         if hw == "traffic_signals" or t.get("crossing") == "traffic_signals":
             self.signals.append(p)
-        if hw == "crossing":
-            self.crossings.append(p)
+        if hw == "crossing" or (t.get("crossing") and t.get("footway") != "crossing"):
+            ct = t.get("crossing", "")
+            mk = t.get("crossing:markings", "")
+            k = 2 if ct == "traffic_signals" else 0 if (ct in ("unmarked", "no") or mk == "no") else 1
+            self.crossings.append((p, k))
         if t.get("natural") == "tree":
             self.trees.append(p)
         if t.get("railway") == "station" and t.get("station") == "subway" or t.get("subway") == "yes" and t.get("public_transport") == "station":
@@ -275,6 +278,7 @@ def build_roads(h):
                 "f": f, "bk": b, "lw": lw, "sw": sw, "med": med, "spd": spd, "rank": rank,
                 "hw": r["hw"], "name": nm(t), "ring": t.get("junction") in ("roundabout", "circular"),
                 "bridge": t.get("bridge") not in (None, "no"), "tunnel": t.get("tunnel") not in (None, "no"),
+                "sf": t.get("surface", ""), "sm": t.get("smoothness", ""),
             })
     # tugun ma'lumotlari
     deg = defaultdict(list)
@@ -394,9 +398,9 @@ def classify_building(b, poly):
     return kind, float(height), int(levels), roof
 
 
-def build_buildings(h):
+def build_buildings(h, src=None):
     out = []
-    for b in h.buildings:
+    for b in (h.buildings if src is None else src):
         try:
             poly = Polygon(b["pts"])
         except Exception:
@@ -426,6 +430,51 @@ def build_buildings(h):
         out.append({"obb": obb, "pts": list(poly.exterior.coords)[:-1], "kind": kind, "h": round(height, 1),
                     "lv": levels, "roof": roof, "c": (c.x, c.y), "name": nm(b["tags"]),
                     "seed": int(stable_rand(b["id"], 7) * 65535)})
+    return out
+
+
+# Shayxontohur tumani (o'yin koordinatalari): bu yerda to'qilgan uylar o'rniga faqat haqiqiy konturlar
+SHX = (900.0, 500.0, 4700.0, 3700.0)
+ML_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "overture_ml_shx.json.gz")
+
+
+def in_shx(p):
+    return SHX[0] <= p[0] <= SHX[2] and SHX[1] <= p[1] <= SHX[3]
+
+
+def ml_buildings(blds):
+    """Overture Maps (Microsoft ML Buildings, ODbL): OSM'da chizilmagan haqiqiy binolar konturi (havo
+    suratidan mashina o'rganishda olingan). Faqat Shayxontohur ichida, OSM binosi bilan ustma-ust tushmaganlari."""
+    if not os.path.exists(ML_FILE):
+        print("ML konturlar fayli yo'q:", ML_FILE, file=sys.stderr)
+        return []
+    from shapely.strtree import STRtree
+    data = json.load(gzip.open(ML_FILE, "rt"))
+    osm = [Polygon(b["pts"]) for b in blds if in_shx(b["c"])]
+    tree = STRtree(osm)
+    src = []
+    for i, f in enumerate(data["f"]):
+        pts = [proj(lon, lat) for lon, lat in f["c"]][:-1]
+        if len(pts) < 3:
+            continue
+        pg = Polygon(pts)
+        if not pg.is_valid or pg.area < 12 or not in_shx((pg.centroid.x, pg.centroid.y)):
+            continue
+        ov = 0.0
+        for j in tree.query(pg):
+            ov += pg.intersection(osm[j]).area
+        if ov > 0.15 * pg.area:
+            continue
+        tags = {"building": "yes"}
+        if f.get("fl"):
+            tags["building:levels"] = str(f["fl"])
+        if f.get("h"):
+            tags["height"] = str(f["h"])
+        src.append({"id": 9_000_000_000 + i, "pts": pts, "tags": tags})
+    out = build_buildings(None, src)
+    for b in out:
+        b["ml"] = 1
+    print(f"ML binolar (Overture/Microsoft): {len(out)} qo'shildi", file=sys.stderr)
     return out
 
 
@@ -800,7 +849,8 @@ def main(src, dst):
     add_islands(h, edges)
     juncs = junction_setbacks(edges, nodes)
     blds = build_buildings(h)
-    blds += fill_gaps(h, edges, blds)
+    blds += ml_buildings(blds)
+    blds += [b for b in fill_gaps(h, edges, blds) if not in_shx(b["c"])]
     blds = clean_buildings(h, edges, blds)
     add_walls(h, edges, blds)
     blob = Blob()
@@ -823,6 +873,8 @@ def main(src, dst):
                "med": e["med"], "spd": e["spd"], "rk": e["rank"], "hw": e["hw"], "name": e["name"],
                "ca": round(cut.get(e["a"], 0.0), 2), "cb": round(cut.get(e["b"], 0.0), 2)}
         if e["ring"]: rec["ring"] = 1
+        if e.get("sf"): rec["sf"] = e["sf"]
+        if e.get("sm"): rec["sm"] = e["sm"]
         if e["bridge"]: rec["br"] = 1
         if e["tunnel"]: rec["tn"] = 1
         mid = LineString(e["pts"]).interpolate(0.5, normalized=True)
@@ -880,7 +932,9 @@ def main(src, dst):
            "areas": a_out, "lines": l_out, "tiles": tiles,
            "pois": [{"name": p["name"], "kind": p["kind"], "p": [round(p["p"][0], 1), round(p["p"][1], 1)]} for p in h.pois],
            "stations": [{"name": s["name"], "kind": s["kind"], "p": [round(s["p"][0], 1), round(s["p"][1], 1)]} for s in h.stations],
-           "trees": blob.add(h.trees)}
+           "trees": blob.add(h.trees),
+           # piyoda o'tish joylari (OSM highway=crossing): [x, z, tur] tur 0 belgisiz, 1 zebra, 2 svetoforli
+           "crossings": [[round(c[0][0], 1), round(c[0][1], 1), c[1]] for c in h.crossings]}
     js = json.dumps(doc, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     fl = struct.pack(f"<{len(blob.f)}f", *blob.f)
     raw = struct.pack("<I", len(js)) + js + fl
