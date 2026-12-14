@@ -257,7 +257,8 @@ const MODEL_FIX := {
 	"kobra": {"yaw": 0.0, "glb_wheels": true, "cabin_fixed": true, "cabin": {"hip": Vector3(0.37, 0.53, -0.15), "eye": Vector3(0.37, 1.22, -0.26),
 		"wheel": Vector3(0.37, 0.90, 0.323), "wheel_tilt": -0.42}, "badges": [0.735, 0.95], "plates": [0.44, 0.565]},
 	# Neksus: tayyor CC BY model (sMoKi), tools/carmodel/import_ready.py bilan eshik/g'ildirak/salon qo'shilgan
-	"neksus": {"yaw": 0.0, "glb_wheels": true, "cabin_fixed": true, "cabin": {"hip": Vector3(0.37, 0.502, -0.124), "eye": Vector3(0.37, 1.193, -0.234), "wheel": Vector3(0.37, 0.764, 0.317), "wheel_tilt": -0.42}, "badges": [0.64, 0.86], "plates": [0.40, 0.72]},
+	"neksus": {"yaw": 0.0, "glb_wheels": true, "cabin_fixed": true, "cabin": {"hip": Vector3(0.37, 0.502, -0.124), "eye": Vector3(0.37, 1.193, -0.234), "wheel": Vector3(0.37, 0.764, 0.317), "wheel_tilt": -0.42}, "badges": [0.64, 0.86], "plates": [0.40, 0.38],
+		"lamps": {"front": Vector3(0.53, 0.62, 2.27), "rear": Vector3(0.67, 0.69, -2.3)}},
 	"uchqun": {"yaw": 0.0, "glb_wheels": true, "cabin_fixed": true, "cabin": {"hip": Vector3(0.339, 0.498, -0.246), "eye": Vector3(0.339, 1.204, -0.343), "wheel": Vector3(0.339, 0.846, 0.171), "wheel_tilt": -0.42}, "badges": [0.691, 0.893], "plates": [0.414, 0.531]},
 	"damoq": {"yaw": PI, "cabin": {"hip": Vector3(0.32, 0.85, 0.95)}, "wheel_a": 0.0, "badges": [0.8, 1.0], "plates": [0.55, 0.84]},
 	"matis": {"yaw": 0.0, "glb_wheels": true, "cabin_fixed": true, "cabin": {"hip": Vector3(0.318, 0.461, -0.243), "eye": Vector3(0.318, 1.144, -0.343), "wheel": Vector3(0.318, 0.783, 0.189), "wheel_tilt": -0.42}, "badges": [0.639, 0.827], "plates": [0.383, 0.492]},
@@ -433,6 +434,7 @@ static func real_model(path: String, spec: Dictionary) -> Node3D:
 			if cab.has(ck):
 				cab[ck] = (cab[ck] as Vector3) * sk
 	holder.set_meta("cabin", cab)
+	holder.set_meta("lamps", fix.get("lamps", {}))   # fara/orqa chiroq oynalari (o'yinchi mashinasi yoritadi)
 	return holder
 
 ## Salon o'lchamlari nur bilan topiladi: haydovchi o'rindig'i (yostiq balandligi, suyanchiq),
@@ -822,6 +824,7 @@ static func build(spec: Dictionary, taxi := false, extra := "", tuning := {}) ->
 		root.set_meta("doors", model.get_meta("doors", {}))
 		if model.has_meta("steer_node"):
 			root.set_meta("steer_node", model.get_meta("steer_node"))
+		root.set_meta("lamps", model.get_meta("lamps", {}))
 		return root
 	var low: float = tuning.get("low", 0.0)
 	body_root.position.y = -low

@@ -3617,7 +3617,11 @@ func refresh() -> void:
 			task_panel.visible = raw != ""
 	map.rotate_map = hs.get("map_rotate", true)
 	prison_l.text = "%s\n%d s" % [Lang.t("Qamoqxonada").to_upper(), int(main.in_prison)] if main.in_prison > 0.0 else ""
-	fps_l.text = ("%d FPS" % Engine.get_frames_per_second()) if hs.get("show_fps", false) else ""
+	if hs.get("show_fps", false):
+		# tezlik ko'rsatkichi (master 27): FPS, kadr vaqti, RAM
+		fps_l.text = "%d FPS · %.1f ms · %d MB" % [Engine.get_frames_per_second(), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, int(OS.get_static_memory_usage() / 1048576)]
+	else:
+		fps_l.text = ""
 	var tut: bool = hs.get("hud_help", true) and int(main.state.tut) < 5
 	help_l.text = "%s telefon · %s xarita · %s mashina · %s harakat · %s kamera · %s radio · %s menyu" % [
 		_key("phone"), _key("map"), _key("enter_car"), _key("interact"), _key("camera"), _key("radio"), _key("menu")] if tut else ""

@@ -28,7 +28,7 @@ CARS = {
         "hinge_x": 0.90, "hinge_z": 0.62,
         "L": 4.48,               # o'yindagi uzunlik (spec L bilan bir xil)
         "int_scale": 0.924,
-        "dash_drop": 0.10, "dash_back": 0.03, "shelf": {"from": 1.29, "y": 1.54, "z": 0.92, "x": 0.62},    # Kobra paneli bu mashinaning past oynasiga sig'sin
+        "dash_drop": 0.10, "dash_back": 0.03, "keep": [((0.25, 1.0), (1.85, 2.4), (0.48, 0.8))], "shelf": {"from": 1.29, "y": 1.54, "z": 0.92, "x": 0.62},    # Kobra paneli bu mashinaning past oynasiga sig'sin
         "old_cabin": [((-0.62, 0.62), (-0.72, -0.3), (0.6, 0.98)), ((-0.5, 0.5), (-0.3, 1.38), (0.45, 1.2))],   # asl modelning dag'al saloni (o'rniga Kobra saloni)      # model haqiqiydan kichik (4.14 m): salon ham shuncha kichrayadi
     },
 }
@@ -139,7 +139,7 @@ def _box(a, r):
     return (c[k:, k:] - c[:-k, k:] - c[k:, :-k] + c[:-k, :-k]) / (k * k)
 
 
-def outer_mask(m, w, h):
+def outer_mask(m, w, h, keep=()):
     """Kuzovning tashqi yuzalari (normal tashqariga qaragan, tag emas) UV da: zang/kir shu joyda bo'yoq bilan almashadi."""
     import numpy as np
     from PIL import Image, ImageDraw
@@ -166,13 +166,15 @@ def outer_mask(m, w, h):
             d = c - cen
             d.z = (c.z - lo.z) - (hi.z - lo.z) * 0.35     # past markaz: g'ildirak ustidagi kuzov ham tashqi
             zmin = min((o.matrix_world @ o.data.vertices[vi].co).z for vi in f.vertices)   # uchburchak juftlari bir xil qaror (tishsiz)
+            if any(x0 < abs(c.x) < x1 and y0 < c.y < y1 and z0 < c.z < z1 for (x0, x1), (y0, y1), (z0, z1) in keep):
+                continue      # chiroq oynalari: kir deb bo'yalmaydi
             if n.z < -0.3 or zmin < lo.z + 0.18 or n.dot(d.normalized()) < 0.15:
                 continue
             dr.polygon([(uv.data[li].uv.x * w, uv.data[li].uv.y * h) for li in f.loop_indices], fill=255)
     return np.asarray(im, dtype=np.float32) / 255
 
 
-def paint_mask(m, out):
+def paint_mask(m, out, keep=()):
     """Bo'yoq joylarini och kulrang qiladi va maska PNG yozadi: ko'k bo'yoq + tashqi kuzovdagi zang/kir.
     Chiziq va dog'lar xira panel soyasi bilan almashadi; qora rezina va xrom o'z holicha.
     O'yin maska ostidagi joyni tanlangan rangga ko'paytiradi (car_factory._repaint, painttex)."""
@@ -189,9 +191,10 @@ def paint_mask(m, out):
     lum = 0.3 * r + 0.59 * g + 0.11 * b
     sat = np.max(px[..., :3], -1) - np.min(px[..., :3], -1)
     blue = np.clip((b - np.maximum(r, g)) / 0.05, 0, 1)        # ko'k ustunligi = bo'yoq
-    outer = outer_mask(m, w, h)
+    outer = outer_mask(m, w, h, keep)
     if outer is not None:
-        dirt = outer * ((lum > 0.2) & ~((lum > 0.6) & (sat < 0.08)))   # qora rezina va xrom emas
+        lamp = (r > 1.7 * g) | ((r > 0.35) & (b < 0.35 * r) & (g > 0.45 * r))   # qizil va sariq chiroq oynalari
+        dirt = outer * ((lum > 0.2) & ~((lum > 0.6) & (sat < 0.08)) & ~lamp)   # qora rezina, xrom va chiroqlar emas
         paint = np.clip(_box(np.maximum(blue, dirt), 1) * 1.3, 0, 1)
     else:
         paint = blue
@@ -348,7 +351,7 @@ def main():
         m.blend_method = 'BLEND'
     # kuzov materiali: o'yin bo'yashi uchun nom, shaffof emas
     for m in body.data.materials:
-        paint_mask(m, out)
+        paint_mask(m, out, cfg.get("keep", ()))
         m.name = "painttex"
         m.blend_method = 'OPAQUE'
         m.use_backface_culling = False     # ustun/tom ichkaridan ham ko'rinsin (yupqa qobiq)
