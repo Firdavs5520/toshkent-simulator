@@ -30,6 +30,8 @@ var dmg_pull := 0.0          # urilgandan keyin rul tortishi
 var hit_dir := Vector3.ZERO
 var tune_engine := 0
 var tail_light: OmniLight3D   # orqa qizil: tormozda yorqin, kechasi xira
+var lamp_f: Array[OmniLight3D] = []   # fara oynasini yorituvchi kichik chiroqlar
+var lamp_r: Array[OmniLight3D] = []
 
 func _ready() -> void:
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
@@ -108,6 +110,23 @@ func set_spec(i: int, tuning: Dictionary, extra := "") -> void:
 	dyn.reset()
 	head_light.light_color = tuning.get("lamp", Color(1.0, 0.97, 0.9))
 	head_light.position = Vector3(0, 0.72, float(spec["L"]) / 2.0 + 0.05)
+	for l in lamp_f + lamp_r:
+		l.queue_free()
+	lamp_f.clear()
+	lamp_r.clear()
+	var lp: Dictionary = model.get_meta("lamps", {})
+	for side in ["front", "rear"]:
+		if lp.has(side):
+			for sx in [-1.0, 1.0]:
+				var o := OmniLight3D.new()
+				var q: Vector3 = lp[side]
+				o.position = Vector3(q.x * sx, q.y, q.z)
+				o.omni_range = 0.3
+				o.light_energy = 0.0
+				o.shadow_enabled = false
+				o.light_color = Color(1.0, 0.95, 0.85) if side == "front" else Color(1.0, 0.1, 0.05)
+				add_child(o)
+				(lamp_f if side == "front" else lamp_r).append(o)
 	tail_light.position = Vector3(0, 0.55, -float(spec["L"]) / 2.0 - 0.5)   # yerga tushadi, kuzovni qizilga bo'yamaydi
 	(shape.shape as BoxShape3D).size = Vector3(spec["W"], 1.2, spec["L"])
 	shape.position = Vector3(0, 0.9, 0)
@@ -304,6 +323,10 @@ func _lights(delta: float, brk: float) -> void:
 	head_light.light_energy = move_toward(head_light.light_energy, 2.6 if on else 0.0, delta * 8.0)
 	var tgt := (1.6 if brk > 0.1 else 0.0) + (0.35 if on else 0.0)
 	tail_light.light_energy = move_toward(tail_light.light_energy, tgt, delta * 20.0)
+	for l in lamp_f:
+		l.light_energy = head_light.light_energy * 0.6
+	for l in lamp_r:
+		l.light_energy = tail_light.light_energy * 1.4
 
 ## Faralar yonishi kerakmi: nt 0 kunduz .. 1 tun, w ob-havo nomi.
 static func lights_on(nt: float, w: String) -> bool:
