@@ -149,6 +149,8 @@ func _end_rent() -> void:
 
 func _target_stop() -> Vector2:
 	var w = main.waypoint
+	if w == null and main.target is Vector2:
+		w = main.target   # missiya manzili (masalan, avtomaktab)
 	var best := _bus_stop
 	if w == null:
 		# manzil yo'q: tasodifiy uzoq bekat

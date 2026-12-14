@@ -121,6 +121,14 @@ func _build(name: String, p: Vector2) -> Dictionary:
 	add_child(root)
 	root.global_transform = xf
 	var routes := routes_for(name, p)
+	# haqiqiy OSM yo'nalishlari bor bo'lsa, shular (ko'pi bilan 4 ta)
+	if main.city.has_method("routes_at"):
+		var real: Array = []
+		for ref in main.city.routes_at(p):
+			if String(ref).is_valid_int():
+				real.append(String(ref).to_int())
+		if not real.is_empty():
+			routes = real.slice(0, 4)
 	# LED tablo: soyabon old chetida, nom paneli ostida (ikki tomondan o'qiladi)
 	var case_m := StandardMaterial3D.new()
 	case_m.albedo_color = Color(0.05, 0.05, 0.06)

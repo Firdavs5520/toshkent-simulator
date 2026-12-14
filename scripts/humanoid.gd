@@ -1,6 +1,8 @@
 extends RefCounted
 const Uniforms = preload("res://scripts/uniforms.gd")
 const SpikeLog = preload("res://scripts/spike_log.gd")
+const BodyShape = preload("res://scripts/body_shape.gd")
+const Hero = preload("res://scripts/hero.gd")
 ## Odam modeli (piyodalar va o'yinchi uchun). Meshlar umumiy, shuning uchun yengil.
 
 const CarFactory = preload("res://scripts/car_factory.gd")
@@ -41,6 +43,7 @@ const MALE := "res://assets/people/Regular_Male_FullBody.gltf"
 const FEMALE := "res://assets/people/Regular_Female_FullBody.gltf"
 const ANIMS := "res://assets/people/UAL1_Standard.glb"
 const MIXAMO := "res://assets/people/mixamo_lib.res"
+const OWN := "res://assets/people/own_lib.res"   # o'zimiz yasagan kliplar (tools/anim/author_clips.gd), O_ bilan
 static var _scenes := {}
 static var _lib: AnimationLibrary
 static var _body_mesh := {}        # jins -> bo'yalgan ArrayMesh
@@ -59,6 +62,10 @@ static func _anim_lib() -> AnimationLibrary:
 			var mx: AnimationLibrary = load(MIXAMO)
 			for an in mx.get_animation_list():
 				_lib.add_animation(an, mx.get_animation(an))
+		if ResourceLoader.exists(OWN):
+			var ow: AnimationLibrary = load(OWN)
+			for an in ow.get_animation_list():
+				_lib.add_animation(an, ow.get_animation(an))
 		for n in ["Idle", "Walk", "Walk_Formal", "Jog_Fwd", "Sprint", "Driving", "Sitting_Idle", "Idle_Talking", "Crouch_Idle", "Crouch_Fwd", "Push", "Swim_Idle", "Swim_Fwd", "Dance", "Jump"]:
 			if _lib.has_animation(n):
 				_lib.get_animation(n).loop_mode = Animation.LOOP_LINEAR
@@ -312,9 +319,13 @@ static func build(shirt: Color, pants: Color, skin := Color(0.82, 0.62, 0.48), h
 	var hs: float = opts.get("height", 1.0)
 	var ws: float = hs * (1.0 + float(opts.get("girth", 0.0)) * 0.1)
 	arm.scale = Vector3(ws, hs, ws)
+	if opts.has("hero"):
+		Hero.dress(root, sk, opts["hero"])     # o'yinchi: Ko'zgu sozlamasi (yuz, soch, kiyim)
 	_accessories(root, head, opts, hair, female)
 	if opts.has("uniform"):
 		Uniforms.dress(root, String(opts["uniform"]))
+	if opts.has("body"):
+		BodyShape.apply(root, sk, opts["body"])
 	root.set_meta("walk", opts.get("walk", "Walk"))
 	root.set_meta("idle", opts.get("idle", "Idle"))
 	root.set_meta("walk_k", float(opts.get("walk_k", 1.0)))
@@ -357,6 +368,8 @@ static func _build_char(opts: Dictionary) -> Node3D:
 	root.set_meta("head", head)
 	var hs: float = cs * float(opts.get("height", 1.0))
 	arm.scale = Vector3(hs, hs, hs)
+	if opts.has("body"):
+		BodyShape.apply(root, sk, opts["body"])
 	root.set_meta("walk", opts.get("walk", "Walk"))
 	root.set_meta("idle", opts.get("idle", "Idle"))
 	root.set_meta("walk_k", float(opts.get("walk_k", 1.0)))
@@ -414,6 +427,17 @@ static func prop(model: Node3D, kind: String, on: bool) -> void:
 				m.albedo_color = Color(0.62, 0.46, 0.3)
 				m.roughness = 1.0
 				mi.position = Vector3(0.0, 0.02, 0.38)
+			"card", "ticket", "doc", "cash", "pen":
+				# hujjatlar: ID/bank karta, navbat chiptasi, anketa varag'i, pul, stilus
+				var b := BoxMesh.new()
+				b.size = {"card": Vector3(0.054, 0.086, 0.003), "ticket": Vector3(0.06, 0.08, 0.002), "doc": Vector3(0.16, 0.22, 0.006),
+					"cash": Vector3(0.07, 0.15, 0.008), "pen": Vector3(0.009, 0.14, 0.009)}[kind]
+				mi.mesh = b
+				m.albedo_color = {"card": Color(0.75, 0.86, 0.9), "ticket": Color(0.97, 0.96, 0.9), "doc": Color(0.96, 0.96, 0.94),
+					"cash": Color(0.55, 0.66, 0.5), "pen": Color(0.12, 0.12, 0.14)}[kind]
+				mi.position = Vector3(0.0, 0.1, 0.035) if kind != "pen" else Vector3(0.0, 0.07, 0.03)
+				if kind == "pen":
+					mi.rotation.x = 0.6
 			"bottle", "cup":
 				var c := CylinderMesh.new()
 				c.top_radius = 0.03 if kind == "bottle" else 0.04
@@ -456,6 +480,9 @@ static func play(model: Node3D, anim: String, spd := 1.0) -> void:
 		anim = model.get_meta("idle", "Idle")
 	if not ap.has_animation(anim):
 		return
+	# uzun oyoqli odam kamroq qadam bosadi: oyoq yerda sirpanmasin (body_shape.gd)
+	if model.has_meta("stride") and (anim.contains("Walk") or anim.contains("Jog") or anim.contains("Sprint") or anim.contains("Run") or anim.contains("Carry")):
+		spd /= float(model.get_meta("stride"))
 	if ap.current_animation != anim:
 		ap.play(anim, 0.2)
 	ap.speed_scale = spd

@@ -99,7 +99,7 @@ func setup(m) -> void:
 			Humanoid.prop(n, "phone", true)
 		elif _rng.randf() < 0.5:
 			Humanoid.prop(n, "bag", true)
-		people.append({"node": n, "anims": [an], "lines": BUYER_LINES, "who": "Xaridor", "bubble": null, "t": _rng.randf_range(2, 8), "said": 0.0})
+		people.append({"node": n, "anims": [an, "O_Savdo", "O_Yoq"], "lines": BUYER_LINES, "who": "Xaridor", "bubble": null, "t": _rng.randf_range(2, 8), "said": 0.0})
 	# kirishdagi katta yozuv
 	var gate := Label3D.new()
 	gate.text = "CHORSU BOZORI"
@@ -246,12 +246,12 @@ func _stall(p: Vector3, out: Vector3, row: Array) -> void:
 	var n := Humanoid.build(lk[0], lk[1], lk[2], lk[3], lk[4])
 	root.add_child(n)
 	n.position = Vector3(_rng.randf_range(-0.6, 0.6), 0, -0.95)
-	var anims := ["M_Wave", "M_Yell", "M_Count", "M_Bored", "M_Agree", "M_Point"]
+	var anims := ["M_Wave", "M_Yell", "M_Count", "M_Bored", "M_Agree", "M_Point", "O_Chaqir", "O_Chaqir"]
 	var an: String = anims[_rng.randi() % anims.size()]
 	if an == "M_Point":
 		an = "M_HandRaise"
 	Humanoid.play(n, an)
-	people.append({"node": n, "anims": [an, "M_Wave", "M_Count"], "lines": SELLER_LINES, "who": "Sotuvchi", "bubble": null, "t": _rng.randf_range(2, 9), "said": 0.0})
+	people.append({"node": n, "anims": [an, "M_Wave", "M_Count", "O_Chaqir"], "lines": SELLER_LINES, "who": "Sotuvchi", "bubble": null, "t": _rng.randf_range(2, 9), "said": 0.0})
 	stalls.append({"root": root, "kind": String(row[0]), "seller": n})
 
 ## Shahar detali 56: ziravor uyumlari: tog'oralarda rangli konuslar (qizil qalampir, sariq

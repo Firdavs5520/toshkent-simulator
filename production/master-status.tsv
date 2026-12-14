@@ -1,14 +1,47 @@
 # Master ro'yxat holati. Qator: raqam<TAB>holat<TAB>izoh. Holatlar: yangi, olindi:<EGA>, qisman, bajarildi, rad.
 # Threadlar o'z bandini olganda va bitirganda shu yerga yozadi, keyin: python3 tools/masterlist/build.py
+128	bajarildi	PR 46 (v0.9.57+)
+170	bajarildi	PR 46
+177	bajarildi	PR 46
+763	bajarildi	PR 47
+1953	bajarildi	PR 47
 964	bajarildi	PR 49 (sMoKi Neksus, eshiklar, salon, rang maskasi)
 965	rad	ItsDiyor Damas GTA rig nomlari (door_lf_ok, chassis_alpha): GTA mod eksporti
 967	olindi:HAY	iamsolskin rad (qayta yuklangan glTF); 61be0476 Chrome orqali yuklanadi
 980	olindi:HAY	BHP3D rad (GTA SA modi)
-20	bajarildi	PR (osm_traffic shadows <40 m)
-1046	bajarildi	PR (only LOGO_WORDS filter keeps brand words)
-1044	bajarildi	PR (glb glass doubleSided, Kobra solid glass)
+20	bajarildi	PR 53 (osm_traffic shadows <40 m)
+1046	bajarildi	PR 53 (only LOGO_WORDS filter keeps brand words)
+1044	bajarildi	PR 53 (glb glass doubleSided, Kobra solid glass)
 1008	bajarildi	PR 49 (L 4.48 W 1.66)
 968	qisman	Neksus CREDITS.txt (PR 49)
+1113	bajarildi	Ko'zgu PR (creator.gd, hero.gd)
+1114	bajarildi	Ko'zgu PR (creator.gd, hero.gd)
+1116	bajarildi	Ko'zgu PR (creator.gd, hero.gd)
+1117	bajarildi	Ko'zgu PR (creator.gd, hero.gd)
+1118	bajarildi	Ko'zgu PR (creator.gd, hero.gd)
+1119	bajarildi	Ko'zgu PR (creator.gd, hero.gd)
+1120	bajarildi	Ko'zgu PR (creator.gd, hero.gd)
+1121	bajarildi	Ko'zgu PR (creator.gd, hero.gd)
+1126	bajarildi	Ko'zgu PR (creator.gd, hero.gd)
+1127	bajarildi	Ko'zgu PR (creator.gd, hero.gd)
+1131	bajarildi	Ko'zgu PR (creator.gd, hero.gd)
+1134	bajarildi	Ko'zgu PR (creator.gd, hero.gd)
+1140	bajarildi	Ko'zgu PR (creator.gd, hero.gd)
+1115	qisman	7 turmak bor, 15+ ga yetkaziladi
+1123	qisman	5 obraz + tasodifiy
+1128	qisman	kiyim chegarasi tikilgan, sayqal davom
+1129	qisman	soch qobig'i boshga yopishgan, kartali soch keyin
+1136	qisman	studiya yorug'i bor, ko'cha yo'q
+1130	qisman	surgichlar -1..1 chegarada
+1122	olindi:QAH	
+1124	olindi:QAH	
+1125	olindi:QAH	
+1132	olindi:QAH	
+1133	olindi:QAH	
+1135	olindi:QAH	
+1137	olindi:QAH	
+1138	olindi:QAH	
+1139	olindi:QAH	
 326	qisman	BIN: h0-h6 uylar (PR 35/37/51), ko'cha devorlari PR 52
 330	bajarildi	PR 51 (uy: g'isht), devor wall1: paxsa ko'rinadi
 331	qisman	BIN: devor/uy tagida chang-namlik izi (tuz izi hali yo'q)
@@ -19,3 +52,37 @@
 338	bajarildi	PR 57: darvoza ustunida elektr hisoblagich
 327	qisman	PR 57: h7 tashlandiq, h8 qurilayotgan (sotuvdagi, boy hovli hali yo'q)
 328	bajarildi	PR 57: 4 temir + gate4 o'ymakor yog'och darvoza
+1009	bajarildi	PR 56 + A-pillar fix (Kobra salon, clean paint, clear glass)
+975	bajarildi	osm_traffic OWN_COLS (oq, kumush, qora, kulrang, qizil)
+1010	bajarildi	PR 60 (auto headlights night/rain/fog, brake light)
+973	qisman	PR 60 (head spot + brake glow light; lamp meshes not emissive yet)
+1141	bajarildi	PR 59 ANI: 9 ta o'z klip (O_*), har DXM bosqichi
+1146	qisman	ANI: O_CardTap, naqd O_GiveDoc (DXM); do'konlar keyin
+1153	qisman	ANI: O_Salom qo'l ko'ksiga + ta'zim
+1171	qisman	ANI: O_WaitBoard (tabloga, soatga qarash)
+1187	qisman	ANI: tools/anim/author_clips.gd
+1	bajarildi	PR 59+: Shayxontohur rejimida tashqi OSM yozuvlari umumiy bo'sh yozuvga almashtiriladi, ~230 MB RAM bo'shaydi (ustunli massivlar keyin, butun xarita qaytsa)
+14	bajarildi	PR 46: bir kadrda bitta plitka, kolliziya keyingi kadrda
+15	bajarildi	PR 59+: MAX_PENDING = yadrolar/2 (2-4)
+16	bajarildi	mavjud: plitka bo'yicha devorlar material bo'yicha, kit binolari kit bo'yicha bitta meshga birlashgan
+17	bajarildi	mavjud: _far_lod prizmalar + bldkit_lod shader (impostordan arzon)
+18	bajarildi	PR 59+: har plitkaga ArrayOccluder3D (to'g'ri burchakli binolar ichidagi qutilar), project use_occlusion_culling
+21	bajarildi	PR 24: daraxt LODlari 32/64/256 m kataklarda, visibility_range bilan
+1142	qisman	ANI: O_Chordona (so'rida oyoq chalishtirib), stul M_Sit bor
+1143	qisman	ANI: O_Choy piyola, O_NonSindir (stul+so'ri)
+1144	qisman	ANI: O_EatSpoon qoshiq (stul+so'ri); qo'lda osh keyin
+1218	qisman	ANI: O_ChoyQuy uch marta quyish; choynak buyumi keyin
+878	bajarildi	PR 63: build_city.bus_routes (38 ta OSM yo'nalishi SHX ichida), city.bus_routes, city.routes_at(p)
+913	bajarildi	bekat nomlari OSM name (stations)
+914	bajarildi	PR 63: bekat jadvali haqiqiy yo'nalish raqamlari (routes_at)
+121	bajarildi	PR 63: svetoforli stop-chiziq oldida har qatorda STOP yozuvi (shader)
+123	bajarildi	PR 63: tunda chiziqlar fara nurini qaytaradi (road_mat night)
+143	bajarildi	PR 63: chorrahalarda ko'k-oq ko'cha nomi lavhalari, haqiqiy OSM nomlar
+1165	qisman	ANI: scripts/foot_ik.gd oyoq pog'onaga tushadi (o'yinchi); NPC keyin
+1166	qisman	ANI: foot_ik qiyalikda oyoq tagi buriladi (o'yinchi)
+1223	qisman	ANI: scripts/head_look.gd o'yinchi boshi yaqin odamga buriladi; NPC va qiziq narsalar keyin
+1162	qisman	ANI: pedestrians.gd M_BagWalk/M_Carry + bag/box (bor)
+1154	qisman	ANI: O_SalomKeksa chuqur ta'zim
+1153	qisman	ANI: O_Salom + O_QolBerish (chap qo'l ko'ksida)
+1173	qisman	ANI: O_Chaqir sotuvchi chaqirig'i (Chorsu sotuvchilari)
+1174	qisman	ANI: O_Savdo, O_Yoq (Chorsu xaridorlari)

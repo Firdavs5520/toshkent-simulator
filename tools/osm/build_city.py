@@ -87,6 +87,18 @@ class H(osmium.SimpleHandler):
         self.signals, self.pois, self.stations, self.trees = [], [], [], []
         self.crossings = []
         self.rsigns = []
+        self.stop_nodes = {}     # node id -> (p, name): bekat / platforma nuqtalari (avtobus yo'nalishlari uchun)
+        self.way_pts = {}        # yo'l way id -> nuqtalar (yo'nalish relation larini yig'ish uchun)
+        self.routes = []         # OSM route=bus/trolleybus relation lari
+
+    def relation(self, r):
+        t = r.tags
+        if t.get("type") != "route" or t.get("route") not in ("bus", "trolleybus", "minibus", "share_taxi"):
+            return
+        ways = [m.ref for m in r.members if m.type == "w" and m.role in ("", "forward", "backward")]
+        stops = [m.ref for m in r.members if m.type == "n" and m.role.startswith(("stop", "platform"))]
+        self.routes.append({"id": r.id, "ref": t.get("ref", ""), "name": nm(t), "from": t.get("from", ""),
+                            "to": t.get("to", ""), "kind": t.get("route"), "ways": ways, "stops": stops})
 
     def node(self, n):
         if not n.location.valid() or not in_bbox(n.location.lon, n.location.lat):
@@ -115,6 +127,8 @@ class H(osmium.SimpleHandler):
             self.stations.append({"name": nm(t), "kind": "tram", "p": p})
         elif hw == "bus_stop":
             self.stations.append({"name": nm(t), "kind": "bus", "p": p})
+        if hw == "bus_stop" or t.get("public_transport") in ("stop_position", "platform"):
+            self.stop_nodes[n.id] = (p, nm(t))
         elif t.get("railway") == "subway_entrance":
             self.stations.append({"name": nm(t), "kind": "metro_entrance", "p": p})
         name = nm(t)
@@ -151,6 +165,7 @@ class H(osmium.SimpleHandler):
         refs = [r for r, _, _ in c]
         closed = refs[0] == refs[-1] and len(refs) >= 4
         if hw and (hw in ROAD_CLASSES or hw in LINK_OF) and t.get("area") != "yes":
+            self.way_pts[w.id] = pts
             if t.get("access") in ("private", "no") and hw == "service":
                 return
             self.roads.append({"id": w.id, "hw": hw, "tags": dict(t), "refs": refs, "pts": pts})
@@ -845,6 +860,55 @@ def add_islands(h, edges):
     print(f"aylanma orolchalar: {n}", file=sys.stderr)
 
 
+def bus_routes(h, blob):
+    """OSM avtobus yo'nalishlari Shayxontohur ichida: way lar ketma-ket ulanadi, SHX to'rtburchagidan
+    chiqqan joyda bo'laklarga bo'linadi. Qaytaradi: [{ref, name, from, to, kind, parts: [blob], stops: [[x,z,nom]]}]."""
+    x0, z0, x1, z1 = SHX
+    pad = 60.0
+    inside = lambda q: x0 - pad <= q[0] <= x1 + pad and z0 - pad <= q[1] <= z1 + pad
+    out = []
+    for r in h.routes:
+        line = []
+        for wid in r["ways"]:
+            pts = h.way_pts.get(wid)
+            if not pts:
+                continue
+            pts = list(pts)
+            if line:
+                end = line[-1]
+                d = lambda q: (q[0] - end[0]) ** 2 + (q[1] - end[1]) ** 2
+                if d(pts[-1]) < d(pts[0]):
+                    pts.reverse()
+                if d(pts[0]) > 30.0 ** 2:
+                    line.append(None)          # uzilish (yetishmagan way)
+            elif len(line) == 0 and len(r["ways"]) > 1:
+                nxt = h.way_pts.get(r["ways"][1])
+                if nxt:
+                    e = lambda q: min((q[0] - a[0]) ** 2 + (q[1] - a[1]) ** 2 for a in (nxt[0], nxt[-1]))
+                    if e(pts[0]) < e(pts[-1]):
+                        pts.reverse()
+            line.extend(pts if not line or line[-1] is None else pts[1:])
+        parts, cur = [], []
+        for q in line + [None]:
+            if q is not None and inside(q):
+                cur.append(q)
+            else:
+                if len(cur) >= 2 and LineString(cur).length > 150.0:
+                    parts.append(blob.add(list(LineString(cur).simplify(0.4).coords)))
+                cur = []
+        if not parts:
+            continue
+        stops = []
+        for sid in r["stops"]:
+            sn = h.stop_nodes.get(sid)
+            if sn and inside(sn[0]):
+                stops.append([round(sn[0][0], 1), round(sn[0][1], 1), sn[1]])
+        out.append({"ref": r["ref"], "name": r["name"], "from": r["from"], "to": r["to"], "kind": r["kind"],
+                    "parts": parts, "stops": stops})
+    print(f"avtobus yo'nalishlari SHX da: {len(out)} / {len(h.routes)}", file=sys.stderr)
+    return out
+
+
 def tile_of(p):
     return f"{int(math.floor(p[0] / TILE))},{int(math.floor(p[1] / TILE))}"
 
@@ -945,7 +1009,9 @@ def main(src, dst):
            # piyoda o'tish joylari (OSM highway=crossing): [x, z, tur] tur 0 belgisiz, 1 zebra, 2 svetoforli
            "crossings": [[round(c[0][0], 1), round(c[0][1], 1), c[1]] for c in h.crossings],
            # OSM yo'l belgilari: [x, z, tur] 1 give_way, 2 stop, 3 notekislik (traffic_calming), 4 kamera
-           "rsigns": [[round(c[0][0], 1), round(c[0][1], 1), c[1]] for c in h.rsigns]}
+           "rsigns": [[round(c[0][0], 1), round(c[0][1], 1), c[1]] for c in h.rsigns],
+           # OSM avtobus/trolleybus yo'nalishlari (faqat Shayxontohur ichidagi bo'laklari): bus_routes()
+           "routes": bus_routes(h, blob)}
     js = json.dumps(doc, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     fl = struct.pack(f"<{len(blob.f)}f", *blob.f)
     raw = struct.pack("<I", len(js)) + js + fl

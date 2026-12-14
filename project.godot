@@ -3,7 +3,7 @@ config_version=5
 
 [application]
 
-config/version="0.9.56"
+config/version="0.9.57"
 config/name="Toshkent Simulator"
 config/description="Toshkentda ochiq dunyo shahar o'yini"
 run/main_scene="res://main.tscn"
@@ -30,6 +30,7 @@ jolt_physics_3d/limits/world_boundary_shape_size=40000.0
 [rendering]
 
 rendering_device/driver.windows="vulkan"
+occlusion_culling/use_occlusion_culling=true
 rendering_device/fallback_to_d3d12=true
 rendering_device/fallback_to_opengl3=true
 textures/vram_compression/import_etc2_astc=true

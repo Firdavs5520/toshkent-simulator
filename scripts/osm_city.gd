@@ -116,8 +116,10 @@ func build() -> void:
 	play_rect = SHX if shx_only else Rect2(ext[0], ext[1], ext[2] - ext[0], ext[3] - ext[1])
 	if shx_only:
 		graph.set_limit(SHX)
+		_prune_outside(SHX.grow(300.0))
 	for j in doc["junctions"]:
-		_junction_of_node[int(j["n"])] = j
+		if int(j["n"]) >= 0:
+			_junction_of_node[int(j["n"])] = j
 	stats["load_ms"] = Time.get_ticks_msec() - t0
 	await _yield()
 	for rs in _reserved:
@@ -211,6 +213,63 @@ func _junction_corners(n: int) -> PackedVector2Array:
 	if hull.size() > 1 and hull[0] == hull[hull.size() - 1]:
 		hull.remove_at(hull.size() - 1)
 	return hull
+
+
+## Faqat Shayxontohur rejimida tuman tashqarisidagi OSM yozuvlarini bitta umumiy "bo'sh" yozuv bilan
+## almashtiradi (indekslar o'zgarmaydi): ~390 MB hujjatdan ~200 MB+ RAM bo'shaydi (master 1-band).
+## Qirralar lug'ati graph.setup dan keyin kerak emas: faqat "hw" qoladi (osm_parked o'qiydi).
+func _prune_outside(r: Rect2) -> void:
+	var m0 := OS.get_static_memory_usage()
+	var hw_dict := {}
+	var edges: Array = doc["edges"]
+	for i in edges.size():
+		var hw := String(edges[i].get("hw", ""))
+		if not hw_dict.has(hw):
+			hw_dict[hw] = {"hw": hw}
+		edges[i] = hw_dict[hw]
+	var dead_b := [[0, 0], 0, 0.0, 0, "", 0, [1e9, 1e9, 0.0, 0.0, 0.0]]
+	var blds: Array = doc["buildings"]
+	for i in blds.size():
+		var o: Array = blds[i][6]
+		if not r.has_point(Vector2(o[0], o[1])):
+			blds[i] = dead_b
+	var dead_j := {"n": -1, "p": [1e9, 1e9], "poly": [0, 0], "sig": false, "r": 0.0}
+	var juncs: Array = doc["junctions"]
+	for i in juncs.size():
+		var jp: Array = juncs[i]["p"]
+		if not r.has_point(Vector2(jp[0], jp[1])):
+			juncs[i] = dead_j
+	var dead_l := {"k": "", "pts": [0, 0], "w": 0.0, "name": ""}
+	var lines: Array = doc["lines"]
+	for i in lines.size():
+		var lp := P(lines[i]["pts"])
+		var keep := false
+		for q in lp:
+			if r.has_point(q):
+				keep = true
+				break
+		if not keep:
+			lines[i] = dead_l
+	stats["prune_mb"] = int((m0 - OS.get_static_memory_usage()) / 1048576)
+
+
+## Haqiqiy avtobus yo'nalishlari (OSM route=bus, Shayxontohur ichidagi bo'laklari, master 878):
+## {ref, name, kind, parts: [PackedVector2Array yo'nalish bo'yicha], stops: [[Vector2, nom]]}.
+var bus_routes: Array = []
+
+## p dan r ichida bekati bor yo'nalishlar raqamlari (takrorsiz, raqam bo'yicha saralangan). Bekat tablosi
+## va avtobus API shu orqali haqiqiy raqamlarni ko'rsatadi (master 913-914).
+func routes_at(p: Vector2, r := 45.0) -> Array:
+	var out: Array = []
+	for rt in bus_routes:
+		if rt["ref"] == "" or rt["ref"] in out:
+			continue
+		for st in rt["stops"]:
+			if (st[0] as Vector2).distance_to(p) < r:
+				out.append(rt["ref"])
+				break
+	out.sort_custom(func(a, b): return a.to_int() < b.to_int())
+	return out
 
 
 func P(rng_: Array) -> PackedVector2Array:
@@ -491,6 +550,9 @@ uniform sampler2D noise : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D nrm : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D agg : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float wet = 0.0;
+uniform float night = 0.0;   // 0 kun .. 1 tun: chiziqlar fara nurini qaytaradi (master 123)
+// "STOP" 5x7 harflari, qatorlar yuqoridan (S, T, O, P), bitlar chapdan o'ngga (master 121)
+const int STOPG[28] = {15, 16, 16, 14, 1, 1, 30, 31, 4, 4, 4, 4, 4, 4, 14, 17, 17, 17, 17, 17, 14, 30, 17, 17, 30, 16, 16, 16};
 varying vec3 wp;
 varying vec4 c0;
 varying vec2 u2;
@@ -667,6 +729,25 @@ void fragment() {
 		}
 		if (sa > 1.5 && v > 5.0 && v < 5.45 && xm < c * lw) marks += 1.0;
 		if (sb > 1.5 && v < L - 5.0 && v > L - 5.45 && xm > c * lw) marks += 1.0;
+		// stop-chiziq oldida har qatorda "STOP" yozuvi: cho'zilgan harflar (haydovchiga to'g'ri o'qiladi)
+		if (L > 30.0 && lw > 2.6) {
+			float lx2 = (fract(UV.x) - 0.5) * lw;
+			float dd = -1.0;
+			float sx = 1.0;
+			if (sb > 1.5 && xm > c * lw) dd = (L - 5.45) - v;
+			if (sa > 1.5 && xm < c * lw) { dd = v - 5.45; sx = -1.0; }
+			float ty = (dd - 0.7) / 3.2;
+			float tx = (sx * lx2 + 0.42 * lw) / (0.84 * lw);
+			if (ty > 0.0 && ty < 1.0 && tx > 0.0 && tx < 1.0) {
+				int li = int(floor(tx * 4.0));
+				int col = int(floor(fract(tx * 4.0) * 6.0));
+				int row = int(floor(ty * 7.0));
+				if (col < 5) {
+					int bits = STOPG[li * 7 + row];
+					marks += float((bits >> (4 - col)) & 1);
+				}
+			}
+		}
 	}
 	// yoriqlar (faqat eski joylarda; mahalla va tor ko'chalarda hamma joyda)
 	float old_a = smoothstep(0.5, 0.7, nz(wp.xz * 0.011 + 7.0));
@@ -765,6 +846,9 @@ void fragment() {
 	if (cls > 3.5 && cls < 4.5) pa *= 0.55 + 0.45 * smoothstep(0.3, 0.7, nz(wp.xz * 0.04 + 2.0));
 	ALBEDO = mix(base, paint, pa);
 	ALBEDO *= mix(1.0, 0.62, wet);
+	// tunda bo'yoqdagi shisha sharchalar fara nurini qaytaradi: yaqin (15-70 m) chiziqlar yaltiraydi
+	float cam_d = length(wp - CAMERA_POSITION_WORLD);
+	EMISSION = paint * pa * night * 0.55 * (1.0 - smoothstep(15.0, 70.0, cam_d)) * (1.0 - 0.5 * wet);
 	ROUGHNESS = mix(mix(rough, 0.62, pa), 0.12, wet * (cls > 0.5 && cls < 1.5 ? 0.3 : 1.0));
 	// lyuk temiri va moy dog'i silliqroq yaltiraydi
 	if (n > 0.5) { ROUGHNESS = mix(ROUGHNESS, 0.45, max(mh_out, oil_out * 0.6)); }
@@ -1091,6 +1175,8 @@ func _far_lod() -> void:
 		var poly := P(b[0])
 		var o: Array = b[6]
 		var c := Vector2(float(o[0]), float(o[1]))
+		if shx_only and not play_rect.grow(40.0).has_point(c):
+			continue
 		var k := "%d,%d" % [floori(c.x / FAR_CELL), floori(c.y / FAR_CELL)]
 		if not per.has(k):
 			per[k] = [_Mesh.new(), _Mesh.new()]
@@ -1102,7 +1188,7 @@ func _far_lod() -> void:
 		var col := _tint(int(b[1]), int(b[5])) * Color(0.92, 0.92, 0.92)
 		(per[k][0] as _Mesh).prism(sh, 0.0, h - 0.4, col, 12.0, 12.0)
 	for e in graph.edge_count():
-		if graph.e_rank[e] < 3:
+		if graph.e_rank[e] < 3 or graph.e_out(e):
 			continue
 		var line: PackedVector2Array = graph.e_pts[e]
 		var mid: Vector2 = RoadGraph.sample(line, graph.e_len[e] * 0.5)[0]
@@ -1211,7 +1297,8 @@ func _update_tiles(all_now: bool) -> void:
 		_pending[k] = [WorkerThreadPool.add_task(_tile_job.bind(node, k), false, "osm_tile"), node]
 
 
-const MAX_PENDING := 2
+## fon iplari soni yadrolar soniga qarab (master 15): yarmi asosiy oqim va render uchun bo'sh qoladi
+var MAX_PENDING := clampi(OS.get_processor_count() / 2, 2, 4)
 var _pending := {}            # k -> [task id, Node3D]
 var _done: Array = []         # tayyor plitkalar kalitlari
 var _done_mx := Mutex.new()
@@ -1259,6 +1346,11 @@ func _collect_done() -> void:
 func _merge_tile(node: Node3D, defer_col := false) -> void:
 	_lamp_pts.append_array(node.get_meta("lamps", []))
 	tree_points.append_array(node.get_meta("trees", []))
+	for tp: Vector2 in node.get_meta("trees", []):
+		var tk := Vector2i(floori(tp.x / 16.0), floori(tp.y / 16.0))
+		if not _tree_grid.has(tk):
+			_tree_grid[tk] = []
+		(_tree_grid[tk] as Array).append(tp)
 	for m in ["trees", "lamps"]:
 		if node.has_meta(m):
 			node.remove_meta(m)
@@ -1267,6 +1359,16 @@ func _merge_tile(node: Node3D, defer_col := false) -> void:
 
 
 var _col_queue: Array = []
+var _tree_grid := {}     # 16 m katak -> daraxt tanalari (yuklangan plitkalar)
+
+## p dan r ichida daraxt tanasi bormi (to'xtagan mashinalar daraxt ichida turmasin).
+func tree_near(p: Vector2, r: float) -> bool:
+	for cx in range(floori((p.x - r) / 16.0), floori((p.x + r) / 16.0) + 1):
+		for cy in range(floori((p.y - r) / 16.0), floori((p.y + r) / 16.0) + 1):
+			for tp: Vector2 in _tree_grid.get(Vector2i(cx, cy), []):
+				if tp.distance_squared_to(p) < r * r:
+					return true
+	return false
 
 func _attach_faces(node: Node3D) -> void:
 	var faces: PackedVector3Array = node.get_meta("faces", PackedVector3Array())
@@ -1295,12 +1397,15 @@ func _fill_tile(node: Node3D, k: String) -> void:
 	var td: Dictionary = doc["tiles"].get(k, {})
 	if td.is_empty():
 		return
+	if shx_only:
+		td = _clip_tile(td)
 	_tile_roads(node, k, td.get("e", []), td.get("j", []))
 	_tile_buildings(node, td.get("b", []))
 	_tile_trees(node, k, td)
 	_tile_stops(node, k)
 	_tile_crossings(node, k)
 	_tile_signs(node, k, td)
+	_tile_street_names(node, k, td)
 	_tile_walls(node, k, td.get("l", []))
 	_tile_old_lanes(node, k, td)
 	_tile_street_ariqs(node, k, td)
@@ -1694,6 +1799,9 @@ func _check_night_flash(delta: float) -> void:
 		return
 	var h: float = fposmod(float(sc.state.hour), 24.0)
 	night_flash = h >= 23.5 or h < 5.5
+	if road_mat:
+		var nf := clampf(maxf((h - 18.5) / 1.5, (6.5 - h) / 1.5), 0.0, 1.0)
+		road_mat.set_shader_parameter("night", nf)
 
 
 func sig_phase(group: int) -> Array:
@@ -2094,6 +2202,8 @@ func _tile_buildings(node: Node3D, list: Array) -> void:
 	var faces := PackedVector3Array()
 	var kb = kit.new_batch() if kit.ok else null
 	var mx := {}          # model indeksi -> [Transform3D]
+	var occ_v := PackedVector3Array()
+	var occ_i := PackedInt32Array()
 	var blds: Array = doc["buildings"]
 	for bi in list:
 		if _hidden_b.has(int(bi)):
@@ -2106,6 +2216,8 @@ func _tile_buildings(node: Node3D, list: Array) -> void:
 		var h := float(b[2])
 		var seed_v := int(b[5])
 		var obb: Array = b[6]
+		if h >= 4.0 and minf(float(obb[3]), float(obb[4])) >= 5.0 and _rectness(poly, obb) > 0.85:
+			_occ_box(occ_v, occ_i, obb, h * 0.92)
 		if _kit_house(kb, faces, kind, int(b[3]), h, poly, obb, seed_v):
 			continue
 		if _kit_building(kb, roofs, faces, kind, int(b[3]), poly, obb, seed_v):
@@ -2188,8 +2300,30 @@ func _tile_buildings(node: Node3D, list: Array) -> void:
 	var bmi := _add_mesh(node, balc.commit(), stop_mat, true)
 	if bmi:
 		bmi.visibility_range_end = 320.0
+	if not occ_i.is_empty():
+		var occ := ArrayOccluder3D.new()
+		occ.set_arrays(occ_v, occ_i)
+		var oi := OccluderInstance3D.new()
+		oi.occluder = occ
+		node.add_child(oi)
 	# to'qnashuv jismi asosiy oqimda yaratiladi (_merge_tile)
 	node.set_meta("faces", faces)
+
+
+## Occlusion culling (master 18): bino izi ichidagi quti (har tomondan 0.6 m ichkarida, aniq ko'rinadigan
+## narsani yashirmasin). Bitta plitkaning barcha qutilari bitta ArrayOccluder3D da.
+func _occ_box(v: PackedVector3Array, ix: PackedInt32Array, obb: Array, h: float) -> void:
+	var c := Vector2(float(obb[0]), float(obb[1]))
+	var ax := Vector2(cos(float(obb[2])), sin(float(obb[2])))
+	var ay := Vector2(-ax.y, ax.x)
+	var hx := float(obb[3]) * 0.5 - 0.6
+	var hy := float(obb[4]) * 0.5 - 0.6
+	var b0 := v.size()
+	for y in [0.0, h]:
+		for q in [c - ax * hx - ay * hy, c + ax * hx - ay * hy, c + ax * hx + ay * hy, c - ax * hx + ay * hy]:
+			v.append(Vector3(q.x, y, q.y))
+	for t in [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]:
+		ix.append(b0 + t)
 
 
 ## Panel uy tafsilotlari: uzun tomonlarida balkonlar (ochiq panjarali yoki oynalangan, har xonadon o'zicha),
@@ -3280,7 +3414,9 @@ func _tile_walls(node: Node3D, k: String, lines: Array) -> void:
 		var line_ri := PackedInt32Array()   # har bo'lak qaysi asl chiziq qismidan (ko'cha tomoni shu qism uchun bir marta)
 		for ri in raw.size() - 1:
 			var sl := raw[ri].distance_to(raw[ri + 1])
-			var ns := maxi(1, roundi(sl / 3.0))
+			# yaratilgan mahalla devorlarida ba'zan km lik sakrash bor (build_city chiziq yig'ish xatosi): bo'lmaymiz,
+			# pastda L > 20 bo'lagi tashlanadi (yo'lni kesib o'tgan kulrang devor shundan edi)
+			var ns := 1 if kind == "mwall" and sl > 80.0 else maxi(1, roundi(sl / 3.0))
 			for si in ns:
 				line.append(raw[ri].lerp(raw[ri + 1], float(si) / ns))
 				line_ri.append(ri)
@@ -3299,7 +3435,7 @@ func _tile_walls(node: Node3D, k: String, lines: Array) -> void:
 			var L := a.distance_to(b)
 			var mid := (a + b) * 0.5
 			acc += L
-			if L < 0.2 or tile_key(mid) != k:
+			if L < 0.2 or L > 20.0 or tile_key(mid) != k:
 				continue
 			var ang := atan2(b.y - a.y, b.x - a.x)
 			var A := Vector3(a.x, 0, a.y); var B := Vector3(b.x, 0, b.y)
@@ -3761,11 +3897,22 @@ func _map_data_osm() -> void:
 	var seen_metro := {}
 	for s in doc["stations"]:
 		var p := Vector2(s["p"][0], s["p"][1])
+		if shx_only and not play_rect.has_point(p):
+			continue   # faqat Shayxontohur: tashqaridagi bekatlar o'yinda yo'q
 		if s["kind"] == "metro" and s["name"] != "" and not seen_metro.has(s["name"]):
 			seen_metro[s["name"]] = true
 			metro.append([s["name"], p])
 		elif s["kind"] == "bus":
 			bus_stops.append(p)
+	for r in doc.get("routes", []):
+		var parts: Array = []
+		for pr in r["parts"]:
+			parts.append(P(pr))
+		var stops: Array = []
+		for st in r["stops"]:
+			stops.append([Vector2(st[0], st[1]), String(st[2])])
+		bus_routes.append({"ref": String(r["ref"]), "name": String(r["name"]), "kind": String(r["kind"]),
+			"parts": parts, "stops": stops})
 	for pz in doc["pois"]:
 		var k: String = pz["kind"]
 		if k in ["suburb", "neighbourhood", "quarter"]:
@@ -3786,6 +3933,8 @@ func _map_data_osm() -> void:
 		if _hidden_b.has(bi):
 			continue
 		var o: Array = blds[bi][6]
+		if float(o[0]) > 1e8:
+			continue      # _prune_outside olib tashlagan
 		footprints.append(_inner_rect(o))
 		footprint_obb.append([float(o[0]), float(o[1]), float(o[2]), float(o[3]) / 2.0, float(o[4]) / 2.0])
 	_spawn_and_pois()
@@ -3812,6 +3961,9 @@ func _spawn_and_pois() -> void:
 	for ms in metro:
 		if "Chilonzor" in String(ms[0]) or "Чиланзар" in String(ms[0]):
 			chil_p = ms[1]
+	if shx_only:
+		# Faqat Shayxontohur (Firdavs, 14-dek): uy = tog'aning Taxtapul yonidagi hovlisi
+		chil_p = _ll(41.3366, 69.2552)
 	# metro yonidagi eng yaqin UZUN ko'cha (chorraha ichidagi qisqa bog'lovchilar emas)
 	spawn = chil_p
 	var bsp := INF
@@ -3840,6 +3992,8 @@ func _spawn_and_pois() -> void:
 			var key := "%d,%d" % [int(p.x), int(p.y)]
 			if used.has(key):
 				continue
+			if shx_only and not play_rect.grow(-60.0).has_point(p):
+				continue
 			var d := p.distance_to(spawn)
 			if d < bd:
 				bd = d
@@ -3848,6 +4002,13 @@ func _spawn_and_pois() -> void:
 			used["%d,%d" % [int(best.x), int(best.y)]] = true
 			var rp: Dictionary = graph.nearest_road(best, 200.0, 1)
 			real_pois[id] = rp.get("point", best)
+		elif shx_only:
+			# Shayxontohurda bunday joy yo'q: tuman ichida spawn atrofida aylana bo'ylab bir joy (id bo'yicha barqaror)
+			var ang := float(hash(id) % 360) * PI / 180.0
+			var q := spawn + Vector2.from_angle(ang) * (500.0 + float(hash(id + "r") % 700))
+			q = q.clamp(play_rect.position + Vector2(150, 150), play_rect.end - Vector2(150, 150))
+			var rq: Dictionary = graph.nearest_road(q, 400.0, 1)
+			real_pois[id] = rq.get("point", q)
 	_place_prison()
 	real_pois["home"] = spawn
 	poi_nodes["home"] = Vector3(spawn.x, 0, spawn.y)
@@ -3864,6 +4025,8 @@ func prison_pos() -> Vector2:
 
 func _place_prison() -> void:
 	var best := Vector2(1500, -1500)
+	if shx_only:
+		best = play_rect.position + Vector2(380.0, play_rect.size.y - 380.0)
 	var bd := INF
 	for a in doc["areas"]:
 		if a["k"] != "industrial":
@@ -3880,6 +4043,10 @@ func _place_prison() -> void:
 			if not Geometry2D.is_point_in_polygon(c + q, poly):
 				ok = false
 		var d := c.length()
+		if shx_only:
+			if not play_rect.grow(-80.0).has_point(c):
+				continue
+			d = c.distance_to(play_rect.get_center()) + 900.0
 		if ok and d > 800.0 and d < bd:
 			bd = d
 			best = c
@@ -4203,6 +4370,9 @@ const PLAZAS := [
 	{"id": "shayxontohur", "c": Vector2(1735.6, 1321.0), "core": 22.0, "r": 30.0},
 	{"id": "yunusxon", "c": Vector2(1865.4, 1325.8), "core": 14.0, "r": 19.0},
 ]
+## To'g'ri burchakli maydonlar: Hast Imom maydoni (masjid oldi, Muyi Muborak, Tilla Shayx, Barakxon orasida).
+## Ichidagi kichik OSM park bo'laklari maysa orolchalari bo'lib qoladi.
+const PLAZA_RECTS := [{"id": "hast_imom", "r": Rect2(3240.0, 2870.0, 230.0, 130.0)}]
 ## Shayxontohur majmuasi ichidagi piyoda yo'lak (maqbaralar orasida).
 const PLAZA_WALKS := [[Vector2(1735.6, 1321.0), Vector2(1865.4, 1325.8), 4.5]]
 
@@ -4280,6 +4450,8 @@ func _build_plazas() -> void:
 		mi.transform = Transform3D(Basis(Vector3.UP, atan2(dvec.x, dvec.y)), Vector3((a.x + b.x) * 0.5, y - 0.015, (a.y + b.y) * 0.5))
 		root.add_child(mi)
 		_hide_buildings_along(a, b, float(w[2]) * 0.5)
+	for pr in PLAZA_RECTS:
+		_plaza_rect(root, pr["r"], bench_xf, lamp_xf)
 	for s in StreetKit.bench():
 		_mm(root, bench_xf, s[0], s[1], true)
 	var lamp: Array = StreetKit.street_lamp()
@@ -4479,6 +4651,86 @@ func _build_sign_grid() -> void:
 		if not _sign_grid.has(kk):
 			_sign_grid[kk] = []
 		(_sign_grid[kk] as Array).append(q)
+	# ko'cha nomi lavhalari uchun umumiy mesh/material (fon oqimlar faqat o'qiydi)
+	var pole := CylinderMesh.new()
+	pole.top_radius = 0.035
+	pole.bottom_radius = 0.04
+	pole.height = 2.9
+	pole.radial_segments = 8
+	_sn_pole = pole
+	var plate := BoxMesh.new()
+	plate.size = Vector3(1.0, 1.0, 1.0)
+	_sn_plate = plate
+	_sn_pole_mat = m(Color(0.42, 0.43, 0.44), 0.5)
+	_sn_pole_mat.metallic = 0.6
+	_sn_plate_mat = m(Color(0.07, 0.24, 0.55), 0.4)
+
+var _sn_pole: Mesh
+var _sn_plate: Mesh
+var _sn_pole_mat: StandardMaterial3D
+var _sn_plate_mat: StandardMaterial3D
+
+## Ko'cha nomi lavhalari (master 143): chorrahada har nomli ko'cha uchun burchakdagi ustunda ko'k lavha,
+## oq yozuv (haqiqiy OSM nomi), ko'chaga parallel, ikki tomondan o'qiladi. Yaqinda ko'rinadi (55 m).
+func _tile_street_names(node: Node3D, k: String, td: Dictionary) -> void:
+	var tk := k.split(",")
+	if not SHX.intersects(Rect2(float(tk[0]) * TILE, float(tk[1]) * TILE, TILE, TILE)) or _sn_pole == null:
+		return
+	var poles: Array = []
+	var plates: Array = []
+	var seen := {}
+	for ei in td.get("e", []):
+		var e: int = ei
+		var nm: String = graph.e_name[e]
+		if nm == "" or graph.e_rank[e] < 1 or graph.e_len[e] < 30.0:
+			continue
+		for end in [0, 1]:
+			var nd: int = graph.e_a[e] if end == 0 else graph.e_b[e]
+			var nes: Array = graph.node_edges[nd]
+			if nes.size() < 3:
+				continue
+			var other := false
+			for o in nes:
+				if graph.e_name[o] != nm:
+					other = true
+			var key := "%d|%s" % [nd, nm]
+			if not other or seen.has(key):
+				continue
+			seen[key] = true
+			var cut: Vector2 = graph.e_cut[e]
+			var L: float = graph.e_len[e]
+			var s := cut.x + 1.5 if end == 0 else L - cut.y - 1.5
+			var sp: Array = RoadGraph.sample(graph.e_pts[e], clampf(s, 0.0, L))
+			var d: Vector2 = sp[1]
+			var rt := Vector2(-d.y, d.x) * (1.0 if end == 0 else -1.0)
+			var sw: float = graph.e_sw[e]
+			var c: Vector2 = sp[0] + rt * (graph.carriage_width(e) / 2.0 + clampf(sw * 0.75, 0.6, 2.2))
+			if tile_key(c) != k or not SHX.has_point(c) or _tree_on_road(c, false, e):
+				continue
+			var y0 := Y_WALK if sw > 0.0 else Y_ROAD
+			poles.append(Transform3D(Basis.IDENTITY, Vector3(c.x, y0 + 1.45, c.y)))
+			var w := clampf(0.075 * nm.length() + 0.25, 0.8, 2.4)
+			var dx := Vector3(d.x, 0, d.y)
+			var bx := Basis(dx * w, Vector3(0, 0.3, 0), dx.cross(Vector3.UP) * 0.025)
+			var pc := Vector3(c.x, y0 + 2.6, c.y) + Vector3(d.x, 0, d.y) * (w * 0.5 - 0.05)
+			plates.append(Transform3D(bx, pc))
+			for side in [1.0, -1.0]:
+				var lb := Label3D.new()
+				lb.text = nm
+				lb.font_size = 40
+				lb.outline_size = 0
+				lb.pixel_size = 0.0042
+				lb.modulate = Color(0.97, 0.97, 0.97)
+				lb.double_sided = false
+				lb.shaded = true
+				lb.visibility_range_end = 55.0
+				var fwd: Vector3 = Vector3(-rt.x, 0, -rt.y) * float(side)
+				lb.transform = Transform3D(Basis(Vector3.UP.cross(fwd), Vector3.UP, fwd), pc + fwd * 0.016)
+				node.add_child(lb)
+	_mm(node, poles, _sn_pole, _sn_pole_mat, true)
+	var pm := _mm(node, plates, _sn_plate, _sn_plate_mat, false)
+	if pm:
+		pm.visibility_range_end = 120.0
 
 
 ## r ichidagi eng yaqin OSM belgisi (tur kinds ichida) yoki [].
@@ -4717,3 +4969,100 @@ void fragment() {
 		mi.transform = Transform3D(bs, Vector3(mid.x, 39.0, mid.y))
 		mi.name = "DistrictHaze%d" % i
 		add_child(mi)
+
+
+## Ko'pburchak yuzasi (y balandlikda, tepaga qaragan).
+func _flat_poly(poly: PackedVector2Array, y: float, mt: Material) -> MeshInstance3D:
+	var idx := Geometry2D.triangulate_polygon(poly)
+	if idx.is_empty():
+		return null
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for t in range(0, idx.size(), 3):
+		var a := poly[idx[t]]; var b := poly[idx[t + 1]]; var c := poly[idx[t + 2]]
+		if (b - a).cross(c - a) < 0.0:
+			var tmp := b; b = c; c = tmp
+		for q in [a, b, c]:
+			st.set_normal(Vector3.UP)
+			st.add_vertex(Vector3(q.x, y, q.y))
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mt
+	return mi
+
+
+## Hast Imom maydoni: hamma OSM maydonlari ustidan tosh plita, ichidagi kichik park bo'laklari maysa orolcha
+## (g'isht hoshiyali), har orolcha atrofida o'rindiqlar, maydon cheti bo'ylab 24 m da chiroqlar.
+func _plaza_rect(root: Node3D, R: Rect2, bench_xf: Array, lamp_xf: Array) -> void:
+	var y := Y_AREA + 0.035
+	var rp := PackedVector2Array([R.position, Vector2(R.end.x, R.position.y), R.end, Vector2(R.position.x, R.end.y)])
+	var pv := _flat_poly(rp, y, plaza_mat)
+	if pv:
+		root.add_child(pv)
+	var lawn: Material = area_mats.get("park", plaza_mat)
+	var brick := StandardMaterial3D.new()
+	brick.albedo_color = Color(0.62, 0.36, 0.26)
+	brick.roughness = 0.9
+	for a in doc["areas"]:
+		if a["k"] != "park":
+			continue
+		var poly := P(a["pts"])
+		if poly.size() < 3:
+			continue
+		var bb := Rect2(poly[0], Vector2.ZERO)
+		for q in poly:
+			bb = bb.expand(q)
+		if not R.encloses(bb) or bb.get_area() > 4000.0:
+			continue
+		var isl := Geometry2D.offset_polygon(poly, -0.4)
+		if isl.is_empty():
+			continue
+		var gi := _flat_poly(isl[0], y + 0.03, lawn)
+		if gi:
+			root.add_child(gi)
+		var rim := _flat_poly(poly, y + 0.02, brick)
+		if rim:
+			root.add_child(rim)
+		# o'rindiqlar orolcha chetida, orolchadan tashqariga qaragan
+		var c := bb.get_center()
+		for side in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+			var q: Vector2 = c + side * (Vector2(bb.size.x, bb.size.y) * 0.5 + Vector2(1.2, 1.2))
+			if not R.has_point(q) or Geometry2D.is_point_in_polygon(q, poly):
+				continue
+			var fz: Vector2 = side
+			bench_xf.append(Transform3D(Basis(Vector3(fz.y, 0, -fz.x), Vector3.UP, Vector3(fz.x, 0, fz.y)), Vector3(q.x, y, q.y)))
+	var per := R.size.x * 2.0 + R.size.y * 2.0
+	var nl := int(per / 24.0)
+	for i in nl:
+		var t := (float(i) + 0.5) / float(nl) * per
+		var q: Vector2
+		var fz: Vector2
+		if t < R.size.x:
+			q = R.position + Vector2(t, 1.5); fz = Vector2(0, 1)
+		elif t < R.size.x + R.size.y:
+			q = Vector2(R.end.x - 1.5, R.position.y + t - R.size.x); fz = Vector2(-1, 0)
+		elif t < R.size.x * 2.0 + R.size.y:
+			q = Vector2(R.end.x - (t - R.size.x - R.size.y), R.end.y - 1.5); fz = Vector2(0, -1)
+		else:
+			q = Vector2(R.position.x + 1.5, R.end.y - (t - R.size.x * 2.0 - R.size.y)); fz = Vector2(1, 0)
+		lamp_xf.append(Transform3D(Basis(Vector3(fz.y, 0, -fz.x), Vector3.UP, Vector3(fz.x, 0, fz.y)), Vector3(q.x, y + 4.25, q.y)))
+
+
+## Faqat Shayxontohur rejimida chegaradagi plitka: hududdan (40 m zaxira bilan) tashqaridagi binolar va ikki uchi
+## ham tashqaridagi ko'chalar chizilmaydi, shunda tuman chegarasi toza ko'rinadi.
+func _clip_tile(td: Dictionary) -> Dictionary:
+	var g := play_rect.grow(40.0)
+	var blds: Array = doc["buildings"]
+	var out := td.duplicate()
+	var b2: Array = []
+	for bi in td.get("b", []):
+		var o: Array = blds[bi][6]
+		if g.has_point(Vector2(o[0], o[1])):
+			b2.append(bi)
+	out["b"] = b2
+	var e2: Array = []
+	for ei in td.get("e", []):
+		if g.has_point(graph.node_pos[graph.e_a[ei]]) or g.has_point(graph.node_pos[graph.e_b[ei]]):
+			e2.append(ei)
+	out["e"] = e2
+	return out

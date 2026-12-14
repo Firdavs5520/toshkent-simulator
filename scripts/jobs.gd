@@ -83,12 +83,45 @@ func _shift_tick() -> void:
 		sh["warn_day"] = int(st.day)
 		st.message("Ish jadvali", "%s smenangiz boshlandi (%02d:00–%02d:00): %s. Smenada bajarsangiz +20%%." % [String(SHIFTS[int(sh.get("si", 0))][0]), int(sh["h0"]), int(sh["h1"]) % 24, _title(String(sh["job"]))])
 
+## Faqat Shayxontohur: eski nom -> tuman ichidagi haqiqiy joy (nomi, kenglik, uzunlik). Missiyalar eski nom bilan
+## so'raydi (ALIAS), ekranda yangi nom chiqadi.
+const SHX_PLACES := {"Amir Temur xiyoboni": ["Shayx Xovendi at-Tahur maqbarasi", 41.32288, 69.25897],
+	"\"O'zbekiston\" mehmonxonasi": ["Ko'kaldosh madrasasi", 41.32335, 69.23628],
+	"Mustaqillik maydoni": ["Hazrati Imom majmuasi", 41.33747, 69.24121],
+	"Toshkent Siti": ["Taxtapul darvozasi", 41.33824, 69.25758],
+	"Chorsu bozori": ["Chorsu bozori", 41.32650, 69.23430],
+	"TV minorasi": ["Yunusxon maqbarasi", 41.32309, 69.25739]}
+var ALIAS := {}
+
 func setup(m) -> void:
 	main = m
 	if main.real_map:
+		var shx: bool = bool(main.city.get("shx_only"))
+		var labels := []
+		if shx:
+			var pr: Rect2 = main.city.play_rect.grow(-150.0)
+			for l in main.city.labels:
+				if pr.has_point(l[1]) and String(l[0]) != "":
+					labels.append(l)
+			labels.sort_custom(func(a, b): return String(a[0]) < String(b[0]))
 		var out := []
+		var li := 0
 		for pl in PLACES:
-			out.append([pl[0], main.on_road(main.real_xy(pl[1]))])
+			var nm: String = pl[0]
+			var pos: Vector2 = main.real_xy(pl[1])
+			if shx and SHX_PLACES.has(nm):
+				var e: Array = SHX_PLACES[nm]
+				pos = main.city._ll(float(e[1]), float(e[2]))
+				ALIAS[nm] = String(e[0])
+				nm = String(e[0])
+			elif shx and li < labels.size():
+				# tuman nomlari o'rniga Shayxontohur mahallalari
+				var lb: Array = labels[(li * 7) % labels.size()]
+				li += 1
+				pos = lb[1]
+				ALIAS[nm] = String(lb[0])
+				nm = String(lb[0])
+			out.append([nm, main.on_road(pos)])
 		PLACES = out
 
 func active() -> bool:

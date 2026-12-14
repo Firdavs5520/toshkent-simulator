@@ -309,6 +309,13 @@ void fragment() {
 	var mode := 0
 	var edge := ICE
 	func _init(pad := Vector2(28, 24), tint := GLASS, radius := 24.0, soft_px := 16.0, edge_col := ICE, edge_mode := -1) -> void:
+		if bool(Engine.get_meta("ui_neo", false)):
+			# Tungi shahar: to'qroq shisha (#0C1018 70%), chiziq oq 10% (rangli chegaralar o'z rangida qoladi)
+			if tint == GLASS:
+				tint = Color(0.047, 0.063, 0.094, 0.74)
+			if edge_col == ICE:
+				edge_col = Color(1, 1, 1, 0.22)
+			radius = minf(radius, 20.0)
 		mode = edge_mode if edge_mode >= 0 else (2 if default_mode == 3 else default_mode)
 		if mode == 5:
 			mode = 4
@@ -590,6 +597,18 @@ class Item extends Button:
 		var s := _sel()
 		if s:
 			var r := Rect2(Vector2.ZERO, size)
+			if bool(Engine.get_meta("ui_neo", false)):
+				# Tungi shahar: to'q karta, chapda sariq chiziq (prototipdagi tanlov)
+				var nb := StyleBoxFlat.new()
+				nb.bg_color = Color(0.07, 0.094, 0.141, 0.9)
+				nb.set_corner_radius_all(14)
+				nb.border_color = Color(1, 1, 1, 0.12)
+				nb.set_border_width_all(1)
+				nb.anti_aliasing = true
+				draw_style_box(nb, r)
+				draw_rect(Rect2(0, 8, 4, size.y - 16), Color(1.0, 0.72, 0.0))
+		if s and not bool(Engine.get_meta("ui_neo", false)):
+			var r := Rect2(Vector2.ZERO, size)
 			# Ko'k lavha (187): tanlangan band ko'k lavha, sariq hoshiya bilan
 			var sb := StyleBoxFlat.new()
 			sb.bg_color = Color(0.114, 0.31, 0.612, 0.92)
@@ -601,7 +620,7 @@ class Item extends Button:
 			sb.shadow_offset = Vector2(0, 3)
 			sb.anti_aliasing = true
 			draw_style_box(sb, r)
-		var ic := ICE if s else Color(1, 1, 1, 0.3 if disabled else 0.92)
+		var ic := (Color(0.0, 0.94, 1.0) if bool(Engine.get_meta("ui_neo", false)) else ICE) if s else Color(1, 1, 1, 0.3 if disabled else 0.92)
 		LineIcons.draw(self, kind, Vector2(32, size.y / 2.0), 22.0, ic, 1.7 if not s else 2.0)
 		if info != "":
 			var f: Font = UI._font(MR, 500, 0)
@@ -1093,8 +1112,13 @@ static func choice_icon(t: String, i: int) -> String:
 ## Shisha oilasi uchun umumiy mavzu (do'kon, saqlash, yangilanish, mualliflar oynalari):
 ## tugmalar shaffof, ipak ip qirrali, ustiga kelganda yorishadi; bitta shrift, matn oq.
 static var _theme: Theme
+## Tungi shahar (UI prototipi): tugmalar to'q karta (#121824), 1 px oq 10% chiziq, kursorda moviy, tanlovda sariq.
+static var neo := false
 static func theme() -> Theme:
 	if _theme:
+		return _theme
+	if neo:
+		_theme = _theme_neo()
 		return _theme
 	var t := Theme.new()
 	t.default_font = UI._font(MR, 500, 0)
@@ -1139,6 +1163,53 @@ static func theme() -> Theme:
 	t.set_stylebox("normal", "LineEdit", ln)
 	t.set_stylebox("focus", "LineEdit", ln)
 	_theme = t
+	return t
+
+static func _theme_neo() -> Theme:
+	var t := Theme.new()
+	t.default_font = UI._font(MR, 600, 0)
+	t.default_font_size = 16
+	var mk := func(bg: Color, bd: Color, bw := 1) -> StyleBoxFlat:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = bg
+		sb.border_color = bd
+		sb.set_border_width_all(bw)
+		sb.set_corner_radius_all(14)
+		sb.corner_detail = 8
+		sb.content_margin_left = 18
+		sb.content_margin_right = 18
+		sb.content_margin_top = 10
+		sb.content_margin_bottom = 10
+		sb.anti_aliasing = true
+		return sb
+	var card := Color(0.07, 0.094, 0.141, 0.86)
+	t.set_stylebox("normal", "Button", mk.call(card, Color(1, 1, 1, 0.10)))
+	t.set_stylebox("hover", "Button", mk.call(card.lightened(0.06), Color(0.0, 0.94, 1.0, 0.7)))
+	t.set_stylebox("pressed", "Button", mk.call(Color(1.0, 0.72, 0.0, 0.92), Color(1.0, 0.72, 0.0, 1.0)))
+	t.set_stylebox("focus", "Button", mk.call(Color(1, 1, 1, 0.0), Color(1.0, 0.72, 0.0, 0.95), 2))
+	t.set_stylebox("disabled", "Button", mk.call(Color(card, 0.4), Color(1, 1, 1, 0.06)))
+	t.set_color("font_color", "Button", TXT)
+	t.set_color("font_hover_color", "Button", Color.WHITE)
+	t.set_color("font_pressed_color", "Button", Color(0.05, 0.06, 0.1))
+	t.set_color("font_focus_color", "Button", Color.WHITE)
+	t.set_color("font_disabled_color", "Button", Color(1, 1, 1, 0.3))
+	t.set_color("font_color", "Label", TXT)
+	t.set_color("font_shadow_color", "Label", Color(0, 0, 0, 0.6))
+	t.set_stylebox("panel", "PanelContainer", StyleBoxEmpty.new())
+	var sep := StyleBoxLine.new()
+	sep.color = Color(1, 1, 1, 0.1)
+	t.set_stylebox("separator", "HSeparator", sep)
+	var ln := StyleBoxFlat.new()
+	ln.bg_color = Color(0.047, 0.063, 0.094, 0.7)
+	ln.border_color = Color(1, 1, 1, 0.14)
+	ln.set_border_width_all(1)
+	ln.set_corner_radius_all(12)
+	ln.content_margin_left = 12
+	ln.content_margin_right = 12
+	t.set_stylebox("normal", "LineEdit", ln)
+	var lf: StyleBoxFlat = ln.duplicate()
+	lf.border_color = Color(0.0, 0.94, 1.0, 0.8)
+	t.set_stylebox("focus", "LineEdit", lf)
 	return t
 
 ## Yuqori kontrast rejimi: barcha shisha panellar to'qroq va matn to'liq oq bo'ladi.

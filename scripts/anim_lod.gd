@@ -7,6 +7,7 @@ extends Node
 ## Humanoid.build har AnimationPlayer ni "hum_ap" guruhiga qo'shadi.
 
 const SpikeLog = preload("res://scripts/spike_log.gd")
+const BodyShape = preload("res://scripts/body_shape.gd")
 
 ## Masofa chegaralari (m): shu masofagacha har kadr / har 2 / har 4 kadrda, undan narida har 8 kadrda.
 @export var near_d := 20.0
@@ -85,6 +86,7 @@ func _run(dt: float) -> void:
 		if step > 1 and (_frame + id) % step != 0:
 			continue
 		ap.advance(minf(float(s[0]), 0.5))
+		BodyShape.post_pose(root)      # qomat: bukchayish, bosh qiyshayishi
 		s[0] = 0.0
 		updated += 1
 
