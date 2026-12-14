@@ -2357,6 +2357,14 @@ func _ui_shots() -> void:
 		["24_ovqat", func():
 			menus.hide_all()
 			menus.open_shop("choyxona")],
+		["26_ypx", func():
+			menus.hide_all()
+			state.sim = true
+			econ.receipt(250000, "Tezlik oshirildi: 87 km/soat (60)")
+			econ.receipt(150000, "Qizil chiroqqa o'tildi")
+			state.unpaid[-1]["disc_until"] = int(state.day) + 7
+			menus.toggle_phone()
+			menus._open_app("ypx")],
 		["25_xabar_kartasi", func():
 			menus.hide_all()
 			state.message("Mahalla raisi", "Shanba kuni hashar: hovlini birga tozalaymiz.")],

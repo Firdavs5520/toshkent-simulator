@@ -1385,7 +1385,7 @@ func _phone_fit(n: Node, first := false) -> void:
 			(c as Button).custom_minimum_size.x = 0
 			(c as Button).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			(c as Button).add_theme_font_size_override("font_size", 15)
-		elif c is Label and (c as Label).autowrap_mode == TextServer.AUTOWRAP_OFF:
+		elif c is Label and (c as Label).autowrap_mode == TextServer.AUTOWRAP_OFF and not c.has_meta("nowrap"):
 			(c as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		if c is Container:
 			_phone_fit(c)
@@ -1744,7 +1744,6 @@ func _phone_body(body: Control) -> void:
 			var tot := 0
 			for i in st.unpaid.size():
 				var f: Dictionary = st.unpaid[i]
-				tot += int(f["sum"])
 				var fp := Glass.Pane.new(Vector2(12, 10), Color(1, 1, 1, 0.05), 16.0, 4.0, Glass.DANGER)
 				var fc := Glass.col(6)
 				var ph_path := String(f.get("photo", ""))
@@ -1754,6 +1753,7 @@ func _phone_body(body: Control) -> void:
 						var tr := TextureRect.new()
 						tr.texture = ImageTexture.create_from_image(im)
 						tr.custom_minimum_size = Vector2(0, 110)
+						tr.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 						tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 						tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 						fc.add_child(tr)
@@ -1766,17 +1766,23 @@ func _phone_body(body: Control) -> void:
 				fr.add_child(ft)
 				fc.add_child(fr)
 				var fr2 := Glass.row(10)
-				var sl := Glass.lbl("%s so'm" % UI.fmt(int(f["sum"])), 16, 500, Glass.DANGER.lightened(0.2))
+				var disc := int(st.day) <= int(f.get("disc_until", -1))
+				var fsum := int(f["sum"]) / 2 if disc else int(f["sum"])
+				var sl := Glass.lbl("%s so'm" % UI.fmt(fsum), 16, 500, Glass.DANGER.lightened(0.2))
 				sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				fr2.add_child(sl)
-				fr2.add_child(Glass.lbl("%d-%s" % [int(f.get("due", 0)), Lang.t("kungacha")], 12, 500, Glass.SUB))
+				var dl2 := Glass.lbl("-50%% · %d-%s" % [int(f["disc_until"]), Lang.t("kungacha")], 12, 500, Glass.MONEY) if disc else Glass.lbl("%d-%s" % [int(f.get("due", 0)), Lang.t("kungacha")], 12, 500, Glass.SUB)
+				dl2.set_meta("nowrap", true)
+				sl.set_meta("nowrap", true)
+				fr2.add_child(dl2)
 				fc.add_child(fr2)
 				var fi: int = i
 				_row(fc, Lang.t("To'lash"), func():
 					main.econ.pay_fine(fi)
-					_refresh(), int(st.money) >= int(f["sum"]))
+					_refresh(), int(st.money) >= fsum)
 				fp.add_child(fc)
 				body.add_child(fp)
+			tot = main.econ.fines_total()
 			if st.unpaid.size() > 1:
 				_row(body, "%s: %s so'm" % [Lang.t("Hammasini to'lash"), UI.fmt(tot)], func():
 					main.econ.pay_all_fines()

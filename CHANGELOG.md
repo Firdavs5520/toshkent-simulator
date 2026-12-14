@@ -1,5 +1,17 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.19 (2026-12-14)
+- Yangi tumanga kirganda tepada 3 soniya tuman nomi chiqadi.
+- Yutuq olinganda tepadan oltin yulduzli shisha karta tushadi.
+- Yoqilg'i kam bo'lsa belgi miltillaydi va eng yaqin zapravkagacha masofa aytiladi.
+- Momaqaldiroq, qor, tuman, yomg'ir boshlanganda tepada sariq ogohlantirish qatori.
+- Kiruvchi qo'ng'iroq: tepada shisha kapsula (avatar, ism, yashil/qizil tugma).
+- Foto rejim: kamera burchak belgilari va pastda shisha yordam paneli.
+- Telefon ilovalari shisha uslubda: Hamyonda pul grafigi, xabarlar pufakchada avatar bilan, kontaktlarda munosabat nuqtasi, yutuqlar yulduzli ro'yxat.
+- Yangi "YPX" ilovasi: har jarima alohida kartada (kamera surati, summa, muddat, 50% chegirma), bittalab yoki hammasini to'lash.
+- Choyxona va osh markazida taomlar shisha kartalarda (belgi, narx, ovqat/kuch).
+- Choyxona va osh markazi devorida gilam va choynak-piyolali tokcha.
+
 ## v0.9.18 (2026-12-14)
 - Mashina haydash butunlay yangi: og'irlik, tutilish, tormoz yo'li, burilishda og'ish, qo'l tormozi bilan drift. Har mashinaning o'z xarakteri (Damoq og'ir va chayqaladi, Matis yengil va tejamkor).
 - Uzatmalar qutisi: avtomat yoki mexanika (X/Z tugmalari, mexanikada motor o'chib qolishi mumkin). Benzin sarfi mashinaga va gaz bosishga qarab.

@@ -221,6 +221,8 @@ func pay_fine(i: int) -> void:
 	if i < 0 or i >= st.unpaid.size():
 		return
 	var sum := int(st.unpaid[i]["sum"])
+	if int(st.day) <= int(st.unpaid[i].get("disc_until", -1)):
+		sum = sum / 2
 	if st.money < sum:
 		main.hud.toast("Pul yetmaydi", Color(1, 0.6, 0.4))
 		return
