@@ -349,14 +349,14 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 328. [Q] Darvozalar: temir naqshli (4 tur bor), yog'och o'ymakor, oddiy temir varaq — rangi har xil — BIN
 329. [Q] 32-band: darvoza ustidagi kichik ayvon va o'ymakor yog'och eshiklar — BIN (qisman)
 330. [Q] Uy devorlarida ko'chgan suvoq, ostidan paxsa ko'rinadi (31-band) — BIN (bajarildi)
-331. [Q] Devor tagida namlik dog'i va oq tuz izi (185-188 bandlar, buildings ulushi) — BIN (qisman)
+331. [Q] Devor tagida namlik dog'i va oq tuz izi (185-188 bandlar, buildings ulushi) — BIN (bajarildi)
 332. [Q] To'y chodiri (shamiyona) hovli oldida — to'y kunlari — BIN
-333. [Q] Tom ustida suv baki, antenna, sun'iy yo'ldosh likopchasi — BIN
+333. [Q] Tom ustida suv baki, antenna, sun'iy yo'ldosh likopchasi — BIN (bajarildi)
 334. [Q] Tom ustida qurutilayotgan meva (o'rik, uzum) yozda — BIN
 335. [Q] Hovli ichi (darvoza ochiq bo'lsa ko'rinadi): so'ri, tok ishkomi, tandir, gulzor — BIN
-336. [Q] Hovli devoridan oshib chiqqan tok va anor shoxlari — BIN
+336. [Q] Hovli devoridan oshib chiqqan tok va anor shoxlari — BIN (bajarildi)
 337. [Q] Gaz hisoblagichi va quvur har uy devorida — BIN (bajarildi)
-338. [Q] Elektr hisoblagichi qutisi darvoza yonida — BIN
+338. [Q] Elektr hisoblagichi qutisi darvoza yonida — BIN (bajarildi)
 339. [Q] Ko'p qavatli uylar (Shayxontohurdagi 4-9 qavatli panel uylar) — OSM levels bo'yicha balandlik — BIN
 340. [Q] OSM da levels yo'q binolar uchun aqlli taxmin (maydon va turga qarab) — BIN
 341. [Q] Overture/Microsoft qo'shgan 3 761 bino uchun tom shakli va balandlik tekshiruvi — BIN

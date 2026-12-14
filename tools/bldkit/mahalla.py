@@ -227,11 +227,16 @@ def m_wall(variant):
             a, b = -h + WL * i / 4, -h + WL * (i + 1) / 4
             q = [(a, 0.32, z), (b, 0.32, z), (b, tops[i + 1], z), (a, tops[i], z)]
             m.poly(q if sg > 0 else [q[1], q[0], q[3], q[2]], "plaster", GRIME)
+            if variant in (0, 3):   # white salt tide line where the damp dries out
+                zs = z + sg * 0.002
+                q = [(a, tops[i] - 0.02, zs), (b, tops[i + 1] - 0.02, zs), (b, tops[i + 1] + 0.05, zs), (a, tops[i] + 0.06, zs)]
+                m.poly(q if sg > 0 else [q[1], q[0], q[3], q[2]], "plaster", (0.97, 0.96, 0.93, 0))
         if sg > 0:
             _streak(m, -0.9 + 0.3 * variant, 0.22, yc, 0.7, z)
             _streak(m, 0.6 - 0.2 * variant, 0.16, yc, 0.45, z)
     if variant == 1:      # plaster fallen off: the paxsa (rammed clay) under it
-        m.poly([(0.3, 1.0, WT + 0.003), (0.95, 0.9, WT + 0.003), (1.15, 1.3, WT + 0.003), (0.85, 1.6, WT + 0.003), (0.35, 1.45, WT + 0.003)],
+        m.poly([(0.42, 0.98, WT + 0.003), (0.7, 0.86, WT + 0.003), (1.02, 0.95, WT + 0.003), (1.18, 1.22, WT + 0.003), (1.08, 1.5, WT + 0.003),
+                (0.8, 1.62, WT + 0.003), (0.5, 1.5, WT + 0.003), (0.32, 1.22, WT + 0.003)],
                "plaster", (0.62, 0.5, 0.38, 0))
     if variant == 2:      # small vent hole
         m.box(-0.12, 1.75, WT - 0.001, 0.12, 1.9, WT + 0.002, "rubber", (0.15, 0.14, 0.13, 0), skip=("back",))
@@ -240,6 +245,47 @@ def m_wall(variant):
         m.hcyl(-h - 0.02, h + 0.02, GAS_WY, z, 0.032, "enamel", GAS, seg=4)
         for x in (-0.75, 0.75):
             m.box(x - 0.02, GAS_WY - 0.06, WT, x + 0.02, GAS_WY - 0.03, z, "rail_steel", (0.4, 0.4, 0.4, 0), skip=("back",))
+    return m
+
+
+def m_wall_green(variant):
+    """Garden growing over a street wall from the yard: 0 = grape vine draped over the coping and hanging down
+    the street face, 1 = pomegranate crown above the wall with red fruit. Same frame as m_wall."""
+    m = Mod("wgreen%d" % variant)
+    rng = random.Random(40 + variant)
+    h = WL / 2
+    if variant == 0:
+        for i in range(6):                                  # woody stems over the top
+            x = -h + 0.3 + (WL - 0.6) * i / 5 + rng.uniform(-0.1, 0.1)
+            m.box(x - 0.02, WH - 0.02, -WT - 0.1, x + 0.02, WH + 0.04, WT + 0.06, "wood_boards", (0.36, 0.26, 0.18, 0))
+        for i in range(12):
+            x = -h + 0.15 + (WL - 0.3) * i / 11
+            leaf_cluster(m, rng, x, WH + 0.1, 0.0, 0.25, 5, 1.35)
+            drop = rng.uniform(0.3, 0.9)                     # curtain hanging down the street face
+            for k in range(3):
+                leaf_cluster(m, rng, x + rng.uniform(-0.12, 0.12), WH - 0.1 - drop * (k + 1) / 3, WT + 0.07, 0.1, 1, 1.25)
+    else:
+        # multi-stemmed bush: stems lean out of the yard over the wall (sheared boxes)
+        for (x0, x1, z1) in ((-0.1, -0.55, 0.0), (0.1, 0.25, 0.1), (0.2, 0.8, -0.05)):
+            y0, y1, z0, w = WH - 0.6, WH + 0.9, -WT - 0.35, 0.03
+            P = [(x0 - w, y0, z0), (x0 + w, y0, z0), (x1 + w, y1, z1), (x1 - w, y1, z1)]
+            Q = [(x0 - w, y0, z0 + 2 * w), (x0 + w, y0, z0 + 2 * w), (x1 + w, y1, z1 + 2 * w), (x1 - w, y1, z1 + 2 * w)]
+            m.poly(P[::-1], "wood_boards", (0.34, 0.25, 0.18, 0)); m.poly(Q, "wood_boards", (0.34, 0.25, 0.18, 0))
+        for _ in range(55):                                  # small glossy dark leaves, dense crown
+            leaf_cluster(m, rng, rng.uniform(-1.0, 1.1), rng.uniform(WH + 0.3, WH + 1.35), rng.uniform(-0.4, 0.3), 0.16, 3, 0.75)
+        for _ in range(7):                                   # pomegranates
+            x, y, z = rng.uniform(-0.8, 0.9), rng.uniform(WH + 0.4, WH + 1.0), rng.uniform(-0.15, 0.3)
+            m.box(x - 0.045, y - 0.045, z - 0.045, x + 0.045, y + 0.045, z + 0.045, "enamel", (0.62, 0.1, 0.08, 0))
+    return m
+
+
+def m_emeter():
+    """Electricity meter box on a gate post (street face +z at z = 0): grey steel box, window, seal, cable up."""
+    m = Mod("emeter")
+    m.box(-0.14, -0.2, 0.0, 0.14, 0.2, 0.13, "rail_steel", (0.55, 0.57, 0.56, 0), skip=("back",))
+    m.box(-0.08, 0.02, 0.13, 0.08, 0.12, 0.134, "rubber", (0.25, 0.3, 0.33, 0), skip=("back",))
+    m.box(-0.02, -0.12, 0.13, 0.02, -0.08, 0.14, "enamel", (0.7, 0.1, 0.1, 0), skip=("back",))
+    m.box(-0.015, 0.2, 0.05, 0.015, 1.1, 0.08, "rubber", (0.1, 0.1, 0.1, 0), skip=("back",))
     return m
 
 
@@ -257,14 +303,14 @@ def m_gas_bend():
     return m
 
 
-def leaf_cluster(m, rng, cx, cy, cz, r, n):
+def leaf_cluster(m, rng, cx, cy, cz, r, n, size=1.0):
     """Vine leaves: small rotated double-sided cards around a point (grape leaves are big: 12-18 cm)."""
     greens = [(0.22, 0.42, 0.14), (0.3, 0.5, 0.16), (0.18, 0.36, 0.12), (0.36, 0.52, 0.2), (0.26, 0.46, 0.1)]
     for _ in range(n):
         x = cx + rng.uniform(-r, r)
         z = cz + rng.uniform(-r, r)
         y = cy + rng.uniform(-0.12, 0.08)
-        s = rng.uniform(0.13, 0.22)
+        s = rng.uniform(0.13, 0.22) * size
         a = rng.uniform(0, math.tau)
         tilt = rng.uniform(-0.6, 0.6)
         ca, sa = math.cos(a), math.sin(a)
@@ -465,7 +511,7 @@ def main():
     out = argv[0] if argv else "assets/bldkit/mh.glb"
     bpy.ops.wm.read_factory_settings(use_empty=True)
     import houses
-    mods = [m_gate(v) for v in range(4)] + [m_post(), m_suri(), m_firewood(), m_tap(), m_gate_canopy()] + [m_wall(v) for v in range(4)] + [m_gas_bend()] + houses.house_mods()
+    mods = [m_gate(v) for v in range(4)] + [m_post(), m_suri(), m_firewood(), m_tap(), m_gate_canopy()] + [m_wall(v) for v in range(4)] + [m_gas_bend(), m_wall_green(0), m_wall_green(1), m_emeter()] + houses.house_mods()
     mats = kit.make_mats()
     tris = 0
     for i, m in enumerate(mods):

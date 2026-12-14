@@ -302,6 +302,17 @@ def downpipe(m, x, z, ye, zg=None):
         m.box(x - 0.04, ye - 0.27, z - 0.04, x + 0.04, ye - 0.13, zg, "aluminium", GALV)
 
 
+def antenna(m, x, y, z):
+    """Old TV aerial on a steel mast with a guy wire (still on most mahalla roofs)."""
+    if kit.SIMPLE:
+        return
+    m.cyl(x, y, y + 2.4, z, 0.025, "rail_steel", (0.45, 0.45, 0.45, 0), seg=4, caps=False)
+    m.box(x - 0.6, y + 2.25, z - 0.012, x + 0.6, y + 2.28, z + 0.012, "rail_steel", (0.5, 0.5, 0.5, 0))
+    for k in range(5):
+        xx = x - 0.5 + 0.25 * k
+        m.box(xx - 0.01, y + 2.28, z - 0.35 + 0.05 * k, xx + 0.01, y + 2.3, z + 0.35 - 0.05 * k, "rail_steel", (0.5, 0.5, 0.5, 0))
+
+
 def flue(m, x, y, z, h=0.9):
     """Gas boiler flue pipe with a little cap on the roof."""
     m.cyl(x, y - 0.3, y + h, z, 0.06, "aluminium", (0.6, 0.6, 0.6, 0), seg=6, caps=False)
@@ -316,6 +327,9 @@ def grime(m, W, y0, h=0.42, seed=0):
     for i in range(n):
         a, b = -W / 2 + W * i / n, -W / 2 + W * (i + 1) / n
         m.poly([(a, y0, 0.006), (b, y0, 0.006), (b, tops[i + 1], 0.006), (a, tops[i], 0.006)], "plaster", GRIME)
+        if not kit.SIMPLE and seed % 3 != 1:   # white salt tide line where the damp dries out
+            m.poly([(a, tops[i] - 0.02, 0.008), (b, tops[i + 1] - 0.02, 0.008), (b, tops[i + 1] + 0.05, 0.008), (a, tops[i] + 0.06, 0.008)],
+                   "plaster", (0.97, 0.96, 0.93, 0))
 
 
 def crack_patch(m, x, y, w, h):
@@ -412,6 +426,7 @@ def house_hip(name, L=10.0, W=8.0, roof_col=(0.55, 0.6, 0.58, 0)):
     downpipe(m, Lb / 2 - 0.1, zb1, YE, W / 2 - 0.08)
     if not kit.SIMPLE:
         flue(m, Lb / 4, YE + 0.9, zc + 0.4)
+        antenna(m, -Lb / 4 - 1.2, YE + 1.2, zc - 0.2)
     return m
 
 
@@ -617,6 +632,7 @@ def house_two(name, L=11.0, W=8.0, roof_col=(0.5, 0.36, 0.3, 0)):
     downpipe(m, -Lb / 2 + 0.1, zb1, YE, W / 2 - 0.08)
     if not kit.SIMPLE:
         flue(m, -Lb / 4, YE + 0.9, zc + 0.3)
+        antenna(m, Lb / 4, YE + 1.0, zc)
     return m
 
 

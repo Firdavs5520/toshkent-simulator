@@ -130,8 +130,14 @@ func put_gate(batch: Batch, a: Vector2, b: Vector2, ht: float, col: Color, gate_
 		batch.put("mh/gasu", Transform3D(Basis(x3 * (L / 3.0), Vector3.UP * (gh + 0.6 - gy), z3), Vector3(cm.x, gy, cm.y)), Color(1, 1, 1, 0))
 	var pc := Color(col.r, col.g, col.b, 0.5)
 	var pb := Basis(x3, Vector3.UP * ((ht + 0.35) / 2.6), z3)
-	for e in [(a + b) * 0.5 - Vector2(x3.x, x3.z) * (L * 0.5 - 0.2), (a + b) * 0.5 + Vector2(x3.x, x3.z) * (L * 0.5 - 0.2)]:
+	var posts := [(a + b) * 0.5 - Vector2(x3.x, x3.z) * (L * 0.5 - 0.2), (a + b) * 0.5 + Vector2(x3.x, x3.z) * (L * 0.5 - 0.2)]
+	for e in posts:
 		batch.put("mh/gpost", Transform3D(pb, Vector3(e.x, 0, e.y)), pc)
+	# elektr hisoblagich qutisi darvoza ustunining ko'cha yuzida
+	if meshes.has("mh/emeter") and hf(seed_v, 41) < 0.7:
+		var ep: Vector2 = posts[h32(seed_v, 42) % 2]
+		var eo := ep + Vector2(z3.x, z3.z) * 0.235
+		batch.put("mh/emeter", Transform3D(Basis(x3, Vector3.UP, z3), Vector3(eo.x, 1.45, eo.y)), Color(1, 1, 1, 0))
 	# hovli devori yonida: qishga o'tin/ko'mir, burchakda suv krani va chelak
 	if not obbs.is_empty():
 		var in3 := Vector3(inw.x, 0, inw.y)
@@ -190,6 +196,9 @@ func put_wall(batch: Batch, a: Vector2, b: Vector2, ht: float, col: Color, seed_
 	batch.set_cell(mid)
 	var t := Transform3D(Basis(Vector3(d.x, 0, d.y) * ((L + 0.1) / 3.0), Vector3.UP * (ht / 2.6), z3), Vector3(mid.x, 0, mid.y))
 	batch.put("mh/wall%d" % v, t, Color(col.r, col.g, col.b, hf(seed_v, 52)))
+	# hovlidan oshib chiqqan tok yoki anor (har 5-6 bo'lakdan biri)
+	if street != Vector2.ZERO and meshes.has("mh/wgreen0") and hf(seed_v, 53) < 0.18:
+		batch.put("mh/wgreen%d" % (h32(seed_v, 54) % 2), t, Color(1, 1, 1, 0))
 	return true
 
 
