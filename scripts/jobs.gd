@@ -223,7 +223,7 @@ func start_custom(k: String, st: Array, p: int, t := -1.0) -> void:
 
 func _title(k: String) -> String:
 	return {"taxi": "Taksi", "delivery": "Yetkazib berish", "damoq": "Damoq yo'nalishi", "ambulance": "Tez yordam", "wedding": "To'y korteji", "school": "Avtomaktab imtihoni",
-		"race": "Ko'cha poygasi", "drift": "Drift musobaqasi", "fire": "O't o'chiruvchi", "truck": "Yuk tashish", "patrol": "Militsiya patruli", "journalist": "Jurnalist"}.get(k, k)
+		"race": "Ko'cha poygasi", "drift": "Drift musobaqasi", "fire": "O't o'chiruvchi", "truck": "Yuk tashish", "patrol": "Militsiya patruli", "journalist": "Jurnalist", "heist": "Katta ish"}.get(k, k)
 
 func _fire_at(p: Vector2) -> void:
 	fire = GPUParticles3D.new()
@@ -367,6 +367,10 @@ func _sl_process(delta: float) -> void:
 		main.hud.set_hint("Mashinadan tushing (F) va piyoda kiring")
 		_wait = 0.0
 		return
+	if bool(s.get("lose", false)) and int(main.police.wanted) > 0:
+		main.hud.set_hint("Avval militsiyadan qutuling")
+		_wait = 0.0
+		return
 	if s["stop"] and absf(main.player_speed()) > 3.0:
 		main.hud.set_hint("To'xtang")
 		return
@@ -377,6 +381,8 @@ func _sl_process(delta: float) -> void:
 	main.hud.set_hint("")
 	if s.has("msg"):
 		main.hud.toast(s["msg"])
+	if int(s.get("wanted", 0)) > 0:
+		main.police.violation("Katta o'g'irlik", int(s["wanted"]), 0, true)
 	cur += 1
 	if s.has("timer") and not stages.is_empty() and cur < stages.size() and not stages[cur].has("timer"):
 		timer = -1.0
@@ -390,6 +396,11 @@ func _complete() -> void:
 	if k == "story":
 		stop(false)
 		main.story.on_stages_done()
+		return
+	if k == "heist":
+		stop(true)
+		main.crime.heist_finish()
+		main.save_game()
 		return
 	if k == "school":
 		main.state.licence = true

@@ -459,6 +459,8 @@ func _boot() -> void:
 		_prison_test()
 	elif "--loadshots" in args:
 		_load_shots()
+	elif "--heisttest" in args:
+		_heist_test()
 	elif "--tonguetest" in args:
 		_tongue_test()
 	elif "--shifttest" in args:
@@ -3297,6 +3299,26 @@ func _load_shots() -> void:
 		await get_tree().create_timer(6.0).timeout
 		await _shot("/tmp/load_%s.png" % e[0])
 		print("LOAD shot ", e[0])
+	get_tree().quit()
+
+## Katta ishlar (74): obro' yetganda taklif, 4 bosqich, qidiruv, topshirish va mukofot.
+func _heist_test() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.car_locked = false
+	await get_tree().create_timer(1.5).timeout
+	var none_ok: bool = crime.next_heist(0).is_empty()
+	state.gang_rep[String(crime.GANGS[0][1])] = 10
+	var h: Array = crime.next_heist(0)
+	crime.start_heist(0, h)
+	var started: bool = jobs.kind == "heist" and jobs.stages.size() == 4 and bool(jobs.stages[2].get("lose", false))
+	var m0: int = int(state.money)
+	jobs.cur = 4
+	jobs._complete()
+	var paid: bool = int(state.money) > m0 and crime.heist_done("ombor") and state.life_path == "street"
+	var nxt: Array = crime.next_heist(0)
+	print("HEIST none=", none_ok, " start=", started, " paid=", paid, " next=", nxt.size())
+	print("HEIST RESULT ", "OK" if none_ok and started and paid and (nxt.size() > 0 and String(nxt[0]) == "karvon") else "FAIL")
 	get_tree().quit()
 
 ## O'zbekcha va ruscha gaplar (98): tillar ulushi, ruscha odamning hamma gaplari ruscha.
