@@ -1901,7 +1901,247 @@ def build_amir_temur():
     return [m]
 
 
-BUILD = {"minor": build_minor, "kokaldosh": build_kokaldosh, "hazrati_imom": build_hazrati_imom, "navoi": build_navoi, "ezgulik": build_ezgulik, "hilton": build_hilton, "dostlik": build_dostlik, "bunyodkor": build_bunyodkor, "taxtapul": build_taxtapul, "hovendi": build_hovendi, "kaldirgochbiy": build_kaldirgochbiy, "yunusxon": build_yunusxon, "chorsu": build_chorsu, "amir_temur": build_amir_temur}
+
+# ------------------------------------------------------------------ Baroqxon madrasasi (XVI asr), Hazrati Imom maydoni
+
+def build_barakxon():
+    """Barak-Khan madrasa: long one-storey buff-brick front of hujra niches with glazed spandrels, a tall
+    pishtaq covered in blue-white mosaic facing Hast Imam square, corner guldastas, an inner courtyard
+    with a hovuz, the turquoise ribbed dome of the Suyunij-khan khanaka on one front corner and a plain
+    brick dome on the other. Fits the real OSM footprint (67 x 43 m, relation r1553869)."""
+    m = L("barakxon")
+    BX, BZ = 32.4, 20.4
+    H = 8.6
+    m.prism(rect2(-BX - 0.5, -BZ - 0.5, BX + 0.5, BZ + 0.5), 0.0, 0.45, "steps", (0.75, 0.7, 0.62, 0))
+    y0 = 0.45
+    sides = [((-BX, BZ), (BX, BZ)), ((BX, BZ), (BX, -BZ)), ((BX, -BZ), (-BX, -BZ)), ((-BX, -BZ), (-BX, BZ))]
+    PW = 15.0
+    for si, (A, B) in enumerate(sides):
+        W = math.dist(A, B)
+        part = L("tmp")
+        lim = W / 2 - 2.6
+        if si == 0:
+            ar = []
+            n = 5
+            for sd in (-1, 1):
+                for i in range(n):
+                    cx = sd * (PW / 2 + 1.0 + (lim - PW / 2 - 1.0) * (i + 0.5) / n)
+                    ar.append((cx, 2.3, y0 + 0.5, y0 + 4.1, 1.3))
+            for (xa, xb, sg) in ((-W / 2, -PW / 2 + 0.3, -1), (PW / 2 - 0.3, W / 2, 1)):
+                arch_wall(part, xa, xb, y0, H - 1.3, 0.0, [a for a in ar if a[0] * sg > 0], "brick", WHITE, 1.1, None, back="door")
+            for (cx, w, yb, ys, ah) in ar:
+                for dx in (-0.55, 0.55):
+                    part.poly([(x, y, 0.02) for x, y in kit.reg(cx + w * dx, ys + ah * 0.72, 0.27, 4, math.pi / 4)], "glazed", COBALT if dx < 0 else TURQ)
+        else:
+            ar = []
+            n = int(W // 5.5)
+            for i in range(n):
+                cx = -lim + 2 * lim * (i + 0.5) / n
+                ar.append((cx, 1.3, y0 + 4.4, y0 + 5.8, 0.7))
+            arch_wall(part, -W / 2, W / 2, y0, H - 1.3, 0.0, ar, "brick", WHITE, 0.5, None, back=True)
+        part.quad((-W / 2, H - 1.3, 0.0), (W / 2, H - 1.3, 0.0), (W / 2, H - 0.5, 0.0), (-W / 2, H - 0.5, 0.0), "brick", WHITE)
+        tile_diamonds(part, -W / 2 + 0.5, H - 1.3, W / 2 - 0.5, H - 0.5, 0.02, [TURQ, WHITE, COBALT], 0.28, 0.85, vertical=False)
+        part.box(-W / 2 - 0.2, H - 0.5, -0.2, W / 2 + 0.2, H, 0.25, "brick", WHITE, skip=("back",))
+        place(m, part, A, B)
+    CX, CZ = 17.5, 10.5
+    RC = (0.72, 0.66, 0.58, 0)
+    m.hpoly([(-BX, BZ), (BX, BZ), (BX, CZ), (-BX, CZ)], H, "steps", RC)
+    m.hpoly([(-BX, -CZ), (BX, -CZ), (BX, -BZ), (-BX, -BZ)], H, "steps", RC)
+    m.hpoly([(-BX, CZ), (-CX, CZ), (-CX, -CZ), (-BX, -CZ)], H, "steps", RC)
+    m.hpoly([(CX, CZ), (BX, CZ), (BX, -CZ), (CX, -CZ)], H, "steps", RC)
+    inner = [((CX, CZ), (-CX, CZ)), ((-CX, CZ), (-CX, -CZ)), ((-CX, -CZ), (CX, -CZ)), ((CX, -CZ), (CX, CZ))]
+    for (A, B) in inner:
+        W = math.dist(A, B)
+        part = L("tmp")
+        ar = []
+        n = int(W // 3.5)
+        for i in range(n):
+            cx = -W / 2 + W * (i + 0.5) / n
+            if abs(cx) < 3.0:
+                continue
+            ar.append((cx, 2.1, y0, y0 + 3.2, 1.2))
+        arch_wall(part, -W / 2, W / 2, y0, H, 0.0, ar, "brick", WHITE, 1.3, None, back="door")
+        place(m, part, A, B)
+        mid = ((A[0] + B[0]) / 2, (A[1] + B[1]) / 2)
+        ux, uz = (B[0] - A[0]) / W, (B[1] - A[1]) / W
+        pp = pishtaq(6.0, H + 2.2, 2.2, y0, 4.2, 5.6, 2.4, "brick", WHITE, merlons=False)
+        place(m, pp, (mid[0] - ux * 3.0, mid[1] - uz * 3.0), (mid[0] + ux * 3.0, mid[1] + uz * 3.0))
+    # courtyard: brick paving, hovuz, two mulberry-shaded beds (trees come from the map)
+    m.hpoly([(-CX, CZ), (CX, CZ), (CX, -CZ), (-CX, -CZ)], y0 + 0.02, "steps", (0.82, 0.76, 0.66, 0))
+    m.prism(rect2(-2.6, -2.6, 2.6, 2.6), y0, y0 + 0.4, "marble")
+    m.hpoly([(-2.2, 2.2), (2.2, 2.2), (2.2, -2.2), (-2.2, -2.2)], y0 + 0.3, "glazed", srgb(40, 110, 130))
+    for sx in (-1, 1):
+        m.prism(rect2(sx * 9.0 - 2.0, -2.0, sx * 9.0 + 2.0, 2.0), y0, y0 + 0.35, "brick", srgb(200, 186, 166))
+        m.hpoly([(sx * 9.0 - 1.7, 1.7), (sx * 9.0 + 1.7, 1.7), (sx * 9.0 + 1.7, -1.7), (sx * 9.0 - 1.7, -1.7)], y0 + 0.33, "bitumen", srgb(150, 120, 90))
+    # main portal: blue-white mosaic, rising well above the walls
+    pp = pishtaq(PW, 17.5, 3.2, y0, 8.0, 8.4, 4.4, "brick", WHITE, frame=COBALT, frame2=TURQ)
+    add_part(m, pp, dz=BZ + 1.2)
+    for sx in (-1, 1):
+        guldasta(m, sx * (PW / 2 + 0.2), BZ + 0.9, 18.8, 0.95)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            guldasta(m, sx * (BX + 0.35), sz * (BZ + 0.35), 11.5, 1.7)
+    # domes over the front corner halls: Suyunij-khan khanaka (turquoise) and the darskhana (brick)
+    for sx in (-1, 1):
+        cx, cz = sx * 23.0, 15.2
+        m.prism(oct_(cx, cz, 4.8), H, H + 2.2, "brick")
+        m.lathe(cx, cz, [(4.6, 0), (4.5, 1.4)], 24, "brick", WHITE, y0=H + 2.2)
+        ribbed_dome(m, cx, cz, H + 3.6, 4.4, TURQ if sx < 0 else WHITE, ribs=16, mat="glazed" if sx < 0 else "brick", h=1.05, bulb=1.02)
+        if sx < 0:
+            finial(m, cx, cz, H + 3.6 + 4.4 * 1.15, 0.7)
+    m.col += [(-BX, 0, -BZ, BX, H, -CZ), (-BX, 0, CZ, BX, H, BZ), (-BX, 0, -CZ, -CX, H, CZ), (CX, 0, -CZ, BX, H, CZ),
+              (-PW / 2, 0, BZ, -4.0, 17.5, BZ + 1.2), (4.0, 0, BZ, PW / 2, 17.5, BZ + 1.2)]
+    return [m]
+
+
+# ------------------------------------------------------------------ Hast Imom maydoni: Mo'yi Muborak, Tilla Shayx, Qaffol Shoshiy
+
+def build_muyi_muborak():
+    """Mo'yi Muborak madrasa (XVI c., keeps the Osman Quran): small one-storey buff-brick block, a portal with
+    a cobalt-turquoise frame facing the square, blind hujra niches, one brick dome over the library hall."""
+    m = L("muyi_muborak")
+    hx, hz, y0, H = 12.4, 9.6, 0.45, 7.0
+    m.prism(rect2(-hx - 0.3, -hz - 0.3, hx + 0.3, hz + 0.3), 0.0, y0, "limestone", srgb(196, 186, 168))
+    PW, PH = 7.4, 11.2
+
+    def side(si, W):
+        if si == 0:
+            return mz_side(W, y0, H, niche_row(W, 6, 1.5, y0 + 0.7, y0 + 3.6, 1.0), gaps=[(-PW / 2, PW / 2)], band=[TURQ, WHITE])
+        return mz_side(W, y0, H, niche_row(W, 4 if si % 2 == 0 else 3, 1.2, y0 + 1.0, y0 + 3.4, 0.8))
+    mz_walls(m, hx, hz, y0, H, side)
+    pp = pishtaq(PW, PH, 1.4, y0, 3.8, 4.8, 2.0, "brick", SH_BRICK, frame=COBALT, frame2=TURQ)
+    add_part(m, pp, dz=hz + 0.5)
+    m.prism(rect2(-PW / 2 - 0.3, hz, PW / 2 + 0.3, hz + 1.0), 0.0, y0, "limestone", srgb(196, 186, 168))
+    for sx in (-1, 1):
+        guldasta(m, sx * (hx + 0.25), hz + 0.25, 9.0, 0.9, col=SH_BRICK)
+    drum(m, 0.0, -2.2, H, 3.6, 1.6, 12)
+    brick_dome(m, 0.0, -2.2, H + 2.05, 3.55)
+    finial(m, 0.0, -2.2, H + 2.05 + 3.55 * 1.18 - 0.1, 0.6)
+    m.col += [(-hx - 0.3, 0.0, -hz - 0.3, hx + 0.3, H, hz + 0.3), (-PW / 2, y0, hz - 1.0, -1.9, PH, hz + 0.5), (1.9, y0, hz - 1.0, PW / 2, PH, hz + 0.5)]
+    return [m]
+
+
+def build_tilla_shayx():
+    """Tilla Shayx mosque (XIX c.): long brick prayer hall with a deep front aivan on carved wooden columns,
+    painted ceiling, two small turquoise domes on the roof and a slender brick minaret at one end."""
+    m = L("tilla_shayx")
+    hx, hz, y0 = 17.8, 6.6, 0.5
+    m.prism(rect2(-hx - 0.3, -hz - 0.3, hx + 0.3, hz + 0.3), 0.0, y0, "marble")
+    AZ = hz - 4.6          # hall front wall; aivan from AZ to hz
+    H = 7.6
+
+    def side(si, W):
+        if si == 0:
+            return mz_side(W, y0, H, niche_row(W, 7, 1.6, y0 + 0.5, y0 + 3.9, 1.0), band=[TURQ, COBALT])
+        return mz_side(W, y0, H, niche_row(W, 2 if si % 2 else 8, 1.2, y0 + 1.4, y0 + 3.6, 0.8))
+    # walls of the hall only (aivan stays open in front)
+    sides = [((-hx, AZ), (hx, AZ)), ((hx, AZ), (hx, -hz)), ((hx, -hz), (-hx, -hz)), ((-hx, -hz), (-hx, AZ))]
+    for si, (A, B) in enumerate(sides):
+        place(m, side(si, math.dist(A, B)), A, B)
+    m.hpoly(rect2(-hx, -hz, hx, AZ), H - 0.02, "steps", SH_ROOF)
+    # aivan: columns along the front, beam, painted coffers, flat roof with parapet
+    WD = (0.5, 0.33, 0.2, 0)
+    n = 9
+    for i in range(n + 1):
+        x = -hx + 0.6 + (2 * hx - 1.2) * i / n
+        wood_column(m, x, hz - 0.5, y0, H - 0.6, 0.24)
+    m.box(-hx, H - 0.6, AZ, hx, H, hz, "wood_boards", WD, skip=("top", "back"))
+    for i in range(int(2 * hx / 1.5)):
+        x = -hx + 0.75 + i * 1.5
+        m.box(x - 0.65, H - 0.72, AZ + 0.3, x + 0.65, H - 0.6, hz - 0.3, "glazed", TURQ if i % 2 else srgb(170, 60, 40), skip=("top",))
+    m.box(-hx - 0.1, H, AZ, hx + 0.1, H + 0.55, hz + 0.15, "brick", SH_BRICK, skip=("back",))
+    for sx in (-1, 1):
+        m.box(sx * hx - (0.6 if sx > 0 else 0.0), y0, AZ, sx * hx + (0.0 if sx > 0 else 0.6), H, hz, "brick", SH_BRICK)
+    # domes over the hall
+    for sx in (-1, 1):
+        cx, cz = sx * 7.5, (AZ - hz) / 2
+        m.prism(oct_(cx, cz, 3.0), H, H + 1.3, "brick")
+        ribbed_dome(m, cx, cz, H + 1.3, 2.8, TURQ, ribs=16, h=1.15, bulb=1.03)
+        finial(m, cx, cz, H + 1.3 + 2.8 * 1.15, 0.45)
+    # minaret at the west end of the hall
+    guldasta(m, -hx + 1.6, -hz + 1.6, 21.0, 1.25, col=SH_BRICK)
+    m.col += [(-hx, 0.0, -hz, hx, H, AZ), (-hx, 0.0, AZ, -hx + 0.6, H, hz), (hx - 0.6, 0.0, AZ, hx, H, hz), (-hx, 0.0, -hz - 0.3, hx, y0, hz + 0.3)]
+    return [m]
+
+
+def build_kaffol_shoshiy():
+    """Qaffol Shoshiy mausoleum (1541-42): tall portal with glazed frame and inscription band, the main
+    chamber under a turquoise ribbed dome on a high drum, a lower brick dome over the ziyaratkhana."""
+    m = L("kaffol_shoshiy")
+    hx, hz, y0, H = 10.2, 5.6, 0.45, 7.6
+    m.prism(rect2(-hx - 0.3, -hz - 0.3, hx + 0.3, hz + 0.3), 0.0, y0, "limestone", srgb(196, 186, 168))
+    PW, PH = 7.6, 13.0
+
+    def side(si, W):
+        if si == 0:
+            return mz_side(W, y0, H, niche_row(W, 4, 1.3, y0 + 0.9, y0 + 3.6, 0.9), gaps=[(-PW / 2, PW / 2)], band=[TURQ, COBALT])
+        return mz_side(W, y0, H, niche_row(W, 3 if si % 2 == 0 else 2, 1.1, y0 + 1.2, y0 + 3.4, 0.7))
+    mz_walls(m, hx, hz, y0, H, side)
+    pp = pishtaq(PW, PH, 1.3, y0, 3.8, 5.6, 2.0, "brick", SH_BRICK, frame=TURQ, frame2=COBALT)
+    add_part(m, pp, dz=hz + 0.45)
+    drum(m, 4.0, -0.2, H, 3.0, 2.2, 12)
+    ribbed_dome(m, 4.0, -0.2, H + 2.2, 2.95, TURQ, ribs=20, h=1.2, bulb=1.04)
+    finial(m, 4.0, -0.2, H + 2.2 + 2.95 * 1.2, 0.55)
+    drum(m, -4.4, 0.0, H, 2.3, 0.8, 8, win=False)
+    brick_dome(m, -4.4, 0.0, H + 1.25, 2.25, h=1.05)
+    m.col += [(-hx - 0.3, 0.0, -hz - 0.3, hx + 0.3, H, hz + 0.3), (-PW / 2, y0, hz - 1.2, -1.9, PH, hz + 0.45), (1.9, y0, hz - 1.2, PW / 2, PH, hz + 0.45)]
+    return [m]
+
+
+# ------------------------------------------------------------------ Islom sivilizatsiyasi markazi (2024)
+
+def build_islom_markazi():
+    """Centre of Islamic Civilization on Hast Imam square: a vast white-stone block (160 x 119 m OSM
+    footprint) with two tiers of tall arched windows, a 36 m pishtaq in the middle of every side, corner
+    towers and the 65 m high blue ribbed dome on a windowed drum over the central hall."""
+    m = L("islom_markazi")
+    BX, BZ, y0, H = 74.0, 50.0, 1.2, 24.0
+    STONE_W = srgb(236, 230, 216)
+    BLUE = srgb(44, 92, 168)
+    m.prism(rect2(-BX - 2.0, -BZ - 2.0, BX + 2.0, BZ + 2.0), 0.0, y0, "marble", (0.86, 0.84, 0.8, 0))
+    sides = [((-BX, BZ), (BX, BZ)), ((BX, BZ), (BX, -BZ)), ((BX, -BZ), (-BX, -BZ)), ((-BX, -BZ), (-BX, BZ))]
+    for si, (A, B) in enumerate(sides):
+        W = math.dist(A, B)
+        part = L("tmp")
+        n = int(W // 7.0)
+        ar1 = [(-W / 2 + W * (i + 0.5) / n, 3.6, y0 + 1.0, y0 + 7.4, 2.0) for i in range(n)]
+        ar2 = [(-W / 2 + W * (i + 0.5) / n, 3.2, y0 + 12.0, y0 + 17.6, 1.8) for i in range(n)]
+        arch_wall(part, -W / 2, W / 2, y0, y0 + 11.0, 0.0, ar1, "marble", STONE_W, 0.9, GLASS_HALL, True)
+        arch_wall(part, -W / 2, W / 2, y0 + 11.0, H - 1.6, 0.0, ar2, "marble", STONE_W, 0.9, GLASS_HALL, True)
+        part.quad((-W / 2, H - 1.6, 0.0), (W / 2, H - 1.6, 0.0), (W / 2, H - 0.5, 0.0), (-W / 2, H - 0.5, 0.0), "glazed", BLUE)
+        tile_diamonds(part, -W / 2 + 0.5, H - 1.6, W / 2 - 0.5, H - 0.5, 0.02, [WHITE, TURQ], 0.4, 1.2, vertical=False)
+        part.box(-W / 2 - 0.3, H - 0.5, -0.3, W / 2 + 0.3, H, 0.4, "marble", STONE_W, skip=("back",))
+        place(m, part, A, B)
+        # portal in the middle of the side
+        PW, PH = (40.0, 36.0) if si % 2 == 0 else (30.0, 32.0)
+        ux, uz = (B[0] - A[0]) / W, (B[1] - A[1]) / W
+        nx, nz = -uz, ux                      # outward normal of the side
+        mx, mz = (A[0] + B[0]) / 2 + nx * 3.0, (A[1] + B[1]) / 2 + nz * 3.0
+        pp = pishtaq(PW, PH, 5.0, y0, PW * 0.5, PH * 0.48, PW * 0.24, "marble", STONE_W, frame=BLUE, frame2=TURQ, merlons=False)
+        place(m, pp, (mx - ux * PW / 2, mz - uz * PW / 2), (mx + ux * PW / 2, mz + uz * PW / 2))
+    m.hpoly(rect2(-BX, -BZ, BX, BZ), H - 0.02, "steps", (0.8, 0.78, 0.74, 0))
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            guldasta(m, sx * (BX + 0.8), sz * (BZ + 0.8), 34.0, 3.2, mat="marble", col=STONE_W, dome_col=BLUE)
+    # central drum with arched windows and the big blue dome
+    R = 21.0
+    m.prism(oct_(0.0, 0.0, R * 1.2, 16), H, H + 2.0, "marble")
+    nb, yd = 24, H + 2.0
+    for i in range(nb):
+        a0, a1 = 2 * math.pi * i / nb, 2 * math.pi * (i + 1) / nb
+        A = (R * math.cos(a0), R * math.sin(a0))
+        B = (R * math.cos(a1), R * math.sin(a1))
+        W = math.dist(A, B)
+        part = L("tmp")
+        arch_wall(part, -W / 2, W / 2, yd, yd + 9.0, 0.0, [(0.0, 2.6, yd + 1.4, yd + 6.2, 1.4)], "marble", STONE_W, 0.6, GLASS_HALL, True)
+        part.quad((-W / 2, yd + 9.0, 0.0), (W / 2, yd + 9.0, 0.0), (W / 2, yd + 10.4, 0.0), (-W / 2, yd + 10.4, 0.0), "glazed", BLUE)
+        place(m, part, B, A)
+    ribbed_dome(m, 0.0, 0.0, yd + 10.4, R, BLUE, ribs=32, h=1.32, bulb=1.05)
+    finial(m, 0.0, 0.0, yd + 10.4 + R * 1.32, 2.6)
+    m.col += [(-BX, 0.0, -BZ, BX, H, BZ)]
+    return [m]
+
+BUILD = {"minor": build_minor, "kokaldosh": build_kokaldosh, "hazrati_imom": build_hazrati_imom, "navoi": build_navoi, "ezgulik": build_ezgulik, "hilton": build_hilton, "dostlik": build_dostlik, "bunyodkor": build_bunyodkor, "taxtapul": build_taxtapul, "hovendi": build_hovendi, "kaldirgochbiy": build_kaldirgochbiy, "yunusxon": build_yunusxon, "chorsu": build_chorsu, "amir_temur": build_amir_temur, "barakxon": build_barakxon, "muyi_muborak": build_muyi_muborak, "tilla_shayx": build_tilla_shayx, "kaffol_shoshiy": build_kaffol_shoshiy, "islom_markazi": build_islom_markazi}
 
 
 def main():
