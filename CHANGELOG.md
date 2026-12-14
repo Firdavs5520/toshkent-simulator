@@ -1,5 +1,8 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.45 (2026-12-14)
+- Chorsu bozori va Amir Temur haykali yangidan, o'zimiz modellashtirgan: Chorsu gumbazi endi haqiqiy bino ko'rinishida, xiyobondagi haykal ham to'rtburchak quti emas.
+
 ## v0.9.44 (2026-12-14)
 - Bosh menyuda doimiy "Yangilash" qatori. Yangi versiya chiqsa, u yashil bo'lib "yangi: vX" deb yonadi (menyu ochiq turganda ham).
 - Menyu orqasida endi haqiqiy Toshkent xaritasi: kechki payt Ko'kaldosh madrasasi, Hazrati Imom, Taxtapul darvozasi va Xalqlar do'stligi saroyi ustidan sekin uchiladi.
