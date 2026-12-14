@@ -132,6 +132,12 @@ func run(m) -> void:
 			["side", P + Vector3(0, 2.0, 0), P + R * 40.0 + F * 10.0 + Vector3(0, 6.0, 0)],
 			["air", P - F * 50.0 + R * 30.0 + Vector3(0, 45.0, 0), P + F * 30.0],
 		]
+		if "--tourroad" in OS.get_cmdline_user_args():     # yo'l yuzasi: piyoda ko'zi, past va yuqori (mashinaning oldida)
+			views = [
+				["yol_piyoda", P + F * 4.0 + Vector3(0, 1.6, 0), P + F * 30.0 + Vector3(0, 0.2, 0)],
+				["yol_past", P + F * 3.0 + Vector3(0, 5.5, 0), P + F * 14.0],
+				["yol_osmon", P + F * 2.0 - R * 9.0 + Vector3(0, 24.0, 0), P + F * 16.0],
+			]
 		if pts[pi].size() > 3:
 			var Q: Vector2 = pts[pi][1]
 			var Q3 := Vector3(Q.x, 0, Q.y)
