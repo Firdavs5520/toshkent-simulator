@@ -291,6 +291,10 @@ func _boot() -> void:
 	bazaar = Bazaar.new()
 	add_child(bazaar)
 	bazaar.setup(self)
+	# "Uy va garaj" nuqtasi mahalla uyi ichiga tushmasin: o'sha uy, daraxt va mashinalar olinadi
+	if real_map and city.poi_nodes.has("home"):
+		var hp: Vector3 = city.poi_nodes["home"]
+		clear_area(Vector2(hp.x, hp.z), 12.0)
 	crime = Crime.new()
 	crime.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(crime)
@@ -407,6 +411,8 @@ func _boot() -> void:
 		_street_shots()
 	elif "--haggletest" in args:
 		_haggle_test()
+	elif "--metrotest" in args:
+		_metro_test()
 	elif "--bazaarshots" in args:
 		_bazaar_shots()
 	elif "--placeshots" in args:
@@ -2842,6 +2848,92 @@ func _street_shots() -> void:
 		for ch in n.get_children():
 			if ch.has_meta("ap"):
 				print("  anim ", (ch.get_meta("ap") as AnimationPlayer).current_animation, " ", ch.position)
+	get_tree().quit()
+
+## Metro bekati: kirish, to'lov, eskalator, platforma, poyezd, vagon, boshqa bekatda chiqish.
+## Suratlar /tmp/metro_N.png
+func _metro_test() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 9.0
+	state.money = 100000
+	_update_env(true)
+	_exit_car()
+	await get_tree().create_timer(2.0).timeout
+	var mt: Array = city.metro[0]
+	foot.position = Vector3(mt[1].x + 1.0, 0.3, mt[1].y + 1.0)
+	await get_tree().create_timer(0.5).timeout
+	print("METRO prompt: ", transport.prompt(foot.position))
+	interiors.instant = true
+	print("METRO enter: ", transport.interact(), " inside=", interiors.inside)
+	await get_tree().create_timer(1.0).timeout
+	var o: Vector3 = interiors.origin
+	var M = interiors.metro
+	var cams := []
+	free_cam = true
+	cam.global_position = o + Vector3(4, 2.0, 1.0)
+	cam.look_at(o + Vector3(0, 1.2, 12), Vector3.UP)
+	await _shot("/tmp/metro_0.png")
+	foot.position = o + Vector3(0, 0.12, 10.6)
+	await get_tree().create_timer(0.3).timeout
+	print("METRO hall prompt: ", interiors.prompt())
+	var m0: int = state.money
+	interiors.interact()
+	print("METRO paid: ", m0 - int(state.money), " stage ", M.stage)
+	foot.position = o + Vector3(0, 0.12, 15.0)
+	await get_tree().create_timer(0.3).timeout
+	print("METRO esc prompt: ", interiors.prompt())
+	interiors.interact()
+	cam.global_position = o + Vector3(3.5, -2.0, 22.0)
+	cam.look_at(o + Vector3(0, -6, 32), Vector3.UP)
+	await get_tree().create_timer(0.1).timeout
+	await _shot("/tmp/metro_1.png")
+	await get_tree().create_timer(1.0).timeout
+	print("METRO after esc stage ", M.stage, " foot ", foot.position - o)
+	foot.position = o + Vector3(0, -9.88, 44.0)
+	await get_tree().create_timer(0.3).timeout
+	print("METRO plat prompt: ", interiors.prompt())
+	cam.global_position = o + Vector3(2.0, -8.0, 42.0)
+	cam.look_at(o + Vector3(0, -8.5, 80), Vector3.UP)
+	await _shot("/tmp/metro_2.png")
+	M._wait_train(5 if city.metro.size() > 5 else 1)
+	await get_tree().create_timer(0.9).timeout
+	cam.global_position = o + Vector3(-3.0, -7.8, 60.0)
+	cam.look_at(o + Vector3(7.5, -9.0, 80), Vector3.UP)
+	await get_tree().create_timer(0.25).timeout
+	await _shot("/tmp/metro_3.png")
+	for k in 20:
+		await get_tree().create_timer(0.2).timeout
+		if M.stage == "ride":
+			M._t = 4.0
+			break
+	print("METRO stage ", M.stage)
+	cam.global_position = o + Vector3(40.0, -8.3, -7.5)
+	cam.look_at(o + Vector3(40.0, -9.0, 4.0), Vector3.UP)
+	await get_tree().create_timer(0.2).timeout
+	await _shot("/tmp/metro_4.png")
+	for k in 30:
+		await get_tree().create_timer(0.2).timeout
+		if interiors.metro and interiors.metro.stage == "arrived":
+			break
+	print("METRO arrived at ", interiors.metro.name_of(interiors.metro.here) if interiors.metro else "?", " stage ", interiors.metro.stage if interiors.metro else "-")
+	o = interiors.origin
+	cam.global_position = o + Vector3(-2.5, -8.0, 50.0)
+	cam.look_at(o + Vector3(2, -8.8, 85), Vector3.UP)
+	await get_tree().create_timer(0.3).timeout
+	await _shot("/tmp/metro_5.png")
+	foot.position = o + Vector3(0, -9.88, 44.0)
+	await get_tree().create_timer(0.2).timeout
+	print("METRO up prompt: ", interiors.prompt())
+	interiors.interact()
+	await get_tree().create_timer(1.0).timeout
+	foot.position = o + Vector3(0, 0.12, 2.2)
+	await get_tree().create_timer(0.2).timeout
+	print("METRO exit prompt: ", interiors.prompt(), " stage ", interiors.metro.stage)
+	interiors.interact()
+	await get_tree().create_timer(1.0).timeout
+	print("METRO out inside='", interiors.inside, "' pos ", foot.position)
+	print("METROTEST DONE")
 	get_tree().quit()
 
 ## Bozorda savdolashish (57) va somsa navbati (59) tekshiruvi; /tmp/haggle_0.png, /tmp/queue_0.png

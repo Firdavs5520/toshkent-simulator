@@ -12,6 +12,7 @@ const UI = preload("res://scripts/ui_kit.gd")
 const Humanoid = preload("res://scripts/humanoid.gd")
 const Sound = preload("res://scripts/sound.gd")
 const SignPad = preload("res://scripts/sign_pad.gd")
+const MetroStation = preload("res://scripts/metro_station.gd")
 
 const BASE := Vector3(16000, 0, 16000)
 const H := 4.2
@@ -44,6 +45,7 @@ const ROOMS := {
 		"line": "Avval isinib ol, keyin boshlaymiz!"},
 	"kino": {"t": "Kinoteatr", "k": "service", "w": 16.0, "d": 12.0, "h": [10, 24], "slot": 14, "who": "Kassir",
 		"line": "Qaysi seansga? Bugun yangi film bor."},
+	"metro": {"t": "Metro", "k": "metro", "w": 21.0, "d": 112.0, "h": [5, 24], "slot": 15},
 }
 
 const MONTHS := ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"]
@@ -88,6 +90,8 @@ var ceilings: Array = []      # shiftlar (reja suratida yashiriladi)
 var annex_rooms: Array = []   # [{"label", "c": Vector3 (mahalliy markaz), "size": Vector2, "door": Vector3}]
 var _annex: Array = []        # joriy xonaning yon qanotlari (ANNEX dan)
 var entrances := {}      # id -> {"door": Vector3, "n": Vector3, "node": Node3D}
+var metro: Node3D = null      # metro bekati (metro_station.gd), faqat ichkarida
+var metro_idx := 0            # qaysi bekatga kiryapmiz (city.metro indeksi)
 
 ## Kirish rangi va peshlavha rangi (har joyning o'z ko'rinishi).
 const ENT_STYLE := {
@@ -135,7 +139,20 @@ func has_room(id: String) -> bool:
 	return ROOMS.has(id)
 
 func title(id: String) -> String:
+	if id == "metro" and main and metro_idx < main.city.metro.size():
+		return "Metro · " + String(main.city.metro[metro_idx][0])
 	return String(ROOMS[id]["t"]) if ROOMS.has(id) else id
+
+## Metroda boshqa bekatga yetib kelganda: eski bekat o'chadi, yangisi o'z uslubida quriladi.
+func rebuild_metro(i: int) -> void:
+	for c in room.get_children():
+		c.queue_free()
+	spots.clear()
+	seats.clear()
+	npcs.clear()
+	metro_idx = i
+	_build("metro")
+	metro.stage = "arrived"
 
 ## Ish vaqti ichidami (h = [ochiladi, yopiladi], soatlarda).
 func is_open(id: String) -> bool:
@@ -190,6 +207,9 @@ func _do_enter(id: String) -> void:
 	var r: Dictionary = ROOMS[id]
 	inside = id
 	origin = BASE + Vector3(float(r["slot"]) * 80.0, 0, 0)
+	if id == "metro":
+		# Jolt yer tekisligi (y=0) ostiga tushib bo'lmaydi: vestibyul tepada, platforma y=0 da
+		origin.y += MetroStation.DEPTH
 	var f = main.foot
 	ret_pos = f.position
 	ret_facing = f.facing
@@ -263,6 +283,7 @@ func _do_leave() -> void:
 	if room:
 		room.queue_free()
 		room = null
+	metro = null
 	spots.clear()
 	seats.clear()
 	npcs.clear()
@@ -801,6 +822,11 @@ func _build(id: String) -> void:
 			_build_school(w, d)
 		"cafe", "counter":
 			_build_food(id, w, d)
+		"metro":
+			metro = MetroStation.new()
+			room.add_child(metro)
+			metro.setup(self, metro_idx)
+			metro.build()
 		_:
 			_build_service(id, w, d)
 	for a in _annex:
@@ -821,6 +847,8 @@ func _on_enter(id: String) -> void:
 			_say("Administrator", "Assalomu alaykum! Ro'yxatdan o'tish qabulxonada, o'ng tomonda.")
 		"fastfud", "somsa":
 			_say("Kassir", "Xush kelibsiz! Buyurtma kassada.")
+		"metro":
+			_say("Navbatchi", "Xush kelibsiz! Kartani turniketga tekkizing, eskalatorda o'ngda turing.")
 		"choyxona", "osh", "kabob":
 			_say("Ofitsiant", "Xush kelibsiz! Bo'sh joyga o'tiring, hozir kelaman.")
 		_:
