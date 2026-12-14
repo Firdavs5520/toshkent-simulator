@@ -234,8 +234,12 @@ func update_rot() -> void:
 
 func _draw() -> void:
 	if vector and city.get("graph") != null:
+		if _layer != null:
+			_layer.visible = true
 		_draw_vector()
 		return
+	if _layer != null:
+		_layer.visible = false
 	var k := _scale()
 	if not external_tex:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.36, 0.47, 0.3) if big else Color(0.05, 0.08, 0.16))
@@ -376,6 +380,113 @@ var _vc_e: Array = []             # [PackedVector2Array, rank, markaz, radius]
 var _vc_b: Array = []             # [PackedVector2Array, markaz]
 var _bgrid := {}
 var _bcount := 0
+var _vc_gen := 0                  # kesh qayta qurilganda oshadi
+var _layer: _Layer = null
+var _layer_key := ""
+## HUD uslubi beradigan ranglar (bir marta o'rnatiladi; o'zgarsa qatlam qayta quriladi).
+var road_col := Color(1, 1, 1)          # yo'l rangi (alfa darajaga qarab ko'paytiriladi)
+var bld_col := Color(1, 1, 1, -1.0)     # bino rangi; alfa < 0 bo'lsa standart xira oq
+var route_col := ICE                    # navigator yo'li
+
+## Statik qatlam: binolar va yo'llar dunyo koordinatalarida uchburchak massiv sifatida.
+class _Layer extends Node2D:
+	var tris: Array = []   # [[PackedInt32Array, PackedVector2Array, PackedColorArray], ...]
+	func _draw() -> void:
+		for t in tris:
+			if (t[0] as PackedInt32Array).size() > 0:
+				RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), t[0], t[1], t[2])
+
+## Qatlamni kerak bo'lsa qayta quradi: kesh o'zgarsa, masshtab ~15% o'zgarsa yoki tun rangi o'zgarsa.
+func _layer_update(k: float, night: float) -> void:
+	if _layer == null:
+		_layer = _Layer.new()
+		_layer.show_behind_parent = true
+		_layer.use_parent_material = true
+		add_child(_layer)
+	var key := "%d|%d|%d|%d|%s|%s" % [_vc_gen, int(big), roundi(log(maxf(k, 0.001)) / log(1.15)), roundi(night * 10.0), road_col.to_html(), bld_col.to_html() + str(bld_col.a < 0.0)]
+	if key == _layer_key:
+		return
+	_layer_key = key
+	var t0 := Time.get_ticks_usec()
+	var px := 1.0 / maxf(k, 0.0001)      # 1 ekran pikseli dunyo metrlarida
+	var tris: Array = []
+	if k > 0.16:
+		var bc := Color(1, 1, 1, (0.09 if big else 0.13) * (1.0 - 0.3 * night)) if bld_col.a < 0.0 else bld_col
+		var bi := PackedInt32Array()
+		var bp := PackedVector2Array()
+		var bcol := PackedColorArray()
+		for b in _vc_b:
+			var poly: PackedVector2Array = b[0]
+			var tri := Geometry2D.triangulate_polygon(poly) if poly.size() != 4 else PackedInt32Array([0, 1, 2, 0, 2, 3])
+			var o := bp.size()
+			for q in poly:
+				bp.append(q)
+				bcol.append(bc)
+			for ix in tri:
+				bi.append(o + ix)
+		tris.append([bi, bp, bcol])
+	var wmul := 0.8 if big else 0.85
+	var zk := clampf(k / 0.45, 0.75, 1.35) if big else 1.0
+	var shade := Color(0.04, 0.06, 0.09, 0.16)
+	var sh := [PackedInt32Array(), PackedVector2Array(), PackedColorArray()]
+	var wh := [PackedInt32Array(), PackedVector2Array(), PackedColorArray()]
+	for e in _vc_e:
+		var rk: int = e[1]
+		if big and k < 0.22 and rk == 0:
+			continue
+		var rw: Array = RANK_W[clampi(rk, 0, 6)]
+		var wpx: float = float(rw[0]) * wmul * zk
+		_strip(sh, e[0], (wpx + 1.6) * px, px, shade)
+		_strip(wh, e[0], wpx * px, px, Color(road_col, road_col.a * float(rw[1])))
+	tris.append(sh)
+	tris.append(wh)
+	_layer.tris = tris
+	_layer.queue_redraw()
+	var ms := float(Time.get_ticks_usec() - t0) / 1000.0
+	if ms > 20.0:
+		print("MINIMAP qatlam %.0f ms (yo'l %d, bino %d)" % [ms, _vc_e.size(), _vc_b.size()])
+
+## Chiziqni uchburchak tasmaga aylantiradi: o'rtasi to'liq rang, chetida 1 px yumshoq o'tish (antialias).
+static func _strip(out: Array, pts: PackedVector2Array, w: float, px: float, col: Color) -> void:
+	var n := pts.size()
+	if n < 2:
+		return
+	var idx: PackedInt32Array = out[0]
+	var vp: PackedVector2Array = out[1]
+	var vc: PackedColorArray = out[2]
+	var clear := Color(col, 0.0)
+	var h := w * 0.5
+	var o := vp.size()
+	for i in n:
+		var d0 := (pts[i] - pts[i - 1]).normalized() if i > 0 else Vector2.ZERO
+		var d1 := (pts[i + 1] - pts[i]).normalized() if i < n - 1 else Vector2.ZERO
+		var d := d0 + d1
+		if d.length_squared() < 1e-6:
+			d = d1 if d1 != Vector2.ZERO else d0
+		d = d.normalized()
+		var nr := Vector2(-d.y, d.x)
+		var ml := 1.0
+		if d0 != Vector2.ZERO and d1 != Vector2.ZERO:
+			ml = clampf(1.0 / maxf(nr.dot(Vector2(-d0.y, d0.x)), 0.25), 1.0, 3.0)   # burchakda chiziq ingichkalashmasin
+		var p := pts[i]
+		vp.append(p + nr * (h + px) * ml)
+		vp.append(p + nr * h * ml)
+		vp.append(p - nr * h * ml)
+		vp.append(p - nr * (h + px) * ml)
+		vc.append(clear)
+		vc.append(col)
+		vc.append(col)
+		vc.append(clear)
+	for i in n - 1:
+		var a := o + i * 4
+		var b := a + 4
+		for j in 3:
+			idx.append(a + j)
+			idx.append(b + j)
+			idx.append(a + j + 1)
+			idx.append(a + j + 1)
+			idx.append(b + j)
+			idx.append(b + j + 1)
 
 func _bld_index() -> void:
 	var obbs: Array = city.footprint_obb
@@ -407,6 +518,7 @@ func _bld_index() -> void:
 func _vec_cache(c: Vector2, r: float) -> void:
 	if c.distance_to(_vc_c) < r * 0.3 and absf(r - _vc_r) < _vc_r * 0.25:
 		return
+	_vc_gen += 1
 	_vc_c = c
 	_vc_r = r
 	var rr := r * 1.6
@@ -451,31 +563,11 @@ func _draw_vector() -> void:
 		_vec_cache(c, maxf(vr, 120.0))
 	var xf := _xf()
 	var night: float = clampf(night_k, 0.0, 1.0)
-	# binolar: juda xira oq dog'lar (kichik masshtabda chizilmaydi)
-	if k > 0.16:
-		var bc := Color(1, 1, 1, (0.09 if big else 0.13) * (1.0 - 0.3 * night))
-		var lim := vr * 1.05
-		for b in _vc_b:
-			if (b[1] as Vector2).distance_to(c) < lim:
-				draw_colored_polygon(xf * (b[0] as PackedVector2Array), bc)
-	# yo'llar: avval yupqa qorong'i soya (yorug' fonda ham ko'rinadi), keyin oq
-	var wmul := 0.8 if big else 0.85
-	var zk := clampf(k / (1.0 if not big else 0.45), 0.75, 1.35) if big else 1.0
-	var vis: Array = []
-	for e in _vc_e:
-		var rk: int = e[1]
-		if big and k < 0.22 and rk == 0:
-			continue
-		if (e[2] as Vector2).distance_to(c) - float(e[3]) > vr:
-			continue
-		vis.append(e)
-	var shade := Color(0.04, 0.06, 0.09, 0.16)
-	for e in vis:
-		var rw: Array = RANK_W[clampi(e[1], 0, 6)]
-		draw_polyline(xf * (e[0] as PackedVector2Array), shade, float(rw[0]) * wmul * zk + 1.6, true)
-	for e in vis:
-		var rw2: Array = RANK_W[clampi(e[1], 0, 6)]
-		draw_polyline(xf * (e[0] as PackedVector2Array), Color(1, 1, 1, float(rw2[1])), float(rw2[0]) * wmul * zk, true)
+	# binolar va yo'llar: bitta "qatlam" ga bir marta chiziladi (3 ta chizish), har kadr faqat surilib/buriladi.
+	# Oldin har kadr minglab ko'pburchak yangidan yaratilardi: kadr 500 ms gacha, video xotira
+	# chegarasi to'lib log GB lab xato bilan to'lardi (Firdavsning kompyuteri, 2026-12-14).
+	_layer_update(k, night)
+	_layer.transform = xf
 	# metro chiziqlari (katta xaritada, ingichka rangli)
 	if big and show_metro:
 		var st_pos := {}
@@ -492,7 +584,7 @@ func _draw_vector() -> void:
 	var path: PackedVector2Array = main.route
 	if path.size() >= 2:
 		var pts := xf * path
-		var rc := Color(1.0, 0.85, 0.1) if main.settings.data.get("colorblind", false) else ICE
+		var rc := Color(1.0, 0.85, 0.1) if main.settings.data.get("colorblind", false) else route_col
 		draw_polyline(pts, Color(rc, 0.16), 14.0, true)
 		draw_polyline(pts, Color(rc, 0.3), 9.0, true)
 		draw_polyline(pts, rc, 4.4, true)

@@ -7,6 +7,7 @@ const SpikeLog = preload("res://scripts/spike_log.gd")
 ## traffic.gd bilan bir xil tashqi API: cars, pos_of, fwd_of, police_near, all_nodes.
 
 const CarFactory = preload("res://scripts/car_factory.gd")
+const MeshFlatten = preload("res://scripts/mesh_flatten.gd")
 const RoadGraph = preload("res://scripts/road_graph.gd")
 
 const RADIUS := 420.0          # shundan uzoqlashgan mashina qayta joylanadi
@@ -101,6 +102,8 @@ func _spawn(spec: Dictionary, taxi: bool, extra: String, kind: String) -> void:
 			cr *= 0.8
 	else:
 		model = CarFactory.build(spec, taxi, "" if SELF_MADE_ONLY else extra)
+	# ~120 bo'lakni bir nechta mesh ga birlashtiramiz: har kadr transform hisoblash kamayadi
+	MeshFlatten.flatten(model)
 	body.add_child(model)
 	var cs := CollisionShape3D.new()
 	var b := BoxShape3D.new()
@@ -111,7 +114,7 @@ func _spawn(spec: Dictionary, taxi: bool, extra: String, kind: String) -> void:
 	add_child(body)
 	var style := _rng.randi() % 3 if extra == "" else 1
 	cr *= [0.85, 1.0, 1.15][style]
-	var c := {"node": body, "model": model, "cruise_k": cr, "spd": 0.0, "style": style, "extra": extra, "wait": 0.0,
+	var c := {"node": body, "model": model, "cs": cs, "cruise_k": cr, "spd": 0.0, "style": style, "extra": extra, "wait": 0.0,
 		"spec": spec, "van": spec["shape"] == "van", "pursuit": false,
 		# traffic.gd bilan moslik (crime.gd): along o'zgartirilsa mashina boshqa joyga ko'chadi
 		"axis_x": true, "dir": 1.0, "along": 0.0, "line": 0.0,
@@ -357,12 +360,24 @@ func _sl_physics_process(delta: float) -> void:
 	for c in cars:
 		ci += 1
 		if c["pursuit"]:
+			if bool(c.get("col_off", false)) and is_instance_valid(c["cs"]):
+				c["col_off"] = false
+				(c["cs"] as CollisionShape3D).set_deferred("disabled", false)
 			continue
-		# uzoqdagi mashinalar (150 m dan narida) har 2-kadrda, vaqt yig'ilib boradi
+		# 2026-12-14: 90 m dan narida har 2-, 200 m dan narida har 4-kadrda
 		delta = base_d + float(c.get("acc", 0.0))
-		if (c["p"] as Vector2).distance_squared_to(p2) > 150.0 * 150.0 and (ci + fr) % 2 != 0:
+		var cd2 := (c["p"] as Vector2).distance_squared_to(p2)
+		var every := 4 if cd2 > 200.0 * 200.0 else (2 if cd2 > 90.0 * 90.0 else 1)
+		if every > 1 and (ci + fr) % every != 0:
 			c["acc"] = delta
 			continue
+		# uzoqdagi mashina to'qnashuv shaklini o'chiradi (fizika dvigateli yengillashadi)
+		var far_col := cd2 > 120.0 * 120.0
+		if bool(c.get("col_off", false)) != far_col:
+			c["col_off"] = far_col
+			var csn = c.get("cs")
+			if csn != null and is_instance_valid(csn):
+				(csn as CollisionShape3D).set_deferred("disabled", far_col)
 		c["acc"] = 0.0
 		# crime.gd (mashina o'g'irlash) along ni o'zgartiradi: mashina uzoqqa ko'chadi
 		if float(c["along"]) != 0.0:
@@ -473,7 +488,7 @@ func _sl_physics_process(delta: float) -> void:
 		var node3: AnimatableBody3D = c["node"]
 		var dist2 := node3.position.distance_squared_to(pp)
 		node3.visible = dist2 < main.view_distance * main.view_distance
-		if dist2 < 250.0 * 250.0 and c["model"].has_meta("wheels"):
+		if dist2 < 70.0 * 70.0 and c["model"].has_meta("wheels"):
 			for w in c["model"].get_meta("wheels"):
 				(w[1] as Node3D).rotation.x += c["spd"] * delta / 0.34
 

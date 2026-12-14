@@ -1,0 +1,555 @@
+"""Old-city mahalla houses (Shayxontohur first), modelled from scratch: one- and two-storey courtyard houses
+with a raised plinth, plastered walls, small barred street windows, a courtyard ayvon on carved wooden columns,
+carved double doors with blue frames, and hip / gable / flat roofs. Same atlas + conventions as kit.py.
+
+Module frame (the game scales it to the OSM footprint): x along the long side (-L/2..L/2), y up, +z = street
+side, -z = courtyard (ayvon). The whole model, roof overhang included, stays inside the L x W box.
+COLOR.a = 1 parts take the instance colour (wall paint); everything else keeps its own colour.
+
+Each house also gets a light "_lo" variant (kit.SIMPLE) used from HOUSE_NEAR to the far end of the tile.
+"""
+import math
+
+import kit
+from kit import Mod
+
+PAINT = (1, 1, 1, 1)                  # wall: instance colour
+PLINTH = (0.42, 0.40, 0.38, 0)        # dark cement band
+BLUE = (0.16, 0.36, 0.62, 0)          # window / door frames (classic old-city blue)
+TEAL = (0.15, 0.5, 0.5, 0)
+WOOD = (0.62, 0.42, 0.26, 0)          # columns, doors
+WOOD_D = (0.44, 0.29, 0.18, 0)
+CEIL = (0.78, 0.62, 0.42, 0)
+
+
+# ------------------------------------------------------------------ helpers
+
+def place(dst, src, fn):
+    """Append src's faces into dst with every vertex mapped by fn(x, y, z) -> (x, y, z)."""
+    i0 = len(dst.v)
+    dst.v.extend(fn(*p) for p in src.v)
+    for idx, mat, uvs, col in src.f:
+        dst.f.append(([i + i0 for i in idx], mat, uvs, col))
+
+
+def face_fn(side, L, D, zc=0.0):
+    """Map a wall built in its own frame (x along the wall, facing +z, wall plane z = 0) onto a house side.
+    side: 'street' (+z, at z = zc + D/2), 'yard' (-z, at z = zc - D/2), 'east' (+x at L/2), 'west' (-x at -L/2)."""
+    if side == "street":
+        return lambda x, y, z: (x, y, zc + D / 2 + z)
+    if side == "yard":
+        return lambda x, y, z: (-x, y, zc - D / 2 - z)
+    if side == "east":
+        return lambda x, y, z: (L / 2 + z, y, zc - x)
+    return lambda x, y, z: (-L / 2 - z, y, zc + x)
+
+
+def hwin(m, x0, y0, x1, y1, frame=BLUE, bars_=False, shutters=False):
+    """Old-city window in a hole of a wall at z = 0: reveal, painted frame with mullion and transom, glass, a
+    tin sill; optional steel grille (street side) and wooden shutters."""
+    d = 0.22
+    m.reveal(x0, y0, x1, y1, d, "plaster", PAINT)
+    fz = -d + 0.07
+    fw = 0.06
+    kit.frame_rect(m, x0, y0, x1, y1, fz, fw, 0.06, "enamel", frame)
+    xm = (x0 + x1) / 2
+    ytr = y1 - min(0.45, (y1 - y0) * 0.3)
+    if kit.SIMPLE:
+        m.quad((xm - 0.03, y0, fz + 0.002), (xm + 0.03, y0, fz + 0.002), (xm + 0.03, y1, fz + 0.002), (xm - 0.03, y1, fz + 0.002), "enamel", frame)
+        m.glass(x0 + fw, y0 + fw, x1 - fw, y1 - fw, fz - 0.03)
+    else:
+        m.box(xm - 0.03, y0 + fw, fz - 0.06, xm + 0.03, y1 - fw, fz, "enamel", frame, skip=("back",))
+        m.box(x0 + fw, ytr - 0.03, fz - 0.06, x1 - fw, ytr + 0.03, fz, "enamel", frame, skip=("back",))
+        for (a, b, c, e) in [(x0 + fw, y0 + fw, xm - 0.03, ytr - 0.03), (xm + 0.03, y0 + fw, x1 - fw, ytr - 0.03),
+                             (x0 + fw, ytr + 0.03, xm - 0.03, y1 - fw), (xm + 0.03, ytr + 0.03, x1 - fw, y1 - fw)]:
+            m.glass(a, b, c, e, fz - 0.03)
+    # tin sill sloping out
+    m.quad((x0 - 0.05, y0, -0.02), (x1 + 0.05, y0, -0.02), (x1 + 0.05, y0 - 0.04, 0.09), (x0 - 0.05, y0 - 0.04, 0.09), "aluminium", (0.75, 0.75, 0.73, 0))
+    if bars_:
+        n = max(3, int((x1 - x0) / 0.14))
+        if kit.SIMPLE:
+            for i in range(n + 1):
+                x = x0 + (x1 - x0) * i / n
+                m.quad((x - 0.012, y0, 0.03), (x + 0.012, y0, 0.03), (x + 0.012, y1, 0.03), (x - 0.012, y1, 0.03), "rail_steel", (0.5, 0.5, 0.5, 0))
+        else:
+            for i in range(1, n):
+                x = x0 + (x1 - x0) * i / n
+                m.box(x - 0.01, y0, 0.02, x + 0.01, y1, 0.04, "rail_steel", (0.45, 0.45, 0.45, 0), skip=("back",))
+            for y in (y0 + 0.02, (y0 + y1) / 2, y1 - 0.02):
+                m.box(x0, y - 0.012, 0.02, x1, y + 0.012, 0.05, "rail_steel", (0.45, 0.45, 0.45, 0), skip=("back",))
+    if shutters and not kit.SIMPLE:
+        w = (x1 - x0) / 2
+        for sx, sgn in ((x0, -1), (x1, 1)):
+            a, b = (sx + sgn * w, sx) if sgn < 0 else (sx, sx + sgn * w)
+            m.box(a, y0, 0.0, b, y1, 0.035, "wood_boards", WOOD)
+            for k in range(3):
+                yy = y0 + (y1 - y0) * (k + 0.5) / 3
+                m.box(a + 0.05, yy - 0.15, 0.035, b - 0.05, yy + 0.15, 0.05, "wood_boards", WOOD_D, skip=("back",))
+
+
+def carved_door(m, x0, x1, y0, y1):
+    """Carved wooden double door (o'ymakor eshik) in a hole of a wall at z = 0, with a blue frame and a fanlight."""
+    d = 0.24
+    m.reveal(x0, y0, x1, y1, d, "plaster", PAINT)
+    fz = -d + 0.1
+    kit.frame_rect(m, x0, y0, x1, y1, fz, 0.08, 0.08, "enamel", BLUE)
+    yf = y1 - 0.45
+    m.box(x0 + 0.08, yf - 0.04, fz - 0.08, x1 - 0.08, yf + 0.04, fz, "enamel", BLUE, skip=("back",))
+    m.glass(x0 + 0.08, yf + 0.04, x1 - 0.08, y1 - 0.08, fz - 0.04)
+    xm = (x0 + x1) / 2
+    for a, b in ((x0 + 0.08, xm), (xm, x1 - 0.08)):
+        m.box(a, y0, fz - 0.06, b, yf - 0.04, fz - 0.01, "wood_boards", WOOD, skip=("back",))
+        if kit.SIMPLE:
+            continue
+        # raised panels: tall lower panel, square upper panel with an 8-point star rosette
+        w = b - a
+        m.box(a + 0.08, y0 + 0.15, fz - 0.01, b - 0.08, y0 + 1.05, fz + 0.02, "wood_boards", WOOD_D, skip=("back",))
+        m.box(a + 0.12, y0 + 0.2, fz + 0.02, b - 0.12, y0 + 1.0, fz + 0.035, "wood_boards", WOOD, skip=("back",))
+        cy = (y0 + 1.15 + yf - 0.1) / 2
+        m.box(a + 0.08, y0 + 1.15, fz - 0.01, b - 0.08, yf - 0.12, fz + 0.02, "wood_boards", WOOD_D, skip=("back",))
+        kit.star8(m, (a + b) / 2, cy, min(w, yf - y0 - 1.3) * 0.32, fz + 0.02, fz + 0.05, "wood_boards", WOOD)
+        # door knocker ring (halqa)
+        kx = b - 0.1 if a < xm - 0.01 else a + 0.1
+        m.box(kx - 0.03, y0 + 1.05, fz + 0.02, kx + 0.03, y0 + 1.11, fz + 0.06, "gold", (0.5, 0.4, 0.25, 0))
+    # stone threshold
+    m.box(x0 - 0.05, y0 - 0.06, -d, x1 + 0.05, y0, 0.12, "steps", (0.8, 0.78, 0.74, 0))
+
+
+def plain_wall(m, side, L, D, W, y0, y1, holes, zc=0.0):
+    """Plastered wall of width W on a house side with rectangular holes; returns the map function."""
+    s = Mod("w")
+    s.wall(W, y1 - y0, holes, "plaster", PAINT, y0=y0, seams=False)
+    fn = face_fn(side, L, D, zc)
+    place(m, s, fn)
+    return fn
+
+
+def hip_roof(m, x0, x1, z0, z1, ye, hr, col, ridge_x=True, gable=False):
+    """Tin / asbestos roof over the rectangle (x0..x1, z0..z1) from eave height ye, rise hr.
+    ridge along x (hip ends at x) or gable (vertical plastered triangles at the x ends)."""
+    cz = (z0 + z1) / 2
+    hw = (z1 - z0) / 2
+    yr = ye + hr
+    if gable:
+        a, b = x0, x1
+    else:
+        a, b = x0 + hw, x1 - hw
+        if b < a:
+            a = b = (x0 + x1) / 2
+    R0, R1 = (a, yr, cz), (b, yr, cz)
+    m.poly([(x0, ye, z1), (x1, ye, z1), R1, R0], "corrugated", col)                 # street slope
+    m.poly([(x1, ye, z0), (x0, ye, z0), R0, R1], "corrugated", col)                 # yard slope
+    if gable:
+        return
+    m.poly([(x1, ye, z1), (x1, ye, z0), R1], "corrugated", col)
+    m.poly([(x0, ye, z0), (x0, ye, z1), R0], "corrugated", col)
+
+
+def eaves(m, x0, x1, z0, z1, ye, col=(0.85, 0.83, 0.8, 0)):
+    """Fascia board round the eaves and a soffit (so no sky shows from below)."""
+    t = 0.12
+    m.box(x0, ye - t, z1 - 0.03, x1, ye, z1, "paint_white", col, skip=("back", "top", "bottom"))
+    m.box(x0, ye - t, z0, x1, ye, z0 + 0.03, "paint_white", col, skip=("front", "top", "bottom"))
+    m.box(x0, ye - t, z0, x0 + 0.03, ye, z1, "paint_white", col, skip=("right", "top", "bottom"))
+    m.box(x1 - 0.03, ye - t, z0, x1, ye, z1, "paint_white", col, skip=("left", "top", "bottom"))
+    m.poly([(x0, ye - t, z0), (x1, ye - t, z0), (x1, ye - t, z1), (x0, ye - t, z1)], "wood_boards", CEIL)
+
+
+def column(m, x, z, y0, y1):
+    """Carved ayvon column (ustun): stone base, octagonal shaft with a waist ring, stalactite capital and a
+    bracket under the beam."""
+    if kit.SIMPLE:
+        m.box(x - 0.1, y0, z - 0.1, x + 0.1, y1, z + 0.1, "wood_boards", WOOD, skip=("bottom",))
+        return
+    m.box(x - 0.17, y0, z - 0.17, x + 0.17, y0 + 0.22, z + 0.17, "steps", (0.7, 0.68, 0.64, 0), skip=("bottom",))
+    m.box(x - 0.13, y0 + 0.22, z - 0.13, x + 0.13, y0 + 0.4, z + 0.13, "wood_boards", WOOD_D, skip=("bottom",))
+    m.cyl(x, y0 + 0.4, y1 - 0.45, z, 0.1, "wood_boards", WOOD, seg=8, caps=False)
+    m.cyl(x, y0 + 0.95, y0 + 1.05, z, 0.12, "wood_boards", WOOD_D, seg=8, caps=False)
+    # muqarnas-like capital: three stepped blocks
+    for k, (r, h) in enumerate(((0.13, 0.12), (0.18, 0.12), (0.24, 0.13))):
+        yy = y1 - 0.45 + k * 0.15
+        m.box(x - r, yy, z - r * 0.8, x + r, yy + h, z + r * 0.8, "wood_boards", WOOD if k % 2 == 0 else WOOD_D, skip=("bottom",) if k else ())
+    m.box(x - 0.55, y1 - 0.08, z - 0.12, x + 0.55, y1, z + 0.12, "wood_boards", WOOD_D)    # bracket (sharafa)
+
+
+def ayvon(m, x0, x1, z0, z1, y_floor, ye, ncol):
+    """Raised ayvon terrace (x0..x1, z0..z1) with a front beam on ncol columns along z0."""
+    m.box(x0, 0.0, z0, x1, y_floor, z1, "steps", (0.74, 0.72, 0.68, 0), skip=("bottom", "back"))
+    m.box(x0, y_floor - 0.06, z0 - 0.04, x1, y_floor, z1, "steps", (0.82, 0.8, 0.76, 0), skip=("bottom",))  # edge slab
+    # two steps in the middle
+    xm = (x0 + x1) / 2
+    for k in range(2):
+        hgt = y_floor * (2 - k) / 3
+        m.box(xm - 0.7, 0.0, z0 - 0.32 * (k + 1), xm + 0.7, hgt, z0 - 0.32 * k, "steps", (0.78, 0.76, 0.72, 0), skip=("bottom",))
+    zc = z0 + 0.22
+    for i in range(ncol):
+        x = x0 + 0.22 + (x1 - x0 - 0.44) * i / max(1, ncol - 1)
+        column(m, x, zc, y_floor, ye - 0.22)
+    m.box(x0, ye - 0.22, zc - 0.13, x1, ye - 0.02, zc + 0.13, "wood_boards", WOOD_D)    # beam
+    if not kit.SIMPLE:
+        # thin rail along the terrace edge between the columns, open at the steps
+        for a, b in ((x0 + 0.3, xm - 0.75), (xm + 0.75, x1 - 0.3)):
+            if b - a > 0.4:
+                m.box(a, y_floor + 0.75, zc - 0.03, b, y_floor + 0.8, zc + 0.03, "wood_boards", WOOD)
+                n = int((b - a) / 0.25)
+                for k in range(n + 1):
+                    x = a + (b - a) * k / max(1, n)
+                    m.box(x - 0.02, y_floor, zc - 0.02, x + 0.02, y_floor + 0.75, zc + 0.02, "wood_boards", WOOD, skip=("bottom",))
+
+
+def downpipe(m, x, z, ye):
+    if kit.SIMPLE:
+        return
+    m.cyl(x, 0.15, ye - 0.1, z, 0.045, "aluminium", (0.7, 0.7, 0.68, 0), seg=6, caps=False)
+
+
+def flue(m, x, y, z, h=0.9):
+    """Gas boiler flue pipe with a little cap on the roof."""
+    m.cyl(x, y - 0.3, y + h, z, 0.06, "aluminium", (0.6, 0.6, 0.6, 0), seg=6, caps=False)
+    m.box(x - 0.12, y + h, z - 0.12, x + 0.12, y + h + 0.06, z + 0.12, "aluminium", (0.55, 0.55, 0.55, 0))
+
+
+# ------------------------------------------------------------------ houses
+
+def house_hip(name, L=10.0, W=8.0, roof_col=(0.55, 0.6, 0.58, 0)):
+    """h0: the classic one: one storey, hip tin roof, full-length ayvon on four columns."""
+    m = Mod(name)
+    O = 0.35                      # roof overhang
+    PL = 0.5                      # plinth / floor height
+    YE = 3.45                     # eave
+    AY = 2.6                      # ayvon depth
+    zb0, zb1 = -W / 2 + O + AY, W / 2 - O          # body z range
+    D = zb1 - zb0
+    zc = (zb0 + zb1) / 2
+    Lb = L - 2 * O
+    m.box(-Lb / 2 - 0.04, 0.0, zb0, Lb / 2 + 0.04, PL, zb1 + 0.04, "plinth", PLINTH, skip=("bottom", "back"))
+    # street: two small high barred windows
+    hs = [(-Lb / 4 - 0.45, 1.5, -Lb / 4 + 0.45, 2.6), (Lb / 4 - 0.45, 1.5, Lb / 4 + 0.45, 2.6)]
+    fn = plain_wall(m, "street", Lb, D, Lb, PL, YE - 0.12, hs, zc)
+    for h in hs:
+        s = Mod("x"); hwin(s, *h, bars_=True); place(m, s, fn)
+    # yard: door in the middle, two tall windows with shutters
+    dw = 1.5
+    hy = [(-dw / 2, PL + 0.02, dw / 2, PL + 2.45), (-Lb / 2 + 0.9, PL + 0.6, -Lb / 2 + 2.3, PL + 2.4), (Lb / 2 - 2.3, PL + 0.6, Lb / 2 - 0.9, PL + 2.4)]
+    fn = plain_wall(m, "yard", Lb, D, Lb, PL, YE - 0.12, hy, zc)
+    s = Mod("x"); carved_door(s, *[hy[0][0], hy[0][2], hy[0][1], hy[0][3]]); place(m, s, fn)
+    for h in hy[1:]:
+        s = Mod("x"); hwin(s, *h, shutters=True); place(m, s, fn)
+    # sides: one window on the east, blank west
+    he = [(-0.6, 1.3, 0.6, 2.5)]
+    fn = plain_wall(m, "east", Lb, D, D, PL, YE - 0.12, he, zc)
+    s = Mod("x"); hwin(s, *he[0]); place(m, s, fn)
+    plain_wall(m, "west", Lb, D, D, PL, YE - 0.12, [], zc)
+    # plinth band below the walls on the street side, slightly proud
+    ayvon(m, -Lb / 2, Lb / 2, -W / 2 + 0.62, zb0, PL, YE, 4)
+    eaves(m, -L / 2, L / 2, -W / 2, W / 2, YE)
+    hip_roof(m, -L / 2, L / 2, -W / 2, W / 2, YE, 1.55, roof_col)
+    downpipe(m, -Lb / 2 + 0.1, zb1 + 0.08, YE)
+    downpipe(m, Lb / 2 - 0.1, zb1 + 0.08, YE)
+    if not kit.SIMPLE:
+        flue(m, Lb / 4, YE + 0.9, zc + 0.4)
+    return m
+
+
+def house_gable(name, L=11.0, W=8.0, roof_col=(0.66, 0.66, 0.64, 0)):
+    """h1: gable asbestos (shifer) roof along x, an L-shaped body: closed room on the west half reaching the yard,
+    ayvon on three columns on the east half."""
+    m = Mod(name)
+    O = 0.35
+    PL = 0.45
+    YE = 3.3
+    AY = 2.5
+    Lb = L - 2 * O
+    zy = -W / 2 + O                       # yard face of the west room
+    zb0, zb1 = zy + AY, W / 2 - O          # main body
+    D = zb1 - zb0
+    zc = (zb0 + zb1) / 2
+    m.box(-Lb / 2 - 0.04, 0.0, zy, Lb / 2 + 0.04, PL, zb1 + 0.04, "plinth", PLINTH, skip=("bottom",))
+    # street: three windows with grilles
+    hs = [(x - 0.45, 1.45, x + 0.45, 2.55) for x in (-Lb / 3, 0.0, Lb / 3)]
+    fn = plain_wall(m, "street", Lb, D, Lb, PL, YE - 0.12, hs, zc)
+    for h in hs:
+        s = Mod("x"); hwin(s, *h, bars_=True); place(m, s, fn)
+    # main body yard wall (east half only: the west half is inside the extra room)
+    Lh = Lb / 2
+    s = Mod("w")
+    hy = [(-0.7, PL + 0.02, 0.7, PL + 2.4)]
+    hw2 = [(-Lh / 2 + 0.5, PL + 0.6, -Lh / 2 + 1.7, PL + 2.3)]
+    s.wall(Lh, YE - 0.12 - PL, hy + hw2, "plaster", PAINT, y0=PL, seams=False)
+    d1 = Mod("x"); carved_door(d1, -0.7, 0.7, PL + 0.02, PL + 2.4); place(s, d1, lambda x, y, z: (x, y, z))
+    w1 = Mod("x"); hwin(w1, *hw2[0], shutters=True); place(s, w1, lambda x, y, z: (x, y, z))
+    place(m, s, lambda x, y, z: (Lh / 2 - x, y, zb0 - z))     # yard-facing, centred on the east half
+    # west room: its own yard wall at zy, inner wall facing east toward the ayvon
+    s = Mod("w")
+    hr = [(-0.6, PL + 0.6, 0.6, PL + 2.3)]
+    s.wall(Lh, YE - 0.12 - PL, hr, "plaster", PAINT, y0=PL, seams=False)
+    w2 = Mod("x"); hwin(w2, *hr[0], shutters=True); place(s, w2, lambda x, y, z: (x, y, z))
+    place(m, s, lambda x, y, z: (-Lh / 2 - x, y, zy - z))
+    s = Mod("w")
+    s.wall(AY, YE - 0.12 - PL, [], "plaster", PAINT, y0=PL, seams=False)
+    place(m, s, lambda x, y, z: (0.0 + z, y, (zy + zb0) / 2 - x))
+    # sides
+    plain_wall(m, "east", Lb, D, D, PL, YE - 0.12, [], zc)
+    s = Mod("w")
+    s.wall(zb1 - zy, YE - 0.12 - PL, [(-0.5, 1.3, 0.5, 2.4)], "plaster", PAINT, y0=PL, seams=False)
+    w3 = Mod("x"); hwin(w3, -0.5, 1.3, 0.5, 2.4); place(s, w3, lambda x, y, z: (x, y, z))
+    place(m, s, lambda x, y, z: (-Lb / 2 - z, y, (zy + zb1) / 2 + x))
+    ayvon(m, 0.0, Lb / 2, -W / 2 + 0.62, zb0, PL, YE, 3)
+    eaves(m, -L / 2, L / 2, -W / 2, W / 2, YE)
+    hip_roof(m, -L / 2, L / 2, -W / 2, W / 2, YE, 1.7, roof_col, gable=True)
+    # plastered gable triangles at the ends
+    for x, sgn in ((-L / 2 + 0.02, -1), (L / 2 - 0.02, 1)):
+        a, b, c = (x, YE, -W / 2), (x, YE, W / 2), (x, YE + 1.7, 0.0)
+        m.poly([a, b, c] if sgn < 0 else [b, a, c], "plaster", PAINT)
+        if not kit.SIMPLE:   # small vent in the gable
+            m.box(x - 0.03, YE + 0.55, -0.25, x + 0.03, YE + 0.95, 0.25, "wood_boards", WOOD_D)
+    downpipe(m, Lb / 2 - 0.1, zb1 + 0.08, YE)
+    if not kit.SIMPLE:
+        flue(m, -Lb / 4, YE + 1.0, 1.0)
+    return m
+
+
+def house_flat(name, L=10.0, W=8.0):
+    """h2: newer brick house with a flat roof and parapet, PVC-like white windows, and a steel-post ayvon with a
+    sloping tin canopy."""
+    m = Mod(name)
+    PL = 0.45
+    YE = 3.5
+    AY = 2.4
+    zb0, zb1 = -W / 2 + AY, W / 2
+    D = zb1 - zb0
+    zc = (zb0 + zb1) / 2
+    BRICK = (0.98, 0.95, 0.9, 0)
+    WHITE = (0.93, 0.93, 0.92, 0)
+    m.box(-L / 2 - 0.04, 0.0, zb0, L / 2 + 0.04, PL, zb1 + 0.04, "plinth", PLINTH, skip=("bottom", "back"))
+
+    def bwall(side, Wd, holes):
+        s = Mod("w")
+        s.wall(Wd, YE - PL, holes, "brick", BRICK, y0=PL, seams=False)
+        fn = face_fn(side, L, D, zc)
+        place(m, s, fn)
+        return fn
+
+    hs = [(-L / 4 - 0.6, 1.2, -L / 4 + 0.6, 2.6), (L / 4 - 0.6, 1.2, L / 4 + 0.6, 2.6)]
+    fn = bwall("street", L, hs)
+    for h in hs:
+        s = Mod("x"); hwin(s, *h, frame=WHITE, bars_=True); place(m, s, fn)
+    hy = [(-0.7, PL + 0.02, 0.7, PL + 2.4), (-L / 2 + 1.0, PL + 0.5, -L / 2 + 2.6, PL + 2.3), (L / 2 - 2.6, PL + 0.5, L / 2 - 1.0, PL + 2.3)]
+    fn = bwall("yard", L, hy)
+    s = Mod("x"); carved_door(s, -0.7, 0.7, PL + 0.02, PL + 2.4); place(m, s, fn)
+    for h in hy[1:]:
+        s = Mod("x"); hwin(s, *h, frame=WHITE); place(m, s, fn)
+    bwall("east", D, [])
+    he = [(-0.55, 1.3, 0.55, 2.5)]
+    fn = bwall("west", D, he)
+    s = Mod("x"); hwin(s, *he[0], frame=WHITE); place(m, s, fn)
+    # concrete belt + parapet with a coping
+    m.box(-L / 2 - 0.05, YE, zb0 - 0.05, L / 2 + 0.05, YE + 0.25, zb1 + 0.05, "panel", (0.85, 0.84, 0.8, 0), skip=("bottom",))
+    m.box(-L / 2 - 0.05, YE + 0.25, zb0 - 0.05, L / 2 + 0.05, YE + 0.65, zb0 + 0.12, "brick", BRICK, skip=("bottom",))
+    m.box(-L / 2 - 0.05, YE + 0.25, zb1 - 0.12, L / 2 + 0.05, YE + 0.65, zb1 + 0.05, "brick", BRICK, skip=("bottom",))
+    m.box(-L / 2 - 0.05, YE + 0.25, zb0 + 0.12, -L / 2 + 0.12, YE + 0.65, zb1 - 0.12, "brick", BRICK, skip=("bottom",))
+    m.box(L / 2 - 0.12, YE + 0.25, zb0 + 0.12, L / 2 + 0.05, YE + 0.65, zb1 - 0.12, "brick", BRICK, skip=("bottom",))
+    m.poly([(-L / 2 + 0.12, YE + 0.2, zb1 - 0.12), (L / 2 - 0.12, YE + 0.2, zb1 - 0.12), (L / 2 - 0.12, YE + 0.2, zb0 + 0.12), (-L / 2 + 0.12, YE + 0.2, zb0 + 0.12)],
+           "bitumen", (0.6, 0.6, 0.6, 0))
+    # steel ayvon: floor, 3 posts, sloping canopy
+    m.box(-L / 2 + 0.1, 0.0, -W / 2 + 0.05, L / 2 - 0.1, PL, zb0, "steps", (0.78, 0.76, 0.72, 0), skip=("bottom", "back"))
+    ya, yb = YE - 0.3, YE + 0.15
+    zf = -W / 2 + 0.15
+    for i in range(3):
+        x = -L / 2 + 0.4 + (L - 0.8) * i / 2
+        m.box(x - 0.05, PL, zf - 0.05, x + 0.05, ya, zf + 0.05, "rail_steel", (0.35, 0.38, 0.4, 0), skip=("bottom",))
+    m.box(-L / 2 + 0.2, ya - 0.1, zf - 0.06, L / 2 - 0.2, ya, zf + 0.06, "rail_steel", (0.35, 0.38, 0.4, 0))
+    top = [(-L / 2 + 0.1, ya, -W / 2), (L / 2 - 0.1, ya, -W / 2), (L / 2 - 0.1, yb, zb0), (-L / 2 + 0.1, yb, zb0)]
+    m.poly(top, "corrugated", (0.36, 0.52, 0.62, 0))
+    m.poly(top[::-1], "corrugated", (0.3, 0.4, 0.46, 0))
+    if not kit.SIMPLE:
+        flue(m, L / 4, YE + 0.3, zc, 1.1)
+        # water tank on the roof
+        m.cyl(-L / 4, YE + 0.25, YE + 1.2, zc, 0.5, "plastic_white", (0.25, 0.4, 0.7, 0), seg=12)
+    return m
+
+
+def house_two(name, L=11.0, W=8.0, roof_col=(0.5, 0.36, 0.3, 0)):
+    """h3: two-storey brick-and-plaster house: ground floor plastered, upper floor brick, a wooden balcony over
+    the ayvon on the yard side, hip roof."""
+    m = Mod(name)
+    O = 0.35
+    PL = 0.45
+    Y1 = 3.3                      # floor level of the upper storey
+    YE = 6.3
+    AY = 2.4
+    Lb = L - 2 * O
+    zb0, zb1 = -W / 2 + O + AY, W / 2 - O
+    D = zb1 - zb0
+    zc = (zb0 + zb1) / 2
+    BRICK = (0.98, 0.95, 0.9, 0)
+    m.box(-Lb / 2 - 0.04, 0.0, zb0, Lb / 2 + 0.04, PL, zb1 + 0.04, "plinth", PLINTH, skip=("bottom", "back"))
+
+    def storey(side, Wd, y0, y1, holes, mat, col):
+        s = Mod("w")
+        s.wall(Wd, y1 - y0, holes, mat, col, y0=y0, seams=False)
+        fn = face_fn(side, Lb, D, zc)
+        place(m, s, fn)
+        return fn
+
+    for side, Wd in (("street", Lb), ("yard", Lb), ("east", D), ("west", D)):
+        if side in ("street", "yard"):
+            xs = (-Lb / 3, 0.0, Lb / 3)
+            lo = [(x - 0.5, 1.4, x + 0.5, 2.6) for x in xs] if side == "street" else \
+                 [(-0.7, PL + 0.02, 0.7, PL + 2.4), (-Lb / 3 - 0.6, PL + 0.6, -Lb / 3 + 0.6, PL + 2.3), (Lb / 3 - 0.6, PL + 0.6, Lb / 3 + 0.6, PL + 2.3)]
+            up = [(x - 0.55, Y1 + 0.8, x + 0.55, Y1 + 2.3) for x in xs]
+            if side == "yard":
+                up[1] = (-0.55, Y1 + 0.05, 0.55, Y1 + 2.3)   # balcony door
+        else:
+            lo = []
+            up = [(-0.5, Y1 + 0.9, 0.5, Y1 + 2.2)]
+        fn = storey(side, Wd, PL, Y1, lo, "plaster", PAINT)
+        for k, h in enumerate(lo):
+            s = Mod("x")
+            if side == "yard" and k == 0:
+                carved_door(s, h[0], h[2], h[1], h[3])
+            else:
+                hwin(s, *h, bars_=(side == "street"), shutters=(side == "yard"))
+            place(m, s, fn)
+        fn = storey(side, Wd, Y1, YE - 0.12, up, "brick", BRICK)
+        for h in up:
+            s = Mod("x"); hwin(s, *h, frame=TEAL); place(m, s, fn)
+    # belt course between the storeys
+    m.box(-Lb / 2 - 0.06, Y1 - 0.12, zb0 - 0.06, Lb / 2 + 0.06, Y1, zb1 + 0.06, "panel", (0.86, 0.85, 0.82, 0), skip=("bottom",))
+    # ayvon below, its roof = the balcony floor
+    ayvon(m, -Lb / 2, Lb / 2, -W / 2 + 0.62, zb0, PL, Y1, 4)
+    m.box(-Lb / 2, Y1 - 0.02, -W / 2 + O + 0.05, Lb / 2, Y1 + 0.12, zb0, "wood_boards", CEIL, skip=("back",))
+    if not kit.SIMPLE:
+        zr = -W / 2 + O + 0.12
+        m.box(-Lb / 2, Y1 + 0.95, zr - 0.04, Lb / 2, Y1 + 1.02, zr + 0.04, "wood_boards", WOOD_D)
+        n = int(Lb / 0.18)
+        for k in range(n + 1):
+            x = -Lb / 2 + Lb * k / n
+            m.box(x - 0.025, Y1 + 0.12, zr - 0.025, x + 0.025, Y1 + 0.95, zr + 0.025, "wood_boards", WOOD, skip=("bottom",))
+        for x in (-Lb / 2 + 0.2, Lb / 2 - 0.2):   # posts carrying the roof over the balcony
+            m.box(x - 0.07, Y1 + 0.12, zr - 0.07, x + 0.07, YE - 0.1, zr + 0.07, "wood_boards", WOOD_D, skip=("bottom",))
+    else:
+        zr = -W / 2 + O + 0.12
+        m.quad((-Lb / 2, Y1 + 0.12, zr), (Lb / 2, Y1 + 0.12, zr), (Lb / 2, Y1 + 1.0, zr), (-Lb / 2, Y1 + 1.0, zr), "wood_boards", WOOD)
+    eaves(m, -L / 2, L / 2, -W / 2, W / 2, YE)
+    hip_roof(m, -L / 2, L / 2, -W / 2, W / 2, YE, 1.6, roof_col)
+    downpipe(m, -Lb / 2 + 0.1, zb1 + 0.08, YE)
+    if not kit.SIMPLE:
+        flue(m, -Lb / 4, YE + 0.9, zc + 0.3)
+    return m
+
+
+HOUSES = [
+    ("h0", lambda n: house_hip(n)),
+    ("h1", lambda n: house_gable(n)),
+    ("h2", lambda n: house_flat(n)),
+    ("h3", lambda n: house_two(n)),
+    ("h4", lambda n: house_hip(n, roof_col=(0.6, 0.6, 0.6, 0))),
+]
+# footprint each model is built for (x = long side, z = depth) and its eave height: bld_kit scales to the OBB
+DIMS = {"h0": (10.0, 8.0, 3.45), "h1": (11.0, 8.0, 3.3), "h2": (10.0, 8.0, 3.5), "h3": (11.0, 8.0, 6.3), "h4": (10.0, 8.0, 3.45)}
+
+
+def house_far(name, kind, L, W, ye, hr, roof_col):
+    """Far LOD (~40 tris, beyond LO_FAR): plastered box on a plinth, dark ayvon recess, window patches, roof."""
+    m = Mod(name)
+    AY = 2.5
+    z0, z1 = -W / 2 + AY, W / 2 - 0.3
+    x0, x1 = -L / 2 + 0.3, L / 2 - 0.3
+    m.box(x0, 0.0, z0, x1, 0.5, z1, "plinth", PLINTH, skip=("bottom",))
+    m.box(x0, 0.5, z0, x1, ye, z1, "plaster", PAINT, skip=("bottom", "top"))
+    # ayvon: floor and a dark recess plane behind the column line
+    m.box(x0, 0.0, -W / 2 + 0.6, x1, 0.5, z0, "steps", (0.74, 0.72, 0.68, 0), skip=("bottom", "back"))
+    m.quad((x1, 0.5, -W / 2 + 0.75), (x0, 0.5, -W / 2 + 0.75), (x0, ye - 0.2, -W / 2 + 0.75), (x1, ye - 0.2, -W / 2 + 0.75), "wood_boards", WOOD_D)
+    # window patches on the street side
+    for x in (-L / 4, L / 4):
+        m.quad((x - 0.45, 1.5, z1 + 0.01), (x + 0.45, 1.5, z1 + 0.01), (x + 0.45, 2.6, z1 + 0.01), (x - 0.45, 2.6, z1 + 0.01), "rubber", (0.35, 0.4, 0.45, 0))
+    if kind == "flat":
+        m.box(-L / 2, ye, z0, L / 2, ye + 0.6, z1 + 0.3, "brick", (0.98, 0.95, 0.9, 0), skip=("bottom",))
+        m.quad((x1, ye, -W / 2), (x0, ye, -W / 2), (x0, ye + 0.3, z0), (x1, ye + 0.3, z0), "corrugated", (0.36, 0.52, 0.62, 0))
+    else:
+        m.poly([(-L / 2, ye, -W / 2), (L / 2, ye, -W / 2), (L / 2, ye, W / 2), (-L / 2, ye, W / 2)], "wood_boards", CEIL)
+        hip_roof(m, -L / 2, L / 2, -W / 2, W / 2, ye, hr, roof_col, gable=(kind == "gable"))
+        if kind == "gable":
+            for x, sgn in ((-L / 2 + 0.02, -1), (L / 2 - 0.02, 1)):
+                a, b, c = (x, ye, -W / 2), (x, ye, W / 2), (x, ye + hr, 0.0)
+                m.poly([a, b, c] if sgn < 0 else [b, a, c], "plaster", PAINT)
+    return m
+
+
+FAR = {"h0": ("hip", 10.0, 8.0, 3.45, 1.55, (0.55, 0.6, 0.58, 0)), "h1": ("gable", 11.0, 8.0, 3.3, 1.7, (0.66, 0.66, 0.64, 0)),
+       "h2": ("flat", 10.0, 8.0, 3.5, 0.0, None), "h3": ("hip", 11.0, 8.0, 6.3, 1.6, (0.5, 0.36, 0.3, 0)),
+       "h4": ("hip", 10.0, 8.0, 3.45, 1.55, (0.6, 0.6, 0.6, 0))}
+
+
+def _proj(pts):
+    """Same projection axes as kit.to_bpy: (u, v) metres for a face."""
+    ax = [pts[1][k] - pts[0][k] for k in range(3)]
+    bx = [pts[2][k] - pts[0][k] for k in range(3)]
+    n = (ax[1] * bx[2] - ax[2] * bx[1], ax[2] * bx[0] - ax[0] * bx[2], ax[0] * bx[1] - ax[1] * bx[0])
+    a = [abs(t) for t in n]
+    if a[1] >= a[0] and a[1] >= a[2]:
+        return lambda p: (p[0] + 2.0, p[2] + 2.0)
+    if a[0] >= a[2]:
+        return lambda p: (p[2] + 2.0, p[1])
+    return lambda p: (p[0] + 2.0, p[1])
+
+
+def _clip(poly, k, c, keep_ge):
+    """Clip a convex polygon of (pt3, uv) pairs to uv[k] >= c (keep_ge) or <= c."""
+    out = []
+    n = len(poly)
+    for i in range(n):
+        P, Q = poly[i], poly[(i + 1) % n]
+        pin = (P[1][k] >= c) if keep_ge else (P[1][k] <= c)
+        qin = (Q[1][k] >= c) if keep_ge else (Q[1][k] <= c)
+        if pin:
+            out.append(P)
+        if pin != qin:
+            t = (c - P[1][k]) / (Q[1][k] - P[1][k])
+            out.append((tuple(P[0][j] + (Q[0][j] - P[0][j]) * t for j in range(3)),
+                        tuple(P[1][j] + (Q[1][j] - P[1][j]) * t for j in range(2))))
+    return out
+
+
+def tile_uv(m, cell=4.0):
+    """Atlas regions are 4 m squares and kit.to_bpy clamps UVs at the edge, which streaks any face bigger than
+    a module. Split every atlas face along a 4 m grid in its projection and give each piece explicit
+    region-local UVs, so 10 m walls and roofs tile like the real material."""
+    nv, nf = [], []
+    for idx, mat, uvs, col in m.f:
+        pts = [m.v[i] for i in idx]
+        if mat in ("glass", "sign") or len(pts) < 3:
+            i0 = len(nv); nv.extend(pts); nf.append((list(range(i0, i0 + len(pts))), mat, uvs, col)); continue
+        pr = _proj(pts)
+        poly = [(p, pr(p)) for p in pts]
+        us = [q[1][0] for q in poly]; vs = [q[1][1] for q in poly]
+        for ci in range(math.floor(min(us) / cell), math.floor((max(us) - 1e-6) / cell) + 1):
+            a = _clip(_clip(poly, 0, ci * cell, True), 0, (ci + 1) * cell, False)
+            if len(a) < 3:
+                continue
+            for cj in range(math.floor(min(vs) / cell), math.floor((max(vs) - 1e-6) / cell) + 1):
+                b = _clip(_clip(a, 1, cj * cell, True), 1, (cj + 1) * cell, False)
+                if len(b) < 3:
+                    continue
+                i0 = len(nv)
+                nv.extend(q[0] for q in b)
+                nf.append((list(range(i0, i0 + len(b))), mat, [(q[1][0] - ci * cell, q[1][1] - cj * cell) for q in b], col))
+    m.v, m.f = nv, nf
+    return m
+
+
+def house_mods():
+    """Full + light variants of every house."""
+    out = []
+    for name, fn in HOUSES:
+        kit.SIMPLE = False
+        out.append(tile_uv(fn(name)))
+        kit.SIMPLE = True
+        out.append(tile_uv(fn(name + "_lo")))
+
+    kit.SIMPLE = False
+    # one shared far box for every house (one MultiMesh per tile far away = few draw calls); two-storey
+    # houses use it stretched in y
+    out.append(tile_uv(house_far("hfar", "hip", 10.0, 8.0, 3.45, 1.55, (0.56, 0.6, 0.6, 0))))
+    return out

@@ -374,6 +374,7 @@ func _car(delta: float) -> void:
 		event("km")
 	var c: int = st.car
 	st.oil[c] = float(st.oil.get(c, 0.0)) + dist
+	st.odo[c] = float(st.odo.get(c, 0.0)) + dist
 	if float(st.oil[c]) > OIL_KM:
 		# moysiz dvigatel asta buziladi (343)
 		st.health[c] = maxf(0.0, float(st.health.get(c, 100.0)) - dist * 4.0)

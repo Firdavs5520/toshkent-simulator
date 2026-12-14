@@ -223,10 +223,79 @@ func near_boss(p: Vector3) -> int:
 			return i
 	return -1
 
+## Katta ishlar (74): to'da obro'si yetarli bo'lsa xo'jayin taklif qiladi. Faqat o'yin mexanikasi:
+## joyni kuzatish, smena almashishini kutish, yukni olib qochish, militsiyadan qutulish, topshirish.
+## [id, nomi, kerakli obro', to'lov, [bosqich matnlari], qidiruv darajasi]
+const HEISTS := [
+	["ombor", "Ombor ishi", 8, 1500000, ["Omborni kuzatib turing: qorovul smenasi almashsin", "Yuk mashinasini olib chiqing", "Militsiyadan qutuling", "Yukni ustaxonaga yetkazing"], 2],
+	["karvon", "Kechki karvon", 16, 2600000, ["Karvon yo'liga chiqing va kuting", "Furgonni to'xtatmasdan kuzatib boring", "Militsiyadan qutuling", "Furgonni ustaxonaga topshiring"], 3],
+	["siti", "Siti zargarlik do'koni", 26, 4200000, ["Do'kon orqasidagi hovliga boring, chiroq o'chishini kuting", "Seyf qutisini mashinaga ortib qoching", "Militsiyadan qutuling (vertolyotga ehtiyot bo'ling)", "Qutini ustaxonaga topshiring"], 4],
+]
+
+func heist_done(id: String) -> bool:
+	return int(main.state.stats.get("heist_" + id, 0)) > 0
+
+## Shu to'da uchun keyingi katta ish (yoki bo'sh).
+func next_heist(i: int) -> Array:
+	for h in HEISTS:
+		if not heist_done(String(h[0])):
+			return h if gang_rep(i) >= int(h[2]) else []
+	return []
+
+var _heist: Array = []
+var _heist_gang := -1
+func start_heist(i: int, h: Array) -> void:
+	if main.mode != "car":
+		main.hud.toast("Katta ish uchun mashinada bo'ling", Color(1, 0.6, 0.3))
+		return
+	var base: Vector2 = GANGS[i][3]
+	var pp := Vector2(main.player_pos().x, main.player_pos().z)
+	var a: Array = main.jobs._rand_place(pp, 300.0)
+	var b: Array = main.jobs._rand_place(a[1], 600.0)
+	var txt: Array = h[4]
+	var st := [
+		{"pos": a[1], "name": a[0], "text": "Katta ish: " + String(txt[0]), "stop": true, "wait": 6.0, "msg": "Smena almashdi. Hozir!"},
+		{"pos": main.on_road(a[1] + Vector2(40, 30)), "name": "Yuk", "text": "Katta ish: " + String(txt[1]), "stop": true, "wait": 2.5, "wanted": int(h[5]), "msg": "Signalizatsiya! Militsiya yo'lga chiqdi"},
+		{"pos": b[1], "name": b[0], "text": "Katta ish: " + String(txt[2]), "stop": false, "wait": 0.0, "lose": true},
+		{"pos": BUYER, "name": "Ustaxona", "text": "Katta ish: " + String(txt[3]), "stop": true, "wait": 2.0},
+	]
+	_heist = h
+	_heist_gang = i
+	main.jobs.start_custom("heist", st, int(h[3]))
+	main.hud.toast(String(h[1]) + ": " + String(txt[0]), UI.GOLD)
+
+## jobs._complete chaqiradi.
+func heist_finish() -> void:
+	if _heist.is_empty():
+		return
+	var st = main.state
+	var h := _heist
+	var pay: int = main.econ.wage(int(h[3]))
+	st.add_money(pay, "Katta ish: " + String(h[1]))
+	st.stats["heist_" + String(h[0])] = 1
+	st.life_path = "street"
+	st.rep = int(st.rep) - 4
+	if _heist_gang >= 0:
+		_add_gang(_heist_gang, 6)
+	if main.cinema:
+		main.cinema.reward_card(String(h[1]), pay, -4)
+	st.message(String(GANGS[maxi(_heist_gang, 0)][2]), "Zo'r ishlading. Ulushing: %s so'm. Endi militsiya seni taniydi, ehtiyot bo'l." % UI.fmt(pay))
+	_heist = []
+	_heist_gang = -1
+
 func _boss_menu(i: int) -> void:
 	var st = main.state
 	var g: Array = GANGS[i]
 	var agent: bool = bool(st.agent)
+	var hv := next_heist(i)
+	if not hv.is_empty() and not agent:
+		main.story.ask([[g[2], "Sen ishonchli yigit ekansan. Katta ish bor: \"%s\". Ulush katta, lekin xavfli. Militsiya ham, obro' ham..." % String(hv[1])]],
+			"Roziman: %s" % String(hv[1]), "Yo'q, oddiy ish bering", func(c: int):
+				if c == 0:
+					start_heist(i, hv)
+				else:
+					debt_task(i))
+		return
 	var lines := [[g[2], "%s hududiga xush kelibsan. Bu yerda hamma meni taniydi. Ishing bormi?" % g[0]]]
 	main.story.ask(lines, "Qarz undirishda yordam beraman", "Mashina buyurtmasi bormi?", func(choice: int):
 		if choice == 0:

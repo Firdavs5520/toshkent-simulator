@@ -1,5 +1,42 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.52 (2026-12-14)
+- Shayxontohur mahallalarida uylar endi haqiqiy 3D: ayvon, o'ymakor eshiklar, darvoza soyabonlari (taxminan 7 900 uy).
+
+## v0.9.51 (2026-12-14)
+- Yangi HUD "Ko'k lavha": Toshkent ko'cha lavhalari uslubidagi ko'k emal plastinkalar, oq ingichka chiziq va parchinlar, orqasi bilinar-bilinmas shaffof. Xira (blur) shisha butunlay olib tashlandi, shuning uchun HUD kompyuterni qotirmaydi.
+- To'liq spidometr: tezlik va RPM strelkalari, raqamli tezlik, uzatma (R/N/1-6), yoqilg'i va harorat, probeg, 13 ta chiroq (burilish, faralar, qo'l tormozi, kamar, dvigatel, akkumulyator, moy, eshik, ABS, ESP, kruiz) va tezlik chegarasi belgisi.
+- Burilish chiroqlari rul burilganda o'zi yonadi va chiqillaydi.
+- Kichik xarita: oq yo'llar, ko'k binolar, sariq marshrut. M katta xarita = ko'k shahar xaritasi taxtasi.
+- Ko'cha nomi, pul, soat va vazifa ko'k/oq lavhalarda; menyu va telefon tugmalari ham shu uslubda.
+- Tezlik oshgandagi xiralashtirish faqat tez haydaganda yoqiladi; vinyetka arzon usulga o'tkazildi.
+
+## v0.9.50 (2026-12-14)
+- Katta qotish tuzatildi: xarita (kichik va M katta xarita) har kadrda minglab bino va yo'lni qaytadan chizardi. Shu sabab o'yin 0,5 soniyalab qotib, kompyuterga 1,6 GB xato yozib yuborardi. Endi xarita bir marta chiziladi va faqat suriladi.
+- Yo'ldagi bir xil mashinalar endi bitta modelni bo'lishadi: video xotira kamroq ishlatiladi, mashina paydo bo'lishi tezroq.
+- Yer teksturalari siqildi va uzoqdagi yer endi miltillamaydi.
+
+## v0.9.49 (2026-12-14)
+- Shayxontohur yo'llari yangilandi: yangi asfalt, ta'mirlangan bo'laklar choklari bilan, g'ildirak izlari, yamoqlar, eskirgan chiziqlar, yo'nalish strelkalari, kichik g'ishtli trotuar va granit bordyurlar.
+
+## v0.9.48 (2026-12-14)
+- Qotishlar kamaydi: bino eshiklari endi har kadrda bittadan quriladi (avval 15 tasi birdan 0,17 soniya qotirardi), ko'cha manzaralaridagi odamlar ham bir necha kadrga yoyib chiqariladi, eshik joyini qidirish butun shahar o'rniga faqat atrofni ko'radi.
+
+## v0.9.47 (2026-12-14)
+- Katta ishlar: to'da xo'jayini sizga ishonch hosil qilganda (obro' yetganda) 3 ta katta ish taklif qiladi: "Ombor ishi", "Kechki karvon", "Siti zargarlik do'koni". Avval kuzatib kutasiz, keyin yukni olib qochasiz, militsiyadan qutulasiz va ustaxonaga topshirasiz. Pul katta, lekin obro' tushadi va halol yo'l yopiladi.
+- O'tkinchilar endi faqat o'zbekcha emas: ba'zilar ruscha, ba'zilar aralash ("Салам, брат, ishlar zo'rmi?") gapiradi. Shahar haqidagi maslahatlari ham o'z tilida.
+- Yuklanish ekraniga yangi Chorsu bozori rasmi qo'shildi.
+
+## v0.9.46 (2026-12-14)
+- Qotish tuzatildi: o'yin ancha silliq ishlaydi. Shahardagi 300 dan ortiq odamning harakati endi uzoqda kamroq hisoblanadi, uzoqdagi odamlar soya tashlamaydi.
+- Yo'ldagi mashinalar yengillashdi (har biri 120 bo'lak o'rniga 30 ga yaqin), uzoqdagilari kamroq yangilanadi.
+- Bosh menyu musiqasi endi kompyuterni yuklamaydi, dvigatel ovozi ham tezroq hisoblanadi.
+- Kompyuter qiynalsa (FPS 30 dan past), o'yin o'zi odamlar va soyalarni yengillashtiradi.
+- GPS yo'li endi orqa fonda hisoblanadi: missiya manzili bor paytda har soniyada bo'ladigan qisqa qotish yo'qoldi.
+
+## v0.9.45 (2026-12-14)
+- Chorsu bozori va Amir Temur haykali yangidan, o'zimiz modellashtirgan: Chorsu gumbazi endi haqiqiy bino ko'rinishida, xiyobondagi haykal ham to'rtburchak quti emas.
+
 ## v0.9.44 (2026-12-14)
 - Bosh menyuda doimiy "Yangilash" qatori. Yangi versiya chiqsa, u yashil bo'lib "yangi: vX" deb yonadi (menyu ochiq turganda ham).
 - Menyu orqasida endi haqiqiy Toshkent xaritasi: kechki payt Ko'kaldosh madrasasi, Hazrati Imom, Taxtapul darvozasi va Xalqlar do'stligi saroyi ustidan sekin uchiladi.

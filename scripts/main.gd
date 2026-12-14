@@ -148,6 +148,9 @@ func _ready() -> void:
 	var spk: Node = SpikeLog.new()
 	spk.name = "SpikeLog"
 	add_child(spk)
+	var alod: Node = preload("res://scripts/anim_lod.gd").new()
+	alod.name = "AnimLod"
+	add_child(alod)
 	settings = Settings.new()
 	settings.main = self
 	add_child(settings)
@@ -204,7 +207,8 @@ func _boot() -> void:
 		# qo'lda quriladigan joylar o'rnidagi OSM binolari olib tashlanadi (stadion, vokzal, bog', Chorsu bozori)
 		for rc in RESERVED:
 			city.reserve(Vector2(rc[0], rc[1]), rc[2])
-	city.build()
+	await city.build()
+	_boot_us = Time.get_ticks_usec()
 	menus.show_loading(0.45, Lang.t("Shahar qurilmoqda"))
 	await _frames(1)
 	if real_map:
@@ -243,9 +247,11 @@ func _boot() -> void:
 	traffic = OsmTraffic.new() if real_map else Traffic.new()
 	add_child(traffic)
 	traffic.setup(city, self, float(settings.data["traffic"]))
+	await _frames(1)   # Windows "javob bermayapti" demasin
 	peds = OsmPeds.new() if real_map else Peds.new()
 	add_child(peds)
 	peds.setup(city, self, int(140 * float(settings.data["traffic"])))
+	await _frames(1)   # Windows "javob bermayapti" demasin
 	police = Police.new()
 	add_child(police)
 	police.setup(self)
@@ -279,6 +285,7 @@ func _boot() -> void:
 	world.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(world)
 	world.setup(self)
+	await _frames(1)   # Windows "javob bermayapti" demasin
 	tablo = BusTablo.new()
 	add_child(tablo)
 	tablo.setup(self)
@@ -290,6 +297,7 @@ func _boot() -> void:
 	street.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(street)
 	street.setup(self)
+	await _frames(1)   # Windows "javob bermayapti" demasin
 	story = Story.new()
 	story.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(story)
@@ -309,12 +317,15 @@ func _boot() -> void:
 	places.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(places)
 	places.setup(self)
+	await _frames(1)   # Windows "javob bermayapti" demasin
 	interiors = Interiors.new()
 	add_child(interiors)
 	interiors.setup(self)
+	await _frames(1)   # Windows "javob bermayapti" demasin
 	decor = Decor.new()
 	add_child(decor)
 	decor.setup(city, self)
+	await _frames(1)   # Windows "javob bermayapti" demasin
 	bazaar = Bazaar.new()
 	add_child(bazaar)
 	bazaar.setup(self)
@@ -335,6 +346,7 @@ func _boot() -> void:
 	ui_root.add_child(hud)
 	ui_root.move_child(hud, 0)
 	hud.setup(self, city)
+	await _frames(1)   # Windows "javob bermayapti" demasin
 	hud.visible = false
 	radial = Radial.new()
 	ui_root.add_child(radial)
@@ -347,6 +359,7 @@ func _boot() -> void:
 	radars.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(radars)
 	radars.setup(self)
+	await _frames(1)   # Windows "javob bermayapti" demasin
 	drive_hud = DriveHud.new()
 	ui_root.add_child(drive_hud)
 	ui_root.move_child(drive_hud, 1)
@@ -360,10 +373,14 @@ func _boot() -> void:
 	menus.show_loading(1.0, "Tayyor")
 	await _frames(1)
 	booted = true
+	_boot_us = 0
+	print("BOOT tayyor: %.1f s, eng uzun bo'lak %.0f ms" % [Time.get_ticks_msec() / 1000.0, boot_worst_ms])
 	settings.boot_end()
 	if settings.safe_mode:
 		hud.toast(Lang.t("Oldingi safar o'yin oxirigacha ochilmadi: grafika pasaytirildi (Sozlamalarda o'zgartirsa bo'ladi)"), UI.GOLD)
 	safety._fp_index()   # bino izlari indeksi yuklash paytida (o'yinda 100 ms qotmasin)
+	if real_map and "footprint_obb" in city:
+		Interiors.obb_index(city.footprint_obb)   # eshik va ko'cha manzaralari uchun bino to'ri
 	Engine.max_fps = int(settings.data["fps_limit"])
 	var args := OS.get_cmdline_user_args()
 	if "--autotest" in args:
@@ -459,6 +476,12 @@ func _boot() -> void:
 		_prison_test()
 	elif "--loadshots" in args:
 		_load_shots()
+	elif "--streetspawntest" in args:
+		_street_spawn_test()
+	elif "--heisttest" in args:
+		_heist_test()
+	elif "--tonguetest" in args:
+		_tongue_test()
 	elif "--shifttest" in args:
 		_shift_test()
 	elif "--sfxtest" in args:
@@ -495,6 +518,8 @@ func _boot() -> void:
 		_sit_shots()
 	elif "--osmshots" in args:
 		_osm_shots()
+	elif "--perfshots" in args:
+		_perf_shots()
 	elif "--kitshots" in args:
 		var ks: Node = load("res://tools/bldkit/kit_shots.gd").new()
 		add_child(ks)
@@ -979,9 +1004,18 @@ func _hud_shots() -> void:
 		await _shot("/tmp/hud_ichkari.png")
 	get_tree().quit()
 
+var _boot_us := 0
+var boot_worst_ms := 0.0
 func _frames(n: int) -> void:
+	# yuklash paytidagi eng uzun "javobsiz" bo'lak (Windows 5 s dan keyin "javob bermayapti" deydi)
+	if _boot_us > 0:
+		var ms := float(Time.get_ticks_usec() - _boot_us) / 1000.0
+		boot_worst_ms = maxf(boot_worst_ms, ms)
+		if ms > 500.0 or OS.has_environment("TS_MEMTRACE"):
+			print("BOOT uzun bo'lak %.0f ms mem=%.0fMB %s" % [ms, OS.get_static_memory_usage() / 1048576.0, str(get_stack()[1]["line"]) if OS.has_environment("TS_MEMTRACE") else ""])
 	for i in n:
 		await get_tree().process_frame
+	_boot_us = Time.get_ticks_usec()
 
 ## Shaderlarni oldindan tayyorlash: kamera shaharning har tomoniga qaraydi, tun/kun,
 ## yomg'ir/qor va salon bir marta chiziladi. Shunda o'yin paytida FPS tushib ketmaydi.
@@ -2212,10 +2246,14 @@ func _sl_process(delta: float) -> void:
 	# navigator
 	if target != null:
 		_route_t -= delta
+		if _route_task >= 0 and WorkerThreadPool.is_task_completed(_route_task):
+			_route_t = 0.0      # tayyor yo'lni darhol olamiz
+		elif route.size() < 2 and _route_task < 0:
+			_route_t = 0.0
 		if _route_t <= 0.0:
 			_route_t = 0.8
 			var pp := player_pos()
-			route = nav.route(Vector2(pp.x, pp.z), target)
+			_route_update(Vector2(pp.x, pp.z))
 			if waypoint != null and job_target == null and Vector2(pp.x, pp.z).distance_to(waypoint) < 12.0:
 				waypoint = null
 				hud.toast("Manzilga yetdingiz", UI.NEON)
@@ -2230,6 +2268,32 @@ func _sl_process(delta: float) -> void:
 	if _save_t <= 0.0:
 		_save_t = 60.0
 		save_game()
+
+## GPS yo'li orqa oqimda hisoblanadi (katta shaharda A* 60-100 ms olardi va har 0.8 s qotirardi).
+## Yangidan faqat manzil o'zgarsa yoki o'yinchi oxirgi hisobdan 20 m uzoqlashsa; aks holda
+## yo'lning boshi o'yinchiga suriladi.
+var _route_task := -1
+var _route_res := PackedVector2Array()
+var _route_from := Vector2(INF, INF)
+var _route_to = null
+func _route_update(p2: Vector2) -> void:
+	if _route_task >= 0 and WorkerThreadPool.is_task_completed(_route_task):
+		WorkerThreadPool.wait_for_task_completion(_route_task)
+		_route_task = -1
+		if _route_to == target:
+			route = _route_res
+	var need: bool = _route_to != target or p2.distance_to(_route_from) > 20.0 or route.size() < 2
+	if need and _route_task < 0:
+		_route_from = p2
+		_route_to = target
+		var g = nav
+		var b: Vector2 = target
+		if "--syncroute" in OS.get_cmdline_user_args():
+			route = g.route(p2, b)
+			return
+		_route_task = WorkerThreadPool.add_task(func(): _route_res = g.route(p2, b), false, "gps route")
+	if route.size() >= 2 and not need:
+		route[0] = p2
 
 ## Birinchi kirishda o'rgatish (173): har bosqich bajarilganda keyingisi.
 var _tut_start := Vector3.ZERO
@@ -2370,12 +2434,10 @@ func _camera(delta: float) -> void:
 		cam.look_at(look, Vector3.UP.rotated(f, _cam_roll))
 		if car.nitro_on:
 			cam.fov = minf(cam.fov + 10.0, 92.0)
-		if fx_mat:
-			fx_mat.set_shader_parameter("blur", clampf((spd - 14.0) / 30.0, 0.0, 1.0) * 0.06 + (0.03 if car.nitro_on else 0.0))
+		_set_blur(clampf((spd - 14.0) / 30.0, 0.0, 1.0) * 0.06 + (0.03 if car.nitro_on else 0.0))
 	else:
 		cam.fov = 68.0
-		if fx_mat:
-			fx_mat.set_shader_parameter("blur", 0.0)
+		_set_blur(0.0)
 		# yelka ortidan kamera: biroz o'ngda, yugurganda biroz uzoqlashadi
 		var right := Vector3(cos(cam_yaw), 0, -sin(cam_yaw))
 		var run_k: float = clampf(float(foot.speed) / 6.0, 0.0, 1.0)
@@ -2389,6 +2451,14 @@ func _camera(delta: float) -> void:
 
 ## Ekran effektlari (3D ustida, interfeys ostida): tezlikda harakat xiralashuvi, vinyetka, yengil don.
 var fx_mat: ShaderMaterial
+var _fx_rect: ColorRect
+## Tezlik xiralashuvi: faqat sezilarli bo'lsa ekran nusxasi olinadi (aks holda qatlam yashirin, GPU tejaladi).
+func _set_blur(v: float) -> void:
+	if fx_mat == null:
+		return
+	fx_mat.set_shader_parameter("blur", v)
+	if _fx_rect != null:
+		_fx_rect.visible = v > 0.004 and settings != null and int(settings.data.get("quality", 2)) >= 2
 func _post_fx() -> void:
 	var l := CanvasLayer.new()
 	l.layer = 1
@@ -2396,6 +2466,26 @@ func _post_fx() -> void:
 	var r := ColorRect.new()
 	r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# v0.9.51: vinyetka ekran nusxasisiz (yengil); tezlik xiralashuvi alohida qatlamda va faqat tez yurganda yoqiladi
+	var vr := ColorRect.new()
+	vr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	vr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var vs := Shader.new()
+	vs.code = """
+shader_type canvas_item;
+uniform float vignette = 0.28;
+void fragment() {
+	vec2 d = UV - vec2(0.5, 0.55);
+	float v = smoothstep(0.95, 0.35, length(d * vec2(1.1, 1.0)));
+	COLOR = vec4(0.0, 0.0, 0.0, (1.0 - v) * vignette);
+}
+"""
+	var vm := ShaderMaterial.new()
+	vm.shader = vs
+	vr.material = vm
+	l.add_child(vr)
+	_fx_rect = r
+	r.visible = false
 	var sh := Shader.new()
 	sh.code = """
 shader_type canvas_item;
@@ -2412,8 +2502,6 @@ void fragment() {
 		c += texture(scr, uv - d * k * float(i) / 8.0).rgb;
 	}
 	c /= 8.0;
-	float v = smoothstep(0.95, 0.35, length(d * vec2(1.1, 1.0)));
-	c *= mix(1.0 - vignette, 1.0, v);
 	COLOR = vec4(c, 1.0);
 }
 """
@@ -2990,7 +3078,7 @@ func _street_shots() -> void:
 	for kind in ["sweep", "kids", "stool", "courier"]:
 		var sc: Dictionary = {}
 		for i in 12:
-			sc = street._spawn(kind, foot.global_position)
+			sc = await street._spawn(kind, foot.global_position)
 			if not sc.is_empty():
 				break
 		if sc.is_empty():
@@ -3295,6 +3383,65 @@ func _load_shots() -> void:
 		await get_tree().create_timer(6.0).timeout
 		await _shot("/tmp/load_%s.png" % e[0])
 		print("LOAD shot ", e[0])
+	get_tree().quit()
+
+## Ko'cha manzaralari bir necha kadrga yoyib quriladi: har turi baribir to'liq chiqadi.
+func _street_spawn_test() -> void:
+	start_game(3, true)
+	state.tut = 5
+	_exit_car()
+	await get_tree().create_timer(2.0).timeout
+	var ok := 0
+	var kinds := ["stool", "kids", "pps", "ypx_post", "sweep", "courier", "taxi_stop", "navruz"]
+	for k in kinds:
+		var f0 := Engine.get_process_frames()
+		var sc: Dictionary = await street._spawn(k, foot.global_position)
+		var nf := Engine.get_process_frames() - f0
+		var good := not sc.is_empty() and is_instance_valid(sc.get("node"))
+		print("STREETSPAWN ", k, " ok=", good, " frames=", nf)
+		if good:
+			ok += 1
+			street.scenes.append(sc)
+	print("STREETSPAWN RESULT ", "OK" if ok >= 6 else "FAIL", " ", ok, "/", kinds.size())
+	get_tree().quit()
+
+## Katta ishlar (74): obro' yetganda taklif, 4 bosqich, qidiruv, topshirish va mukofot.
+func _heist_test() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.car_locked = false
+	await get_tree().create_timer(1.5).timeout
+	var none_ok: bool = crime.next_heist(0).is_empty()
+	state.gang_rep[String(crime.GANGS[0][1])] = 10
+	var h: Array = crime.next_heist(0)
+	crime.start_heist(0, h)
+	var started: bool = jobs.kind == "heist" and jobs.stages.size() == 4 and bool(jobs.stages[2].get("lose", false))
+	var m0: int = int(state.money)
+	jobs.cur = 4
+	jobs._complete()
+	var paid: bool = int(state.money) > m0 and crime.heist_done("ombor") and state.life_path == "street"
+	var nxt: Array = crime.next_heist(0)
+	print("HEIST none=", none_ok, " start=", started, " paid=", paid, " next=", nxt.size())
+	print("HEIST RESULT ", "OK" if none_ok and started and paid and (nxt.size() > 0 and String(nxt[0]) == "karvon") else "FAIL")
+	get_tree().quit()
+
+## O'zbekcha va ruscha gaplar (98): tillar ulushi, ruscha odamning hamma gaplari ruscha.
+func _tongue_test() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var cnt := {"uz": 0, "ru": 0, "mix": 0}
+	var ru_ok := true
+	for i in 600:
+		var lf: Dictionary = PedLife.roll(rng, i % 3, i % 2 == 0)
+		lf["goal"] = "ish"
+		cnt[lf["tongue"]] += 1
+		if lf["tongue"] == "ru":
+			for l in PedLife.lines(lf):
+				var t := String(l[1])
+				if not (t.contains("а") or t.contains("о") or t.contains("е")):
+					ru_ok = false
+	print("TONGUE ", cnt, " ru_ok=", ru_ok)
+	print("TONGUE RESULT ", "OK" if ru_ok and int(cnt["uz"]) > 380 and int(cnt["ru"]) > 40 and int(cnt["mix"]) > 40 else "FAIL")
 	get_tree().quit()
 
 ## Ish jadvali (86): ish vaqti, smena eslatmasi, smena bonusi.
@@ -3694,7 +3841,7 @@ func _police_shots() -> void:
 	for kind in ["ypx_post", "pps"]:
 		var sc: Dictionary = {}
 		for i in 12:
-			sc = street._spawn(kind, foot.global_position)
+			sc = await street._spawn(kind, foot.global_position)
 			if not sc.is_empty():
 				break
 		if sc.is_empty():
@@ -3860,7 +4007,7 @@ func _stop_shots() -> void:
 	street.force = {"none": 1}
 	var sc: Dictionary = {}
 	for i in 10:
-		sc = street._spawn("taxi_stop", foot.global_position)
+		sc = await street._spawn("taxi_stop", foot.global_position)
 		if not sc.is_empty():
 			break
 	if sc.is_empty():
@@ -3927,7 +4074,7 @@ func _fest_shots() -> void:
 		_update_env(true)
 		var sc: Dictionary = {}
 		for i in 14:
-			sc = street._spawn(kind, foot.global_position)
+			sc = await street._spawn(kind, foot.global_position)
 			if not sc.is_empty():
 				break
 		if sc.is_empty():
@@ -4257,6 +4404,86 @@ func _ped_shots() -> void:
 	get_tree().quit()
 
 ## Qotish testi: turib, piyoda va mashinada; har bosqichda 33 ms+ kadrlar soni.
+## Prints memory monitors plus the biggest textures and meshes in the scene (perf tool).
+func _mem_report() -> void:
+	var M := 1048576.0
+	print("MEM static=%.0fMB peak=%.0fMB vram=%.0fMB tex=%.0fMB buf=%.0fMB objects=%d nodes=%d res=%d" % [
+		OS.get_static_memory_usage() / M, OS.get_static_memory_peak_usage() / M,
+		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / M,
+		Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / M,
+		Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED) / M,
+		Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
+		Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT)])
+	var texs := {}
+	var meshes := {}
+	var mats := {}
+	for nd in get_tree().root.find_children("*", "", true, false):
+		var mesh: Mesh = null
+		var mm: Array = []
+		if nd is MeshInstance3D:
+			mesh = nd.mesh
+			mm.append(nd.material_override)
+			for i in nd.get_surface_override_material_count():
+				mm.append(nd.get_surface_override_material(i))
+		elif nd is MultiMeshInstance3D and nd.multimesh:
+			mesh = nd.multimesh.mesh
+			mm.append(nd.material_override)
+		elif nd is GeometryInstance3D:
+			mm.append(nd.material_override)
+		if mesh:
+			if not meshes.has(mesh):
+				var v := 0
+				for si in mesh.get_surface_count():
+					mm.append(mesh.surface_get_material(si))
+					if mesh is ArrayMesh:
+						v += (mesh as ArrayMesh).surface_get_array_len(si)
+				meshes[mesh] = [v, 0, mesh.resource_path if mesh.resource_path != "" else str(get_path_to(nd)).right(90)]
+			meshes[mesh][1] += 1
+			for si in mesh.get_surface_count():
+				mm.append(mesh.surface_get_material(si))
+		for m in mm:
+			if m == null or mats.has(m):
+				continue
+			mats[m] = true
+			for pr in m.get_property_list():
+				if pr.type == TYPE_OBJECT:
+					var t = m.get(pr.name)
+					if t is Texture2D and not texs.has(t):
+						var img_sz: int = t.get_width() * t.get_height() * 4
+						texs[t] = [img_sz, t.resource_path, "%dx%d" % [t.get_width(), t.get_height()], t.get_class()]
+	var tl := texs.keys()
+	tl.sort_custom(func(a, b): return texs[a][0] > texs[b][0])
+	var tot := 0
+	for t in tl:
+		tot += texs[t][0]
+	print("MEM textures=%d approx_rgba=%.0fMB materials=%d meshes=%d" % [tl.size(), tot / M, mats.size(), meshes.size()])
+	for i in mini(40, tl.size()):
+		print("MEMTEX %.1fMB %s %s %s" % [texs[tl[i]][0] / M, texs[tl[i]][2], texs[tl[i]][3], texs[tl[i]][1]])
+	var ml := meshes.keys()
+	ml.sort_custom(func(a, b): return meshes[a][0] > meshes[b][0])
+	var vt := 0
+	for m in ml:
+		vt += meshes[m][0]
+	print("MEM mesh_verts=%d (~%.0fMB at 48 B/vert)" % [vt, vt * 48.0 / M])
+	var faces := 0
+	var shapes := {}
+	for cs in get_tree().root.find_children("*", "CollisionShape3D", true, false):
+		var sh: Shape3D = cs.shape
+		if sh is ConcavePolygonShape3D and not shapes.has(sh):
+			shapes[sh] = true
+			faces += (sh as ConcavePolygonShape3D).get_faces().size()
+	print("MEM concave_shapes=%d verts=%d (~%.0fMB)" % [shapes.size(), faces, faces * 12.0 / M])
+	var groups := {}
+	for m in ml:
+		var key: String = String(meshes[m][2]).get_slice("/", 0) + "/" + String(meshes[m][2]).get_slice("/", 1)
+		groups[key] = int(groups.get(key, 0)) + int(meshes[m][0])
+	var gk := groups.keys()
+	gk.sort_custom(func(a, b): return groups[a] > groups[b])
+	for i in mini(20, gk.size()):
+		print("MEMGROUP %d verts %s" % [groups[gk[i]], gk[i]])
+	for i in mini(25, ml.size()):
+		print("MEMMESH %d verts x%d %s" % [meshes[ml[i]][0], meshes[ml[i]][1], meshes[ml[i]][2]])
+
 func _spike_test() -> void:
 	start_game(3, true)
 	state.tut = 5
@@ -4279,6 +4506,32 @@ func _spike_test() -> void:
 				cnt[key] = int(cnt.get(key, 0)) + 1
 		for k in cnt:
 			print("PROCLIST ", cnt[k], " ", k)
+	if "--maptime" in OS.get_cmdline_user_args():
+		# katta xarita ochiq va yopiq holda kadr vaqti (xarita har kadr qayta chizilmasligini tekshirish)
+		for on in [false, true, false]:
+			if on != hud.bigmap.visible:
+				hud.toggle_bigmap()
+			await get_tree().create_timer(1.0).timeout
+			var f0 := Engine.get_process_frames()
+			var t0 := Time.get_ticks_usec()
+			var worst := 0.0
+			var lt := t0
+			for i in 120:
+				await get_tree().process_frame
+				var nt := Time.get_ticks_usec()
+				worst = maxf(worst, (nt - lt) / 1000.0)
+				lt = nt
+			print("MAPTIME big=%s avg=%.1fms worst=%.1fms" % [on, (Time.get_ticks_usec() - t0) / 1000.0 / float(Engine.get_process_frames() - f0), worst])
+		get_tree().quit()
+		return
+	if "--memreport" in OS.get_cmdline_user_args():
+		_mem_report()
+		get_tree().quit()
+		return
+	if "--probe" in OS.get_cmdline_user_args():
+		await _perf_probe()
+		get_tree().quit()
+		return
 	for ph in [["stand", 30.0, ""], ["drive", 60.0, "gas"], ["walk", 30.0, "gas"]]:
 		if ph[0] == "walk":
 			Input.action_release("gas")
@@ -5590,7 +5843,7 @@ var _pg_step := 0
 ## FPS 30 dan past bo'lsa (5 soniya o'rtacha) avval soya, keyin ko'rish masofasi, SSAO, qimmat effektlar
 ## pasayadi. Anti-aliasing hech qachon pasaymaydi. Sozlamalar faylga yozilmaydi (keyingi ochilishda qayta tekshiriladi).
 func _perf_guard(delta: float) -> void:
-	if not running or _pg_step >= 4 or "--autotest" in OS.get_cmdline_user_args():
+	if not running or _pg_step >= 6 or "--autotest" in OS.get_cmdline_user_args():
 		return
 	_pg_t += delta
 	_pg_frames += 1
@@ -5619,6 +5872,18 @@ func _perf_guard(delta: float) -> void:
 		3:
 			if fps < 24.0:
 				env.ssao_enabled = false
+		4:
+			# protsessor: odamlar animatsiyasi yanada kam yangilanadi, odamlar soya tashlamaydi
+			var al := get_node_or_null("AnimLod")
+			if al:
+				al.near_d = 12.0
+				al.mid_d = 30.0
+				al.far_d = 60.0
+				al.shadow_d = 12.0
+		5:
+			# uzoqdagi piyodalar ko'rinmaydi
+			if peds and "max_vis" in peds:
+				peds.max_vis = 75.0
 	_pg_step += 1
 	print("PERF guard step ", _pg_step, " fps=", snappedf(fps, 0.1))
 
@@ -5787,4 +6052,90 @@ func _mfull_shots() -> void:
 		await get_tree().create_timer(2.5).timeout
 		await _shot("/tmp/%s.png" % sh[0])
 		print("MFULL ", sh[0], " ", sh[1])
+	get_tree().quit()
+
+
+## --spiketest --probe: tizimlarni birma-bir o'chirib, kadr vaqti qanchaga tushishini o'lchaydi (headless).
+func _perf_probe() -> void:
+	var meas := func(label: String) -> void:
+		await get_tree().process_frame
+		var t0 := Time.get_ticks_usec()
+		var p0 := 0.0
+		for i in 240:
+			await get_tree().process_frame
+			p0 += Performance.get_monitor(Performance.TIME_PROCESS)
+		print("PROBE %-14s frame=%.2fms proc=%.2fms nodes=%d" % [label, float(Time.get_ticks_usec() - t0) / 240000.0, p0 / 240.0 * 1000.0, int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))])
+	await meas.call("base")
+	await meas.call("base2")
+	if traffic and "cars" in traffic and not traffic.cars.is_empty():
+		var tot := 0
+		for c in traffic.cars:
+			tot += _count_sub(c["node"])
+		print("PROBE cars=%d nodes_in_cars=%d" % [traffic.cars.size(), tot])
+		var cls := {}
+		for nd in (traffic.cars[0]["node"] as Node).find_children("*", "", true, false):
+			var key := nd.get_class() + ("[" + String(nd.name).left(14) + "]" if nd.get_class() != "MeshInstance3D" else "")
+			cls[key] = int(cls.get(key, 0)) + 1
+		print("PROBE car0 ", cls)
+	if peds and "peds" in peds:
+		var tp := 0
+		for p in peds.peds:
+			tp += _count_sub(p["node"])
+		print("PROBE peds=%d nodes_in_peds=%d" % [peds.peds.size(), tp])
+	print("PROBE hum_ap=%d" % get_tree().get_nodes_in_group(&"hum_ap").size())
+	var off: Array = []
+	for grp in [["peds", peds], ["traffic", traffic], ["city", city]]:
+		var n: Node = grp[1]
+		if n == null:
+			continue
+		n.process_mode = Node.PROCESS_MODE_DISABLED
+		await meas.call("-" + String(grp[0]) + " proc")
+		(n as Node3D).visible = false if n is Node3D else true
+		await meas.call("-" + String(grp[0]) + " vis")
+		off.append(n)
+	for c in get_children():
+		if c is Node and not c in off and c.name != "SpikeLog":
+			var pm: int = c.process_mode
+			c.process_mode = Node.PROCESS_MODE_DISABLED
+			await meas.call("-" + String(c.name).left(13))
+			c.process_mode = pm
+
+func _count_sub(n: Node) -> int:
+	var k := 1
+	for c in n.get_children():
+		k += _count_sub(c)
+	return k
+
+
+## --perfshots: qotishga qarshi o'zgarishlarni ko'z bilan tekshirish (birlashtirilgan mashinalar, odamlar).
+## Yaqindagi 3 ta yo'l mashinasi va piyodalar /tmp/perf_car_N.png, /tmp/perf_ped.png ga suratga olinadi.
+func _perf_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 11.0
+	_update_env(true)
+	await get_tree().create_timer(8.0).timeout
+	free_cam = true
+	var pp := player_pos()
+	var list: Array = traffic.cars.duplicate()
+	list.sort_custom(func(a, b): return (a["node"] as Node3D).global_position.distance_to(pp) < (b["node"] as Node3D).global_position.distance_to(pp))
+	for i in mini(3, list.size()):
+		var n: Node3D = list[i]["node"]
+		var cp := n.global_position
+		var fw := -n.global_basis.z
+		var side := Vector3(-fw.z, 0, fw.x)
+		cam.global_position = cp + side * 5.5 + fw * 3.0 + Vector3(0, 1.8, 0)
+		cam.look_at(cp + Vector3(0, 0.7, 0), Vector3.UP)
+		await _shot("/tmp/perf_car_%d.png" % i)
+	if peds and not peds.peds.is_empty():
+		var pl: Array = peds.peds.duplicate()
+		pl.sort_custom(func(a, b): return (a["node"] as Node3D).global_position.distance_to(pp) < (b["node"] as Node3D).global_position.distance_to(pp))
+		var pn: Node3D = pl[0]["node"]
+		cam.global_position = pn.global_position + Vector3(4.0, 1.7, 4.0)
+		cam.look_at(pn.global_position + Vector3(0, 1.0, 0), Vector3.UP)
+		await _shot("/tmp/perf_ped.png")
+		cam.global_position = pn.global_position + Vector3(25.0, 6.0, 25.0)
+		cam.look_at(pn.global_position + Vector3(0, 1.0, 0), Vector3.UP)
+		await _shot("/tmp/perf_ped_far.png")
+	print("PERFSHOTS ok")
 	get_tree().quit()

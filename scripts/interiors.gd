@@ -2690,12 +2690,38 @@ func place_entrances(force := false) -> void:
 		main.city.real_pois[id] = dp
 		if "poi_nodes" in main.city:
 			main.city.poi_nodes[id] = Vector3(dp.x, 0, dp.y)
+		if not force:
+			return   # bir kadrda bittadan: 15 ta eshikni birdan qurish 170 ms qotirardi
 
 ## Yo'l nuqtasiga eng yaqin (kamida 10x8 m) bino devori: eshik nuqtasi va tashqariga qaragan normal.
+## Bino izlari to'ri: _find_facade butun shahar (100 mingdan ortiq bino) o'rniga faqat atrofdagi kataklarni ko'radi.
+const OBB_CELL := 128.0
+static var _obb_grid := {}
+static var _obb_src: Array = []
+static func obb_index(obbs: Array) -> void:
+	if is_same(_obb_src, obbs) and not _obb_grid.is_empty():
+		return
+	_obb_src = obbs
+	_obb_grid = {}
+	for o in obbs:
+		var k := Vector2i(int(floor(float(o[0]) / OBB_CELL)), int(floor(float(o[1]) / OBB_CELL)))
+		if not _obb_grid.has(k):
+			_obb_grid[k] = []
+		(_obb_grid[k] as Array).append(o)
+
+static func _obbs_near(q: Vector2, obbs: Array) -> Array:
+	obb_index(obbs)
+	var out: Array = []
+	var c := Vector2i(int(floor(q.x / OBB_CELL)), int(floor(q.y / OBB_CELL)))
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			out.append_array(_obb_grid.get(c + Vector2i(dx, dz), []))
+	return out
+
 static func _find_facade(q: Vector2, obbs: Array) -> Dictionary:
 	var best := {}
 	var bd := 60.0
-	for o in obbs:
+	for o in _obbs_near(q, obbs):
 		var hl: float = float(o[3])
 		var hw: float = float(o[4])
 		if hl < 5.0 or hw < 4.0:

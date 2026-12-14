@@ -120,6 +120,9 @@ func put_gate(batch: Batch, a: Vector2, b: Vector2, ht: float, col: Color, gate_
 	var v := h32(seed_v, 31) % 4
 	var gc := Color(gate_col.r, gate_col.g, gate_col.b, hf(seed_v, 32))
 	batch.put("mh/gate%d" % v, Transform3D(Basis(x3 * (gw / 2.2), Vector3.UP * (gh / 2.2), z3), Vector3(mid.x, 0, mid.y)), gc)
+	# darvoza ayvoni (32): har ikkinchi-uchinchi darvoza ustida kichik tunuka soyabon, o'ymakor kronshteynlarda
+	if meshes.has("mh/gcanopy") and hf(seed_v, 38) < 0.45:
+		batch.put("mh/gcanopy", Transform3D(Basis(x3 * (gw / 2.2), Vector3.UP, z3), Vector3(mid.x, gh, mid.y)), Color(1, 1, 1, hf(seed_v, 39)))
 	var pc := Color(col.r, col.g, col.b, 0.5)
 	var pb := Basis(x3, Vector3.UP * ((ht + 0.35) / 2.6), z3)
 	for e in [(a + b) * 0.5 - Vector2(x3.x, x3.z) * (L * 0.5 - 0.2), (a + b) * 0.5 + Vector2(x3.x, x3.z) * (L * 0.5 - 0.2)]:
@@ -149,6 +152,46 @@ func put_gate(batch: Batch, a: Vector2, b: Vector2, ht: float, col: Color, gate_
 		if ok_s:
 			var zf := -z3   # zinachasi darvoza tomonga emas, hovliga qaraydi
 			batch.put("mh/suri", Transform3D(Basis(Vector3.UP.cross(zf), Vector3.UP, zf), Vector3(c.x, 0, c.y)), Color(1, 1, 1, hf(seed_v, 35)))
+	return true
+
+
+## Eski shahar hovli uylari (tools/bldkit/houses.py): model qaysi o'lchamga qurilgan (uzun tomon, chuqurlik).
+## +z = ko'cha tomoni, -z = hovli (ayvon). Uzoqda "_lo" varianti (HOUSE_NEAR dan nari).
+const HOUSE_DIMS := {"h0": Vector2(10.0, 8.0), "h1": Vector2(11.0, 8.0), "h2": Vector2(10.0, 8.0), "h3": Vector2(11.0, 8.0), "h4": Vector2(10.0, 8.0)}
+const HOUSE_NEAR := 140.0
+const HOUSE_LO := 260.0       # undan nari eng yengil "_far" quti (~40 uchburchak)
+## Eski shahar devor bo'yoqlari: ohak oq, krem, och havorang, och yashil, och oxra.
+const HOUSE_PAINT := [Color(1.0, 0.99, 0.96), Color(0.98, 0.93, 0.84), Color(0.86, 0.92, 0.98), Color(0.9, 0.96, 0.9),
+	Color(1.0, 0.92, 0.76), Color(0.96, 0.95, 0.92)]
+
+## Mahalla uyini OBB ga ([cx, cz, ang, L, W]) joylaydi. street: uy markazidan ko'chaga tomon (ayvon teskari tomonda).
+## two = ikki qavatli. Model izga sig'masa (juda kichik yoki cho'ziq) false: xarita o'z prizmasini quradi.
+func put_house(batch: Batch, obb: Array, street: Vector2, two: bool, seed_v: int) -> bool:
+	if not meshes.has("mh/h0"):
+		return false
+	var L := float(obb[3]); var W := float(obb[4])
+	var names := ["h0", "h1", "h2", "h4"]
+	var nm: String = "h3" if two else names[h32(seed_v, 41) % names.size()]
+	var d: Vector2 = HOUSE_DIMS[nm]
+	var sx := L / d.x; var sz := W / d.y
+	if sx < 0.6 or sx > 1.8 or sz < 0.55 or sz > 1.6:
+		return false
+	var ang := float(obb[2])
+	var x3 := Vector3(cos(ang), 0, sin(ang))
+	var z3 := x3.cross(Vector3.UP)
+	if Vector2(z3.x, z3.z).dot(street) < 0.0:
+		x3 = -x3; z3 = -z3
+	var sy := 0.95 + 0.1 * hf(seed_v, 42)
+	var t := Transform3D(Basis(x3 * sx, Vector3.UP * sy, z3 * sz), Vector3(float(obb[0]), 0, float(obb[1])))
+	var pc: Color = HOUSE_PAINT[h32(seed_v, 43) % HOUSE_PAINT.size()]
+	batch.set_cell(Vector2(float(obb[0]), float(obb[1])))
+	var ic := Color(pc.r, pc.g, pc.b, hf(seed_v, 44))
+	batch.put("mh/" + nm, t, ic)
+	var tf := t
+	if two:
+		tf.basis.y *= 1.83
+	# uzoq quti katta (256 m) bo'laklarda: shahar chetigacha kam chizish chaqiruvi
+	batch._put("mh/hfar@F%d,%d" % [floori(float(obb[0]) / 256.0), floori(float(obb[1]) / 256.0)], tf, ic)
 	return true
 
 
@@ -516,12 +559,17 @@ func emit(batch: Batch, node: Node3D, far_end: float) -> void:
 			mmi.visibility_range_begin_margin = 10.0
 		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		# soyani faqat _sh qutilari tashlaydi (balkon, podyezd, do'kon, tomdagi quti); devor soyasi LOD prizmadan
-		if key.begins_with("mh/gate") or key.begins_with("mh/gpost"):
+		if key.begins_with("mh/gate") or key.begins_with("mh/gpost") or key.begins_with("mh/gcanopy"):
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		elif key.ends_with("_sh"):
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 			mmi.visibility_range_end = NEAR
 		else:
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if key.begins_with("mh/h"):   # hovli uylari: to'liq -> HOUSE_NEAR -> yengil -> HOUSE_LO -> quti
+			var is_far := key == "mh/hfar"
+			mmi.visibility_range_begin = HOUSE_LO if is_far else (HOUSE_NEAR if is_lo else 0.0)
+			mmi.visibility_range_end = far_end if is_far else (HOUSE_LO if is_lo else HOUSE_NEAR)
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if not (is_far or is_lo) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mmi.name = "kit_" + kc.replace("/", "_").replace("@", "_").replace(",", "_")
 		node.add_child(mmi)
