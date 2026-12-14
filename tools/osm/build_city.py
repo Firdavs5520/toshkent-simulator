@@ -522,7 +522,7 @@ def clean_buildings(h, edges, blds):
         if not pg.is_valid or pg.area <= 0:
             keep[i] = False
             continue
-        lim = max(0.25 * pg.area, 30.0) if blds[i].get("gen") is None else 0.05 * pg.area
+        lim = 0.25 * pg.area if blds[i].get("gen") is None else 0.05 * pg.area   # 30 m2 floor kept small houses on roads (MR 343)
         inter = 0.0
         for j in rt.query(pg):
             inter += pg.intersection(roads[j]).area
