@@ -129,3 +129,10 @@
 332	bajarildi	PR 74: hovlilarda to'y chodiri (~20 ta)
 1205	qisman	ANI: O_SoyabonWalk/O_SoyabonTur + umbrella prop; yomg'irda 70% piyoda soyabon ochadi (pedestrians.gd)
 1213	qisman	ANI: kitob buyumi qo'lda (Humanoid.prop "book")
+335	bajarildi	PR 57/76: hovli ichi (so'ri, tandir, gulzor) yarim ochiq darvozadan ko'rinadi
+339	bajarildi	build_city classify_building: OSM levels; SHX tekshirildi (PR 80 audit)
+340	bajarildi	build_city: levels yo'q binoga tur+maydon bo'yicha taxmin (PR 80 audit)
+341	qisman	ML binolar ham shu taxmin bilan; alohida tom tekshiruvi hali yo'q
+342	bajarildi	PR 80 audit: SHX da 30% dan ko'p ustma-ust bino 0 ta
+343	bajarildi	PR 80: yo'l qatnov qismidagi 47 bino olib tashlandi (SHX 35), 5-25% kesish keyin
+344	bajarildi	PR 80 audit: SHX da 12 m2 dan kichik bino 0 ta
