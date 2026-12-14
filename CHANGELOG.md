@@ -1,5 +1,10 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.33 (2026-12-14)
+- Missiya boshlanish kartasida sarlavha orqasida manzilning ingichka chiziqli silueti asta chiziladi: davlat binosi, do'kon, avtomaktab, avtobozor chodirlari yoki Toshkent osmoni (gumbaz, TV minorasi).
+- Menyu tugmalari bosilganda yumshoq to'lqin tarqaladi; katta shisha oynalar ochilganda bir marta iliq yaltirash o'tadi.
+- Xaritada hovli jihozlari yuklanayotganda chiqadigan xato tuzatildi.
+
 ## v0.9.32 (2026-12-14)
 - GPS yo'nalishi endi yo'lning o'zida ham ko'rinadi: oldinga oqayotgan ingichka havorang nur, 260 m oldinga, uchi so'nadi. Kechasi ayniqsa chiroyli. Sozlamalar → Interfeys → "Yo'lda yorug' GPS chizig'i" bilan o'chiriladi.
 

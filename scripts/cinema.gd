@@ -145,6 +145,95 @@ static func mission_seal(m: Dictionary) -> Array:
 		return ["taxi", Color(0.95, 0.77, 0.42), "Ish"]
 	return ["flag", Color(0.62, 0.89, 1.0), "Hikoya"]
 
+## Missiya manzili turidan siluet: davlat binosi, do'kon, avtomaktab, avtobozor yoki shahar osmoni.
+static func place_kind(m: Dictionary) -> String:
+	var af := String(m.get("after", ""))
+	if af == "dxm":
+		return "gov"
+	if af == "sim":
+		return "shop"
+	if af == "school":
+		return "school"
+	if m.get("car_gift", false):
+		return "bazaar"
+	return "city"
+
+class _PlaceSil extends Control:
+	var kind := "city"
+	var k := 0.0
+	func _init(kd: String) -> void:
+		kind = kd
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _ready() -> void:
+		var tw := create_tween()
+		tw.tween_property(self, "k", 1.0, 1.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	func _process(_d: float) -> void:
+		if k < 1.0:
+			queue_redraw()
+	func _ln(pts: Array) -> void:
+		# chiziqlar chapdan o'ngga asta chiziladi
+		var col := Color(1, 1, 1, 0.13)
+		var lim := k * size.x
+		var arr := PackedVector2Array()
+		for p in pts:
+			var v := Vector2(p[0], p[1])
+			if v.x > lim:
+				break
+			arr.append(v)
+		if arr.size() >= 2:
+			draw_polyline(arr, col, 1.4, true)
+	func _draw() -> void:
+		var W := size.x
+		var g := size.y - 4.0
+		_ln([[0, g], [W, g]])
+		match kind:
+			"gov":
+				var x0 := W * 0.3
+				var x1 := W * 0.7
+				_ln([[x0, g], [x0, g - 120], [x1, g - 120], [x1, g]])
+				_ln([[x0 - 14, g - 120], [W * 0.5, g - 176], [x1 + 14, g - 120], [x0 - 14, g - 120]])
+				for i in 7:
+					var cx := lerpf(x0 + 24, x1 - 24, i / 6.0)
+					_ln([[cx, g], [cx, g - 112]])
+				_ln([[W * 0.5, g - 176], [W * 0.5, g - 226], [W * 0.5 + 34, g - 216], [W * 0.5, g - 206]])
+			"shop":
+				_ln([[W * 0.32, g], [W * 0.32, g - 120], [W * 0.68, g - 120], [W * 0.68, g]])
+				var aw := []
+				for i in 9:
+					aw.append([lerpf(W * 0.3, W * 0.7, i / 8.0), g - 96 + (14 if i % 2 == 1 else 0)])
+				_ln(aw)
+				_ln([[W * 0.38, g], [W * 0.38, g - 70], [W * 0.62, g - 70], [W * 0.62, g]])
+				_ln([[W * 0.42, g - 120], [W * 0.42, g - 146], [W * 0.58, g - 146], [W * 0.58, g - 120]])
+			"school":
+				_ln([[W * 0.26, g], [W * 0.26, g - 100], [W * 0.74, g - 100], [W * 0.74, g]])
+				for r in 2:
+					for i in 6:
+						var wx := lerpf(W * 0.3, W * 0.66, i / 5.0)
+						var wy := g - 86 + r * 42
+						_ln([[wx, wy], [wx + 22, wy], [wx + 22, wy + 24], [wx, wy + 24], [wx, wy]])
+				_ln([[W * 0.44, g - 100], [W * 0.44, g - 132], [W * 0.56, g - 132], [W * 0.56, g - 100]])
+				_ln([[W * 0.8, g], [W * 0.8, g - 70], [W * 0.84, g - 76], [W * 0.84, g - 64], [W * 0.8, g - 58]])
+			"bazaar":
+				for t in 4:
+					var cx := W * (0.24 + t * 0.17)
+					_ln([[cx - 60, g - 56], [cx, g - 96], [cx + 60, g - 56]])
+					_ln([[cx - 56, g - 56], [cx - 56, g], [cx + 56, g], [cx + 56, g - 56]])
+				var cy := g - 6
+				_ln([[W * 0.4, cy], [W * 0.41, cy - 20], [W * 0.45, cy - 34], [W * 0.53, cy - 34], [W * 0.57, cy - 20], [W * 0.6, cy - 18], [W * 0.6, cy]])
+			_:
+				# Toshkent osmoni: panel uylar, gumbaz, TV minorasi
+				_ln([[W * 0.1, g], [W * 0.1, g - 70], [W * 0.2, g - 70], [W * 0.2, g]])
+				_ln([[W * 0.22, g], [W * 0.22, g - 96], [W * 0.3, g - 96], [W * 0.3, g]])
+				var dm := []
+				for i in 13:
+					var a := PI + PI * i / 12.0
+					dm.append([W * 0.46 + cos(a) * 60.0, g - 70 + sin(a) * 60.0])
+				_ln([[W * 0.4, g], [W * 0.4, g - 70]] + dm + [[W * 0.52, g - 70], [W * 0.52, g]])
+				_ln([[W * 0.46, g - 130], [W * 0.46, g - 150]])
+				_ln([[W * 0.6, g], [W * 0.6, g - 60], [W * 0.7, g - 60], [W * 0.7, g]])
+				_ln([[W * 0.8, g], [W * 0.815, g - 150], [W * 0.815, g - 200], [W * 0.825, g - 236], [W * 0.835, g - 200], [W * 0.835, g - 150], [W * 0.85, g]])
+				_ln([[W * 0.8, g - 170], [W * 0.85, g - 170]])
+
 ## Missiya boshlanishi: kino sarlavhasi (maket 10). Kino chiziqlari, rangli muhr, keng harfli nom,
 ## manzil, metro-uslub qadamlar va mukofot shishasi. Keyin hammasi yumshoq so'nadi.
 func mission_card(num: int, m: Dictionary, steps: Array, money: int, dur := 4.2) -> void:
@@ -172,6 +261,10 @@ func mission_card(num: int, m: Dictionary, steps: Array, money: int, dur := 4.2)
 		bars.append(b)
 	var stg := Glass.Stage.new()
 	card.add_child(stg)
+	# joy silueti (kreativ 2): manzil turining ingichka chiziqli rasmi sarlavha orqasida chiziladi
+	var sil := _PlaceSil.new(place_kind(m))
+	Glass.place(sil, 960 - 520, 96, 1040, 240)
+	stg.add_child(sil)
 	var seal := mission_seal(m)
 	var sc: Color = seal[1]
 	var ring := _SealRing.new(seal[0], sc)

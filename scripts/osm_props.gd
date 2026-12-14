@@ -7,6 +7,7 @@ const CarFactory = preload("res://scripts/car_factory.gd")
 const DIR := "res://assets/props/courtyard/"
 
 var _cache := {}     # nom -> ArrayMesh (yoki null)
+var _mx := Mutex.new()   # plitkalar fon oqimlarida to'ldiriladi: kesh bir vaqtda faqat bitta oqimda
 
 
 func has(name: String) -> bool:
@@ -15,8 +16,12 @@ func has(name: String) -> bool:
 
 ## Modelning birlashtirilgan mesh'i (glb Y-yuqoriga, kelib chiqishi yer sathida markazda).
 func mesh(name: String) -> ArrayMesh:
-	if _cache.has(name):
-		return _cache[name]
+	_mx.lock()
+	var hit := _cache.has(name)
+	var c: ArrayMesh = _cache.get(name, null) if hit else null
+	_mx.unlock()
+	if hit:
+		return c
 	var path := DIR + name + ".glb"
 	var am: ArrayMesh = null
 	if ResourceLoader.exists(path):
@@ -25,7 +30,9 @@ func mesh(name: String) -> ArrayMesh:
 			var root: Node3D = (ps as PackedScene).instantiate()
 			am = _bake(root)
 			root.free()
+	_mx.lock()
 	_cache[name] = am
+	_mx.unlock()
 	return am
 
 

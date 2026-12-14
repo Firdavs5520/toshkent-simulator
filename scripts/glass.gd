@@ -147,6 +147,39 @@ class Bar extends Control:
 			var x := lerpf(h * 0.5, size.x - h * 0.5, v)
 			draw_line(Vector2(h * 0.5, y), Vector2(x, y), col, h, true)
 
+## Bosilganda yumshoq to'lqin (kreativ 18): tugma ustida bosilgan nuqtadan doira kengayib so'nadi.
+class _Ripple extends Control:
+	var c := Vector2.ZERO
+	var t := 0.0
+	func _init(at: Vector2) -> void:
+		c = at
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		clip_contents = true
+	func _process(delta: float) -> void:
+		t += delta / 0.45
+		if t >= 1.0:
+			queue_free()
+			return
+		queue_redraw()
+	func _draw() -> void:
+		var r := lerpf(6.0, maxf(size.x, size.y) * 0.9, 1.0 - pow(1.0 - t, 3.0))
+		draw_circle(c, r, Color(1, 1, 1, 0.14 * (1.0 - t)))
+
+static func ripple(b: Control) -> void:
+	if not b.is_inside_tree():
+		return
+	b.add_child(_Ripple.new(b.get_local_mouse_position()))
+
+## Butun oynadagi tugmalarga to'lqin ulaydi (bir marta).
+static func add_ripples(root: Node) -> void:
+	for n in root.find_children("*", "BaseButton", true, false):
+		var b := n as BaseButton
+		if b.has_meta("rip"):
+			continue
+		b.set_meta("rip", true)
+		b.button_down.connect(func(): ripple(b))
+
 ## Mini-o'yin bosqich halqasi (shisha maslahati 85): n/total bo'laklar, o'rtada son.
 class Ring extends Control:
 	var n := 0
@@ -199,6 +232,7 @@ uniform vec4 top : source_color = vec4(1.0, 1.0, 1.0, 0.08);
 uniform vec4 edge : source_color = vec4(0.62, 0.89, 1.0, 1.0);
 uniform float mode = 0.0;   // 0 so'nuvchi (ramkasiz), 1 rangli chiziq + nur, 2 yorug'lik qirrasi, 4/5 ipak ip
 uniform float glow = 14.0;   // nur uchun panel atrofidagi qo'shimcha joy (expand_margin)
+uniform float glint = -1.0;  // kreativ 14: ochilganda iliq yaltirash bir marta qiya o'tadi (0..1.4), -1 o'chiq
 varying vec2 lp;
 void vertex() { lp = VERTEX + vec2(mode > 0.5 ? glow : 0.0); }
 float sd_round(vec2 p, vec2 b, float r) {
@@ -256,10 +290,18 @@ void fragment() {
 		o = vec4(mix(edge.rgb, rgb, step(0.001, a + inside)), max(a, halo));
 		o.rgb = a > 0.001 ? rgb : edge.rgb;
 	}
+	if (glint > -0.5 && o.a > 0.01) {
+		vec2 uv = lp / max(size, vec2(1.0));
+		float k = uv.x * 0.75 + uv.y * 0.25;
+		float band = exp(-pow((k - glint) / 0.07, 2.0));
+		float ins = clamp(0.5 - d, 0.0, 1.0);
+		o.rgb = mix(o.rgb, vec3(1.0, 0.92, 0.78), band * 0.16 * ins);
+	}
 	COLOR = vec4(o.rgb, o.a * COLOR.a);
 }
 """
 	static var _sh: Shader
+	static var _glint_ms := -100000
 	var mat: ShaderMaterial
 	var soft := 16.0
 	## mode: 0 ramkasiz, 1 rangli chiziq, 2 yorug'lik qirrasi (Firdavs 22:14: chegarali).
@@ -307,6 +349,19 @@ void fragment() {
 		if what == NOTIFICATION_RESIZED or what == NOTIFICATION_VISIBILITY_CHANGED or what == NOTIFICATION_ENTER_TREE:
 			if mat != null:
 				mat.set_shader_parameter("size", size + (Vector2(28, 28) if mode > 0 else Vector2.ZERO))
+		if what == NOTIFICATION_ENTER_TREE:
+			_glint.call_deferred()
+	## Katta oyna ochilganda bir marta iliq yaltirash (qayta chizishda takrorlanmaydi: 1.5 s ichida bittasi).
+	func _glint() -> void:
+		if not is_inside_tree() or size.x < 300.0 or mat == null:
+			return
+		var now := Time.get_ticks_msec()
+		if now - _glint_ms < 1500:
+			return
+		_glint_ms = now
+		var tw := create_tween()
+		tw.tween_method(func(v: float): if mat: mat.set_shader_parameter("glint", v), -0.2, 1.3, 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_callback(func(): if mat: mat.set_shader_parameter("glint", -1.0))
 	## Tanlangan holat (aralash rejimda rangli chiziqqa o'tadi).
 	func set_selected(on: bool) -> void:
 		if mode >= 4:

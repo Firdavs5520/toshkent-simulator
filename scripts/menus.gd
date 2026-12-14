@@ -120,6 +120,8 @@ func _show(nm: String, push := true) -> void:
 		_:
 			if nm.begins_with("shop_"):
 				_shop(nm.substr(5))
+	if panel_node != null and is_instance_valid(panel_node):
+		Glass.add_ripples(panel_node)
 
 func _dialog(title: String, w := 640.0, h := 600.0) -> VBoxContainer:
 	var root := Control.new()
