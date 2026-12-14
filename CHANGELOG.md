@@ -1,5 +1,15 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.53 (2026-12-14)
+- Spidometr: mashinaga o'tirganda asboblar "uyg'onadi" (strelkalar to'liq borib qaytadi, chiroqlar yonib o'chadi), qizil zonada uzatmani oshirish belgisi, avariya chirog'i (K tugmasi), shu safar probegi (TRIP), radar yaqinida kamera belgisi va masofa, chegaradan 20+ oshsa raqam qizarib miltillaydi, kechasi iliq yorug'lik, tushganda spidometr silliq so'nadi.
+- Ko'cha lavhasida mavze raqami oq kvadratda, ko'cha almashganda lavha silliq almashadi. Vazifa ostida keyingi burilish: "Chapga · 300 m".
+- Qidiruvda xarita lavhasi chetida qizil-ko'k chiziq miltillaydi. Pul kam qolsa tanga sariq bo'ladi. Kechasi lavhalar biroz to'qlashadi, paydo bo'lganda emal ustidan yorug' o'tadi.
+- M xarita taxtasi: "TOSHKENT SHAHRI" ustuni, kashf qilingan tumanlar foizi, "SIZ SHU YERDASIZ" qizil yorlig'i, shimol kompasi, taxta tepadan tushib ochiladi.
+- Telefon ko'k lavha uslubida: oq emal soat lavhasi, ilovalar ko'k kvadratchalarda, bosilganda botib chiqadi.
+- Menyularda tanlangan band sariq hoshiyali ko'k lavha, yoqish/o'chirish "HA / YO'Q" lavhasi, slayder oq chiziq va parchinli tutqich.
+- Shayxontohur yo'llari: ko'cha turlari bo'yicha to'siq, o'chgan chiziqlar, mahalla yo'l chetlari, beton va tosh yo'laklar, hovli tuproq yo'llari.
+- Shayxontohur uylari: 12 xil devor rangi, yashil va qizg'ish tomlar, ayvonda supa, gilam, gul tuvaklar, tomga narvon, tomda o'rik quritish.
+
 ## v0.9.52 (2026-12-14)
 - Shayxontohur mahallalarida uylar endi haqiqiy 3D: ayvon, o'ymakor eshiklar, darvoza soyabonlari (taxminan 7 900 uy).
 
