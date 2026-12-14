@@ -1573,8 +1573,8 @@ func _settings() -> void:
 	_option(g, Lang.t("Sifat"), [Lang.t("Past"), Lang.t("O'rta"), Lang.t("Yuqori"), Lang.t("Ultra")], q, func(i): _ba_change(func(): st.set_value("quality", i)))
 	_slider(g, Lang.t("Ekran aniqligi") + " (FSR)", 0.5, 1.0, 0.05, float(st.data["render_scale"]), func(v): st.set_value("render_scale", v), "%")
 	_info(g, Lang.t("Anti-aliasing"), Lang.t("Maksimal · doim"))
-	var fps_vals := [0, 30, 60, 75, 120, 144]
-	var fps_names := [Lang.t("Cheksiz"), "30", "60", "75", "120", "144"]
+	var fps_vals := [0, 30, 60, 75, 90, 120, 144]
+	var fps_names := [Lang.t("Cheksiz"), "30", "60", "75", "90", "120", "144"]
 	_option(g, Lang.t("FPS chegarasi"), fps_names, maxi(0, fps_vals.find(int(st.data["fps_limit"]))), func(i): st.set_value("fps_limit", fps_vals[i]))
 	_check(g, Lang.t("Vertikal sinxron"), st.data["vsync"], func(on): st.set_value("vsync", on))
 	_check(g, Lang.t("To'liq ekran"), st.data["fullscreen"], func(on): st.set_value("fullscreen", on))

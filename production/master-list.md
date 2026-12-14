@@ -10,7 +10,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1. [T] osm_city._load: OSM JSON hujjatini Variant o'rniga ustunli massivlarga o'tkazish (~330 MB RAM tejash) — XAR (bajarildi)
 2. [T] Avtotest turida 50 ms dan uzun kadrlarni nolga tushirish: har bosqich uchun spikes.log tahlili — OYN
 3. [T] Kirish (interyerga kirish) paytidagi qotishni yo'qotish: xonani oldindan fon ipida qurish — OYN
-4. [T] Chiqishda interyer tugunlarini bir necha kadrga bo'lib o'chirish (queue_free to'lqini) — OYN
+4. [T] Chiqishda interyer tugunlarini bir necha kadrga bo'lib o'chirish (queue_free to'lqini) — OYN (bajarildi)
 5. [T] police.gd:87 va osm_city tile ishchilari orasidagi RID poygasini tuzatish (exe yopilishda yiqilish) — OYN
 6. [T] Headless rejimda crash_report autoload sababli chiqishda osilib qolishni tuzatish — OYN
 7. [T] Sentry TLS -27648 xatosi: yuborishni fon ipiga olish, xato bo'lsa jim o'tkazib yuborish — OYN
@@ -33,14 +33,14 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 24. [T] M-xarita ochilganda 15 ms; maqsad 8 ms (yorliqlarni keshlash) — OYN
 25. [Z] GPS A* yo'l qidiruvini faqat Shayxontohur grafida ishlatish (tezroq) — OYN
 26. [Q] Past RAM (8 GB) mashinalarda avtomatik "Past" profil: tekstura o'lchami yarmi, trafik zichligi 60% — OYN
-27. [Q] Sozlamalarda "Tezlik ko'rsatkichi" (FPS, kadr vaqti, RAM) kichik burchak paneli — OYN
+27. [Q] Sozlamalarda "Tezlik ko'rsatkichi" (FPS, kadr vaqti, RAM) kichik burchak paneli — OYN (bajarildi)
 28. [T] NPC animatsiya LOD: 30 m dan uzoqda 15 Hz, 60 m dan uzoqda to'xtatish (anim_lod) — Shayxontohur olomonida tekshirish — OYN
 29. [T] Ko'p odam bir joyda (Chorsu) to'planganda kadr tushishini o'lchash va chegara qo'yish — OYN
 30. [Q] Ovoz manbalari soniga chegara (bir vaqtda 32 ta), uzoqdagilarni o'chirish — OYN
 31. [T] Radio WAV fon ipida yuklanishini tekshirish: stansiya almashganda qotmaslik — OYN
 32. [T] Mashinaga minish/tushishda kamera almashuvida 1 kadrlik sakrash — OYN
 33. [T] Saqlash (save) yozilayotganda kichik qotish: fon ipiga ko'chirish — OYN
-34. [Q] Avtosaqlash vaqtida ekranda kichik belgi, qotishsiz — OYN
+34. [Q] Avtosaqlash vaqtida ekranda kichik belgi, qotishsiz — OYN (bajarildi)
 35. [T] Yangi o'yin boshlanganda shahar yuklanishi: maqsad 20 soniyadan kam (SSD) — OYN
 36. [Q] Yuklash vaqtini avtotestda o'lchab, oldingi versiya bilan solishtirish — OYN
 37. [T] VRAM: 6 GB kartada 3 GB dan oshmasligi (Shayxontohur, Yuqori sifat) — OYN
@@ -53,10 +53,10 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 44. [Q] Ko'cha chiroqlari uchun yengil "soxta yorug'lik" (decal/emissive dog') o'rniga — OYN
 45. [T] Soyalar: quyosh soyasi kaskadlari sifatga qarab 2/3/4 — OYN
 46. [K] Avtomatik sifat tanlash (birinchi ishga tushirish) RTX 3050, GTX 1050, Intel UHD da qanday daraja tanlashini tekshirish — OYN
-47. [Q] Sozlamalarda FPS cheklovi 30/60/90/120/cheksiz va VSync — saqlanishini tekshirish — OYN
+47. [Q] Sozlamalarda FPS cheklovi 30/60/90/120/cheksiz va VSync — saqlanishini tekshirish — OYN (bajarildi)
 48. [T] Oyna rejimi almashganda (to'liq ekran/oyna) qotish va UI masshtab xatosi — OYN
-49. [T] Alt+Tab qilib qaytganda tovush va kadr tezligi tiklanishi — OYN
-50. [Q] Fokus yo'qolganda o'yin avtomatik pauza — OYN
+49. [T] Alt+Tab qilib qaytganda tovush va kadr tezligi tiklanishi — OYN (bajarildi)
+50. [Q] Fokus yo'qolganda o'yin avtomatik pauza — OYN (bajarildi)
 51. [T] Juda uzoq sessiyada (2 soat) o'yin soati va jismoniy taymerlar siljimasligi — OYN
 52. [Q] Crash bo'lganda oxirgi 200 qator logni saqlab, keyingi ishga tushishda "xabar yuborish" taklifi — OYN
 53. [T] godot.log hajmini cheklash (1.6 GB bo'lgan holat takrorlanmasin): 20 MB dan keyin aylanish — OYN
@@ -75,9 +75,9 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 66. [Z] SSAO/SSIL sifatini "O'rta" da arzonroq rejimga — OYN
 67. [Q] DLSS/FSR o'rniga Godot FSR2 masshtabi sozlamada (Ishlash/Sifat) — OYN
 68. [K] Har relizdan oldin "17-band test ro'yxati" bo'yicha avtomatik hisobot fayli production/qa/ — OYN
-69. [T] Saqlangan o'yin yuklanganda Shayxontohur tashqarisidagi joyda bo'lsa xavfsiz nuqtaga ko'chirish — OYN
-70. [T] Xarita chegarasidan (play_rect) chiqib ketish yo'llarini (mashina tezlikda devorni teshib o'tish) yopish — OYN
-71. [Q] Chegara yaqinida "Bu yer hali qurilmoqda" yumshoq xabar va qaytish — OYN
+69. [T] Saqlangan o'yin yuklanganda Shayxontohur tashqarisidagi joyda bo'lsa xavfsiz nuqtaga ko'chirish — OYN (bajarildi)
+70. [T] Xarita chegarasidan (play_rect) chiqib ketish yo'llarini (mashina tezlikda devorni teshib o'tish) yopish — OYN (bajarildi)
+71. [Q] Chegara yaqinida "Bu yer hali qurilmoqda" yumshoq xabar va qaytish — OYN (bajarildi)
 72. [T] Mashina juda tez yurganda tile yuklanishi ulgurmay bo'sh yer ko'rinishi — OYN
 73. [T] Jismoniy obyektlar uzoqda uxlatilishi (sleep) — 80 m dan keyin — OYN
 74. [Z] Piyodalar navigatsiyasi so'rovlarini bir kadrga ko'pi bilan N ta — OYN
