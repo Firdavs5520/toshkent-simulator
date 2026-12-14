@@ -3776,12 +3776,14 @@ func _tuning() -> void:
 		return
 	var hp: float = float(st.health.get(st.car, 100.0))
 	_text(vb, "%s · holati %d%% · balans %s so'm" % [CarFactory.SPECS[st.car]["name"], int(hp), UI.fmt(st.money)], 18, UI.GOLD)
-	var rep := int((100.0 - hp) * 6000)
+	var pd: Dictionary = st.parts.get(st.car, {})
+	var rep: int = int((100.0 - hp) * 6000) + (int(pd.get("hl", 0)) + int(pd.get("tl", 0))) * main.econ.price(180000)
 	_row(vb, "Ta'mirlash: %s so'm" % UI.fmt(rep), func():
 		if _pay(rep, "Ta'mirlash"):
 			st.health[st.car] = 100.0
+			st.parts.erase(st.car)
 			_toast("Mashina ta'mirlandi")
-			_refresh(), hp < 99.5)
+			_refresh(), hp < 99.5 or not pd.is_empty())
 	var hbs := HFlowContainer.new()
 	var oil: float = float(st.oil.get(st.car, 0.0))
 	var oil_p: int = main.econ.price(250000)
