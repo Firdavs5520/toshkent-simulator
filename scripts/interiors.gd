@@ -15,6 +15,7 @@ const SignPad = preload("res://scripts/sign_pad.gd")
 const MetroStation = preload("res://scripts/metro_station.gd")
 const HomeFlat = preload("res://scripts/home_flat.gd")
 const ShayxRooms = preload("res://scripts/shayx_rooms.gd")
+const ServiceFlows = preload("res://scripts/service_flows.gd")
 
 const BASE := Vector3(16000, 0, 16000)
 const H := 4.2
@@ -71,6 +72,7 @@ var spots: Array = []             # {p: Vector3, r: float, t: String|Callable, c
 var seats: Array = []             # {p: Vector3, yaw: float, free: bool, table: Vector3, kind: String}
 var npcs := {}                    # nom -> Node3D
 var seated := false
+var flow = null                   # sartarosh/kiyim/sport qadamma-qadam jarayoni (service_flows.gd)
 var lock := false                 # surat/barmoq paytida harakat yo'q
 var panel_open := false
 var instant := false              # sinov: kutishlar va qorong'ilashish yo'q
@@ -237,7 +239,10 @@ func _do_enter(id: String) -> void:
 	seats.clear()
 	npcs.clear()
 	cafe.clear()
+	flow = ServiceFlows.new(self) if ServiceFlows.handles(id) else null
 	_build(id)
+	if flow:
+		flow.build(id, float(r["w"]), float(r["d"]))
 	_bound = f.bound
 	f.bound = 60000.0
 	f.position = origin + Vector3(0, 0.12, 3.4 if id == "dxm" else 1.9)
@@ -293,6 +298,9 @@ func leave_now() -> void:
 
 func _do_leave() -> void:
 	_close_panel()
+	if flow:
+		flow.on_leave()
+		flow = null
 	if dx.has("stage") and not String(dx["stage"]) in ["", "done", "have", "ticket"]:
 		main.hud.toast("Navbatingiz bekor bo'ldi: keyin qaytadan navbat olasiz", Color(1, 0.7, 0.35))
 		dx.clear()
@@ -2342,6 +2350,9 @@ func sit(s: Dictionary) -> void:
 	if String(s["kind"]) == "pc":
 		_start_quiz()
 		return
+	if String(s["kind"]) == "barber" and flow:
+		flow.barber_sat(s)
+		return
 	if inside in ["choyxona", "osh", "kabob"] and cafe.get("stage", "") == "":
 		_call_waiter()
 	elif inside in ["fastfud", "somsa"] and cafe.get("stage", "") == "carry":
@@ -2361,6 +2372,8 @@ func stand() -> void:
 	_seat = {}
 
 func _seat_prompt() -> String:
+	if flow and flow.busy():
+		return "Usta ishlayapti..."
 	match String(cafe.get("stage", "")):
 		"called", "cooking", "serving":
 			return "Ofitsiant kelyapti..."
@@ -2373,6 +2386,8 @@ func _seat_prompt() -> String:
 	return "E: Turish"
 
 func _seat_interact() -> void:
+	if flow and flow.busy():
+		return
 	match String(cafe.get("stage", "")):
 		"called", "cooking", "serving", "eat":
 			return
@@ -2617,7 +2632,9 @@ func _build_service(id: String, w: float, d: float) -> void:
 			for k in 2:
 				var fx := w / 2.0 - 0.8 - float(k) * 1.3
 				_box(Vector3(0.05, 2.2, 1.2), Vector3(fx - 0.6, 1.1, d - 0.8), _m(Color(0.3, 0.3, 0.32), 0.5), false)
-				_box(Vector3(1.2, 2.0, 0.03), Vector3(fx, 1.15, d - 1.42), _m(Color(0.45, 0.12, 0.14), 0.95), false)
+				var cur := _box(Vector3(1.2, 2.0, 0.03), Vector3(fx, 1.15, d - 1.42), _m(Color(0.45, 0.12, 0.14), 0.95), false)
+				if flow and k == 0:
+					flow.curtains.append(cur)
 				_cyl(0.015, 1.25, Vector3(fx, 2.2, d - 1.42), _m(Color(0.75, 0.76, 0.78), 0.3, 0.8)).rotation.z = PI / 2.0
 			_sign("KIYINISH XONASI", Vector3(w / 2.0 - 1.45, 2.45, d - 1.45), 22, Color(0.2, 0.2, 0.22), PI, false)
 			_npc(Vector3(-1.0, 0, 4.2), 0.3, "M_IdleShift")
@@ -2627,10 +2644,14 @@ func _build_service(id: String, w: float, d: float) -> void:
 			for i in 3:
 				var x := -3.4 + float(i) * 2.6
 				_barber_station(Vector3(x, 0, d), i)
-				var s := _barber_chair(Vector3(x, 0, d - 1.5), PI)
+				var s := _barber_chair(Vector3(x, 0, d - 1.5), 0.0)
 				if i != 1:
 					_seat_guest(s, ["M_Sit"])
-					_npc(Vector3(x + 0.6, 0, d - 1.3), PI - 0.5, "M_IdleShift", "", Color(0.95, 0.95, 0.95))
+					var bb := _npc(Vector3(x + 0.6, 0, d - 1.75), atan2(-0.6, 0.25), "M_Work", "", Color(0.95, 0.95, 0.95))
+					if not Humanoid.has_anim(bb, "M_Work"):
+						Humanoid.play(bb, "M_IdleShift")
+				else:
+					s["kind"] = "barber"
 			for i in 3:
 				var s2 := _chair(Vector3(-w / 2.0 + 0.8, 0, 2.0 + float(i) * 0.6), PI / 2.0, Color(0.3, 0.3, 0.32))
 				if i == 1:
@@ -2653,10 +2674,10 @@ func _build_service(id: String, w: float, d: float) -> void:
 		cz = 2.8
 		_box(Vector3(1.6, 1.0, 0.6), Vector3(w / 2.0 - 1.4, 0.5, cz), _m(Color(0.2, 0.2, 0.22), 0.4))
 		_npc(Vector3(w / 2.0 - 1.4, 0, cz + 0.6), PI, "M_IdleShift", who)
-		_spot(Vector3(w / 2.0 - 1.4, 0, cz - 0.9), 1.3, "E: %s bilan gaplashish" % who, func(): _service(id))
+		_spot(Vector3(w / 2.0 - 1.4, 0, cz - 0.9), 1.3, func(): return _talk_label(id, who), func(): _talk(id))
 	else:
 		_npc(Vector3(0, 0, cz + 0.7), PI, "M_IdleShift", who)
-		_spot(Vector3(0, 0, cz - 0.9), 1.5, "E: %s bilan gaplashish" % who, func(): _service(id))
+		_spot(Vector3(0, 0, cz - 0.9), 1.5, func(): return _talk_label(id, who), func(): _talk(id))
 	if id in ["hospital", "police", "post", "kino"]:
 		for i in 5:
 			var s3 := _chair(Vector3(-2.2 + float(i) * 0.55, 0, 3.5), 0.0, Color(0.3, 0.45, 0.55))
@@ -2752,6 +2773,17 @@ func _dress(id: String, w: float, d: float) -> void:
 	if id in ["hospital", "police", "post", "kino", "sartarosh", "kiyim"]:
 		_plant(Vector3(-w / 2.0 + 0.7, 0, 0.8))
 		_light(Vector3(0, H - 0.6, 1.5), 0.5, 6.0)
+
+func _talk(id: String) -> void:
+	if flow:
+		flow.talk(id)
+	else:
+		_service(id)
+
+func _talk_label(id: String, who: String) -> String:
+	if flow and String(flow.svc.get("stage", "")) == "pay":
+		return "E: Kassada to'lash"
+	return "E: %s bilan gaplashish" % who
 
 func _service(id: String) -> void:
 	var r: Dictionary = ROOMS[id]

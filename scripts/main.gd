@@ -401,6 +401,9 @@ func _boot() -> void:
 	elif "--animshots" in args:
 		await load("res://tools/anim/dxm_anim_shots.gd").run(self)
 		get_tree().quit()
+	elif "--flowshots" in args:
+		await load("res://tools/qa/service_flow_shots.gd").run(self)
+		get_tree().quit()
 	elif "--intershots" in args:
 		await _inter_shots()
 	elif "--shots" in args:
@@ -5773,6 +5776,7 @@ func _inter_test() -> void:
 		ok = ok and e
 		menus.hide_all()
 		interiors.leave_now()
+	ok = await _flow_test() and ok
 	# ish vaqti
 	state.hour = 22.0
 	var d0: int = state.day
@@ -5797,6 +5801,77 @@ func _inter_test() -> void:
 	interiors.instant = false
 	interiors.no_auto_enter = false
 	print("INTERTEST RESULT ", "OK" if ok else "FAIL")
+
+## Sartarosh, kiyim do'koni, sport zal: qadamma-qadam jarayon (service_flows.gd), to'lov kassada, chek SMS.
+func _flow_test() -> bool:
+	var HeroS = preload("res://scripts/hero.gd")
+	var hero0: Dictionary = state.hero
+	state.hero = HeroS.default_hero()
+	foot.set_hero(state.hero)
+	state.money = 3000000
+	state.energy = 100.0
+	state.hour = 12.0
+	var ok := true
+	# sartarosh: gaplashish -> kreslo -> buyurtma -> qirqish -> kassa
+	_place_on_foot(city.poi_nodes.get("sartarosh", Vector3.ZERO) + Vector3(2, 0.3, 0))
+	interiors.enter("sartarosh")
+	interiors._talk("sartarosh")
+	var bs: Dictionary = {}
+	for s in interiors.seats:
+		if s["kind"] == "barber":
+			bs = s
+	interiors.sit(bs)
+	await get_tree().create_timer(0.3).timeout
+	var bmenu: String = menus.cur
+	var m0: int = state.money
+	if menus.barber_order.is_valid():
+		menus.barber_order.call("hair", "kirpi", econ.price(60000), "Kirpi")
+	await get_tree().create_timer(0.6).timeout
+	var bst: String = interiors.flow.svc.get("stage", "")
+	var unpaid: bool = state.money == m0
+	interiors._talk("sartarosh")
+	await get_tree().create_timer(0.3).timeout
+	print("INTERTEST flow barber menu=", bmenu, " after_cut=", bst, " unpaid_before_till=", unpaid, " hair=", state.hero["hair"], " paid=", m0 - state.money, " stage='", interiors.flow.svc.get("stage", ""), "'")
+	ok = ok and bmenu == "shop_sartarosh" and bst == "pay" and unpaid and state.hero["hair"] == "kirpi" and m0 - state.money == econ.price(60000)
+	interiors.leave_now()
+	# kiyim: kiyinish xonasi -> tanlash -> kassa
+	_place_on_foot(city.poi_nodes.get("kiyim", Vector3.ZERO) + Vector3(2, 0.3, 0))
+	interiors.enter("kiyim")
+	interiors.flow.cabin_enter()
+	await get_tree().create_timer(0.2).timeout
+	var kmenu: String = menus.cur
+	var top0: String = state.hero["top"]
+	var top1: String = HeroS.TOPS[1][0] if HeroS.TOPS[0][0] == top0 else HeroS.TOPS[0][0]
+	if not menus._fit_try.is_empty():
+		menus._fit_try["hero"]["top"] = top1
+	var cost: int = menus._fit_cost()
+	menus._fit_pay = {"hero": (menus._fit_try["hero"] as Dictionary).duplicate(true), "cost": cost}
+	menus._close()
+	await get_tree().create_timer(0.3).timeout
+	var kst: String = interiors.flow.svc.get("stage", "")
+	m0 = state.money
+	interiors._talk("kiyim")
+	await get_tree().create_timer(0.3).timeout
+	print("INTERTEST flow fitting menu=", kmenu, " cost=", cost, " stage_after_cabin=", kst, " top=", state.hero["top"], " paid=", m0 - state.money)
+	ok = ok and kmenu == "shop_kiyim" and kst == "pay" and state.hero["top"] == top1 and m0 - state.money == cost and cost > 0
+	interiors.leave_now()
+	# sport: to'lov -> 3 mashq
+	_place_on_foot(city.poi_nodes.get("sport", Vector3.ZERO) + Vector3(2, 0.3, 0))
+	interiors.enter("sport")
+	var mu0 := float(state.hero["body"]["muscle"])
+	m0 = state.money
+	interiors._talk("sport")
+	await get_tree().create_timer(0.3).timeout
+	var gst: String = interiors.flow.svc.get("stage", "")
+	for k in ["lift", "mat", "bag"]:
+		interiors.flow.exercise(k)
+		await get_tree().create_timer(0.2).timeout
+	print("INTERTEST flow gym after_pay=", gst, " paid=", m0 - state.money, " muscle ", mu0, "->", state.hero["body"]["muscle"], " stage='", interiors.flow.svc.get("stage", ""), "'")
+	ok = ok and gst == "paid" and float(state.hero["body"]["muscle"]) > mu0 and m0 - state.money == econ.price(60000)
+	interiors.leave_now()
+	state.hero = hero0
+	foot.set_hero(hero0)
+	return ok
 
 ## Skrinshotlar: har xona o'yin kamerasidan va umumiy ko'rinish, DXM anketa va ID karta.
 func _inter_shots() -> void:
