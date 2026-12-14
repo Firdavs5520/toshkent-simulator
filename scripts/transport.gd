@@ -170,8 +170,8 @@ func _spawn_bus() -> void:
 	var glass := CarFactory.mat(Color(0.08, 0.12, 0.16), 0.1, 0.4)
 	var dark := CarFactory.mat(Color(0.05, 0.05, 0.06), 0.8)
 	var parts := [[Vector3(0, 1.55, 0), Vector3(2.5, 2.5, 11.0), body], [Vector3(0, 2.05, 0), Vector3(2.52, 0.95, 10.4), glass],
-		[Vector3(0, 2.0, 5.51), Vector3(2.3, 1.3, 0.04), glass], [Vector3(1.26, 1.2, 3.6), Vector3(0.04, 1.9, 1.1), glass],
-		[Vector3(1.26, 1.2, -1.0), Vector3(0.04, 1.9, 1.1), glass], [Vector3(0, 0.45, 0), Vector3(2.4, 0.3, 10.6), dark]]
+		[Vector3(0, 2.0, 5.51), Vector3(2.3, 1.3, 0.04), glass], [Vector3(-1.26, 1.2, 3.6), Vector3(0.04, 1.9, 1.1), glass],
+		[Vector3(-1.26, 1.2, -1.0), Vector3(0.04, 1.9, 1.1), glass], [Vector3(0, 0.45, 0), Vector3(2.4, 0.3, 10.6), dark]]
 	for pr in parts:
 		var mi := MeshInstance3D.new()
 		mi.mesh = CarFactory.box_mesh(pr[1])
@@ -191,7 +191,8 @@ func _spawn_bus() -> void:
 			w.position = Vector3(x, 0.5, z)
 			_bus.add_child(w)
 	var lbl := Label3D.new()
-	lbl.text = "%d" % (10 + randi() % 140)
+	var rn: int = main.tablo.next_route(_bus_stop) if main.tablo != null else -1
+	lbl.text = "%d" % (rn if rn > 0 else 10 + randi() % 140)
 	lbl.font_size = 90
 	lbl.pixel_size = 0.006
 	lbl.modulate = Color(1, 0.8, 0.2)
@@ -210,6 +211,39 @@ func _spawn_bus() -> void:
 			break
 	_bus.position = Vector3(pos.x, 0, pos.y)
 	_bus.rotation.y = rot
+	# haqiqiy xaritada: bekat oldidagi o'ng bo'lakda, eshiklar trotuar tomonda
+	if main.real_map and main.city.graph:
+		# avtobus katta yo'lda to'xtaydi (dublyor/xizmat yo'li tor): avval 2-darajali yo'l
+		var nr := _bus_road(_bus_stop)
+		if not nr.is_empty():
+			var d: Vector2 = nr["dir"]
+			var side := 1.0 if float(nr["off"]) >= 0.0 else -1.0
+			var rt := Vector2(-d.y, d.x) * side
+			var cw: float = main.city.graph.carriage_width(int(nr["edge"]))
+			var c: Vector2 = nr["point"] + rt * maxf(1.4, cw / 2.0 - 1.6)
+			var x := -Vector3(rt.x, 0, rt.y)
+			_bus.global_transform = Transform3D(Basis(x, Vector3.UP, x.cross(Vector3.UP)), Vector3(c.x, 0, c.y))
+
+## Avtobus to'xtaydigan yo'l: 32 m ichidagi kamida 6 m kenglikdagi eng yaqin yo'l (dublyor torligi uchun).
+func _bus_road(p: Vector2) -> Dictionary:
+	var g = main.city.graph
+	var best := {}
+	var bd := INF
+	for e in g.edges_near(p, 32.0):
+		if g.carriage_width(e) < 6.0:
+			continue
+		var line: PackedVector2Array = g.e_pts[e]
+		for i in line.size() - 1:
+			var q := Geometry2D.get_closest_point_to_segment(p, line[i], line[i + 1])
+			var d := q.distance_to(p)
+			if d < bd:
+				var dir := (line[i + 1] - line[i]).normalized()
+				var off := (p - q).dot(Vector2(-dir.y, dir.x))
+				bd = d
+				best = {"edge": e, "point": q, "dir": dir, "off": off}
+	if best.is_empty():
+		best = g.nearest_road(p, 30.0, 1)
+	return best
 
 func _board_bus() -> void:
 	var st = main.state

@@ -49,6 +49,7 @@ const Bazaar = preload("res://scripts/chorsu_bazaar.gd")
 var decor
 var bazaar
 const UI = preload("res://scripts/ui_kit.gd")
+const BusTablo = preload("res://scripts/bus_tablo.gd")
 const Lang = preload("res://scripts/lang.gd")
 
 var city
@@ -81,6 +82,7 @@ var style
 var transport
 var places
 var interiors   # kiriladigan binolar (ichki xonalar)
+var tablo       # avtobus bekatlari: kelish tablosi va jadval (64)
 var street      # ko'cha manzaralari (supuruvchi, o'quvchilar, kursidagilar, kuryerlar)
 var crime
 var safety
@@ -259,6 +261,9 @@ func _boot() -> void:
 	world.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(world)
 	world.setup(self)
+	tablo = BusTablo.new()
+	add_child(tablo)
+	tablo.setup(self)
 	street = StreetScenes.new()
 	street.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(street)
@@ -411,6 +416,8 @@ func _boot() -> void:
 		_street_shots()
 	elif "--festshots" in args:
 		_fest_shots()
+	elif "--stopshots" in args:
+		_stop_shots()
 	elif "--haggletest" in args:
 		_haggle_test()
 	elif "--metrotest" in args:
@@ -2856,6 +2863,96 @@ func _street_shots() -> void:
 		for ch in n.get_children():
 			if ch.has_meta("ap"):
 				print("  anim ", (ch.get_meta("ap") as AnimationPlayer).current_animation, " ", ch.position)
+	get_tree().quit()
+
+## Bekat tablosi, jadval, bekatdagi taksichi va avtobus (64, 65): /tmp/stop_N.png
+func _stop_shots() -> void:
+	var only_taxi := OS.get_environment("STOP_ONLY") == "taxi"
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 8.2
+	state.money = 300000
+	_update_env(true)
+	_exit_car()
+	free_cam = true
+	await get_tree().create_timer(2.0).timeout
+	var pp := Vector2(foot.global_position.x, foot.global_position.z)
+	var best := Vector2.ZERO
+	var bd := INF
+	for st in city.doc["stations"]:
+		if st["kind"] != "bus":
+			continue
+		var p := Vector2(st["p"][0], st["p"][1])
+		if p.distance_to(pp) < bd:
+			bd = p.distance_to(pp)
+			best = p
+	var xf: Transform3D = tablo._place(best)
+	foot.global_position = xf.origin + xf.basis.z * 1.5 + Vector3(0, 0.3, 0)
+	tablo._t = 0.0
+	await get_tree().create_timer(2.5).timeout
+	print("STOP boards: ", tablo.boards.size(), " next route: ", tablo.next_route(best))
+	for k in tablo.boards:
+		print("  tablo: ", (tablo.boards[k]["rows"] as Label3D).text.replace("\n", " | "))
+	var o := xf.origin
+	var bz := xf.basis.z
+	var bx := xf.basis.x
+	cam.global_position = o + bz * 4.2 + bx * -1.2 + Vector3(0, 1.8, 0)
+	cam.look_at(o + bx * -1.2 + bz * 0.9 + Vector3(0, 2.1, 0), Vector3.UP)
+	await get_tree().create_timer(0.4).timeout
+	await _shot("/tmp/stop_0.png")
+	cam.global_position = o + bz * 0.6 + bx * 1.55 + Vector3(0, 1.5, 0)
+	cam.look_at(o + bx * 1.55 + bz * -0.74 + Vector3(0, 1.45, 0), Vector3.UP)
+	await get_tree().create_timer(0.3).timeout
+	await _shot("/tmp/stop_1.png")
+	# taksichi
+	street._t = 999.0
+	street.force = {"none": 1}
+	var sc: Dictionary = {}
+	for i in 10:
+		sc = street._spawn("taxi_stop", foot.global_position)
+		if not sc.is_empty():
+			break
+	if sc.is_empty():
+		print("STOP taxi FAIL")
+	else:
+		street.scenes.append(sc)
+		await get_tree().create_timer(1.0).timeout
+		var dv: Node3D = sc["driver"]
+		var n: Node3D = sc["node"]
+		cam.global_position = dv.global_position + n.global_transform.basis.z * -3.5 + n.global_transform.basis.x * -2.5 + Vector3(0, 1.7, 0)
+		cam.look_at(dv.global_position + Vector3(0, 1.1, 0), Vector3.UP)
+		await get_tree().create_timer(0.4).timeout
+		await _shot("/tmp/stop_2.png")
+		foot.global_position = dv.global_position + n.global_transform.basis.x * -1.5 + Vector3(0, 0.3, 0)
+		await get_tree().create_timer(0.3).timeout
+		print("STOP taxi prompt: ", street.prompt(foot.global_position))
+		for ch in n.get_children():
+			if ch is AnimatableBody3D:
+				for c2 in ch.get_children():
+					print("  taxi part ", c2.name, " ", (c2 as Node3D).global_position if c2 is Node3D else "")
+		var dst: Array = street._taxi_dest()
+		var m0 := int(state.money)
+		street._taxi_go(sc, dst, 20000, 2.0)
+		await get_tree().create_timer(1.5).timeout
+		print("STOP taxi paid ", m0 - int(state.money), " to ", dst, " now at ", foot.global_position)
+	# avtobus
+	foot.global_position = xf.origin + xf.basis.z * 0.5 + Vector3(0, 0.3, 0)
+	transport._bus_stop = best
+	await get_tree().create_timer(0.5).timeout
+	print("STOP bus prompt: ", transport.prompt(foot.global_position))
+	transport.interact()
+	transport._bus_t = 0.05
+	await get_tree().create_timer(1.0).timeout
+	print("STOP bus spawned: ", transport._bus != null)
+	if transport._bus:
+		var nr0: Dictionary = transport._bus_road(best)
+		print("STOP bus at ", transport._bus.global_position, " shelter ", xf.origin, " road pt ", nr0.get("point"), " off ", nr0.get("off"), " cw ", city.graph.carriage_width(int(nr0["edge"])), " best ", best, " stop ", transport._bus_stop)
+	if transport._bus:
+		var b: Node3D = transport._bus
+		cam.global_position = o + bz * -1.0 + bx * 9.0 + Vector3(0, 2.6, 0)
+		cam.look_at(b.global_position + Vector3(0, 1.4, 0), Vector3.UP)
+		await get_tree().create_timer(0.4).timeout
+		await _shot("/tmp/stop_3.png")
 	get_tree().quit()
 
 ## Bayram/to'y manzaralari (39, 71, 72, 74, 75): suratlar /tmp/fest_<tur>.png

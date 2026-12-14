@@ -11,10 +11,12 @@ const SpikeLog = preload("res://scripts/spike_log.gd")
 ## - 74: futbol kuni (places.matchday) muxlislar bayroq bilan stadionga yuradi, stadion shovqini
 ## - 75: to'y kuni 14:00-19:00 bezatilgan mashinalar korteji signal chalib o'tadi
 ## - 39: to'y kuni 17:30-23:30 ko'chada to'y dasturxoni, karnay-surnay
+## - 65: 7:00-23:30 bekat yonida taksi va haydovchi: "Qayoqqa, uka?", narxni savdolashib ketish mumkin
 ## Faqat haqiqiy xaritada. Hammasi o'yinchidan 45-120 m uzoqda paydo bo'ladi, 170 m dan uzoqlashsa yo'qoladi.
 
 const Humanoid = preload("res://scripts/humanoid.gd")
 const CarFactory = preload("res://scripts/car_factory.gd")
+const UI = preload("res://scripts/ui_kit.gd")
 const Interiors = preload("res://scripts/interiors.gd")
 const RoadGraph = preload("res://scripts/road_graph.gd")
 
@@ -61,7 +63,7 @@ func _sl_process(delta: float) -> void:
 		match String(s["kind"]):
 			"kids", "hayit", "fans":
 				_kids_step(s, delta)
-			"hayit_door", "navruz", "street_toy":
+			"hayit_door", "navruz", "street_toy", "taxi_stop":
 				_talk_step(s, delta)
 			"motorcade":
 				_motor_step(s, delta)
@@ -90,6 +92,8 @@ func wanted(h: float) -> Dictionary:
 		w["stool"] = 2
 	if h >= 8.0 and h < 23.0:
 		w["courier"] = 3
+	if h >= 7.0 and h < 23.5:
+		w["taxi_stop"] = 1
 	if not force.is_empty():
 		return force
 	var hol: String = String(main.acts.holiday) if main.acts != null else ""
@@ -156,6 +160,8 @@ func _spawn(kind: String, pp: Vector3) -> Dictionary:
 			return _spawn_motorcade(pp)
 		"roar":
 			return _spawn_roar()
+		"taxi_stop":
+			return _spawn_taxi_stop(pp)
 	return {}
 
 ## Stadion ichidan kelayotgan muxlislar shovqini (74).
@@ -893,6 +899,7 @@ func _spawn_motorcade(pp: Vector3) -> Dictionary:
 		spec["col"] = Color(0.97, 0.97, 0.96) if i == 0 else [Color(0.97, 0.97, 0.96), Color(0.08, 0.08, 0.09), Color(0.7, 0.72, 0.74)][_rng.randi() % 3]
 		var body := AnimatableBody3D.new()
 		body.sync_to_physics = false
+		body.add_to_group("motorcade")
 		var m: Node3D = CarFactory.build(spec)
 		body.add_child(m)
 		var cs := CollisionShape3D.new()
@@ -1014,11 +1021,17 @@ func prompt(pp: Vector3) -> String:
 		return ""
 	if not _gift_group(pp).is_empty():
 		return "E: bolalarga hayitlik berish (5 000 so'm)"
+	if not _taxi_near(pp).is_empty():
+		return "E: taksichi bilan gaplashish"
 	return ""
 
 func interact() -> bool:
 	if not visible or main.mode != "foot":
 		return false
+	var tx := _taxi_near(main.player_pos())
+	if not tx.is_empty():
+		_taxi_talk(tx)
+		return true
 	var s := _gift_group(main.player_pos())
 	if s.is_empty():
 		return false
@@ -1032,3 +1045,147 @@ func interact() -> bool:
 	main.hud.overhear("Bolalar", "Rahmat, aka! Hayit muborak!")
 	main.hud.toast("Obro' +2", Color(0.3, 1.0, 0.75))
 	return true
+
+# ---------- 65: bekatdagi taksichilar ----------
+
+const TAXI_CALLS := ["Qayoqqa, uka?", "Taksi kerakmi, aka? Arzon qilib beraman!", "Chilonzorga, Yunusobodga, ketdik!", "Qani, o'tiring, tez yetkazaman!"]
+
+func _spawn_taxi_stop(pp: Vector3) -> Dictionary:
+	if main.tablo == null or not ("doc" in main.city):
+		return {}
+	var p2 := Vector2(pp.x, pp.z)
+	var cands := []
+	for st in main.city.doc["stations"]:
+		if st["kind"] != "bus":
+			continue
+		var p := Vector2(st["p"][0], st["p"][1])
+		var d := p.distance_to(p2)
+		if d > 35.0 and d < 130.0:
+			cands.append(p)
+	if cands.is_empty():
+		return {}
+	var p: Vector2 = cands[_rng.randi() % cands.size()]
+	var xf: Transform3D = main.tablo._place(p)
+	if xf.origin == Vector3.INF:
+		return {}
+	var root := Node3D.new()
+	add_child(root)
+	root.global_transform = xf
+	var g = main.city.graph
+	var nr: Dictionary = g.nearest_road(p, 30.0, 1)
+	var sw: float = g.e_sw[int(nr["edge"])]
+	var edge := maxf(sw, 2.5) * 0.65 + 0.7
+	# taksi bekatdan biroz oldinda, yo'l chetida
+	var spec: Dictionary = CarFactory.SPECS[0].duplicate()
+	spec["col"] = Color(0.98, 0.98, 0.97)
+	var body := AnimatableBody3D.new()
+	body.sync_to_physics = false
+	body.add_child(CarFactory.build(spec, true))
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(float(spec["W"]), 1.2, float(spec["L"]))
+	cs.shape = bs
+	cs.position.y = 0.9
+	body.add_child(cs)
+	root.add_child(body)
+	body.position = Vector3(7.5, -main.city.Y_WALK, edge + 1.1)
+	body.rotation.y = -PI / 2.0
+	var drv := _person(false, 1 + _rng.randi() % 2, [Color(0.25, 0.3, 0.4), Color(0.85, 0.85, 0.8), Color(0.3, 0.25, 0.2)][_rng.randi() % 3])
+	root.add_child(drv)
+	drv.position = Vector3(5.3, 0, edge - 0.5)
+	drv.rotation.y = 0.0
+	_anim(drv, ["M_IdleShift"])
+	# tomidagi "TAKSI" belgisi (shashka)
+	var sign := _mesh(body, _box(Vector3(0.62, 0.2, 0.26)), Vector3(0, CarFactory.roof_height(spec) + 0.2, -0.2), CarFactory.glow(Color(1.0, 0.82, 0.15), 0.8))
+	for sx in [-1.0, 1.0]:
+		var tl := Label3D.new()
+		tl.text = "TAKSI"
+		tl.font_size = 48
+		tl.pixel_size = 0.004
+		tl.modulate = Color(0.08, 0.08, 0.08)
+		tl.outline_size = 0
+		tl.position = Vector3(0, 0, sx * 0.135)
+		tl.rotation.y = 0.0 if sx > 0 else PI
+		sign.add_child(tl)
+	return {"kind": "taxi_stop", "node": root, "driver": drv, "said": 0.0, "far": 180.0, "pairs": [["Taksichi", TAXI_CALLS]], "busy": false}
+
+func _taxi_near(pp: Vector3) -> Dictionary:
+	if main.mode != "foot":
+		return {}
+	for s in scenes:
+		if String(s["kind"]) == "taxi_stop" and not s.get("busy", false):
+			if (s["driver"] as Node3D).global_position.distance_to(pp) < 3.0:
+				return s
+	return {}
+
+## Manzil: belgilangan nuqta bo'lsa unga yaqin bekat, bo'lmasa 1.5-4 km uzoqdagi tuman.
+func _taxi_dest() -> Array:
+	var pp: Vector3 = main.player_pos()
+	var p2 := Vector2(pp.x, pp.z)
+	var stops: Array = main.city.bus_stops
+	if stops.is_empty():
+		return []
+	var aim := Vector2.INF
+	var nm := ""
+	if main.waypoint != null:
+		aim = main.waypoint
+		nm = "belgilangan joy"
+	else:
+		var far := []
+		for lb in main.city.labels:
+			var d: float = (lb[1] as Vector2).distance_to(p2)
+			if d > 1500.0 and d < 4000.0:
+				far.append(lb)
+		if far.is_empty():
+			return []
+		var pick: Array = far[_rng.randi() % far.size()]
+		aim = pick[1]
+		nm = String(pick[0])
+	var best: Vector2 = stops[0]
+	var bd := INF
+	for b in stops:
+		var d: float = (b as Vector2).distance_to(aim)
+		if d < bd:
+			bd = d
+			best = b
+	return [best, nm]
+
+func _taxi_talk(s: Dictionary) -> void:
+	var dst := _taxi_dest()
+	if dst.is_empty():
+		main.hud.overhear("Taksichi", "Bugun uzoqqa bormayman, uka.")
+		return
+	var pp: Vector3 = main.player_pos()
+	var km: float = (dst[0] as Vector2).distance_to(Vector2(pp.x, pp.z)) / 1000.0 * 1.3
+	var price := int(main.econ.price(8000.0 + km * 3500.0) / 1000.0) * 1000
+	s["busy"] = true
+	var q := [["Taksichi", "Qayoqqa, uka?"], ["Siz", "%s tomonga." % String(dst[1]).capitalize()], ["Taksichi", "%s so'm bo'ladi. Ketdikmi?" % UI.fmt(price)]]
+	main.story.ask(q, "Arzonroq bo'lmaydimi?", "Ketdik", func(i: int):
+		if i == 1:
+			_taxi_go(s, dst, price, km)
+			return
+		if _rng.randf() < 0.65:
+			var np := int(price * _rng.randf_range(0.8, 0.88) / 1000.0) * 1000
+			main.story.ask([["Taksichi", "Mayli, siz uchun %s. Faqat yo'lda gaplashib boramiz!" % UI.fmt(np)]], "Kerak emas", "Ketdik", func(j: int):
+				if j == 1:
+					_taxi_go(s, dst, np, km)
+				else:
+					s["busy"] = false)
+		else:
+			main.story.ask([["Taksichi", "Arzon bo'lmaydi, uka, benzin qimmat! %s, oxirgi narx." % UI.fmt(price)]], "Kerak emas", "Ketdik", func(j: int):
+				if j == 1:
+					_taxi_go(s, dst, price, km)
+				else:
+					s["busy"] = false))
+
+func _taxi_go(s: Dictionary, dst: Array, price: int, km: float) -> void:
+	var st = main.state
+	if int(st.money) < price:
+		main.hud.overhear("Taksichi", "Pulingiz yetmaydi-ku, uka...")
+		s["busy"] = false
+		return
+	st.add_money(-price, "Taksi (bekatdan)")
+	st.stats["taxi"] = int(st.stats.get("taxi", 0)) + 1
+	var to: Vector2 = dst[0]
+	main.transport._travel(Vector3(to.x, 0.3, to.y), km / 28.0 + 0.05, "Taksi manzilga yetkazdi")
+	s["done"] = true
