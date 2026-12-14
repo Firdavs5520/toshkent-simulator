@@ -115,6 +115,7 @@ func build() -> void:
 	stats["landmarks"] = landmarks.stats
 	_build_plazas()
 	_map_data_osm()
+	_near_stop(Vector2.ZERO, 0.0)     # bekat to'rini asosiy oqimda quramiz (fon oqimlar faqat o'qiydi)
 	_areas_global()
 	_water_global()
 	_lamps_init()
@@ -445,6 +446,8 @@ render_mode cull_disabled;
 // UV.x = chap chetdan qatorlar soni bo'yicha (0..n), UV.y = boshidan metr.
 // UV2.x = qatorlar soni n (0 = chorraha, chiziqsiz), UV2.y = teskari yo'nalishli qatorlar c (+100 = chiziqli).
 // CUSTOM0 = (uzunlik, boshi: 1 zebra 2 stop, oxiri: 1 zebra 2 stop, qator eni)
+// UV2.y ning mingliklari = yo'l turi (Shayxontohur): 0 eski umumiy, 1 hovli yo'li (tuproq/shag'al), 2 tor ko'cha
+// eski asfalt, 3 mahalla ko'chasi, 4 o'rta ko'cha (o'chgan chiziq), 5 katta prospekt (yangi), 6 beton plita, 7 tosh yo'l.
 uniform sampler2D noise : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D nrm : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D agg : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -459,29 +462,43 @@ void vertex() {
 }
 float band(float x, float c, float w) { return step(abs(x - c), w * 0.5); }
 float nz(vec2 p) { return clamp((pow(texture(noise, p).r, 1.0 / 2.2) - 0.24) / 0.07, 0.0, 1.0); }
+float h21(vec2 p) { p = mod(p, 289.0); return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// silliq qiymat shovqini, p metr / o'lcham (tekstura emas: o'lcham aniq boshqariladi)
+float vn(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
 void fragment() {
 	// asfalt: tosh donachalari (aggregate) 2 masshtabda + katta dog'lar
 	vec3 ag = texture(agg, wp.xz * 0.35).rgb * 0.6 + texture(agg, wp.xz * 0.083 + 0.37).rgb * 0.4;
 	float macro = texture(noise, wp.xz * 0.012).r;
 	vec3 base = ag * (0.86 + macro * 0.55);
 	float n = u2.x;
+	float cls = floor(u2.y / 1000.0 + 0.001);
+	float u2y = u2.y - cls * 1000.0;
+	float xm = wp.x;
+	float v = wp.z;
+	float W = 0.0;
+	float edge = 99.0;
+	float lane = 0.5;
 	float mh_out = 0.0;
 	float oil_out = 0.0;
 	float marks = 0.0;
 	float yellow = 0.0;
 	if (n > 0.5) {
-		bool lined = u2.y >= 99.5;
-		float c = lined ? u2.y - 100.0 : u2.y;
+		bool lined = u2y >= 99.5;
+		float c = lined ? u2y - 100.0 : u2y;
 		float lw = c0.w;
 		float L = c0.x;
-		float xm = UV.x * lw;
-		float W = n * lw;
-		float v = UV.y;
-		float lane = fract(UV.x);
+		xm = UV.x * lw;
+		W = n * lw;
+		v = UV.y;
+		lane = fract(UV.x);
 		// qayta asfaltlangan bo'laklar: 40-120 m uzunlikda, ko'ndalang choki bilan (yangisi to'qroq, eskisi och kulrang)
 		float sec_id = floor(v / 55.0);
 		float sec_r = fract(sin(sec_id * 17.31 + floor(wp.x / 300.0) * 3.7 + floor(wp.z / 300.0) * 1.3) * 4375.85);
 		float age = sec_r;                       // 0 yangi .. 1 eski
+		if (cls > 4.5 && cls < 5.5) age = sec_r * 0.45;          // prospekt: yangi qora asfalt
+		else if (cls > 3.5 && cls < 4.5) age = 0.35 + 0.65 * sec_r;
+		else if (cls > 1.5) age = 0.65 + 0.35 * sec_r;            // mahalla, tor ko'cha: eski
 		base *= mix(0.78, 1.12, age);
 		base = mix(base, base * vec3(1.0, 0.98, 0.94), age * 0.4);
 		float sf = fract(v / 55.0);
@@ -509,7 +526,7 @@ void fragment() {
 		float mr = fract(sin(dot(mc + floor(wp.xz / 211.0), vec2(41.3, 289.1))) * 15731.7);
 		float mh = 0.0;
 		float mhr = 0.0;
-		if (mr > 0.55 && n > 0.5) {
+		if (mr > 0.55 && n > 0.5 && (cls < 0.5 || (cls > 1.5 && cls < 5.5))) {
 			vec2 mcen = vec2((mc.x + 0.3 + 0.4 * fract(mr * 7.0)) * lw, (mc.y + 0.5) * 38.0);
 			float d = length(vec2(xm, v) - mcen);
 			mh = 1.0 - step(0.34, d);
@@ -524,7 +541,7 @@ void fragment() {
 		mh_out = mh;
 		oil_out = oil;
 		// bordyur yonidagi chang va qum
-		float edge = min(xm, W - xm);
+		edge = min(xm, W - xm);
 		float gut = 1.0 - smoothstep(0.0, 0.7, edge);
 		base = mix(base, vec3(0.4, 0.37, 0.32) * (0.8 + 0.4 * nz(wp.xz * 0.5)), gut * 0.55);
 		base *= 1.0 - 0.25 * gut * step(0.72, nz(wp.xz * 1.7 + 4.0));
@@ -567,20 +584,96 @@ void fragment() {
 		if (sa > 1.5 && v > 5.0 && v < 5.45 && xm < c * lw) marks += 1.0;
 		if (sb > 1.5 && v < L - 5.0 && v > L - 5.45 && xm > c * lw) marks += 1.0;
 	}
-	// yoriqlar (faqat eski joylarda)
+	// yoriqlar (faqat eski joylarda; mahalla va tor ko'chalarda hamma joyda)
 	float old_a = smoothstep(0.5, 0.7, nz(wp.xz * 0.011 + 7.0));
+	if (cls > 1.5 && cls < 3.5) old_a = max(old_a, 0.8);
+	if (cls > 4.5 && cls < 5.5) old_a *= 0.3;
 	float cr = 1.0 - smoothstep(0.0, 0.018, abs(nz(wp.xz * 0.09) - 0.5));
 	base *= 1.0 - 0.3 * cr * old_a;
+	float rough = 0.9;
+	vec3 dirt = vec3(0.5, 0.4, 0.28) * (0.8 + 0.3 * vn(wp.xz / 6.0)) * (0.9 + 0.2 * texture(agg, wp.xz * 0.7).r * 2.0);
+	// --- yo'l turlari (Shayxontohur) ---
+	if (cls > 1.5 && cls < 3.5) {
+		// yoriqlarda o't (36), ustma-ust yotqizilgan qatlamlar: chekkada pastki eski qatlam ko'rinadi (37)
+		float gr = cr * old_a * step(0.55, vn(wp.xz / 1.5 + 8.0));
+		base = mix(base, vec3(0.2, 0.27, 0.1) * (0.8 + 0.4 * vn(wp.xz / 0.3)), gr * 0.75);
+		// chekka uvalanib tuproqqa o'tadi (3): notekis chiziq, ichkarisida qora sinish chizig'i, ust qatlam pog'onasi
+		float jag = 0.04 + 1.1 * vn(wp.xz / 2.5 + 2.7) * vn(wp.xz / 7.0 + 0.4) + 0.14 * vn(wp.xz / 0.35);
+		float lay = jag + 0.12 + 0.5 * vn(wp.xz / 4.0 + 6.1);
+		base = mix(base, base * 1.18 + 0.03, (1.0 - step(lay, edge)) * step(jag, edge) * 0.6);
+		float rim = smoothstep(jag - 0.06, jag, edge) * (1.0 - smoothstep(jag, jag + 0.05, edge));
+		base = mix(base, vec3(0.07), rim * 0.55);
+		float out_ = 1.0 - step(jag, edge);
+		base = mix(base, dirt * mix(1.0, 0.86, step(0.6, texture(agg, wp.xz * 0.6).r * 2.0)), out_);
+		rough = mix(rough, 1.0, out_);
+		marks *= 1.0 - out_;
+	} else if (cls > 5.5 && cls < 6.5) {
+		// beton plitalar (4): 1.5 x 3 m (eniga 2 qator), choklari tuproq/o't, har plita o'z rangi, ba'zisi yorilgan, cho'kkan
+		vec2 sc = vec2(xm / max(W * 0.5, 1.0), v / 3.0);
+		if (n < 0.5) sc = wp.xz / vec2(1.5, 3.0);
+		vec2 id = floor(sc);
+		vec2 f = fract(sc);
+		float hr = fract(sin(dot(id + floor(wp.xz / 500.0), vec2(27.1, 61.7))) * 43758.5);
+		vec3 con = vec3(0.5, 0.49, 0.46) * (0.78 + 0.3 * hr) * (0.85 + 0.3 * texture(agg, wp.xz * 0.5).r * 2.0);
+		con = mix(con, con * vec3(0.78, 0.76, 0.72), smoothstep(0.2, 0.6, vn(wp.xz / 3.0) * vn(wp.xz / 9.0 + 2.0)));
+		float jw = 0.025 + 0.02 * hr;
+		float joint = 1.0 - step(jw, f.x) * step(f.x, 1.0 - jw) * step(jw * 0.5, f.y) * step(f.y, 1.0 - jw * 0.5);
+		float crk = step(0.84, hr) * (1.0 - smoothstep(0.0, 0.006, abs(f.y - 0.3 - 0.4 * f.x - 0.04 * sin(f.x * 23.0 + hr * 20.0))));
+		con *= 1.0 - 0.18 * step(0.88, hr);                      // cho'kkan, namli plita
+		base = mix(con, vec3(0.16, 0.14, 0.11), max(joint, crk * 0.8));
+		base = mix(base, vec3(0.22, 0.3, 0.12), joint * step(0.5, vn(wp.xz / 1.2)) * 0.7);
+		float out_ = 1.0 - step(0.06 + 0.45 * vn(wp.xz / 2.0), edge);
+		base = mix(base, dirt, out_);
+		rough = 0.86;
+		marks = 0.0;
+	} else if (cls > 6.5) {
+		// tosh yo'l (45): to'rtburchak toshlar qator-qator, choklarda tuproq, toshlar yeyilgan silliq
+		vec2 sc = vec2(xm / 0.18, v / 0.13);
+		if (n < 0.5) sc = wp.xz / vec2(0.18, 0.13);
+		sc.x += step(0.5, fract(floor(sc.y) * 0.5)) * 0.5;
+		vec2 id = floor(sc);
+		vec2 f = fract(sc);
+		float hr = fract(sin(dot(id, vec2(12.9898, 78.233))) * 43758.5453);
+		vec2 dd = min(f, 1.0 - f);
+		float stone = smoothstep(0.04, 0.14, min(dd.x, dd.y * 0.75));
+		vec3 sc_ = mix(vec3(0.42, 0.4, 0.37), vec3(0.56, 0.51, 0.44), hr) * (0.8 + 0.25 * vn(wp.xz / 4.0));
+		base = mix(vec3(0.2, 0.17, 0.13), sc_ * (0.85 + 0.15 * (1.0 - length(f - 0.5))), stone);
+		float out_ = 1.0 - step(0.06 + 0.5 * vn(wp.xz / 2.0 + 5.0), edge);
+		base = mix(base, dirt, out_);
+		rough = mix(0.95, 0.7, stone);
+		marks = 0.0;
+	} else if (cls > 0.5 && cls < 1.5) {
+		// hovli yo'li (5): shibalgan tuproq + shag'al, ikki g'ildirak izi, o'rtasida va chetida o'tlar
+		float gv = texture(agg, wp.xz * 0.6).r * 2.0;
+		vec3 g = mix(dirt, vec3(0.56, 0.53, 0.48) * (0.8 + 0.4 * gv), smoothstep(0.35, 0.75, vn(wp.xz / 5.0 + 4.0)) * 0.6);
+		g = mix(g, g * 0.7, step(0.62, gv) * 0.5);                  // yirik tosh
+		float lr = n > 0.5 ? UV.x / n : 0.5;
+		float rut = smoothstep(0.07, 0.02, abs(abs(lr - 0.5) - 0.15));
+		g = mix(g, g * 0.82 + vec3(0.02, 0.015, 0.0), rut * 0.6);
+		float hump = 1.0 - smoothstep(0.03, 0.08, abs(lr - 0.5));
+		float wz = vn(wp.xz / 2.5 + 3.0) * (0.5 + vn(wp.xz / 0.6 + 1.0));
+		float weeds = max(hump * smoothstep(0.45, 0.65, wz), (1.0 - smoothstep(0.1, 0.8, edge)) * smoothstep(0.4, 0.6, wz));
+		if (n < 0.5) weeds = smoothstep(0.7, 0.9, wz);
+		g = mix(g, vec3(0.22, 0.27, 0.11) * (0.7 + 0.5 * texture(agg, wp.xz * 1.7).r * 2.0), weeds * 0.75);
+		float pud = smoothstep(0.78, 0.82, vn(wp.xz / 4.0 + 5.5)) * (1.0 - hump);   // o'ra (chuqurcha), nam
+		g *= 1.0 - 0.25 * pud;
+		base = g;
+		rough = mix(1.0, 0.5, pud * wet);
+		marks = 0.0;
+	}
 	marks = clamp(marks, 0.0, 1.0);
 	marks *= 1.0 - 0.5 * old_a * smoothstep(0.4, 0.8, nz(wp.xz * 0.7));
 	float wear = smoothstep(0.35, 0.75, texture(noise, wp.xz * 0.9 + 3.1).g * 1.6);
+	if (cls > 4.5 && cls < 5.5) wear = 0.8 + 0.2 * wear;     // prospekt: yangi, yorqin bo'yoq (20, 51)
+	else if (cls > 3.5 && cls < 4.5) wear *= 0.45;             // o'rta ko'cha: o'chgan chiziqlar (2, 52)
 	// bo'yoq donador: tosh uchlari orasidan asfalt ko'rinadi
 	float grain = smoothstep(0.25, 0.55, texture(agg, wp.xz * 1.3).r * 2.2);
 	vec3 paint = mix(vec3(0.84, 0.84, 0.8), vec3(0.9, 0.72, 0.18), yellow);
 	float pa = marks * (0.45 + 0.4 * wear) * (0.55 + 0.45 * grain);
+	if (cls > 3.5 && cls < 4.5) pa *= 0.55 + 0.45 * smoothstep(0.3, 0.7, nz(wp.xz * 0.04 + 2.0));
 	ALBEDO = mix(base, paint, pa);
 	ALBEDO *= mix(1.0, 0.62, wet);
-	ROUGHNESS = mix(mix(0.9, 0.62, pa), 0.12, wet);
+	ROUGHNESS = mix(mix(rough, 0.62, pa), 0.12, wet * (cls > 0.5 && cls < 1.5 ? 0.3 : 1.0));
 	// lyuk temiri va moy dog'i silliqroq yaltiraydi
 	if (n > 0.5) { ROUGHNESS = mix(ROUGHNESS, 0.45, max(mh_out, oil_out * 0.6)); }
 	SPECULAR = mix(0.3, 0.55, wet);
@@ -1178,6 +1271,8 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 	var heads: Array[Transform3D] = []
 	var lamps_out: Array[Vector3] = []
 	var sig_x := {}               # material kaliti -> [Transform3D]
+	var mfence := _Mesh.new()     # prospekt o'rtasidagi yashil-oq temir panjara (1)
+	var ffaces := PackedVector3Array()
 	for ei in edges:
 		var e: int = ei
 		var full: PackedVector2Array = graph.e_pts[e]
@@ -1193,7 +1288,8 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 		var md: float = graph.e_med[e]
 		var sw: float = graph.e_sw[e]
 		var rank: int = graph.e_rank[e]
-		var lined := rank >= 2 or (f + bk) >= 3
+		var cls := road_cls(e)
+		var lined := (rank >= 2 or (f + bk) >= 3) and (cls == 0 or cls == 4 or cls == 5)
 		var a_sig: bool = graph.node_signal[graph.e_a[e]] == 1
 		var b_sig: bool = graph.node_signal[graph.e_b[e]] == 1
 		var a_j := _junction_of_node.has(graph.e_a[e])
@@ -1218,8 +1314,8 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 				fb = (1.0 if zebra and _zebra_ok(full, s1 - 1.5, e) else 0.0) + (2.0 if b_sig else 0.0)
 			if md > 0.0 and f > 0 and bk > 0:
 				# chap qatnov qismi (b -> a), o'ng (a -> b)
-				road.road_ribbon(line, -cw / 2.0, -md / 2.0, Y_ROAD, bk, bk, lw, lined, plen_real, fa if fa < 2.0 else fa, fb)
-				road.road_ribbon(line, md / 2.0, cw / 2.0, Y_ROAD, f, 0, lw, lined, plen_real, fa, fb)
+				road.road_ribbon(line, -cw / 2.0, -md / 2.0, Y_ROAD, bk, bk, lw, lined, plen_real, fa if fa < 2.0 else fa, fb, cls)
+				road.road_ribbon(line, md / 2.0, cw / 2.0, Y_ROAD, f, 0, lw, lined, plen_real, fa, fb, cls)
 				if md >= 3.0:
 					med.ribbon(line, -md / 2.0 + 0.25, md / 2.0 - 0.25, 0.26)
 				curb.ribbon(line, -md / 2.0, -md / 2.0 + 0.25, 0.27)
@@ -1227,7 +1323,19 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 				if md < 3.0:
 					curb.ribbon(line, -md / 2.0 + 0.25, md / 2.0 - 0.25, 0.27)
 			else:
-				road.road_ribbon(line, -cw / 2.0, cw / 2.0, Y_ROAD, f + bk, bk, lw, lined, plen_real, fa, fb)
+				road.road_ribbon(line, -cw / 2.0, cw / 2.0, Y_ROAD, f + bk, bk, lw, lined, plen_real, fa, fb, cls)
+				if cls == 5 and f >= 2 and bk >= 2 and md == 0.0:
+					# o'rtadagi qo'sh chiziq ustida past panjara; chorraha oldidan 6 m ochiq qoladi
+					var off := (float(bk) - float(f)) * lw * 0.5
+					var q0 := 6.0 if pi == 0 else 0.0
+					var q1 := plen_real - (6.0 if pi == npieces - 1 else 0.0)
+					if q1 - q0 > 4.0:
+						var fl := RoadGraph.offset_line(_sub(line, q0, q1), off)
+						for i in fl.size() - 1:
+							mfence.fence_panel(fl[i], fl[i + 1], Y_ROAD, Y_ROAD + 0.95)
+							var A := Vector3(fl[i].x, 0.0, fl[i].y); var B := Vector3(fl[i + 1].x, 0.0, fl[i + 1].y)
+							var U := Vector3(0, 1.1, 0)
+							ffaces.append_array([A, B, B + U, A, B + U, A + U])
 			if sw > 0.0:
 				# trotuar faqat boshqa ko'chaning qatnov qismiga tushmagan bo'laklarda (ikki qismli ko'chalar,
 				# yaqin parallel yo'llar): ilgari to'g'ri yo'l ustida baland trotuar paydo bo'lardi
@@ -1235,6 +1343,21 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 					for run in _walk_runs(line, side * (cw / 2.0 + sw * 0.5), side * (cw / 2.0 + 0.1), side * (cw / 2.0 + sw), e):
 						var sl := _sub(line, run.x, run.y)
 						var cm: _Mesh = curb_bw if rank <= 2 else curb
+						if cls == 5:
+							# prospektda trotuar chetida past yashil-oq panjara (1): chorraha va bekat oldida ochiq
+							var fl := RoadGraph.offset_line(sl, side * (cw / 2.0 + 0.4))
+							var ja: Vector2 = graph.node_pos[graph.e_a[e]]
+							var jb: Vector2 = graph.node_pos[graph.e_b[e]]
+							for i in fl.size() - 1:
+								var sa_: Vector2 = fl[i]
+								var sb_: Vector2 = fl[i + 1]
+								var mid_ := (sa_ + sb_) * 0.5
+								if mid_.distance_to(ja) < cut.x + 9.0 or mid_.distance_to(jb) < cut.y + 9.0 or _near_stop(mid_, 22.0):
+									continue
+								mfence.fence_panel(sa_, sb_, Y_WALK, Y_WALK + 0.9)
+								var A := Vector3(sa_.x, 0.0, sa_.y); var B := Vector3(sb_.x, 0.0, sb_.y)
+								var U := Vector3(0, 1.2, 0)
+								ffaces.append_array([A, B, B + U, A, B + U, A + U])
 						if side > 0.0:
 							walk.ribbon(sl, cw / 2.0 + 0.2, cw / 2.0 + sw, Y_WALK)
 							cm.ribbon(sl, cw / 2.0, cw / 2.0 + 0.2, Y_WALK + 0.01)
@@ -1278,7 +1401,7 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 		var idx := Geometry2D.triangulate_polygon(poly)
 		if idx.is_empty():
 			continue
-		jm.tris(poly, idx, Y_ROAD - 0.002)
+		jm.tris(poly, idx, Y_ROAD - 0.002, _junction_cls(int(j["n"])))
 		var corner := _junction_corners(int(j["n"]))
 		if corner.size() >= 3:
 			# burchak plitkasi = qobiq minus barcha qatnov qismlari (yo'l ustida plitka qolmasin, z-fighting bo'lmasin)
@@ -1294,6 +1417,13 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 		if mi:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.set_meta("lamps", lamps_out)
+	if not mfence.v.is_empty():
+		var fmi := _add_mesh(node, mfence.commit(), _median_fence_mat(), false)
+		if fmi:
+			fmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var fc: PackedVector3Array = node.get_meta("faces", PackedVector3Array())
+		fc.append_array(ffaces)
+		node.set_meta("faces", fc)
 	_mm(node, poles, pole_mesh, pole_mat)
 	_pole_ads(node, k, poles)
 	_mm(node, heads, head_mesh, lamp_mat)
@@ -2493,6 +2623,60 @@ func _wall_noise_tex() -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
+var _mfence_mat: StandardMaterial3D
+
+var _stop_grid := {}
+
+## Bekat yaqinmi (64 m katakli to'r, birinchi chaqiruvda quriladi).
+func _near_stop(p: Vector2, r: float) -> bool:
+	if _stop_grid.is_empty():
+		_stop_grid[Vector2i(1 << 30, 0)] = []
+		for q in bus_stops:
+			var q2: Vector2 = q
+			var kk := Vector2i(floori(q2.x / 64.0), floori(q2.y / 64.0))
+			if not _stop_grid.has(kk):
+				_stop_grid[kk] = []
+			(_stop_grid[kk] as Array).append(q2)
+	var c := Vector2i(floori(p.x / 64.0), floori(p.y / 64.0))
+	for dx in range(-1, 2):
+		for dy in range(-1, 2):
+			for q in _stop_grid.get(c + Vector2i(dx, dy), []):
+				if (q as Vector2).distance_to(p) < r:
+					return true
+	return false
+
+## Prospekt o'rtasidagi past panjara (Toshkentdagidek): yashil chiviqlar, har 2 m da oq ustun, tepasi oq quvur.
+func _median_fence_mat() -> StandardMaterial3D:
+	if _mfence_mat:
+		return _mfence_mat
+	var img := Image.create(128, 64, true, Image.FORMAT_RGBA8)
+	var green := Color(0.16, 0.42, 0.24)
+	var white := Color(0.88, 0.88, 0.84)
+	for y in 64:
+		for x in 128:
+			var c := Color(0, 0, 0, 0)
+			if (x % 9) < 2 and y > 4 and y < 58:
+				c = green
+			if (y > 24 and y < 28) or (y > 52 and y < 56):
+				c = green.darkened(0.1)
+			if y <= 4:
+				c = white
+			if x < 5 or y >= 58:
+				c = white
+			img.set_pixel(x, y, c)
+	img.generate_mipmaps()
+	var s := StandardMaterial3D.new()
+	s.albedo_texture = ImageTexture.create_from_image(img)
+	s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	s.alpha_scissor_threshold = 0.5
+	s.cull_mode = BaseMaterial3D.CULL_DISABLED
+	s.uv1_scale = Vector3(0.5, 1.0, 1.0)
+	s.metallic = 0.3
+	s.roughness = 0.5
+	_mfence_mat = s
+	return s
+
+
 ## Panjara: vertikal temir chiviqlar (alfa), 1 m = 1 UV.
 func _fence_tex() -> ImageTexture:
 	var img := Image.create(64, 64, true, Image.FORMAT_RGBA8)
@@ -2509,6 +2693,51 @@ func _fence_tex() -> ImageTexture:
 var verge_mat: ShaderMaterial
 var plank_mesh: BoxMesh
 ## Eski shahar tor ko'chalari (road_graph OLD_CITY, trotuarsiz): qatnov qismidan devorgacha shibbalangan
+## Shayxontohur tumani (Taxtapul, Hazrati Imom, Chorsu, maqbaralar): yo'l turlari shu yerda alohida ko'rinadi.
+const SHX := Rect2(900.0, 500.0, 3800.0, 3200.0)
+var _cls_cache := PackedInt32Array()
+
+## Yo'l turi (shader UV2.y mingliklari): 0 umumiy (tumandan tashqari), 1 hovli yo'li, 2 tor ko'cha eski asfalt,
+## 3 mahalla ko'chasi, 4 o'rta ko'cha, 5 katta prospekt, 6 beton plitali tor ko'cha, 7 tosh yo'l.
+func road_cls(e: int) -> int:
+	if _cls_cache.size() != graph.edge_count():
+		_cls_cache.resize(graph.edge_count())
+		_cls_cache.fill(-1)
+	if _cls_cache[e] >= 0:
+		return _cls_cache[e]
+	var c := 0
+	var p: Vector2 = graph.e_pts[e][0]
+	if SHX.has_point(p):
+		var rank: int = graph.e_rank[e]
+		var h := (e * 2654435761) % 100
+		if rank >= 4:
+			c = 5
+		elif rank >= 2:
+			c = 4
+		elif rank == 1:
+			c = 3
+		elif _is_old_lane(e) or graph.e_sw[e] == 0.0:
+			# nomsiz = hovli/xizmat yo'li: yarmi tuproq-shag'al (5); nomli tor ko'cha: eski asfalt, beton plita yoki tosh (4, 45)
+			if graph.e_name[e] == "":
+				c = 1 if h < 55 else 2
+			else:
+				c = 2 if h < 60 else (6 if h < 88 else 7)
+	_cls_cache[e] = c
+	return c
+
+
+## Chorraha asfalti: eng katta ko'chaning turi (tuproq/plita/tosh yo'llar orasida esa eski asfalt emas, o'sha tur).
+func _junction_cls(n: int) -> int:
+	var best := -1
+	var bc := 0
+	for e in graph.node_edges[n]:
+		var r: int = graph.e_rank[e]
+		if r > best:
+			best = r
+			bc = road_cls(e)
+	return bc
+
+
 ## tuproq chekka, bir tomonda beton labli ariq (suvi oqadi), ariq ustida taxta ko'prikchalar (33, 31).
 func _is_old_lane(e: int) -> bool:
 	return graph.e_rank[e] == 0 and graph.e_sw[e] == 0.0 and absf(graph.e_lw[e] - 2.45) < 0.01
@@ -3419,12 +3648,12 @@ class _Mesh:
 				_push(q[0], Vector3.UP, q[1], c)
 			acc += seg
 
-	func road_ribbon(line: PackedVector2Array, l: float, r: float, y: float, lanes: int, back: int, lw: float, lined: bool, total: float, za: float, zb: float) -> void:
+	func road_ribbon(line: PackedVector2Array, l: float, r: float, y: float, lanes: int, back: int, lw: float, lined: bool, total: float, za: float, zb: float, cls := 0) -> void:
 		var L := RoadGraph.offset_line(line, l)
 		var R := RoadGraph.offset_line(line, r)
 		var acc := 0.0
 		var u1 := float(lanes)
-		var t2 := Vector2(float(lanes), float(back) + (100.0 if lined else 0.0))
+		var t2 := Vector2(float(lanes), float(back) + (100.0 if lined else 0.0) + 1000.0 * cls)
 		var c0 := Vector4(total, za, zb, (r - l) / maxf(1.0, float(lanes)))
 		for i in line.size() - 1:
 			var seg := line[i].distance_to(line[i + 1])
@@ -3436,14 +3665,15 @@ class _Mesh:
 				_push(e[0], Vector3.UP, e[1], Color.WHITE, t2, c0)
 			acc += seg
 
-	func tris(poly: PackedVector2Array, idx: PackedInt32Array, y: float) -> void:
+	func tris(poly: PackedVector2Array, idx: PackedInt32Array, y: float, cls := 0) -> void:
+		var t2 := Vector2(0.0, 1000.0 * cls)
 		# har bir uchburchak yuqoriga qaratiladi (cap bilan bir xil qoida): teskari uchburchak
 		# cull_disabled materialda pastga qaragan normal bilan oqarib, chorrahalarda chiziqli bant berardi
 		for t in range(0, idx.size() - 2, 3):
 			var p0 := poly[idx[t]]; var p1 := poly[idx[t + 1]]; var p2 := poly[idx[t + 2]]
 			var order := [p0, p1, p2] if (p1 - p0).cross(p2 - p0) >= 0.0 else [p0, p2, p1]
 			for q: Vector2 in order:
-				_push(Vector3(q.x, y, q.y), Vector3.UP, Vector2.ZERO, Color.WHITE, Vector2.ZERO, Vector4.ZERO)
+				_push(Vector3(q.x, y, q.y), Vector3.UP, Vector2.ZERO, Color.WHITE, t2, Vector4.ZERO)
 
 	## Vertikal devor chiziq bo'ylab (bordyur, kanal qirg'og'i). face_right: normal o'ngga.
 	func wall(line: PackedVector2Array, off: float, y0: float, y1: float, face_right: bool) -> void:
