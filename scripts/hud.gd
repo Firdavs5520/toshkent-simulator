@@ -258,7 +258,8 @@ const ENAMEL := Color(0.957, 0.945, 0.91)
 const LRED := Color(0.847, 0.192, 0.169)
 const LYEL := Color(1.0, 0.824, 0.247)
 class Plate extends PanelContainer:
-	static var alpha := 0.9
+	static var alpha := 0.92
+	static var wx := 0        # 0 quruq, 1 yomg'ir (lavhada tomchilar, 18), 2 qor (tepada qor chizig'i, 19)
 	var white := false
 	var rivets := 4
 	var inner := true
@@ -311,6 +312,17 @@ class Plate extends PanelContainer:
 			var x := lerpf(-60.0, size.x + 60.0, _shine)
 			var a := 0.16 * sin(PI * _shine)
 			draw_colored_polygon(PackedVector2Array([Vector2(x, 3), Vector2(x + 26, 3), Vector2(x - 4, size.y - 3), Vector2(x - 30, size.y - 3)]), Color(1, 1, 1, a))
+		if wx == 1 and size.x > 60.0:
+			var hs := absi(hash(int(size.x) * 31 + int(size.y)))
+			for i in 3:
+				var q := Vector2(18.0 + float((hs >> (i * 5)) % 97) / 97.0 * (size.x - 36.0), 8.0 + float((hs >> (i * 7 + 3)) % 89) / 89.0 * (size.y - 16.0))
+				draw_circle(q, 2.4, Color(1, 1, 1, 0.16))
+				draw_circle(q + Vector2(-0.7, -0.7), 0.9, Color(1, 1, 1, 0.45))
+		elif wx == 2 and size.x > 60.0:
+			var sb2 := StyleBoxFlat.new()
+			sb2.bg_color = Color(0.97, 0.98, 1.0, 0.92)
+			sb2.set_corner_radius_all(3)
+			draw_style_box(sb2, Rect2(Vector2(6, -3), Vector2(size.x - 12, 5)))
 		# yengil yaltiroq: tepada ingichka och chiziq
 		draw_line(Vector2(10, 1.5), Vector2(size.x - 10, 1.5), Color(1, 1, 1, 0.22), 1.0, true)
 		if inner:
@@ -1586,6 +1598,7 @@ func _lavha_restyle() -> void:
 	# ko'cha lavhasi: xaritaning o'ng yonida, pastda
 	UI.anchor(street_box, 0, 1, 0, 1, SM + LMW + 16, -SM - 120, SM + LMW + 16 + 700, -SM)
 	var sp := Plate.new(Vector4(20, 12, 24, 12), false, 2)
+	lav_street_plate = sp
 	sp.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var shb := HBoxContainer.new()
 	shb.add_theme_constant_override("separation", 14)
@@ -1646,6 +1659,9 @@ func _lavha_restyle() -> void:
 	clock_l.add_theme_font_override("font", UI.hud_font("num"))
 	clock_l.add_theme_font_size_override("font_size", 19)
 	clock_l.add_theme_color_override("font_color", ENAMEL)
+	lav_hol = _HolMark.new()
+	lav_hol.visible = false
+	clock_row.add_child(lav_hol)
 	for c in cluster.get_children():
 		if c is Control:
 			c.size_flags_horizontal = Control.SIZE_SHRINK_END
@@ -1681,6 +1697,12 @@ func _lavha_restyle() -> void:
 	UI.anchor(dmg_sil, 1, 1, 1, 1, -SM - 690, -SM - 150, -SM - 610, -SM - 20)
 	UI.anchor(sig_icon, 1, 1, 1, 1, -SM - 690, -SM - 250, -SM - 620, -SM - 160)
 
+var lav_hol: Control        # 67: bayram belgisi
+var lav_street_plate: Plate
+var _lav_near_t := 0.0
+var _lav_heritage := ""
+var _lav_metro := false
+const HERITAGE := ["hazrati_imom", "kokaldosh", "taxtapul", "hovendi", "kaldirgochbiy", "yunusxon", "minor"]
 var lav_num: Label          # 48: mavze raqami (oq kvadratda)
 var lav_num_box: Control
 var lav_wedge: Control      # 33: qidiruvda xarita chetidagi qizil-ko'k chiziq
@@ -1792,6 +1814,44 @@ func _lav_feed(dt: float) -> void:
 	g.lamps = L
 	g.tick(dt)
 
+## 52: tuman gerbi uslubidagi belgi (oq doirada tuman rangidagi girih yulduz).
+class _Emblem extends Control:
+	var col := Color(0.9, 0.7, 0.3)
+	func _init() -> void:
+		custom_minimum_size = Vector2(58, 58)
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		var c := size * 0.5
+		draw_circle(c, 28.0, ENAMEL)
+		draw_arc(c, 24.0, 0, TAU, 40, COB, 2.0, true)
+		UI.girih_star(self, c, 17.0, col.darkened(0.15))
+
+## 67: bayram belgisi: Navro'z = lola, Yangi yil = archa, hayitlar = oy-yulduz, Mustaqillik = bayroq ranglari.
+class _HolMark extends Control:
+	var kind := ""
+	func _init() -> void:
+		custom_minimum_size = Vector2(22, 22)
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		var c := size * 0.5
+		match kind:
+			"Yangi yil":
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -9), c + Vector2(7, 5), c + Vector2(-7, 5)]), Color(0.3, 0.8, 0.45))
+				draw_rect(Rect2(c + Vector2(-1.5, 5), Vector2(3, 4)), Color(0.6, 0.4, 0.2))
+				draw_circle(c + Vector2(0, -9), 1.8, LYEL)
+			"Navro'z":
+				draw_line(c + Vector2(0, 9), c + Vector2(0, -1), Color(0.35, 0.8, 0.4), 1.8)
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-5, -8), c + Vector2(0, -3), c + Vector2(5, -8), c + Vector2(4, 0), c + Vector2(-4, 0)]), LRED)
+			"Mustaqillik kuni":
+				draw_rect(Rect2(c + Vector2(-8, -6), Vector2(16, 4)), Color(0.2, 0.55, 0.9))
+				draw_rect(Rect2(c + Vector2(-8, -2), Vector2(16, 4)), Color.WHITE)
+				draw_rect(Rect2(c + Vector2(-8, 2), Vector2(16, 4)), Color(0.25, 0.7, 0.35))
+			_:
+				draw_arc(c + Vector2(-1, 0), 7.0, PI * 0.35, PI * 1.65, 18, LYEL, 2.4, true)
+				draw_circle(c + Vector2(5, -2), 1.8, LYEL)
+
 ## 33: qidiruvda xarita lavhasi chetida qizil-ko'k yo'l-yo'l chiziq (sekundiga 2,5 marta almashadi).
 class _WantedEdge extends Control:
 	var _ph := false
@@ -1868,8 +1928,45 @@ func _lav_refresh() -> void:
 	var m := rx.search(area_l.text)
 	if m != null:
 		digits = m.get_string(1)
+	# 53 / 55: tarixiy joy yonida jigarrang lavha, metro yonida qizil "M"
+	_lav_near_t -= 0.25
+	if _lav_near_t <= 0.0 and main.real_map:
+		_lav_near_t = 1.0
+		var p3: Vector3 = main.player_pos()
+		var pp := Vector2(p3.x, p3.z)
+		_lav_heritage = ""
+		var lm = main.city.get("landmarks")
+		if lm != null:
+			for it in lm.LIST:
+				if String(it[0]) in HERITAGE and lm.obbs.has(it[0]):
+					var o: Array = lm.obbs[it[0]]
+					if pp.distance_to(Vector2(float(o[0]), float(o[1]))) < 110.0:
+						_lav_heritage = String(it[3])
+						break
+		_lav_metro = false
+		for m2 in main.city.get("metro") if main.city.get("metro") != null else []:
+			if pp.distance_to(m2[1]) < 70.0:
+				_lav_metro = true
+				break
+		var brown := Color(0.42, 0.26, 0.14, Plate.alpha)
+		var want: Color = brown if _lav_heritage != "" else Color(COB, Plate.alpha)
+		if not lav_street_plate._sb.bg_color.is_equal_approx(want):
+			lav_street_plate._sb.bg_color = want
+			lav_street_plate.queue_redraw()
+	if _lav_heritage != "":
+		area_l.text = _lav_heritage
+	if _lav_metro:
+		digits = "M"
 	lav_num.text = digits
 	lav_num_box.visible = digits != ""
+	var nbs: StyleBoxFlat = (lav_num_box as Plate)._sb
+	var nbc := Color(LRED, 1.0) if _lav_metro else Color(ENAMEL, minf(1.0, Plate.alpha + 0.05))
+	if not nbs.bg_color.is_equal_approx(nbc):
+		nbs.bg_color = nbc
+		lav_num.add_theme_color_override("font_color", Color.WHITE if _lav_metro else COB_D)
+	# 56: uzun nom kesilmaydi, harflar biroz zichlashadi
+	var ln_: int = where_l.text.length()
+	where_l.add_theme_font_size_override("font_size", 19 if ln_ <= 22 else (16 if ln_ <= 30 else 14))
 	# 49: yangi ko'cha: lavha 0,2 s da almashadi
 	if where_l.text != _lav_last_street:
 		_lav_last_street = where_l.text
@@ -1880,6 +1977,37 @@ func _lav_refresh() -> void:
 		var tw := create_tween().set_parallel(true)
 		tw.tween_property(street_box, "modulate:a", 1.0, 0.2)
 		tw.tween_property(street_box, "position:x", float(street_box.get_meta("x0")), 0.2).set_ease(Tween.EASE_OUT)
+	# 129 / 204: sozlamalar
+	var hs: Dictionary = main.settings.data
+	var cp: bool = int(hs.get("hud_gauge", 0)) == 1
+	if lav_gauge.compact != cp:
+		lav_gauge.compact = cp
+		lav_gauge._back.queue_redraw()
+	var al := 1.0 - clampf(float(hs.get("hud_alpha", 8.0)), 0.0, 20.0) / 100.0
+	if bool(hs.get("high_contrast", false)):
+		al = 1.0
+	var w0 := 0
+	var wn := String(main.weather.weather)
+	if wn in ["Yomg'ir", "Momaqaldiroq"]:
+		w0 = 1
+	elif wn == "Qor":
+		w0 = 2
+	if absf(al - Plate.alpha) > 0.001 or w0 != Plate.wx:
+		Plate.alpha = al
+		Plate.wx = w0
+		for n in find_children("*", "PanelContainer", true, false):
+			if n is Plate:
+				var pl := n as Plate
+				pl._sb.bg_color.a = al if not pl.white else minf(1.0, al + 0.05)
+				pl.queue_redraw()
+		lav_gauge._back.queue_redraw()
+	# 67: bayram belgisi soat lavhasida
+	if lav_hol != null:
+		var hol: String = String(main.acts.holiday) if main.get("acts") != null else ""
+		lav_hol.visible = hol != ""
+		if hol != "" and lav_hol.kind != hol:
+			lav_hol.kind = hol
+			lav_hol.queue_redraw()
 	# 17: kechasi emal biroz to'qlashadi
 	var nm := Color(1, 1, 1).lerp(Color(0.8, 0.84, 0.95), clampf(float(main.nt), 0.0, 1.0))
 	for n in [map_box, street_box, cluster]:
@@ -1916,6 +2044,7 @@ class LavhaGauge extends Control:
 	var trip := 0.0         # shu safar, km
 	var radar := -1         # yaqin radar masofasi, m (-1 = yo'q)
 	var night := 0.0
+	var compact := false    # 129: "faqat tezlik" (taxometr yo'q)
 	var _back: Control
 	var _s_kmh := 0.0
 	var _s_rpm := 850.0
@@ -1963,7 +2092,8 @@ class LavhaGauge extends Control:
 		var sc := spd_c()
 		var rc := rpm_c()
 		_needle(sc, ang(_s_kmh, 200.0), 92.0, 3.4)
-		_needle(rc, ang(_s_rpm / 1000.0, 7.0), 74.0, 3.0)
+		if not compact:
+			_needle(rc, ang(_s_rpm / 1000.0, 7.0), 74.0, 3.0)
 		# raqamli tezlik va uzatma
 		var over := kmh > float(limit) + 2.0
 		var t := str(int(round(kmh)))
@@ -1973,6 +2103,8 @@ class LavhaGauge extends Control:
 		var tcol := (LRED if blink else LRED.lerp(ENAMEL, 0.4)) if way else (LYEL if over else ENAMEL)
 		draw_string(bf, sc + Vector2(-tw * 0.5, 52.0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, tcol)
 		var gw := bf.get_string_size(gear, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
+		if compact:
+			rc = sc + Vector2(-150.0, 0.0)
 		draw_string(bf, rc + Vector2(-gw * 0.5, 54.0), gear, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, LRED if gear == "R" else ENAMEL)
 		# 99: qizil zonaga yaqin: uzatmani oshirish belgisi
 		if sweep >= 1.0 and rpm > 5600.0 and gear.is_valid_int() and int(gear) < 6 and blink:
@@ -2080,7 +2212,8 @@ class _Back extends Control:
 			draw_circle(pr.position + q - Vector2(0.6, 0.6), 1.8, Color(0.82, 0.85, 0.9))
 		var f := UI.body_font(700)
 		_dial(g.spd_c(), 100.0, 200.0, 10.0, 20.0, -1.0, f, "km/soat")
-		_dial(g.rpm_c(), 82.0, 7.0, 0.5, 1.0, 5.5, f, "×1000")
+		if not g.compact:
+			_dial(g.rpm_c(), 82.0, 7.0, 0.5, 1.0, 5.5, f, "×1000")
 		# chiroqlar qatori ustida ingichka ajratuvchi
 		draw_line(Vector2(pr.position.x + 24, pr.end.y - 46), Vector2(pr.end.x - 24, pr.end.y - 46), Color(ENAMEL, 0.18), 1.0)
 	func _dial(c: Vector2, r: float, vmax: float, minor: float, major: float, red: float, f: Font, unit: String) -> void:
@@ -3622,6 +3755,42 @@ func district_reveal(name_t: String) -> void:
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(c)
 	_dist_card = c
+	if FrostPanel.lavha:
+		# 51-52: katta ko'k tuman lavhasi, chapda gerb uslubidagi girih yulduz
+		var pl := Plate.new(Vector4(28, 16, 36, 16), false, 4)
+		UI.anchor(pl, 0.5, 0, 0.5, 0, -360, 130, 360, 230)
+		c.add_child(pl)
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 20)
+		hb.alignment = BoxContainer.ALIGNMENT_CENTER
+		pl.add_child(hb)
+		var em := _Emblem.new()
+		em.col = district_accent(name_t)
+		hb.add_child(em)
+		var vt := VBoxContainer.new()
+		vt.add_theme_constant_override("separation", 0)
+		hb.add_child(vt)
+		var t1 := Label.new()
+		t1.text = name_t.to_upper()
+		t1.add_theme_font_override("font", UI.hud_font("title"))
+		t1.add_theme_font_size_override("font_size", 34 if name_t.length() <= 14 else 26)
+		t1.add_theme_color_override("font_color", ENAMEL)
+		vt.add_child(t1)
+		var t2 := Label.new()
+		t2.text = Lang.t("TUMANI")
+		t2.add_theme_font_override("font", UI.body_font(700))
+		t2.add_theme_font_size_override("font_size", 14)
+		t2.add_theme_color_override("font_color", Color(ENAMEL, 0.75))
+		vt.add_child(t2)
+		c.modulate.a = 0.0
+		pl.position.y -= 20.0
+		var tw0 := c.create_tween()
+		tw0.tween_property(c, "modulate:a", 1.0, 0.35)
+		tw0.parallel().tween_property(pl, "position:y", pl.position.y + 20.0, 0.35).set_ease(Tween.EASE_OUT)
+		tw0.tween_interval(2.4)
+		tw0.tween_property(c, "modulate:a", 0.0, 0.5)
+		tw0.tween_callback(c.queue_free)
+		return
 	var stg := Glass.Stage.new()
 	c.add_child(stg)
 	var acc := district_accent(name_t)

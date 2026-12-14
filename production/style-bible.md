@@ -47,3 +47,20 @@ Approved reference: `preview/v0.9.14/hud-maket/3_M_xarita.png` (owner, 21:50, 20
 - Mockup first (`/tmp/mock/gen*.py` sources in `preview/.../manba/`), shown on the real map.
 - After building, capture the screens with `--uishots` (UI_ONLY=names) at quality 3 and compare them against the mockup.
 - Anti-aliasing stays at maximum in every preset.
+
+## 8. Ko'k lavha (v0.9.51+, current HUD, chosen by Firdavs 2026-12-14)
+Replaces the frosted glass for the in-game HUD. Source: design/hud-kok-lavha-200-maslahat.md (210 tips),
+per-tip status /mnt/project-files/status/hud-kok-lavha.txt. Code: hud.gd `Plate`, `LavhaGauge`, `_lavha_restyle`, `_lav_refresh`.
+- Material: Tashkent street-plate enamel. Blue COB #1d4f9c, white ENAMEL #f4f1e8, 2 px white inner line 5 px in,
+  4 rivets (2 on small plates), radius 9, one soft drop shadow. Alpha 0.92 (setting "HUD shaffofligi" 0-20%). NO blur, NO screen copy.
+- Accents: yellow #ffd23f = mission flag, route, selection border; red #d8312b = road sign, warnings, "SIZ SHU YERDASIZ";
+  green only for +money; brown plate near heritage sites; red "M" square near metro.
+- Type: titles Unbounded uppercase (hud_font "title"), numbers tabular (hud_font "num"), body Manrope.
+- Plates: minimap 320x232 bottom-left, street plate right of it (mavze number in white square), money (white) + clock (blue)
+  top-right, mission plate below, next-turn plate below that. Speedometer bottom-right: RPM + speed dials, gear, fuel/temp bars,
+  odometer + TRIP, 13 lamps, real speed-limit sign left of it.
+- M map = blue city map board (opaque, so the world is not drawn under it): white frame line + rivets, "TOSHKENT SHAHRI" white
+  column with explored %, N compass, drop-in 0.2 s.
+- Weather/time: night darkens plates slightly, rain adds 2-3 drops, snow a white line on top; plates shine once when shown.
+- Performance: static parts drawn once (gauge `_Back`, minimap layer); per frame only needles and lit lamps. HUD script <= 1.5 ms
+  in `--osm --spiketest` (llvmpipe cloud numbers).

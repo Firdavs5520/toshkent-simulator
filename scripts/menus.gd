@@ -1226,6 +1226,8 @@ func _settings() -> void:
 	_slider(u, Lang.t("Interfeys kattaligi"), 0.8, 1.4, 0.05, float(st.data["ui_scale"]), func(v): st.set_value("ui_scale", v), "x")
 	_check(u, Lang.t("Mini-xarita"), st.data["hud_map"], func(on): st.set_value("hud_map", on))
 	_check(u, Lang.t("Spidometr"), st.data["hud_speedo"], func(on): st.set_value("hud_speedo", on))
+	_option(u, Lang.t("Asboblar paneli"), [Lang.t("To'liq"), Lang.t("Faqat tezlik")], int(st.data.get("hud_gauge", 0)), func(i): st.set_value("hud_gauge", i))
+	_slider(u, Lang.t("HUD shaffofligi"), 0.0, 20.0, 1.0, float(st.data.get("hud_alpha", 8.0)), func(v): st.set_value("hud_alpha", v), " %")
 	_check(u, Lang.t("Svetofor belgisi"), st.data.get("hud_signal", true), func(on): st.set_value("hud_signal", on))
 	_check(u, Lang.t("Xarita burilib boradi"), st.data.get("map_rotate", true), func(on): st.set_value("map_rotate", on))
 	_check(u, Lang.t("Yo'lda yorug' GPS chizig'i"), st.data.get("route_line", true), func(on): st.set_value("route_line", on))
