@@ -119,6 +119,8 @@ func build() -> void:
 	_water_global()
 	_lamps_init()
 	_load_models()
+	if not "--kitoff" in OS.get_cmdline_user_args():
+		kit.load_kits()
 	build_map_texture()
 	t0 = Time.get_ticks_msec()
 	_far_lod()
@@ -1558,6 +1560,7 @@ const MODEL_DEFS := [
 	["res://assets/buildings/bld_vagharshyan_246_tower_tiny_yerevan.glb", "tower", 15, 40],
 	["res://assets/buildings/bld_stylized_mosque.glb", "mosque", 0, 99],
 ]
+var kit = preload("res://scripts/bld_kit.gd").new()   # o'zimiz yasagan modulli fasadlar (tools/bldkit)
 var models: Array = []        # {mesh, size: Vector3 (X uzunlik, Y balandlik, Z en), kind, lv0, lv1}
 
 
@@ -1681,6 +1684,56 @@ func _model_fit(kind: int, levels: int, h: float, poly: PackedVector2Array, obb:
 	return out
 
 
+## Panel uylar bo'yog'i (to'plam uchun): Chilonzorning iliq ranglari: krem, qum, oq, och pushti, och sariq,
+## kulrang-yashil, kamdan-kam och havorang. Bir mikrorayon (350 m) uylari ko'pincha bir xil.
+const KIT_PAINT := [Color(1.0, 0.95, 0.84), Color(0.97, 0.9, 0.78), Color(1.0, 0.99, 0.96), Color(1.0, 0.9, 0.86),
+	Color(1.0, 0.96, 0.78), Color(0.93, 0.95, 0.87), Color(0.98, 0.93, 0.86), Color(0.9, 0.94, 0.98)]
+
+func _kit_paint(seed_v: int, cell: Vector2i) -> Color:
+	var pi := seed_v % KIT_PAINT.size()
+	if ((seed_v / 7) % 991) / 991.0 < 0.65:
+		pi = absi(hash(cell)) % KIT_PAINT.size()
+	return (KIT_PAINT[pi] as Color).darkened(((seed_v % 997) / 997.0) * 0.06)
+
+
+## O'zimiz yasagan modulli fasad (bld_kit.gd) bilan qurish mumkin bo'lsa quradi va true qaytaradi.
+## Panel uylar: 2-6 qavat = p5 (Chilonzor "xrushchyovka"lari), 7-16 qavat = p9 (lojiyali, beton panjarali).
+func _kit_building(kb, roofs: _Mesh, faces: PackedVector3Array, kind: int, lv: int,
+		poly: PackedVector2Array, obb: Array, seed_v: int) -> bool:
+	if kb == null or kind != KIND_PANEL or lv < 2 or lv > 16:
+		return false
+	var kname := "p5" if lv <= 6 else "p9"
+	if not kit.dims.has(kname):
+		return false
+	if float(obb[3]) < 9.0 or float(obb[4]) < 6.0 or _rectness(poly, obb) < 0.8:
+		return false
+	var col := _kit_paint(seed_v, Vector2i(floori(float(obb[0]) / 350.0), floori(float(obb[1]) / 350.0)))
+	var g = graph
+	var rd := func(p: Vector2, _o: Vector2) -> float:
+		var r: Dictionary = g.nearest_road(p, 60.0, 1)
+		return sqrt(float(r["d2"])) if not r.is_empty() else 999.0
+	var hh: Vector2 = kit.add_panel(kb, kname, poly, lv, seed_v, col, rd)
+	kit.add_roof(kb, kname, obb, hh.y, seed_v)
+	var rp := poly
+	if Geometry2D.triangulate_polygon(rp).is_empty():   # buzuq iz (o'zini kesadi): tomni OBB to'rtburchagi bilan yopamiz
+		var ax := Vector2(cos(float(obb[2])), sin(float(obb[2])))
+		var ay := Vector2(-ax.y, ax.x)
+		var oc := Vector2(float(obb[0]), float(obb[1]))
+		var hl := float(obb[3]) / 2.0; var hw := float(obb[4]) / 2.0
+		rp = PackedVector2Array([oc - ax * hl - ay * hw, oc + ax * hl - ay * hw, oc + ax * hl + ay * hw, oc - ax * hl + ay * hw])
+	kb.roof_cap(rp, hh.y)
+	var n := poly.size()
+	for i in n:
+		var a := poly[i]
+		var c := poly[(i + 1) % n]
+		var A := Vector3(a.x, 0, a.y)
+		var B := Vector3(c.x, 0, c.y)
+		var Ah := Vector3(a.x, minf(hh.x, 12.0), a.y)
+		var Bh := Vector3(c.x, minf(hh.x, 12.0), c.y)
+		faces.append_array([A, B, Bh, A, Bh, Ah])
+	return true
+
+
 func _tile_buildings(node: Node3D, list: Array) -> void:
 	var walls := {}       # material -> _Mesh
 	var roofs := _Mesh.new()
@@ -1688,6 +1741,7 @@ func _tile_buildings(node: Node3D, list: Array) -> void:
 	var domes := _Mesh.new()
 	var balc := _Mesh.new()
 	var faces := PackedVector3Array()
+	var kb = kit.new_batch() if kit.ok else null
 	var mx := {}          # model indeksi -> [Transform3D]
 	var blds: Array = doc["buildings"]
 	for bi in list:
@@ -1701,6 +1755,8 @@ func _tile_buildings(node: Node3D, list: Array) -> void:
 		var h := float(b[2])
 		var seed_v := int(b[5])
 		var obb: Array = b[6]
+		if _kit_building(kb, roofs, faces, kind, int(b[3]), poly, obb, seed_v):
+			continue
 		var fit := _model_fit(kind, int(b[3]), h, poly, obb, seed_v)
 		if not fit.is_empty():
 			for f in fit:
@@ -1771,6 +1827,8 @@ func _tile_buildings(node: Node3D, list: Array) -> void:
 		var mi := _add_mesh(node, (walls[mt] as _Mesh).commit(), mt, true)
 		if mi:
 			mi.visibility_range_end = LOAD_R + 300.0
+	if kb:
+		kit.emit(kb, node, LOAD_R + 300.0)
 	_add_mesh(node, roofs.commit(), roof_flat, true)
 	_add_mesh(node, tins.commit(), roof_tin, true)
 	_add_mesh(node, domes.commit(), dome_mat, true)
@@ -2673,6 +2731,7 @@ func _tile_walls(node: Node3D, k: String, lines: Array) -> void:
 	wm.colored = true
 	var fm := _Mesh.new()
 	var faces: PackedVector3Array = node.get_meta("faces", PackedVector3Array())
+	var gb = kit.new_batch() if kit.ok else null   # o'zimiz yasagan darvozalar (bld_kit.put_gate, mh.glb)
 	for li in lines:
 		var l: Dictionary = doc["lines"][li]
 		var kind: String = l["k"]
@@ -2720,6 +2779,18 @@ func _tile_walls(node: Node3D, k: String, lines: Array) -> void:
 				# darvoza: ustunlar + metall tavaqa, biroz ichkarida
 				var d := (b - a) / L
 				var inn := Vector2(-d.y, d.x) * 0.06
+				# hovli ichi: ko'cha (eng yaqin yo'l) qarama-qarshi tomoni
+				var gin := inn
+				var nrg: Dictionary = graph.nearest_road(mid, 40.0, 0)
+				if not nrg.is_empty() and (Vector2(nrg["point"]) - mid).dot(gin) > 0.0:
+					gin = -gin
+				# so'ri joyi yo'lga tushmasin
+				var sc := mid + gin.normalized() * 4.2
+				var nrs: Dictionary = graph.nearest_road(sc, 30.0, 0)
+				var suri_ok: bool = nrs.is_empty() or absf(float(nrs["off"])) > graph.carriage_width(nrs["edge"]) / 2.0 + graph.e_sw[nrs["edge"]] + 3.0
+				if gb and kit.put_gate(gb, a, b, ht, col.darkened(0.1), gate_col, lot, gin, footprint_obb if suri_ok else []):
+					faces.append_array([A, B, B + Vector3(0, ht, 0), A, B + Vector3(0, ht, 0), A + Vector3(0, ht, 0)])
+					continue
 				wm.box_prism(a + d * 0.2, ang, 0.4, 0.4, 0.0, ht + 0.35, col.darkened(0.1))
 				wm.box_prism(b - d * 0.2, ang, 0.4, 0.4, 0.0, ht + 0.35, col.darkened(0.1))
 				wm.box_prism(mid + inn, ang, L - 0.8, 0.08, 0.05, ht + 0.15, gate_col)
@@ -2729,6 +2800,8 @@ func _tile_walls(node: Node3D, k: String, lines: Array) -> void:
 				wm.box_prism(mid, ang, L + 0.14, 0.34, ht, ht + 0.07, col.darkened(0.18))
 			faces.append_array([A, B, B + Vector3(0, ht, 0), A, B + Vector3(0, ht, 0), A + Vector3(0, ht, 0)])
 	node.set_meta("faces", faces)
+	if gb and not gb.xf.is_empty():
+		kit.emit(gb, node, 450.0)
 	var mi := _add_mesh(node, wm.commit(), wall_mat, true)
 	if mi:
 		mi.visibility_range_end = 450.0

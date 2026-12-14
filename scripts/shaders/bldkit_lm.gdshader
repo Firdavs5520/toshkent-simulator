@@ -1,0 +1,68 @@
+shader_type spatial;
+// Mashhur binolar (tools/bldkit/landmarks.py): bino to'plami atlasi, lekin UV takrorlanadi.
+// UV = 4 m birlikda (cheksiz), UV2.x = atlas mintaqasi (0..19), COLOR.rgb = rang ko'paytiruvchisi.
+render_mode cull_back, depth_draw_opaque;
+
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D orm_tex : hint_default_white, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform float bounce = 0.09;
+uniform float weather = 1.0;
+uniform float flood = 0.0;       // tunda pastdan yoritish (projektorlar)     // eskirish: chang, yomg'ir izlari, dog'lar (0 = yangi)
+const float COLS = 4.0;
+const float ROWS = 5.0;
+
+varying float wy;
+varying vec3 wp;
+varying vec3 wnv;
+
+float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y);
+}
+
+void vertex() {
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wy = wp.y;
+	wnv = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+
+void fragment() {
+	float r = floor(UV2.x);
+	vec2 cell = vec2(mod(r, COLS), floor(r / COLS));
+	// mintaqa chetidan biroz ichkarida (mip qoni qo'shniga oqmasin)
+	vec2 f = 0.008 + fract(UV) * 0.984;
+	vec2 auv = (cell + f) / vec2(COLS, ROWS);
+	vec2 dx = dFdx(UV) / vec2(COLS, ROWS);
+	vec2 dy = dFdy(UV) / vec2(COLS, ROWS);
+	vec3 a = textureGrad(albedo_tex, auv, dx, dy).rgb * COLOR.rgb;
+	vec3 orm = textureGrad(orm_tex, auv, dx, dy).rgb;
+	a *= mix(0.8, 1.0, smoothstep(0.0, 1.5, wy));
+	// --- eskirish (Toshkent changi, yomg'ir izlari) ---
+	float metal = orm.b;
+	float side = 1.0 - abs(wnv.y);
+	float hc = dot(wp.xz, vec2(wnv.z, -wnv.x));          // devor bo'ylab gorizontal koordinata
+	float streak = vn(vec2(hc * 2.2, wp.y * 0.12)) * vn(vec2(hc * 0.7 + 3.1, wp.y * 0.05));
+	streak = smoothstep(0.25, 0.75, streak) * side;
+	float blot = vn(wp.xz * 0.09 + wp.y * 0.05) * 0.6 + vn(wp.xz * 0.6 + wp.y * 0.4) * 0.4;
+	vec3 dust = vec3(0.74, 0.66, 0.54);
+	float dmix = (0.10 + 0.22 * smoothstep(2.5, 0.0, wy) + 0.18 * clamp(wnv.y, 0.0, 1.0)) * (1.0 - 0.8 * metal);
+	a = mix(a, a * dust * 1.25, dmix * weather);
+	a *= 1.0 - weather * (0.10 * streak + 0.07 * (blot - 0.5));
+	orm.g = clamp(orm.g + weather * 0.08 * streak, 0.0, 1.0);
+	ALBEDO = a;
+	NORMAL_MAP = textureGrad(normal_tex, auv, dx, dy).rgb;
+	AO = orm.r;
+	AO_LIGHT_AFFECT = 0.3;
+	// uzoqda normal va yaltirashni yumshatish (g'isht choklarida "uchqun" bo'lmasin)
+	float vd = length(VERTEX);
+	NORMAL_MAP_DEPTH = mix(1.0, 0.25, smoothstep(8.0, 60.0, vd));
+	ROUGHNESS = mix(orm.g, max(orm.g, 0.75), (1.0 - metal) * smoothstep(5.0, 40.0, vd));
+	METALLIC = orm.b;
+	SPECULAR = 0.5;
+	vec3 wn = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+	EMISSION = a * vec3(1.0, 0.86, 0.66) * bounce * (1.0 - 0.7 * clamp(wn.y, 0.0, 1.0)) * orm.r;
+	float lit = mix(0.3, 1.0, side) * (0.45 + 0.55 * exp(-max(wy, 0.0) * 0.035)) * orm.r;
+	EMISSION += a * vec3(1.0, 0.9, 0.74) * flood * 0.42 * lit;
+}
