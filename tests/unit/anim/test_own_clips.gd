@@ -4,8 +4,9 @@ extends SceneTree
 
 const Humanoid = preload("res://scripts/humanoid.gd")
 const CLIPS := ["O_Salom", "O_GiveDoc", "O_TakeCard", "O_CardTap", "O_Finger", "O_Sign", "O_PhotoPose", "O_WaitBoard", "O_TicketLook",
-	"O_Chordona", "O_ChoyQuy", "O_ChoyQuyC", "O_EatSpoon", "O_EatSpoonC", "O_NonSindir", "O_NonSindirC", "O_Choy", "O_ChoyC", "O_Fotiha", "O_FotihaC"]
-const LOOPS := ["O_Sign", "O_PhotoPose", "O_WaitBoard", "O_Chordona", "O_EatSpoon", "O_EatSpoonC", "O_Choy", "O_ChoyC"]
+	"O_Chordona", "O_ChoyQuy", "O_ChoyQuyC", "O_EatSpoon", "O_EatSpoonC", "O_NonSindir", "O_NonSindirC", "O_Choy", "O_ChoyC", "O_Fotiha", "O_FotihaC",
+	"O_SalomKeksa", "O_QolBerish", "O_Chaqir", "O_Yoq", "O_Savdo"]
+const LOOPS := ["O_Sign", "O_PhotoPose", "O_WaitBoard", "O_Chordona", "O_EatSpoon", "O_EatSpoonC", "O_Choy", "O_ChoyC", "O_Chaqir"]
 const TABLE_TOP := 0.75      # kafe stoli (interiors.gd _chair table y 0.78)
 const XONTAXTA := 0.37       # so'ri yuzasidan xontaxta (city.gd choyxona)
 const COUNTER_TOP := 1.145   # DXM peshtaxtasi (interiors.gd _build_dxm)
@@ -69,5 +70,10 @@ func _init() -> void:
 	var fo := hand_at(p, "O_Fotiha", 4.9)
 	var fh := hand_at(p, "O_Fotiha", 4.9, "Head")
 	check(fo.y > fh.y - 0.12 and fo.z > fh.z, "fotiha: kaftlar yuz oldida %s" % fo)
+	var hs := hand_at(p, "O_QolBerish", 1.3)
+	check(hs.z > 0.3 and hs.y > 1.0 and hs.y < 1.25, "qo'l berish: qo'l oldinga cho'zilgan %s" % hs)
+	var h1 := hand_at(p, "O_Salom", 1.3, "Head")
+	var h2 := hand_at(p, "O_SalomKeksa", 1.7, "Head")
+	check(h2.z > h1.z + 0.03, "keksaga ta'zim chuqurroq: bosh oldinda %.2f > %.2f" % [h2.z, h1.z])
 	print("RESULT fails=%d" % fails)
 	quit()
