@@ -858,7 +858,7 @@ func _save_slots() -> void:
 var _set_tab := 0
 var _set_pages: Array = []
 var _set_tabs: Array = []
-const SET_TABS := [["monitor", "Grafika"], ["volume", "Ovoz"], ["pad", "Boshqaruv"], ["globe", "Til"], ["eye", "Qulaylik"]]
+const SET_TABS := [["monitor", "Grafika"], ["volume", "Ovoz"], ["pad", "Boshqaruv"], ["car", "Haydash"], ["globe", "Til"], ["eye", "Qulaylik"]]
 func _settings() -> void:
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -947,6 +947,10 @@ func _settings() -> void:
 			rebinding = an
 			_refresh())
 		k.add_child(Glass.Row.new(Lang.t(act[1]), kb))
+	# Haydash yordamchilari (driving_assist.gd)
+	var dr := _tab(holder, "Haydash")
+	if main.assist != null:
+		main.assist.build_settings(dr, self)
 	# Til
 	var t := _tab(holder, "Til")
 	var langs := [["uz", "O'zbekcha"], ["ru", "Русский"]]
@@ -1424,9 +1428,7 @@ func _phone_body(body: Control) -> void:
 			body.add_child(UI.lbl(UI.fmt(st.money) + " so'm", 28, UI.GOLD))
 			_text(body, "Karta: 8600 %s · $%d" % [str(st.phone_number).right(9) if st.sim else "**** ****", int(st.usd)], 14, Color(0.7, 0.8, 0.9))
 			var econ = main.econ
-			var due := 0
-			for f in st.unpaid:
-				due += int(f["sum"])
+			var due: int = econ.fines_total()
 			if due > 0:
 				_row(body, "Jarimalar (%d): %s so'm" % [st.unpaid.size(), UI.fmt(due)], func():
 					econ.pay_all_fines()

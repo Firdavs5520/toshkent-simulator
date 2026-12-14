@@ -10,6 +10,9 @@ const Nav = preload("res://scripts/nav.gd")
 const Traffic = preload("res://scripts/traffic.gd")
 const Peds = preload("res://scripts/pedestrians.gd")
 const OsmTraffic = preload("res://scripts/osm_traffic.gd")
+const DrivingAssist = preload("res://scripts/driving_assist.gd")
+const Radars = preload("res://scripts/radars.gd")
+const DriveHud = preload("res://scripts/drive_hud.gd")
 const OsmPeds = preload("res://scripts/osm_peds.gd")
 const Police = preload("res://scripts/police.gd")
 const Weather = preload("res://scripts/weather.gd")
@@ -51,6 +54,9 @@ var city
 var nav
 var real_map := false      # true: shahar OpenStreetMap dan (osm_city.gd), nav = city.graph
 var traffic
+var assist        # haydash yordamchilari (driving_assist.gd)
+var radars        # radar kameralar (radars.gd)
+var drive_hud     # haydash HUD qo'shimchalari
 var peds
 var police
 var weather
@@ -293,6 +299,18 @@ func _boot() -> void:
 	ui_root.move_child(hud, 0)
 	hud.setup(self, city)
 	hud.visible = false
+	assist = DrivingAssist.new()
+	add_child(assist)
+	assist.setup(self)
+	car.assist = assist
+	radars = Radars.new()
+	radars.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(radars)
+	radars.setup(self)
+	drive_hud = DriveHud.new()
+	ui_root.add_child(drive_hud)
+	ui_root.move_child(drive_hud, 1)
+	drive_hud.setup(self)
 	phone = PhoneOS.new()
 	add_child(phone)
 	phone.setup(self)
@@ -365,6 +383,8 @@ func _boot() -> void:
 		_cabin_shots()
 	elif "--seqshots" in args:
 		_seq_shots()
+	elif "--driveshots" in args:
+		preload("res://scripts/drive_shots.gd").run(self)
 	elif "--spiketest" in args:
 		_spike_test()
 	elif "--playtest" in args:
@@ -1718,7 +1738,9 @@ func _check_laws(delta: float) -> void:
 				if _police_sees(80.0):
 					police.violation("Qizil chiroqdan o'tish", 1, 0, true)
 					econ.strike("qizil chiroq")
-				elif police.cool("red_cam", 10.0):
+				elif real_map and radars != null and radars.red_cam_near(p2, Vector2(f.x, f.z)) and police.cool("red_cam", 10.0):
+					radars.red_violation(p2)
+				elif not real_map and police.cool("red_cam", 10.0):
 					pay_fine(300000, "Qizil chiroqdan o'tish (kamera)")
 	_in_cross = inside
 
@@ -1843,7 +1865,20 @@ func _inp() -> Dictionary:
 		"hb": not blocked and Input.is_action_pressed("handbrake"),
 		"run": not blocked and Input.is_action_pressed("run"),
 		"jump": not blocked and Input.is_action_pressed("handbrake"),
+		# geympad: bosim kuchi (haydash yordamchilari 50)
+		"thr": 0.0 if blocked else Input.get_action_strength("gas"),
+		"brk": 0.0 if blocked else Input.get_action_strength("brake"),
+		"st": 0.0 if blocked else Input.get_action_strength("left") - Input.get_action_strength("right"),
+		"analog": not blocked and _analog_in(),
 	}
+
+## Geympad tugmasi to'liq bosilmagan (0 va 1 orasida) bo'lsa analog kiritish.
+func _analog_in() -> bool:
+	for a in ["gas", "brake", "left", "right"]:
+		var s := Input.get_action_strength(a)
+		if s > 0.02 and s < 0.98:
+			return true
+	return false
 
 # ---------- asosiy sikl ----------
 
@@ -1933,6 +1968,8 @@ func _sl_process(delta: float) -> void:
 	if mode == "car":
 		radio.eng.top_speed = float(car.spec["max"])
 		radio.eng.small = car.is_two()
+		radio.eng.ext_gear = int(car.dyn.gear)
+		radio.eng.ext_thr = float(car.dyn.thr)
 		radio.eng.update(get_process_delta_time(), car.v, Input.is_action_pressed("gas") and not ui_open(), Input.is_action_pressed("brake"), Input.is_action_pressed("handbrake"), car.steer, car.grip)
 		radio.engine_vol = (0.0 if car.spec.get("rent", false) else (0.16 if car.is_two() else 0.22)) if cur_fuel() > 0.0 else 0.0
 		radio.horn_on = Input.is_action_pressed("horn") and not ui_open()
@@ -2080,6 +2117,13 @@ func _camera(delta: float) -> void:
 		var sk: float = clampf(spd / 32.0, 0.0, 1.0)
 		cam.fov = 66.0 + sk * 14.0
 		var f: Vector3 = ct.basis.z.normalized()
+		# orqaga yurganda kamera orqaga qaraydi (yordamchilar 32), burilishda oldinroq qaraydi (31)
+		var rev_on: bool = assist != null and assist.is_on("rear_cam") and car.v < -1.2 and cam_mode == 0
+		_rev_k = move_toward(_rev_k, 1.0 if rev_on else 0.0, delta * 1.6)
+		if _rev_k > 0.0:
+			f = f.rotated(Vector3.UP, PI * smoothstep(0.0, 1.0, _rev_k))
+		_look_k = lerpf(_look_k, float(car.dyn.yaw) * 0.18, minf(1.0, delta * 2.5))
+		f = f.rotated(Vector3.UP, clampf(_look_k, -0.16, 0.16))
 		var two: bool = car.is_two()
 		var dist: float = (5.4 if two else 6.4) + sk * 1.6 if cam_mode == 0 else 13.0
 		var hgt: float = (1.75 if two else 2.05) + sk * 0.2 if cam_mode == 0 else 5.5
@@ -2152,6 +2196,8 @@ void fragment() {
 ## Kuchli urilish (96): kamera tebranadi, vaqt bir zum sekinlashadi.
 var _shake := 0.0
 var _cam_roll := 0.0
+var _rev_k := 0.0
+var _look_k := 0.0
 func _crash_fx(strength: float) -> void:
 	_shake = clampf(strength / 20.0, 0.2, 1.0)
 	if strength > 14.0 and Engine.time_scale >= 1.0:

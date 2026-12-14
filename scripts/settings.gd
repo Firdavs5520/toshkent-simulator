@@ -10,6 +10,7 @@ const ACTIONS := [
 	["interact", "Harakat (do'kon, zapravka)", KEY_E], ["camera", "Kamera (salon)", KEY_V], ["map", "Katta xarita", KEY_M],
 	["phone", "Telefon", KEY_TAB], ["radio", "Radio stansiyasi", KEY_Q], ["horn", "Signal", KEY_H], ["reset", "Mashinani yo'lga qaytarish", KEY_R],
 	["photo", "Fotorejim", KEY_P], ["menu", "Menyu / pauza", KEY_ESCAPE],
+	["cruise", "Kruiz-kontrol", KEY_C], ["limiter", "Tezlik cheklovchi", KEY_L], ["gear_up", "Uzatma yuqori (mexanika)", KEY_X], ["gear_down", "Uzatma past (mexanika)", KEY_Z],
 ]
 
 var data := {
@@ -41,6 +42,10 @@ var data := {
 	"show_fps": false,
 	"lang": "uz",
 	"keys": {},
+	"assist_preset": 0,    # haydash yordamchilari: 0 Yengil, 1 O'rtacha, 2 Haqiqiy, 3 o'zi tanlagan
+	"assists": {},
+	"gearbox": 0,          # 0 avtomat, 1 mexanika
+	"tips_done": {},
 }
 var main  # o'yin skripti (grafika sozlamalarini qo'llash uchun)
 
