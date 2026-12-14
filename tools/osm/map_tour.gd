@@ -25,6 +25,9 @@ func run(m) -> void:
 	if "--tourbirds" in OS.get_cmdline_user_args():
 		await _bird_shots()
 		return
+	if "--tourbus" in OS.get_cmdline_user_args():
+		await _bus_test()
+		return
 	var city = main.city
 	var g = city.graph
 	var pts: Array = []
@@ -410,6 +413,82 @@ func _roadcheck(city, g) -> Array:
 
 ## --tourbirds: boshlanish joyi atrofidagi qush to'dalari (kaptar, chumchuq) yaqindan, so'ng o'yinchi
 ## yaqinlashganda uchib ketishi.
+## --tourbus: avtobus API sinovi: bekatga avtobus chaqirish, kelishi, minish, 2 bekatdan keyin tushish + rasmlar.
+func _bus_test() -> void:
+	var cam: Camera3D = main.get_viewport().get_camera_3d()
+	var bs = main.city.buses
+	print("[bus] lines ", bs.stats if bs else "YO'Q")
+	if bs == null:
+		get_tree().quit()
+		return
+	var near: Array = bs.stops_near(Vector2(4097, 928), 600.0)
+	print("[bus] stops near Chorsu ", near.size(), " first ", near[0] if not near.is_empty() else {})
+	var st: Dictionary = near[0]
+	var sp: Vector2 = st["p"]
+	if main.mode == "car":
+		main._exit_car()
+	await get_tree().process_frame
+	main.foot.global_position = Vector3(sp.x + 1.0, 0.4, sp.y + 1.0)
+	for fr in 30:
+		await get_tree().process_frame
+	var res := {"arr": false, "alight": false}
+	var bus: Node3D = bs.request_bus(sp, String(st["refs"][0]))
+	print("[bus] requested ", bus, " ref ", st["refs"][0])
+	bs.arrived.connect(func(b, p, nm):
+		print("[bus] arrived ", b.name, " at ", nm, " ", p)
+		if b == bus and p.distance_to(sp) < 40.0:
+			res["arr"] = true)
+	bs.player_alighted.connect(func(p, nm):
+		print("[bus] alighted at ", nm, " ", p)
+		res["alight"] = true)
+	bs.fare.connect(func(b, amt): print("[bus] fare ", amt))
+	Engine.time_scale = 3.0
+	var t := 0.0
+	while not res["arr"] and t < 120.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	Engine.time_scale = 1.0
+	print("[bus] arrived=", res["arr"], " after ", t, " s real, bus at ", bus.global_position)
+	main.free_cam = true
+	main.hud.visible = false
+	var bp := bus.global_position
+	var fz := bus.global_transform.basis.z
+	var rx := -bus.global_transform.basis.x
+	cam.global_position = bp + fz * 9.0 + rx * 6.0 + Vector3(0, 1.7, 0)
+	cam.look_at(bp + Vector3(0, 1.4, 0), Vector3.UP)
+	for fr in 10:
+		await get_tree().process_frame
+	await main._shot("/tmp/tour/bus_bekatda.png")
+	var ok: bool = bs.board_player(bus)
+	print("[bus] board ", ok, " riding ", bs.riding)
+	var stops: Array = bs._dict(bus)["line"]["stops"]
+	var ni: int = bs._dict(bus)["next"]
+	var tgt: Dictionary = stops[mini(ni + 1, stops.size() - 1)]
+	bs.ride_to(bus, tgt["p"])
+	print("[bus] ride to ", tgt["name"], " next stop name ", bs.next_stop_name())
+	for fr in 20:
+		await get_tree().process_frame
+	var ci := bus.find_child("cam_inside", true, false) as Node3D
+	cam.global_position = ci.global_position
+	cam.look_at(ci.global_position + bus.global_transform.basis.z * 5.0 - Vector3(0, 0.2, 0), Vector3.UP)
+	await main._shot("/tmp/tour/bus_ichida.png")
+	cam.global_position = bus.global_position + bus.global_transform.basis.z * -16.0 + Vector3(0, 4.0, 0) + rx * 4.0
+	cam.look_at(bus.global_position + Vector3(0, 1.5, 0), Vector3.UP)
+	await main._shot("/tmp/tour/bus_yolda.png")
+	var bd: Dictionary = bs._dict(bus)
+	bd["s"] = maxf(float(bd["s"]), float(tgt["s"]) - 80.0)    # bulut sekin: oxirgi 80 m ni haydab o'tamiz
+	Engine.time_scale = 3.0
+	t = 0.0
+	var fr_n := 0
+	while not res["alight"] and fr_n < 450:   # bulutda kadr ~2 s, delta 0.3 bilan cheklangan
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		fr_n += 1
+	Engine.time_scale = 1.0
+	print("[bus] alight=", res["alight"], " t=", t, " foot ", main.foot.global_position, " riding ", bs.riding, " active ", bs.active.size())
+	get_tree().quit()
+
+
 func _bird_shots() -> void:
 	var cam: Camera3D = main.get_viewport().get_camera_3d()
 	main.free_cam = true
