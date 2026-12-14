@@ -1011,8 +1011,8 @@ func _frames(n: int) -> void:
 	if _boot_us > 0:
 		var ms := float(Time.get_ticks_usec() - _boot_us) / 1000.0
 		boot_worst_ms = maxf(boot_worst_ms, ms)
-		if ms > 500.0:
-			print("BOOT uzun bo'lak %.0f ms" % ms)
+		if ms > 500.0 or OS.has_environment("TS_MEMTRACE"):
+			print("BOOT uzun bo'lak %.0f ms mem=%.0fMB %s" % [ms, OS.get_static_memory_usage() / 1048576.0, str(get_stack()[1]["line"]) if OS.has_environment("TS_MEMTRACE") else ""])
 	for i in n:
 		await get_tree().process_frame
 	_boot_us = Time.get_ticks_usec()
@@ -4380,6 +4380,86 @@ func _ped_shots() -> void:
 	get_tree().quit()
 
 ## Qotish testi: turib, piyoda va mashinada; har bosqichda 33 ms+ kadrlar soni.
+## Prints memory monitors plus the biggest textures and meshes in the scene (perf tool).
+func _mem_report() -> void:
+	var M := 1048576.0
+	print("MEM static=%.0fMB peak=%.0fMB vram=%.0fMB tex=%.0fMB buf=%.0fMB objects=%d nodes=%d res=%d" % [
+		OS.get_static_memory_usage() / M, OS.get_static_memory_peak_usage() / M,
+		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / M,
+		Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / M,
+		Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED) / M,
+		Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
+		Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT)])
+	var texs := {}
+	var meshes := {}
+	var mats := {}
+	for nd in get_tree().root.find_children("*", "", true, false):
+		var mesh: Mesh = null
+		var mm: Array = []
+		if nd is MeshInstance3D:
+			mesh = nd.mesh
+			mm.append(nd.material_override)
+			for i in nd.get_surface_override_material_count():
+				mm.append(nd.get_surface_override_material(i))
+		elif nd is MultiMeshInstance3D and nd.multimesh:
+			mesh = nd.multimesh.mesh
+			mm.append(nd.material_override)
+		elif nd is GeometryInstance3D:
+			mm.append(nd.material_override)
+		if mesh:
+			if not meshes.has(mesh):
+				var v := 0
+				for si in mesh.get_surface_count():
+					mm.append(mesh.surface_get_material(si))
+					if mesh is ArrayMesh:
+						v += (mesh as ArrayMesh).surface_get_array_len(si)
+				meshes[mesh] = [v, 0, mesh.resource_path if mesh.resource_path != "" else str(get_path_to(nd)).right(90)]
+			meshes[mesh][1] += 1
+			for si in mesh.get_surface_count():
+				mm.append(mesh.surface_get_material(si))
+		for m in mm:
+			if m == null or mats.has(m):
+				continue
+			mats[m] = true
+			for pr in m.get_property_list():
+				if pr.type == TYPE_OBJECT:
+					var t = m.get(pr.name)
+					if t is Texture2D and not texs.has(t):
+						var img_sz: int = t.get_width() * t.get_height() * 4
+						texs[t] = [img_sz, t.resource_path, "%dx%d" % [t.get_width(), t.get_height()], t.get_class()]
+	var tl := texs.keys()
+	tl.sort_custom(func(a, b): return texs[a][0] > texs[b][0])
+	var tot := 0
+	for t in tl:
+		tot += texs[t][0]
+	print("MEM textures=%d approx_rgba=%.0fMB materials=%d meshes=%d" % [tl.size(), tot / M, mats.size(), meshes.size()])
+	for i in mini(40, tl.size()):
+		print("MEMTEX %.1fMB %s %s %s" % [texs[tl[i]][0] / M, texs[tl[i]][2], texs[tl[i]][3], texs[tl[i]][1]])
+	var ml := meshes.keys()
+	ml.sort_custom(func(a, b): return meshes[a][0] > meshes[b][0])
+	var vt := 0
+	for m in ml:
+		vt += meshes[m][0]
+	print("MEM mesh_verts=%d (~%.0fMB at 48 B/vert)" % [vt, vt * 48.0 / M])
+	var faces := 0
+	var shapes := {}
+	for cs in get_tree().root.find_children("*", "CollisionShape3D", true, false):
+		var sh: Shape3D = cs.shape
+		if sh is ConcavePolygonShape3D and not shapes.has(sh):
+			shapes[sh] = true
+			faces += (sh as ConcavePolygonShape3D).get_faces().size()
+	print("MEM concave_shapes=%d verts=%d (~%.0fMB)" % [shapes.size(), faces, faces * 12.0 / M])
+	var groups := {}
+	for m in ml:
+		var key: String = String(meshes[m][2]).get_slice("/", 0) + "/" + String(meshes[m][2]).get_slice("/", 1)
+		groups[key] = int(groups.get(key, 0)) + int(meshes[m][0])
+	var gk := groups.keys()
+	gk.sort_custom(func(a, b): return groups[a] > groups[b])
+	for i in mini(20, gk.size()):
+		print("MEMGROUP %d verts %s" % [groups[gk[i]], gk[i]])
+	for i in mini(25, ml.size()):
+		print("MEMMESH %d verts x%d %s" % [meshes[ml[i]][0], meshes[ml[i]][1], meshes[ml[i]][2]])
+
 func _spike_test() -> void:
 	start_game(3, true)
 	state.tut = 5
@@ -4402,6 +4482,28 @@ func _spike_test() -> void:
 				cnt[key] = int(cnt.get(key, 0)) + 1
 		for k in cnt:
 			print("PROCLIST ", cnt[k], " ", k)
+	if "--maptime" in OS.get_cmdline_user_args():
+		# katta xarita ochiq va yopiq holda kadr vaqti (xarita har kadr qayta chizilmasligini tekshirish)
+		for on in [false, true, false]:
+			if on != hud.bigmap.visible:
+				hud.toggle_bigmap()
+			await get_tree().create_timer(1.0).timeout
+			var f0 := Engine.get_process_frames()
+			var t0 := Time.get_ticks_usec()
+			var worst := 0.0
+			var lt := t0
+			for i in 120:
+				await get_tree().process_frame
+				var nt := Time.get_ticks_usec()
+				worst = maxf(worst, (nt - lt) / 1000.0)
+				lt = nt
+			print("MAPTIME big=%s avg=%.1fms worst=%.1fms" % [on, (Time.get_ticks_usec() - t0) / 1000.0 / float(Engine.get_process_frames() - f0), worst])
+		get_tree().quit()
+		return
+	if "--memreport" in OS.get_cmdline_user_args():
+		_mem_report()
+		get_tree().quit()
+		return
 	if "--probe" in OS.get_cmdline_user_args():
 		await _perf_probe()
 		get_tree().quit()

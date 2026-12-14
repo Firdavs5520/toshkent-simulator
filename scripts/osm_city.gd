@@ -956,8 +956,8 @@ var _y_us := 0
 func _yield() -> void:
 	if _y_us > 0:
 		var ms := float(Time.get_ticks_usec() - _y_us) / 1000.0
-		if ms > 500.0:
-			print("BOOT shahar bo'lagi %.0f ms" % ms)
+		if ms > 500.0 or OS.has_environment("TS_MEMTRACE"):
+			print("BOOT shahar bo'lagi %.0f ms mem=%.0fMB %s" % [ms, OS.get_static_memory_usage() / 1048576.0, str(get_stack()[1]["line"]) if OS.has_environment("TS_MEMTRACE") else ""])
 	await get_tree().process_frame
 	_y_us = Time.get_ticks_usec()
 

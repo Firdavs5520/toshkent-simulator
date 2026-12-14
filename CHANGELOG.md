@@ -1,5 +1,10 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.50 (2026-12-14)
+- Katta qotish tuzatildi: xarita (kichik va M katta xarita) har kadrda minglab bino va yo'lni qaytadan chizardi. Shu sabab o'yin 0,5 soniyalab qotib, kompyuterga 1,6 GB xato yozib yuborardi. Endi xarita bir marta chiziladi va faqat suriladi.
+- Yo'ldagi bir xil mashinalar endi bitta modelni bo'lishadi: video xotira kamroq ishlatiladi, mashina paydo bo'lishi tezroq.
+- Yer teksturalari siqildi va uzoqdagi yer endi miltillamaydi.
+
 ## v0.9.49 (2026-12-14)
 - Shayxontohur yo'llari yangilandi: yangi asfalt, ta'mirlangan bo'laklar choklari bilan, g'ildirak izlari, yamoqlar, eskirgan chiziqlar, yo'nalish strelkalari, kichik g'ishtli trotuar va granit bordyurlar.
 
