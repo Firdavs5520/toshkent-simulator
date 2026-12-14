@@ -264,28 +264,116 @@ func _build_deco() -> void:
 			if holiday in ["Mustaqillik kuni", "Navro'z"]:
 				_flag(Vector3(a + 6.0, 0, g + 12.5))
 	if holiday == "Yangi yil":
-		var tp := _yard() + Vector3(22, 0, 12)
-		for i in 5:
+		# shahar detali 73: katta archa va muz shaharcha Amir Temur xiyobonida (haykaldan 95 m janubda)
+		var tp := Vector3(0, 0, 44) if main.real_map else _yard() + Vector3(22, 0, 12)
+		if main.real_map:
+			_ice_town(tp)
+		var green := StandardMaterial3D.new()
+		green.albedo_color = Color(0.07, 0.36, 0.18)
+		green.roughness = 0.8
+		green.emission_enabled = true
+		green.emission = Color(0.06, 0.34, 0.15)
+		green.emission_energy_multiplier = 0.9
+		# 22 m archa: park daraxtlaridan baland ko'rinadi
+		for i in 8:
 			var cone := MeshInstance3D.new()
 			var cm := CylinderMesh.new()
 			cm.top_radius = 0.0
-			cm.bottom_radius = 4.2 - i * 0.7
-			cm.height = 3.2
+			cm.bottom_radius = 7.4 - i * 0.85
+			cm.height = 4.2
+			cm.radial_segments = 24
 			cone.mesh = cm
-			cone.material_override = CarFactory.mat(Color(0.05, 0.35, 0.15), 0.8)
-			cone.position = tp + Vector3(0, 2.0 + i * 2.0, 0)
+			cone.material_override = green
+			cone.position = tp + Vector3(0, 2.4 + i * 2.5, 0)
 			_deco.add_child(cone)
-		for i in 40:
-			var a2 := i * 2.4
-			var r := 4.0 - (i / 40.0) * 3.3
+		# spiral chiroq iplari
+		for i in 220:
+			var a2 := i * 0.42
+			var hh := 0.8 + float(i) * 0.095
+			var r := maxf(0.4, 7.1 * (1.0 - hh / 22.5))
 			var b := MeshInstance3D.new()
 			var sm := SphereMesh.new()
-			sm.radius = 0.16
-			sm.height = 0.32
+			sm.radius = 0.16 if i % 3 else 0.26
+			sm.height = sm.radius * 2.0
+			sm.radial_segments = 8
+			sm.rings = 4
 			b.mesh = sm
-			b.material_override = CarFactory.glow(cols[i % 4], 4.0)
-			b.position = tp + Vector3(cos(a2) * r, 1.0 + i * 0.25, sin(a2) * r)
+			b.material_override = CarFactory.glow(cols[i % 4], 6.0)
+			b.position = tp + Vector3(cos(a2) * r, hh, sin(a2) * r)
 			_deco.add_child(b)
+
+## Muz shaharcha: archa atrofida shaffof muz bloklari, ravoq va tepasida yulduz.
+func _ice_town(tp: Vector3) -> void:
+	var ice := StandardMaterial3D.new()
+	ice.albedo_color = Color(0.78, 0.92, 1.0, 0.5)
+	ice.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ice.roughness = 0.06
+	ice.metallic_specular = 1.0
+	ice.rim_enabled = true
+	ice.rim = 0.6
+	ice.emission_enabled = true
+	ice.emission = Color(0.35, 0.62, 0.95)
+	ice.emission_energy_multiplier = 0.55
+	# archa atrofida 6 ta muz minora (silindr + konus tepa)
+	for k in 6:
+		var a := TAU * (float(k) + 0.5) / 6.0
+		var hgt := 2.2 + float(k % 2) * 1.2
+		var base := tp + Vector3(cos(a) * 11.0, 0, sin(a) * 11.0)
+		var tw := MeshInstance3D.new()
+		var cy := CylinderMesh.new()
+		cy.top_radius = 0.7
+		cy.bottom_radius = 0.85
+		cy.height = hgt
+		cy.radial_segments = 12
+		tw.mesh = cy
+		tw.material_override = ice
+		tw.position = base + Vector3(0, hgt / 2.0, 0)
+		_deco.add_child(tw)
+		var cap := MeshInstance3D.new()
+		var cc := CylinderMesh.new()
+		cc.top_radius = 0.0
+		cc.bottom_radius = 0.95
+		cc.height = 1.4
+		cc.radial_segments = 12
+		cap.mesh = cc
+		cap.material_override = ice
+		cap.position = base + Vector3(0, hgt + 0.7, 0)
+		_deco.add_child(cap)
+	# muz ravoq (yarim halqa) kirishda
+	var arch := MeshInstance3D.new()
+	var tor := TorusMesh.new()
+	tor.inner_radius = 2.3
+	tor.outer_radius = 3.0
+	tor.rings = 32
+	tor.ring_segments = 10
+	arch.mesh = tor
+	arch.material_override = ice
+	var ag := TAU * 4.0 / 6.0
+	arch.position = tp + Vector3(cos(ag) * 11.0, 0, sin(ag) * 11.0)
+	arch.rotation = Vector3(PI / 2.0, 0, 0)
+	arch.rotate_y(-ag + PI / 2.0)
+	_deco.add_child(arch)
+	# archa tepasida oltin yulduz
+	var star := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.8
+	sm.height = 1.6
+	star.mesh = sm
+	star.material_override = CarFactory.glow(Color(1.0, 0.82, 0.3), 7.0)
+	star.position = tp + Vector3(0, 23.0, 0)
+	_deco.add_child(star)
+	var lt := OmniLight3D.new()
+	lt.light_color = Color(1.0, 0.85, 0.6)
+	lt.light_energy = 4.0
+	lt.omni_range = 30.0
+	lt.position = tp + Vector3(0, 8, 0)
+	_deco.add_child(lt)
+	var lt2 := OmniLight3D.new()
+	lt2.light_color = Color(0.5, 0.75, 1.0)
+	lt2.light_energy = 2.0
+	lt2.omni_range = 16.0
+	lt2.position = tp + Vector3(0, 2.5, -11.0)
+	_deco.add_child(lt2)
 
 func _crowd(center: Vector3, n: int, radius: float) -> void:
 	var shirts := [Color(0.9, 0.9, 0.92), Color(0.15, 0.3, 0.6), Color(0.55, 0.1, 0.15), Color(0.2, 0.45, 0.3), Color(0.35, 0.3, 0.25)]

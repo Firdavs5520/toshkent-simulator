@@ -24,6 +24,8 @@ const ROWS := [
 	["tarvuz", "TARVUZ · 2 kg dan\nTaroziga ishonmang, menga ishoning"],
 	["non", "NON · SOMSA\nSomsa tugadi. Non bor. Kayfiyat bor"],
 	["pomidor", "BODRING-POMIDOR\nSalatga hamma narsa shu yerda"],
+	["ziravor", "ZIRAVORLAR · zira, qalampir, zarchava\nOshga solsangiz, qo'shnilar keladi"],
+	["ziravor", "ZIRAVOR · KISHMISH · NOXAT\nHidiga pul olmayman"],
 ]
 const SELLER_LINES := [
 	"Aka, qovun oling, asal-ku asal!", "Opa, kelin, arzon beraman, kelinglar!", "Bo'pti, sizga oxirgi narx!",
@@ -107,6 +109,69 @@ func setup(m) -> void:
 	gate.outline_modulate = Color(0.1, 0.25, 0.4)
 	gate.position = C + Vector3(0, 16.5, 34.0)
 	add_child(gate)
+	_make_porter()
+
+## Shahar detali 58: aravakash: bozor yo'lagida temir arava itarib yuradi, odam yaqin
+## bo'lsa "Posht, posht!" deb qichqiradi.
+var _porter: Node3D
+var _cart: Node3D
+var _pa := 0.0
+var _pshout := 0.0
+func _make_porter() -> void:
+	var lk: Array = Humanoid.random_look(_rng)
+	_porter = Humanoid.build(lk[0], lk[1], lk[2], lk[3], lk[4])
+	add_child(_porter)
+	Humanoid.play(_porter, "Walk")
+	_cart = Node3D.new()
+	add_child(_cart)
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = Color(0.35, 0.37, 0.4)
+	steel.metallic = 0.6
+	steel.roughness = 0.5
+	_box(_cart, Vector3(0, 0.55, 0), Vector3(0.9, 0.08, 1.4), steel)
+	for sx in [-1.0, 1.0]:
+		_box(_cart, Vector3(sx * 0.45, 0.75, 0), Vector3(0.04, 0.4, 1.4), steel)
+	_box(_cart, Vector3(0, 0.9, -0.75), Vector3(0.9, 0.04, 0.04), steel)
+	var wm := StandardMaterial3D.new()
+	wm.albedo_color = Color(0.08, 0.08, 0.09)
+	for sx in [-1.0, 1.0]:
+		var w := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.22
+		cm.bottom_radius = 0.22
+		cm.height = 0.08
+		w.mesh = cm
+		w.material_override = wm
+		w.rotation.z = PI / 2.0
+		w.position = Vector3(sx * 0.5, 0.22, 0.35)
+		_cart.add_child(w)
+	# aravada qoplar
+	var sack := StandardMaterial3D.new()
+	sack.albedo_color = Color(0.8, 0.74, 0.58)
+	for k in 3:
+		_box(_cart, Vector3(-0.2 + float(k % 2) * 0.4, 0.78, -0.3 + float(k) * 0.3), Vector3(0.38, 0.36, 0.5), sack)
+
+func _porter_step(delta: float, pp: Vector3) -> void:
+	if _porter == null or _closed:
+		if _porter:
+			_porter.visible = false
+			_cart.visible = false
+		return
+	_porter.visible = true
+	_cart.visible = true
+	_pa = wrapf(_pa + delta * 1.2 / 60.0, -PI, PI)
+	var a := _pa
+	var p := C + Vector3(cos(a) * 60.5, 0, sin(a) * 60.5)
+	var fwd := Vector3(-sin(a), 0, cos(a))
+	_porter.position = p
+	_porter.rotation.y = atan2(fwd.x, fwd.z)
+	_cart.position = p + fwd * 1.3
+	_cart.rotation.y = _porter.rotation.y
+	_pshout -= delta
+	if _pshout <= 0.0 and pp.distance_to(_cart.position) < 9.0:
+		_pshout = 6.0
+		if main.hud:
+			main.hud.overhear("Aravakash", ["Posht, posht!", "Yo'l bering, aka, posht!", "Ehtiyot, opa, arava!"][_rng.randi() % 3])
 
 func _stall(p: Vector3, out: Vector3, row: Array) -> void:
 	var yaw := atan2(out.x, out.z)
@@ -122,7 +187,11 @@ func _stall(p: Vector3, out: Vector3, row: Array) -> void:
 	var cloth := StandardMaterial3D.new()
 	cloth.albedo_color = [Color(0.75, 0.15, 0.2), Color(0.15, 0.4, 0.7), Color(0.9, 0.75, 0.3), Color(0.2, 0.55, 0.45)][_rng.randi() % 4]
 	_box(root, Vector3(0, 0.91, 0), Vector3(3.3, 0.02, 1.4), cloth)
-	_pile(root, String(row[0]))
+	if row[0] == "ziravor":
+		_spices(root)
+	else:
+		_pile(root, String(row[0]))
+	_tarps.append(_tarp(root))
 	# yerda ham uyum (qovun-tarvuz)
 	if row[0] == "qovun" or row[0] == "tarvuz":
 		var ground := Node3D.new()
@@ -182,6 +251,83 @@ func _stall(p: Vector3, out: Vector3, row: Array) -> void:
 		an = "M_HandRaise"
 	Humanoid.play(n, an)
 	people.append({"node": n, "anims": [an, "M_Wave", "M_Count"], "lines": SELLER_LINES, "who": "Sotuvchi", "bubble": null, "t": _rng.randf_range(2, 9), "said": 0.0})
+
+## Shahar detali 56: ziravor uyumlari: tog'oralarda rangli konuslar (qizil qalampir, sariq
+## zarchava, jigarrang zira, to'q sariq paprika, yashil reyhon), ustida mayda chang.
+func _spices(parent: Node3D) -> void:
+	var cols := [Color(0.72, 0.12, 0.06), Color(0.93, 0.7, 0.12), Color(0.42, 0.28, 0.14), Color(0.88, 0.42, 0.1), Color(0.35, 0.45, 0.18), Color(0.6, 0.08, 0.12)]
+	var bowl := StandardMaterial3D.new()
+	bowl.albedo_color = Color(0.82, 0.8, 0.75)
+	bowl.roughness = 0.6
+	for i in 6:
+		var x := -1.25 + float(i) * 0.5
+		var z := -0.15 if i % 2 == 0 else 0.25
+		var b := MeshInstance3D.new()
+		var bm := CylinderMesh.new()
+		bm.top_radius = 0.22
+		bm.bottom_radius = 0.16
+		bm.height = 0.08
+		b.mesh = bm
+		b.material_override = bowl
+		b.position = Vector3(x, 0.96, z)
+		b.visibility_range_end = 120.0
+		parent.add_child(b)
+		var c := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.0
+		cm.bottom_radius = 0.2
+		cm.height = _rng.randf_range(0.22, 0.34)
+		cm.radial_segments = 14
+		c.mesh = cm
+		var m := StandardMaterial3D.new()
+		m.albedo_color = cols[i % cols.size()]
+		m.roughness = 1.0
+		c.material_override = m
+		c.position = Vector3(x, 1.0 + cm.height / 2.0, z)
+		c.visibility_range_end = 120.0
+		parent.add_child(c)
+	# havodagi mayda ziravor changi (kunduzi, sekin ko'tariladi)
+	var pt := GPUParticles3D.new()
+	pt.amount = 40
+	pt.lifetime = 4.0
+	pt.visibility_aabb = AABB(Vector3(-2, -0.5, -1), Vector3(4, 3, 2))
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(1.4, 0.05, 0.4)
+	pm.gravity = Vector3(0, 0.04, 0)
+	pm.initial_velocity_min = 0.02
+	pm.initial_velocity_max = 0.08
+	pm.direction = Vector3(0, 1, 0)
+	pm.spread = 60.0
+	pm.color = Color(0.95, 0.75, 0.45, 0.35)
+	pt.process_material = pm
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.025, 0.025)
+	var dm := StandardMaterial3D.new()
+	dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	dm.vertex_color_use_as_albedo = true
+	dm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	qm.material = dm
+	pt.draw_pass_1 = qm
+	pt.position = Vector3(0, 1.1, 0)
+	pt.visibility_range_end = 40.0
+	parent.add_child(pt)
+
+## Shahar detali 60: kechqurun rastalar brezent bilan yopiladi (19:30 dan 7:00 gacha).
+var _tarps: Array = []
+var _closed := false
+func _tarp(parent: Node3D) -> Node3D:
+	var t := Node3D.new()
+	var m := StandardMaterial3D.new()
+	m.albedo_color = [Color(0.15, 0.32, 0.6), Color(0.55, 0.6, 0.62), Color(0.2, 0.45, 0.3)][_rng.randi() % 3]
+	m.roughness = 0.85
+	_box(t, Vector3(0, 1.25, 0), Vector3(3.4, 0.7, 1.5), m)
+	_box(t, Vector3(0, 0.95, 0.76), Vector3(3.4, 0.2, 0.02), m)
+	t.rotation.z = _rng.randf_range(-0.03, 0.03)
+	t.visible = false
+	parent.add_child(t)
+	return t
 
 func _box(parent: Node3D, pos: Vector3, size: Vector3, mt: Material) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
@@ -295,13 +441,21 @@ func _sl_process(delta: float) -> void:
 			var b: Label3D = p["bubble"]
 			if b:
 				b.visible = p["said"] > 0.0
+	if near_c:
+		_porter_step(delta, pp)
 	if _t > 0.0:
 		return
 	_t = 0.4
+	var h := float(main.state.hour)
+	var closed := h >= 19.5 or h < 7.0
+	if closed != _closed:
+		_closed = closed
+		for t in _tarps:
+			(t as Node3D).visible = closed
 	for p in people:
 		var n: Node3D = p["node"]
 		var d := n.global_position.distance_to(pp)
-		n.visible = near_c and d < 110.0
+		n.visible = near_c and d < 110.0 and not (_closed and p.get("who", "") == "Sotuvchi")
 		Humanoid.set_active(n, near_c and d < 70.0)
 		if not near_c:
 			continue
