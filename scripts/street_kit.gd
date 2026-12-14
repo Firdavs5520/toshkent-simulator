@@ -763,3 +763,202 @@ static func tuft(kind: String) -> Array:
 		out = [st.commit(), mt]
 	_cache[key] = out
 	return out
+
+
+# ------------------------------------------------------------------ yo'l belgilari (53-75)
+
+## O'zbekiston yo'l belgilari (Vena konvensiyasi, GOST ga yaqin), noldan koddan chizilgan.
+## Turlar: give_way 2.4, main_road 2.1, stop 2.5, crossing 5.19, one_way 5.5, no_entry 3.1, bump 1.17, children 1.23.
+const SIGN_KINDS := ["give_way", "main_road", "stop", "crossing", "one_way", "no_entry", "bump", "children"]
+const _SIGN_PX := 96
+const _RED := Color(0.78, 0.1, 0.1)
+const _BLUE := Color(0.05, 0.3, 0.68)
+const _WHITE := Color(0.93, 0.93, 0.9)
+const _YEL := Color(0.97, 0.76, 0.1)
+const _BLK := Color(0.07, 0.07, 0.08)
+
+## Qavariq ko'pburchak ichidagi masofa (musbat = ichkarida), pts soat strelkasiga qarshi.
+static func _convex(p: Vector2, pts: PackedVector2Array) -> float:
+	var d := 9.0
+	for i in pts.size():
+		var a := pts[i]
+		var e := (pts[(i + 1) % pts.size()] - a).normalized()
+		d = minf(d, (p - a).cross(e) * -1.0)
+	return d
+
+static func _seg(p: Vector2, a: Vector2, b: Vector2) -> float:
+	return p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b))
+
+static func _ngon(n: int, r: float, rot: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in n:
+		var a := rot + TAU * i / n
+		out.append(Vector2(cos(a), sin(a)) * r)
+	return out
+
+## Piyoda belgisi (qora odamcha): c markaz, s o'lcham.
+static func _walker(p: Vector2, c: Vector2, s: float) -> bool:
+	var q := (p - c) / s
+	if q.distance_to(Vector2(0.05, 0.78)) < 0.17:
+		return true
+	var t := 0.1
+	return (_seg(q, Vector2(0.0, 0.58), Vector2(-0.08, 0.0)) < t or _seg(q, Vector2(-0.08, 0.0), Vector2(-0.4, -0.75)) < t
+		or _seg(q, Vector2(-0.08, 0.0), Vector2(0.3, -0.75)) < t or _seg(q, Vector2(0.0, 0.5), Vector2(-0.38, 0.12)) < t * 0.8
+		or _seg(q, Vector2(0.0, 0.5), Vector2(0.36, 0.2)) < t * 0.8)
+
+## 5x7 piksel harflar (STOP uchun).
+const _GLYPH := {"S": ["01111", "10000", "10000", "01110", "00001", "00001", "11110"],
+	"T": ["11111", "00100", "00100", "00100", "00100", "00100", "00100"],
+	"O": ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
+	"P": ["11110", "10001", "10001", "11110", "10000", "10000", "10000"]}
+
+static func _text(p: Vector2, s: String, c: Vector2, h: float) -> bool:
+	var cw := h / 7.0
+	var x0 := c.x - (s.length() * 6 - 1) * cw * 0.5
+	var col := floori((p.x - x0) / cw)
+	var row := floori((c.y + h * 0.5 - p.y) / cw)
+	if row < 0 or row > 6 or col < 0:
+		return false
+	var ch := col / 6
+	if ch >= s.length() or col % 6 == 5:
+		return false
+	return String(_GLYPH[s[ch]][row])[col % 6] == "1"
+
+## Belgi rangi p nuqtada (p: -1..1, y yuqoriga). a = 0 bo'lsa belgi tashqarisi.
+static func _sign_px(kind: String, p: Vector2) -> Color:
+	match kind:
+		"give_way":
+			var d := _convex(p, PackedVector2Array([Vector2(-0.98, 0.84), Vector2(0.0, -0.86), Vector2(0.98, 0.84)]))
+			if d < 0.0: return Color(0, 0, 0, 0)
+			return _WHITE if d > 0.2 else _RED
+		"main_road":
+			var d := _convex(p, PackedVector2Array([Vector2(0, -0.98), Vector2(0.98, 0), Vector2(0, 0.98), Vector2(-0.98, 0)]))
+			if d < 0.0: return Color(0, 0, 0, 0)
+			return _YEL if d > 0.2 else (_WHITE if d > 0.04 else _BLK)
+		"stop":
+			var d := _convex(p, _ngon(8, 0.99, PI / 8.0))
+			if d < 0.0: return Color(0, 0, 0, 0)
+			if d < 0.05: return _WHITE
+			return _WHITE if _text(p, "STOP", Vector2.ZERO, 0.5) else _RED
+		"no_entry":
+			var r := p.length()
+			if r > 0.98: return Color(0, 0, 0, 0)
+			return _WHITE if absf(p.y) < 0.17 and absf(p.x) < 0.68 else _RED
+		"crossing", "one_way":
+			if absf(p.x) > 0.96 or absf(p.y) > 0.96: return Color(0, 0, 0, 0)
+			if absf(p.x) > 0.9 or absf(p.y) > 0.9: return _WHITE
+			if kind == "one_way":
+				var arrow := (absf(p.x) < 0.12 and p.y < 0.25 and p.y > -0.75) or _convex(p, PackedVector2Array([Vector2(-0.42, 0.2), Vector2(0.42, 0.2), Vector2(0.0, 0.78)])) > 0.0
+				return _WHITE if arrow else _BLUE
+			var tri := _convex(p, PackedVector2Array([Vector2(-0.8, -0.72), Vector2(0.8, -0.72), Vector2(0.0, 0.8)]))
+			if tri < 0.0: return _BLUE
+			if _walker(p, Vector2(0.0, -0.1), 0.62): return _BLK
+			if p.y < -0.55 and p.y > -0.68 and fmod(p.x + 2.0, 0.24) < 0.12: return _BLK
+			return _WHITE
+		_:
+			# ogohlantiruvchi uchburchak (bump, children)
+			var d := _convex(p, PackedVector2Array([Vector2(-0.98, -0.84), Vector2(0.98, -0.84), Vector2(0.0, 0.86)]))
+			if d < 0.0: return Color(0, 0, 0, 0)
+			if d < 0.17: return _RED
+			if kind == "bump":
+				var hump := p.y > -0.5 and p.y < -0.5 + 0.32 * maxf(0.0, cos(p.x * 2.4)) and absf(p.x) < 0.65
+				return _BLK if hump or (absf(p.y + 0.55) < 0.04 and absf(p.x) < 0.65) else _WHITE
+			if _walker(p, Vector2(-0.2, -0.22), 0.42) or _walker(p * Vector2(-1, 1), Vector2(-0.24, -0.3), 0.32): return _BLK
+			return _WHITE
+
+## Belgi teksturasi: chap yarmi old tomoni, o'ng yarmi orqasi (kulrang tunuka). 2x2 nuqtadan o'rtacha.
+static func _sign_tex(kind: String) -> ImageTexture:
+	var S := _SIGN_PX
+	var img := Image.create(S * 2, S, false, Image.FORMAT_RGBA8)
+	for y in S:
+		for x in S:
+			var acc := Color(0, 0, 0, 0)
+			for o: Vector2 in [Vector2(0.25, 0.25), Vector2(0.75, 0.25), Vector2(0.25, 0.75), Vector2(0.75, 0.75)]:
+				var p := Vector2((x + o.x) / S * 2.0 - 1.0, 1.0 - (y + o.y) / S * 2.0)
+				var c := _sign_px(kind, p)
+				acc += Color(c.r * c.a, c.g * c.a, c.b * c.a, c.a)
+			var a := acc.a / 4.0
+			var col := Color(acc.r / maxf(acc.a, 0.001), acc.g / maxf(acc.a, 0.001), acc.b / maxf(acc.a, 0.001), a)
+			# eskirish: quyoshda bir oz oqargan, mayda dog'lar
+			var w := 0.04 * float((x * 13 + y * 7) % 5) / 5.0
+			img.set_pixel(x, y, col.lightened(w))
+			# orqa tomoni ko'zgu (chap-o'ng teskari), kulrang
+			img.set_pixel(S * 2 - 1 - x, y, Color(0.52, 0.53, 0.54, a).darkened(w))
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+## Yo'l belgisi ustun bilan: [[mesh, material], ...]. Old tomoni +Z, ustun (0,0,0) da, plita markazi 2.3 m.
+static func road_sign(kind: String) -> Array:
+	var key := "sign_" + kind
+	if _cache.has(key):
+		return _cache[key]
+	var k := Kit.new()
+	k.cyl("m", Vector3.ZERO, 0.035, 2.72, 8)
+	k.cbox("m", Vector3(0, 2.3, -0.035), Vector3(0.06, 0.5, 0.03), 0.01)   # kronshteyn
+	var mm := mats()
+	if not mm.has("m"):
+		mm["m"] = _paint(Color(0.55, 0.56, 0.57), 31)
+	var out: Array = k.commit(mm)
+	var s := 0.82 if kind in ["give_way", "bump", "children"] else 0.7
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var c := Vector3(0, 2.3, 0.0)
+	var h := s * 0.5
+	for side in [0, 1]:
+		var z := 0.0 if side == 0 else -0.012
+		var nz := 1.0 if side == 0 else -1.0
+		var u0 := 0.0 if side == 0 else 0.5
+		# old tomonda x o'ngga, orqada teskari (tekstura ko'zgulangan)
+		var q := [Vector3(-h, -h, z), Vector3(h, -h, z), Vector3(h, h, z), Vector3(-h, h, z)]
+		var uv := [Vector2(u0, 1), Vector2(u0 + 0.5, 1), Vector2(u0 + 0.5, 0), Vector2(u0, 0)]
+		if side == 1:
+			uv = [Vector2(1.0, 1), Vector2(0.5, 1), Vector2(0.5, 0), Vector2(1.0, 0)]
+		var idx := [0, 1, 2, 0, 2, 3] if side == 0 else [0, 2, 1, 0, 3, 2]
+		for i in idx:
+			st.set_normal(Vector3(0, 0, nz))
+			st.set_uv(uv[i])
+			st.add_vertex(c + q[i])
+	var pm := StandardMaterial3D.new()
+	pm.albedo_texture = _sign_tex(kind)
+	pm.alpha_scissor_threshold = 0.5
+	pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	pm.roughness = 0.45
+	pm.metallic_specular = 0.7
+	pm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	out.append([st.commit(), pm])
+	_cache[key] = out
+	return out
+
+
+## Yo'l kamerasi (foto-video qayd): 5 m ustun, yo'l ustiga chiqqan qo'l, oq korpusli kamera. Old tomoni +Z.
+static func road_camera() -> Array:
+	if _cache.has("road_camera"):
+		return _cache["road_camera"]
+	var k := Kit.new()
+	k.cyl("m", Vector3.ZERO, 0.07, 5.2, 10, 0.055)
+	k.cbox("m", Vector3(0, 5.1, 0.6), Vector3(0.08, 0.08, 1.3), 0.015)
+	k.cbox("white", Vector3(0, 4.92, 1.15), Vector3(0.2, 0.18, 0.42), 0.03)
+	k.cbox("dark", Vector3(0, 4.92, 1.37), Vector3(0.15, 0.13, 0.03), 0.01)
+	k.cbox("white", Vector3(0, 5.04, 1.12), Vector3(0.26, 0.02, 0.5), 0.005)       # quyosh soyabon
+	k.cbox("grey", Vector3(0, 1.4, 0.09), Vector3(0.28, 0.4, 0.14), 0.02)          # ustundagi quti
+	var mm := mats()
+	if not mm.has("m"):
+		mm["m"] = _paint(Color(0.55, 0.56, 0.57), 31)
+	_cache["road_camera"] = k.commit(mm)
+	return _cache["road_camera"]
+
+
+## Sun'iy notekislik moduli (rezina "lejachiy politsiyachi"): 0.5 m eni, 0.9 m bo'yi, 5 cm baland. [sariq, qora].
+static func bump_modules() -> Array:
+	if _cache.has("bump"):
+		return _cache["bump"]
+	var out: Array = []
+	for col in [Color(0.95, 0.72, 0.08), Color(0.08, 0.08, 0.08)]:
+		var k := Kit.new()
+		k.cbox("b", Vector3(0, 0.025, 0), Vector3(0.5, 0.05, 0.9), 0.022)
+		var m := StandardMaterial3D.new()
+		m.albedo_color = col
+		m.roughness = 0.85
+		out.append(k.commit({"b": m})[0])
+	_cache["bump"] = out
+	return out
