@@ -230,6 +230,15 @@ def to_bpy_tiled(m, mats):
                 uv2.data[li].uv = (reg + 0.5, 0.0)
             col.data[li].color = kit.ao_col(m, pi, k, c)
     me.validate()
+    if m.smooth:
+        # each face has its own vertices; weld the ones of smooth faces so domes, columns and the
+        # statue shade smooth instead of faceted (corner colours and per-loop UVs are kept)
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        sv = list({v for f in bm.faces if f.smooth for v in f.verts})
+        bmesh.ops.remove_doubles(bm, verts=sv, dist=1e-4)
+        bm.to_mesh(me)
+        bm.free()
     me.update()
     o = bpy.data.objects.new(m.name, me)
     bpy.context.collection.objects.link(o)
@@ -1659,7 +1668,240 @@ def build_yunusxon():
     return [m]
 
 
-BUILD = {"minor": build_minor, "kokaldosh": build_kokaldosh, "hazrati_imom": build_hazrati_imom, "navoi": build_navoi, "ezgulik": build_ezgulik, "hilton": build_hilton, "dostlik": build_dostlik, "bunyodkor": build_bunyodkor, "taxtapul": build_taxtapul, "hovendi": build_hovendi, "kaldirgochbiy": build_kaldirgochbiy, "yunusxon": build_yunusxon}
+# ------------------------------------------------------------------ Chorsu bazaar (1980s domed market)
+
+CH_WALL = srgb(236, 226, 206)     # cream ganch facing
+CH_BLUE = srgb(28, 92, 168)       # dome field
+CH_TURQ = srgb(40, 170, 186)
+CH_PALE = srgb(170, 214, 230)
+
+
+def girih_dome(m, cx, cz, y, R, H, ribs=32, rings=10):
+    """Shallow ribbed dome with a tile pattern: cobalt field, turquoise/pale diamonds stepping
+    between the ribs (girih-like), thin white rib lines standing proud, a gold collar ring."""
+    seg = ribs * 2
+    prof = []
+    for k in range(rings + 1):
+        t = k / rings
+        a = t * math.pi / 2
+        prof.append((R * math.cos(a) ** 0.92 if k < rings else 0.0, H * math.sin(a)))
+    pts = lambda r, h, i: (cx + r * math.cos(2 * math.pi * i / seg), y + h, cz + r * math.sin(2 * math.pi * i / seg))
+    m.hpoly([(cx + R * 1.01 * math.cos(2 * math.pi * i / seg), cz + R * 1.01 * math.sin(2 * math.pi * i / seg)) for i in range(seg)], y + 0.01, "glazed", CH_BLUE, up=False)
+    for k in range(rings):
+        (r0, h0), (r1, h1) = prof[k], prof[k + 1]
+        for i in range(seg):
+            j = (i + 1) % seg
+            rib = i // 2
+            cell = (rib + k) % 4
+            col = CH_BLUE if cell in (0, 2) else (CH_TURQ if cell == 1 else CH_PALE)
+            if k == 0:
+                col = CH_TURQ
+            if r1 < 1e-4:
+                m.spoly([pts(r0, h0, j), pts(r0, h0, i), pts(0, h1, i)], "glazed", col)
+            else:
+                m.spoly([pts(r0, h0, j), pts(r0, h0, i), pts(r1, h1, i), pts(r1, h1, j)], "glazed", col)
+    # white rib lines: thin strips just above the surface along each rib
+    for rib in range(ribs):
+        i = rib * 2
+        a = 2 * math.pi * i / seg
+        da = 0.012
+        for k in range(rings - 1):
+            (r0, h0), (r1, h1) = prof[k], prof[k + 1]
+            q = []
+            for (rr, hh, aa) in ((r0 * 1.006, h0 + 0.03, a - da), (r0 * 1.006, h0 + 0.03, a + da), (r1 * 1.006, h1 + 0.03, a + da), (r1 * 1.006, h1 + 0.03, a - da)):
+                q.append((cx + rr * math.cos(aa), y + hh, cz + rr * math.sin(aa)))
+            m.poly(q[::-1], "glazed", WHITE)
+    return prof
+
+
+def build_chorsu():
+    """Chorsu bazaar: round two-tier market hall (arched shop arcade below, window gallery above), a flat
+    ring roof with eight small turquoise domes, a windowed drum and the great shallow blue dome with
+    tile pattern and a lantern; four portals at the cardinal points. Old hand-made size (64 m)."""
+    m = L("chorsu")
+    R0, H0 = 31.0, 9.0           # outer hall
+    R1, H1 = 22.5, 4.2           # drum
+    seg = 32
+    m.lathe(0.0, 0.0, [(R0 + 0.6, 0.0), (R0 + 0.6, 0.45)], seg, "limestone", srgb(200, 192, 176))
+    m.hpoly([(R0 * math.cos(2 * math.pi * i / seg), R0 * math.sin(2 * math.pi * i / seg)) for i in range(seg)], 0.45, "limestone", srgb(200, 192, 176))
+    portal_i = {0, 8, 16, 24}
+    for i in range(seg):
+        a0, a1 = 2 * math.pi * i / seg, 2 * math.pi * (i + 1) / seg
+        A = (R0 * math.cos(a0), R0 * math.sin(a0))
+        B = (R0 * math.cos(a1), R0 * math.sin(a1))
+        W = math.dist(A, B)
+        part = L("tmp")
+        if i in portal_i or (i - 1) in portal_i:
+            arch_wall(part, -W / 2, W / 2, 0.45, H0 - 1.2, 0.0, [], "plaster", CH_WALL)
+        else:
+            arch_wall(part, -W / 2, W / 2, 0.45, 5.0, 0.0, [(0.0, W * 0.62, 0.45, 3.2, 1.2)], "plaster", CH_WALL, 0.6, kit.GLASS_SHOP)
+            arch_wall(part, -W / 2, W / 2, 5.0, H0 - 1.2, 0.0, [(0.0, W * 0.38, 5.6, 6.6, 0.7)], "plaster", CH_WALL, 0.4, GLASS_HALL, True)
+        part.quad((-W / 2, H0 - 1.2, 0.0), (W / 2, H0 - 1.2, 0.0), (W / 2, H0 - 0.5, 0.0), (-W / 2, H0 - 0.5, 0.0), "glazed", CH_TURQ)
+        tile_diamonds(part, -W / 2 + 0.2, H0 - 1.2, W / 2 - 0.2, H0 - 0.5, 0.02, [WHITE, CH_BLUE], 0.22, 0.9, vertical=False)
+        part.box(-W / 2 - 0.1, H0 - 0.5, -0.3, W / 2 + 0.1, H0, 0.35, "plaster", CH_WALL, skip=("back",))
+        place(m, part, B, A)
+    ring = lambda r: [(r * math.cos(2 * math.pi * i / seg), r * math.sin(2 * math.pi * i / seg)) for i in range(seg)]
+    m.hpoly(ring(R0), H0 - 0.02, "steps", (0.72, 0.68, 0.62, 0))
+    # eight small domes on the ring roof, between the portals
+    for k in range(8):
+        a = 2 * math.pi * (k + 0.5) / 8
+        x, z = 26.8 * math.cos(a), 26.8 * math.sin(a)
+        m.prism(oct_(x, z, 2.7, 8), H0, H0 + 1.1, "plaster", CH_WALL)
+        m.lathe(x, z, [(2.55, 0), (2.5, 0.8), (2.1, 1.6), (1.3, 2.2), (0.0, 2.55)], 16, "glazed", CH_TURQ, y0=H0 + 1.1)
+        finial(m, x, z, H0 + 3.55, 0.35)
+    # drum with arched windows, gold-edged tile band
+    for i in range(seg):
+        a0, a1 = 2 * math.pi * i / seg, 2 * math.pi * (i + 1) / seg
+        A = (R1 * math.cos(a0), R1 * math.sin(a0))
+        B = (R1 * math.cos(a1), R1 * math.sin(a1))
+        W = math.dist(A, B)
+        part = L("tmp")
+        arch_wall(part, -W / 2, W / 2, H0, H0 + H1 - 0.9, 0.0, [(0.0, W * 0.5, H0 + 0.8, H0 + 2.4, 0.6)], "plaster", CH_WALL, 0.45, GLASS_HALL, True)
+        part.quad((-W / 2, H0 + H1 - 0.9, 0.0), (W / 2, H0 + H1 - 0.9, 0.0), (W / 2, H0 + H1, 0.0), (-W / 2, H0 + H1, 0.0), "glazed", CH_BLUE)
+        part.quad((-W / 2, H0 + H1 - 0.25, 0.02), (W / 2, H0 + H1 - 0.25, 0.02), (W / 2, H0 + H1 - 0.1, 0.02), (-W / 2, H0 + H1 - 0.1, 0.02), "gold", WHITE)
+        place(m, part, B, A)
+    yd = H0 + H1
+    m.hpoly(ring(R1), yd - 0.02, "steps", (0.72, 0.68, 0.62, 0))
+    girih_dome(m, 0.0, 0.0, yd, R1 + 0.4, 11.5, ribs=32, rings=10)
+    # lantern on top
+    yl = yd + 11.5 - 0.6
+    m.lathe(0.0, 0.0, [(2.2, yl - 0.4), (2.2, yl + 1.8)], 16, "plaster", CH_WALL)
+    for i in range(8):
+        a = 2 * math.pi * i / 8
+        m.box(2.2 * math.cos(a) - 0.25, yl + 0.2, 2.2 * math.sin(a) - 0.25, 2.2 * math.cos(a) + 0.25, yl + 1.4, 2.2 * math.sin(a) + 0.25, "glazed", srgb(30, 40, 60))
+    m.lathe(0.0, 0.0, [(2.4, yl + 1.8), (2.3, yl + 2.6), (1.6, yl + 3.2), (0.0, yl + 3.6)], 16, "glazed", CH_TURQ)
+    finial(m, 0.0, 0.0, yl + 3.5, 0.6)
+    # four portals (pishtaq) at the cardinal points, facing out
+    for k in range(4):
+        pp = pishtaq(9.0, 13.0, 1.6, 0.45, 5.0, 6.0, 2.4, "plaster", CH_WALL, frame=CH_BLUE, frame2=CH_TURQ)
+        part = L("tmp")
+        add_part(part, pp, dz=0.0)
+        a = 2 * math.pi * k / 4
+        nx, nz = math.cos(a), math.sin(a)
+        d = R0 + 0.4
+        tx, tz = -nz, nx
+        A = (d * nx - tx * 4.5, d * nz - tz * 4.5)
+        B = (d * nx + tx * 4.5, d * nz + tz * 4.5)
+        place(m, part, B, A)
+    m.col += [(-R0, 0.0, -20.0, R0, H0, 20.0), (-20.0, 0.0, -R0, 20.0, H0, R0), (-26.0, 0.0, -26.0, 26.0, H0, 26.0), (-R1, H0, -R1, R1, yd + 8.0, R1)]
+    return [m]
+
+
+# ------------------------------------------------------------------ Amir Temur statue (Temur on horseback)
+
+BRONZE = srgb(168, 128, 84)   # on the brushed "aluminium" region (metal 0.85, rough ~0.4)
+GRANITE = srgb(120, 96, 88)
+
+
+def loft(m, path, mat, col, seg=12, cap0=True, cap1=True):
+    """Smooth tube through cross sections: path = [((x, y, z), rx, ry)]. rx across the side vector
+    (horizontal, perpendicular to the path), ry along the 'up' of the section."""
+    rings = []
+    n = len(path)
+    for k in range(n):
+        p = path[k][0]
+        q0 = path[max(0, k - 1)][0]
+        q1 = path[min(n - 1, k + 1)][0]
+        t = [q1[i] - q0[i] for i in range(3)]
+        tl = math.sqrt(sum(c * c for c in t)) or 1.0
+        t = [c / tl for c in t]
+        up = (0.0, 1.0, 0.0) if abs(t[1]) < 0.9 else (0.0, 0.0, 1.0)
+        sx = [up[1] * t[2] - up[2] * t[1], up[2] * t[0] - up[0] * t[2], up[0] * t[1] - up[1] * t[0]]
+        sl = math.sqrt(sum(c * c for c in sx)) or 1.0
+        sx = [c / sl for c in sx]
+        u = [t[1] * sx[2] - t[2] * sx[1], t[2] * sx[0] - t[0] * sx[2], t[0] * sx[1] - t[1] * sx[0]]
+        rx, ry = path[k][1], path[k][2]
+        rings.append([tuple(p[i] + sx[i] * rx * math.cos(2 * math.pi * j / seg) + u[i] * ry * math.sin(2 * math.pi * j / seg) for i in range(3)) for j in range(seg)])
+    for k in range(n - 1):
+        A, B = rings[k], rings[k + 1]
+        for j in range(seg):
+            jj = (j + 1) % seg
+            m.spoly([A[j], A[jj], B[jj], B[j]], mat, col)
+    if cap0:
+        c = path[0][0]
+        for j in range(seg):
+            m.spoly([c, rings[0][(j + 1) % seg], rings[0][j]], mat, col)
+    if cap1:
+        c = path[-1][0]
+        for j in range(seg):
+            m.spoly([c, rings[-1][j], rings[-1][(j + 1) % seg]], mat, col)
+
+
+def ellipsoid(m, c, rx, ry, rz, mat, col, seg=12, rings=8):
+    pts = []
+    for k in range(rings + 1):
+        v = math.pi * k / rings - math.pi / 2
+        pts.append([(c[0] + rx * math.cos(v) * math.cos(2 * math.pi * j / seg), c[1] + ry * math.sin(v), c[2] + rz * math.cos(v) * math.sin(2 * math.pi * j / seg)) for j in range(seg)])
+    for k in range(rings):
+        for j in range(seg):
+            jj = (j + 1) % seg
+            m.spoly([pts[k][j], pts[k + 1][j], pts[k + 1][jj], pts[k][jj]], mat, col)
+
+
+def build_amir_temur():
+    """Amir Temur on horseback on a tiered granite pedestal: the horse steps forward with the right
+    foreleg raised, the rider sits upright in a long cloak and crown, right hand stretched forward,
+    left hand on the reins, sword at the hip. Modelled as smooth lofted sections (no boxes)."""
+    m = L("amir_temur")
+    # pedestal: plinth steps, main block with panels, cornice
+    m.prism(rect2(-4.4, -6.8, 4.4, 6.8), 0.0, 0.35, "limestone", srgb(176, 168, 156))
+    m.prism(rect2(-3.8, -6.2, 3.8, 6.2), 0.35, 0.8, "marble", GRANITE)
+    m.prism(rect2(-2.9, -5.2, 2.9, 5.2), 0.8, 4.2, "marble", GRANITE)
+    m.prism(rect2(-3.2, -5.5, 3.2, 5.5), 4.2, 4.6, "marble", GRANITE)
+    for (x0, z0, x1, z1, face) in ((-2.0, 5.2, 2.0, 5.2, "f"), (-2.0, -5.2, 2.0, -5.2, "b")):
+        z = z0 + (0.03 if face == "f" else -0.03)
+        q = [(x0, 1.4, z), (x1, 1.4, z), (x1, 3.6, z), (x0, 3.6, z)]
+        m.poly(q if face == "f" else q[::-1], "marble", srgb(96, 76, 70))
+    m.box(-1.5, 2.2, 5.2, 1.5, 3.0, 5.26, "gold", WHITE)      # inscription plate
+    S = 2.6                        # heroic scale of the bronze group (about 2.5x life)
+    Y = 4.6
+    DZ = -0.28                     # centre the group (hind hooves to raised fore hoof) on the pedestal
+
+    def P(x, y, z):
+        return (x * S, Y + y * S, (z + DZ) * S)
+
+    def lp(pts, seg=12, c0=True, c1=True):
+        loft(m, [(P(*p), rx * S, ry * S) for (p, rx, ry) in pts], "aluminium", BRONZE, seg, c0, c1)
+    # horse body (barrel), chest and rump
+    lp([((0, 1.32, -1.0), 0.16, 0.18), ((0, 1.3, -0.88), 0.3, 0.34), ((0, 1.27, -0.55), 0.36, 0.41), ((0, 1.22, -0.1), 0.34, 0.40),
+        ((0, 1.25, 0.35), 0.33, 0.41), ((0, 1.3, 0.72), 0.3, 0.38), ((0, 1.36, 0.95), 0.2, 0.28), ((0, 1.4, 1.02), 0.08, 0.1)], 14)
+    # neck, arched and raised; head bowed slightly
+    lp([((0, 1.42, 0.82), 0.2, 0.3), ((0, 1.72, 1.02), 0.16, 0.26), ((0, 2.02, 1.17), 0.13, 0.2), ((0, 2.22, 1.26), 0.12, 0.16)], 12, False, False)
+    lp([((0, 2.3, 1.22), 0.11, 0.13), ((0, 2.2, 1.42), 0.1, 0.12), ((0, 2.03, 1.62), 0.08, 0.1), ((0, 1.92, 1.74), 0.07, 0.08), ((0, 1.88, 1.78), 0.04, 0.05)], 10)
+    for sx in (-1, 1):
+        lp([((sx * 0.06, 2.36, 1.2), 0.03, 0.025), ((sx * 0.07, 2.5, 1.17), 0.015, 0.012)], 6)       # ears
+    # mane: a ridge along the top of the neck
+    lp([((0, 1.7, 0.86), 0.03, 0.05), ((0, 2.0, 1.0), 0.035, 0.07), ((0, 2.3, 1.14), 0.03, 0.05)], 6)
+    # legs: hind pair planted, left fore planted, right fore raised and bent
+    for sx in (-1, 1):
+        lp([((sx * 0.19, 1.22, -0.72), 0.16, 0.2), ((sx * 0.2, 0.86, -0.82), 0.1, 0.12), ((sx * 0.2, 0.56, -0.92), 0.06, 0.07), ((sx * 0.2, 0.3, -0.86), 0.045, 0.05), ((sx * 0.2, 0.08, -0.82), 0.05, 0.05), ((sx * 0.2, 0.0, -0.8), 0.07, 0.06)], 10)
+    lp([((-0.17, 1.12, 0.74), 0.12, 0.15), ((-0.17, 0.8, 0.78), 0.07, 0.08), ((-0.17, 0.52, 0.8), 0.055, 0.06), ((-0.17, 0.1, 0.82), 0.045, 0.05), ((-0.17, 0.0, 0.84), 0.065, 0.06)], 10)
+    lp([((0.17, 1.12, 0.74), 0.12, 0.15), ((0.18, 0.86, 0.92), 0.07, 0.08), ((0.18, 0.78, 1.12), 0.055, 0.06), ((0.18, 0.5, 1.08), 0.045, 0.05), ((0.18, 0.42, 1.04), 0.06, 0.055)], 10)
+    # tail
+    lp([((0, 1.4, -1.0), 0.07, 0.08), ((0, 1.2, -1.18), 0.09, 0.07), ((0, 0.85, -1.22), 0.08, 0.05), ((0, 0.5, -1.14), 0.04, 0.03)], 8)
+    # saddle cloth draped over the barrel
+    lp([((0, 1.48, -0.25), 0.39, 0.32), ((0, 1.47, 0.0), 0.4, 0.33), ((0, 1.48, 0.28), 0.39, 0.32)], 14, True, True)
+    # rider: hips, torso, shoulders, head with crown
+    lp([((0, 1.72, -0.02), 0.2, 0.15), ((0, 1.98, 0.0), 0.19, 0.13), ((0, 2.25, 0.02), 0.22, 0.14), ((0, 2.42, 0.03), 0.24, 0.13), ((0, 2.5, 0.03), 0.12, 0.08)], 12)
+    ellipsoid(m, P(0, 2.66, 0.05), 0.105 * S, 0.13 * S, 0.11 * S, "aluminium", BRONZE)
+    lp([((0, 2.74, 0.05), 0.115, 0.115), ((0, 2.86, 0.05), 0.1, 0.1), ((0, 2.98, 0.05), 0.03, 0.03)], 10)       # crown, pointed
+    ellipsoid(m, P(0, 2.6, 0.12), 0.07 * S, 0.06 * S, 0.06 * S, "aluminium", BRONZE, 8, 6)                       # beard
+    # cloak falling from the shoulders over the horse's croup
+    lp([((0, 2.42, -0.06), 0.25, 0.06), ((0, 2.1, -0.22), 0.3, 0.06), ((0, 1.75, -0.42), 0.34, 0.05), ((0, 1.55, -0.6), 0.36, 0.04)], 12)
+    # legs along the horse's sides, boots in stirrups
+    for sx in (-1, 1):
+        lp([((sx * 0.18, 1.74, 0.0), 0.09, 0.1), ((sx * 0.33, 1.6, 0.28), 0.075, 0.08), ((sx * 0.38, 1.25, 0.24), 0.06, 0.06), ((sx * 0.39, 1.1, 0.3), 0.05, 0.05), ((sx * 0.39, 1.08, 0.38), 0.04, 0.035)], 10)
+    # right arm raised forward, open hand; left arm low holding the reins
+    lp([((0.24, 2.4, 0.04), 0.07, 0.07), ((0.32, 2.42, 0.35), 0.055, 0.055), ((0.36, 2.48, 0.66), 0.045, 0.045), ((0.37, 2.5, 0.78), 0.05, 0.02)], 10)
+    lp([((-0.24, 2.38, 0.04), 0.07, 0.07), ((-0.3, 2.08, 0.2), 0.055, 0.055), ((-0.16, 1.92, 0.42), 0.045, 0.045), ((-0.1, 1.9, 0.5), 0.045, 0.04)], 10)
+    lp([((-0.1, 1.9, 0.5), 0.012, 0.012), ((-0.06, 1.98, 1.1), 0.012, 0.012), ((0.0, 1.95, 1.62), 0.012, 0.012)], 5, False, False)    # reins
+    lp([((-0.3, 1.78, 0.18), 0.02, 0.035), ((-0.36, 1.5, -0.35), 0.018, 0.03), ((-0.38, 1.32, -0.72), 0.012, 0.02)], 6)               # sword in scabbard
+    m.ao = {}      # no baked AO: per-face-corner AO makes the smooth bronze look faceted
+    m.col += [(-4.4, 0.0, -6.8, 4.4, 4.6, 6.8), (-0.5 * S, 4.6, (-1.25 + DZ) * S, 0.5 * S, 4.6 + 3.0 * S, (1.8 + DZ) * S)]
+    return [m]
+
+
+BUILD = {"minor": build_minor, "kokaldosh": build_kokaldosh, "hazrati_imom": build_hazrati_imom, "navoi": build_navoi, "ezgulik": build_ezgulik, "hilton": build_hilton, "dostlik": build_dostlik, "bunyodkor": build_bunyodkor, "taxtapul": build_taxtapul, "hovendi": build_hovendi, "kaldirgochbiy": build_kaldirgochbiy, "yunusxon": build_yunusxon, "chorsu": build_chorsu, "amir_temur": build_amir_temur}
 
 
 def main():

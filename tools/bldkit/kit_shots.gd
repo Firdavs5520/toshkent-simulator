@@ -8,6 +8,8 @@ var main
 
 func run(m) -> void:
 	main = m
+	if OS.get_environment("KITMEM") != "":
+		_mem_log()
 	main.start_game(3, true)
 	main.state.tut = 5
 	main.state.hour = 10.5
@@ -257,3 +259,10 @@ func _gates(picks: PackedStringArray, tag: String) -> void:
 			for f in 6:
 				await get_tree().process_frame
 			await main._shot("/tmp/kit/%s_gate%s_%s.png" % [tag, pk, v[0]])
+
+
+## KITMEM=1: har 3 s da xotira (video, tekstura, bufer, statik) chop etiladi.
+func _mem_log() -> void:
+	while true:
+		await get_tree().create_timer(3.0).timeout
+		print("[mem] vid=%d tex=%d buf=%d static=%d MB" % [Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576, Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED) / 1048576, Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576])

@@ -18,7 +18,11 @@ const LIST := [
 	["hovendi", 41.32288, 69.25897, "Shayx Xovendi at-Tahur maqbarasi"],
 	["kaldirgochbiy", 41.32322, 69.25892, "Qaldirg'ochbiy maqbarasi"],
 	["yunusxon", 41.32309, 69.25739, "Yunusxon maqbarasi"],
+	["chorsu", 41.32650, 69.23430, ""],
+	["amir_temur", 41.31110, 69.27970, ""],
 ]
+## Maydon/bog' ichidagi modellar: atrofiga maysa va yo'lak qo'yilmaydi (bozor va xiyobon o'zi bor), yozuv ham.
+const NO_APPROACH := ["chorsu", "amir_temur"]
 
 const DATA_PATH := "res://assets/city/landmarks.city"
 
@@ -62,7 +66,8 @@ func build(c) -> void:
 		else:
 			var fn := Callable(self, "_lm_" + key)
 			fn.call(poly, o, float(data[key]["h"]))
-		city.labels.append([String(it[3]), Vector2(float(o[0]), float(o[1]))])
+		if String(it[3]) != "":
+			city.labels.append([String(it[3]), Vector2(float(o[0]), float(o[1]))])
 		city.footprints.append(city._inner_rect(o))
 		city.footprint_obb.append([float(o[0]), float(o[1]), float(o[2]), float(o[3]) / 2.0, float(o[4]) / 2.0])
 		obbs[key] = o
@@ -170,7 +175,7 @@ func _place_kit(key: String, glb: String, o: Array) -> void:
 	var cw := c + Vector2(X.x, X.z) * ac.x + Vector2(Z.x, Z.z) * ac.z
 	_hide_inside([cw.x, cw.y, atan2(X.z, X.x), aabb.size.x * s, aabb.size.z * s], 2.0)
 	if "_tree_clear" in city:      # model ustida/ichida daraxt o'smasin
-		city._tree_clear.append([c, Vector2(aabb.size.x, aabb.size.z).length() * s * 0.5 + 22.0])   # + maydoncha
+		city._tree_clear.append([c, Vector2(aabb.size.x, aabb.size.z).length() * s * 0.5 + (4.0 if key in NO_APPROACH else 22.0)])   # + maydoncha
 	for pb in plaza_bb:      # maydon ustida daraxt va OSM binolari bo'lmasin
 		var pc := pb.get_center() * s
 		var pw := c + Vector2(X.x, X.z) * pc.x + Vector2(Z.x, Z.z) * pc.z
@@ -185,7 +190,8 @@ func _place_kit(key: String, glb: String, o: Array) -> void:
 					v += st
 				u += st
 	city.add_child(root)
-	_approach(key, c, X, Z, s, aabb, plaza_bb)
+	if not key in NO_APPROACH:
+		_approach(key, c, X, Z, s, aabb, plaza_bb)
 	var cf := FileAccess.open(glb.replace(".glb", ".col"), FileAccess.READ)
 	var ang := atan2(X.z, X.x)
 	while cf and not cf.eof_reached():
