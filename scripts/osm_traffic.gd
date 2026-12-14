@@ -488,6 +488,14 @@ func _sl_physics_process(delta: float) -> void:
 		var node3: AnimatableBody3D = c["node"]
 		var dist2 := node3.position.distance_squared_to(pp)
 		node3.visible = dist2 < main.view_distance * main.view_distance
+		# 40 m dan narida soya chizilmaydi (soya xaritasi yengillashadi); asl sozlama "cs0" da saqlanadi
+		var shad := dist2 < 40.0 * 40.0
+		if bool(c.get("shad", true)) != shad:
+			c["shad"] = shad
+			for gi in (c["model"] as Node).find_children("*", "GeometryInstance3D", true, false):
+				if not gi.has_meta("cs0"):
+					gi.set_meta("cs0", gi.cast_shadow)
+				gi.cast_shadow = gi.get_meta("cs0") if shad else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if dist2 < 70.0 * 70.0 and c["model"].has_meta("wheels"):
 			for w in c["model"].get_meta("wheels"):
 				(w[1] as Node3D).rotation.x += c["spd"] * delta / 0.34
