@@ -153,6 +153,14 @@ func put_gate(batch: Batch, a: Vector2, b: Vector2, ht: float, col: Color, gate_
 			var tp := mid + inw * 1.2 + bx2 * (L * 0.5 + 1.6)
 			if not _obb_hit(tp, obbs):
 				batch.put("mh/tap", Transform3D(Basis(bx, Vector3.UP, in3), Vector3(tp.x, 0, tp.y)), Color(1, 1, 1, 0))
+	# hovli burchagida tandir yoki gulzor (darvozadan 2.5 m ichkarida, so'rining qarama-qarshi tomonida)
+	if not obbs.is_empty() and meshes.has("mh/tandir"):
+		var sd := 1.6 if hf(seed_v, 34) < 0.5 else -1.6
+		var q := mid + inw * 2.6 + Vector2(x3.x, x3.z) * (sd + signf(sd) * 1.2)
+		var pick := hf(seed_v, 47)
+		var key := "mh/tandir" if pick < 0.3 else ("mh/gulzor" if pick < 0.65 else "")
+		if key != "" and not _obb_hit(q, obbs) and not _obb_hit(q + inw * 1.0, obbs) and not _obb_hit(q - Vector2(x3.x, x3.z) * 1.6, obbs) and not _obb_hit(q + Vector2(x3.x, x3.z) * 1.6, obbs):
+			batch.put(key, Transform3D(Basis(x3, Vector3.UP, z3), Vector3(q.x, 0, q.y)), Color(1, 1, 1, 0))
 	# so'ri: darvozadan 4 m ichkarida, bino ichiga tushmasa
 	if not obbs.is_empty() and hf(seed_v, 33) < 0.5 and meshes.has("mh/suri"):
 		var side := -1.6 if hf(seed_v, 34) < 0.5 else 1.6
@@ -170,7 +178,7 @@ func put_gate(batch: Batch, a: Vector2, b: Vector2, ht: float, col: Color, gate_
 
 ## Eski shahar hovli uylari (tools/bldkit/houses.py): model qaysi o'lchamga qurilgan (uzun tomon, chuqurlik).
 ## +z = ko'cha tomoni, -z = hovli (ayvon). Uzoqda "_lo" varianti (HOUSE_NEAR dan nari).
-const HOUSE_DIMS := {"h0": Vector2(10.0, 8.0), "h1": Vector2(11.0, 8.0), "h2": Vector2(10.0, 8.0), "h3": Vector2(11.0, 8.0), "h4": Vector2(10.0, 8.0), "h5": Vector2(11.0, 8.0), "h6": Vector2(10.0, 8.0), "h7": Vector2(10.0, 8.0), "h8": Vector2(11.0, 8.0)}
+const HOUSE_DIMS := {"h0": Vector2(10.0, 8.0), "h1": Vector2(11.0, 8.0), "h2": Vector2(10.0, 8.0), "h3": Vector2(11.0, 8.0), "h4": Vector2(10.0, 8.0), "h5": Vector2(11.0, 8.0), "h6": Vector2(10.0, 8.0), "h7": Vector2(10.0, 8.0), "h8": Vector2(11.0, 8.0), "h9": Vector2(11.0, 8.0)}
 const HOUSE_NEAR := 140.0
 const HOUSE_LO := 260.0       # undan nari eng yengil "_far" quti (~40 uchburchak)
 ## Eski shahar devor bo'yoqlari: ohak oq, krem, och havorang, och yashil, och oxra.
@@ -212,6 +220,8 @@ func put_house(batch: Batch, obb: Array, street: Vector2, two: bool, seed_v: int
 	var L := float(obb[3]); var W := float(obb[4])
 	var names := ["h0", "h1", "h2", "h4", "h5", "h6", "h0", "h1"]
 	var nm: String = "h3" if two else names[h32(seed_v, 41) % names.size()]
+	if two and meshes.has("mh/h9") and hf(seed_v, 46) < 0.3:   # boy hovli: oq ustunli ikki qavatli
+		nm = "h9"
 	# kam uchraydigan uylar: tashlandiq (~3%) va qurilayotgan (~4%)
 	var rare := hf(seed_v, 45)
 	if not two and rare < 0.03 and meshes.has("mh/h7"):

@@ -319,6 +319,46 @@ def m_emeter():
     return m
 
 
+def m_tandir():
+    """Clay tandir (bread oven) on a brick plinth: a beehive of stacked rings with the mouth on top, soot round
+    the mouth, a little tin lid. Size ~1.2 m."""
+    m = Mod("tandir")
+    BR = (0.95, 0.88, 0.8, 0)
+    m.box(-0.6, 0.0, -0.6, 0.6, 0.45, 0.6, "brick", BR, skip=("bottom",))
+    prof = [(0.5, 0.45), (0.55, 0.65), (0.54, 0.85), (0.48, 1.02), (0.36, 1.15), (0.24, 1.2)]
+    seg = 12
+    for k in range(len(prof) - 1):
+        (r0, y0), (r1, y1) = prof[k], prof[k + 1]
+        for i in range(seg):
+            a0, a1 = math.tau * i / seg, math.tau * (i + 1) / seg
+            c = (0.78, 0.6, 0.44, 0) if k < 3 else (0.6, 0.48, 0.38, 0)
+            m.quad((r0 * math.cos(a0), y0, r0 * math.sin(a0)), (r0 * math.cos(a1), y0, r0 * math.sin(a1)),
+                   (r1 * math.cos(a1), y1, r1 * math.sin(a1)), (r1 * math.cos(a0), y1, r1 * math.sin(a0)), "plaster", c)
+    m.poly([(0.22 * math.cos(math.tau * i / seg), 1.205, 0.22 * math.sin(math.tau * i / seg)) for i in range(seg)][::-1], "rubber", (0.1, 0.09, 0.08, 0))
+    m.cyl(0.42, 0.45, 0.47, 0.35, 0.18, "aluminium", (0.6, 0.6, 0.58, 0), seg=8)     # lid leaning by the oven
+    return m
+
+
+def m_flowerbed():
+    """Gulzor: 3 x 1.2 m bed with a brick rim, roses on short stems and marigolds, frame like the other props."""
+    m = Mod("gulzor")
+    rng = random.Random(11)
+    BR = (0.9, 0.8, 0.72, 0)
+    for (x0, z0, x1, z1) in ((-1.5, -0.6, 1.5, -0.5), (-1.5, 0.5, 1.5, 0.6), (-1.5, -0.5, -1.4, 0.5), (1.4, -0.5, 1.5, 0.5)):
+        m.box(x0, 0.0, z0, x1, 0.18, z1, "brick", BR, skip=("bottom",))
+    m.poly([(-1.4, 0.12, 0.5), (1.4, 0.12, 0.5), (1.4, 0.12, -0.5), (-1.4, 0.12, -0.5)], "bitumen", (0.42, 0.33, 0.25, 0))
+    cols = [(0.75, 0.1, 0.14), (0.9, 0.4, 0.5), (0.95, 0.75, 0.15), (0.95, 0.5, 0.1), (0.95, 0.92, 0.85)]
+    for i in range(16):
+        x, z = rng.uniform(-1.25, 1.25), rng.uniform(-0.35, 0.35)
+        h = rng.uniform(0.35, 0.7)
+        m.box(x - 0.01, 0.12, z - 0.01, x + 0.01, h, z + 0.01, "plaster", (0.2, 0.36, 0.14, 0), skip=("bottom",))
+        leaf_cluster(m, rng, x, h * 0.6, z, 0.06, 2, 0.6)
+        c = rng.choice(cols)
+        r = rng.uniform(0.04, 0.06)
+        m.box(x - r, h, z - r, x + r, h + r * 1.3, z + r, "plaster", (*c, 0))
+    return m
+
+
 def m_gas_bend():
     """U-bend of the street gas line over a gate: frame x -1.5..1.5 (the gate span), y 0 = the pipe height on
     the wall, y 1 = top of the bend (the game scales y to clear the gate), z = the pipe's offset from the wall."""
@@ -541,7 +581,7 @@ def main():
     out = argv[0] if argv else "assets/bldkit/mh.glb"
     bpy.ops.wm.read_factory_settings(use_empty=True)
     import houses
-    mods = [m_gate(v) for v in range(4)] + [m_gate_wood(), m_post(), m_suri(), m_firewood(), m_tap(), m_gate_canopy()] + [m_wall(v) for v in range(4)] + [m_gas_bend(), m_wall_green(0), m_wall_green(1), m_emeter()] + houses.house_mods()
+    mods = [m_gate(v) for v in range(4)] + [m_gate_wood(), m_post(), m_suri(), m_firewood(), m_tap(), m_gate_canopy()] + [m_wall(v) for v in range(4)] + [m_gas_bend(), m_wall_green(0), m_wall_green(1), m_emeter(), m_tandir(), m_flowerbed()] + houses.house_mods()
     mats = kit.make_mats()
     tris = 0
     for i, m in enumerate(mods):

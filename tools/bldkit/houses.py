@@ -26,6 +26,7 @@ LINTEL = (0.93, 0.92, 0.9, 1)         # plaster lintel / sill band, a shade off 
 GALV = (0.64, 0.65, 0.64, 0)          # galvanised gutters
 GAS_Y = 2.92                          # pipe height: above the street windows, below the eaves
 ABANDON = False                       # building an empty, boarded-up house (h7)
+RICH = False                          # building the rich two-storey hovli (h9)
 
 
 # ------------------------------------------------------------------ helpers
@@ -452,6 +453,15 @@ def house_abandoned(name):
         ABANDON = False
 
 
+def house_rich(name):
+    global RICH
+    RICH = True
+    try:
+        return house_two(name, roof_col=(0.2, 0.42, 0.32, 0))        # green painted tin
+    finally:
+        RICH = False
+
+
 def house_site(name, L=11.0, W=8.0):
     """h8: a house being built (qurilayotgan): finished brick ground floor with bare window holes, a concrete
     slab, upper-floor walls half laid, rebar sticking out of the corner columns, steel scaffold on the street
@@ -680,9 +690,12 @@ def house_two(name, L=11.0, W=8.0, roof_col=(0.5, 0.36, 0.3, 0)):
             else:
                 hwin(s, *h, bars_=(side == "street"), shutters=(side == "yard"))
             place(m, s, fn)
-        fn = storey(side, Wd, Y1, YE - 0.12, up, "brick", BRICK)
+        if RICH:
+            fn = storey(side, Wd, Y1, YE - 0.12, up, "plaster", PAINT)
+        else:
+            fn = storey(side, Wd, Y1, YE - 0.12, up, "brick", BRICK)
         for h in up:
-            s = Mod("x"); hwin(s, *h, frame=TEAL, wear=False); place(m, s, fn)
+            s = Mod("x"); hwin(s, *h, frame=(0.94, 0.94, 0.92, 0) if RICH else TEAL, wear=False); place(m, s, fn)
     # belt course between the storeys
     m.box(-Lb / 2 - 0.06, Y1 - 0.12, zb0 - 0.06, Lb / 2 + 0.06, Y1, zb1 + 0.06, "panel", (0.86, 0.85, 0.82, 0), skip=("bottom",))
     # ayvon below, its roof = the balcony floor
@@ -701,6 +714,20 @@ def house_two(name, L=11.0, W=8.0, roof_col=(0.5, 0.36, 0.3, 0)):
     else:
         zr = -W / 2 + O + 0.12
         m.quad((-Lb / 2, Y1 + 0.12, zr), (Lb / 2, Y1 + 0.12, zr), (Lb / 2, Y1 + 1.0, zr), (-Lb / 2, Y1 + 1.0, zr), "wood_boards", WOOD)
+    if RICH:   # street portico: two tall white columns, a balcony slab with a balustrade, a small pediment
+        zp = zb1 + 0.38
+        for x in (-1.3, 1.3):
+            m.box(x - 0.24, PL, zp - 0.24, x + 0.24, PL + 0.3, zp + 0.24, "marble", (0.92, 0.9, 0.86, 0), skip=("bottom",))
+            m.cyl(x, PL + 0.3, YE - 0.45, zp, 0.17, "marble", (0.95, 0.94, 0.9, 0), seg=12 if not kit.SIMPLE else 6, caps=False)
+            m.box(x - 0.24, YE - 0.45, zp - 0.24, x + 0.24, YE - 0.3, zp + 0.24, "marble", (0.92, 0.9, 0.86, 0))
+        m.box(-1.8, Y1 - 0.05, zb1, 1.8, Y1 + 0.12, zp + 0.3, "marble", (0.9, 0.88, 0.84, 0))
+        m.box(-1.8, YE - 0.3, zb1, 1.8, YE - 0.12, zp + 0.3, "marble", (0.9, 0.88, 0.84, 0))
+        if not kit.SIMPLE:
+            m.box(-1.8, Y1 + 0.9, zp + 0.22, 1.8, Y1 + 1.0, zp + 0.3, "marble", (0.94, 0.93, 0.9, 0))
+            for k in range(15):
+                x = -1.7 + 3.4 * k / 14
+                m.cyl(x, Y1 + 0.12, Y1 + 0.9, zp + 0.26, 0.035, "marble", (0.94, 0.93, 0.9, 0), seg=6, caps=False)
+            m.poly([(-1.9, YE - 0.12, zp + 0.31), (1.9, YE - 0.12, zp + 0.31), (0.0, YE + 0.55, zp + 0.31)], "plaster", (0.95, 0.94, 0.9, 0))
     eaves(m, -L / 2, L / 2, -W / 2, W / 2, YE)
     gutter(m, -L / 2 + 0.05, L / 2 - 0.05, W / 2 - 0.08, YE)
     hip_roof(m, -L / 2, L / 2, -W / 2, W / 2, YE, 1.6, roof_col)
@@ -721,6 +748,7 @@ HOUSES = [
     ("h6", lambda n: house_hip(n, roof_col=(0.56, 0.3, 0.24, 0))),       # red-brown tin
     ("h7", house_abandoned),                                               # empty, boarded up
     ("h8", house_site),                                                    # under construction
+    ("h9", house_rich),                                                    # rich two-storey hovli
 ]
 # footprint each model is built for (x = long side, z = depth) and its eave height: bld_kit scales to the OBB
 DIMS = {"h0": (10.0, 8.0, 3.45), "h1": (11.0, 8.0, 3.3), "h2": (10.0, 8.0, 3.5), "h3": (11.0, 8.0, 6.3), "h4": (10.0, 8.0, 3.45)}
