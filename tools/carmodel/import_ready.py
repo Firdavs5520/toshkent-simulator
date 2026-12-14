@@ -28,7 +28,7 @@ CARS = {
         "hinge_x": 0.90, "hinge_z": 0.62,
         "L": 4.48,               # o'yindagi uzunlik (spec L bilan bir xil)
         "int_scale": 0.924,
-        "dash_drop": 0.10, "dash_back": 0.03,    # Kobra paneli bu mashinaning past oynasiga sig'sin
+        "dash_drop": 0.10, "dash_back": 0.03, "shelf": {"from": 1.29, "y": 1.54, "z": 0.92, "x": 0.62},    # Kobra paneli bu mashinaning past oynasiga sig'sin
         "old_cabin": [((-0.62, 0.62), (-0.72, -0.3), (0.6, 0.98)), ((-0.6, 0.6), (-0.3, 1.38), (0.45, 1.2))],   # asl modelning dag'al saloni (o'rniga Kobra saloni)      # model haqiqiydan kichik (4.14 m): salon ham shuncha kichrayadi
     },
 }
@@ -130,8 +130,51 @@ def bbox(o):
     return (Vector([min(v[i] for v in vs) for i in range(3)]), Vector([max(v[i] for v in vs) for i in range(3)]))
 
 
+def _box(a, r):
+    """numpy box blur (integral image)."""
+    import numpy as np
+    p = np.pad(a, r, mode="edge")
+    c = np.pad(p.cumsum(0).cumsum(1), ((1, 0), (1, 0)))
+    k = 2 * r + 1
+    return (c[k:, k:] - c[:-k, k:] - c[k:, :-k] + c[:-k, :-k]) / (k * k)
+
+
+def outer_mask(m, w, h):
+    """Kuzovning tashqi yuzalari (normal tashqariga qaragan, tag emas) UV da: zang/kir shu joyda bo'yoq bilan almashadi."""
+    import numpy as np
+    from PIL import Image, ImageDraw
+    obs = [o for o in bpy.data.objects if o.type == 'MESH' and m.name in [x.name for x in o.data.materials if x]]
+    if not obs:
+        return None
+    pts = [o.matrix_world @ v.co for o in obs for v in o.data.vertices]
+    lo = Vector([min(p[i] for p in pts) for i in range(3)])
+    hi = Vector([max(p[i] for p in pts) for i in range(3)])
+    cen = (lo + hi) / 2
+    im = Image.new("L", (w, h), 0)
+    dr = ImageDraw.Draw(im)
+    for o in obs:
+        uv = o.data.uv_layers.active
+        if uv is None:
+            continue
+        mi = [i for i, x in enumerate(o.data.materials) if x and x.name == m.name]
+        nm3 = o.matrix_world.to_3x3()
+        for f in o.data.polygons:
+            if f.material_index not in mi:
+                continue
+            c = o.matrix_world @ f.center
+            n = (nm3 @ f.normal).normalized()
+            d = c - cen
+            d.z = (c.z - lo.z) - (hi.z - lo.z) * 0.35     # past markaz: g'ildirak ustidagi kuzov ham tashqi
+            zmin = min((o.matrix_world @ o.data.vertices[vi].co).z for vi in f.vertices)   # uchburchak juftlari bir xil qaror (tishsiz)
+            if n.z < -0.3 or zmin < lo.z + 0.18 or n.dot(d.normalized()) < 0.15:
+                continue
+            dr.polygon([(uv.data[li].uv.x * w, uv.data[li].uv.y * h) for li in f.loop_indices], fill=255)
+    return np.asarray(im, dtype=np.float32) / 255
+
+
 def paint_mask(m, out):
-    """Bo'yoq joylarini (ko'k-binafsha piksellar) och kulrang qiladi va maska PNG yozadi.
+    """Bo'yoq joylarini och kulrang qiladi va maska PNG yozadi: ko'k bo'yoq + tashqi kuzovdagi zang/kir.
+    Chiziq va dog'lar xira panel soyasi bilan almashadi; qora rezina va xrom o'z holicha.
     O'yin maska ostidagi joyni tanlangan rangga ko'paytiradi (car_factory._repaint, painttex)."""
     import numpy as np
     img = None
@@ -143,10 +186,17 @@ def paint_mask(m, out):
     w, h = img.size
     px = np.array(img.pixels[:], dtype=np.float32).reshape(h, w, 4)
     r, g, b = px[..., 0], px[..., 1], px[..., 2]
-    paint = np.clip((b - np.maximum(r, g)) / 0.05, 0, 1)        # ko'k ustunligi = bo'yoq
     lum = 0.3 * r + 0.59 * g + 0.11 * b
-    ref = np.percentile(lum[paint > 0.5], 70) if (paint > 0.5).any() else 0.3
-    grey = np.clip(lum / max(ref, 1e-3) * 0.82, 0, 1)
+    sat = np.max(px[..., :3], -1) - np.min(px[..., :3], -1)
+    blue = np.clip((b - np.maximum(r, g)) / 0.05, 0, 1)        # ko'k ustunligi = bo'yoq
+    outer = outer_mask(m, w, h)
+    if outer is not None:
+        dirt = outer * ((lum > 0.2) & ~((lum > 0.6) & (sat < 0.08)))   # qora rezina va xrom emas
+        paint = np.clip(_box(np.maximum(blue, dirt), 1) * 1.3, 0, 1)
+    else:
+        paint = blue
+    ref = np.percentile(lum[blue > 0.5], 70) if (blue > 0.5).any() else 0.3
+    grey = 0.82 * np.clip(0.92 + 0.08 * _box(lum, 14) / max(ref, 1e-3), 0.75, 1.02)
     for c in range(3):
         px[..., c] = px[..., c] * (1 - paint) + grey * paint
     img.pixels[:] = px.ravel()
@@ -261,6 +311,19 @@ def main():
     for o in keep:
         if any(w in o.name for w in ("dash", "gauges", "trim", "steering", "levers")):
             o.matrix_world = dash @ o.matrix_world
+    # orqa polka (Kobra uzunroq): orqa oyna ostidan chiqmasin
+    sh = cfg.get("shelf")
+    if sh:
+        for o in keep:
+            if o.name.startswith("interior_floor"):
+                mw, iw = o.matrix_world, o.matrix_world.inverted()
+                for v in o.data.vertices:
+                    p = mw @ v.co
+                    if p.y > sh["from"] and p.z > sh["z"] - 0.1:
+                        p.y = min(p.y, sh["y"])
+                        p.z = min(p.z, sh["z"])
+                        p.x = max(-sh["x"], min(sh["x"], p.x))
+                        v.co = iw @ p
     swe = empty("steerwheel", dash @ xf @ swm.translation, root)
     for o in keep:
         c = (bbox(o)[0] + bbox(o)[1]) / 2
@@ -271,6 +334,18 @@ def main():
             k = o.name.split("_")[-1].split(".")[0]      # fl/fr/rl/rr
             tgt = ob.get("door_" + k, root)
         reparent(o, tgt)
+    # oyna: iflos teksturasiz, toza to'q tonirovka (ichkari ko'rinadi), ikki tomonlama
+    for m in glass.data.materials:
+        bs = m.node_tree.nodes.get("Principled BSDF")
+        if bs:
+            for l in list(bs.inputs["Base Color"].links) + list(bs.inputs["Alpha"].links):
+                m.node_tree.links.remove(l)
+            bs.inputs["Base Color"].default_value = (0.03, 0.045, 0.05, 1)
+            bs.inputs["Alpha"].default_value = 0.42
+            bs.inputs["Roughness"].default_value = 0.04
+            bs.inputs["Metallic"].default_value = 0.0
+        m.use_backface_culling = False
+        m.blend_method = 'BLEND'
     # kuzov materiali: o'yin bo'yashi uchun nom, shaffof emas
     for m in body.data.materials:
         paint_mask(m, out)
