@@ -138,46 +138,60 @@ func _maintain() -> void:
 	# har tekshiruvda bittadan qo'shiladi (bir kadrda ko'p tugun qurilmasin)
 	for k in w:
 		if int(count.get(k, 0)) < int(w[k]):
-			var s := _spawn(String(k), pp)
+			if _spawning:
+				return
+			_spawning = true
+			var s: Dictionary = await _spawn(String(k), pp)
+			_spawning = false
 			if not s.is_empty():
 				scenes.append(s)
 			return
 
+## Bir kadrda bitta odam quriladi (har biri ~20 ms): manzara bir necha kadrga yoyiladi.
+var _spawning := false
+var _gap_frame := -1
+func _gap() -> void:
+	var f := Engine.get_process_frames()
+	if f == _gap_frame:
+		await get_tree().process_frame
+	_gap_frame = Engine.get_process_frames()
+
 func _spawn(kind: String, pp: Vector3) -> Dictionary:
 	match kind:
 		"sweep":
-			return _spawn_sweep(pp)
+			return await _spawn_sweep(pp)
 		"kids":
-			return _spawn_kids(pp)
+			return await _spawn_kids(pp)
 		"stool":
-			return _spawn_stool(pp)
+			return await _spawn_stool(pp)
 		"courier":
-			return _spawn_courier(pp)
+			return await _spawn_courier(pp)
 		"hayit":
-			return _spawn_kids(pp, "hayit")
+			return await _spawn_kids(pp, "hayit")
 		"fans":
-			return _spawn_kids(pp, "fans")
+			return await _spawn_kids(pp, "fans")
 		"hayit_door":
-			return _spawn_hayit_door(pp)
+			return await _spawn_hayit_door(pp)
 		"navruz":
-			return _spawn_navruz(pp)
+			return await _spawn_navruz(pp)
 		"street_toy":
-			return _spawn_street_toy(pp)
+			return await _spawn_street_toy(pp)
 		"motorcade":
-			return _spawn_motorcade(pp)
+			return await _spawn_motorcade(pp)
 		"roar":
-			return _spawn_roar()
+			return await _spawn_roar()
 		"taxi_stop":
-			return _spawn_taxi_stop(pp)
+			return await _spawn_taxi_stop(pp)
 		"ypx_post":
-			return _spawn_ypx(pp)
+			return await _spawn_ypx(pp)
 		"pps":
-			return _spawn_pps(pp)
+			return await _spawn_pps(pp)
 	return {}
 
 # ---------- 18: YPX inspektori chorrahada, PPS patruli bekatda ----------
 
 func _officer(kind: String) -> Node3D:
+	await _gap()
 	var lk: Array = Uniforms.look(kind, _rng, kind == "pps" and _rng.randf() < 0.3)
 	return Humanoid.build(lk[0], lk[1], lk[2], lk[3], lk[4])
 
@@ -220,7 +234,7 @@ func _spawn_ypx(pp: Vector3) -> Dictionary:
 	add_child(root)
 	root.global_position = Vector3(spot.x, curb_y, spot.y)
 	var off := Vector3(-right.x, 0, -right.y) * side
-	var m := _officer("ypx")
+	var m := await _officer("ypx")
 	root.add_child(m)
 	m.rotation.y = atan2(off.x, off.z)
 	_anim(m, ["M_Idle"])
@@ -248,8 +262,8 @@ func _spawn_pps(pp: Vector3) -> Dictionary:
 	var root := Node3D.new()
 	add_child(root)
 	root.global_transform = xf
-	var a := _officer("pps")
-	var b := _officer("pps")
+	var a := await _officer("pps")
+	var b := await _officer("pps")
 	root.add_child(a)
 	root.add_child(b)
 	a.position = Vector3(-6.0, 0, 0.6)
@@ -373,6 +387,7 @@ func _spawn_sweep(pp: Vector3) -> Dictionary:
 	o["hat"] = "romol"
 	o["hat_col"] = [Color(0.75, 0.2, 0.3), Color(0.9, 0.88, 0.82), Color(0.2, 0.3, 0.6)][_rng.randi() % 3]
 	o["long_sleeve"] = true
+	await _gap()
 	var woman := Humanoid.build(lk[0], lk[0].darkened(0.3), lk[2], lk[3], o)
 	root.add_child(woman)
 	woman.position = Vector3(0.2, 0, 0.3)
@@ -422,7 +437,7 @@ func _spawn_kids(pp: Vector3, mode := "school") -> Dictionary:
 	add_child(root)
 	var kids: Array = []
 	if mode == "fans":
-		return _fans(root, line, kids)
+		return await _fans(root, line, kids)
 	var n := 2 + _rng.randi() % 3
 	for i in n:
 		var lk: Array = Humanoid.random_look(_rng)
@@ -449,6 +464,7 @@ func _spawn_kids(pp: Vector3, mode := "school") -> Dictionary:
 			o["pattern"] = 1 if fem else 0
 			if not fem:
 				o["hat"] = "doppi"
+		await _gap()
 		var kid := Humanoid.build(shirt, pants, lk[2], lk[3], o)
 		root.add_child(kid)
 		if mode == "hayit":
@@ -540,6 +556,7 @@ func _spawn_stool(pp: Vector3) -> Dictionary:
 		if o["age"] == 2:
 			o["hat"] = "doppi"
 			o["beard"] = _rng.randf_range(0.5, 0.9)
+		await _gap()
 		var man := Humanoid.build(lk[0], lk[1], lk[2], lk[3], o)
 		root.add_child(man)
 		man.position = sp + Vector3(0, -0.02, 0)
@@ -576,6 +593,7 @@ func _spawn_courier(pp: Vector3) -> Dictionary:
 	o.erase("char")
 	o["age"] = 0
 	o.erase("hat")
+	await _gap()
 	var rider := Humanoid.build(col, Color(0.1, 0.1, 0.12), lk[2], lk[3], o)
 	root.add_child(rider)
 	rider.position = Vector3(0, 0.18, -0.12)
@@ -672,6 +690,7 @@ func _hand_bag(model: Node3D, c: Color) -> void:
 	b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _person(fem: bool, age: int, shirt := Color(0, 0, 0, 0)) -> Node3D:
+	await _gap()
 	var lk: Array = Humanoid.random_look(_rng)
 	var o: Dictionary = lk[4]
 	o["female"] = fem
@@ -688,6 +707,7 @@ func _person(fem: bool, age: int, shirt := Color(0, 0, 0, 0)) -> Node3D:
 	return Humanoid.build(sc, lk[1], lk[2], lk[3], o)
 
 func _kid(shirt: Color) -> Node3D:
+	await _gap()
 	var lk: Array = Humanoid.random_look(_rng)
 	var o: Dictionary = lk[4]
 	var fem := _rng.randf() < 0.5
@@ -768,7 +788,7 @@ func _spawn_hayit_door(pp: Vector3) -> Dictionary:
 	add_child(root)
 	root.global_position = e["door"] + n * 0.5
 	root.rotation.y = atan2(n.x, n.z)
-	var opa := _person(true, 1 + _rng.randi() % 2)
+	var opa := await _person(true, 1 + _rng.randi() % 2)
 	root.add_child(opa)
 	_anim(opa, ["M_IdleShift"])
 	# laganda shirinliklar: eshik oldidagi kichik stolchada
@@ -784,7 +804,7 @@ func _spawn_hayit_door(pp: Vector3) -> Dictionary:
 		_mesh(tray, sw, Vector3(cos(a) * 0.12, 0.03, sin(a) * 0.12), _mat([Color(0.9, 0.2, 0.3), Color(1, 0.8, 0.2), Color(0.3, 0.7, 0.9)][k % 3], 0.3))
 	var cols := [Color(0.85, 0.2, 0.45), Color(0.2, 0.55, 0.85), Color(0.95, 0.75, 0.2)]
 	for k in 3:
-		var kid := _kid(cols[k])
+		var kid := await _kid(cols[k])
 		root.add_child(kid)
 		kid.position = Vector3(-0.7 + k * 0.7, 0, 1.4 + (k % 2) * 0.3)
 		kid.rotation.y = PI + (k - 1) * 0.25
@@ -803,7 +823,7 @@ func _fans(root: Node3D, line: PackedVector2Array, kids: Array) -> Dictionary:
 	var n := 3 + _rng.randi() % 3
 	var team := [Color(0.12, 0.35, 0.8), Color(0.95, 0.95, 0.97)]
 	for i in n:
-		var man := _person(_rng.randf() < 0.15, _rng.randi() % 2, team[i % 2])
+		var man := await _person(_rng.randf() < 0.15, _rng.randi() % 2, team[i % 2])
 		root.add_child(man)
 		# sharf
 		var nk := _bone(man, "neck_01")
@@ -847,7 +867,7 @@ func _spawn_navruz(pp: Vector3) -> Dictionary:
 	fl.position = Vector3(0, 0.6, 1.3)
 	root.add_child(fl)
 	# kavlayotgan ayol uzun kapgir bilan
-	var w := _person(true, 1)
+	var w := await _person(true, 1)
 	root.add_child(w)
 	w.position = Vector3(-1.4, 0, 0.3)
 	w.rotation.y = PI / 2.0
@@ -859,7 +879,7 @@ func _spawn_navruz(pp: Vector3) -> Dictionary:
 	var wood := _mat(Color(0.45, 0.3, 0.18), 0.8)
 	_mesh(root, _box(Vector3(2.0, 0.08, 0.4)), Vector3(2.2, 0.45, -0.6), wood)
 	for k in 2:
-		var s := _person(true, 1 + k)
+		var s := await _person(true, 1 + k)
 		root.add_child(s)
 		s.position = Vector3(1.7 + k * 0.9, -0.02, -0.6)
 		s.rotation.y = -0.4
@@ -869,7 +889,7 @@ func _spawn_navruz(pp: Vector3) -> Dictionary:
 	ring.position = Vector3(-2.6, 0, 3.2)
 	root.add_child(ring)
 	for k in 4:
-		var kid := _kid([Color(0.9, 0.3, 0.4), Color(0.3, 0.6, 0.9), Color(0.95, 0.8, 0.3), Color(0.4, 0.75, 0.45)][k])
+		var kid := await _kid([Color(0.9, 0.3, 0.4), Color(0.3, 0.6, 0.9), Color(0.95, 0.8, 0.3), Color(0.4, 0.75, 0.45)][k])
 		ring.add_child(kid)
 		var a := TAU * k / 4.0
 		kid.position = Vector3(cos(a), 0, sin(a)) * 1.3
@@ -936,7 +956,7 @@ func _spawn_street_toy(pp: Vector3) -> Dictionary:
 		for k in 4:
 			if _rng.randf() < 0.2:
 				continue
-			var g := _person(_rng.randf() < 0.3, _rng.randi() % 3)
+			var g := await _person(_rng.randf() < 0.3, _rng.randi() % 3)
 			root.add_child(g)
 			g.position = Vector3(-2.7 + k * 1.8 + _rng.randf_range(-0.2, 0.2), -0.02, tz + side * 0.85)
 			g.rotation.y = 0.0 if side < 0 else PI
@@ -945,7 +965,7 @@ func _spawn_street_toy(pp: Vector3) -> Dictionary:
 	var brass := _mat(Color(0.85, 0.65, 0.25), 0.25)
 	brass.metallic = 0.8
 	for k in 3:
-		var mu := _person(false, 1 + (k % 2), Color(0.1, 0.1, 0.12) if k < 2 else Color(0.75, 0.2, 0.2))
+		var mu := await _person(false, 1 + (k % 2), Color(0.1, 0.1, 0.12) if k < 2 else Color(0.75, 0.2, 0.2))
 		root.add_child(mu)
 		mu.position = Vector3(L / 2.0 + 1.6, 0, tz - 1.0 + k * 1.0)
 		mu.rotation.y = -PI / 2.0
@@ -962,7 +982,7 @@ func _spawn_street_toy(pp: Vector3) -> Dictionary:
 			_anim(mu, ["M_Clap", "M_IdleShift"])
 	# o'yinga tushayotganlar
 	for k in 2:
-		var dn := _person(k == 1, 0)
+		var dn := await _person(k == 1, 0)
 		root.add_child(dn)
 		dn.position = Vector3(-L / 2.0 - 1.4, 0, tz - 0.6 + k * 1.2)
 		dn.rotation.y = PI / 2.0
@@ -1194,7 +1214,7 @@ func _spawn_taxi_stop(pp: Vector3) -> Dictionary:
 	root.add_child(body)
 	body.position = Vector3(7.5, -main.city.Y_WALK, edge + 1.1)
 	body.rotation.y = -PI / 2.0
-	var drv := _person(false, 1 + _rng.randi() % 2, [Color(0.25, 0.3, 0.4), Color(0.85, 0.85, 0.8), Color(0.3, 0.25, 0.2)][_rng.randi() % 3])
+	var drv := await _person(false, 1 + _rng.randi() % 2, [Color(0.25, 0.3, 0.4), Color(0.85, 0.85, 0.8), Color(0.3, 0.25, 0.2)][_rng.randi() % 3])
 	root.add_child(drv)
 	drv.position = Vector3(5.3, 0, edge - 0.5)
 	drv.rotation.y = 0.0

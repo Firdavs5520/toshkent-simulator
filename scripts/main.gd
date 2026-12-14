@@ -379,6 +379,8 @@ func _boot() -> void:
 	if settings.safe_mode:
 		hud.toast(Lang.t("Oldingi safar o'yin oxirigacha ochilmadi: grafika pasaytirildi (Sozlamalarda o'zgartirsa bo'ladi)"), UI.GOLD)
 	safety._fp_index()   # bino izlari indeksi yuklash paytida (o'yinda 100 ms qotmasin)
+	if real_map and "footprint_obb" in city:
+		Interiors.obb_index(city.footprint_obb)   # eshik va ko'cha manzaralari uchun bino to'ri
 	Engine.max_fps = int(settings.data["fps_limit"])
 	var args := OS.get_cmdline_user_args()
 	if "--autotest" in args:
@@ -474,6 +476,8 @@ func _boot() -> void:
 		_prison_test()
 	elif "--loadshots" in args:
 		_load_shots()
+	elif "--streetspawntest" in args:
+		_street_spawn_test()
 	elif "--heisttest" in args:
 		_heist_test()
 	elif "--tonguetest" in args:
@@ -3050,7 +3054,7 @@ func _street_shots() -> void:
 	for kind in ["sweep", "kids", "stool", "courier"]:
 		var sc: Dictionary = {}
 		for i in 12:
-			sc = street._spawn(kind, foot.global_position)
+			sc = await street._spawn(kind, foot.global_position)
 			if not sc.is_empty():
 				break
 		if sc.is_empty():
@@ -3355,6 +3359,26 @@ func _load_shots() -> void:
 		await get_tree().create_timer(6.0).timeout
 		await _shot("/tmp/load_%s.png" % e[0])
 		print("LOAD shot ", e[0])
+	get_tree().quit()
+
+## Ko'cha manzaralari bir necha kadrga yoyib quriladi: har turi baribir to'liq chiqadi.
+func _street_spawn_test() -> void:
+	start_game(3, true)
+	state.tut = 5
+	_exit_car()
+	await get_tree().create_timer(2.0).timeout
+	var ok := 0
+	var kinds := ["stool", "kids", "pps", "ypx_post", "sweep", "courier", "taxi_stop", "navruz"]
+	for k in kinds:
+		var f0 := Engine.get_process_frames()
+		var sc: Dictionary = await street._spawn(k, foot.global_position)
+		var nf := Engine.get_process_frames() - f0
+		var good := not sc.is_empty() and is_instance_valid(sc.get("node"))
+		print("STREETSPAWN ", k, " ok=", good, " frames=", nf)
+		if good:
+			ok += 1
+			street.scenes.append(sc)
+	print("STREETSPAWN RESULT ", "OK" if ok >= 6 else "FAIL", " ", ok, "/", kinds.size())
 	get_tree().quit()
 
 ## Katta ishlar (74): obro' yetganda taklif, 4 bosqich, qidiruv, topshirish va mukofot.
@@ -3793,7 +3817,7 @@ func _police_shots() -> void:
 	for kind in ["ypx_post", "pps"]:
 		var sc: Dictionary = {}
 		for i in 12:
-			sc = street._spawn(kind, foot.global_position)
+			sc = await street._spawn(kind, foot.global_position)
 			if not sc.is_empty():
 				break
 		if sc.is_empty():
@@ -3959,7 +3983,7 @@ func _stop_shots() -> void:
 	street.force = {"none": 1}
 	var sc: Dictionary = {}
 	for i in 10:
-		sc = street._spawn("taxi_stop", foot.global_position)
+		sc = await street._spawn("taxi_stop", foot.global_position)
 		if not sc.is_empty():
 			break
 	if sc.is_empty():
@@ -4026,7 +4050,7 @@ func _fest_shots() -> void:
 		_update_env(true)
 		var sc: Dictionary = {}
 		for i in 14:
-			sc = street._spawn(kind, foot.global_position)
+			sc = await street._spawn(kind, foot.global_position)
 			if not sc.is_empty():
 				break
 		if sc.is_empty():
