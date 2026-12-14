@@ -246,6 +246,15 @@ def m_suri():
     m.box(-0.35, H + 0.02, -0.25, 0.35, H + 0.3, 0.25, "wood_boards", (0.45, 0.28, 0.16, 0))
     m.cyl(-0.12, H + 0.3, H + 0.33, 0.0, 0.15, "plaster", (0.85, 0.62, 0.32, 0), seg=10)       # non
     m.cyl(0.18, H + 0.3, H + 0.42, 0.05, 0.06, "plastic_white", (0.25, 0.45, 0.75, 0), seg=8)  # choynak (blue)
+    # dasturxon on the table: piyolas, a bowl of fruit, sweets (item 66)
+    m.box(-0.33, H + 0.3, -0.23, 0.33, H + 0.305, 0.23, "plaster", (0.92, 0.88, 0.8, 0), skip=("bottom",))
+    for i, (px, pz) in enumerate(((0.05, -0.15), (0.12, 0.17), (-0.25, 0.15), (0.28, -0.12))):
+        m.cyl(px, H + 0.305, H + 0.35, pz, 0.035, "plastic_white", (0.2, 0.42, 0.78, 0) if i % 2 else (0.95, 0.95, 0.93, 0), seg=8)
+    m.cyl(-0.2, H + 0.305, H + 0.34, -0.12, 0.09, "plastic_white", (0.25, 0.45, 0.75, 0), seg=10)
+    for k in range(5):
+        a = k * 1.25
+        m.box(-0.2 + 0.04 * math.cos(a) - 0.025, H + 0.34, -0.12 + 0.04 * math.sin(a) - 0.025, -0.2 + 0.04 * math.cos(a) + 0.025, H + 0.39, -0.12 + 0.04 * math.sin(a) + 0.025,
+              "plaster", ((0.85, 0.2, 0.15), (0.95, 0.7, 0.2), (0.4, 0.6, 0.2))[k % 3] + (0,))
     # rail on three sides (back, left, right)
     for (x0, z0, x1, z1) in ((-S, -S, S, -S + 0.05), (-S, -S, -S + 0.05, S), (S - 0.05, -S, S, S)):
         m.box(x0, H + 0.4, z0, x1, H + 0.46, z1, "wood_boards", wood)
@@ -297,11 +306,61 @@ def m_suri():
     return m
 
 
+def m_firewood():
+    """Winter firewood and coal by the yard wall (item 67): split logs stacked 1.8 m long under a scrap of tin,
+    with a coal heap in sacks beside it. Along +x, against the wall at z = 0, stack toward +z."""
+    m = Mod("firewood")
+    rng = random.Random(11)
+    L, D = 1.8, 0.5
+    for row in range(6):
+        y = 0.08 + row * 0.13
+        z = 0.04
+        while z < D:
+            r = rng.uniform(0.05, 0.075)
+            c = rng.uniform(0.75, 1.0)
+            m.box(0.0, y, z, L + rng.uniform(-0.05, 0.05), y + r * 1.7, z + r * 1.7, "wood_boards", (0.62 * c, 0.45 * c, 0.3 * c, 0))
+            # end grain (lighter) facing the yard side x = L
+            m.box(L - 0.01, y + 0.01, z + 0.01, L + 0.01, y + r * 1.6, z + r * 1.6, "plaster", (0.86 * c, 0.72 * c, 0.52 * c, 0), skip=("left",))
+            z += r * 1.8
+    m.box(-0.05, 0.0, 0.0, L + 0.05, 0.08, D + 0.05, "wood_boards", (0.4, 0.3, 0.22, 0))            # pallet
+    m.quad((-0.1, 1.05, -0.02), (L + 0.1, 1.05, -0.02), (L + 0.1, 0.95, D + 0.2), (-0.1, 0.95, D + 0.2), "corrugated", (0.6, 0.55, 0.5, 0))
+    m.quad((-0.1, 0.95, D + 0.2), (L + 0.1, 0.95, D + 0.2), (L + 0.1, 1.05, -0.02), (-0.1, 1.05, -0.02), "corrugated", (0.5, 0.45, 0.4, 0))
+    for k in range(3):     # coal sacks
+        x = L + 0.35 + k * 0.42
+        m.box(x - 0.18, 0.0, 0.05, x + 0.18, 0.55 - k * 0.06, 0.4, "wood_boards", (0.75, 0.68, 0.5, 0))
+        m.box(x - 0.14, 0.55 - k * 0.06, 0.09, x + 0.14, 0.6 - k * 0.06, 0.36, "rubber", (0.6, 0.6, 0.6, 0))
+    return m
+
+
+def m_tap():
+    """Yard water tap (item 69): steel pipe on a small concrete pad with a drain, brass tap, bucket under it,
+    wet patch around."""
+    m = Mod("tap")
+    m.box(-0.35, 0.0, -0.35, 0.35, 0.06, 0.35, "panel", (0.75, 0.74, 0.7, 0), skip=("bottom",))
+    m.box(-0.5, 0.0, -0.5, 0.5, 0.004, 0.5, "panel", (0.45, 0.43, 0.4, 0), skip=("bottom",))      # wet ground
+    m.cyl(0.0, 0.06, 0.95, -0.2, 0.025, "rail_steel", (0.55, 0.55, 0.52, 0), seg=8)
+    m.box(-0.025, 0.86, -0.2, 0.025, 0.9, 0.0, "rail_steel", (0.55, 0.55, 0.52, 0))
+    m.cyl(0.0, 0.78, 0.88, 0.0, 0.018, "gold", (0.8, 0.65, 0.35, 0), seg=6, caps=False)            # spout
+    m.box(-0.06, 0.92, -0.04, 0.06, 0.94, 0.04, "gold", (0.8, 0.65, 0.35, 0))                       # handle
+    # bucket (galvanised) with a handle
+    seg = 12
+    rb, rt, hb = 0.13, 0.16, 0.3
+    for i in range(seg):
+        a0, a1 = math.tau * i / seg, math.tau * (i + 1) / seg
+        p = lambda a, r, y: (r * math.cos(a), y, 0.05 + r * math.sin(a))
+        m.quad(p(a0, rb, 0.06), p(a0, rt, 0.06 + hb), p(a1, rt, 0.06 + hb), p(a1, rb, 0.06), "aluminium", (0.8, 0.82, 0.82, 0))
+        m.quad(p(a1, rb * 0.98, 0.06), p(a1, rt * 0.98, 0.06 + hb), p(a0, rt * 0.98, 0.06 + hb), p(a0, rb * 0.98, 0.06), "aluminium", (0.6, 0.62, 0.62, 0))
+    m.poly([(rt * 0.9 * math.cos(math.tau * i / seg), 0.06 + hb * 0.7, 0.05 + rt * 0.9 * math.sin(math.tau * i / seg)) for i in range(seg)][::-1],
+           "rubber", (0.6, 0.85, 1.1, 0))   # water
+    m.hcyl(-rt, rt, 0.06 + hb + 0.08, 0.05, 0.006, "rail_steel", (0.5, 0.5, 0.5, 0), seg=4)
+    return m
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     out = argv[0] if argv else "assets/bldkit/mh.glb"
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    mods = [m_gate(v) for v in range(4)] + [m_post(), m_suri()]
+    mods = [m_gate(v) for v in range(4)] + [m_post(), m_suri(), m_firewood(), m_tap()]
     mats = kit.make_mats()
     tris = 0
     for i, m in enumerate(mods):

@@ -124,6 +124,19 @@ func put_gate(batch: Batch, a: Vector2, b: Vector2, ht: float, col: Color, gate_
 	var pb := Basis(x3, Vector3.UP * ((ht + 0.35) / 2.6), z3)
 	for e in [(a + b) * 0.5 - Vector2(x3.x, x3.z) * (L * 0.5 - 0.2), (a + b) * 0.5 + Vector2(x3.x, x3.z) * (L * 0.5 - 0.2)]:
 		batch.put("mh/gpost", Transform3D(pb, Vector3(e.x, 0, e.y)), pc)
+	# hovli devori yonida: qishga o'tin/ko'mir, burchakda suv krani va chelak
+	if not obbs.is_empty():
+		var in3 := Vector3(inw.x, 0, inw.y)
+		var bx := Vector3.UP.cross(in3)
+		var bx2 := Vector2(bx.x, bx.z)
+		if hf(seed_v, 36) < 0.45 and meshes.has("mh/firewood"):
+			var fp := mid + inw * 0.15 - bx2 * (L * 0.5 + 3.4)
+			if not _obb_hit(fp + inw * 0.4 + bx2 * 1.0, obbs) and not _obb_hit(fp + inw * 0.4 + bx2 * 2.5, obbs):
+				batch.put("mh/firewood", Transform3D(Basis(bx, Vector3.UP, in3), Vector3(fp.x, 0, fp.y)), Color(1, 1, 1, 0))
+		if hf(seed_v, 37) < 0.5 and meshes.has("mh/tap"):
+			var tp := mid + inw * 1.2 + bx2 * (L * 0.5 + 1.6)
+			if not _obb_hit(tp, obbs):
+				batch.put("mh/tap", Transform3D(Basis(bx, Vector3.UP, in3), Vector3(tp.x, 0, tp.y)), Color(1, 1, 1, 0))
 	# so'ri: darvozadan 4 m ichkarida, bino ichiga tushmasa
 	if not obbs.is_empty() and hf(seed_v, 33) < 0.5 and meshes.has("mh/suri"):
 		var side := -1.6 if hf(seed_v, 34) < 0.5 else 1.6
@@ -496,14 +509,14 @@ func emit(batch: Batch, node: Node3D, far_end: float) -> void:
 		if key.contains("/mos"):
 			mmi.visibility_range_end = far_end * 0.6
 		if key.begins_with("mh/"):
-			mmi.visibility_range_end = 150.0 if key.contains("suri") else 260.0
+			mmi.visibility_range_end = 150.0 if (key.contains("suri") or key.contains("firewood") or key.contains("tap")) else 260.0
 		mmi.visibility_range_end_margin = 10.0
 		if is_lo:
 			mmi.visibility_range_begin = LO_D
 			mmi.visibility_range_begin_margin = 10.0
 		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		# soyani faqat _sh qutilari tashlaydi (balkon, podyezd, do'kon, tomdagi quti); devor soyasi LOD prizmadan
-		if key.begins_with("mh/") and not key.contains("suri"):
+		if key.begins_with("mh/gate") or key.begins_with("mh/gpost"):
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		elif key.ends_with("_sh"):
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
