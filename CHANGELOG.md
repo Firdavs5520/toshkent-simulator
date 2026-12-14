@@ -1,5 +1,12 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.54 (2026-12-14)
+- Yangi tumanga kirganda katta ko'k tuman lavhasi chiqadi, chapida tuman gerbi uslubidagi belgi bor.
+- Tarixiy joylar yonida ko'cha lavhasi jigarrang bo'ladi va joy nomini ko'rsatadi. Metro yonida qizil "M" chiqadi.
+- Yomg'irda lavhalarda tomchi izlari, qorda lavha tepasida qor chizig'i paydo bo'ladi. Bayram kuni soat lavhasida bayram belgisi turadi.
+- Uzun ko'cha nomlari kesilmaydi, harflar o'zi kichrayadi.
+- Sozlamalar > Qulaylik bo'limiga ikki tanlov qo'shildi: "Asboblar paneli" (to'liq yoki faqat tezlik) va "HUD shaffofligi" (0-20%, standart 8%).
+
 ## v0.9.53 (2026-12-14)
 - Spidometr: mashinaga o'tirganda asboblar "uyg'onadi" (strelkalar to'liq borib qaytadi, chiroqlar yonib o'chadi), qizil zonada uzatmani oshirish belgisi, avariya chirog'i (K tugmasi), shu safar probegi (TRIP), radar yaqinida kamera belgisi va masofa, chegaradan 20+ oshsa raqam qizarib miltillaydi, kechasi iliq yorug'lik, tushganda spidometr silliq so'nadi.
 - Ko'cha lavhasida mavze raqami oq kvadratda, ko'cha almashganda lavha silliq almashadi. Vazifa ostida keyingi burilish: "Chapga · 300 m".
