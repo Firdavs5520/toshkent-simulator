@@ -99,6 +99,21 @@ func shot(kind: String) -> void:
 func _noise() -> float:
 	return randf() * 2.0 - 1.0
 
+## Ikki aylanishlik garmonikalar jadvali (512 nuqta): parametrlar sezilarli o'zgarganda qayta quriladi.
+var _tab := PackedFloat32Array()
+var _tab_key := Vector3(-1, -1, -1)
+func _table(fk: float, h2: float, h3: float) -> PackedFloat32Array:
+	var key := Vector3(snappedf(fk, 0.02), snappedf(h2, 0.01), snappedf(h3, 0.01))
+	if key == _tab_key and _tab.size() == 512:
+		return _tab
+	_tab_key = key
+	_tab.resize(512)
+	for i in 512:
+		var u := float(i) / 256.0          # 0..2: _ph + _sub
+		var p := u * TAU
+		_tab[i] = sin(p) * 0.55 * key.x + sin(p * 2.0) * (key.y + 0.15) + sin(p * 3.0) * (key.z + 0.12) + sin(p * 4.0) * 0.16 + sin(p * 6.0) * 0.08 + sin(u * PI) * 0.35 * key.x
+	return _tab
+
 ## n ta namuna (stereo) yaratadi. Parametrlar blok boshida bir marta hisoblanadi (tez).
 func fill(n: int, extra: Callable = Callable()) -> PackedVector2Array:
 	var buf := PackedVector2Array()
@@ -130,6 +145,9 @@ func fill(n: int, extra: Callable = Callable()) -> PackedVector2Array:
 	var g := (0.55 + 0.45 * load) * (0.7 + 0.5 * rr) * float([1.0, 1.25, 1.5][exhaust]) * 1.4
 	var eng_on := maxf(v0, _vol_s) > 0.0005
 	var scr_on := maxf(scr0, _scr_s) > 0.01
+	var tab := _table(fk, h2, h3) if eng_on else _tab
+	if not eng_on and not scr_on and _shots.is_empty():
+		return buf      # jimlik: namuna-namuna hisoblamaymiz (piyoda yurganda protsessor tejaladi)
 	var sq_f := 900.0 + 260.0 * sin(Time.get_ticks_msec() * 0.011)
 	var dsq := sq_f / RATE
 	for i in n:
@@ -142,8 +160,8 @@ func fill(n: int, extra: Callable = Callable()) -> PackedVector2Array:
 				_sub = 1.0 - _sub
 				_cyl_amp = 0.82 + randf() * 0.3
 			var env := exp(-_ph * decay)
-			var p := _ph * TAU
-			var x := (sin(p) * 0.55 * fk + sin(p * 2.0) * (h2 + 0.15) + sin(p * 3.0) * (h3 + 0.12) + sin(p * 4.0) * 0.16 + sin(p * 6.0) * 0.08 + sin(p * 0.5 + _sub * PI) * 0.35 * fk) * (0.6 + 0.4 * env)
+			# garmonikalar jadvaldan (6 ta sin o'rniga bitta o'qish)
+			var x: float = tab[int((_ph + _sub) * 256.0) & 511] * (0.6 + 0.4 * env)
 			x = (x + (randf() * 2.0 - 1.0) * env * bark_k) * _cyl_amp
 			_lp += (x - _lp) * cut
 			_lp2 += (_lp - _lp2) * cut2

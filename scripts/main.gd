@@ -148,6 +148,9 @@ func _ready() -> void:
 	var spk: Node = SpikeLog.new()
 	spk.name = "SpikeLog"
 	add_child(spk)
+	var alod: Node = preload("res://scripts/anim_lod.gd").new()
+	alod.name = "AnimLod"
+	add_child(alod)
 	settings = Settings.new()
 	settings.main = self
 	add_child(settings)
@@ -495,6 +498,8 @@ func _boot() -> void:
 		_sit_shots()
 	elif "--osmshots" in args:
 		_osm_shots()
+	elif "--perfshots" in args:
+		_perf_shots()
 	elif "--kitshots" in args:
 		var ks: Node = load("res://tools/bldkit/kit_shots.gd").new()
 		add_child(ks)
@@ -4277,6 +4282,10 @@ func _spike_test() -> void:
 				cnt[key] = int(cnt.get(key, 0)) + 1
 		for k in cnt:
 			print("PROCLIST ", cnt[k], " ", k)
+	if "--probe" in OS.get_cmdline_user_args():
+		await _perf_probe()
+		get_tree().quit()
+		return
 	for ph in [["stand", 30.0, ""], ["drive", 60.0, "gas"], ["walk", 30.0, "gas"]]:
 		if ph[0] == "walk":
 			Input.action_release("gas")
@@ -5592,7 +5601,7 @@ var _pg_step := 0
 ## FPS 30 dan past bo'lsa (5 soniya o'rtacha) avval soya, keyin ko'rish masofasi, SSAO, qimmat effektlar
 ## pasayadi. Anti-aliasing hech qachon pasaymaydi. Sozlamalar faylga yozilmaydi (keyingi ochilishda qayta tekshiriladi).
 func _perf_guard(delta: float) -> void:
-	if not running or _pg_step >= 4 or "--autotest" in OS.get_cmdline_user_args():
+	if not running or _pg_step >= 6 or "--autotest" in OS.get_cmdline_user_args():
 		return
 	_pg_t += delta
 	_pg_frames += 1
@@ -5621,6 +5630,18 @@ func _perf_guard(delta: float) -> void:
 		3:
 			if fps < 24.0:
 				env.ssao_enabled = false
+		4:
+			# protsessor: odamlar animatsiyasi yanada kam yangilanadi, odamlar soya tashlamaydi
+			var al := get_node_or_null("AnimLod")
+			if al:
+				al.near_d = 12.0
+				al.mid_d = 30.0
+				al.far_d = 60.0
+				al.shadow_d = 12.0
+		5:
+			# uzoqdagi piyodalar ko'rinmaydi
+			if peds and "max_vis" in peds:
+				peds.max_vis = 75.0
 	_pg_step += 1
 	print("PERF guard step ", _pg_step, " fps=", snappedf(fps, 0.1))
 
@@ -5789,4 +5810,90 @@ func _mfull_shots() -> void:
 		await get_tree().create_timer(2.5).timeout
 		await _shot("/tmp/%s.png" % sh[0])
 		print("MFULL ", sh[0], " ", sh[1])
+	get_tree().quit()
+
+
+## --spiketest --probe: tizimlarni birma-bir o'chirib, kadr vaqti qanchaga tushishini o'lchaydi (headless).
+func _perf_probe() -> void:
+	var meas := func(label: String) -> void:
+		await get_tree().process_frame
+		var t0 := Time.get_ticks_usec()
+		var p0 := 0.0
+		for i in 240:
+			await get_tree().process_frame
+			p0 += Performance.get_monitor(Performance.TIME_PROCESS)
+		print("PROBE %-14s frame=%.2fms proc=%.2fms nodes=%d" % [label, float(Time.get_ticks_usec() - t0) / 240000.0, p0 / 240.0 * 1000.0, int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))])
+	await meas.call("base")
+	await meas.call("base2")
+	if traffic and "cars" in traffic and not traffic.cars.is_empty():
+		var tot := 0
+		for c in traffic.cars:
+			tot += _count_sub(c["node"])
+		print("PROBE cars=%d nodes_in_cars=%d" % [traffic.cars.size(), tot])
+		var cls := {}
+		for nd in (traffic.cars[0]["node"] as Node).find_children("*", "", true, false):
+			var key := nd.get_class() + ("[" + String(nd.name).left(14) + "]" if nd.get_class() != "MeshInstance3D" else "")
+			cls[key] = int(cls.get(key, 0)) + 1
+		print("PROBE car0 ", cls)
+	if peds and "peds" in peds:
+		var tp := 0
+		for p in peds.peds:
+			tp += _count_sub(p["node"])
+		print("PROBE peds=%d nodes_in_peds=%d" % [peds.peds.size(), tp])
+	print("PROBE hum_ap=%d" % get_tree().get_nodes_in_group(&"hum_ap").size())
+	var off: Array = []
+	for grp in [["peds", peds], ["traffic", traffic], ["city", city]]:
+		var n: Node = grp[1]
+		if n == null:
+			continue
+		n.process_mode = Node.PROCESS_MODE_DISABLED
+		await meas.call("-" + String(grp[0]) + " proc")
+		(n as Node3D).visible = false if n is Node3D else true
+		await meas.call("-" + String(grp[0]) + " vis")
+		off.append(n)
+	for c in get_children():
+		if c is Node and not c in off and c.name != "SpikeLog":
+			var pm: int = c.process_mode
+			c.process_mode = Node.PROCESS_MODE_DISABLED
+			await meas.call("-" + String(c.name).left(13))
+			c.process_mode = pm
+
+func _count_sub(n: Node) -> int:
+	var k := 1
+	for c in n.get_children():
+		k += _count_sub(c)
+	return k
+
+
+## --perfshots: qotishga qarshi o'zgarishlarni ko'z bilan tekshirish (birlashtirilgan mashinalar, odamlar).
+## Yaqindagi 3 ta yo'l mashinasi va piyodalar /tmp/perf_car_N.png, /tmp/perf_ped.png ga suratga olinadi.
+func _perf_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 11.0
+	_update_env(true)
+	await get_tree().create_timer(8.0).timeout
+	free_cam = true
+	var pp := player_pos()
+	var list: Array = traffic.cars.duplicate()
+	list.sort_custom(func(a, b): return (a["node"] as Node3D).global_position.distance_to(pp) < (b["node"] as Node3D).global_position.distance_to(pp))
+	for i in mini(3, list.size()):
+		var n: Node3D = list[i]["node"]
+		var cp := n.global_position
+		var fw := -n.global_basis.z
+		var side := Vector3(-fw.z, 0, fw.x)
+		cam.global_position = cp + side * 5.5 + fw * 3.0 + Vector3(0, 1.8, 0)
+		cam.look_at(cp + Vector3(0, 0.7, 0), Vector3.UP)
+		await _shot("/tmp/perf_car_%d.png" % i)
+	if peds and not peds.peds.is_empty():
+		var pl: Array = peds.peds.duplicate()
+		pl.sort_custom(func(a, b): return (a["node"] as Node3D).global_position.distance_to(pp) < (b["node"] as Node3D).global_position.distance_to(pp))
+		var pn: Node3D = pl[0]["node"]
+		cam.global_position = pn.global_position + Vector3(4.0, 1.7, 4.0)
+		cam.look_at(pn.global_position + Vector3(0, 1.0, 0), Vector3.UP)
+		await _shot("/tmp/perf_ped.png")
+		cam.global_position = pn.global_position + Vector3(25.0, 6.0, 25.0)
+		cam.look_at(pn.global_position + Vector3(0, 1.0, 0), Vector3.UP)
+		await _shot("/tmp/perf_ped_far.png")
+	print("PERFSHOTS ok")
 	get_tree().quit()
