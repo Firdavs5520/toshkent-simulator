@@ -396,34 +396,29 @@ void fragment() {
 ## Menyu ortidagi xira dunyo (17-maslahat): ochilgan paytdagi kadrni xiralashtirib qo'yadi.
 ## Har qanday rejimda (Vulkan, OpenGL) bir xil ishlaydi, GPU sarflamaydi.
 class Backdrop extends TextureRect:
-	static var last: Texture2D   # oxirgi xira kadr: pauzadan ochilgan sozlamalar ham shuni ishlatadi
-	func _init(vp: Viewport, dim := 0.3, strength := 4) -> void:
+	## v0.9.51: ekranni GPU'dan o'qib olish (get_image) menyu ochilganda qotishga sabab edi.
+	## Endi faqat yengil quyuq parda: markazi ochroq, chetlari to'qroq (bitta gradient tekstura).
+	static var last: Texture2D
+	static var _tex: GradientTexture2D = null
+	func _init(_vp: Viewport, dim := 0.3, _strength := 4) -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		stretch_mode = TextureRect.STRETCH_SCALE
-		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		var img: Image = null
-		if vp == null:
-			texture = last
-			modulate = Color(1.0 - dim, 1.0 - dim * 0.95, 1.0 - dim * 0.9)
-			return
-		if vp.get_texture():
-			img = vp.get_texture().get_image()
-		if img == null or img.is_empty():
-			return
-		img.convert(Image.FORMAT_RGB8)
-		for i in strength:
-			if img.get_width() < 64:
-				break
-			img.resize(maxi(1, img.get_width() / 2), maxi(1, img.get_height() / 2), Image.INTERPOLATE_BILINEAR)
-		var w := img.get_width()
-		var h := img.get_height()
-		img.resize(maxi(1, w / 2), maxi(1, h / 2), Image.INTERPOLATE_BILINEAR)
-		img.resize(w, h, Image.INTERPOLATE_CUBIC)
-		texture = ImageTexture.create_from_image(img)
-		last = texture
-		modulate = Color(1.0 - dim, 1.0 - dim * 0.95, 1.0 - dim * 0.9)
+		if _tex == null:
+			var g := Gradient.new()
+			g.set_color(0, Color(0.03, 0.045, 0.07, 0.5))
+			g.set_color(1, Color(0.02, 0.03, 0.05, 0.86))
+			_tex = GradientTexture2D.new()
+			_tex.gradient = g
+			_tex.width = 128
+			_tex.height = 128
+			_tex.fill = GradientTexture2D.FILL_RADIAL
+			_tex.fill_from = Vector2(0.5, 0.5)
+			_tex.fill_to = Vector2(1.1, 1.1)
+		texture = _tex
+		last = _tex
+		modulate = Color(1, 1, 1, clampf(0.75 + dim, 0.0, 1.0))
 
 ## Yumshoq soya qatlami: chetdan markazga so'nadigan quyuq gradient (o'ng ustun, pastki qism).
 static func shade(dir: Vector2, a0 := 0.0, a1 := 0.7, mid := 0.3) -> TextureRect:
@@ -1108,11 +1103,15 @@ static func theme() -> Theme:
 		sb.content_margin_top = 10
 		sb.content_margin_bottom = 10
 		return sb
-	t.set_stylebox("normal", "Button", mk.call(Color(1, 1, 1, 0.04), Color(1, 1, 1, 0.16)))
-	t.set_stylebox("hover", "Button", mk.call(Color(1, 1, 1, 0.10), Color(1, 1, 1, 0.34)))
-	t.set_stylebox("pressed", "Button", mk.call(Color(ICE, 0.18), Color(ICE, 0.8)))
-	t.set_stylebox("focus", "Button", mk.call(Color(1, 1, 1, 0.0), Color(ICE, 0.7)))
-	t.set_stylebox("disabled", "Button", mk.call(Color(1, 1, 1, 0.02), Color(1, 1, 1, 0.06)))
+	# Ko'k lavha: tugmalar ko'k emal plastinka, oq ingichka chiziq; tanlangan = sariq chiziq
+	var cob := Color(0.114, 0.31, 0.612)
+	t.set_stylebox("normal", "Button", mk.call(Color(cob, 0.9), Color(0.96, 0.95, 0.91, 0.45)))
+	t.set_stylebox("hover", "Button", mk.call(Color(cob.lightened(0.12), 0.95), Color(0.96, 0.95, 0.91, 0.9)))
+	t.set_stylebox("pressed", "Button", mk.call(Color(cob.darkened(0.15), 0.95), Color(1.0, 0.82, 0.25, 0.95)))
+	t.set_stylebox("focus", "Button", mk.call(Color(1, 1, 1, 0.0), Color(1.0, 0.82, 0.25, 0.9)))
+	t.set_stylebox("disabled", "Button", mk.call(Color(cob, 0.35), Color(1, 1, 1, 0.12)))
+	for st in ["normal", "hover", "pressed", "focus", "disabled"]:
+		(t.get_stylebox(st, "Button") as StyleBoxFlat).set_corner_radius_all(9)
 	t.set_color("font_color", "Button", TXT)
 	t.set_color("font_hover_color", "Button", Color.WHITE)
 	t.set_color("font_pressed_color", "Button", ICE)

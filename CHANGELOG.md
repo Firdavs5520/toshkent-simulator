@@ -1,5 +1,13 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.51 (2026-12-14)
+- Yangi HUD "Ko'k lavha": Toshkent ko'cha lavhalari uslubidagi ko'k emal plastinkalar, oq ingichka chiziq va parchinlar, orqasi bilinar-bilinmas shaffof. Xira (blur) shisha butunlay olib tashlandi, shuning uchun HUD kompyuterni qotirmaydi.
+- To'liq spidometr: tezlik va RPM strelkalari, raqamli tezlik, uzatma (R/N/1-6), yoqilg'i va harorat, probeg, 13 ta chiroq (burilish, faralar, qo'l tormozi, kamar, dvigatel, akkumulyator, moy, eshik, ABS, ESP, kruiz) va tezlik chegarasi belgisi.
+- Burilish chiroqlari rul burilganda o'zi yonadi va chiqillaydi.
+- Kichik xarita: oq yo'llar, ko'k binolar, sariq marshrut. M katta xarita = ko'k shahar xaritasi taxtasi.
+- Ko'cha nomi, pul, soat va vazifa ko'k/oq lavhalarda; menyu va telefon tugmalari ham shu uslubda.
+- Tezlik oshgandagi xiralashtirish faqat tez haydaganda yoqiladi; vinyetka arzon usulga o'tkazildi.
+
 ## v0.9.50 (2026-12-14)
 - Katta qotish tuzatildi: xarita (kichik va M katta xarita) har kadrda minglab bino va yo'lni qaytadan chizardi. Shu sabab o'yin 0,5 soniyalab qotib, kompyuterga 1,6 GB xato yozib yuborardi. Endi xarita bir marta chiziladi va faqat suriladi.
 - Yo'ldagi bir xil mashinalar endi bitta modelni bo'lishadi: video xotira kamroq ishlatiladi, mashina paydo bo'lishi tezroq.

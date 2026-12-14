@@ -2434,12 +2434,10 @@ func _camera(delta: float) -> void:
 		cam.look_at(look, Vector3.UP.rotated(f, _cam_roll))
 		if car.nitro_on:
 			cam.fov = minf(cam.fov + 10.0, 92.0)
-		if fx_mat:
-			fx_mat.set_shader_parameter("blur", clampf((spd - 14.0) / 30.0, 0.0, 1.0) * 0.06 + (0.03 if car.nitro_on else 0.0))
+		_set_blur(clampf((spd - 14.0) / 30.0, 0.0, 1.0) * 0.06 + (0.03 if car.nitro_on else 0.0))
 	else:
 		cam.fov = 68.0
-		if fx_mat:
-			fx_mat.set_shader_parameter("blur", 0.0)
+		_set_blur(0.0)
 		# yelka ortidan kamera: biroz o'ngda, yugurganda biroz uzoqlashadi
 		var right := Vector3(cos(cam_yaw), 0, -sin(cam_yaw))
 		var run_k: float = clampf(float(foot.speed) / 6.0, 0.0, 1.0)
@@ -2453,6 +2451,14 @@ func _camera(delta: float) -> void:
 
 ## Ekran effektlari (3D ustida, interfeys ostida): tezlikda harakat xiralashuvi, vinyetka, yengil don.
 var fx_mat: ShaderMaterial
+var _fx_rect: ColorRect
+## Tezlik xiralashuvi: faqat sezilarli bo'lsa ekran nusxasi olinadi (aks holda qatlam yashirin, GPU tejaladi).
+func _set_blur(v: float) -> void:
+	if fx_mat == null:
+		return
+	fx_mat.set_shader_parameter("blur", v)
+	if _fx_rect != null:
+		_fx_rect.visible = v > 0.004 and settings != null and int(settings.data.get("quality", 2)) >= 2
 func _post_fx() -> void:
 	var l := CanvasLayer.new()
 	l.layer = 1
@@ -2460,6 +2466,26 @@ func _post_fx() -> void:
 	var r := ColorRect.new()
 	r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# v0.9.51: vinyetka ekran nusxasisiz (yengil); tezlik xiralashuvi alohida qatlamda va faqat tez yurganda yoqiladi
+	var vr := ColorRect.new()
+	vr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	vr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var vs := Shader.new()
+	vs.code = """
+shader_type canvas_item;
+uniform float vignette = 0.28;
+void fragment() {
+	vec2 d = UV - vec2(0.5, 0.55);
+	float v = smoothstep(0.95, 0.35, length(d * vec2(1.1, 1.0)));
+	COLOR = vec4(0.0, 0.0, 0.0, (1.0 - v) * vignette);
+}
+"""
+	var vm := ShaderMaterial.new()
+	vm.shader = vs
+	vr.material = vm
+	l.add_child(vr)
+	_fx_rect = r
+	r.visible = false
 	var sh := Shader.new()
 	sh.code = """
 shader_type canvas_item;
@@ -2476,8 +2502,6 @@ void fragment() {
 		c += texture(scr, uv - d * k * float(i) / 8.0).rgb;
 	}
 	c /= 8.0;
-	float v = smoothstep(0.95, 0.35, length(d * vec2(1.1, 1.0)));
-	c *= mix(1.0 - vignette, 1.0, v);
 	COLOR = vec4(c, 1.0);
 }
 """
