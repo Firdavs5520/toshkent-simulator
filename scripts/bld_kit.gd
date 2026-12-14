@@ -101,7 +101,7 @@ func _load_meshes(kit: String, ps: PackedScene) -> void:
 ## Mahalla darvozasi (osm_city._tile_walls dan): a..b ochiq joy, ht devor balandligi, inn hovli ichiga qaragan
 ## normal. Darvoza tavaqalari (4 xil naqsh), ikki ustun va ba'zi hovlilarda darvoza ortida tok ostidagi so'ri.
 ## mh.glb bo'lmasa false qaytaradi (xarita o'z oddiy darvozasini quradi). obbs bo'sh = so'ri qo'yilmaydi.
-func put_gate(batch: Batch, a: Vector2, b: Vector2, ht: float, col: Color, gate_col: Color, seed_v: int, inn: Vector2, obbs: Array) -> bool:
+func put_gate(batch: Batch, a: Vector2, b: Vector2, ht: float, col: Color, gate_col: Color, seed_v: int, inn: Vector2, obbs: Array, road_free := Callable()) -> bool:
 	if not meshes.has("mh/gate0"):
 		return false
 	var L := a.distance_to(b)
@@ -140,8 +140,22 @@ func put_gate(batch: Batch, a: Vector2, b: Vector2, ht: float, col: Color, gate_
 		var ep: Vector2 = posts[h32(seed_v, 42) % 2]
 		var eo := ep + Vector2(z3.x, z3.z) * 0.235
 		batch.put("mh/emeter", Transform3D(Basis(x3, Vector3.UP, z3), Vector3(eo.x, 1.45, eo.y)), Color(1, 1, 1, 0))
+	# to'y shamiyonasi (332): ~3% hovlida darvoza ortida 8x5 m chodir, tomi devordan oshib ko'rinadi
+	var toy := false
+	if not obbs.is_empty() and meshes.has("mh/shamiyona") and hf(seed_v, 48) < 0.03:
+		var tc := mid + inw * 3.4
+		var tx := Vector2(x3.x, x3.z)
+		toy = true
+		for u in [-4.3, -2.0, 0.0, 2.0, 4.3]:
+			for w in [-2.6, 0.0, 2.6]:
+				var tp: Vector2 = tc + tx * float(u) + inw * float(w)
+				if _obb_hit(tp, obbs) or (road_free.is_valid() and not road_free.call(tp)):
+					toy = false
+		if toy:
+			var tz := Vector3(-inw.x, 0, -inw.y)
+			batch.put("mh/shamiyona", Transform3D(Basis(Vector3.UP.cross(tz), Vector3.UP, tz), Vector3(tc.x, 0, tc.y)), Color(1, 1, 1, 0))
 	# hovli devori yonida: qishga o'tin/ko'mir, burchakda suv krani va chelak
-	if not obbs.is_empty():
+	if not obbs.is_empty() and not toy:
 		var in3 := Vector3(inw.x, 0, inw.y)
 		var bx := Vector3.UP.cross(in3)
 		var bx2 := Vector2(bx.x, bx.z)
@@ -154,7 +168,7 @@ func put_gate(batch: Batch, a: Vector2, b: Vector2, ht: float, col: Color, gate_
 			if not _obb_hit(tp, obbs):
 				batch.put("mh/tap", Transform3D(Basis(bx, Vector3.UP, in3), Vector3(tp.x, 0, tp.y)), Color(1, 1, 1, 0))
 	# hovli burchagida tandir yoki gulzor (darvozadan 2.5 m ichkarida, so'rining qarama-qarshi tomonida)
-	if not obbs.is_empty() and meshes.has("mh/tandir"):
+	if not obbs.is_empty() and not toy and meshes.has("mh/tandir"):
 		var sd := 1.6 if hf(seed_v, 34) < 0.5 else -1.6
 		var q := mid + inw * 2.6 + Vector2(x3.x, x3.z) * (sd + signf(sd) * 1.2)
 		var pick := hf(seed_v, 47)
@@ -162,7 +176,7 @@ func put_gate(batch: Batch, a: Vector2, b: Vector2, ht: float, col: Color, gate_
 		if key != "" and not _obb_hit(q, obbs) and not _obb_hit(q + inw * 1.0, obbs) and not _obb_hit(q - Vector2(x3.x, x3.z) * 1.6, obbs) and not _obb_hit(q + Vector2(x3.x, x3.z) * 1.6, obbs):
 			batch.put(key, Transform3D(Basis(x3, Vector3.UP, z3), Vector3(q.x, 0, q.y)), Color(1, 1, 1, 0))
 	# so'ri: darvozadan 4 m ichkarida, bino ichiga tushmasa
-	if not obbs.is_empty() and hf(seed_v, 33) < 0.5 and meshes.has("mh/suri"):
+	if not obbs.is_empty() and not toy and hf(seed_v, 33) < 0.5 and meshes.has("mh/suri"):
 		var side := -1.6 if hf(seed_v, 34) < 0.5 else 1.6
 		var c := mid + inw * 4.2 + Vector2(x3.x, x3.z) * side
 		var ok_s := true

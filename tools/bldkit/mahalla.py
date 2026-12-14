@@ -359,6 +359,120 @@ def m_flowerbed():
     return m
 
 
+def _ds(m, pts, mat, c_out, c_in):
+    """Two-sided fabric: pts CCW seen from the outside get c_out, the reversed face c_in."""
+    m.poly(pts, mat, c_out)
+    m.poly(pts[::-1], mat, c_in)
+
+
+def m_shamiyona():
+    """To'y shamiyonasi (332): 8 x 5 m wedding tent set up in the yard behind the gate. White steel poles, gabled
+    roof of white and red stripes with a cream pleated lining, gold scalloped valance, cream pleated walls on three
+    sides, the street side (+z) open with tied-back curtains; inside a red carpet, two long tables with white cloths,
+    fruit plates and covered chairs with gold sashes. Ridge 3.7 m so it shows over a 2.6 m wall."""
+    m = Mod("shamiyona")
+    rng = random.Random(7)
+    X, Z, EH, RH = 4.0, 2.5, 2.6, 3.7
+    WH = (0.95, 0.94, 0.9, 0)
+    RED = (0.7, 0.1, 0.13, 0)
+    CREAM = (0.93, 0.86, 0.68, 0)
+    GOLD = (0.88, 0.66, 0.2, 0)
+    POLE = (0.9, 0.9, 0.88, 0)
+    for x in (-X, -X / 3, X / 3, X):
+        for z in (-Z, Z):
+            m.cyl(x, 0.0, EH, z, 0.035, "aluminium", POLE, seg=6, caps=False)
+        m.cyl(x, EH, RH, 0.0, 0.03, "aluminium", POLE, seg=6, caps=False)   # ridge prop
+    # roof: 8 stripes per slope along x
+    n = 8
+    for i in range(n):
+        x0, x1 = -X - 0.15 + (2 * X + 0.3) * i / n, -X - 0.15 + (2 * X + 0.3) * (i + 1) / n
+        c = WH if i % 2 == 0 else RED
+        _ds(m, [(x0, EH, Z + 0.15), (x1, EH, Z + 0.15), (x1, RH, 0.0), (x0, RH, 0.0)], "plaster", c, CREAM)
+        _ds(m, [(x1, EH, -Z - 0.15), (x0, EH, -Z - 0.15), (x0, RH, 0.0), (x1, RH, 0.0)], "plaster", c, CREAM)
+    for sx in (-1, 1):   # gable triangles
+        tri = [(sx * (X + 0.15), EH, -Z - 0.15), (sx * (X + 0.15), EH, Z + 0.15), (sx * (X + 0.15), RH, 0.0)]
+        _ds(m, tri if sx > 0 else tri[::-1], "plaster", WH, CREAM)
+    # scalloped gold valance hanging under the eaves, all four sides
+    def valance(p0, p1, teeth):
+        (ax, az), (bx, bz) = p0, p1
+        for k in range(teeth):
+            t0, t1, tm = k / teeth, (k + 1) / teeth, (k + 0.5) / teeth
+            q0 = (ax + (bx - ax) * t0, az + (bz - az) * t0)
+            q1 = (ax + (bx - ax) * t1, az + (bz - az) * t1)
+            qm = (ax + (bx - ax) * tm, az + (bz - az) * tm)
+            pts = [(q0[0], EH, q0[1]), (q0[0], EH - 0.22, q0[1]), (qm[0], EH - 0.36, qm[1]), (q1[0], EH - 0.22, q1[1]), (q1[0], EH, q1[1])]
+            _ds(m, pts[::-1], "plaster", GOLD, GOLD)
+    E = X + 0.15, Z + 0.15
+    valance((-E[0], E[1]), (E[0], E[1]), 16)
+    valance((E[0], -E[1]), (-E[0], -E[1]), 16)
+    valance((E[0], E[1]), (E[0], -E[1]), 10)
+    valance((-E[0], -E[1]), (-E[0], E[1]), 10)
+    # pleated walls: back (-z) and both ends, zigzag 0.06 deep
+    def pleats(p0, p1, nrm, k):
+        (ax, az), (bx, bz) = p0, p1
+        for j in range(k):
+            t0, t1 = j / k, (j + 1) / k
+            o0 = 0.06 if j % 2 else 0.0
+            o1 = 0.0 if j % 2 else 0.06
+            a = (ax + (bx - ax) * t0 + nrm[0] * o0, az + (bz - az) * t0 + nrm[1] * o0)
+            b = (ax + (bx - ax) * t1 + nrm[0] * o1, az + (bz - az) * t1 + nrm[1] * o1)
+            _ds(m, [(a[0], 0.02, a[1]), (b[0], 0.02, b[1]), (b[0], EH - 0.2, b[1]), (a[0], EH - 0.2, a[1])], "plaster", CREAM, CREAM)
+    pleats((X, -Z), (-X, -Z), (0, -1), 32)
+    pleats((-X, -Z), (-X, Z), (-1, 0), 20)
+    pleats((X, Z), (X, -Z), (1, 0), 20)
+    # tied-back curtain bundles at the open front corners + gold tie
+    for x in (-X + 0.25, X - 0.25):
+        m.box(x - 0.18, 0.02, Z - 0.12, x + 0.18, EH - 0.2, Z + 0.02, "plaster", CREAM)
+        m.box(x - 0.2, 1.1, Z - 0.14, x + 0.2, 1.2, Z + 0.04, "plaster", GOLD)
+    # carpet with a border
+    m.poly([(-X + 0.1, 0.045, Z - 0.1), (X - 0.1, 0.045, Z - 0.1), (X - 0.1, 0.045, -Z + 0.1), (-X + 0.1, 0.045, -Z + 0.1)], "plaster", (0.62, 0.2, 0.16, 0))
+    m.poly([(-X + 0.4, 0.05, Z - 0.4), (X - 0.4, 0.05, Z - 0.4), (X - 0.4, 0.05, -Z + 0.4), (-X + 0.4, 0.05, -Z + 0.4)], "plaster", (0.46, 0.07, 0.1, 0))
+    fruit = [(0.85, 0.15, 0.12), (0.95, 0.7, 0.15), (0.45, 0.62, 0.2), (0.5, 0.18, 0.4)]
+    for tz in (-0.85, 0.85):
+        m.box(-3.0, 0.0, tz - 0.4, 3.0, 0.76, tz + 0.4, "plaster", WH, skip=("bottom",))   # cloth to the floor
+        for i in range(6):
+            px = -2.5 + i
+            m.box(px - 0.17, 0.76, tz - 0.17, px + 0.17, 0.79, tz + 0.17, "plaster", (0.97, 0.97, 0.95, 0))
+            for _ in range(3):
+                fx, fz = px + rng.uniform(-0.08, 0.08), tz + rng.uniform(-0.08, 0.08)
+                r = 0.045
+                m.box(fx - r, 0.79, fz - r, fx + r, 0.79 + 2 * r, fz + r, "plaster", (*rng.choice(fruit), 0))
+        for side in (-1, 1):
+            cz = tz + side * 0.62
+            for i in range(10):
+                cx = -2.7 + i * 0.6
+                m.box(cx - 0.2, 0.05, cz - 0.2, cx + 0.2, 0.47, cz + 0.2, "plaster", WH, skip=("bottom",))   # covered seat
+                b0, b1 = (cz + side * 0.14, cz + side * 0.2)
+                zo, zi = max(b0, b1), min(b0, b1)
+                # tapered covered back, leaning 4 cm outwards at the top
+                lean = side * 0.04
+                bot = [(cx - 0.2, 0.47), (cx + 0.2, 0.47)]
+                top = [(cx - 0.15, 1.0), (cx + 0.15, 1.0)]
+                for zz, flip in ((zo, side > 0), (zi, side < 0)):
+                    q = [(bot[0][0], 0.47, zz), (bot[1][0], 0.47, zz), (top[1][0], 1.0, zz + lean), (top[0][0], 1.0, zz + lean)]
+                    m.poly(q if flip else q[::-1], "plaster", WH)
+                m.quad((cx - 0.15, 1.0, zi + lean), (cx - 0.15, 1.0, zo + lean), (cx + 0.15, 1.0, zo + lean), (cx + 0.15, 1.0, zi + lean), "plaster", WH)
+                for sx in (-1, 1):
+                    q = [(cx + sx * 0.2, 0.47, zi), (cx + sx * 0.2, 0.47, zo), (cx + sx * 0.15, 1.0, zo + lean), (cx + sx * 0.15, 1.0, zi + lean)]
+                    m.poly(q if sx < 0 else q[::-1], "plaster", WH)
+                # gold sash with a bow on the outer face
+                zb = zo + 0.012 if side > 0 else zi - 0.012
+                yb, lb = 0.66, side * 0.0145
+                band = [(cx - 0.185, yb - 0.04, zb), (cx + 0.185, yb - 0.04, zb), (cx + 0.18, yb + 0.04, zb + lb), (cx - 0.18, yb + 0.04, zb + lb)]
+                m.poly(band if side > 0 else band[::-1], "plaster", GOLD)
+                for sx in (-1, 1):
+                    bow = [(cx, yb, zb + 0.022 * side), (cx + sx * 0.09, yb + 0.06, zb + 0.022 * side), (cx + sx * 0.09, yb - 0.06, zb + 0.022 * side)]
+                    m.poly(bow if (sx < 0) == (side > 0) else bow[::-1], "plaster", GOLD)
+                    tail = [(cx, yb, zb + 0.022 * side), (cx + sx * 0.05, yb - 0.2, zb + 0.022 * side), (cx + sx * 0.01, yb - 0.2, zb + 0.022 * side)]
+                    m.poly(tail if (sx > 0) == (side > 0) else tail[::-1], "plaster", GOLD)
+    # string of warm bulbs under the ridge and along both eaves
+    for zl, yl in ((0.0, RH - 0.12), (-Z + 0.2, EH - 0.05), (Z - 0.2, EH - 0.05)):
+        for i in range(14):
+            x = -X + 0.3 + i * (2 * X - 0.6) / 13
+            m.box(x - 0.03, yl - 0.07, zl - 0.03, x + 0.03, yl - 0.01, zl + 0.03, "plastic_white", (1.0, 0.85, 0.45, 0))
+    return m
+
+
 def m_gas_bend():
     """U-bend of the street gas line over a gate: frame x -1.5..1.5 (the gate span), y 0 = the pipe height on
     the wall, y 1 = top of the bend (the game scales y to clear the gate), z = the pipe's offset from the wall."""
@@ -581,7 +695,7 @@ def main():
     out = argv[0] if argv else "assets/bldkit/mh.glb"
     bpy.ops.wm.read_factory_settings(use_empty=True)
     import houses
-    mods = [m_gate(v) for v in range(4)] + [m_gate_wood(), m_post(), m_suri(), m_firewood(), m_tap(), m_gate_canopy()] + [m_wall(v) for v in range(4)] + [m_gas_bend(), m_wall_green(0), m_wall_green(1), m_emeter(), m_tandir(), m_flowerbed()] + houses.house_mods()
+    mods = [m_gate(v) for v in range(4)] + [m_gate_wood(), m_post(), m_suri(), m_firewood(), m_tap(), m_gate_canopy()] + [m_wall(v) for v in range(4)] + [m_gas_bend(), m_wall_green(0), m_wall_green(1), m_emeter(), m_tandir(), m_flowerbed(), m_shamiyona()] + houses.house_mods()
     mats = kit.make_mats()
     tris = 0
     for i, m in enumerate(mods):
