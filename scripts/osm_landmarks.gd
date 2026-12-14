@@ -14,6 +14,10 @@ const LIST := [
 	["hilton", 41.31401, 69.24907, "Hilton (Toshkent Siti)"],
 	["dostlik", 41.30831, 69.24129, "Xalqlar do'stligi saroyi"],
 	["bunyodkor", 41.27984, 69.21260, "Bunyodkor stadioni"],
+	["taxtapul", 41.33824, 69.25758, "Taxtapul darvozasi"],
+	["hovendi", 41.32288, 69.25897, "Shayx Xovendi at-Tahur maqbarasi"],
+	["kaldirgochbiy", 41.32322, 69.25892, "Qaldirg'ochbiy maqbarasi"],
+	["yunusxon", 41.32309, 69.25739, "Yunusxon maqbarasi"],
 ]
 
 const DATA_PATH := "res://assets/city/landmarks.city"
@@ -43,12 +47,21 @@ func build(c) -> void:
 		if poly.size() < 3:
 			continue
 		var o := obb_of(poly)
+		if data[key].has("front"):      # qo'lda berilgan old tomon (maydonga qaraydi)
+			var fq: Array = data[key]["front"]
+			o.append(Vector2(float(fq[0]), float(fq[1])).normalized())
+		for bx in data[key].get("clear", []):   # majmua maydonidagi to'ldiruvchi uylar va daraxtlarni olib tashlash
+			_clear_box(Rect2(Vector2(float(bx[0]), float(bx[1])), Vector2(float(bx[2]) - float(bx[0]), float(bx[3]) - float(bx[1]))))
 		_hide_inside(o, 8.0 if key in ["minor", "hazrati_imom", "kokaldosh"] else 3.0)
 		_body = StaticBody3D.new()
 		_body.name = "LandmarkBody_" + key
 		city.add_child(_body)
-		var fn := Callable(self, "_lm_" + key)
-		fn.call(poly, o, float(data[key]["h"]))
+		var glb := "res://assets/bldkit/lm_%s.glb" % key
+		if ResourceLoader.exists(glb) and not "--lmold" in OS.get_cmdline_user_args():
+			_place_kit(key, glb, o)      # o'zimiz Blenderda noldan yasagan model (tools/bldkit/landmarks.py)
+		else:
+			var fn := Callable(self, "_lm_" + key)
+			fn.call(poly, o, float(data[key]["h"]))
 		city.labels.append([String(it[3]), Vector2(float(o[0]), float(o[1]))])
 		city.footprints.append(city._inner_rect(o))
 		city.footprint_obb.append([float(o[0]), float(o[1]), float(o[2]), float(o[3]) / 2.0, float(o[4]) / 2.0])
@@ -94,6 +107,98 @@ static func obb_of(poly: PackedVector2Array) -> Array:
 	return best
 
 
+# ------------------------------------------------------------ o'zimiz yasagan modellar
+
+var kit_mat: ShaderMaterial
+var kit_glass: ShaderMaterial
+
+
+func set_night(nt: float) -> void:
+	if kit_glass:
+		kit_glass.set_shader_parameter("night", nt)
+	if kit_mat:
+		kit_mat.set_shader_parameter("bounce", 0.09 * (1.0 - nt))
+		kit_mat.set_shader_parameter("flood", smoothstep(0.4, 0.9, nt))
+
+
+## Model: lokal X old fasad bo'ylab, +Z old fasaddan ko'chaga, markaz izning o'rtasida. Haqiqiy o'lchamda;
+## OSM izidan katta bo'lsa kichraytiriladi. Yonidagi .col fayli: to'qnashuv qutilari (lokal).
+var lawn_mat: Material = null
+
+
+func _place_kit(key: String, glb: String, o: Array) -> void:
+	if kit_mat == null:
+		kit_mat = ShaderMaterial.new()
+		kit_mat.shader = load("res://scripts/shaders/bldkit_lm.gdshader")
+		kit_mat.set_shader_parameter("albedo_tex", load("res://assets/bldkit/atlas_albedo.png"))
+		kit_mat.set_shader_parameter("normal_tex", load("res://assets/bldkit/atlas_normal.png"))
+		kit_mat.set_shader_parameter("orm_tex", load("res://assets/bldkit/atlas_orm.png"))
+		kit_glass = ShaderMaterial.new()
+		kit_glass.shader = load("res://scripts/shaders/bldkit_glass.gdshader")
+	var fr := _front(o)
+	var f: Vector2 = fr[0]
+	var X := Vector3(f.y, 0, -f.x)
+	var Z := Vector3(f.x, 0, f.y)
+	var root := (load(glb) as PackedScene).instantiate() as Node3D
+	var aabb := AABB()
+	var plaza_bb: Array[AABB] = []
+	var first := true
+	for mi in root.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		for si in m.mesh.get_surface_count():
+			var sm := m.mesh.surface_get_material(si)
+			var nm := sm.resource_name if sm else ""
+			var glass := nm.begins_with("glass") or (nm == "" and si == 1)
+			m.set_surface_override_material(si, kit_glass if glass else kit_mat)
+		m.visibility_range_end = 4500.0
+		if m.name.begins_with("plaza"):       # maydon tosh yo'lagi: o'lcham/masshtabga kirmaydi
+			m.visibility_range_end = 900.0
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			plaza_bb.append(m.get_aabb())
+			continue
+		var bb := m.get_aabb()
+		aabb = bb if first else aabb.merge(bb)
+		first = false
+	var s := 1.0
+	if aabb.size.x > 0.1 and aabb.size.z > 0.1:
+		s = clampf(minf(float(fr[1]) / aabb.size.x, float(fr[2]) / aabb.size.z) * 1.02, 0.8, 1.0)
+	var c := Vector2(float(o[0]), float(o[1]))
+	root.transform = Transform3D(Basis(X * s, Vector3.UP * s, Z * s), Vector3(c.x, 0, c.y))
+	root.name = "LandmarkKit_" + key
+	# model OSM izidan katta bo'lsa, uning ostidagi OSM binolarini ham yashiramiz
+	var ac := aabb.get_center() * s
+	var cw := c + Vector2(X.x, X.z) * ac.x + Vector2(Z.x, Z.z) * ac.z
+	_hide_inside([cw.x, cw.y, atan2(X.z, X.x), aabb.size.x * s, aabb.size.z * s], 2.0)
+	if "_tree_clear" in city:      # model ustida/ichida daraxt o'smasin
+		city._tree_clear.append([c, Vector2(aabb.size.x, aabb.size.z).length() * s * 0.5 + 22.0])   # + maydoncha
+	for pb in plaza_bb:      # maydon ustida daraxt va OSM binolari bo'lmasin
+		var pc := pb.get_center() * s
+		var pw := c + Vector2(X.x, X.z) * pc.x + Vector2(Z.x, Z.z) * pc.z
+		_hide_inside([pw.x, pw.y, atan2(X.z, X.x), pb.size.x * s, pb.size.z * s], 1.0)
+		if "_tree_clear" in city:
+			var st := 24.0
+			var u := -pb.size.x * 0.5
+			while u <= pb.size.x * 0.5 + 0.1:
+				var v := -pb.size.z * 0.5
+				while v <= pb.size.z * 0.5 + 0.1:
+					city._tree_clear.append([pw + (Vector2(X.x, X.z) * u + Vector2(Z.x, Z.z) * v) * s, st * 0.75])
+					v += st
+				u += st
+	city.add_child(root)
+	_approach(key, c, X, Z, s, aabb, plaza_bb)
+	var cf := FileAccess.open(glb.replace(".glb", ".col"), FileAccess.READ)
+	var ang := atan2(X.z, X.x)
+	while cf and not cf.eof_reached():
+		var p := cf.get_line().split(" ", false)
+		if p.size() < 6:
+			continue
+		var x0 := float(p[0]) * s; var y0 := float(p[1]) * s; var z0 := float(p[2]) * s
+		var x1 := float(p[3]) * s; var y1 := float(p[4]) * s; var z1 := float(p[5]) * s
+		var lc := Vector3((x0 + x1) * 0.5, 0, (z0 + z1) * 0.5)
+		var w := c + Vector2(X.x, X.z) * lc.x + Vector2(Z.x, Z.z) * lc.z
+		_col_box(w, ang, x1 - x0, z1 - z0, y0, y1)
+
+
 # ------------------------------------------------------------ yordamchilar
 
 func _m(k: String) -> Object:
@@ -118,11 +223,133 @@ func _hide_inside(o: Array, margin: float) -> void:
 
 
 ## OBB tomonlaridan qaysi biri ko'chaga qaraydi: [old yo'nalish (birlik), shu tomonning uzunligi, chuqurlik]
+## Binoga piyoda yetib kelish: atrofida maysazor (tuproq emas) va eng yaqin ko'chaning trotuarigacha tosh yo'lak.
+## Yo'lak trotuar chetida tugaydi (trotuarning o'zini xarita oqimi quradi).
+func _approach(key: String, c: Vector2, X: Vector3, Z: Vector3, s: float, aabb: AABB, plaza_bb: Array[AABB]) -> void:
+	var ax := Vector2(X.x, X.z)
+	var az := Vector2(Z.x, Z.z)
+	var bb := aabb
+	for pb in plaza_bb:
+		bb = bb.merge(pb)
+	var lx0 := bb.position.x * s; var lx1 := bb.end.x * s
+	var lz0 := bb.position.z * s; var lz1 := bb.end.z * s
+	var W := func(u: float, v: float) -> Vector2: return c + ax * u + az * v
+	# --- maysazor: har tomonda ko'chagacha (yo'lga 6 m qolguncha), ko'pi bilan 30 m
+	var mg := [0.0, 0.0, 0.0, 0.0]     # -x, +x, -z, +z
+	var dirs := [[-ax, Vector2(lx0, (lz0 + lz1) * 0.5)], [ax, Vector2(lx1, (lz0 + lz1) * 0.5)], [-az, Vector2((lx0 + lx1) * 0.5, lz0)], [az, Vector2((lx0 + lx1) * 0.5, lz1)]]
+	for i in 4:
+		var d: Vector2 = dirs[i][0]
+		var lp: Vector2 = dirs[i][1]
+		var p0: Vector2 = W.call(lp.x, lp.y)
+		var m := 0.0
+		while m < 30.0:
+			var r: Dictionary = city.graph.nearest_road(p0 + d * (m + 4.0), 40.0)
+			if not r.is_empty() and sqrt(float(r["d2"])) < _road_clear(int(r["edge"])) + 2.0:
+				break
+			m += 4.0
+		mg[i] = m
+	var lawn := PackedVector2Array([W.call(lx0 - mg[0], lz0 - mg[2]), W.call(lx1 + mg[1], lz0 - mg[2]), W.call(lx1 + mg[1], lz1 + mg[3]), W.call(lx0 - mg[0], lz1 + mg[3])])
+	if lawn_mat == null:      # parvarish qilingan maysa: quruq/tuproq dog'larisiz
+		lawn_mat = city._ground_mat(0.0, 0.0, Color(0.98, 1.04, 0.94)) if city.has_method("_ground_mat") and ResourceLoader.exists("res://assets/textures/ground_grass/ground_grass_albedo.png") else city.area_mats.get("park", null)
+	var lm: Material = lawn_mat
+	if lm:
+		_ground_quad(lawn, 0.035, lm, "Lawn_" + key)
+	# --- old tomondan ko'chaga yo'lak
+	var start: Vector2 = W.call((lx0 + lx1) * 0.5, lz1 - 1.0)
+	var rr: Dictionary = city.graph.nearest_road(start + az * 6.0, 160.0)
+	if rr.is_empty():
+		return
+	var rp: Vector2 = rr["point"]
+	var away := (start - rp).normalized()
+	var stop := rp + away * (_road_clear(int(rr["edge"])) - 0.4)
+	var dirp := stop - start
+	var Lp := dirp.length()
+	if Lp < 1.5 or Lp > 140.0:
+		return
+	var t := dirp / Lp
+	var n := Vector2(-t.y, t.x) * 3.5
+	var rs := stop - t * 1.5        # oxirgi 1.5 m: trotuar balandligiga (Y_WALK 0.22) pandus
+	_ground_quad(PackedVector2Array([start - n, rs - n, rs + n, start + n]), 0.06, kit_mat, "Path_" + key, 19.0, Color(0.86, 0.82, 0.74))
+	_ground_quad(PackedVector2Array([rs - n, stop - n, stop + n, rs + n]), 0.06, kit_mat, "Ramp_" + key, 19.0, Color(0.86, 0.82, 0.74), 0.23)
+	# yo'lak bo'ylab kerb (past chekka) va daraxtlarni tozalash
+	for sgn in [-1.0, 1.0]:
+		var e: Vector2 = n.normalized() * (3.5 + 0.2) * float(sgn)
+		var k: Vector2 = n.normalized() * 0.15 * float(sgn)
+		_ground_quad(PackedVector2Array([start + e - k, rs + e - k, rs + e + k, start + e + k]), 0.075, kit_mat, "Kerb_" + key, 19.0, Color(0.7, 0.68, 0.64))
+	var dd := 0.0
+	while dd <= Lp:
+		city._tree_clear.append([start + t * dd, 5.0])
+		dd += 6.0
+
+
+func _road_clear(e: int) -> float:
+	var g = city.graph
+	return float(g.e_f[e] + g.e_bk[e]) * float(g.e_lw[e]) * 0.5 + float(g.e_med[e]) * 0.5 + float(g.e_sw[e])
+
+
+## Yerga yotqizilgan tekis to'rtburchak (UV 4 m birlikda). region >= 0 bo'lsa landmark atlas mintaqasi (UV2.x).
+func _ground_quad(q: PackedVector2Array, y: float, mat: Material, nm: String, region := -1.0, col := Color.WHITE, y_end := -1.0) -> void:
+	var ys := [y, y if y_end < 0.0 else y_end, y if y_end < 0.0 else y_end, y]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var sc := 0.25 if region >= 0.0 else 1.0
+	for idx in [0, 2, 1, 0, 3, 2]:
+		var p: Vector2 = q[idx]
+		st.set_color(col)
+		st.set_normal(Vector3.UP)
+		st.set_uv(Vector2(p.x, p.y) * sc)
+		st.set_uv2(Vector2(region + 0.5, 0.0))
+		st.add_vertex(Vector3(p.x, ys[idx], p.y))
+	var mi := MeshInstance3D.new()
+	mi.name = nm
+	mi.mesh = st.commit()
+	# o'rash yo'nalishi: yuqoriga qaragan bo'lishi kerak
+	var a := (q[1] - q[0]).cross(q[2] - q[0])
+	if a > 0.0:
+		var st2 := SurfaceTool.new()
+		st2.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for idx in [0, 1, 2, 0, 2, 3]:
+			var p: Vector2 = q[idx]
+			st2.set_color(col)
+			st2.set_normal(Vector3.UP)
+			st2.set_uv(Vector2(p.x, p.y) * sc)
+			st2.set_uv2(Vector2(region + 0.5, 0.0))
+			st2.add_vertex(Vector3(p.x, ys[idx], p.y))
+		mi.mesh = st2.commit()
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 900.0
+	city.add_child(mi)
+
+
+func _clear_box(r: Rect2) -> void:
+	var blds: Array = city.doc["buildings"]
+	for i in blds.size():
+		var b: Array = blds[i]
+		var q: Array = b[6]
+		if b.size() > 7 and String(b[7]) != "":
+			continue       # nomli tarixiy binolar qoladi
+		if r.has_point(Vector2(float(q[0]), float(q[1]))):
+			city._hidden_b[i] = true
+	if "_tree_clear" in city:
+		var st := 30.0
+		var x := r.position.x
+		while x <= r.end.x:
+			var z := r.position.y
+			while z <= r.end.y:
+				city._tree_clear.append([Vector2(x, z), st * 0.72])
+				z += st
+			x += st
+
+
 func _front(o: Array) -> Array:
 	var c := Vector2(float(o[0]), float(o[1]))
 	var ax := Vector2(cos(float(o[2])), sin(float(o[2])))
 	var ay := Vector2(-ax.y, ax.x)
 	var L := float(o[3]); var W := float(o[4])
+	if o.size() > 5:
+		var fo: Vector2 = o[5]
+		return [fo, L, W] if absf(fo.dot(ay)) > absf(fo.dot(ax)) else [fo, W, L]
 	var best: Array = [ay, L, W]
 	var bd := INF
 	for s in [[ay, L, W], [-ay, L, W], [ax, W, L], [-ax, W, L]]:

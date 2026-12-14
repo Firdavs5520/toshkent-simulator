@@ -1,0 +1,378 @@
+"""Mahalla (hovli) kit, modelled from scratch: steel yard gates with ornament, gate posts, and a so'ri
+(raised wooden day-bed) under a grape trellis (ishkom). Same atlas + conventions as kit.py.
+
+Module frames: x along the wall line, y up, +z = street side for gates/posts. A gate is modelled for a
+2.2 m opening and 2.2 m height; the game scales it to the real opening and wall height. COLOR.a = 1 parts take
+the instance colour (gate paint / wall colour), see bldkit_atlas.gdshader.
+
+usage: /home/claude/bv/bin/python tools/bldkit/mahalla.py [-- out.glb]
+"""
+import math
+import os
+import random
+import sys
+
+import bpy
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import kit  # noqa: E402
+from kit import Mod  # noqa: E402
+
+GW, GH = 2.2, 2.2      # nominal opening and height
+T = 0.05               # gate sheet thickness (both faces)
+PAINT = (1, 1, 1, 1)   # takes the instance colour
+
+
+def tube(m, x0, y0, x1, y1, z, w=0.05, d=0.06, col=PAINT, mat="enamel"):
+    """Rectangular steel tube frame in the xy plane, centred on z."""
+    m.box(x0, y0, z - d / 2, x1, y0 + w, z + d / 2, mat, col)
+    m.box(x0, y1 - w, z - d / 2, x1, y1, z + d / 2, mat, col)
+    m.box(x0, y0 + w, z - d / 2, x0 + w, y1 - w, z + d / 2, mat, col)
+    m.box(x1 - w, y0 + w, z - d / 2, x1, y1 - w, z + d / 2, mat, col)
+
+
+def rhombus(m, cx, cy, r, z, col, depth=0.012):
+    """Embossed rhombus medallion on both faces of a sheet at z (front +z, back -z)."""
+    for s in (1, -1):
+        zf = z + s * (T / 2)
+        zt = zf + s * depth
+        pts = [(cx, cy - r), (cx + r * 0.75, cy), (cx, cy + r), (cx - r * 0.75, cy)]
+        top = [(cx, cy - r * 0.55), (cx + r * 0.4, cy), (cx, cy + r * 0.55), (cx - r * 0.4, cy)]
+        order = range(4) if s > 0 else range(3, -1, -1)
+        for k in order:
+            k2 = (k + 1) % 4 if s > 0 else (k - 1) % 4
+            m.quad((*pts[k], zf), (*pts[k2], zf), (*top[k2], zt), (*top[k], zt), "enamel", col)
+        tp = [(*p, zt) for p in top]
+        m.poly(tp if s > 0 else tp[::-1], "enamel", col)
+
+
+def sun(m, cx, cy, r, z, col, rays=9):
+    """Half-sun with rays (very common on Tashkent gates), raised on both faces."""
+    for s in (1, -1):
+        zf = z + s * (T / 2 + 0.008)
+        for i in range(rays):
+            a0 = math.pi * (i + 0.15) / rays
+            a1 = math.pi * (i + 0.85) / rays
+            p = [(cx + r * 0.3 * math.cos(a0), cy + r * 0.3 * math.sin(a0)), (cx + r * math.cos(a0), cy + r * math.sin(a0)),
+                 (cx + r * math.cos(a1), cy + r * math.sin(a1)), (cx + r * 0.3 * math.cos(a1), cy + r * 0.3 * math.sin(a1))]
+            pts = [(x, y, zf) for x, y in p]
+            m.poly(pts if s > 0 else pts[::-1], "enamel", col)
+        seg = 10
+        half = [(cx + r * 0.24 * math.cos(math.pi * i / seg), cy + r * 0.24 * math.sin(math.pi * i / seg), zf) for i in range(seg + 1)]
+        m.poly(half if s > 0 else half[::-1], "enamel", col)
+
+
+def leaf(m, x0, x1, variant, rng, wicket=False):
+    """One gate leaf from x0 to x1: frame, lower sheet with ornament, top with bars or sheet."""
+    y_split = GH * (0.66 if variant != 3 else 1.0)
+    tube(m, x0, 0.04, x1, GH, 0.0)
+    xm = (x0 + x1) / 2
+    w = x1 - x0
+    # sheet (both faces), slightly inset into the frame
+    m.box(x0 + 0.05, 0.09, -T / 2, x1 - 0.05, y_split - 0.02, T / 2, "enamel", PAINT)
+    accent = (0.82, 0.82, 0.82, 1)
+    if variant == 3:
+        # modern profiled sheet: vertical ribs on the street face
+        for i in range(int(w / 0.11)):
+            x = x0 + 0.08 + i * 0.11
+            m.box(x, 0.1, T / 2, x + 0.035, GH - 0.06, T / 2 + 0.02, "enamel", (0.9, 0.9, 0.9, 1))
+        return
+    # horizontal stiffener across the leaf
+    m.box(x0 + 0.05, y_split - 0.06, -0.035, x1 - 0.05, y_split, 0.035, "enamel", PAINT)
+    # ornament on the lower sheet
+    if variant == 0:
+        rhombus(m, xm, y_split * 0.55, min(0.32, w * 0.3), 0.0, accent)
+        for yy in (0.25, y_split - 0.22):
+            for xx in (x0 + 0.2, x1 - 0.2):
+                rhombus(m, xx, yy, 0.09, 0.0, accent)
+    elif variant == 1:
+        # raised frame panels (two per leaf)
+        for (ya, yb) in ((0.2, y_split * 0.45), (y_split * 0.52, y_split - 0.12)):
+            for s in (1, -1):
+                z = s * (T / 2 + 0.006)
+                m.box(x0 + 0.16, ya, min(z, 0) - 0.006 * (s < 0), x1 - 0.16, ya + 0.035, max(z, 0) + 0.006 * (s > 0), "enamel", accent)
+                m.box(x0 + 0.16, yb - 0.035, min(z, 0) - 0.006 * (s < 0), x1 - 0.16, yb, max(z, 0) + 0.006 * (s > 0), "enamel", accent)
+                m.box(x0 + 0.16, ya, min(z, 0) - 0.006 * (s < 0), x0 + 0.195, yb, max(z, 0) + 0.006 * (s > 0), "enamel", accent)
+                m.box(x1 - 0.195, ya, min(z, 0) - 0.006 * (s < 0), x1 - 0.16, yb, max(z, 0) + 0.006 * (s > 0), "enamel", accent)
+            rhombus(m, xm, (ya + yb) / 2, 0.08, 0.0, accent)
+    else:
+        sun(m, xm, 0.25, min(0.42, w * 0.38), 0.0, accent)
+        rhombus(m, xm, y_split * 0.75, 0.12, 0.0, accent)
+    # top part: vertical bars with rings, or closed sheet with a slot
+    if variant in (0, 2):
+        n = max(3, int(w / 0.14))
+        for i in range(n):
+            x = x0 + 0.05 + (w - 0.1) * (i + 0.5) / n
+            m.box(x - 0.012, y_split, -0.012, x + 0.012, GH - 0.05, 0.012, "rail_steel", PAINT)
+        # rings between the bars at mid height
+        yr = (y_split + GH) / 2
+        for i in range(n - 1):
+            x = x0 + 0.05 + (w - 0.1) * (i + 1) / n
+            seg = 6
+            r = 0.05
+            for k in range(seg):
+                a0 = 2 * math.pi * k / seg
+                m.box(x + r * math.cos(a0) - 0.008, yr + r * math.sin(a0) - 0.008, -0.006,
+                      x + r * math.cos(a0) + 0.008, yr + r * math.sin(a0) + 0.008, 0.006, "rail_steel", PAINT,
+                      skip=("top", "bottom", "left", "right"))
+    else:
+        m.box(x0 + 0.05, y_split, -T / 2, x1 - 0.05, GH - 0.05, T / 2, "enamel", PAINT)
+        m.box(x0 + 0.2, GH - 0.28, T / 2, x1 - 0.2, GH - 0.25, T / 2 + 0.01, "enamel", accent)
+    if wicket:
+        # kalitka (small door) in this leaf: outline tube, handle, lock
+        wx0, wx1 = x0 + 0.12, min(x1 - 0.12, x0 + 0.92)
+        for s in (1, -1):
+            z = s * (T / 2 + 0.004)
+            for (a, b, c, d) in ((wx0, 0.12, wx1, 0.15), (wx0, 1.92, wx1, 1.95), (wx0, 0.12, wx0 + 0.03, 1.95), (wx1 - 0.03, 0.12, wx1, 1.95)):
+                m.box(a, b, min(0, z) - 0.004, c, d, max(0, z) + 0.004, "rubber", (0.5, 0.5, 0.5, 0))
+        m.box(wx1 - 0.13, 1.0, T / 2, wx1 - 0.07, 1.04, T / 2 + 0.06, "aluminium")
+        m.box(wx1 - 0.13, 1.08, T / 2, wx1 - 0.08, 1.16, T / 2 + 0.02, "aluminium", (0.6, 0.55, 0.45, 0))
+        m.box(wx1 - 0.13, 1.0, -T / 2 - 0.06, wx1 - 0.07, 1.04, -T / 2, "aluminium")
+
+
+def m_gate(variant):
+    m = Mod("gate%d" % variant)
+    rng = random.Random(variant)
+    h = GW / 2
+    leaf(m, -h, -0.01, variant, rng, wicket=True)
+    leaf(m, 0.01, h, variant, rng)
+    # crest over the opening: arch (variant 0/1) or straight bar with spikes (2) or tin canopy (3)
+    if variant in (0, 1):
+        seg = 10
+        for i in range(seg):
+            a0 = math.pi * i / seg
+            a1 = math.pi * (i + 1) / seg
+            p0 = (-h * math.cos(a0), GH + 0.28 * math.sin(a0))
+            p1 = (-h * math.cos(a1), GH + 0.28 * math.sin(a1))
+            # arched tube: quad strip (front, back, top)
+            for z in (0.03, -0.03):
+                pts = [(p0[0], p0[1] - 0.05, z), (p1[0], p1[1] - 0.05, z), (p1[0], p1[1], z), (p0[0], p0[1], z)]
+                m.poly(pts if z > 0 else pts[::-1], "enamel", PAINT)
+            m.quad((p0[0], p0[1], 0.03), (p1[0], p1[1], 0.03), (p1[0], p1[1], -0.03), (p0[0], p0[1], -0.03), "enamel", PAINT)
+            # bars between the arch and the gate top
+            xb = -h * math.cos((a0 + a1) / 2)
+            yt = GH + 0.28 * math.sin((a0 + a1) / 2) - 0.05
+            if yt > GH + 0.03:
+                m.box(xb - 0.01, GH, -0.01, xb + 0.01, yt, 0.01, "rail_steel", PAINT)
+    elif variant == 2:
+        m.box(-h, GH, -0.03, h, GH + 0.05, 0.03, "enamel", PAINT)
+        for i in range(12):
+            x = -h + 0.1 + (GW - 0.2) * i / 11
+            for s in (1, -1):
+                m.poly([(x - 0.03, GH + 0.05, 0.0), (x + 0.03, GH + 0.05, 0.0), (x, GH + 0.2, 0.0)][::s], "rail_steel", PAINT)
+    else:
+        # small tin canopy over the gate, sloping to the street
+        m.quad((-h - 0.25, GH + 0.45, -0.25), (h + 0.25, GH + 0.45, -0.25), (h + 0.25, GH + 0.22, 0.5), (-h - 0.25, GH + 0.22, 0.5),
+               "corrugated", (0.55, 0.6, 0.62, 0))
+        m.quad((-h - 0.25, GH + 0.22, 0.5), (h + 0.25, GH + 0.22, 0.5), (h + 0.25, GH + 0.45, -0.25), (-h - 0.25, GH + 0.45, -0.25),
+               "corrugated", (0.45, 0.48, 0.5, 0))
+        for s in (-1, 1):
+            m.box(s * (h + 0.15) - 0.02, GH, -0.02, s * (h + 0.15) + 0.02, GH + 0.45, 0.02, "rail_steel", PAINT)
+    # hinge pins and the drop bolt in the ground
+    for s in (-1, 1):
+        for yy in (0.35, GH - 0.35):
+            m.cyl(s * (h + 0.01), yy - 0.08, yy + 0.08, 0.0, 0.025, "rail_steel", (0.4, 0.4, 0.4, 0), seg=6)
+    m.box(0.04, 0.0, 0.03, 0.07, 0.4, 0.06, "rail_steel", (0.4, 0.4, 0.4, 0))
+    return m
+
+
+def m_post():
+    """Gate post 0.45 x 0.45 (brick, plastered, painted in the wall colour), 2.6 m nominal, with a cap."""
+    m = Mod("gpost")
+    H = 2.6
+    m.box(-0.22, 0.0, -0.22, 0.22, H - 0.12, 0.22, "plaster", (1, 1, 1, 1), skip=("bottom",))
+    m.box(-0.26, H - 0.12, -0.26, 0.26, H - 0.05, 0.26, "plaster", (0.86, 0.86, 0.86, 1), skip=("bottom",))
+    m.box(-0.18, H - 0.05, -0.18, 0.18, H, 0.18, "plaster", (0.8, 0.8, 0.8, 1), skip=("bottom",))
+    # plinth band
+    m.box(-0.235, 0.0, -0.235, 0.235, 0.35, 0.235, "plinth", (1, 1, 1, 0), skip=("bottom", "top"))
+    return m
+
+
+def leaf_cluster(m, rng, cx, cy, cz, r, n):
+    """Vine leaves: small rotated double-sided cards around a point (grape leaves are big: 12-18 cm)."""
+    greens = [(0.22, 0.42, 0.14), (0.3, 0.5, 0.16), (0.18, 0.36, 0.12), (0.36, 0.52, 0.2), (0.26, 0.46, 0.1)]
+    for _ in range(n):
+        x = cx + rng.uniform(-r, r)
+        z = cz + rng.uniform(-r, r)
+        y = cy + rng.uniform(-0.12, 0.08)
+        s = rng.uniform(0.13, 0.22)
+        a = rng.uniform(0, math.tau)
+        tilt = rng.uniform(-0.6, 0.6)
+        ca, sa = math.cos(a), math.sin(a)
+        # five-point leaf shape in a tilted plane
+        pts = []
+        for k in range(5):
+            ang = math.tau * k / 5 + 0.3
+            rr = s * (1.0 if k % 2 == 0 else 0.75)
+            lx, lz = rr * math.cos(ang), rr * math.sin(ang)
+            ly = lz * tilt
+            pts.append((x + lx * ca - lz * sa, y + ly, z + lx * sa + lz * ca))
+        c = rng.choice(greens)
+        m.poly(pts, "plaster", (*c, 0))
+        m.poly(pts[::-1], "plaster", (c[0] * 0.8, c[1] * 0.85, c[2] * 0.8, 0))
+
+
+def m_suri():
+    """So'ri under an ishkom: wooden platform 2.2 x 2.2 m on legs with a low rail on three sides, carpet,
+    kurpacha cushions, a low xontaxta table, and a 2.7 m steel/wood trellis with grape vine on top.
+    Front (open side, steps) faces +z."""
+    m = Mod("suri")
+    rng = random.Random(7)
+    S = 1.1
+    H = 0.48
+    wood = (0.62, 0.42, 0.26, 0)
+    # legs and frame
+    for x in (-S + 0.06, S - 0.06):
+        for z in (-S + 0.06, S - 0.06, 0.0):
+            m.box(x - 0.05, 0.0, z - 0.05, x + 0.05, H, z + 0.05, "wood_boards", wood)
+    m.box(-S, H - 0.12, -S, S, H, S, "wood_boards", wood)
+    # carpet + cushions
+    m.box(-S + 0.08, H, -S + 0.08, S - 0.08, H + 0.02, S - 0.08, "plaster", (0.55, 0.12, 0.1, 0), skip=("bottom",))
+    m.box(-S + 0.25, H + 0.02, -S + 0.25, S - 0.25, H + 0.024, S - 0.25, "plaster", (0.62, 0.3, 0.14, 0), skip=("bottom",))
+    kc = [(0.75, 0.15, 0.2), (0.15, 0.3, 0.65), (0.9, 0.7, 0.2), (0.2, 0.5, 0.35)]
+    for i in range(4):   # kurpacha along the three railed sides
+        x = -S + 0.18 + i * 0.48
+        m.box(x, H + 0.02, -S + 0.12, x + 0.44, H + 0.1, -S + 0.62, "plaster", (*kc[i % 4], 0), skip=("bottom",))
+    for s in (-1, 1):
+        for i in range(2):
+            z = -S + 0.75 + i * 0.5
+            x0 = -S + 0.12 if s < 0 else S - 0.62
+            m.box(x0, H + 0.02, z, x0 + 0.5, H + 0.1, z + 0.46, "plaster", (*kc[(i + 1 + s) % 4], 0), skip=("bottom",))
+    # pillows against the back rail
+    for i in range(3):
+        x = -0.7 + i * 0.7
+        m.box(x - 0.25, H + 0.1, -S + 0.12, x + 0.25, H + 0.42, -S + 0.26, "plaster", (*kc[(i + 2) % 4], 0))
+    # xontaxta with a tray of non and a teapot
+    m.box(-0.35, H + 0.02, -0.25, 0.35, H + 0.3, 0.25, "wood_boards", (0.45, 0.28, 0.16, 0))
+    m.cyl(-0.12, H + 0.3, H + 0.33, 0.0, 0.15, "plaster", (0.85, 0.62, 0.32, 0), seg=10)       # non
+    m.cyl(0.18, H + 0.3, H + 0.42, 0.05, 0.06, "plastic_white", (0.25, 0.45, 0.75, 0), seg=8)  # choynak (blue)
+    # dasturxon on the table: piyolas, a bowl of fruit, sweets (item 66)
+    m.box(-0.33, H + 0.3, -0.23, 0.33, H + 0.305, 0.23, "plaster", (0.92, 0.88, 0.8, 0), skip=("bottom",))
+    for i, (px, pz) in enumerate(((0.05, -0.15), (0.12, 0.17), (-0.25, 0.15), (0.28, -0.12))):
+        m.cyl(px, H + 0.305, H + 0.35, pz, 0.035, "plastic_white", (0.2, 0.42, 0.78, 0) if i % 2 else (0.95, 0.95, 0.93, 0), seg=8)
+    m.cyl(-0.2, H + 0.305, H + 0.34, -0.12, 0.09, "plastic_white", (0.25, 0.45, 0.75, 0), seg=10)
+    for k in range(5):
+        a = k * 1.25
+        m.box(-0.2 + 0.04 * math.cos(a) - 0.025, H + 0.34, -0.12 + 0.04 * math.sin(a) - 0.025, -0.2 + 0.04 * math.cos(a) + 0.025, H + 0.39, -0.12 + 0.04 * math.sin(a) + 0.025,
+              "plaster", ((0.85, 0.2, 0.15), (0.95, 0.7, 0.2), (0.4, 0.6, 0.2))[k % 3] + (0,))
+    # rail on three sides (back, left, right)
+    for (x0, z0, x1, z1) in ((-S, -S, S, -S + 0.05), (-S, -S, -S + 0.05, S), (S - 0.05, -S, S, S)):
+        m.box(x0, H + 0.4, z0, x1, H + 0.46, z1, "wood_boards", wood)
+    for x in (-S + 0.02, -0.5, 0.0, 0.5, S - 0.02):
+        m.box(x - 0.025, H, -S, x + 0.025, H + 0.42, -S + 0.05, "wood_boards", wood)
+    for s in (-1, 1):
+        for z in (-0.5, 0.0, 0.5, S - 0.03):
+            x = s * (S - 0.025)
+            m.box(x - 0.025, H, z - 0.025, x + 0.025, H + 0.42, z + 0.025, "wood_boards", wood)
+    # step in front
+    m.box(-0.5, 0.0, S, 0.5, 0.22, S + 0.35, "wood_boards", wood)
+    # trellis (ishkom): four steel posts, frame and a grid of wires/laths at 2.7 m
+    TH = 2.7
+    P = 1.7
+    steel = (0.35, 0.36, 0.36, 0)
+    for x in (-P, P):
+        for z in (-P, P):
+            m.box(x - 0.04, 0.0, z - 0.04, x + 0.04, TH, z + 0.04, "rail_steel", steel)
+    for z in (-P, P):
+        m.box(-P, TH - 0.06, z - 0.03, P, TH, z + 0.03, "rail_steel", steel)
+    for x in (-P, P):
+        m.box(x - 0.03, TH - 0.06, -P, x + 0.03, TH, P, "rail_steel", steel)
+    for i in range(1, 6):
+        z = -P + 2 * P * i / 6
+        m.box(-P, TH - 0.02, z - 0.012, P, TH + 0.01, z + 0.012, "wood_boards", (0.5, 0.36, 0.24, 0))
+    # vine trunk climbing one post, branches along the top
+    m.cyl(-P + 0.1, 0.0, TH, -P + 0.1, 0.045, "wood_boards", (0.36, 0.25, 0.18, 0), seg=6)
+    m.box(-P + 0.06, TH + 0.01, -P + 0.06, P, TH + 0.07, -P + 0.14, "wood_boards", (0.36, 0.25, 0.18, 0))
+    m.box(-P + 0.06, TH + 0.01, -P + 0.06, -P + 0.14, TH + 0.07, P, "wood_boards", (0.36, 0.25, 0.18, 0))
+    # leaves: dense canopy over the trellis (gaps let light through), some hanging down the posts
+    for i in range(7):
+        for j in range(7):
+            cx = -P + 2 * P * (i + 0.5) / 7 + rng.uniform(-0.15, 0.15)
+            cz = -P + 2 * P * (j + 0.5) / 7 + rng.uniform(-0.15, 0.15)
+            if rng.random() < 0.06:
+                continue
+            leaf_cluster(m, rng, cx, TH + 0.05, cz, 0.3, 10)
+    for k in range(16):
+        leaf_cluster(m, rng, -P + 0.1 + rng.uniform(-0.1, 0.1), rng.uniform(0.8, TH - 0.2), -P + 0.1 + rng.uniform(-0.1, 0.1), 0.12, 3)
+    # grape bunches hanging under the trellis
+    for k in range(9):
+        gx = rng.uniform(-P + 0.3, P - 0.3)
+        gz = rng.uniform(-P + 0.3, P - 0.3)
+        gc = (0.32, 0.12, 0.3, 0) if rng.random() < 0.6 else (0.6, 0.7, 0.25, 0)
+        for b in range(4):
+            yy = TH - 0.1 - b * 0.07
+            rr = 0.07 - b * 0.014
+            m.box(gx - rr, yy - 0.07, gz - rr, gx + rr, yy, gz + rr, "plaster", gc)
+    return m
+
+
+def m_firewood():
+    """Winter firewood and coal by the yard wall (item 67): split logs stacked 1.8 m long under a scrap of tin,
+    with a coal heap in sacks beside it. Along +x, against the wall at z = 0, stack toward +z."""
+    m = Mod("firewood")
+    rng = random.Random(11)
+    L, D = 1.8, 0.5
+    for row in range(6):
+        y = 0.08 + row * 0.13
+        z = 0.04
+        while z < D:
+            r = rng.uniform(0.05, 0.075)
+            c = rng.uniform(0.75, 1.0)
+            m.box(0.0, y, z, L + rng.uniform(-0.05, 0.05), y + r * 1.7, z + r * 1.7, "wood_boards", (0.62 * c, 0.45 * c, 0.3 * c, 0))
+            # end grain (lighter) facing the yard side x = L
+            m.box(L - 0.01, y + 0.01, z + 0.01, L + 0.01, y + r * 1.6, z + r * 1.6, "plaster", (0.86 * c, 0.72 * c, 0.52 * c, 0), skip=("left",))
+            z += r * 1.8
+    m.box(-0.05, 0.0, 0.0, L + 0.05, 0.08, D + 0.05, "wood_boards", (0.4, 0.3, 0.22, 0))            # pallet
+    m.quad((-0.1, 1.05, -0.02), (L + 0.1, 1.05, -0.02), (L + 0.1, 0.95, D + 0.2), (-0.1, 0.95, D + 0.2), "corrugated", (0.6, 0.55, 0.5, 0))
+    m.quad((-0.1, 0.95, D + 0.2), (L + 0.1, 0.95, D + 0.2), (L + 0.1, 1.05, -0.02), (-0.1, 1.05, -0.02), "corrugated", (0.5, 0.45, 0.4, 0))
+    for k in range(3):     # coal sacks
+        x = L + 0.35 + k * 0.42
+        m.box(x - 0.18, 0.0, 0.05, x + 0.18, 0.55 - k * 0.06, 0.4, "wood_boards", (0.75, 0.68, 0.5, 0))
+        m.box(x - 0.14, 0.55 - k * 0.06, 0.09, x + 0.14, 0.6 - k * 0.06, 0.36, "rubber", (0.6, 0.6, 0.6, 0))
+    return m
+
+
+def m_tap():
+    """Yard water tap (item 69): steel pipe on a small concrete pad with a drain, brass tap, bucket under it,
+    wet patch around."""
+    m = Mod("tap")
+    m.box(-0.35, 0.0, -0.35, 0.35, 0.06, 0.35, "panel", (0.75, 0.74, 0.7, 0), skip=("bottom",))
+    m.box(-0.5, 0.0, -0.5, 0.5, 0.004, 0.5, "panel", (0.45, 0.43, 0.4, 0), skip=("bottom",))      # wet ground
+    m.cyl(0.0, 0.06, 0.95, -0.2, 0.025, "rail_steel", (0.55, 0.55, 0.52, 0), seg=8)
+    m.box(-0.025, 0.86, -0.2, 0.025, 0.9, 0.0, "rail_steel", (0.55, 0.55, 0.52, 0))
+    m.cyl(0.0, 0.78, 0.88, 0.0, 0.018, "gold", (0.8, 0.65, 0.35, 0), seg=6, caps=False)            # spout
+    m.box(-0.06, 0.92, -0.04, 0.06, 0.94, 0.04, "gold", (0.8, 0.65, 0.35, 0))                       # handle
+    # bucket (galvanised) with a handle
+    seg = 12
+    rb, rt, hb = 0.13, 0.16, 0.3
+    for i in range(seg):
+        a0, a1 = math.tau * i / seg, math.tau * (i + 1) / seg
+        p = lambda a, r, y: (r * math.cos(a), y, 0.05 + r * math.sin(a))
+        m.quad(p(a0, rb, 0.06), p(a0, rt, 0.06 + hb), p(a1, rt, 0.06 + hb), p(a1, rb, 0.06), "aluminium", (0.8, 0.82, 0.82, 0))
+        m.quad(p(a1, rb * 0.98, 0.06), p(a1, rt * 0.98, 0.06 + hb), p(a0, rt * 0.98, 0.06 + hb), p(a0, rb * 0.98, 0.06), "aluminium", (0.6, 0.62, 0.62, 0))
+    m.poly([(rt * 0.9 * math.cos(math.tau * i / seg), 0.06 + hb * 0.7, 0.05 + rt * 0.9 * math.sin(math.tau * i / seg)) for i in range(seg)][::-1],
+           "rubber", (0.6, 0.85, 1.1, 0))   # water
+    m.hcyl(-rt, rt, 0.06 + hb + 0.08, 0.05, 0.006, "rail_steel", (0.5, 0.5, 0.5, 0), seg=4)
+    return m
+
+
+def main():
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    out = argv[0] if argv else "assets/bldkit/mh.glb"
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    mods = [m_gate(v) for v in range(4)] + [m_post(), m_suri(), m_firewood(), m_tap()]
+    mats = kit.make_mats()
+    tris = 0
+    for i, m in enumerate(mods):
+        o = kit.to_bpy(m, mats)
+        o.location = (i * 5.0, 0, 0)
+        t = sum(len(f[0]) - 2 for f in m.f)
+        tris += t
+        print("module %-12s %6d tris" % (m.name, t))
+    print("mahalla modules", len(mods), "tris", tris)
+    bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_vertex_color='ACTIVE', export_all_vertex_colors=True,
+                              export_materials='PLACEHOLDER', export_yup=True, export_apply=True, export_normals=True)
+
+
+if __name__ == "__main__":
+    main()

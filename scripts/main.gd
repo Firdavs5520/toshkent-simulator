@@ -421,6 +421,10 @@ func _boot() -> void:
 		_sit_shots()
 	elif "--osmshots" in args:
 		_osm_shots()
+	elif "--kitshots" in args:
+		var ks: Node = load("res://tools/bldkit/kit_shots.gd").new()
+		add_child(ks)
+		ks.run(self)
 	elif "--maptour" in args:
 		var mt: Node = load("res://tools/osm/map_tour.gd").new()
 		add_child(mt)

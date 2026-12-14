@@ -1009,6 +1009,12 @@ func set_night(nt: float) -> void:
 	for mt in window_mats:
 		mt.emission_energy_multiplier = nt * 1.2
 	lamp_mat.emission_energy_multiplier = nt * 4.0
+	var k = get("kit")
+	if k != null:
+		k.set_night(nt)
+	var lmk = get("landmarks")
+	if lmk != null and lmk.has_method("set_night"):
+		lmk.set_night(nt)
 	if chil:
 		chil.set_night(nt)
 	for l in lamps:
