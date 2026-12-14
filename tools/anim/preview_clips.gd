@@ -61,6 +61,24 @@ func _init() -> void:
 			var old := p.get_node_or_null("Counter")
 			if old:
 				old.free()
+			var sit: bool = nm.begins_with("O_Eat") or nm.begins_with("O_Non") or nm.begins_with("O_Choy") or nm.begins_with("O_Fotiha") or nm == "O_Chordona"
+			if sit:
+				var cr: bool = nm.ends_with("C") or nm == "O_Chordona"
+				var c3 := ct.duplicate()
+				c3.name = "Counter"
+				p.add_child(c3)
+				c3.mesh = BoxMesh.new()
+				if cr:   # past xontaxta (0.37 m), odam so'ri yuzasida
+					(c3.mesh as BoxMesh).size = Vector3(0.7, 0.04, 0.5)
+					c3.position = Vector3(0, 0.355, 0.55)
+				else:    # stol 0.75 m + kursi o'rindig'i 0.45 m
+					(c3.mesh as BoxMesh).size = Vector3(0.7, 0.04, 0.5)
+					c3.position = Vector3(0, 0.73, 0.62)
+					var seat := c3.duplicate()
+					(seat as MeshInstance3D).mesh = BoxMesh.new()
+					((seat as MeshInstance3D).mesh as BoxMesh).size = Vector3(0.45, 0.04, 0.42)
+					seat.position = Vector3(0, -0.29, -0.62)
+					c3.add_child(seat)
 			if counter:
 				var c2 := ct.duplicate()
 				c2.name = "Counter"

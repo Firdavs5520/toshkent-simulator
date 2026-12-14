@@ -16,6 +16,7 @@ var parent := PackedInt32Array()
 var rest_pos: Array[Vector3] = []
 var rest_rot: Array[Quaternion] = []
 var base: Animation
+var blib: AnimationLibrary
 var fist: Animation
 var idx := {}
 
@@ -30,7 +31,7 @@ func _init() -> void:
 		rest_rot.append(r.basis.get_rotation_quaternion())
 		idx[sk.get_bone_name(i)] = i
 	var lib: AnimationLibrary = load(BASE_LIB)
-	base = lib.get_animation("M_Idle")
+	blib = lib
 	fist = lib.get_animation("M_FightIdle")
 	var out := AnimationLibrary.new()
 	for c in clips():
@@ -86,9 +87,12 @@ func aim(loc: Array[Quaternion], pel: Vector3, b: int, child: int, target: Vecto
 
 ## Ikki suyakli IK: yelka (ua) -> tirsak (la) -> kaft (h), pole tirsak qaraydigan nuqta.
 func ik(loc: Array[Quaternion], pel: Vector3, side: String, target: Vector3, pole: Vector3) -> void:
-	var ua: int = idx["upperarm_" + side]
-	var la: int = idx["lowerarm_" + side]
-	var h: int = idx["hand_" + side]
+	ik2(loc, pel, idx["upperarm_" + side], idx["lowerarm_" + side], idx["hand_" + side], target, pole)
+
+## Umumiy ikki suyakli IK (oyoq uchun ham: son -> boldir -> to'piq).
+## front != 0: bo'g'imning dam holatidagi old tomoni (tizza uchun +Z); son o'z o'qi atrofida
+## burilib, tizza pole tomonga qaraydi (aks holda oyoq "buralib" ko'rinadi).
+func ik2(loc: Array[Quaternion], pel: Vector3, ua: int, la: int, h: int, target: Vector3, pole: Vector3, front := Vector3.ZERO) -> void:
 	var g := fk(loc, pel)
 	var sp := g[ua].origin
 	var a := rest_pos[la].length()
@@ -100,6 +104,14 @@ func ik(loc: Array[Quaternion], pel: Vector3, side: String, target: Vector3, pol
 	var ca := clampf((a * a + d * d - b * b) / (2.0 * a * d), -1.0, 1.0)
 	var elbow := sp + dir * (a * ca) + pv * (a * sqrt(1.0 - ca * ca))
 	aim(loc, pel, ua, la, elbow)
+	if front != Vector3.ZERO:
+		var g1 := fk(loc, pel)
+		var ax := (elbow - sp).normalized()
+		var rg := fk(rest_rot, rest_pos[idx["pelvis"]])
+		var cur := g1[ua].basis.get_rotation_quaternion() * (rg[ua].basis.get_rotation_quaternion().inverse() * front)
+		cur = (cur - ax * cur.dot(ax)).normalized()
+		var want := (pv - ax * pv.dot(ax)).normalized()
+		rot_global(loc, g1, ua, Quaternion(ax, cur.signed_angle_to(want, ax)))
 	aim(loc, pel, la, h, sp + dir * d)
 
 ## Kaftni burish: barmoqlar dir tomonga, kaft yuzi n tomonga.
@@ -157,13 +169,16 @@ func make(c: Dictionary) -> Animation:
 	var pt := an.add_track(Animation.TYPE_POSITION_3D)
 	an.track_set_path(pt, NodePath(SK + "pelvis"))
 	var fs := sample(fist, 0.0)["rot"] as Array[Quaternion]
+	base = blib.get_animation(c.get("base", "M_Idle"))
+	var yoff := Vector3(0, float(c.get("yoff", 0.0)), 0)
 	var n := int(ceil(ln * FPS))
 	for f in n + 1:
 		var t := minf(ln, f / FPS)
 		var s := sample(base, t + float(c.get("base_off", 0.0)))
 		var loc: Array[Quaternion] = s["rot"]
 		var pel: Vector3 = s["pel"]
-		pel.y += at(keys, t, "drop", 0.0)
+		# tos treki ota suyak (root, Z tepaga) fazosida: pasaytirishni o'sha fazoga o'tkazamiz
+		pel += Basis(rest_rot[parent[idx["pelvis"]]]).inverse() * Vector3(0, at(keys, t, "drop", 0.0), 0)
 		var lean: float = at(keys, t, "lean", 0.0)     # oldinga egilish (gradus)
 		var bow: float = at(keys, t, "bow", 0.0)       # bosh egish / ta'zim (gradus)
 		var hyaw: float = at(keys, t, "hyaw", 0.0)     # bosh chap/o'ng
@@ -173,6 +188,14 @@ func make(c: Dictionary) -> Animation:
 		for bn in ["spine_01", "spine_02", "spine_03"]:
 			var g := fk(loc, pel)
 			rot_global(loc, g, idx[bn], Quaternion(right, deg_to_rad(-(lean + bow * 0.5) / 3.0)) * Quaternion(Vector3.UP, deg_to_rad(tw / 3.0)))
+		# oyoqlar: rf/lf = to'piq nuqtasi, rk/lk = tizza qaraydigan nuqta, rfd/lfd = barmoqlar tomoni
+		for side in ["r", "l"]:
+			if not keys[0].has(side + "f"):
+				continue
+			ik2(loc, pel, idx["thigh_" + side], idx["calf_" + side], idx["foot_" + side], at(keys, t, side + "f", Vector3.ZERO), at(keys, t, side + "k", Vector3.ZERO), Vector3(0, 0, 1))
+			var fd: Vector3 = at(keys, t, side + "fd", Vector3.ZERO)
+			if fd.length() > 0.01:
+				aim(loc, pel, idx["foot_" + side], idx["ball_" + side], fk(loc, pel)[idx["foot_" + side]].origin + fd.normalized())
 		var g2 := fk(loc, pel)
 		rot_global(loc, g2, idx["neck_01"], Quaternion(right, deg_to_rad(-(hpitch + bow) * 0.4)))
 		g2 = fk(loc, pel)
@@ -182,9 +205,9 @@ func make(c: Dictionary) -> Animation:
 			if w <= 0.001:
 				continue
 			var keep := loc.duplicate()
-			var tg: Vector3 = at(keys, t, side, Vector3.ZERO)
+			var tg: Vector3 = at(keys, t, side, Vector3.ZERO) + yoff
 			var sx := -1.0 if side == "r" else 1.0
-			var pole: Vector3 = at(keys, t, side + "pole", Vector3(0.55 * sx, 0.6, -0.5))
+			var pole: Vector3 = at(keys, t, side + "pole", Vector3(0.55 * sx, 0.6, -0.5) + yoff)
 			ik(loc, pel, side, tg, pole)
 			# kaft yo'nalishi: dir = barmoqlar tomoni, n = kaft yuzi qaragan tomon (skelet fazosida)
 			var hd: Vector3 = at(keys, t, side + "dir", Vector3.ZERO)
@@ -200,6 +223,9 @@ func make(c: Dictionary) -> Animation:
 					loc[bi] = loc[bi].slerp(fs[bi], gk)
 			for i in nb:
 				loc[i] = (keep[i] as Quaternion).slerp(loc[i], w)
+		if f == 0 and OS.has_environment("ANIM_DBG"):
+			var gd := fk(loc, pel)
+			print("DBG ", c["name"], " pel=", pel, " kneeR=", gd[idx["calf_r"]].origin, " ankR=", gd[idx["foot_r"]].origin, " handR=", gd[idx["hand_r"]].origin, " head=", gd[idx["Head"]].origin)
 		for i in tr:
 			an.rotation_track_insert_key(tr[i], t, loc[i])
 		an.position_track_insert_key(pt, t, pel)
@@ -282,4 +308,78 @@ func clips() -> Array:
 			{"t": 1.1, "r": Vector3(-0.08, 1.24, 0.26), "rdir": Vector3(0.6, 0.7, 0.2), "rn": Vector3(0, 0.2, -1), "lean": 0.0, "hpitch": 26.0},
 			{"t": 2.0, "rw": 1.0, "r": Vector3(-0.08, 1.24, 0.26), "hpitch": 25.0},
 			{"t": 2.6, "rw": 0.0, "r": rest_r, "rdir": down, "rn": Vector3(1, 0, 0), "hpitch": 0.0}]},
-	]
+	] + sit_clips()
+
+## Chordona: so'ri ustida oyoqlarni chalishtirib o'tirish. Odam ildizi so'ri yuzasida (y=0).
+## Tos M_Sit dan 0.37 m past; stol klipidagi qo'l nishonlari ham shuncha pastga (xontaxta ~0.37 m).
+const C_DROP := -0.37
+func legs() -> Dictionary:
+	return {"drop": C_DROP,
+		"rf": Vector3(0.02, 0.05, 0.31), "rk": Vector3(-0.9, 0.1, 0.05), "rfd": Vector3(1, -0.3, -0.1),
+		"lf": Vector3(-0.01, 0.07, 0.21), "lk": Vector3(0.9, 0.1, 0.05), "lfd": Vector3(-1, -0.3, -0.1)}
+
+func chordona(c: Dictionary) -> Dictionary:
+	var d := c.duplicate(true)
+	d["name"] = c["name"] + "C"
+	d["yoff"] = C_DROP
+	d["keys"][0].merge(legs(), true)
+	return d
+
+## O'tirib bajariladigan klipler (asos M_Sit, kursi + stol 0.75 m), har biri chordona nusxasi bilan.
+func sit_clips() -> Array:
+	var lap_r := Vector3(-0.19, 0.6, 0.29)
+	var lap_l := Vector3(0.21, 0.61, 0.25)
+	var ldn := Vector3(0, -1, 0)
+	var table_l := {"lw": 1.0, "l": Vector3(0.17, 0.79, 0.3), "ldir": Vector3(-0.3, -0.25, 1), "ln": ldn, "lgrip": 0.15}
+	var eat := {"name": "O_EatSpoon", "len": 3.2, "loop": true, "base": "M_Sit", "keys": [
+		({"t": 0.0, "rw": 1.0, "r": Vector3(-0.1, 0.84, 0.36), "rdir": Vector3(0.5, -0.5, 0.7), "rn": Vector3(0.3, -1, 0), "rgrip": 0.7, "hpitch": 22.0, "lean": 8.0} as Dictionary).merged(table_l),
+		{"t": 0.5, "r": Vector3(-0.08, 0.81, 0.38), "rdir": Vector3(0.55, -0.6, 0.6)},
+		{"t": 1.3, "r": Vector3(-0.07, 1.03, 0.22), "rdir": Vector3(0.5, 0.35, -0.2), "rn": Vector3(0.2, -0.3, 1), "hpitch": 4.0, "lean": 4.0},
+		{"t": 1.6, "r": Vector3(-0.07, 1.04, 0.21), "hpitch": 2.0},
+		{"t": 2.0, "r": Vector3(-0.1, 0.97, 0.27), "rdir": Vector3(0.5, 0.0, 0.5), "hpitch": 8.0},
+		{"t": 3.2, "r": Vector3(-0.1, 0.84, 0.36), "rdir": Vector3(0.5, -0.5, 0.7), "rn": Vector3(0.3, -1, 0), "hpitch": 22.0, "lean": 8.0}]}
+	var non := {"name": "O_NonSindir", "len": 3.4, "base": "M_Sit", "keys": [
+		{"t": 0.0, "rw": 0.0, "lw": 0.0, "r": lap_r, "l": lap_l, "rdir": Vector3(0.3, -0.3, 1), "ldir": Vector3(-0.3, -0.3, 1), "rn": ldn, "ln": ldn, "hpitch": 10.0},
+		{"t": 0.6, "rw": 1.0, "lw": 1.0, "r": Vector3(-0.08, 0.81, 0.33), "l": Vector3(0.08, 0.81, 0.33), "rdir": Vector3(0.6, -0.4, 0.8), "ldir": Vector3(-0.6, -0.4, 0.8), "rgrip": 0.55, "lgrip": 0.55, "hpitch": 24.0, "lean": 8.0},
+		{"t": 1.0, "r": Vector3(-0.07, 0.86, 0.31), "l": Vector3(0.07, 0.86, 0.31)},
+		{"t": 1.6, "r": Vector3(-0.15, 0.88, 0.29), "l": Vector3(0.15, 0.88, 0.29), "rdir": Vector3(0.1, 0.1, 1), "ldir": Vector3(-0.1, 0.1, 1), "rn": Vector3(0.7, -0.7, 0), "ln": Vector3(-0.7, -0.7, 0)},
+		{"t": 2.3, "r": Vector3(-0.16, 0.81, 0.33), "l": Vector3(0.16, 0.81, 0.33), "rdir": Vector3(0.3, -0.4, 1), "ldir": Vector3(-0.3, -0.4, 1), "rn": ldn, "ln": ldn, "rw": 1.0, "lw": 1.0, "rgrip": 0.4, "lgrip": 0.4},
+		{"t": 3.4, "rw": 0.0, "lw": 0.0, "r": lap_r, "l": lap_l, "rgrip": 0.0, "lgrip": 0.0, "hpitch": 8.0, "lean": 0.0}]}
+	var choy := {"name": "O_Choy", "len": 7.0, "loop": true, "base": "M_Sit", "keys": [
+		({"t": 0.0, "rw": 1.0, "r": Vector3(-0.13, 0.82, 0.31), "rdir": Vector3(0.2, -0.1, 1), "rn": Vector3(1, -0.2, 0), "rgrip": 0.45, "hpitch": 10.0} as Dictionary).merged(table_l),
+		{"t": 1.0, "r": Vector3(-0.13, 0.82, 0.31)},
+		{"t": 2.0, "r": Vector3(-0.07, 1.0, 0.2), "rdir": Vector3(0.45, 0.2, 0.6), "rn": Vector3(0.6, -0.6, -0.2), "hpitch": -6.0},
+		{"t": 2.9, "r": Vector3(-0.06, 1.02, 0.19), "rdir": Vector3(0.45, 0.45, 0.45), "hpitch": -12.0},
+		{"t": 3.8, "r": Vector3(-0.13, 0.82, 0.31), "rdir": Vector3(0.2, -0.1, 1), "rn": Vector3(1, -0.2, 0), "hpitch": 8.0},
+		{"t": 5.5, "hyaw": 12.0, "hpitch": 2.0},
+		{"t": 7.0, "r": Vector3(-0.13, 0.82, 0.31), "hyaw": 0.0, "hpitch": 10.0}]}
+	# Duo (fotiha): kaftlar ochiq tepaga, keyin "Omin" bilan yuzga surtish
+	var fot := {"name": "O_Fotiha", "len": 7.0, "base": "M_Sit", "keys": [
+		{"t": 0.0, "rw": 0.0, "lw": 0.0, "r": lap_r, "l": lap_l, "rdir": Vector3(0.2, 0.5, 1), "ldir": Vector3(-0.2, 0.5, 1), "rn": Vector3(0.1, 1, -0.5), "ln": Vector3(-0.1, 1, -0.5), "bow": 0.0},
+		{"t": 0.8, "rw": 1.0, "lw": 1.0, "r": Vector3(-0.08, 0.86, 0.27), "l": Vector3(0.08, 0.86, 0.27), "bow": 10.0},
+		{"t": 4.0, "r": Vector3(-0.08, 0.87, 0.27), "l": Vector3(0.08, 0.87, 0.27), "bow": 12.0},
+		{"t": 4.9, "r": Vector3(-0.065, 1.07, 0.17), "l": Vector3(0.065, 1.07, 0.17), "rdir": Vector3(0.05, 1, 0.1), "ldir": Vector3(-0.05, 1, 0.1), "rn": Vector3(0, 0, -1), "ln": Vector3(0, 0, -1), "bow": 2.0},
+		{"t": 5.7, "r": Vector3(-0.09, 0.93, 0.17), "l": Vector3(0.09, 0.93, 0.17), "rw": 1.0, "lw": 1.0, "bow": 0.0},
+		{"t": 7.0, "rw": 0.0, "lw": 0.0, "r": lap_r, "l": lap_l, "rdir": Vector3(0.3, -0.3, 1), "ldir": Vector3(-0.3, -0.3, 1), "rn": ldn, "ln": ldn}]}
+	# Chordona dam olish: kaftlar tizzada, bosh atrofga qaraydi
+	var rest := {"name": "O_Chordona", "len": 8.0, "loop": true, "base": "M_Sit", "keys": [
+		({"t": 0.0, "rw": 1.0, "lw": 1.0, "r": Vector3(-0.29, 0.22, 0.2), "l": Vector3(0.29, 0.22, 0.2), "rdir": Vector3(-0.2, -0.6, 1), "ldir": Vector3(0.2, -0.6, 1), "rn": ldn, "ln": ldn,
+			"rpole": Vector3(-0.8, 0.45, -0.3), "lpole": Vector3(0.8, 0.45, -0.3), "rgrip": 0.2, "lgrip": 0.2, "lean": 4.0} as Dictionary).merged(legs()),
+		{"t": 2.5, "hyaw": 18.0, "hpitch": 3.0},
+		{"t": 4.0, "hyaw": 18.0},
+		{"t": 6.0, "hyaw": -10.0, "hpitch": 0.0},
+		{"t": 8.0, "hyaw": 0.0}]}
+	# Choy quyish: o'ng qo'lda choynak, chap qo'lda piyola; uch marta quyib, choynakka qaytarish odati
+	var quy := {"name": "O_ChoyQuy", "len": 6.6, "base": "M_Sit", "keys": [
+		{"t": 0.0, "rw": 1.0, "r": Vector3(-0.15, 0.83, 0.33), "rdir": Vector3(0.3, 0.0, 1), "rn": Vector3(1, -0.1, 0), "rgrip": 0.75, "hpitch": 18.0,
+			"lw": 1.0, "l": Vector3(0.05, 0.82, 0.36), "ldir": Vector3(-0.7, 0.1, 0.7), "ln": Vector3(0, 1, 0), "lgrip": 0.45},
+		{"t": 0.8, "r": Vector3(-0.1, 0.93, 0.36), "rdir": Vector3(0.6, 0.0, 0.8), "lean": 6.0, "hpitch": 22.0},
+		{"t": 1.4, "rdir": Vector3(0.95, -0.35, 0.4), "rn": Vector3(0.4, 0.3, -0.8)},
+		{"t": 2.0, "rdir": Vector3(0.6, 0.0, 0.8), "rn": Vector3(1, -0.1, 0)},
+		{"t": 2.6, "rdir": Vector3(0.95, -0.35, 0.4), "rn": Vector3(0.4, 0.3, -0.8)},
+		{"t": 3.2, "rdir": Vector3(0.6, 0.0, 0.8), "rn": Vector3(1, -0.1, 0)},
+		{"t": 3.8, "rdir": Vector3(0.95, -0.35, 0.4), "rn": Vector3(0.4, 0.3, -0.8)},
+		{"t": 4.6, "r": Vector3(-0.15, 0.83, 0.33), "rdir": Vector3(0.3, 0.0, 1), "rn": Vector3(1, -0.1, 0), "lean": 2.0},
+		{"t": 5.4, "l": Vector3(0.0, 0.88, 0.34), "ldir": Vector3(-0.8, 0.2, 0.5), "rw": 1.0, "lw": 1.0, "hpitch": 12.0},
+		{"t": 6.6, "rw": 0.0, "lw": 0.0, "r": lap_r, "l": lap_l, "rdir": Vector3(0.3, -0.3, 1), "ldir": Vector3(-0.3, -0.3, 1), "rn": ldn, "ln": ldn, "rgrip": 0.0, "lgrip": 0.0, "lean": 0.0}]}
+	return [rest, quy, chordona(quy), eat, chordona(eat), non, chordona(non), choy, chordona(choy), fot, chordona(fot)]
