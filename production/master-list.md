@@ -1101,7 +1101,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1047. [Z] Fizika 4/10 → 7/10: Pacejka shinalar sozlamalari har model uchun (yangi modellar bilan) — HAY (qisman)
 1048. [Q] Har model uchun og'irlik, kuch, uzatmalar, tormoz qiymatlari (CHAR jadvali) — yangi modellar — HAY
 1049. [Q] Shina turi: yozgi, qishki, eski — tutish farqi — HAY
-1050. [Q] Yo'l qoplamasi bo'yicha tutish (asfalt, tosh, tuproq, ho'l, qor, muz) — HAY
+1050. [Q] Yo'l qoplamasi bo'yicha tutish (asfalt, tosh, tuproq, ho'l, qor, muz) — HAY (bajarildi)
 1051. [Q] Chuqur va bumplardan o'tganda podveska harakati — HAY
 1052. [Q] Yuk yoki yo'lovchi soni og'irlikka ta'sir qiladi — HAY
 1053. [Q] Qo'l tormozi bilan burilish (drift) — real chegara bilan — HAY
@@ -1268,7 +1268,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1202. [Q] Keksalar hassaga suyanib yurishi — ANI
 1203. [Q] Ayollar sumka ko'tarib yurishi (ikki qo'lda) — ANI
 1204. [Q] Telefonda gaplashib yurish (qo'l qulog'ida) — ANI
-1205. [Q] Soyabon ochish va ushlab yurish — ANI
+1205. [Q] Soyabon ochish va ushlab yurish — ANI (qisman)
 1206. [Q] Qishda qo'llarni ishqalash, sovqotish — ANI (qisman)
 1207. [Q] Issiqda peshona artish — ANI (qisman)
 1208. [Q] Mashina kapotini ochib qarash (ustaxona, buzilganda) — ANI

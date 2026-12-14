@@ -121,6 +121,9 @@ func _init() -> void:
 	check(not PC.lights_on(0.0, "Ochiq"), "lights off by day")
 	check(PC.lights_on(0.8, "Ochiq"), "lights on at night")
 	check(PC.lights_on(0.0, "Yomg'ir") and PC.lights_on(0.0, "Tuman"), "lights on in rain/fog")
+	check(is_equal_approx(PC.surface_grip("asphalt", "", false), 1.0), "asphalt full grip")
+	check(PC.surface_grip("cobblestone", "", false) < 0.9 and PC.surface_grip("", "", true) < 0.75, "cobble/offroad less grip")
+	check(PC.surface_grip("asphalt", "bad", false) < 1.0, "bad road less grip")
 	print("RESULT fails=%d" % fails)
 	quit(1 if fails > 0 else 0)
 
