@@ -1,5 +1,8 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.49 (2026-12-14)
+- Shayxontohur yo'llari yangilandi: yangi asfalt, ta'mirlangan bo'laklar choklari bilan, g'ildirak izlari, yamoqlar, eskirgan chiziqlar, yo'nalish strelkalari, kichik g'ishtli trotuar va granit bordyurlar.
+
 ## v0.9.48 (2026-12-14)
 - Qotishlar kamaydi: bino eshiklari endi har kadrda bittadan quriladi (avval 15 tasi birdan 0,17 soniya qotirardi), ko'cha manzaralaridagi odamlar ham bir necha kadrga yoyib chiqariladi, eshik joyini qidirish butun shahar o'rniga faqat atrofni ko'radi.
 
