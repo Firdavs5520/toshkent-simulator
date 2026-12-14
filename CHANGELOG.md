@@ -1,5 +1,12 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.26 (2026-12-14)
+- Avtobus bekatlarida LED tablo: qaysi avtobus necha daqiqada kelishi ("67 · 3 DAQ", "KELYAPTI"); kechasi "REYS YO'Q".
+- Bekat oynasida yo'nalishlar jadvali: har yo'nalish necha daqiqada bir yurishi va ish vaqti.
+- Kelgan avtobusning raqami tablodagidek; avtobus endi katta yo'lning chetida to'xtaydi, eshiklari trotuar tomonda.
+- Bekatlar yonida taksichilar: "Qayoqqa, uka?" Gaplashib narxni bilasiz, savdolashsangiz ba'zan arzonlashtiradi, keyin manzilga olib boradi.
+- Futbol kuni stadion atrofida mashinalar ko'payadi, to'y korteji oldida mashinalar to'xtab kutadi (xarita).
+
 ## v0.9.25 (2026-12-14)
 - Hayit kunlari bolalar bayram kiyimida uyma-uy yurib "Hayit muborak!" deydi, qo'shni opalar shirinlik beradi. Bolalarga o'zingiz ham hayitlik berishingiz mumkin (obro' oshadi).
 - Navro'z kechasi uy oldilarida sumalak qozoni: ayollar kapgir bilan kavlaydi, qo'shiq va doira, bolalar davra o'yini, rangli chiroqlar. Mahalla hovlisida arg'imchoq ham bor.
