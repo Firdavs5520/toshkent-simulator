@@ -27,7 +27,7 @@
 1131	bajarildi	Ko'zgu PR (creator.gd, hero.gd)
 1134	bajarildi	Ko'zgu PR (creator.gd, hero.gd)
 1140	bajarildi	Ko'zgu PR (creator.gd, hero.gd)
-1115	bajarildi	Ko'zgu 2: 15 turmak, soch tutamlari
+1115	qisman	7 turmak bor, 15+ ga yetkaziladi
 1123	qisman	5 obraz + tasodifiy
 1128	qisman	kiyim chegarasi tikilgan, sayqal davom
 1129	qisman	soch qobig'i boshga yopishgan, kartali soch keyin
@@ -98,7 +98,6 @@
 1153	qisman	ANI: O_Salom + O_QolBerish (chap qo'l ko'ksida)
 1173	qisman	ANI: O_Chaqir sotuvchi chaqirig'i (Chorsu sotuvchilari)
 1174	qisman	ANI: O_Savdo, O_Yoq (Chorsu xaridorlari)
-1125	bajarildi	sartarosh turmak/soqol, kiyim do'okoni kiyib ko'orish (PR 69)
-1138	qisman	sartarosh va kiyim tayyor, sport zali gavdasi keyin
-1124	bajarildi	DXM surati Ko'zgu qahramonidan olinadi
-1139	bajarildi	sport zali: mushak +0.035/mashg'ulot, vazn gavdaga (PR 69)
+1206	qisman	ANI: O_QolIshqa (qishda qo'l ishqalash + puflash), own_lib
+1207	qisman	ANI: O_PeshonaArt (issiqda peshona artish)
+1213	qisman	ANI: O_Kitob + O_KitobSit (kitob o'qish), prop keyin
