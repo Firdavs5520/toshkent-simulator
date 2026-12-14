@@ -31,6 +31,58 @@ var drift_pts := 0.0
 var last_kind := ""        # qayta urinish uchun (193)
 var fire: GPUParticles3D = null
 
+## Ish jadvali (86): har ishning ish vaqti [boshlanish, tugash] soatda (tugash < boshlanish = tunda).
+const HOURS := {"taxi": [0, 24], "delivery": [8, 21], "damoq": [6, 22], "truck": [7, 19], "fire": [0, 24], "ambulance": [0, 24],
+	"patrol": [7, 23], "journalist": [9, 19], "wedding": [12, 21], "race": [21, 4], "drift": [20, 5]}
+## Smenalar: nomi, boshlanish, tugash.
+const SHIFTS := [["Ertalab", 7, 13], ["Kunduzi", 13, 19], ["Kechqurun", 19, 1]]
+const SHIFT_BONUS := 0.2
+
+static func in_hours(h: float, h0: float, h1: float) -> bool:
+	if h1 >= 24.0 or h1 == h0:
+		return h >= h0 or h1 >= 24.0
+	if h1 > h0:
+		return h >= h0 and h < h1
+	return h >= h0 or h < h1
+
+func open_now(k: String) -> bool:
+	if not HOURS.has(k):
+		return true
+	var hr: Array = HOURS[k]
+	return in_hours(float(main.state.hour), float(hr[0]), float(hr[1]))
+
+func hours_text(k: String) -> String:
+	if not HOURS.has(k):
+		return ""
+	var hr: Array = HOURS[k]
+	if int(hr[1]) - int(hr[0]) >= 24:
+		return "24/7"
+	return "%02d:00–%02d:00" % [int(hr[0]), int(hr[1]) % 24]
+
+## Smena belgilash: job = ish turi, si = SHIFTS indeksi. Bo'sh job = jadvalni bekor qilish.
+func set_shift(job: String, si: int) -> void:
+	var st = main.state
+	if job == "":
+		st.shift = {}
+		return
+	var sh: Array = SHIFTS[clampi(si, 0, SHIFTS.size() - 1)]
+	var keep: int = int(st.shift.get("days", 0)) if String(st.shift.get("job", "")) == job else 0
+	st.shift = {"job": job, "si": si, "h0": int(sh[1]), "h1": int(sh[2]), "days": keep, "done_day": -1, "warn_day": -1}
+
+func in_shift() -> bool:
+	var sh: Dictionary = main.state.shift
+	return not sh.is_empty() and in_hours(float(main.state.hour), float(sh["h0"]), float(sh["h1"]))
+
+## Smena boshlanganda telefonga eslatma (bir kunda bir marta).
+func _shift_tick() -> void:
+	var st = main.state
+	var sh: Dictionary = st.shift
+	if sh.is_empty() or int(sh.get("warn_day", -1)) == int(st.day) or int(sh.get("done_day", -1)) == int(st.day):
+		return
+	if in_shift():
+		sh["warn_day"] = int(st.day)
+		st.message("Ish jadvali", "%s smenangiz boshlandi (%02d:00–%02d:00): %s. Smenada bajarsangiz +20%%." % [String(SHIFTS[int(sh.get("si", 0))][0]), int(sh["h0"]), int(sh["h1"]) % 24, _title(String(sh["job"]))])
+
 func setup(m) -> void:
 	main = m
 	if main.real_map:
@@ -58,6 +110,9 @@ func start(k: String) -> void:
 		return
 	if main.mode != "car" and k not in ["delivery"]:
 		main.hud.toast("Avval mashinaga o'tiring", Color(1, 0.6, 0.3))
+		return
+	if not open_now(k):
+		main.hud.toast("Hozir ish vaqti emas: %s" % hours_text(k), Color(1, 0.7, 0.35))
 		return
 	if k == "patrol" and not (main.state.licence and main.state.passport and int(main.state.rep) >= 0):
 		main.hud.toast("Patrul uchun pasport, guvohnoma va yaxshi obro' kerak", Color(1, 0.6, 0.3))
@@ -282,8 +337,15 @@ func _process(delta: float) -> void:
 	_sl_process(delta)
 	SpikeLog.end()
 
+var _sh_t := 0.0
 func _sl_process(delta: float) -> void:
-	if main == null or not main.running or not active():
+	if main == null or not main.running:
+		return
+	_sh_t -= delta
+	if _sh_t <= 0.0:
+		_sh_t = 2.0
+		_shift_tick()
+	if not active():
 		return
 	drift_tick(delta)
 	if timer >= 0.0:
@@ -343,6 +405,13 @@ func _complete() -> void:
 	if k in ["delivery", "truck", "taxi"]:
 		main.acts.add_xp("trade", 1.0)
 		total = int(total * main.acts.trade_k())
+	var sh: Dictionary = main.state.shift
+	if not sh.is_empty() and String(sh["job"]) == k and in_shift():
+		total = int(total * (1.0 + SHIFT_BONUS))
+		if int(sh.get("done_day", -1)) != int(main.state.day):
+			sh["done_day"] = int(main.state.day)
+			sh["days"] = int(sh.get("days", 0)) + 1
+			main.state.message("Ish jadvali", "Smena bajarildi (+20%%). Ketma-ket %d kun." % int(sh["days"]))
 	main.econ.event(k)
 	main.state.rep = int(main.state.rep) + 1
 	main.state.add_money(total, _title(k))

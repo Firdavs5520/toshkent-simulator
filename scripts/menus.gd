@@ -1868,6 +1868,34 @@ class _Avatar extends Control:
 			draw_circle(o + Vector2(r * 0.72, r * 0.72), 5.0, Color(0.05, 0.07, 0.1))
 			draw_circle(o + Vector2(r * 0.72, r * 0.72), 3.6, dc)
 
+## Ish jadvali (86): smena tanlash; smenada bajarilgan ish +20%, boshlanganda SMS keladi.
+const SHIFT_JOBS := ["taxi", "delivery", "damoq", "truck", "ambulance", "patrol"]
+func _shift_block(body: Control) -> void:
+	var st = main.state
+	body.add_child(Glass.cap(Lang.t("Ish jadvali").to_upper(), 11))
+	var sh: Dictionary = st.shift
+	if sh.is_empty():
+		_text(body, "Smena tanlanmagan. Doimiy smenada ishlasangiz har kuni +20% va SMS eslatma.", 14, Color(0.7, 0.8, 0.9))
+	else:
+		var nm := String(main.jobs.SHIFTS[int(sh.get("si", 0))][0])
+		_text(body, "%s · %s %02d:00–%02d:00 · %d kun ketma-ket%s" % [main.jobs._title(String(sh["job"])), Lang.t(nm), int(sh["h0"]), int(sh["h1"]) % 24,
+			int(sh.get("days", 0)), ("  · " + Lang.t("bugun bajarildi")) if int(sh.get("done_day", -1)) == int(st.day) else ""], 15, UI.GOLD)
+	var cur_j := String(sh.get("job", ""))
+	var ji := SHIFT_JOBS.find(cur_j)
+	_row(body, "%s: %s" % [Lang.t("Ish"), main.jobs._title(SHIFT_JOBS[(ji + 1) % SHIFT_JOBS.size()]) if sh.is_empty() else main.jobs._title(cur_j)] + "  ↻", func():
+		var nj: String = SHIFT_JOBS[(ji + 1) % SHIFT_JOBS.size()]
+		main.jobs.set_shift(nj, int(sh.get("si", 0)))
+		Sound.ui("ui_click")
+		_refresh())
+	if not sh.is_empty():
+		_row(body, "%s: %s  ↻" % [Lang.t("Smena"), Lang.t(String(main.jobs.SHIFTS[int(sh.get("si", 0))][0]))], func():
+			main.jobs.set_shift(cur_j, (int(sh.get("si", 0)) + 1) % main.jobs.SHIFTS.size())
+			Sound.ui("ui_click")
+			_refresh())
+		_row(body, Lang.t("Jadvalni bekor qilish"), func():
+			main.jobs.set_shift("", 0)
+			_refresh())
+
 func _phone_body(body: Control) -> void:
 	var st = main.state
 	match _phone_app:
@@ -1892,10 +1920,13 @@ func _phone_body(body: Control) -> void:
 					["taxi", "Taksi (o'z mashinangizda)", "12 000+ so'm"], ["delivery", "Yetkazib berish (Pochtadan)", "20 000+ so'm, vaqtga"],
 					["damoq", "Damoq yo'nalishi (4 bekat)", "60 000 so'm"], ["ambulance", "Tez yordam", "150 000 so'm + bonus"], ["wedding", "To'y korteji", "400 000 so'm, ehtiyot bo'ling"]]:
 				var k: String = j[0]
-				_row(body, "%s\n%s" % [j[1], j[2]], func():
+				var opn: bool = main.jobs.open_now(k)
+				var mark := "" if String(st.shift.get("job", "")) != k else "  · " + Lang.t("smenam")
+				_row(body, "%s%s\n%s · %s%s" % [j[1], mark, j[2], main.jobs.hours_text(k), "" if opn else " · " + Lang.t("yopiq")], func():
 					main.jobs.start(k)
 					if main.jobs.active():
 						_close())
+			_shift_block(body)
 			_text(body, "Ish olish uchun mashinada bo'ling. Guvohnomasiz haydash: militsiya ko'rsa quvadi.", 14, Color(0.6, 0.7, 0.8))
 		"bank":
 			body.add_child(UI.lbl(Lang.t("Bank"), 24, UI.NEON))
@@ -2705,6 +2736,8 @@ func _fitting() -> void:
 			it.add_theme_color_override("font_color", Glass.ICE)
 		it.pressed.connect(func():
 			_fit_try["outfit"] = on
+			if main.snd != null:
+				main.snd.play("cloth", -6.0)
 			_fit_apply()
 			_refresh())
 		vb.add_child(it)
@@ -2717,6 +2750,8 @@ func _fitting() -> void:
 	var seg := Glass.Seg.new(hats.map(func(h): return Lang.t(String(h[0]))), hsel)
 	seg.picked.connect(func(i: int):
 		_fit_try["hat"] = String(hats[i][1])
+		if main.snd != null:
+			main.snd.play("cloth", -9.0)
 		_fit_apply()
 		_refresh())
 	vb.add_child(seg)

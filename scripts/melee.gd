@@ -91,7 +91,7 @@ func punch() -> void:
 				_hit_ped(p, n, pp)
 				return
 	if main.snd != null:
-		main.snd.at("step", pp, -12.0)
+		main.snd.at("cloth", pp, -10.0)   # havoga musht: kiyim shitirlashi
 
 func _foe_down(n: Node3D) -> bool:
 	for fo in _foes:
@@ -105,15 +105,21 @@ func _in_reach(pp: Vector3, f: Vector3, q: Vector3) -> bool:
 	var d := to.length()
 	return d < REACH and (d < 0.6 or f.dot(to / d) > CONE)
 
-func _thud(at: Vector3) -> void:
+func _thud(at: Vector3, heavy := false) -> void:
 	if main.snd != null:
-		main.snd.at("step", at, 2.0, 6.0, 40.0, 0.25)
+		if not main.snd.at("punch_heavy" if heavy else "punch", at, 0.0, 6.0, 40.0, 0.1):
+			main.snd.at("step", at, 2.0, 6.0, 40.0, 0.25)
+
+## Yiqilish ovozi (yerga gursillab tushish).
+func fall_sound(at: Vector3) -> void:
+	if main.snd != null:
+		main.snd.at("fall", at, -2.0, 6.0, 40.0, 0.1)
 
 # ---------- bezorilar ----------
 
 func _hit_gang(g: Dictionary) -> void:
 	var n: Node3D = g["node"]
-	_thud(n.global_position)
+	_thud(n.global_position, _combo == 1)
 	if not _fight:
 		_start_gang_fight()
 	var foe: Dictionary = {}
@@ -127,6 +133,7 @@ func _hit_gang(g: Dictionary) -> void:
 	if int(foe["hp"]) <= 0:
 		foe["down"] = true
 		Humanoid.play(n, "M_KnockDown" if Humanoid.has_anim(n, "M_KnockDown") else "M_Scared")
+		get_tree().create_timer(0.7).timeout.connect(fall_sound.bind(n.global_position))
 	else:
 		Humanoid.play(n, ["M_HeadHit", "M_StomachHit"][_rng.randi() % 2] if Humanoid.has_anim(n, "M_HeadHit") else "M_Hit")
 
@@ -188,6 +195,7 @@ func _hit_ped(p: Dictionary, n: Node3D, pp: Vector3) -> void:
 	p["hits"] = int(p.get("hits", 0)) + 1
 	if int(p["hits"]) >= PED_HITS:
 		p["hits"] = 0
+		get_tree().create_timer(0.7).timeout.connect(fall_sound.bind(n.global_position))
 		main.peds._go(p, "down", "M_KnockDown" if Humanoid.has_anim(n, "M_KnockDown") else "M_Scared", 4.0)
 	else:
 		main.peds._go(p, "react", "M_HeadHit" if Humanoid.has_anim(n, "M_HeadHit") else "M_Scared", 1.2)

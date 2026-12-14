@@ -193,7 +193,9 @@ func _boot() -> void:
 	if real_map and not FileAccess.file_exists("res://assets/city/tashkent.city"):
 		push_warning("[osm] xarita fayli topilmadi, eski shahar ishlatiladi")
 		real_map = false
-	if real_map and settings.safe_mode and not "--osm" in OS.get_cmdline_user_args():
+	# xavfsiz rejim: haqiqiy xarita qoladi (faqat grafika pasayadi); eski shaharga faqat
+	# ketma-ket 3 marta ochilmasa o'tamiz, keyingi muvaffaqiyatli ochilishda yana haqiqiy xarita
+	if real_map and settings.safe_mode and int(settings.failed_boots) >= 3 and not "--osm" in OS.get_cmdline_user_args():
 		real_map = false
 	city = OsmCity.new() if real_map else City.new()
 	city.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -457,6 +459,10 @@ func _boot() -> void:
 		_prison_test()
 	elif "--loadshots" in args:
 		_load_shots()
+	elif "--shifttest" in args:
+		_shift_test()
+	elif "--sfxtest" in args:
+		_sfx_test()
 	elif "--gradetest" in args:
 		_grade_test()
 	elif "--radiotest" in args:
@@ -3287,6 +3293,60 @@ func _load_shots() -> void:
 		await get_tree().create_timer(6.0).timeout
 		await _shot("/tmp/load_%s.png" % e[0])
 		print("LOAD shot ", e[0])
+	get_tree().quit()
+
+## Ish jadvali (86): ish vaqti, smena eslatmasi, smena bonusi.
+func _shift_test() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.sim = true
+	state.car_locked = false
+	await get_tree().create_timer(1.5).timeout
+	state.hour = 23.0
+	jobs.start("delivery")
+	var closed_ok: bool = not jobs.active()
+	jobs.set_shift("taxi", 0)
+	state.hour = 8.0
+	var msgs0: int = state.messages.size()
+	jobs._shift_tick()
+	var warn_ok: bool = state.messages.size() == msgs0 + 1
+	jobs._shift_tick()
+	warn_ok = warn_ok and state.messages.size() == msgs0 + 1
+	var m0: int = int(state.money)
+	jobs.kind = "taxi"
+	jobs.pay = 100000
+	jobs._complete()
+	var got: int = int(state.money) - m0
+	var bonus_ok: bool = int(state.shift.get("days", 0)) == 1 and int(state.shift.get("done_day", -1)) == int(state.day)
+	jobs.stop(true)
+	print("SHIFT closed=", closed_ok, " warn=", warn_ok, " got=", got, " bonus=", bonus_ok, " wrap=", jobs.in_hours(2.0, 21, 4), jobs.in_hours(12.0, 21, 4))
+	print("SHIFT RESULT ", "OK" if closed_ok and warn_ok and bonus_ok and jobs.in_hours(2.0, 21, 4) and not jobs.in_hours(12.0, 21, 4) else "FAIL")
+	get_tree().quit()
+
+## Har harakatga ovoz (97): yangi turkumlar yuklangan, ichkarida pol ovozi, eshik, musht.
+func _sfx_test() -> void:
+	start_game(3, true)
+	state.tut = 5
+	await get_tree().create_timer(1.5).timeout
+	var need := ["door_open", "door_close", "car_door_open", "car_door_close", "punch", "punch_heavy", "fall", "plate", "cloth",
+		"pages", "pot", "creak", "coins", "latch", "meow", "water_loop", "step_wood", "step_carpet", "step_concrete", "step_grass"]
+	var miss := []
+	for c in need:
+		if not snd.has(c):
+			miss.append(c)
+	var played: bool = snd.play("door_open", -6.0) and snd.at("punch", player_pos(), 0.0)
+	_exit_car()
+	await get_tree().create_timer(0.5).timeout
+	var ok_in: bool = interiors.enter("home")
+	await get_tree().create_timer(2.5).timeout
+	var cat_in := ""
+	if interiors.inside == "home":
+		snd._step_d = 10.0
+		snd.foot_dist(0.1, false)
+		cat_in = "ok"
+	interiors.leave_now()
+	print("SFX miss=", miss, " played=", played, " home=", ok_in, " ", cat_in)
+	print("SFX RESULT ", "OK" if miss.is_empty() and played and cat_in == "ok" else "FAIL")
 	get_tree().quit()
 
 ## Missiya bahosi (73): toza va tez = 3, qidiruv + shikast = 1; kartochka rasmi.

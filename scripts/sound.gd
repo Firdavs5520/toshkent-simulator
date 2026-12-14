@@ -201,6 +201,15 @@ func foot_dist(d: float, running: bool) -> void:
 		var cat := "step_run" if running and bank.has("step_run") else "step"
 		if bank.has("step_snow") and _snowy():
 			cat = "step_snow"   # qishda qor g'ichirlaydi (43)
+		elif main != null and main.interiors != null and String(main.interiors.inside) != "":
+			# ichkarida pol turi (97): uyda/choyxonada gilam va yog'och, boshqa joyda plitka
+			var ins := String(main.interiors.inside)
+			if ins in ["home", "choyxona", "osh", "kabob"] and bank.has("step_carpet"):
+				cat = "step_carpet" if randf() < 0.5 else "step_wood"
+			elif bank.has("step_concrete"):
+				cat = "step_concrete"
+		elif main != null and main.mode == "foot" and _grass_here() and bank.has("step_grass"):
+			cat = "step_grass"
 		play(cat, -9.0 if not running else -6.0, "SFX", 0.08)
 
 func _process(d: float) -> void:
@@ -294,6 +303,21 @@ func _district_kind(p: Vector2) -> String:
 	return "mahalla"
 
 var _muf := 0.0
+
+## O'yinchi bog'da yoki maysa ustida (yo'ldan uzoq) yuribdimi.
+var _grass_t := 0.0
+var _grass_v := false
+func _grass_here() -> bool:
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - _grass_t < 1.0:
+		return _grass_v
+	_grass_t = now
+	_grass_v = false
+	if main.city != null and main.city.get("graph") != null and main.city.graph.has_method("nearest_road"):
+		var pp: Vector3 = main.player_pos()
+		var nr: Dictionary = main.city.graph.nearest_road(Vector2(pp.x, pp.z), 30.0)
+		_grass_v = nr.is_empty() or float(nr["d2"]) > 22.0 * 22.0
+	return _grass_v
 
 func _snowy() -> bool:
 	if main.weather and String(main.weather.weather) == "Qor":

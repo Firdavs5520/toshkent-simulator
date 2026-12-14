@@ -417,6 +417,7 @@ static func _pet(kind: String, p: Vector3) -> void:
 	var tail: MeshInstance3D = I._cyl(0.02 * s, 0.3 * s, p + Vector3(0.12 * s, 0.05, -0.22 * s), fur)
 	tail.rotation = Vector3(PI / 2.0, 0.6, 0)
 	I._spot(p, 0.9, "E: %sni erkalash" % kind, func():
+		_sfx("meow" if cat else "dog_bark", -8.0 if cat else -14.0)
 		I.main.style.bump(4.0, "uy hayvoni")
 		_say_toast("%s xursand, kayfiyat ko'tarildi" % kind))
 
@@ -471,10 +472,34 @@ static func _busy_do(local: Vector3, yaw: float, anim: String, t: float, done: C
 	I.lock = false
 	done.call()
 
+## Harakat ovozi (97): bir martalik namuna.
+static func _sfx(cat: String, db := -8.0) -> void:
+	if I.main.snd != null and not I.instant:
+		I.main.snd.play(cat, db)
+
+## Davomli ovoz (dush suvi): t soniyadan keyin so'nadi.
+static func _loop(cat: String, db: float, t: float) -> AudioStreamPlayer:
+	var snd = I.main.snd
+	if snd == null or I.instant or not snd.has(cat):
+		return null
+	var p := AudioStreamPlayer.new()
+	p.stream = snd._pick(cat)
+	p.volume_db = db
+	p.bus = "SFX"
+	I.add_child(p)
+	p.play()
+	var tw := p.create_tween()
+	tw.tween_interval(maxf(0.1, t - 0.6))
+	tw.tween_property(p, "volume_db", -40.0, 0.6)
+	tw.tween_callback(p.queue_free)
+	return p
+
 static func _sleep() -> void:
 	var st = I.main.state
 	var full := _night_h()
 	I.lock = true
+	_sfx("creak", -8.0)
+	_sfx("cloth", -10.0)
 	_pose(Vector3(3.6, 0.45, 1.55), PI / 2.0, "M_Sleep", 4.0)
 	var to_h := 8.0 if full else fmod(float(st.hour) + 2.0, 24.0)
 	var finish := func():
@@ -499,6 +524,7 @@ static func _sleep() -> void:
 static func _shower() -> void:
 	var st = I.main.state
 	I._steam(Vector3(-4.3, 1.9, 0.5), 22)
+	_loop("water_loop", -10.0, 3.0)
 	await _busy_do(Vector3(-4.3, 0.12, 0.5), PI / 2.0, "M_Idle", 3.0, func():
 		st.hour = fmod(float(st.hour) + 0.3, 24.0)
 		st.energy = minf(100.0, float(st.energy) + 8.0)
@@ -508,6 +534,10 @@ static func _shower() -> void:
 
 static func _laundry(by_hand: bool) -> void:
 	var st = I.main.state
+	if by_hand:
+		_loop("water_loop", -14.0, 2.5)
+	else:
+		_sfx("latch", -8.0)
 	await _busy_do(Vector3(-3.25, 0, 1.75), PI, "M_PickUp" if by_hand else "M_Button", 2.5, func():
 		_say_toast(I.main.style.laundry(false))
 		if by_hand:
@@ -520,6 +550,7 @@ static func _clean() -> void:
 		I.main.save_game())
 
 static func _tea() -> void:
+	_sfx("plate", -10.0)
 	await _busy_do(Vector3(-3.95, 0, 3.4), -PI / 2.0, "M_Button", 2.0, func():
 		var st = I.main.state
 		st.hour = fmod(float(st.hour) + 0.25, 24.0)
@@ -533,7 +564,9 @@ static func _cook() -> void:
 	if int(st.money) < cost:
 		_say_toast("Masalliqqa %s so'm kerak" % UI.fmt(cost))
 		return
+	_sfx("pot", -6.0)
 	await _busy_do(Vector3(-3.95, 0, 5.8), -PI / 2.0, "M_Button", 1.5, func():
+		_sfx("pot", -8.0)
 		st.add_money(-cost, "Bozor: osh masallig'i")
 		I.main.menus._seq_game("Uyda osh damlash", ["O'choqni yoqish", "Qozonni qizdirish", "Go'shtni qovurish", "Piyoz va sabzi", "Zirvak", "Guruch", "Damlash"], 0, func():
 			I.main.style.cooked()
@@ -545,7 +578,9 @@ static func _fridge() -> void:
 	if int(st.fridge) <= 0:
 		_say_toast("Muzlatkich bo'sh. Bozordan masalliq olib osh damlang")
 		return
+	_sfx("latch", -10.0)
 	await _busy_do(Vector3(-1.38, 0, 5.45), 0.0, "M_PickUp", 1.6, func():
+		_sfx("plate", -8.0)
 		st.fridge = int(st.fridge) - 1
 		st.hunger = minf(100.0, float(st.hunger) + 35.0)
 		I.main.style.on_eat(35.0)
