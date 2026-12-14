@@ -29,6 +29,7 @@ PAD = 0.03   # metres kept clear at region edges (mip bleed)
 SIMPLE = False   # True while building the light "_lo" variants (seen from LO_D = 90 m to 230 m)
 
 GLASS_WIN, GLASS_BALC, GLASS_STAIR, GLASS_LAMP, GLASS_SHOP = 0.0, 0.25, 0.5, 0.75, 1.0
+WALLMAT = "panel"   # b4 (g'isht uylar) uchun "brick": devor yuzasi materiali shu o'zgaruvchidan olinadi
 
 
 class Mod:
@@ -92,6 +93,9 @@ class Mod:
     def wall(self, W, H, holes, mat="panel", col=(1, 1, 1, 1), seam=0.025, z=0.0, y0=0.0, seams=True):
         """Wall plane z=const from x=-W/2..W/2, y=y0..y0+H, with rectangular holes [(x0,y0,x1,y1)],
         and V-groove panel joints at the module border (seam)."""
+        if mat == "panel" and WALLMAT != "panel":
+            mat = WALLMAT
+            seams = False
         X0, X1, Y0, Y1 = -W / 2, W / 2, y0, y0 + H
         s = seam if seams else 0.0
         ix0, ix1, iy0, iy1 = X0 + s, X1 - s, Y0 + s, Y1 - s
@@ -114,6 +118,8 @@ class Mod:
 
     def reveal(self, x0, y0, x1, y1, depth, mat="panel", col=(1, 1, 1, 1), z=0.0):
         """Jamb faces of a hole, from the wall plane back to z-depth (facing into the hole)."""
+        if mat == "panel" and WALLMAT != "panel":
+            mat = WALLMAT
         b = z - depth
         self.quad((x0, y1, b), (x0, y1, z), (x0, y0, z), (x0, y0, b), mat, col)      # left jamb faces +x
         self.quad((x1, y1, z), (x1, y1, b), (x1, y0, b), (x1, y0, z), mat, col)      # right jamb faces -x
@@ -222,6 +228,7 @@ class Style:
 
 
 P5 = Style("p5", BW=3.2, FH=2.8, PL=0.9, PAR=0.5, win_w=1.46, win_h=1.48, sill=0.86)
+B4 = Style("b4", BW=3.3, FH=3.0, PL=0.6, PAR=0.75, win_w=1.5, win_h=1.62, sill=0.8, ENT=14.0)
 P9 = Style("p9", BW=3.0, FH=2.8, PL=1.2, PAR=0.9, win_w=1.5, win_h=1.5, sill=0.82, ENT=22.0)
 
 
@@ -240,9 +247,19 @@ def m_window(st, style, bars_=False, gf=False, two=False):
         plinth(m, st)
     for h in holes:
         window(m, *h, style)
+        if WALLMAT == "brick":
+            lintel(m, *h)
         if bars_:
             bars(m, *h)
     return m
+
+
+def lintel(m, x0, y0, x1, y1):
+    """G'isht devordagi deraza: tepasida beton peremichka, ikki yonida biroz bo'rtib turgan g'isht hoshiya."""
+    m.box(x0 - 0.14, y1, 0.0, x1 + 0.14, y1 + 0.2, 0.035, "plaster", (0.92, 0.9, 0.86, 0), skip=("back",))
+    if not SIMPLE:
+        for xa, xb in ((x0 - 0.12, x0), (x1, x1 + 0.12)):
+            m.box(xa, y0 - 0.06, 0.0, xb, y1, 0.02, "brick", (0.96, 0.93, 0.9, 1), skip=("back",))
 
 
 def plinth(m, st, vent=True):
@@ -479,6 +496,10 @@ def m_shop(st, idx):
 def m_parapet(st):
     """Roof parapet strip above the top storey, with galvanised flashing."""
     m = Mod("parapet")
+    if WALLMAT == "brick":
+        # g'isht karniz: uch qator pog'onali chiqiq (sovet g'isht uylarining belgisi)
+        for k, (yb, d) in enumerate(((0.0, 0.05), (0.09, 0.1), (0.18, 0.15))):
+            m.box(-st.BW / 2, yb, 0.0, st.BW / 2, yb + 0.09, d, "brick", (0.95, 0.92, 0.88, 1), skip=("back", "left", "right"))
     m.wall(st.BW, st.PAR, [], seam=0.02)
     m.box(-st.BW / 2, st.PAR, -0.25, st.BW / 2, st.PAR + 0.04, 0.05, "aluminium", (0.85, 0.85, 0.85, 0), skip=())
     m.quad((-st.BW / 2, st.PAR - 0.06, 0.05), (st.BW / 2, st.PAR - 0.06, 0.05), (st.BW / 2, st.PAR, 0.05), (-st.BW / 2, st.PAR, 0.05), "aluminium", (0.85, 0.85, 0.85, 0))
@@ -982,6 +1003,40 @@ def build_p5():
     return st, mods
 
 
+def build_b4():
+    """Sovet davri 2-5 qavatli g'isht uylar, maktab, idora va do'konlar (Shayxontohur, eski shahar chekkasi)."""
+    global WALLMAT
+    WALLMAT = "brick"
+    st = B4
+    random.seed(4)
+    mods = []
+    for s in ("wood", "wood_brown", "pvc"):
+        mods.append(m_window(st, s))
+        mods.append(m_window(st, s, gf=True))
+        mods.append(m_window(st, s, gf=True, bars_=True))
+    mods.append(m_window(st, "wood", two=True))
+    mods.append(m_window(st, "pvc", two=True))
+    mods.append(m_window(st, "wood", two=True, gf=True, bars_=True))
+    for k in ("open", "alu", "diy"):
+        mods.append(m_balcony(st, k))
+    mods.append(m_balcony(st, "alu", top=True))
+    mods.append(m_balcony(st, "diy", top=True))
+    mods.append(m_blank(st))
+    mods.append(m_blank(st, gf=True))
+    mods.append(m_blank(st, orn=True))
+    mods.append(m_entrance(st))
+    mods.append(m_stair(st))
+    for i in range(3):
+        mods.append(m_shop(st, i))
+    mods.append(m_parapet(st))
+    mods.extend([m_ac(), m_dish(), m_pipe(st), m_roofbox(st)])
+    mods.extend(m_wash_balc(st, i) for i in range(3))
+    mods.extend(m_wash_win(st, i) for i in range(3))
+    mods.extend(m_mosaic(st, i) for i in range(4))
+    WALLMAT = "panel"
+    return st, mods
+
+
 # ------------------------------------------------------------------ bpy output
 
 def region_uv(mat, u, v):
@@ -1262,7 +1317,7 @@ def main():
     out = argv[1] if len(argv) > 1 else "assets/bldkit/%s.glb" % kit
     bpy.ops.wm.read_factory_settings(use_empty=True)
     global SIMPLE
-    build = {"p5": build_p5, "p9": build_p9}[kit]
+    build = {"p5": build_p5, "p9": build_p9, "b4": build_b4}[kit]
     st, mods = build()
     SIMPLE = True
     _, lo = build()

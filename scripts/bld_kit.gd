@@ -10,7 +10,7 @@ const NEAR := 230.0           # modullar shu masofagacha ko'rinadi, undan nari p
 const SMALL := 110.0          # konditsioner, antenna, quvur
 const LO_D := 90.0            # shu masofadan nari modullarning yengil (_lo) varianti
 const CELL := 64.0            # MultiMesh bo'laklari: ko'rinish masofasi va kesish bino guruhi bo'yicha ishlashi uchun
-const KITS := ["p5", "p9", "mh"]   # mh = mahalla: darvoza, ustun, so'ri (tools/bldkit/mahalla.py)
+const KITS := ["p5", "p9", "b4", "mh"]   # mh = mahalla: darvoza, ustun, so'ri (tools/bldkit/mahalla.py)
 
 var meshes := {}              # "p5/win_wood" -> Mesh
 var dims := {}                # "p5" -> {BW, FH, PL, PAR}
