@@ -1073,13 +1073,17 @@ func _wait_idle(on: bool) -> void:
 		f.model.remove_meta("idle0")
 
 ## 3-oyna xodimasi bir necha soniya boshqa harakat qiladi, keyin yana kompyuterda yozadi.
-func _clerk(anim: String, t := 3.5) -> void:
+func _clerk(anim: String, t := 3.5, prop := "") -> void:
 	var c: Node3D = npcs.get("Xodima")
 	if c == null or not is_instance_valid(c) or not Humanoid.has_anim(c, anim):
 		return
 	Humanoid.play(c, anim)
+	if prop != "":
+		Humanoid.prop(c, prop, true)
 	get_tree().create_timer(t).timeout.connect(func():
 		if is_instance_valid(c):
+			if prop != "":
+				Humanoid.prop(c, "", false)
 			Humanoid.play(c, "M_Type"))
 
 func _ticket_anim() -> void:
@@ -1413,7 +1417,11 @@ func submit_form(f: Dictionary) -> String:
 	if main.foot and inside == "dxm":
 		_at_counter(_win_x(2))
 		_pact("O_GiveDoc", -1.0, "doc")
-		_clerk("M_SitTalk", 4.0)
+		var xc: Node3D = npcs.get("Xodima")
+		if xc != null and is_instance_valid(xc) and Humanoid.has_anim(xc, "O_Muhr"):
+			_clerk("O_Muhr", 3.0, "stamp")   # anketa qabul qilindi: muhr bosiladi
+		else:
+			_clerk("M_SitTalk", 4.0)
 	main.story.say([["Xodima", "Rahmat, %s %s. Endi davlat boji: %s so'm. Karta yoki naqd?" % [String(f["ism"]).capitalize(), String(f["fam"]).capitalize(), UI.fmt(main.menus.PRICE_PASSPORT)]]], _dxm_pay)
 	return ""
 
@@ -3283,14 +3291,22 @@ func _furnish(id: String, kind: String, mode: String, deep: float, z0: float, z1
 			_box(Vector3(0.9, 0.9, ln * 0.5), _P(deep * 0.45, 0.45, zc), steel)
 			for k in 4:
 				_box(Vector3(0.3, 0.02, 0.4), _P(deep * 0.45, 0.91, zc - ln * 0.2 + float(k) * ln * 0.13), _m([Color(0.9, 0.85, 0.75), Color(0.4, 0.7, 0.3), Color(0.85, 0.3, 0.2), Color(0.95, 0.95, 0.9)][k], 0.8), false)
-			_box(Vector3(0.8, 0.9, ln - 1.0), _P(deep - 0.4, 0.45, zc), _m(Color(0.2, 0.2, 0.22), 0.4, 0.6))
+			if kind != "kitchen_qozon":
+				_box(Vector3(0.8, 0.9, ln - 1.0), _P(deep - 0.4, 0.45, zc), _m(Color(0.2, 0.2, 0.22), 0.4, 0.6))
 			if kind == "kitchen_qozon":
+				# past g'isht o'choq: qozon labi ~0.8 m (O_OshKapgir klipi kapgirni shu balandlikka yetkazadi)
+				var brick := _m(Color(0.62, 0.36, 0.24), 0.9)
 				for k in 2:
 					var qz := zc - 1.2 + float(k) * 2.4
-					_cyl(0.55, 0.45, _P(deep - 0.6, 1.1, qz), _m(Color(0.1, 0.1, 0.11), 0.5, 0.5), false, null, 0.35)
-					_cyl(0.5, 0.04, _P(deep - 0.6, 1.3, qz), _m(Color(0.82, 0.52, 0.22), 0.8))
-					_cyl(0.3, 0.02, _P(deep - 0.6, 0.91, qz), _m(Color(1.0, 0.45, 0.1), 0.6, 0.0, "", 1.0, 3.0))
-					_steam(_P(deep - 0.6, 1.45, qz))
+					_box(Vector3(1.3, 0.4, 1.3), _P(deep - 0.6, 0.2, qz), brick)
+					_cyl(0.55, 0.45, _P(deep - 0.6, 0.6, qz), _m(Color(0.1, 0.1, 0.11), 0.5, 0.5), false, null, 0.35)
+					_cyl(0.5, 0.04, _P(deep - 0.6, 0.78, qz), _m(Color(0.82, 0.52, 0.22), 0.8))
+					_cyl(0.3, 0.02, _P(deep - 0.6, 0.41, qz), _m(Color(1.0, 0.45, 0.1), 0.6, 0.0, "", 1.0, 3.0))
+					_steam(_P(deep - 0.6, 0.95, qz))
+					var oc := _npc(_P(deep - 1.4, 0, qz), _yaw_in(), "M_IdleShift", "", Color(0.96, 0.96, 0.95))
+					if Humanoid.has_anim(oc, "O_OshKapgir"):
+						Humanoid.play(oc, "O_OshKapgir")
+						Humanoid.prop(oc, "ladle", true)
 				_tandir(_P(1.0, 0, z0 + 1.0))
 			elif kind == "kitchen_mangal":
 				_box(Vector3(0.5, 0.06, ln - 1.4), _P(deep - 0.4, 0.93, zc), _m(Color(1.0, 0.35, 0.08), 0.6, 0.0, "", 1.0, 3.0), false)
@@ -3311,6 +3327,8 @@ func _furnish(id: String, kind: String, mode: String, deep: float, z0: float, z1
 			_box(Vector3(0.6, 0.9, 1.0), _P(0.45, 0.45, z1 - 1.5), steel)
 			_cyl(0.2, 0.15, _P(0.45, 0.85, z1 - 1.5), _m(Color(0.6, 0.62, 0.65), 0.2, 0.9))
 			for k in 2:
+				if k == 0 and kind == "kitchen_qozon":
+					continue   # o'choq oldida qozonchilar turadi
 				_npc(_P(deep * 0.45 + (0.75 if k == 0 else -0.75), 0, zc - 0.5 + float(k) * 1.0), _yaw_in() if k == 0 else _yaw_out(), "M_IdleShift", "", Color(0.96, 0.96, 0.95))
 		"dough", "dish", "sort", "wash":
 			_box(Vector3(0.9, 0.85, ln - 1.2), _P(deep - 0.6, 0.425, zc), wood if kind != "dish" else steel)
