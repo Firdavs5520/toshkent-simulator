@@ -2,6 +2,11 @@
 
 Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (egasi 2026-12-12).
 
+## Master ro'yxat (2026-12-14, 2025 ta ish)
+Butun o'yin uchun bitta navbat: production/master-list.md (o'qish uchun), production/master-list.json (threadlar uchun), holat production/master-status.tsv.
+Manba tools/masterlist/items_*.txt, qayta qurish: python3 tools/masterlist/build.py. Sahifa: https://claude.ai/artifact/L3SA6mGijfN5wAq41YKpW5
+Qoida: band olishdan oldin master-status.tsv ga "olindi:<EGA>" yoziladi; PR izohida "MR <raqam>" yoziladi; tasdiqlangandan keyin yangi bandlar faqat oxiriga yangi guruh bo'lib qo'shiladi.
+
 ## Hisob 2026-12-14 (hamma ro'yxatlar)
 Yangilanish 2026-12-14 09:00 UTC (v0.9.44): bajarildi 756 (25%, kecha 525), qisman 599, boshlanmagan 1 443. 1-363 da 7, 8, 9, 18, 19, 22, 25, 30, 73, 86, 97, 130-133 bajarildi deb belgilandi.
 Chatda 12-14 dekabrda tasdiqlangan 53 ta ro'yxat, jami 2 976 band tekshirildi: bajarildi 525 (18%), bor lekin sodda 45, qisman 611, boshlanmagan 1 662, keyinga 32, rad/almashtirildi 36, takror 2, qayta tekshirilmagan 63 (QA 11-73).

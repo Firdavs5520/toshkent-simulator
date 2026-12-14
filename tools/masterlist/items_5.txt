@@ -1,0 +1,123 @@
+# 5-qism: qo'shimcha aniq ishlar.
+## AR | Odamlar bilan muloqot va dialog | OYN | 6
+Q Dialog tizimi: tanlovli javoblar (2-4 variant), hurmatli/hazil/qo'pol ohang
+Q NPC bilan gaplashish: salom, yo'l so'rash, savdolashish, yordam so'rash
+Q Keksalarga "assalomu alaykum" va qo'lni ko'ksiga qo'yish — obro' oshadi
+Q Qo'pol gapirsang mahalla obro'si tushadi, ba'zilari janjal qiladi
+Q NPC xotirasi: kecha yordam bergan odam bugun tanib salom beradi
+Q Dialog oynasi dizayni: shisha panel, ism, rasm, matn animatsiyasi
+Q Dialogda lab harakati (vizemalar) va yuz ifodasi
+Q Ruscha gapiradigan NPC lar (aralash, realistik) — tanlovda o'zbekcha javob ham bor
+Q Hazillar va sleng: "Ha, bro", "Zo'r-ku", "Voy-bo'y" — joyiga mos
+Q Uzun dialoglarni o'tkazib yuborish (matn tez chiqishi)
+Q Dialog tarixini ko'rish (oxirgi 20 gap)
+Q Telefon orqali dialog (qo'ng'iroq) — xuddi shu tizim bilan
+T Ikki NPC bir vaqtda o'yinchi bilan gaplasha boshlashi
+## AS | Jang, jarohat va kasalxona | OYN | 6
+Q ~ Qo'l jangi (bor): zarba, himoya, chetga chiqish — his-tuyg'u (hit-stop, ovoz)
+Q Janjalni so'z bilan to'xtatish tanlovi (urushmasdan)
+Q Jarohat: ko'karish, qon yo'q (yosh reytingi), oqsoqlanib yurish
+Q Tez yordam chaqirish (103), mashina keladi, kasalxonaga olib ketadi
+Q Kasalxonada davolanish to'lovi va vaqt o'tishi
+Q Yiqilganda ragdoll va turish animatsiyasi
+Q Mashina urib ketganda piyodalar reaksiyasi va militsiya
+Q Jang paytida atrofdagilar ajratishga urinadi (keksalar "Bas qilinglar!")
+T Jangda kamera qahramondan uzoqlashib ketishi
+## AT | Garaj, tuning va mashina egaligi | HAY | 6
+Q O'z garaji (uy yonida yoki garajlar qatorida) — kalit bilan ochiladi
+Q Garajda mashina ta'miri (oddiy ishlar: moy, filtr, lampochka)
+Q Tuning: disklar (o'z dizaynlarimiz), rang, tonirovka, spoyler, ovoz tizimi
+Q Mashina raqamini olish (IIB, navbat, davlat raqami tanlash)
+Q Mashinani sotish: e'lon, xaridor qo'ng'iroq qiladi, uchrashuv, notarius
+Q Mashina hujjatlari telefonda (texpasport, sug'urta)
+Q Ishonchnoma bilan birovning mashinasini haydash (hikoyada)
+Q Bir nechta mashina egaligi va turargoh joyi
+Q Mashinada bagajdan narsa olish/solish
+## AU | Uy-joy va ko'chib o'tish | OYN | 6
+Q Boshlang'ich: qarindoshning uyida bir xona (Shayxontohur mahallasida)
+Q Ijaraga kvartira: 3 variant (panel uy, hovli uy xonasi, yangi uy) har xil narx
+Q Ko'chib o'tish kuni: yuk mashinasi chaqirish, narsalarni tashish
+Q Uy sotib olish (uzoq maqsad, ipoteka bank orqali)
+Q Uy ta'miri: devor bo'yash, mebel almashtirish, usta chaqirish
+Q Uyda mehmonlar uchun dasturxon (tayyorlash, mehmon kutish)
+Q Qo'shnilar shovqini va munosabati
+Q Uy kalitini yo'qotish va usta chaqirish
+## A | Tezlik, qotish va barqarorlik | OYN | 1
+Q Mashina tezligiga qarab tile yuklash oldinga (yo'nalish bo'yicha prefetch)
+Q Tile yuklash navbatini kameraga yaqinligi bo'yicha saralash
+Z GDScript issiq funksiyalarida tip belgilash (statik tiplar) tezlik uchun
+Q Eng og'ir GDScript funksiyalarini profil qilish va C++/GDExtension kerakmi baholash
+T Ko'p Label3D (lavhalar) — uzoqda yashirish
+T Har kadr string birlashtirish (HUD matnlari) — faqat o'zgarganda yangilash
+Q Shayxontohur uchun oldindan pishirilgan (baked) yorug'lik xaritasi ichki joylarda
+Q Ichki joylar uchun LightmapGI (yengil, sifatli)
+## E | Shayxontohur binolari va mahalla uylari | BIN | 2
+Q Hovli devorlarida eski eshik va kichik deraza (ko'chaga qaragan)
+Q Ba'zi uylarda yangi plastik deraza va eski devor aralash (ta'mirlangan)
+Q Uylar orasida "tor yo'lak" eshiklari (tupikka kirish)
+Q Guzar markazida eski chinor ostida choyxona
+Q Ko'chalarda uylar balandligi bir tekis emas — ko'chaning ritmi
+Q Burchakdagi do'konlar katta oynali vitrina bilan
+Q Vitrinalar ichida mahsulotlar (rasm emas, 3D yengil)
+Q Kechasi vitrina chiroqlari ko'chaga nur tushiradi
+Q Binolarga tomdan oqib tushgan qor (qishda) va muz so'rg'ichlari
+## F | Landmarklar va tarixiy joylar | BIN | 2
+Q Hazrati Imom majmuasining ichki hovlisida hujra eshiklari va ustaxonalar (hunarmandlar)
+Q Baroqxon madrasasida hunarmand do'konlari (o'ymakor, kulol) — tashrif mumkin
+Q Ko'kaldosh madrasasi oldida kaptarlar va bolalar
+Q Chorsu gumbazi ichida ikki qavat rastalar (go'sht, sut mahsulotlari pastda)
+Q Chorsu gumbazi tepasidan ko'rinish (balkon) — kamera nuqtasi
+Q Juma masjidi hovlisida tahorat joyi va minbar
+Q Landmarklar uchun kunduzgi va tungi rasm to'plami Firdavsga
+## G | Yer, relyef, daraxtlar, suv | XAR | 2
+Q Daraxt turlarini Shayxontohur ko'chalariga mos tanlash (chinor ko'p, terak kam)
+Q Kuzda chinor barglari sariq-jigarrang, ko'chalar oltin rangda
+Q Qishda daraxtlar yalang'och, shoxlarda qor
+Q Bahorda o'rik va gilos gullari, gulbarglar uchadi
+Q Daraxtlarga qushlar qo'nadi va uchadi
+Q Ko'cha daraxtlari tagida yer yoriqlari va ildizlar
+## H | Ko'cha detallari va mebel | XAR | 2
+Q Yo'l bo'yida "Sotiladi" yozuvli mashinalar (telefon raqami o'ylab topilgan)
+Q Darvozalarda "Sotiladi" va "Ijaraga beriladi" yozuvlari
+Q Devorlarda qo'lda yozilgan "Mashina qo'ymang!" yozuvlari
+Q Ko'chada qo'yilgan bloklar va shinalar (joy band qilish uchun — Toshkentga xos)
+Q Mahallada eshik oldidagi skameyka va keksalar uchun stul
+## I | Yorug'lik, osmon, ob-havo, rang | XAR | 2
+Q Kamera tuyg'usi: yengil vinyetka, plyonka donasi (sozlamada o'chiriladi)
+Q Tuman/joy ochilish "postcard" ko'rinishlari (style 1-80 dan)
+Q Har ob-havo uchun alohida ovoz va rang kombinatsiyasi sinovi
+## L | Avtobuslar (2-navbat: tumandan keyin) | XAR | 3
+Q Bekat oldida kutayotganlar uchun kiosk (suv, gazeta)
+Q Avtobusda konduktor yoki validator tekshiruvchisi (kamdan-kam)
+Q Avtobus kartasi balansi telefonda
+Q Avtobus bekatlari nomlari haqiqiy (OSM name)
+## M | Metro (3-navbat: avtobusdan keyin) | OYN | 4
+Q Metro kirishida "Metro" belgisi (o'z dizaynimiz, harf "M")
+Q Bekat devorida bekat nomi va chiziq rangi
+Q Platformada keyingi poyezd taymeri
+Q Vagonda bekat xaritasi chirog'i yonib boradi
+## Q | Shikast, servis, benzin, moyka | HAY | 5
+Q Benzin turi tanlash (80, 92, 95, metan) — mashinaga mosi
+Q Benzin shoxobchasida yoqilg'i quyuvchi xodim (Toshkentga xos)
+Q Moykada mashina yuvilgandan keyin yaltirash
+Q Ustaxonada mashinaning ostini ko'rish (ko'targichda)
+## X | Hikoya boshlanishi (Shayxontohur ichida) | OYN | 5
+Q Kirish sahnasida Shayxontohur panoramasi (avtobus oynasidan)
+Q Qarindosh (amaki) bilan birinchi suhbat — o'yin maqsadlari tabiiy tushuntiriladi
+Q Birinchi kecha: uyquga yotish orqali saqlash va vaqt tushuntiriladi
+Q O'quv (tutorial) bosqichlari majburiy emas, o'yin ichida maslahat sifatida
+Q Hikoya bob nomlari va bob ekrani (kino uslubida)
+## AD | Militsiya va jinoyat yo'li | OYN | 6
+Q Jinoyat yo'lida birinchi qadam ixtiyoriy va aniq ogohlantirilgan
+Q Halol yo'lda qolganlar uchun alohida mukofotlar (obro', ishonch)
+Q ~ Militsiyaga ishga kirish (bor) — Shayxontohur bo'limida
+## AG | Test va QA avtomatika | OYN | 1
+Q Har relizdan oldin "first 20 minutes" videosi o'rniga rasmlar ketma-ketligi (avtomatik)
+Q Test natijalari bir sahifada (QA dashboard) — production/qa/latest.md
+Q Har yangi joy uchun avtomatik "kirish-chiqish" testi
+Q Bot qahramonni Shayxontohurning 100 tasodifiy nuqtasiga yuborib, tiqilib qolishni qidiradi
+## AJ | Fasllar, bayramlar, mayda detallar | OYN | 7
+Q Juma kuni Hazrati Imom atrofida tirbandlik va odamlar
+Q Shanba-yakshanba bozor gavjumroq
+Q Maktab ta'tili (yozda) — kunduzi ko'chada bolalar ko'p
+Q Kechqurun hovlilarda oila bilan so'rida ovqatlanish
