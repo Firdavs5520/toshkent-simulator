@@ -308,7 +308,7 @@ func clips() -> Array:
 			{"t": 1.1, "r": Vector3(-0.08, 1.24, 0.26), "rdir": Vector3(0.6, 0.7, 0.2), "rn": Vector3(0, 0.2, -1), "lean": 0.0, "hpitch": 26.0},
 			{"t": 2.0, "rw": 1.0, "r": Vector3(-0.08, 1.24, 0.26), "hpitch": 25.0},
 			{"t": 2.6, "rw": 0.0, "r": rest_r, "rdir": down, "rn": Vector3(1, 0, 0), "hpitch": 0.0}]},
-	] + sit_clips() + greet_clips()
+	] + sit_clips() + greet_clips() + daily_clips()
 
 ## Chordona: so'ri ustida oyoqlarni chalishtirib o'tirish. Odam ildizi so'ri yuzasida (y=0).
 ## Tos M_Sit dan 0.37 m past; stol klipidagi qo'l nishonlari ham shuncha pastga (xontaxta ~0.37 m).
@@ -430,4 +430,56 @@ func greet_clips() -> Array:
 				"rn": Vector3(0, 1, 0), "ln": Vector3(0, 1, 0), "lean": -3.0, "hpitch": -4.0, "hyaw": 6.0},
 			{"t": 1.5, "r": Vector3(-0.28, 1.13, 0.27), "l": Vector3(0.28, 1.13, 0.27), "rw": 1.0, "lw": 1.0, "hyaw": -4.0},
 			{"t": 2.6, "rw": 0.0, "lw": 0.0, "r": rest_r, "l": rest_l, "rdir": down, "ldir": down, "rn": Vector3(1, 0, 0), "ln": Vector3(-1, 0, 0), "lean": 0.0, "hpitch": 0.0, "hyaw": 0.0}]},
+	]
+
+## Kundalik holatlar: sovuqda qo'l ishqalash, issiqda peshona artish, kitob o'qish (tik va o'tirib).
+func daily_clips() -> Array:
+	var rest_r := Vector3(-0.22, 0.95, 0.06)
+	var rest_l := Vector3(0.22, 0.95, 0.06)
+	var down := Vector3(0, -1, 0.1)
+	var book := {"rw": 1.0, "lw": 1.0, "r": Vector3(-0.1, 1.17, 0.3), "l": Vector3(0.1, 1.17, 0.3),
+		"rdir": Vector3(0.5, 0.25, 0.8), "ldir": Vector3(-0.5, 0.25, 0.8), "rn": Vector3(0.6, 0.8, -0.1), "ln": Vector3(-0.6, 0.8, -0.1),
+		"rgrip": 0.3, "lgrip": 0.3, "hpitch": 26.0, "hyaw": 0.0}
+	var kit_sit := {"rw": 1.0, "lw": 1.0, "r": Vector3(-0.1, 0.8, 0.32), "l": Vector3(0.1, 0.8, 0.32),
+		"rdir": Vector3(0.5, 0.25, 0.8), "ldir": Vector3(-0.5, 0.25, 0.8), "rn": Vector3(0.6, 0.8, -0.1), "ln": Vector3(-0.6, 0.8, -0.1),
+		"rgrip": 0.3, "lgrip": 0.3, "hpitch": 30.0, "lean": 6.0, "hyaw": 0.0}
+	return [
+		# Sovuqda: kaftlarni ishqalash, keyin og'izga yaqinlashtirib puflash (takrorlanadi)
+		{"name": "O_QolIshqa", "len": 4.0, "loop": true, "keys": [
+			{"t": 0.0, "rw": 1.0, "lw": 1.0, "r": Vector3(-0.04, 1.14, 0.26), "l": Vector3(0.04, 1.12, 0.26), "rdir": Vector3(0.3, 0.6, 0.7), "ldir": Vector3(-0.3, 0.6, 0.7),
+				"rn": Vector3(1, 0, 0), "ln": Vector3(-1, 0, 0), "hpitch": 12.0, "lean": 4.0},
+			{"t": 0.3, "r": Vector3(-0.04, 1.11, 0.29), "l": Vector3(0.04, 1.15, 0.24)},
+			{"t": 0.6, "r": Vector3(-0.04, 1.15, 0.25), "l": Vector3(0.04, 1.11, 0.28)},
+			{"t": 0.9, "r": Vector3(-0.04, 1.11, 0.29), "l": Vector3(0.04, 1.15, 0.24)},
+			{"t": 1.2, "r": Vector3(-0.04, 1.15, 0.25), "l": Vector3(0.04, 1.11, 0.28)},
+			{"t": 1.5, "r": Vector3(-0.04, 1.11, 0.29), "l": Vector3(0.04, 1.15, 0.24)},
+			{"t": 2.0, "r": Vector3(-0.045, 1.36, 0.2), "l": Vector3(0.045, 1.36, 0.2), "rdir": Vector3(0.2, 0.9, 0.3), "ldir": Vector3(-0.2, 0.9, 0.3), "hpitch": 4.0},
+			{"t": 2.8, "r": Vector3(-0.045, 1.36, 0.2), "l": Vector3(0.045, 1.36, 0.2)},
+			{"t": 3.4, "r": Vector3(-0.04, 1.14, 0.26), "l": Vector3(0.04, 1.12, 0.26), "rdir": Vector3(0.3, 0.6, 0.7), "ldir": Vector3(-0.3, 0.6, 0.7), "hpitch": 12.0},
+			{"t": 4.0, "r": Vector3(-0.04, 1.14, 0.26), "l": Vector3(0.04, 1.12, 0.26)}]},
+		# Issiqda: kaft orqasi bilan peshonani artish va qo'lni silkitish
+		{"name": "O_PeshonaArt", "len": 2.6, "keys": [
+			{"t": 0.0, "rw": 0.0, "r": rest_r, "rdir": down, "rn": Vector3(1, 0, 0), "hpitch": 0.0},
+			{"t": 0.6, "rw": 1.0, "r": Vector3(-0.1, 1.53, 0.17), "rdir": Vector3(1, 0.15, -0.1), "rn": Vector3(0, 0, 1), "hpitch": -8.0},
+			{"t": 1.1, "r": Vector3(0.04, 1.54, 0.15), "hpitch": -6.0},
+			{"t": 1.5, "r": Vector3(-0.22, 1.12, 0.2), "rdir": Vector3(0, -1, 0.3), "rn": Vector3(1, 0, 0), "hpitch": 0.0},
+			{"t": 1.75, "r": Vector3(-0.26, 1.1, 0.2)},
+			{"t": 2.0, "r": Vector3(-0.2, 1.08, 0.2), "rw": 1.0},
+			{"t": 2.6, "rw": 0.0, "r": rest_r, "rdir": down, "rn": Vector3(1, 0, 0)}]},
+		# Kitob o'qish (tik): ikki qo'lda kitob, ko'z qatorlar bo'ylab, sahifa varaqlash
+		{"name": "O_Kitob", "len": 8.0, "loop": true, "keys": [
+			({"t": 0.0} as Dictionary).merged(book),
+			{"t": 2.0, "hyaw": -5.0},
+			{"t": 4.0, "hyaw": 5.0, "r": Vector3(-0.1, 1.17, 0.3)},
+			{"t": 4.6, "r": Vector3(0.05, 1.2, 0.31), "rdir": Vector3(0.6, 0.4, 0.7), "rn": Vector3(0.7, 0.3, -0.6)},
+			{"t": 5.2, "r": Vector3(-0.1, 1.17, 0.3), "rdir": Vector3(0.5, 0.25, 0.8), "rn": Vector3(0.6, 0.8, -0.1), "hyaw": -5.0},
+			{"t": 8.0, "hyaw": 0.0, "r": Vector3(-0.1, 1.17, 0.3)}]},
+		# Kitob o'qish (o'tirib: bekat, skameyka)
+		{"name": "O_KitobSit", "len": 8.0, "loop": true, "base": "M_Sit", "keys": [
+			({"t": 0.0} as Dictionary).merged(kit_sit),
+			{"t": 2.0, "hyaw": -5.0},
+			{"t": 4.0, "hyaw": 5.0, "r": Vector3(-0.1, 0.8, 0.32)},
+			{"t": 4.6, "r": Vector3(0.05, 0.83, 0.33), "rdir": Vector3(0.6, 0.4, 0.7), "rn": Vector3(0.7, 0.3, -0.6)},
+			{"t": 5.2, "r": Vector3(-0.1, 0.8, 0.32), "rdir": Vector3(0.5, 0.25, 0.8), "rn": Vector3(0.6, 0.8, -0.1), "hyaw": -5.0},
+			{"t": 8.0, "hyaw": 0.0, "r": Vector3(-0.1, 0.8, 0.32)}]},
 	]
