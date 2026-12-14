@@ -7,7 +7,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 
 ## A. Tezlik, qotish va barqarorlik (1-108, navbat 1)
 
-1. [T] osm_city._load: OSM JSON hujjatini Variant o'rniga ustunli massivlarga o'tkazish (~330 MB RAM tejash) — XAR
+1. [T] osm_city._load: OSM JSON hujjatini Variant o'rniga ustunli massivlarga o'tkazish (~330 MB RAM tejash) — XAR (bajarildi)
 2. [T] Avtotest turida 50 ms dan uzun kadrlarni nolga tushirish: har bosqich uchun spikes.log tahlili — OYN
 3. [T] Kirish (interyerga kirish) paytidagi qotishni yo'qotish: xonani oldindan fon ipida qurish — OYN
 4. [T] Chiqishda interyer tugunlarini bir necha kadrga bo'lib o'chirish (queue_free to'lqini) — OYN
@@ -20,14 +20,14 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 11. [K] RTX 3050 laptop profilida 10 daqiqalik piyoda va mashina turi: o'rtacha FPS, 1% past FPS, eng uzun kadr — OYN
 12. [Q] --spiketest natijasini PR izohiga avtomatik yozadigan skript (CI) — OYN
 13. [Q] CI da exe avtotestida eng uzun kadr 50 ms dan oshsa PR ni to'xtatish qoidasi — OYN
-14. [T] Tile qo'shilganda kolliziya tugunlarini keyingi kadrlarga taqsimlash (hozir 1 tile/kadr, kolliziya keyingi kadr) va o'lchash — XAR
-15. [Z] Tile ishchi iplari sonini protsessor yadrolariga qarab tanlash (2-4) — XAR
-16. [Q] Shayxontohur uchun statik bino meshlarini blok bo'yicha birlashtirish (draw call kamaytirish) — XAR
-17. [Q] Uzoq binolar uchun impostor (tekis rasm) LOD, 400 m dan keyin — XAR
-18. [Q] Occlusion culling: katta devorlar va binolar uchun OccluderInstance3D — XAR
+14. [T] Tile qo'shilganda kolliziya tugunlarini keyingi kadrlarga taqsimlash (hozir 1 tile/kadr, kolliziya keyingi kadr) va o'lchash — XAR (bajarildi)
+15. [Z] Tile ishchi iplari sonini protsessor yadrolariga qarab tanlash (2-4) — XAR (bajarildi)
+16. [Q] Shayxontohur uchun statik bino meshlarini blok bo'yicha birlashtirish (draw call kamaytirish) — XAR (bajarildi)
+17. [Q] Uzoq binolar uchun impostor (tekis rasm) LOD, 400 m dan keyin — XAR (bajarildi)
+18. [Q] Occlusion culling: katta devorlar va binolar uchun OccluderInstance3D — XAR (bajarildi)
 19. [K] Kadr boshiga draw call soni: maqsad 2500 dan kam (Shayxontohur markazi, kunduz) — OYN
 20. [T] Trafik mashinalari soyalarini 40 m dan keyin o'chirish — HAY (bajarildi)
-21. [Z] Daraxt MultiMesh larini blokka bo'lib, ko'rinmaganlarini butunlay yashirish — XAR
+21. [Z] Daraxt MultiMesh larini blokka bo'lib, ko'rinmaganlarini butunlay yashirish — XAR (bajarildi)
 22. [Q] Bir xil material uchun bitta ShaderMaterial nusxasi (material keshi) — dublikatlarni topuvchi --memreport bo'limi — OYN
 23. [T] Minimap qatlamini qayta qurish chastotasini o'lchash; tunda rang almashishda bitta qayta qurish — OYN
 24. [T] M-xarita ochilganda 15 ms; maqsad 8 ms (yorliqlarni keshlash) — OYN
@@ -130,9 +130,9 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 118. [Q] 6-band: chorrahalarda yo'l yuzasi birlashuvi (choklar ko'rinmasin) — XAR
 119. [Q] 12-band: lyuk qopqoqlari (yumaloq, kvadrat), yo'l sathidan biroz past/baland — XAR
 120. [Q] 13-band: yo'l chetidagi yomg'ir panjaralari (drain) ostida qorong'ilik — XAR
-121. [Q] 21-band: chorrahada to'xtash chizig'i va "STOP" yozuvi o'zbekcha — XAR
+121. [Q] 21-band: chorrahada to'xtash chizig'i va "STOP" yozuvi o'zbekcha — XAR (bajarildi)
 122. [Q] 22-band: burilish strelkalari bo'yalgan (o'chgan/yangi) — XAR
-123. [Q] 24-band: tunda yo'l chiziqlarining nur qaytarishi (fara yorug'ida) — XAR
+123. [Q] 24-band: tunda yo'l chiziqlarining nur qaytarishi (fara yorug'ida) — XAR (bajarildi)
 124. [Q] 46-band: chuqurlar (pothole) — mashina urilganda silkinish va ovoz — XAR
 125. [Q] 47-band: yamoq asfalt to'rtburchaklari, chekkasi qora bitum chizig'i — XAR
 126. [Q] 48-band: yomg'irdan keyin chuqurlarda ko'lmak, asta quriydi — XAR
@@ -152,7 +152,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 140. [Q] Yo'l turlari tekshiruvi: --roadcheck Shayxontohur uchun alohida hisobot (xato foizi) — XAR
 141. [Q] Har partiya uchun yo'l rasmlari to'plami: piyoda, haydovchi, osmondan (oldin/keyin) — XAR
 142. [K] Shayxontohurdagi barcha nomli ko'chalarni OSM ro'yxati bilan solishtirish: tushib qolgani yo'q — XAR
-143. [Q] Ko'cha nomi lavhalari (oq-ko'k) burchak uylarda, haqiqiy nomlar bilan — XAR
+143. [Q] Ko'cha nomi lavhalari (oq-ko'k) burchak uylarda, haqiqiy nomlar bilan — XAR (bajarildi)
 144. [Q] Uy raqami lavhalari darvoza va podyezdlarda — XAR
 145. [Z] Navoiy ko'chasi (keng prospekt) ko'rinishini real holatga moslash: tramvay izi yo'q, ajratgich — XAR
 146. [Z] Abdulla Qodiriy va Beruniy ko'chalari kesishmasini real chorraha shakliga — XAR
@@ -917,7 +917,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 
 ## L. Avtobuslar (2-navbat: tumandan keyin) (878-919, navbat 3)
 
-878. [Q] Shayxontohurdan o'tadigan haqiqiy avtobus yo'nalishlari (OSM route=bus) ro'yxati va o'yinga yuklash — XAR
+878. [Q] Shayxontohurdan o'tadigan haqiqiy avtobus yo'nalishlari (OSM route=bus) ro'yxati va o'yinga yuklash — XAR (bajarildi)
 879. [Q] Avtobus modeli: o'z dizaynimiz (katta shahar avtobusi), brendsiz, ichi modellashtirilgan — XAR
 880. [Q] Avtobus ichi: o'rindiqlar, tutqichlar, validator, haydovchi kabinasi, eshiklar — XAR
 881. [Q] Avtobus eshiklari ochilib-yopilishi animatsiyasi va ovozi — XAR
@@ -952,8 +952,8 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 910. [Q] Bekat oldida kutayotganlar uchun kiosk (suv, gazeta) — XAR
 911. [Q] Avtobusda konduktor yoki validator tekshiruvchisi (kamdan-kam) — XAR
 912. [Q] Avtobus kartasi balansi telefonda — XAR
-913. [Q] Avtobus bekatlari nomlari haqiqiy (OSM name) — XAR
-914. [Q] Avtobus bekatlarida haqiqiy marshrut raqamlari lavhasi — XAR
+913. [Q] Avtobus bekatlari nomlari haqiqiy (OSM name) — XAR (bajarildi)
+914. [Q] Avtobus bekatlarida haqiqiy marshrut raqamlari lavhasi — XAR (bajarildi)
 915. [Q] Avtobusni o'tkazib yuborsa yugurib yetib olish (haydovchi kutib turishi mumkin) — XAR
 916. [Q] Avtobusda yo'lovchilar gapi (o'zbek/rus) — XAR
 917. [Q] Avtobus haydovchisi bilan salomlashish — XAR

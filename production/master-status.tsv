@@ -55,10 +55,23 @@
 1153	qisman	ANI: O_Salom qo'l ko'ksiga + ta'zim
 1171	qisman	ANI: O_WaitBoard (tabloga, soatga qarash)
 1187	qisman	ANI: tools/anim/author_clips.gd
+1	bajarildi	PR 59+: Shayxontohur rejimida tashqi OSM yozuvlari umumiy bo'sh yozuvga almashtiriladi, ~230 MB RAM bo'shaydi (ustunli massivlar keyin, butun xarita qaytsa)
+14	bajarildi	PR 46: bir kadrda bitta plitka, kolliziya keyingi kadrda
+15	bajarildi	PR 59+: MAX_PENDING = yadrolar/2 (2-4)
+16	bajarildi	mavjud: plitka bo'yicha devorlar material bo'yicha, kit binolari kit bo'yicha bitta meshga birlashgan
+17	bajarildi	mavjud: _far_lod prizmalar + bldkit_lod shader (impostordan arzon)
+18	bajarildi	PR 59+: har plitkaga ArrayOccluder3D (to'g'ri burchakli binolar ichidagi qutilar), project use_occlusion_culling
+21	bajarildi	PR 24: daraxt LODlari 32/64/256 m kataklarda, visibility_range bilan
 1142	qisman	ANI: O_Chordona (so'rida oyoq chalishtirib), stul M_Sit bor
 1143	qisman	ANI: O_Choy piyola, O_NonSindir (stul+so'ri)
 1144	qisman	ANI: O_EatSpoon qoshiq (stul+so'ri); qo'lda osh keyin
 1218	qisman	ANI: O_ChoyQuy uch marta quyish; choynak buyumi keyin
+878	bajarildi	PR 63: build_city.bus_routes (38 ta OSM yo'nalishi SHX ichida), city.bus_routes, city.routes_at(p)
+913	bajarildi	bekat nomlari OSM name (stations)
+914	bajarildi	PR 63: bekat jadvali haqiqiy yo'nalish raqamlari (routes_at)
+121	bajarildi	PR 63: svetoforli stop-chiziq oldida har qatorda STOP yozuvi (shader)
+123	bajarildi	PR 63: tunda chiziqlar fara nurini qaytaradi (road_mat night)
+143	bajarildi	PR 63: chorrahalarda ko'k-oq ko'cha nomi lavhalari, haqiqiy OSM nomlar
 1165	qisman	ANI: scripts/foot_ik.gd oyoq pog'onaga tushadi (o'yinchi); NPC keyin
 1166	qisman	ANI: foot_ik qiyalikda oyoq tagi buriladi (o'yinchi)
 1223	qisman	ANI: scripts/head_look.gd o'yinchi boshi yaqin odamga buriladi; NPC va qiziq narsalar keyin

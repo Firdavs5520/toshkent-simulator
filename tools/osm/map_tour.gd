@@ -13,6 +13,9 @@ func run(m) -> void:
 	main.start_game(3, true)
 	main.state.tut = 5
 	main.state.hour = 11.0
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--tourhour="):     # --tourhour=21.5 : tungi kadrlar
+			main.state.hour = a.get_slice("=", 1).to_float()
 	main._update_env(true)
 	await get_tree().create_timer(2.0).timeout
 	DirAccess.make_dir_recursive_absolute("/tmp/tour")
