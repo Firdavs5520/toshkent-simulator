@@ -724,7 +724,12 @@ static func random_look(rng: RandomNumberGenerator) -> Array:
 			var kpool: Array = (KID_F if fem else KID_M).filter(func(c): return pool.has(c))
 			if age == 0 and brng.randf() < 0.18 and not kpool.is_empty():
 				o["kid"] = true
-				o["char"] = kpool[brng.randi() % kpool.size()]
+				_recent_chars.pop_back()
+				var kc: String = kpool[brng.randi() % kpool.size()]
+				if kpool.size() > 1 and _recent_chars.size() > 0 and kc == _recent_chars.back():
+					kc = kpool[(kpool.find(kc) + 1) % kpool.size()]   # yonma-yon bir xil chiqmasin
+				_recent_chars.append(kc)
+				o["char"] = kc
 				o["height"] = brng.randf_range(0.62, 0.76)
 				o["walk_k"] = 1.0 / float(o["height"])
 				o.erase("hat")
