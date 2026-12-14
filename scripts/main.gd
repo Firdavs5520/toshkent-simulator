@@ -2197,9 +2197,26 @@ func apply_impact(s: float) -> void:
 		state.health[state.car] = h
 		if h <= 0.0:
 			hud.toast("Mashina buzildi! Ta'mirga olib boring yoki evakuator chaqiring", Color(1, 0.4, 0.35))
+		_break_lamp(s)
 	jobs.on_hit(s)
 	world.on_crash(s)
 	_crash_fx(s)
+
+## Kuchli zarba (~30 km/soatdan) urilgan tomondagi chiroqni sindiradi (1077); ta'mirda tiklanadi.
+func _break_lamp(s: float) -> void:
+	if s < 8.5:
+		return
+	var zone := car_hit_zone()
+	var key := "hl" if zone == "front" else ("tl" if zone == "rear" else "")
+	if key == "":
+		return
+	var pd: Dictionary = state.parts.get(state.car, {})
+	if int(pd.get(key, 0)) >= 2:
+		return
+	pd[key] = int(pd.get(key, 0)) + (2 if s > 16.0 else 1)
+	pd[key] = mini(2, int(pd[key]))
+	state.parts[state.car] = pd
+	hud.toast("Fara sindi" if key == "hl" else "Orqa chiroq sindi", Color(1, 0.55, 0.35))
 
 func _physics_process(delta: float) -> void:
 	SpikeLog.begin("main:ph")
@@ -5542,6 +5559,13 @@ func _autotest() -> void:
 	Input.action_release("gas")
 	print("AUTOTEST perf process_ms=", Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, " physics_ms=", Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, " objects=", Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
 	print("AUTOTEST drove pos=", car.position, " v=", car.v, " fuel=", cur_fuel())
+	# old tomondan kuchli zarba: fara sinadi, ta'mirdan keyin tiklanadi (1077)
+	var hp0 := cur_health()
+	car.hit_dir = -car.forward()
+	apply_impact(12.0)
+	print("AUTOTEST lamp parts=", state.parts.get(state.car, {}), " ok=", int(state.parts.get(state.car, {}).get("hl", 0)) == 1)
+	state.parts.erase(state.car)
+	state.health[state.car] = hp0
 	# piyoda
 	car.v = 0.0
 	_exit_car()

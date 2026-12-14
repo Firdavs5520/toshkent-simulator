@@ -338,14 +338,22 @@ func _lights(delta: float, brk: float) -> void:
 		if wx != null and wx.get("weather") != null:
 			w = String(wx.weather)
 	var on := lights_on(nt, w)
+	var bh := 0
+	var bt := 0
+	if m != null and m.get("state") != null and not bool(m.get("temp_vehicle")):
+		var pd: Dictionary = m.state.parts.get(m.state.car, {})
+		bh = int(pd.get("hl", 0))
+		bt = int(pd.get("tl", 0))
 	head_light.visible = on or head_light.light_energy > 0.05   # HUD "fara" belgisi shundan o'qiydi
-	head_light.light_energy = move_toward(head_light.light_energy, 2.6 if on else 0.0, delta * 8.0)
+	head_light.light_energy = move_toward(head_light.light_energy, (2.6 * (1.0 - bh * 0.5)) if on else 0.0, delta * 8.0)
 	var tgt := (1.6 if brk > 0.1 else 0.0) + (0.35 if on else 0.0)
-	tail_light.light_energy = move_toward(tail_light.light_energy, tgt, delta * 20.0)
-	for l in lamp_f:
-		l.light_energy = head_light.light_energy * 0.6
-	for l in lamp_r:
-		l.light_energy = tail_light.light_energy * 1.4
+	tail_light.light_energy = move_toward(tail_light.light_energy, tgt * (1.0 - bt * 0.5), delta * 20.0)
+	var hk := 1.0 / (1.0 - bh * 0.5) if bh < 2 else 0.0   # qolgan butun chiroq o'z yorug'ligida
+	var tk := 1.0 / (1.0 - bt * 0.5) if bt < 2 else 0.0
+	for i in lamp_f.size():
+		lamp_f[i].light_energy = 0.0 if i < bh else head_light.light_energy * 0.6 * hk
+	for i in lamp_r.size():
+		lamp_r[i].light_energy = 0.0 if i < bt else tail_light.light_energy * 1.4 * tk
 
 ## Faralar yonishi kerakmi: nt 0 kunduz .. 1 tun, w ob-havo nomi.
 static func lights_on(nt: float, w: String) -> bool:
