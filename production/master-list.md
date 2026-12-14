@@ -137,7 +137,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 125. [Q] 47-band: yamoq asfalt to'rtburchaklari, chekkasi qora bitum chizig'i — XAR
 126. [Q] 48-band: yomg'irdan keyin chuqurlarda ko'lmak, asta quriydi — XAR
 127. [Q] 49-band: yo'l bo'ylab mayda yoriqlar to'ri (alligator) eski ko'chalarda — XAR
-128. [Q] 53-75 bandlar: yo'l belgilari partiyasi — OSM dagi barcha belgilar to'liq, o'z chizgan teksturamiz — XAR
+128. [Q] 53-75 bandlar: yo'l belgilari partiyasi — OSM dagi barcha belgilar to'liq, o'z chizgan teksturamiz — XAR (bajarildi)
 129. [Q] 76-80 bandlar: bordyur balandligi ko'cha turiga qarab (prospekt 18 sm, mahalla 8 sm, ba'zan yo'q) — XAR
 130. [Q] 82-86 bandlar: trotuar plitasi turlari (yangi bruschatka, eski asfalt, singan plita) — XAR
 131. [Q] 92-band: ariq suvi mavsumga qarab (bahor to'la, kuz quruq) — XAR
@@ -179,14 +179,14 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 167. [Z] Gaz quvurlari darvozalar ustidan ko'prik bo'lib o'tishi (mahallaga xos) — XAR
 168. [Q] Yo'l yoqasida elektr ustunlari va simlar (Shayxontohurda ko'p) — sim chiziqlari osilib turadi — XAR
 169. [Q] Svetofor ustunlari va kamera ustunlari (radar) bir uslubda — XAR
-170. [Q] Yo'l chetida "Ehtiyot bo'ling, bolalar" belgisi maktablar yonida — XAR
+170. [Q] Yo'l chetida "Ehtiyot bo'ling, bolalar" belgisi maktablar yonida — XAR (bajarildi)
 171. [Q] Maktab oldida sariq-qora zebra va tezlik bumplari — XAR
 172. [Q] Masjid oldida juma kuni mashinalar ikki qator turishi (tirbandlik) — vaqt bo'yicha — XAR
 173. [T] Yo'l chiziqlari yo'l chetidan chiqib ketgan joylar (keng burilishlarda) — XAR
 174. [T] Kolliziya: trotuar bordyuridan mashina sakrab ketishi (juda baland kolliziya) — XAR
 175. [T] Kolliziya: piyoda bordyurga qoqilib qolishi (step height) — XAR
 176. [Q] Yo'l ustidagi yozuvlar: "AVTOBUS", "TAKSI", "STOP" — o'zbekcha, kirill aralash eski joylarda — XAR
-177. [Q] Tor ko'chalarda bir tomonlama harakat belgilari — OSM oneway bo'yicha — XAR
+177. [Q] Tor ko'chalarda bir tomonlama harakat belgilari — OSM oneway bo'yicha — XAR (bajarildi)
 178. [K] Yo'l kengliklarini haqiqiy o'lchov bilan solishtirish (OSM lanes/width teglari) — XAR
 179. [Q] Lanes tegi bor yo'llarda chiziqlar soni aynan teg bo'yicha — XAR
 180. [Q] Burilish yo'laklari (turn lanes) OSM turn:lanes bo'yicha strelkalar — XAR
@@ -796,7 +796,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 760. [Q] AI mashinalar eskirgan/toza/chang — har xil holatda — XAR
 761. [Q] Parkovka: AI mashinalar ko'cha chetiga to'xtab, odam tushib ketadi — XAR
 762. [Q] Hovlilardan mashina chiqishi va kirishi — XAR
-763. [Q] Trafik faqat Shayxontohur grafida (play_rect) — chegaradan tashqariga chiqmaydi, qaytib keladi — XAR
+763. [Q] Trafik faqat Shayxontohur grafida (play_rect) — chegaradan tashqariga chiqmaydi, qaytib keladi — XAR (bajarildi)
 764. [T] AI mashinalar bir-biriga kirib qolishi chorrahada — XAR
 765. [T] AI mashinalar burilishda trotuarga chiqishi — XAR
 766. [T] AI mashinalar to'xtab qolib, qayta jo'namasligi (deadlock) — XAR
@@ -2076,7 +2076,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1950. [Q] M-xaritada metro va avtobus qatlamlari — XAR
 1951. [Q] M-xaritada radar kameralar qatlami (bor) — Shayxontohurdagilarni tekshirish — XAR (qisman)
 1952. [T] GPS yo'li bir tomonlama ko'chaga teskari kirishi — XAR
-1953. [T] GPS yo'li chegaradan (play_rect) tashqariga chiqishi — XAR
+1953. [T] GPS yo'li chegaradan (play_rect) tashqariga chiqishi — XAR (bajarildi)
 1954. [K] Xarita va o'yin dunyosidagi joylar mosligi (10 nuqtada) — XAR
 1955. [Q] GPS da "eng tez", "eng qisqa", "radarlarsiz" variantlari — XAR
 1956. [Q] M-xaritada belgi qo'yish (o'z nuqtasi) va unga yo'l — XAR
