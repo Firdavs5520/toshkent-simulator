@@ -8,6 +8,10 @@ from common import *
 
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 M = mats()
+VAR = args[args.index("variant") + 1] if "variant" in args else ""
+if VAR:
+    import styles
+    details.STY = styles.STYLES.get(VAR, {})
 t0 = time.time()
 root = wheels.empty("kobra", (0, 0, 0))
 o = body.build_body(M)
@@ -63,7 +67,6 @@ for ob in bpy.context.scene.objects:
             ob.data.set_sharp_from_angle(angle=math.radians(38))
         except Exception as e:
             pass
-VAR = args[args.index("variant") + 1] if "variant" in args else ""
 if VAR:
     import variants
     V = variants.apply(VAR, root)
@@ -83,4 +86,4 @@ views = [a for a in args if a in __import__("preview").VIEWS]
 if views:
     import preview
     cam = preview.setup(20, (800, 450))
-    preview.shoot(cam, views, "/tmp/cv", (VAR or "kobra")[:1] + "_")
+    preview.shoot(cam, views, "/tmp/cv", (VAR or "kobra") + "_")
