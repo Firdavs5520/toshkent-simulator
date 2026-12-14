@@ -560,6 +560,13 @@ func _snap(pid: String) -> void:
 	photos[pid] = ImageTexture.create_from_image(img)
 	if photos.size() > 24:
 		photos.erase(photos.keys()[0])
+	# diskka ham: telefondagi YPX ilovasi rasmni yo'ldan o'qiydi
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://fines"))
+	img.save_jpg(photo_path(pid), 0.82)
+
+## Jarima suratining fayl yo'li (YPX ilovasi uchun absolyut yo'l).
+func photo_path(pid: String) -> String:
+	return ProjectSettings.globalize_path("user://fines/%s.jpg" % pid)
 
 func _deliver(delta: float) -> void:
 	if pending.is_empty():
@@ -571,7 +578,7 @@ func _deliver(delta: float) -> void:
 		pending.erase(f)
 		var st = main.state
 		var sum := int(int(f["sum"]) * main.diff())
-		st.unpaid.append({"text": f["text"], "sum": sum, "due": int(st.day) + 10, "disc_until": int(st.day) + DISC_DAYS, "photo": f["photo"], "place": f["place"], "time": f["time"]})
+		st.unpaid.append({"text": f["text"], "sum": sum, "due": int(st.day) + 10, "disc_until": int(st.day) + DISC_DAYS, "photo": photo_path(String(f["photo"])) if FileAccess.file_exists(photo_path(String(f["photo"]))) else "", "place": f["place"], "time": f["time"]})
 		st.fine_day = st.day
 		st.fines.push_front({"text": f["text"], "sum": sum})
 		var where: String = f["place"] if String(f["place"]) != "" else Lang.t("katta yo'l")
