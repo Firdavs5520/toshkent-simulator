@@ -723,6 +723,8 @@ def ribbed_dome(m, cx, cz, y, R, col, ribs=24, mat="glazed", h=1.25, bulb=1.04):
     """Ribbed dome (Timurid style): lathe with ribs as slight radial bulges."""
     prof = [(R, 0), (R * bulb, R * 0.25), (R * bulb * 0.99, R * 0.5), (R * 0.9, R * 0.75), (R * 0.72, R * 0.97), (R * 0.48, R * 1.13), (R * 0.22, R * 1.22), (0.0, R * h)]
     seg = ribs * 2
+    # soffit at the dome foot: the bulb overhangs the drum, so seen from below its open bottom showed sky
+    m.hpoly([(cx + R * bulb * 1.03 * math.cos(2 * math.pi * i / seg), cz + R * bulb * 1.03 * math.sin(2 * math.pi * i / seg)) for i in range(seg)], y + 0.01, mat, col, up=False)
     rings = []
     for (r, hh) in prof:
         ring = []
@@ -1311,7 +1313,352 @@ def build_bunyodkor():
     return [m, pl]
 
 
-BUILD = {"minor": build_minor, "kokaldosh": build_kokaldosh, "hazrati_imom": build_hazrati_imom, "navoi": build_navoi, "ezgulik": build_ezgulik, "hilton": build_hilton, "dostlik": build_dostlik, "bunyodkor": build_bunyodkor}
+# ------------------------------------------------------------------ Taxtapul gate (old city wall gate)
+
+BRICK_T = srgb(250, 244, 234)     # baked yellow brick of the old city
+BRICK_D = srgb(214, 198, 176)     # carved-brick bands, darker joints
+
+
+def mirror_z(part):
+    """Mirror a part through z = 0 (front facade -> back facade), keeping faces outward."""
+    q = L(part.name)
+    q.v = [(x, y, -z) for (x, y, z) in part.v]
+    for fi, (idx, mat, uvs, c) in enumerate(part.f):
+        if fi in part.smooth:
+            q.smooth.add(len(q.f))
+        q.f.append((idx[::-1], mat, uvs[::-1] if uvs else None, c))
+    return q
+
+
+def merlon_row(m, x0, x1, z, y, n, mat, col, w=0.62, d=0.55, h=0.85):
+    """Row of rounded Central Asian merlons (tishli devor) along x at depth z."""
+    for i in range(n):
+        x = x0 + (i + 0.5) * (x1 - x0) / n
+        m.box(x - w / 2, y, z - d / 2, x + w / 2, y + h, z + d / 2, mat, col)
+        m.box(x - w * 0.36, y + h, z - d * 0.4, x + w * 0.36, y + h + 0.22, z + d * 0.4, mat, col)
+
+
+def gate_tower(m, cx, cz, H, r):
+    """Battered round tower: limestone plinth, tapering brick shaft with carved bands and arrow
+    slits, corbelled parapet ring with merlons."""
+    seg = 20
+    m.lathe(cx, cz, [(r * 1.08, 0.0), (r * 1.08, 0.7), (r * 1.03, 0.85)], seg, "limestone", srgb(200, 190, 170))
+    m.lathe(cx, cz, [(r * 1.03, 0.85), (r * 0.86, H - 1.6)], seg, "brick", BRICK_T)
+    for yb in (H * 0.38, H * 0.68):
+        rb = r * (1.03 - 0.17 * (yb - 0.85) / (H - 2.4)) + 0.04
+        m.lathe(cx, cz, [(rb, yb), (rb, yb + 0.45)], seg, "brick", BRICK_D)
+    # corbels: three widening rings, then the parapet drum
+    m.lathe(cx, cz, [(r * 0.86, H - 1.6), (r * 0.93, H - 1.3), (r * 0.93, H - 1.15), (r * 1.0, H - 0.85), (r * 1.0, H)], seg, "brick", BRICK_D)
+    m.hpoly([(cx + r * 0.94 * math.cos(2 * math.pi * i / seg), cz + r * 0.94 * math.sin(2 * math.pi * i / seg)) for i in range(seg)], H - 0.05, "steps", (0.7, 0.64, 0.56, 0))
+    m.lathe(cx, cz, [(r * 0.94, H), (r * 0.94, H - 0.05)], seg, "brick", BRICK_T)
+    nm = 10
+    for i in range(nm):
+        a = 2 * math.pi * (i + 0.5) / nm
+        x, z = cx + r * 0.97 * math.cos(a), cz + r * 0.97 * math.sin(a)
+        m.prism(oct_(x, z, 0.33, 6), H, H + 0.8, "brick", BRICK_T)
+        m.lathe(x, z, [(0.33, 0.0), (0.24, 0.16), (0.0, 0.3)], 6, "brick", BRICK_T, y0=H + 0.8)
+    # arrow slits (dark recessed boxes) on three levels, staggered
+    for k, ys in enumerate((H * 0.22, H * 0.5, H * 0.8)):
+        for j in range(4):
+            a = 2 * math.pi * (j / 4 + (0.125 if k % 2 else 0.0)) + 0.2
+            t = (ys - 0.85) / (H - 2.4)
+            rr = r * (1.03 - 0.17 * t) + 0.02
+            x, z = cx + rr * math.cos(a), cz + rr * math.sin(a)
+            tx, tz = -math.sin(a), math.cos(a)
+            w, hh = 0.14, 0.9
+            m.quad((x - tx * w, ys, z - tz * w), (x + tx * w, ys, z + tz * w), (x + tx * w, ys + hh, z + tz * w), (x - tx * w, ys + hh, z - tz * w),
+                   "rubber", (0.12, 0.1, 0.09, 0))
+
+
+def gate_leaf(m, x, z0, z1, y0, y1, side):
+    """One open timber gate leaf standing against the passage wall (side = -1 left, +1 right):
+    thick boards, iron straps and rows of nail heads, facing into the passage."""
+    WD = srgb(112, 74, 46)
+    t = 0.16
+    xa, xb = (x, x + t) if side < 0 else (x - t, x)
+    m.box(xa, y0, z0, xb, y1, z1, "wood_boards", WD)
+    xf = xb if side < 0 else xa           # face towards the passage centre
+    s = 0.02 if side < 0 else -0.02
+    for yy in [y0 + 0.4 + k * (y1 - y0 - 0.8) / 4 for k in range(5)]:
+        m.box(min(xf, xf + s), yy, z0 + 0.05, max(xf, xf + s), yy + 0.12, z1 - 0.05, "door_steel", srgb(46, 42, 40))
+        for zz in [z0 + 0.2 + i * (z1 - z0 - 0.4) / 7 for i in range(8)]:
+            m.box(min(xf, xf + 2.2 * s), yy + 0.02, zz - 0.04, max(xf, xf + 2.2 * s), yy + 0.1, zz + 0.04, "door_steel", srgb(70, 64, 58))
+    # big ring handle
+    zh = z1 - 0.35
+    m.box(min(xf, xf + 3 * s), (y0 + y1) / 2 - 0.25, zh - 0.12, max(xf, xf + 3 * s), (y0 + y1) / 2 + 0.25, zh + 0.12, "door_steel", srgb(70, 64, 58))
+
+
+def build_taxtapul():
+    """Taxtapul darvozasi: one of the twelve gates of the old Tashkent city wall, rebuilt as a baked-brick
+    gatehouse with a through pointed-arch passage, two battered round towers, merlons, a carved-brick
+    portal frame with a small tiled panel, and the big studded timber leaves standing open.
+    Fits the 9 m core the map keeps free (x within +-8.6, z within +-4)."""
+    m = L("taxtapul")
+    BX, BZ, H = 4.7, 4.0, 10.6           # gatehouse half width, half depth, wall top
+    PWh, YS, AH = 2.25, 4.3, 2.7         # passage half width, arch springing, arch rise
+    # plinth
+    m.prism(rect2(-BX - 0.15, -BZ - 0.15, -PWh, BZ + 0.15), 0.0, 0.55, "limestone", srgb(200, 190, 170))
+    m.prism(rect2(PWh, -BZ - 0.15, BX + 0.15, BZ + 0.15), 0.0, 0.55, "limestone", srgb(200, 190, 170))
+    # front wall with the passage arch; reveals run through the whole depth (jambs + vault soffit)
+    front = L("tmp")
+    arch_wall(front, -BX, BX, 0.0, H, 0.0, [(0.0, 2 * PWh, 0.0, YS, AH)], "brick", BRICK_T, 2 * BZ, None, back=False)
+    add_part(m, front, dz=BZ)
+    back = L("tmp")
+    arch_wall(back, -BX, BX, 0.0, H, 0.0, [(0.0, 2 * PWh, 0.0, YS, AH)], "brick", BRICK_T, 0.02, None, back=False)
+    add_part(m, mirror_z(back), dz=-BZ)
+    # side walls + roof
+    m.quad((BX, 0.0, BZ), (BX, 0.0, -BZ), (BX, H, -BZ), (BX, H, BZ), "brick", BRICK_T)
+    m.quad((-BX, 0.0, -BZ), (-BX, 0.0, BZ), (-BX, H, BZ), (-BX, H, -BZ), "brick", BRICK_T)
+    m.hpoly(rect2(-BX, -BZ, BX, BZ), H - 0.3, "steps", (0.7, 0.64, 0.56, 0))
+    # parapet: corbelled cornice band and merlons on all four sides
+    m.box(-BX - 0.25, H - 0.75, -BZ - 0.25, BX + 0.25, H - 0.35, BZ + 0.25, "brick", BRICK_D, skip=("bottom",))
+    m.box(-BX - 0.12, H - 1.05, -BZ - 0.12, BX + 0.12, H - 0.75, BZ + 0.12, "brick", BRICK_D, skip=("top", "bottom"))
+    m.box(-BX - 0.25, H - 0.35, -BZ - 0.25, BX + 0.25, H, BZ + 0.25, "brick", BRICK_T, skip=("bottom",))
+    for zz in (BZ - 0.05, -BZ + 0.05):
+        merlon_row(m, -BX, BX, zz, H, 7, "brick", BRICK_T)
+    for xx in (BX - 0.05, -BX + 0.05):
+        for i in range(5):
+            z = -BZ + (i + 0.5) * 2 * BZ / 5
+            m.box(xx - 0.27, H, z - 0.31, xx + 0.27, H + 0.85, z + 0.31, "brick", BRICK_T)
+            m.box(xx - 0.22, H + 0.85, z - 0.22, xx + 0.22, H + 1.07, z + 0.22, "brick", BRICK_T)
+    # portal frame on both faces: raised carved-brick frame around the arch, glazed arch band,
+    # a row of small blind niches (shooting gallery) and a tiled panel over the keystone
+    for face in (1, -1):
+        part = L("tmp")
+        fz = 0.0
+        fr = PWh + 0.75
+        part.box(-fr, 0.55, fz, -PWh - 0.05, YS + AH + 1.0, fz + 0.28, "brick", BRICK_D, skip=("back", "bottom"))
+        part.box(PWh + 0.05, 0.55, fz, fr, YS + AH + 1.0, fz + 0.28, "brick", BRICK_D, skip=("back", "bottom"))
+        part.box(-fr, YS + AH + 1.0, fz, fr, YS + AH + 1.55, fz + 0.28, "brick", BRICK_D, skip=("back",))
+        cin = arch_curve(0.0, 2 * PWh, YS, AH)
+        cur = arch_curve(0.0, 2 * PWh + 0.7, YS, AH + 0.35)
+        for k in range(len(cur) - 1):
+            part.quad((cin[k][0], cin[k][1], 0.03), (cin[k + 1][0], cin[k + 1][1], 0.03), (cur[k + 1][0], cur[k + 1][1], 0.03), (cur[k][0], cur[k][1], 0.03),
+                      "glazed", TURQ if face > 0 else COBALT)
+        # spandrel infill (inside the frame, above the arch band) so the frame reads as one panel
+        yt = YS + AH + 1.0
+        for k in range(len(cur) - 1):
+            (xa, ya), (xb, yb) = cur[k], cur[k + 1]
+            part.quad((xa, ya, 0.02), (xb, yb, 0.02), (xb, yt, 0.02), (xa, yt, 0.02), "brick", BRICK_T)
+        # tiled panel above the frame: cobalt field, white/turquoise diamonds
+        py0, py1 = YS + AH + 1.75, YS + AH + 2.55
+        part.quad((-1.9, py0, 0.03), (1.9, py0, 0.03), (1.9, py1, 0.03), (-1.9, py1, 0.03), "glazed", COBALT)
+        tile_diamonds(part, -1.8, py0, 1.8, py1, 0.045, [WHITE, TURQ], 0.26, 0.62, vertical=False)
+        # shooting gallery: small blind arched niches across the upper wall
+        ga = []
+        n = 6
+        for i in range(n):
+            cx = -BX + 0.55 + (i + 0.5) * (2 * BX - 1.1) / n
+            if abs(cx) < 2.2:
+                continue
+            ga.append((cx, 0.55, H - 2.9, H - 2.05, 0.35))
+        g = L("tmp2")
+        arch_wall(g, -BX + 0.3, -2.3, H - 3.0, H - 1.3, 0.0, [a for a in ga if a[0] < 0], "brick", BRICK_T, 0.35, None, back=True)
+        arch_wall(g, 2.3, BX - 0.3, H - 3.0, H - 1.3, 0.0, [a for a in ga if a[0] > 0], "brick", BRICK_T, 0.35, None, back=True)
+        add_part(part, g, dz=0.36)
+        part.box(-BX + 0.3, H - 3.0, 0.0, -2.3, H - 1.3, 0.36, "brick", BRICK_T, skip=("front", "back", "bottom", "right"))
+        part.box(2.3, H - 3.0, 0.0, BX - 0.3, H - 1.3, 0.36, "brick", BRICK_T, skip=("front", "back", "bottom", "left"))
+        part.box(-BX + 0.3, H - 3.06, 0.0, -2.3, H - 3.0, 0.36, "brick", BRICK_D, skip=("front", "back"))
+        part.box(2.3, H - 3.06, 0.0, BX - 0.3, H - 3.0, 0.36, "brick", BRICK_D, skip=("front", "back"))
+        part.box(-BX + 0.3, H - 1.3, 0.0, -2.3, H - 1.24, 0.36, "brick", BRICK_D, skip=("front", "back", "bottom"))
+        part.box(2.3, H - 1.3, 0.0, BX - 0.3, H - 1.24, 0.36, "brick", BRICK_D, skip=("front", "back", "bottom"))
+        # carved brick zigzag (herringbone) band at mid height
+        for i in range(14):
+            x = -BX + 0.3 + (i + 0.5) * (2 * BX - 0.6) / 14
+            if abs(x) < PWh + 0.8:
+                continue
+            part.poly([(x - 0.22, 6.0, 0.03), (x, 5.72, 0.03), (x + 0.22, 6.0, 0.03), (x, 6.28, 0.03)], "brick", BRICK_D)
+        # wall lanterns either side of the arch
+        for sx in (-1, 1):
+            lx = sx * (PWh + 1.25)
+            part.box(lx - 0.04, 3.1, 0.0, lx + 0.04, 3.2, 0.45, "door_steel", srgb(40, 38, 36))
+            part.box(lx - 0.18, 2.6, 0.32, lx + 0.18, 3.1, 0.62, "plastic_white", srgb(255, 226, 170))
+            part.box(lx - 0.22, 3.1, 0.28, lx + 0.22, 3.22, 0.66, "door_steel", srgb(40, 38, 36))
+        add_part(m, part if face > 0 else mirror_z(part), dz=BZ * face)
+    # passage floor: worn stone setts, a raised timber threshold beam
+    m.hpoly(rect2(-PWh, -BZ, PWh, BZ), 0.03, "limestone", srgb(170, 160, 146))
+    m.box(-PWh, 0.0, -0.6, PWh, 0.14, -0.35, "wood_boards", srgb(96, 64, 40))
+    # open gate leaves, pushed back against the passage walls (each leaf = half the opening)
+    for sx in (-1, 1):
+        gate_leaf(m, sx * (PWh - 0.0), -0.35 - PWh, -0.35, 0.03, YS + 0.6, sx)
+    # round towers either side, slightly forward
+    TR, TH = 2.45, 12.4
+    for sx in (-1, 1):
+        gate_tower(m, sx * 6.05, 1.0, TH, TR)
+    # collision: two piers, the vault mass above the passage, towers
+    m.col += [(-BX, 0.0, -BZ, -PWh, H, BZ), (PWh, 0.0, -BZ, BX, H, BZ), (-PWh, YS + AH * 0.6, -BZ, PWh, H, BZ)]
+    for sx in (-1, 1):
+        cx = sx * 6.05
+        m.col.append((cx - TR, 0.0, 1.0 - TR, cx + TR, TH, 1.0 + TR))
+    return [m]
+
+
+# ------------------------------------------------------------------ Shayxontohur mausoleums (XIV-XV c.)
+
+SH_BRICK = srgb(244, 238, 228)    # old buff brick, dusty
+SH_ROOF = (0.7, 0.64, 0.56, 0)
+
+
+def drum(m, cx, cz, y, r, hh, nb, mat="brick", col=SH_BRICK, win=True):
+    """Octagonal/polygonal drum under a dome: arched windows (lattice) or blind niches, tile band on top."""
+    for i in range(nb):
+        a0, a1 = 2 * math.pi * i / nb, 2 * math.pi * (i + 1) / nb
+        A = (cx + r * math.cos(a0), cz + r * math.sin(a0))
+        B = (cx + r * math.cos(a1), cz + r * math.sin(a1))
+        W = math.dist(A, B)
+        part = L("tmp")
+        ww = min(0.9, W * 0.34)
+        arch_wall(part, -W / 2, W / 2, y, y + hh, 0.0, [(0.0, ww, y + hh * 0.28, y + hh * 0.62, ww * 0.55)], mat, col, 0.35,
+                  GLASS_HALL if win else None, win, back=not win)
+        part.quad((-W / 2, y + hh, 0.0), (W / 2, y + hh, 0.0), (W / 2, y + hh + 0.45, 0.0), (-W / 2, y + hh + 0.45, 0.0), mat, col)
+        place(m, part, B, A)
+    m.hpoly([(cx + r * math.cos(2 * math.pi * i / nb), cz + r * math.sin(2 * math.pi * i / nb)) for i in range(nb)], y + hh + 0.45, "steps", SH_ROOF)
+
+
+def brick_dome(m, cx, cz, y, R, mat="brick", col=SH_BRICK, seg=28, h=1.18):
+    """Slightly pointed single-shell brick dome with a small base ring."""
+    m.lathe(cx, cz, [(R * 1.04, -0.02), (R * 1.04, 0.3), (R, 0.32)], seg, mat, col, y0=y)
+    # soffit under the overhanging base ring: closes the open bottom seen from the street
+    m.hpoly([(cx + R * 1.04 * math.cos(2 * math.pi * i / seg), cz + R * 1.04 * math.sin(2 * math.pi * i / seg)) for i in range(seg)], y - 0.02, mat, col, up=False)
+    m.lathe(cx, cz, [(R, 0.32), (R * 0.985, R * 0.3), (R * 0.9, R * 0.6), (R * 0.72, R * 0.86), (R * 0.46, R * 1.04), (R * 0.2, R * 1.13), (0.0, R * h)],
+            seg, mat, col, y0=y)
+
+
+def mz_side(W, y0, H, niches, mat=SH_BRICK, gaps=(), deep=0.6, band=None):
+    """Plain brick facade of a mausoleum: blind arched niches (hujra-like), a carved-brick frieze and a
+    stepped cornice. gaps: [(x0, x1)] left open for a portal. Local part, front at z = 0."""
+    part = L("tmp")
+    xs = [(-W / 2, W / 2)]
+    for (g0, g1) in gaps:
+        nx = []
+        for (a, b) in xs:
+            if g1 <= a or g0 >= b:
+                nx.append((a, b))
+                continue
+            if g0 > a:
+                nx.append((a, g0))
+            if g1 < b:
+                nx.append((g1, b))
+        xs = nx
+    for (a, b) in xs:
+        ar = [n for n in niches if a + n[1] / 2 + 0.2 < n[0] < b - n[1] / 2 - 0.2]
+        arch_wall(part, a, b, y0, H - 1.1, 0.0, ar, "brick", mat, deep, None, back=True)
+        part.quad((a, H - 1.1, 0.0), (b, H - 1.1, 0.0), (b, H - 0.45, 0.0), (a, H - 0.45, 0.0), "brick", mat)
+        if band:
+            tile_diamonds(part, a + 0.4, H - 1.0, b - 0.4, H - 0.55, 0.02, band, 0.2, 0.8, vertical=False)
+        else:
+            for i in range(int((b - a) / 0.55)):
+                x = a + 0.3 + i * 0.55
+                part.poly([(x - 0.16, H - 0.78, 0.02), (x, H - 0.98, 0.02), (x + 0.16, H - 0.78, 0.02), (x, H - 0.58, 0.02)], "brick", BRICK_D)
+        part.box(a - 0.12, H - 0.45, -0.2, b + 0.12, H - 0.2, 0.14, "brick", mat, skip=("back",))
+        part.box(a - 0.22, H - 0.2, -0.2, b + 0.22, H, 0.24, "brick", mat, skip=("back",))
+    return part
+
+
+def mz_walls(m, hx, hz, y0, H, side_fn):
+    """Four facades of a rectangular block, side_fn(si, W) -> part (si 0 = front +z, 1 = +x, 2 = back, 3 = -x)."""
+    sides = [((-hx, hz), (hx, hz)), ((hx, hz), (hx, -hz)), ((hx, -hz), (-hx, -hz)), ((-hx, -hz), (-hx, hz))]
+    for si, (A, B) in enumerate(sides):
+        place(m, side_fn(si, math.dist(A, B)), A, B)
+    m.hpoly(rect2(-hx, -hz, hx, hz), H - 0.02, "steps", SH_ROOF)
+
+
+def niche_row(W, n, w, yb, ys, ah, margin=0.8):
+    return [(-W / 2 + margin + (W - 2 * margin) * (i + 0.5) / n, w, yb, ys, ah) for i in range(n)]
+
+
+def build_hovendi():
+    """Sheikh Hovendi at-Tahur (Shayxontohur) mausoleum: long buff-brick block, a portal over the domed
+    ziyaratkhana, a second lower dome over the tomb chamber, carved wooden door, plain brick niches."""
+    m = L("hovendi")
+    hx, hz, y0, H = 7.05, 3.0, 0.45, 7.2
+    m.prism(rect2(-hx - 0.3, -hz - 0.3, hx + 0.3, hz + 0.3), 0.0, y0, "limestone", srgb(196, 186, 168))
+    PX, PW, PH = -2.6, 6.2, 10.4
+
+    def side(si, W):
+        if si == 0:
+            return mz_side(W, y0, H, niche_row(W, 6, 1.3, y0 + 0.9, y0 + 3.4, 0.9), gaps=[(PX - PW / 2, PX + PW / 2)])
+        if si == 2:
+            return mz_side(W, y0, H, niche_row(W, 5, 1.1, y0 + 3.0, y0 + 4.6, 0.7))
+        return mz_side(W, y0, H, niche_row(W, 2, 1.2, y0 + 0.9, y0 + 3.4, 0.9))
+    mz_walls(m, hx, hz, y0, H, side)
+    pp = pishtaq(PW, PH, 1.5, y0, 3.3, 4.4, 1.9, "brick", SH_BRICK, frame=TURQ, frame2=COBALT)
+    add_part(m, pp, dx=PX, dz=hz + 0.55)
+    m.prism(rect2(PX - PW / 2 - 0.3, hz, PX + PW / 2 + 0.3, hz + 0.9), 0.0, y0, "limestone", srgb(196, 186, 168))
+    # main dome over the ziyaratkhana (behind the portal), lower dome over the tomb chamber
+    drum(m, PX, -0.2, H, 2.7, 1.8, 12)
+    brick_dome(m, PX, -0.2, H + 2.25, 2.65)
+    drum(m, 3.9, 0.0, H, 2.2, 0.9, 8, win=False)
+    brick_dome(m, 3.9, 0.0, H + 1.35, 2.15, h=1.1)
+    finial(m, PX, -0.2, H + 2.25 + 2.65 * 1.18 - 0.1, 0.55)
+    m.col += [(-hx - 0.3, 0.0, -hz - 0.3, hx + 0.3, H, hz + 0.3), (PX - PW / 2, y0, hz - 1.4, PX - 1.6, PH, hz + 0.6), (PX + 1.6, y0, hz - 1.4, PX + PW / 2, PH, hz + 0.6)]
+    return [m]
+
+
+def build_kaldirgochbiy():
+    """Kaldirgochbiy (Qaldirg'ochbiy) mausoleum, XV c.: a square brick chamber with a modest portal and the
+    rare pyramidal tent roof laid in stepped brick courses."""
+    m = L("kaldirgochbiy")
+    hx, hz, y0, H = 4.85, 3.7, 0.4, 6.6
+    m.prism(rect2(-hx - 0.3, -hz - 0.3, hx + 0.3, hz + 0.3), 0.0, y0, "limestone", srgb(196, 186, 168))
+    PW, PH = 5.6, 8.6
+
+    def side(si, W):
+        if si == 0:
+            return mz_side(W, y0, H, [], gaps=[(-PW / 2, PW / 2)])
+        return mz_side(W, y0, H, niche_row(W, 3, 1.25, y0 + 1.0, y0 + 3.5, 0.85, 0.9))
+    mz_walls(m, hx, hz, y0, H, side)
+    pp = pishtaq(PW, PH, 1.2, y0, 2.9, 3.8, 1.6, "brick", SH_BRICK, frame=COBALT, frame2=TURQ, merlons=False)
+    add_part(m, pp, dz=hz + 0.45)
+    m.prism(rect2(-PW / 2 - 0.3, hz, PW / 2 + 0.3, hz + 1.3), 0.0, y0, "limestone", srgb(196, 186, 168))
+    # stepped pyramid: 14 brick courses, each 0.42 m high and set back; dark mortar line under each
+    n, rh = 14, 0.42
+    a0, b0 = hx - 0.15, hz - 0.15
+    for k in range(n):
+        t = k / n
+        a, b = a0 * (1 - t) + 0.35 * t, b0 * (1 - t) + 0.35 * t
+        y = H + k * rh
+        m.prism(rect2(-a, -b, a, b), y, y + rh, "brick", SH_BRICK if k % 2 == 0 else srgb(228, 218, 202), top=True)
+        m.prism(rect2(-a - 0.03, -b - 0.03, a + 0.03, b + 0.03), y, y + 0.05, "brick", BRICK_D, top=False)
+    yt = H + n * rh
+    m.lathe(0.0, 0.0, [(0.34, 0.0), (0.3, 0.5), (0.0, 0.9)], 8, "brick", SH_BRICK, y0=yt)
+    finial(m, 0.0, 0.0, yt + 0.8, 0.45)
+    m.col += [(-hx - 0.3, 0.0, -hz - 0.3, hx + 0.3, H + n * rh * 0.6, hz + 0.3), (-PW / 2, y0, hz - 1.2, -1.45, PH, hz + 0.45), (1.45, y0, hz - 1.2, PW / 2, PH, hz + 0.45)]
+    return [m]
+
+
+def build_yunusxon():
+    """Yunus Khan mausoleum (late XV c.): a tall pishtaq with a deep niche, two-tier loggias (open arched
+    niches) on the side facades, a cross-domed hall behind with a dome on a drum, corner guldastas."""
+    m = L("yunusxon")
+    hx, hz, y0, H = 6.3, 6.2, 0.5, 9.4
+    m.prism(rect2(-hx - 0.3, -hz - 0.3, hx + 0.3, hz + 0.3), 0.0, y0, "limestone", srgb(196, 186, 168))
+    PW, PH = 9.6, 14.2
+
+    def side(si, W):
+        if si == 0:
+            return mz_side(W, y0, H, [], gaps=[(-PW / 2, PW / 2)], band=[TURQ, WHITE])
+        if si == 2:
+            return mz_side(W, y0, H, niche_row(W, 3, 2.2, y0 + 1.0, y0 + 5.0, 1.4, 1.2), band=[TURQ, WHITE])
+        p1 = mz_side(W, y0, H, niche_row(W, 3, 2.2, y0 + 0.9, y0 + 3.2, 1.2, 1.0) + niche_row(W, 3, 2.2, y0 + 5.0, y0 + 6.6, 1.1, 1.0),
+                     deep=1.3, band=[TURQ, WHITE])
+        return p1
+    mz_walls(m, hx, hz, y0, H, side)
+    pp = pishtaq(PW, PH, 2.6, y0, 5.2, 6.6, 2.7, "brick", SH_BRICK, frame=COBALT, frame2=TURQ)
+    add_part(m, pp, dz=hz + 0.9)
+    m.prism(rect2(-PW / 2 - 0.3, hz, PW / 2 + 0.3, hz + 2.0), 0.0, y0, "limestone", srgb(196, 186, 168))
+    for k in range(2):
+        m.prism(rect2(-2.4, hz + 2.0, 2.4, hz + 2.0 + 0.35 * (k + 1)), 0.0, y0 - 0.17 * (k + 1), "limestone", srgb(196, 186, 168))
+    drum(m, 0.0, -1.0, H, 4.1, 2.4, 16)
+    brick_dome(m, 0.0, -1.0, H + 2.85, 4.0, seg=32, h=1.12)
+    finial(m, 0.0, -1.0, H + 2.85 + 4.0 * 1.12 - 0.1, 0.7)
+    for sx in (-1, 1):
+        guldasta(m, sx * (hx - 0.1), -hz + 0.1, H + 2.6, 0.65, "brick", SH_BRICK, TURQ)
+    m.col += [(-hx - 0.3, 0.0, -hz - 0.3, hx + 0.3, H, hz + 0.3), (-PW / 2, y0, hz - 2.2, -2.8, PH, hz + 0.9), (2.8, y0, hz - 2.2, PW / 2, PH, hz + 0.9)]
+    return [m]
+
+
+BUILD = {"minor": build_minor, "kokaldosh": build_kokaldosh, "hazrati_imom": build_hazrati_imom, "navoi": build_navoi, "ezgulik": build_ezgulik, "hilton": build_hilton, "dostlik": build_dostlik, "bunyodkor": build_bunyodkor, "taxtapul": build_taxtapul, "hovendi": build_hovendi, "kaldirgochbiy": build_kaldirgochbiy, "yunusxon": build_yunusxon}
 
 
 def main():

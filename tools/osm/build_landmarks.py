@@ -11,7 +11,7 @@ KZ = 110540.0
 
 BBOX = (69.17, 41.262, 69.312, 41.356)   # build_city.py bilan bir xil
 # OSM da izi yo'q yoki noto'g'ri: qo'lda (tools/bldkit, 2026-12-13). Qayta yig'ishda shular saqlanadi.
-KEEP_FROM_OLD = ["kokaldosh", "hazrati_imom"]
+KEEP_FROM_OLD = ["kokaldosh", "hazrati_imom", "taxtapul", "hovendi", "kaldirgochbiy", "yunusxon"]
 
 WANT = {
     "minor": ("Минор", "mosque"),

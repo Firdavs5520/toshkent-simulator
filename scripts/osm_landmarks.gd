@@ -14,6 +14,10 @@ const LIST := [
 	["hilton", 41.31401, 69.24907, "Hilton (Toshkent Siti)"],
 	["dostlik", 41.30831, 69.24129, "Xalqlar do'stligi saroyi"],
 	["bunyodkor", 41.27984, 69.21260, "Bunyodkor stadioni"],
+	["taxtapul", 41.33824, 69.25758, "Taxtapul darvozasi"],
+	["hovendi", 41.32288, 69.25897, "Shayx Xovendi at-Tahur maqbarasi"],
+	["kaldirgochbiy", 41.32322, 69.25892, "Qaldirg'ochbiy maqbarasi"],
+	["yunusxon", 41.32309, 69.25739, "Yunusxon maqbarasi"],
 ]
 
 const DATA_PATH := "res://assets/city/landmarks.city"
