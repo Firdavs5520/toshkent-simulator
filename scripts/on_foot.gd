@@ -29,6 +29,7 @@ func _ready() -> void:
 	add_child(cs)
 	model = Humanoid.build(Color(0.1, 0.12, 0.14), Color(0.18, 0.22, 0.35), Color(0.8, 0.6, 0.46), Color(0.06, 0.045, 0.04), {"char": DEFAULT_OUTFIT})
 	add_child(model)
+	FootIK.attach(model, self)   # oyoqlar zina/qiyalikka moslashadi (animatsiya bo'limi)
 
 ## Qahramonni o'rnatadi va modelni qayta quradi (yangi o'yin, Ko'zgu, yuklash).
 func set_hero(h: Dictionary) -> void:
@@ -75,6 +76,7 @@ func set_look(shirt: Color, pants: Color, hat: String, hair: float, beard: bool,
 	model.scale = sc
 	model.rotation.y = rot
 	add_child(model)
+	FootIK.attach(model, self)
 	var head: Node3D = model.get_meta("head")
 	if hat == "doppi":
 		# to'rt burchakli do'ppi: qora asos, oq bodom naqshli yon tomonlar
