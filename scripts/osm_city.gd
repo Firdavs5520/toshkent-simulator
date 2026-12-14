@@ -37,6 +37,8 @@ const LANDMARKS := {
 }
 
 var doc: Dictionary = {}
+## build() davomida true: qurilish kadrlarga bo'lingan, oraliqda _process ishlamasin.
+var building := false
 var F := PackedFloat32Array()
 var graph
 var focus := Vector3.ZERO      # main.gd har kadr o'yinchi joyini beradi
@@ -91,7 +93,9 @@ func new_mesh() -> _Mesh:
 
 # ============================================================ qurish
 
+## Shahar qurilishi kadrlarga bo'lingan: oraliqda o'yin oynasi javob beradi (Windows "javob bermayapti" demaydi).
 func build() -> void:
+	building = true
 	rng.seed = 20261213
 	static_body = StaticBody3D.new()
 	add_child(static_body)
@@ -100,35 +104,45 @@ func build() -> void:
 	roof_mat = m(Color(0.47, 0.46, 0.44))
 	var t0 := Time.get_ticks_msec()
 	_load()
+	await _yield()
 	graph = RoadGraph.new()
 	graph.setup(doc, F)
 	for j in doc["junctions"]:
 		_junction_of_node[int(j["n"])] = j
 	stats["load_ms"] = Time.get_ticks_msec() - t0
+	await _yield()
 	for rs in _reserved:
 		_hide_buildings_near(rs[0], rs[1])
 	_materials()
 	_osm_ground()
+	await _yield()
 	_place_landmarks()
 	landmarks = preload("res://scripts/osm_landmarks.gd").new()
 	landmarks.build(self)
 	stats["landmarks"] = landmarks.stats
+	await _yield()
 	_build_plazas()
 	_map_data_osm()
 	_areas_global()
 	_water_global()
+	await _yield()
 	_lamps_init()
 	_load_models()
+	await _yield()
 	if not "--kitoff" in OS.get_cmdline_user_args():
 		kit.load_kits()
+		await _yield()
 	build_map_texture()
+	await _yield()
 	t0 = Time.get_ticks_msec()
 	_far_lod()
 	stats["far_ms"] = Time.get_ticks_msec() - t0
+	await _yield()
 	focus = Vector3(spawn.x, 0, spawn.y)
 	t0 = Time.get_ticks_msec()
 	_update_tiles(true)
 	stats["near_ms"] = Time.get_ticks_msec() - t0
+	await _yield()
 	t0 = Time.get_ticks_msec()
 	parked = preload("res://scripts/osm_parked.gd").new()
 	parked.name = "Parked"
@@ -137,10 +151,12 @@ func build() -> void:
 	parked.update(focus)
 	stats["parked_ms"] = Time.get_ticks_msec() - t0
 	stats["parked"] = parked.stats
+	await _yield()
 	birds = preload("res://scripts/osm_birds.gd").new()
 	birds.name = "Birds"
 	add_child(birds)
 	birds.setup(self)
+	building = false
 	print("[osm] ", stats)
 
 
@@ -897,7 +913,18 @@ func _process(delta: float) -> void:
 	_sl_process(delta)
 	SpikeLog.end()
 
+var _y_us := 0
+func _yield() -> void:
+	if _y_us > 0:
+		var ms := float(Time.get_ticks_usec() - _y_us) / 1000.0
+		if ms > 500.0:
+			print("BOOT shahar bo'lagi %.0f ms" % ms)
+	await get_tree().process_frame
+	_y_us = Time.get_ticks_usec()
+
 func _sl_process(delta: float) -> void:
+	if building:
+		return
 	_t += delta
 	_phase += delta
 	_check_night_flash(delta)
