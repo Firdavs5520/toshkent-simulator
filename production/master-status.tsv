@@ -46,8 +46,10 @@
 330	bajarildi	PR 51 (uy: g'isht), devor wall1: paxsa ko'rinadi
 331	qisman	BIN: devor/uy tagida chang-namlik izi (tuz izi hali yo'q)
 337	bajarildi	PR 51 (gaz quvuri + hisoblagich har uyda), darvoza ustidan U-quvur
-1009	qisman	PR (Neksus clean paint mask, clear tinted glass, shelf fit; A-pillar inside still rough)
+1009	bajarildi	PR 56 + A-pillar fix (Kobra salon, clean paint, clear glass)
 975	bajarildi	osm_traffic OWN_COLS (oq, kumush, qora, kulrang, qizil)
+1010	bajarildi	PR 60 (auto headlights night/rain/fog, brake light)
+973	qisman	PR 60 (head spot + brake glow light; lamp meshes not emissive yet)
 1141	bajarildi	PR 59 ANI: 9 ta o'z klip (O_*), har DXM bosqichi
 1146	qisman	ANI: O_CardTap, naqd O_GiveDoc (DXM); do'konlar keyin
 1153	qisman	ANI: O_Salom qo'l ko'ksiga + ta'zim
@@ -70,3 +72,7 @@
 121	bajarildi	PR 63: svetoforli stop-chiziq oldida har qatorda STOP yozuvi (shader)
 123	bajarildi	PR 63: tunda chiziqlar fara nurini qaytaradi (road_mat night)
 143	bajarildi	PR 63: chorrahalarda ko'k-oq ko'cha nomi lavhalari, haqiqiy OSM nomlar
+1165	qisman	ANI: scripts/foot_ik.gd oyoq pog'onaga tushadi (o'yinchi); NPC keyin
+1166	qisman	ANI: foot_ik qiyalikda oyoq tagi buriladi (o'yinchi)
+1223	qisman	ANI: scripts/head_look.gd o'yinchi boshi yaqin odamga buriladi; NPC va qiziq narsalar keyin
+1162	qisman	ANI: pedestrians.gd M_BagWalk/M_Carry + bag/box (bor)

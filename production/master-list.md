@@ -130,9 +130,9 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 118. [Q] 6-band: chorrahalarda yo'l yuzasi birlashuvi (choklar ko'rinmasin) — XAR
 119. [Q] 12-band: lyuk qopqoqlari (yumaloq, kvadrat), yo'l sathidan biroz past/baland — XAR
 120. [Q] 13-band: yo'l chetidagi yomg'ir panjaralari (drain) ostida qorong'ilik — XAR
-121. [Q] 21-band: chorrahada to'xtash chizig'i va "STOP" yozuvi o'zbekcha — XAR
+121. [Q] 21-band: chorrahada to'xtash chizig'i va "STOP" yozuvi o'zbekcha — XAR (bajarildi)
 122. [Q] 22-band: burilish strelkalari bo'yalgan (o'chgan/yangi) — XAR
-123. [Q] 24-band: tunda yo'l chiziqlarining nur qaytarishi (fara yorug'ida) — XAR
+123. [Q] 24-band: tunda yo'l chiziqlarining nur qaytarishi (fara yorug'ida) — XAR (bajarildi)
 124. [Q] 46-band: chuqurlar (pothole) — mashina urilganda silkinish va ovoz — XAR
 125. [Q] 47-band: yamoq asfalt to'rtburchaklari, chekkasi qora bitum chizig'i — XAR
 126. [Q] 48-band: yomg'irdan keyin chuqurlarda ko'lmak, asta quriydi — XAR
@@ -152,7 +152,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 140. [Q] Yo'l turlari tekshiruvi: --roadcheck Shayxontohur uchun alohida hisobot (xato foizi) — XAR
 141. [Q] Har partiya uchun yo'l rasmlari to'plami: piyoda, haydovchi, osmondan (oldin/keyin) — XAR
 142. [K] Shayxontohurdagi barcha nomli ko'chalarni OSM ro'yxati bilan solishtirish: tushib qolgani yo'q — XAR
-143. [Q] Ko'cha nomi lavhalari (oq-ko'k) burchak uylarda, haqiqiy nomlar bilan — XAR
+143. [Q] Ko'cha nomi lavhalari (oq-ko'k) burchak uylarda, haqiqiy nomlar bilan — XAR (bajarildi)
 144. [Q] Uy raqami lavhalari darvoza va podyezdlarda — XAR
 145. [Z] Navoiy ko'chasi (keng prospekt) ko'rinishini real holatga moslash: tramvay izi yo'q, ajratgich — XAR
 146. [Z] Abdulla Qodiriy va Beruniy ko'chalari kesishmasini real chorraha shakliga — XAR
@@ -1021,7 +1021,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 970. [Q] Har model: LOD0/LOD1/LOD2, kolliziya shakli, g'ildirak markazlari — HAY
 971. [Q] Har model: ochiladigan eshiklar (4), kapot, bagaj — HAY
 972. [Q] Har model: rul aylanadi, spidometr va taxometr strelkalari ishlaydi — HAY
-973. [Q] Har model: fara, tormoz, povorotnik, orqa chiroqlar alohida material — HAY
+973. [Q] Har model: fara, tormoz, povorotnik, orqa chiroqlar alohida material — HAY (qisman)
 974. [Q] Har model: oynalar shaffof, salon ko'rinadi, ichida haydovchi o'tiradi — HAY
 975. [Q] Har model: bo'yoq ranglari palitrasi (Toshkentga xos: oq, kumush, qora, qizil) — HAY (bajarildi)
 976. [Q] Har model: chang va loy qatlami (shader), yuvilganda toza — HAY
@@ -1057,8 +1057,8 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1006. [Q] Orqa oynada stikerlar ("Ehtiyot bo'ling, bola bor" — 54-band) — HAY
 1007. [Q] Tonirovka darajasi (qonuniy chegara bilan, YPX tekshiradi) — HAY
 1008. [K] Neksus: o'yindagi o'lcham haqiqiy proportsiyaga mos — HAY (bajarildi)
-1009. [K] Neksus: salon va asboblar paneli — HAY (qisman)
-1010. [K] Neksus: tunda chiroqlar — HAY
+1009. [K] Neksus: salon va asboblar paneli — HAY (bajarildi)
+1010. [K] Neksus: tunda chiroqlar — HAY (bajarildi)
 1011. [K] Neksus: shikast holati — HAY
 1012. [K] Neksus: tezlik byudjeti (uchburchak, VRAM) — HAY
 1013. [K] Damoq: o'yindagi o'lcham haqiqiy proportsiyaga mos — HAY
@@ -1225,11 +1225,11 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1159. [Q] Oshxonada ovqat pishirish: kesish, aralashtirish, qozon osish — ANI
 1160. [Q] Supurish, gilam qoqish — ANI
 1161. [Q] Kir yoyish — ANI
-1162. [Q] Ko'tarish va olib yurish: sumka, quti, qop — ANI
+1162. [Q] Ko'tarish va olib yurish: sumka, quti, qop — ANI (qisman)
 1163. [Q] Arava itarish — ANI
 1164. [Q] Yugurish, sakrash, to'siqdan oshish (bor) — moslash — ANI (qisman)
-1165. [Q] Zinadan chiqish va tushish (oyoq pog'onaga to'g'ri tushadi — IK) — ANI
-1166. [Q] Qiyalikda yurish (relyef bilan) — oyoq IK — ANI
+1165. [Q] Zinadan chiqish va tushish (oyoq pog'onaga to'g'ri tushadi — IK) — ANI (qisman)
+1166. [Q] Qiyalikda yurish (relyef bilan) — oyoq IK — ANI (qisman)
 1167. [Q] Qo'l jangi zarbalari va himoya (bor) — o'yinchi va NPC — ANI (qisman)
 1168. [Q] Yiqilish va turish (ragdoll aralash) — ANI
 1169. [Q] Jarohatlangan yurish — ANI
@@ -1286,7 +1286,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1220. [Q] Yurish uslublari: shoshqaloq, sokin, keksa, bola, charchagan — ANI
 1221. [Q] Eshik tutqichiga qo'l to'g'ri tushishi (IK) — ANI
 1222. [Q] Narsa olishda qo'l narsaga yetishi (IK) — ANI
-1223. [Q] Bosh va ko'z yaqin turgan odamga yoki qiziq narsaga qaraydi — ANI
+1223. [Q] Bosh va ko'z yaqin turgan odamga yoki qiziq narsaga qaraydi — ANI (qisman)
 1224. [T] Qahramon burilganda oyoqlari joyida aylanishi (turn-in-place yo'q) — ANI
 1225. [T] Yugurishdan to'xtaganda keskin to'xtash (Run To Stop ishlatilmagan) — ANI
 
