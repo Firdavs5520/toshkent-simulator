@@ -396,6 +396,9 @@ func _boot() -> void:
 	elif "--maptest" in args:
 		await _map_test()
 		get_tree().quit()
+	elif "--animshots" in args:
+		await load("res://tools/anim/dxm_anim_shots.gd").run(self)
+		get_tree().quit()
 	elif "--intershots" in args:
 		await _inter_shots()
 	elif "--shots" in args:
