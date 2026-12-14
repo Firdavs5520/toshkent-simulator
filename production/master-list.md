@@ -26,7 +26,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 17. [Q] Uzoq binolar uchun impostor (tekis rasm) LOD, 400 m dan keyin — XAR
 18. [Q] Occlusion culling: katta devorlar va binolar uchun OccluderInstance3D — XAR
 19. [K] Kadr boshiga draw call soni: maqsad 2500 dan kam (Shayxontohur markazi, kunduz) — OYN
-20. [T] Trafik mashinalari soyalarini 40 m dan keyin o'chirish — HAY
+20. [T] Trafik mashinalari soyalarini 40 m dan keyin o'chirish — HAY (bajarildi)
 21. [Z] Daraxt MultiMesh larini blokka bo'lib, ko'rinmaganlarini butunlay yashirish — XAR
 22. [Q] Bir xil material uchun bitta ShaderMaterial nusxasi (material keshi) — dublikatlarni topuvchi --memreport bo'limi — OYN
 23. [T] Minimap qatlamini qayta qurish chastotasini o'lchash; tunda rang almashishda bitta qayta qurish — OYN
@@ -1012,11 +1012,11 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 
 ## O. Mashina modellari (tayyor litsenziyali) (964-1046, navbat 1)
 
-964. [Q] Neksus: sMoKi modeli (90006f59) — badgelarni olib tashlash, eshiklarni ajratish, salon qo'shish — HAY
-965. [Q] Damoq: ItsDiyor modeli (bf0bdb9b) — import, o'lcham, salon, badgelar yo'q — HAY
+964. [Q] Neksus: sMoKi modeli (90006f59) — badgelarni olib tashlash, eshiklarni ajratish, salon qo'shish — HAY (bajarildi)
+965. [Q] Damoq: ItsDiyor modeli (bf0bdb9b) — import, o'lcham, salon, badgelar yo'q — HAY (rad)
 966. [Q] Lochin: uzb_rx7 (99f15833) — teksturalash, poligon soddalashtirish (367k → 60k) — HAY
-967. [Q] Matis: 61be0476 yoki iamsolskin 6a1a6ff1 — kelib chiqishi tekshirilgandan keyin — HAY
-968. [Q] Har yangi model uchun litsenziya yozuvi CREDITS va o'yindagi kreditlar ekranida — HAY
+967. [Q] Matis: 61be0476 yoki iamsolskin 6a1a6ff1 — kelib chiqishi tekshirilgandan keyin — HAY (olindi:HAY)
+968. [Q] Har yangi model uchun litsenziya yozuvi CREDITS va o'yindagi kreditlar ekranida — HAY (qisman)
 969. [Q] Har modelda nomlar faqat bizniki: Neksus, Damoq, Uchqun, Matis, Kobra, Lochin — HAY
 970. [Q] Har model: LOD0/LOD1/LOD2, kolliziya shakli, g'ildirak markazlari — HAY
 971. [Q] Har model: ochiladigan eshiklar (4), kapot, bagaj — HAY
@@ -1028,7 +1028,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 977. [Q] Har model: davlat raqami joyi (old/orqa), O'zbekiston formatida o'z dizaynimiz — HAY
 978. [Q] Har model: oldin/keyin rasm to'plami (yon, old, orqa, salon) — HAY
 979. [Q] Gentra-ga o'xshash sedan uchun litsenziyali model qidirish (o'z nomi bilan) — HAY
-980. [Q] Spark-ga o'xshash kichik mashina uchun litsenziyali model (BHP3D rad etilgan) — HAY
+980. [Q] Spark-ga o'xshash kichik mashina uchun litsenziyali model (BHP3D rad etilgan) — HAY (olindi:HAY)
 981. [Q] Kobalt-ga o'xshash sedan — bepul variant topilmasa, Firdavsdan pullik ($92) uchun ruxsat so'rash — HAY
 982. [Q] Malibu-ga o'xshash katta sedan (Oqqush nomi bilan) — HAY
 983. [Q] Tracker/Captiva-ga o'xshash krossover (litsenziyasi aniq model) — HAY
@@ -1056,7 +1056,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1005. [Q] Mashina ichidagi mayda narsalar: tasbeh, osma hid, telefon ushlagich — HAY
 1006. [Q] Orqa oynada stikerlar ("Ehtiyot bo'ling, bola bor" — 54-band) — HAY
 1007. [Q] Tonirovka darajasi (qonuniy chegara bilan, YPX tekshiradi) — HAY
-1008. [K] Neksus: o'yindagi o'lcham haqiqiy proportsiyaga mos — HAY
+1008. [K] Neksus: o'yindagi o'lcham haqiqiy proportsiyaga mos — HAY (bajarildi)
 1009. [K] Neksus: salon va asboblar paneli — HAY
 1010. [K] Neksus: tunda chiroqlar — HAY
 1011. [K] Neksus: shikast holati — HAY
@@ -1092,9 +1092,9 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1041. [K] Oqqush: shikast holati — HAY
 1042. [K] Oqqush: tezlik byudjeti (uchburchak, VRAM) — HAY
 1043. [T] Mashina salonida haydovchi oyoqlari pedallarga to'g'ri kelmasligi — HAY
-1044. [T] Mashina oynalari ichkaridan ko'rinmasligi (bir tomonli yuza) — HAY
+1044. [T] Mashina oynalari ichkaridan ko'rinmasligi (bir tomonli yuza) — HAY (bajarildi)
 1045. [T] Mashina soyasi g'ildiraklar ostida yo'q (AO dog'i yetishmaydi) — HAY
-1046. [O] Kod ichida qolgan haqiqiy model nomlari (Nexia, Gentra, Spark...) — faqat bizning nomlar — HAY
+1046. [O] Kod ichida qolgan haqiqiy model nomlari (Nexia, Gentra, Spark...) — faqat bizning nomlar — HAY (bajarildi)
 
 ## P. Haydash fizikasi va yordamchilar (1047-1075, navbat 1)
 

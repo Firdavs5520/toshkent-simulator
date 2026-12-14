@@ -1,2 +1,11 @@
 # Master ro'yxat holati. Qator: raqam<TAB>holat<TAB>izoh. Holatlar: yangi, olindi:<EGA>, qisman, bajarildi, rad.
 # Threadlar o'z bandini olganda va bitirganda shu yerga yozadi, keyin: python3 tools/masterlist/build.py
+964	bajarildi	PR 49 (sMoKi Neksus, eshiklar, salon, rang maskasi)
+965	rad	ItsDiyor Damas GTA rig nomlari (door_lf_ok, chassis_alpha): GTA mod eksporti
+967	olindi:HAY	iamsolskin rad (qayta yuklangan glTF); 61be0476 Chrome orqali yuklanadi
+980	olindi:HAY	BHP3D rad (GTA SA modi)
+20	bajarildi	PR (osm_traffic shadows <40 m)
+1046	bajarildi	PR (only LOGO_WORDS filter keeps brand words)
+1044	bajarildi	PR (glb glass doubleSided, Kobra solid glass)
+1008	bajarildi	PR 49 (L 4.48 W 1.66)
+968	qisman	Neksus CREDITS.txt (PR 49)
