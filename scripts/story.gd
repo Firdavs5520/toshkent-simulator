@@ -328,9 +328,11 @@ func ask(q_lines: Array, a: String, b: String, cb: Callable) -> void:
 	say(q_lines, func():
 		dialog_open = true
 		box.visible = true
-		name_l.text = "TANLOV"
+		# savol matni ko'rinib tursin (narx, shart): oxirgi gap tanlov ustida qoladi
+		var last: Array = q_lines.back() if not q_lines.is_empty() else []
+		name_l.text = String(last[0]).to_upper() if last.size() > 1 else "TANLOV"
 		role_l.text = ""
-		text_l.text = "Nima qilasiz?"
+		text_l.text = String(last[1]) if last.size() > 1 else "Nima qilasiz?"
 		text_l.visible_ratio = 1.0
 		for i in 2:
 			var idx := i

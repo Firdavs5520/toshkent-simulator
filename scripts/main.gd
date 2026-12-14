@@ -405,6 +405,8 @@ func _boot() -> void:
 		_ny_shot()
 	elif "--streetshots" in args:
 		_street_shots()
+	elif "--haggletest" in args:
+		_haggle_test()
 	elif "--bazaarshots" in args:
 		_bazaar_shots()
 	elif "--placeshots" in args:
@@ -1871,7 +1873,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		if _poi_near != "" and interiors.has_room(_poi_near) and mode == "foot":
 			interiors.enter(_poi_near)
 			return
-		if life.pay_gang() or econ.change_tire() or acts.interact() or transport.interact() or places.interact() or crime.interact() or world.interact() or story.interact():
+		if life.pay_gang() or econ.change_tire() or (bazaar != null and bazaar.interact()) or acts.interact() or transport.interact() or places.interact() or crime.interact() or world.interact() or story.interact():
 			return
 		if _poi_near != "":
 			menus.open_shop(_poi_near)
@@ -2115,6 +2117,8 @@ func _check_poi() -> void:
 			_poi_near = pz["id"]
 			prompt = interiors.door_prompt(_poi_near) if interiors.has_room(_poi_near) else "E: " + POI_ACTIONS.get(pz["id"], pz["name"])
 			break
+	if prompt == "" and bazaar != null:
+		prompt = bazaar.prompt(pp)
 	if prompt == "":
 		prompt = acts.prompt(pp)
 	if prompt == "":
@@ -2126,8 +2130,11 @@ func _check_poi() -> void:
 	if prompt == "":
 		prompt = world.prompt(pp)
 	if prompt == "" and mode == "foot" and world.near_cart(pp):
-		_poi_near = "somsa"
-		prompt = "E: somsa sotib olish"
+		if world.cart_queue_busy(pp):
+			prompt = "E: navbatga turish" if world._q_cart < 0 else ""
+		else:
+			_poi_near = "somsa"
+			prompt = "E: somsa sotib olish"
 	if prompt == "" and mode == "foot" and foot.position.distance_to(car.position) < 4.5:
 		prompt = "F: " + Lang.t("Mashinaga o'tirish")
 	hud.set_prompt(prompt)
@@ -2835,6 +2842,58 @@ func _street_shots() -> void:
 		for ch in n.get_children():
 			if ch.has_meta("ap"):
 				print("  anim ", (ch.get_meta("ap") as AnimationPlayer).current_animation, " ", ch.position)
+	get_tree().quit()
+
+## Bozorda savdolashish (57) va somsa navbati (59) tekshiruvi; /tmp/haggle_0.png, /tmp/queue_0.png
+func _haggle_test() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 12.5
+	state.money = 500000
+	_update_env(true)
+	_exit_car()
+	await get_tree().create_timer(2.0).timeout
+	var st: Dictionary = bazaar.stalls[0]
+	var r: Node3D = st["root"]
+	foot.global_position = r.global_transform * Vector3(0, 0, 1.5)
+	await get_tree().create_timer(1.0).timeout
+	print("HAGGLE prompt: ", bazaar.prompt(foot.global_position))
+	var m0: int = state.money
+	print("HAGGLE start: ", bazaar.interact())
+	for step in 3:
+		for k in 40:
+			await get_tree().process_frame
+			if story.choice_box.get_child_count() > 0:
+				break
+			if k % 5 == 4:
+				story._next()
+		print("HAGGLE price: ", bazaar._haggle.get("price"), " tries ", bazaar._haggle.get("tries"))
+		if step == 0:
+			await get_tree().create_timer(0.6).timeout
+			await _shot("/tmp/haggle_0.png")
+		var idx := 0 if step < 2 else 1
+		if story.choice_box.get_child_count() > idx:
+			(story.choice_box.get_child(idx) as BaseButton).pressed.emit()
+		await get_tree().create_timer(0.3).timeout
+	print("HAGGLE paid: ", m0 - int(state.money))
+	# somsa navbati
+	if not world.carts.is_empty():
+		var c: Vector2 = world.carts[0]
+		foot.global_position = Vector3(c.x, 0, c.y + 2.4)
+		await get_tree().create_timer(2.6).timeout
+		print("QUEUE len: ", world._queues.get(0, {}).get("nodes", []).size(), " prompt busy ", world.cart_queue_busy(foot.global_position))
+		print("QUEUE join: ", world.interact())
+		free_cam = true
+		cam.global_position = Vector3(c.x + 5, 1.8, c.y + 4)
+		cam.look_at(Vector3(c.x, 1.0, c.y + 1.5), Vector3.UP)
+		await get_tree().create_timer(0.5).timeout
+		await _shot("/tmp/queue_0.png")
+		for k in 30:
+			await get_tree().create_timer(1.0).timeout
+			if menus.any_open():
+				break
+		print("QUEUE shop open: ", menus.any_open())
+	print("HAGGLETEST DONE")
 	get_tree().quit()
 
 func _bazaar_shots() -> void:

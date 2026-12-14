@@ -5,6 +5,7 @@ const SpikeLog = preload("res://scripts/spike_log.gd")
 ## savdolashadi. Yaqinlashsangiz, gaplari tepasida ko'rinadi (ko'cha tilida).
 
 const Humanoid = preload("res://scripts/humanoid.gd")
+const UI = preload("res://scripts/ui_kit.gd")
 
 var C := Vector3(360, 0, 360)   # haqiqiy xaritada Chorsu gumbazi yoniga ko'chiriladi
 var main
@@ -231,7 +232,7 @@ func _stall(p: Vector3, out: Vector3, row: Array) -> void:
 	board.modulate = Color(0.1, 0.1, 0.12)
 	board.outline_size = 0
 	board.position = Vector3(-1.2, 1.55, 0.72)
-	board.rotation.z = _rng.randf_range(-0.07, 0.07)
+	board.rotation = Vector3(0, PI, _rng.randf_range(-0.07, 0.07))   # xaridor tomonidan to'g'ri o'qilsin
 	board.width = 620
 	board.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var bg := StandardMaterial3D.new()
@@ -251,6 +252,7 @@ func _stall(p: Vector3, out: Vector3, row: Array) -> void:
 		an = "M_HandRaise"
 	Humanoid.play(n, an)
 	people.append({"node": n, "anims": [an, "M_Wave", "M_Count"], "lines": SELLER_LINES, "who": "Sotuvchi", "bubble": null, "t": _rng.randf_range(2, 9), "said": 0.0})
+	stalls.append({"root": root, "kind": String(row[0]), "seller": n})
 
 ## Shahar detali 56: ziravor uyumlari: tog'oralarda rangli konuslar (qizil qalampir, sariq
 ## zarchava, jigarrang zira, to'q sariq paprika, yashil reyhon), ustida mayda chang.
@@ -317,6 +319,103 @@ func _spices(parent: Node3D) -> void:
 ## Shahar detali 60: kechqurun rastalar brezent bilan yopiladi (19:30 dan 7:00 gacha).
 var _tarps: Array = []
 var _closed := false
+## Rastalar: {root, kind, seller} — savdolashish uchun (shahar detali 57)
+var stalls: Array = []
+var _haggle := {}        # joriy savdo: {stall, price, base, tries}
+
+## Mahsulot: [ko'rsatma nomi, birlik, asosiy narx so'm, ovqat +, kuch +]
+const GOODS := {
+	"qovun": ["Qovun", "donasi", 18000, 30.0, 0.0], "tarvuz": ["Tarvuz", "donasi", 22000, 30.0, 5.0],
+	"anor": ["Anor", "kilosi", 25000, 15.0, 5.0], "pomidor": ["Pomidor", "kilosi", 12000, 10.0, 0.0],
+	"non": ["Patir non", "donasi", 6000, 20.0, 0.0], "ziravor": ["Osh ziravori", "100 grami", 9000, 0.0, 0.0],
+}
+const HAGGLE_OK := ["Mayli, siz uchun %s!", "Bo'pti, %s, faqat boshqalarga aytmang!", "Xo'p, %s. Baraka bersin!"]
+const HAGGLE_NO := ["Arzon bo'lmaydi, uka, o'zim zo'rg'a olib kelyapman.", "Bu narxda hech kim bermaydi, aylanib keling!",
+	"Insof bilan aytyapman, bundan tushmaydi."]
+
+## Yaqinda ochiq rasta bo'lsa: savdolashish taklifi.
+func prompt(p: Vector3) -> String:
+	if _closed or main.mode != "foot":
+		return ""
+	var st := _stall_near(p)
+	if st.is_empty():
+		return ""
+	return "E: " + String(GOODS[st["kind"]][0]) + " olish (savdolashish)"
+
+func _stall_near(p: Vector3) -> Dictionary:
+	if p.distance_to(C) > 90.0:
+		return {}
+	for st in stalls:
+		var r: Node3D = st["root"]
+		var front := r.global_transform * Vector3(0, 0, 1.5)
+		if Vector2(front.x, front.z).distance_to(Vector2(p.x, p.z)) < 1.8:
+			return st
+	return {}
+
+func interact() -> bool:
+	var p: Vector3 = main.player_pos()
+	if prompt(p) == "" or main.story == null or main.story.dialog_open:
+		return false
+	var st := _stall_near(p)
+	var g: Array = GOODS[st["kind"]]
+	var base: int = main.econ.price(int(g[2]))
+	# sotuvchi avval biroz qimmat aytadi
+	var start := int(round(base * _rng.randf_range(1.15, 1.35) / 500.0)) * 500
+	_haggle = {"stall": st, "price": start, "base": base, "tries": 0}
+	var seller: Node3D = st["seller"]
+	Humanoid.play(seller, "M_Wave")
+	_offer(["Sotuvchi", "Kelin, aka, %s %s — %s so'm! Arzon beraman!" % [String(g[0]).to_lower(), g[1], UI.fmt(start)]])
+	return true
+
+func _offer(line: Array) -> void:
+	var g: Array = GOODS[_haggle["stall"]["kind"]]
+	var pr: int = _haggle["price"]
+	var a := "Arzonroq qiling" if int(_haggle["tries"]) < 3 else "Kerak emas"
+	main.story.ask([line], a, "Olaman: %s" % UI.fmt(pr), func(i: int):
+		if i == 1:
+			_buy()
+		elif int(_haggle["tries"]) >= 3:
+			main.hud.overhear("Sotuvchi", "Mayli, yana keling!")
+		else:
+			_try_haggle())
+
+func _try_haggle() -> void:
+	_haggle["tries"] = int(_haggle["tries"]) + 1
+	var seller: Node3D = _haggle["stall"]["seller"]
+	var pr: int = _haggle["price"]
+	var floor_p := int(_haggle["base"]) * 0.85
+	# har urinishda ko'nish ehtimoli kamayadi; tannarxdan pastga tushmaydi
+	var chance := 0.75 - 0.18 * float(_haggle["tries"] - 1)
+	if pr > floor_p and _rng.randf() < chance:
+		var np := int(maxf(floor_p, pr * _rng.randf_range(0.86, 0.93)) / 500.0) * 500
+		_haggle["price"] = np
+		Humanoid.play(seller, "M_Agree")
+		if main.snd:
+			main.snd.play("cash", -14.0)
+		_offer(["Sotuvchi", HAGGLE_OK[_rng.randi() % HAGGLE_OK.size()] % (UI.fmt(np) + " so'm")])
+	else:
+		Humanoid.play(seller, "M_No" if Humanoid.has_anim(seller, "M_No") else "M_Dismiss")
+		var last: String = "Bo'ldi, aka, bu oxirgi narx!" if int(_haggle["tries"]) >= 3 else HAGGLE_NO[_rng.randi() % HAGGLE_NO.size()]
+		_haggle["tries"] = maxi(int(_haggle["tries"]), 3) if int(_haggle["tries"]) >= 2 else _haggle["tries"]
+		_offer(["Sotuvchi", last])
+
+func _buy() -> void:
+	var st = main.state
+	var g: Array = GOODS[_haggle["stall"]["kind"]]
+	var pr: int = _haggle["price"]
+	if st.money < pr:
+		main.hud.toast("Pul yetmaydi", Color(1, 0.5, 0.35))
+		return
+	st.add_money(-pr, "Chorsu: " + String(g[0]))
+	st.hunger = minf(100.0, float(st.hunger) + float(g[3]))
+	st.energy = minf(100.0, float(st.energy) + float(g[4]))
+	var saved := int(_haggle["base"] * 1.25) - pr
+	Humanoid.play(_haggle["stall"]["seller"], "M_Thanks" if Humanoid.has_anim(_haggle["stall"]["seller"], "M_Thanks") else "M_Agree")
+	main.hud.overhear("Sotuvchi", "Baraka toping! Yana keling!")
+	if int(_haggle["tries"]) > 0 and saved > 0:
+		main.econ.event("haggle")
+		main.hud.toast("Savdolashdingiz: %s so'm tejaldi" % UI.fmt(saved), UI.GOLD)
+	st.message("Chorsu bozori", "Chek: %s — %s so'm. Rahmat!" % [String(g[0]), UI.fmt(pr)])
 func _tarp(parent: Node3D) -> Node3D:
 	var t := Node3D.new()
 	var m := StandardMaterial3D.new()
