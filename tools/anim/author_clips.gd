@@ -308,7 +308,7 @@ func clips() -> Array:
 			{"t": 1.1, "r": Vector3(-0.08, 1.24, 0.26), "rdir": Vector3(0.6, 0.7, 0.2), "rn": Vector3(0, 0.2, -1), "lean": 0.0, "hpitch": 26.0},
 			{"t": 2.0, "rw": 1.0, "r": Vector3(-0.08, 1.24, 0.26), "hpitch": 25.0},
 			{"t": 2.6, "rw": 0.0, "r": rest_r, "rdir": down, "rn": Vector3(1, 0, 0), "hpitch": 0.0}]},
-	] + sit_clips() + greet_clips() + daily_clips()
+	] + sit_clips() + greet_clips() + daily_clips() + work_clips()
 
 ## Chordona: so'ri ustida oyoqlarni chalishtirib o'tirish. Odam ildizi so'ri yuzasida (y=0).
 ## Tos M_Sit dan 0.37 m past; stol klipidagi qo'l nishonlari ham shuncha pastga (xontaxta ~0.37 m).
@@ -490,4 +490,54 @@ func daily_clips() -> Array:
 			({"t": 0.0} as Dictionary).merged(umb),
 			{"t": 3.0, "hyaw": 12.0, "hpitch": -6.0},
 			{"t": 6.0, "hyaw": 0.0, "hpitch": 0.0}]},
+	]
+
+## Ish harakatlari (ANI 1193, 1195, 1196, 1215): muhr bosish, tarozi, ziravor, osh aralashtirish.
+func work_clips() -> Array:
+	var ldn := Vector3(-0.3, -1, 0)
+	var paper_l := {"lw": 1.0, "l": Vector3(0.17, 0.8, 0.36), "ldir": Vector3(-0.3, -0.25, 1), "ln": ldn, "lgrip": 0.15}
+	var fist := {"rdir": Vector3(0.25, 0.1, 1.0), "rn": Vector3(1, 0, 0), "rgrip": 1.0}
+	var stall_l := {"lw": 1.0, "l": Vector3(0.16, 1.0, 0.3), "ldir": Vector3(-0.3, -0.3, 1), "ln": ldn, "lgrip": 0.2}
+	return [
+		# Xodim hujjatga muhr bosadi: avval yostiqchaga, keyin qog'ozga ikki marta (stol 0.75)
+		{"name": "O_Muhr", "len": 3.4, "base": "M_Sit", "keys": [
+			({"t": 0.0, "rw": 1.0, "r": Vector3(-0.26, 0.95, 0.34), "hpitch": 24.0, "lean": 8.0} as Dictionary).merged(fist).merged(paper_l),
+			{"t": 0.5, "r": Vector3(-0.27, 0.885, 0.38)},
+			{"t": 0.7, "r": Vector3(-0.27, 0.885, 0.38)},
+			{"t": 1.2, "r": Vector3(-0.06, 1.0, 0.4)},
+			{"t": 1.45, "r": Vector3(-0.05, 0.885, 0.42), "hpitch": 28.0},
+			{"t": 1.65, "r": Vector3(-0.05, 0.885, 0.42)},
+			{"t": 1.95, "r": Vector3(-0.05, 0.97, 0.41)},
+			{"t": 2.2, "r": Vector3(-0.05, 0.885, 0.42)},
+			{"t": 2.4, "r": Vector3(-0.05, 0.885, 0.42)},
+			{"t": 3.0, "r": Vector3(-0.24, 0.95, 0.34), "hpitch": 20.0},
+			{"t": 3.4, "rw": 1.0, "r": Vector3(-0.26, 0.95, 0.34), "hpitch": 24.0}]},
+		# Sotuvchi tarozida tortadi: narsani pallaga qo'yadi, ko'rsatkichga qaraydi, qo'shib-olib tenglaydi (rasta 0.85)
+		{"name": "O_Tarozi", "len": 4.6, "loop": true, "keys": [
+			{"t": 0.0, "rw": 1.0, "lw": 1.0, "r": Vector3(-0.20, 1.03, 0.21), "rdir": Vector3(0.3, -0.5, 1), "rn": Vector3(0.3, -1, 0), "rgrip": 0.5,
+				"l": Vector3(0.20, 1.03, 0.21), "ldir": Vector3(-0.3, -0.5, 1), "ln": ldn, "lgrip": 0.5, "hpitch": 22.0, "lean": 8.0, "hyaw": 0.0},
+			{"t": 0.8, "l": Vector3(0.08, 1.01, 0.37), "r": Vector3(-0.08, 1.01, 0.37), "lean": 14.0},
+			{"t": 1.2, "l": Vector3(0.09, 1.03, 0.35), "r": Vector3(-0.09, 1.03, 0.35)},
+			{"t": 1.8, "l": Vector3(0.20, 1.03, 0.21), "r": Vector3(-0.22, 1.03, 0.21), "lean": 8.0, "hyaw": 10.0, "hpitch": 28.0},
+			{"t": 2.6, "r": Vector3(-0.30, 1.01, 0.29), "hyaw": -10.0},
+			{"t": 3.1, "r": Vector3(-0.07, 1.04, 0.36), "rgrip": 0.8, "hyaw": 6.0},
+			{"t": 3.6, "r": Vector3(-0.20, 1.03, 0.21), "rgrip": 0.5, "hyaw": 10.0, "hpitch": 26.0},
+			{"t": 4.6, "r": Vector3(-0.20, 1.03, 0.21), "l": Vector3(0.20, 1.03, 0.21), "hyaw": 0.0, "hpitch": 22.0}]},
+		# Ziravorni qoshiqda paketga soladi: chap qo'lda ochiq paket, o'ng qo'l tovoqdan oladi
+		{"name": "O_Ziravor", "len": 3.6, "loop": true, "keys": [
+			({"t": 0.0, "rw": 1.0, "r": Vector3(-0.16, 1.00, 0.37), "rdir": Vector3(0.4, -0.6, 0.8), "rn": Vector3(0.3, -1, 0), "rgrip": 0.8, "hpitch": 26.0, "lean": 12.0} as Dictionary).merged(stall_l),
+			{"t": 0.6, "r": Vector3(-0.14, 0.98, 0.41)},
+			{"t": 1.0, "r": Vector3(-0.12, 1.03, 0.38), "rdir": Vector3(0.5, -0.2, 0.8)},
+			{"t": 1.8, "r": Vector3(0.06, 1.10, 0.31), "rdir": Vector3(0.7, -0.1, 0.6), "hyaw": 8.0},
+			{"t": 2.3, "r": Vector3(0.07, 1.10, 0.31), "rdir": Vector3(0.8, -0.6, 0.2), "rn": Vector3(0.2, -0.4, -0.9)},
+			{"t": 2.6, "r": Vector3(0.06, 1.10, 0.31), "rdir": Vector3(0.8, -0.6, 0.2)},
+			{"t": 3.6, "r": Vector3(-0.16, 1.00, 0.37), "rdir": Vector3(0.4, -0.6, 0.8), "rn": Vector3(0.3, -1, 0), "hyaw": 0.0}]},
+		# Oshpaz katta kapgir bilan qozonda osh aralashtiradi: o'ng qo'l dastada, aylana harakat
+		{"name": "O_OshKapgir", "len": 3.2, "loop": true, "keys": [
+			({"t": 0.0, "rw": 1.0, "r": Vector3(0.00, 1.12, 0.30), "lw": 0.0,
+				"hpitch": 30.0, "lean": 20.0, "twist": 0.0} as Dictionary).merged(fist),
+			{"t": 0.8, "r": Vector3(0.07, 1.10, 0.35), "lean": 20.0, "twist": 6.0},
+			{"t": 1.6, "r": Vector3(0.02, 1.08, 0.38), "lean": 22.0, "twist": 0.0},
+			{"t": 2.4, "r": Vector3(-0.07, 1.10, 0.34), "lean": 20.0, "twist": -6.0},
+			{"t": 3.2, "r": Vector3(0.00, 1.12, 0.30), "lean": 20.0, "twist": 0.0}]},
 	]

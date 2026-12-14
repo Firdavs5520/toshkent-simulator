@@ -6,8 +6,10 @@ const Humanoid = preload("res://scripts/humanoid.gd")
 const CLIPS := ["O_Salom", "O_GiveDoc", "O_TakeCard", "O_CardTap", "O_Finger", "O_Sign", "O_PhotoPose", "O_WaitBoard", "O_TicketLook",
 	"O_Chordona", "O_ChoyQuy", "O_ChoyQuyC", "O_EatSpoon", "O_EatSpoonC", "O_NonSindir", "O_NonSindirC", "O_Choy", "O_ChoyC", "O_Fotiha", "O_FotihaC",
 	"O_SalomKeksa", "O_QolBerish", "O_Chaqir", "O_Yoq", "O_Savdo",
-	"O_QolIshqa", "O_PeshonaArt", "O_Kitob", "O_KitobSit", "O_SoyabonWalk", "O_SoyabonTur"]
-const LOOPS := ["O_Sign", "O_PhotoPose", "O_WaitBoard", "O_Chordona", "O_EatSpoon", "O_EatSpoonC", "O_Choy", "O_ChoyC", "O_Chaqir", "O_QolIshqa", "O_Kitob", "O_KitobSit", "O_SoyabonWalk", "O_SoyabonTur"]
+	"O_QolIshqa", "O_PeshonaArt", "O_Kitob", "O_KitobSit", "O_SoyabonWalk", "O_SoyabonTur",
+	"O_Muhr", "O_Tarozi", "O_Ziravor", "O_OshKapgir"]
+const LOOPS := ["O_Sign", "O_PhotoPose", "O_WaitBoard", "O_Chordona", "O_EatSpoon", "O_EatSpoonC", "O_Choy", "O_ChoyC", "O_Chaqir", "O_QolIshqa", "O_Kitob", "O_KitobSit", "O_SoyabonWalk", "O_SoyabonTur",
+	"O_Tarozi", "O_Ziravor", "O_OshKapgir"]
 const TABLE_TOP := 0.75      # kafe stoli (interiors.gd _chair table y 0.78)
 const XONTAXTA := 0.37       # so'ri yuzasidan xontaxta (city.gd choyxona)
 const COUNTER_TOP := 1.145   # DXM peshtaxtasi (interiors.gd _build_dxm)
@@ -96,5 +98,8 @@ func _init() -> void:
 		check(cp.y > head.y + 0.15 and Vector2(cp.x - head.x, cp.z - head.z).length() < 0.3,
 			"soyabon %.1fs: gumbaz boshdan tepada %.2f > %.2f, yonga %.2f" % [t, cp.y, head.y, Vector2(cp.x - head.x, cp.z - head.z).length()])
 		u.free()
+	# muhr qog'ozga tegadi: musht stol ustida muhr balandligida (ANI 1215)
+	var mh := hand_at(p, "O_Muhr", 1.55)
+	check(mh.y > TABLE_TOP + 0.1 and mh.y < TABLE_TOP + 0.17 and mh.z > 0.3, "muhr stolga tegadi: bilak %.2f (stol %.2f)" % [mh.y, TABLE_TOP])
 	print("RESULT fails=%d" % fails)
 	quit()
