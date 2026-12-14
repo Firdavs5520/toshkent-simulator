@@ -1021,7 +1021,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 970. [Q] Har model: LOD0/LOD1/LOD2, kolliziya shakli, g'ildirak markazlari — HAY
 971. [Q] Har model: ochiladigan eshiklar (4), kapot, bagaj — HAY
 972. [Q] Har model: rul aylanadi, spidometr va taxometr strelkalari ishlaydi — HAY
-973. [Q] Har model: fara, tormoz, povorotnik, orqa chiroqlar alohida material — HAY
+973. [Q] Har model: fara, tormoz, povorotnik, orqa chiroqlar alohida material — HAY (qisman)
 974. [Q] Har model: oynalar shaffof, salon ko'rinadi, ichida haydovchi o'tiradi — HAY
 975. [Q] Har model: bo'yoq ranglari palitrasi (Toshkentga xos: oq, kumush, qora, qizil) — HAY (bajarildi)
 976. [Q] Har model: chang va loy qatlami (shader), yuvilganda toza — HAY
@@ -1058,7 +1058,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1007. [Q] Tonirovka darajasi (qonuniy chegara bilan, YPX tekshiradi) — HAY
 1008. [K] Neksus: o'yindagi o'lcham haqiqiy proportsiyaga mos — HAY (bajarildi)
 1009. [K] Neksus: salon va asboblar paneli — HAY (bajarildi)
-1010. [K] Neksus: tunda chiroqlar — HAY
+1010. [K] Neksus: tunda chiroqlar — HAY (bajarildi)
 1011. [K] Neksus: shikast holati — HAY
 1012. [K] Neksus: tezlik byudjeti (uchburchak, VRAM) — HAY
 1013. [K] Damoq: o'yindagi o'lcham haqiqiy proportsiyaga mos — HAY

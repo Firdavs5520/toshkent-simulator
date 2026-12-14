@@ -43,3 +43,5 @@
 337	bajarildi	PR 51 (gaz quvuri + hisoblagich har uyda), darvoza ustidan U-quvur
 1009	bajarildi	PR 56 + A-pillar fix (Kobra salon, clean paint, clear glass)
 975	bajarildi	osm_traffic OWN_COLS (oq, kumush, qora, kulrang, qizil)
+1010	bajarildi	PR 60 (auto headlights night/rain/fog, brake light)
+973	qisman	PR 60 (head spot + brake glow light; lamp meshes not emissive yet)

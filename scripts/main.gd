@@ -2955,9 +2955,13 @@ func _kobra_shots() -> void:
 			tag = a.substr(6)
 		if a.begins_with("--car="):
 			ci = int(a.substr(6))
+	var hr := 15.0
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--hour="):
+			hr = float(a.substr(7))     # tungi faralarni tekshirish uchun
 	start_game(3, true)
 	state.tut = 5
-	state.hour = 15.0
+	state.hour = hr
 	_update_env(true)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	car.set_spec(ci, {})
