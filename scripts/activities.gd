@@ -159,7 +159,8 @@ func wash(wax: bool) -> bool:
 		t["wax"] = true
 		st.tuning[st.car] = t
 	_paint_mats.clear()
-	apply_dirt()
+	if main.car != null:
+		apply_dirt()
 	main.econ.event("wash")
 	return true
 
@@ -167,6 +168,11 @@ func wash(wax: bool) -> bool:
 
 func _new_day() -> void:
 	var st = main.state
+	# turgan mashinaga ham har kuni chang qo'nadi (1092): shamolli/quruq kunda ko'proq, yomg'ir yuvmaydi
+	for c in st.owned:
+		st.dirt[c] = minf(1.0, float(st.dirt.get(c, 0.0)) + (0.035 if main.weather.weather == "Ochiq" else 0.02))
+	if main.car != null:
+		apply_dirt()
 	var d: int = (int(st.day) - 1) % 40
 	var old := holiday
 	holiday = HOLIDAYS.get(d, "")

@@ -15,6 +15,7 @@ const SignPad = preload("res://scripts/sign_pad.gd")
 const MetroStation = preload("res://scripts/metro_station.gd")
 const HomeFlat = preload("res://scripts/home_flat.gd")
 const ShayxRooms = preload("res://scripts/shayx_rooms.gd")
+const CarPlaces = preload("res://scripts/car_places.gd")
 const ServiceFlows = preload("res://scripts/service_flows.gd")
 
 const BASE := Vector3(16000, 0, 16000)
@@ -53,6 +54,9 @@ const ROOMS := {
 	"chorsu_ichi": {"t": "Chorsu bozori (gumbaz ichi)", "k": "chorsu", "w": 40.0, "d": 40.0, "h": [5, 19], "slot": 17},
 	"nonvoy": {"t": "Tandir non (guzar)", "k": "nonvoy", "w": 10.0, "d": 9.0, "h": [5, 20], "slot": 18},
 	"guzar_choy": {"t": "Guzar choyxonasi", "k": "guzar_choy", "w": 14.0, "d": 12.0, "h": [6, 23], "slot": 19},
+	# mashina xizmati (car_places.gd, haydash threadi): OSM car_repair / car_wash joylarida
+	"tuning": {"t": "Avtoservis \"Usta Bahrom\"", "k": "car_place", "w": 14.0, "d": 16.0, "h": [8, 20], "slot": 20},
+	"moyka": {"t": "Avtomoyka \"Toza\"", "k": "car_place", "w": 10.0, "d": 14.0, "h": [7, 23], "slot": 21},
 }
 
 const MONTHS := ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"]
@@ -885,6 +889,8 @@ func _build(id: String) -> void:
 			HomeFlat.build(self)
 		"chorsu", "nonvoy", "guzar_choy":
 			ShayxRooms.build(self, id, w, d)
+		"car_place":
+			CarPlaces.build(self, id, w, d)
 		"metro":
 			metro = MetroStation.new()
 			room.add_child(metro)
@@ -898,6 +904,9 @@ func _build(id: String) -> void:
 func _on_enter(id: String) -> void:
 	if ShayxRooms.has(id):
 		ShayxRooms.on_enter(self, id)
+		return
+	if CarPlaces.has(id):
+		CarPlaces.on_enter(self, id)
 		return
 	match id:
 		"dxm":
