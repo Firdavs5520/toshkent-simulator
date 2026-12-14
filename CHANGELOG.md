@@ -1,5 +1,10 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.27 (2026-12-14)
+- Tab tugmasini bosib tursangiz shisha g'ildirak ochiladi, o'yin sekinlashadi: telefon, xarita, hujjatlar, hamyon, foto, radio. Sichqoncha bilan tanlab qo'yib yuborasiz. Qisqa bosish telefonni ochadi.
+- Mashinada urilganda spidometr yonida mashinaning ustdan ko'rinishi chiqadi: qayeri urilgani qizil yonadi, shikast foizi, teshik g'ildirak.
+- Taksida ishlaganda tepada bitta qator: narx va qolgan masofa. Marshrutka va metroda: keyingi bekat.
+
 ## v0.9.26 (2026-12-14)
 - Avtobus bekatlarida LED tablo: qaysi avtobus necha daqiqada kelishi ("67 · 3 DAQ", "KELYAPTI"); kechasi "REYS YO'Q".
 - Bekat oynasida yo'nalishlar jadvali: har yo'nalish necha daqiqada bir yurishi va ish vaqti.
