@@ -123,8 +123,8 @@ func _room() -> void:
 	key.light_energy = 1.35
 	key.shadow_enabled = true
 	key.shadow_blur = 2.5
-	key.shadow_bias = 0.03
-	key.shadow_normal_bias = 1.6
+	key.shadow_bias = 0.08
+	key.shadow_normal_bias = 3.0
 	key.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	key.directional_shadow_max_distance = 8.0
 	world.add_child(key)
