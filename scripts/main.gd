@@ -1468,6 +1468,7 @@ func start_game(slot: int, fresh: bool) -> void:
 		# Ko'zgu sozlamasi (creator.gd) yoki odatiy qahramon
 		state.hero = Hero.sanitize(pending_hero) if not pending_hero.is_empty() else Hero.default_hero()
 		pending_hero = {}
+		state.weight = 75.0 + float(state.hero["body"]["weight"]) * 25.0   # Ko'zgu vazni = o'yindagi vazn
 	elif not state.hero.is_empty():
 		state.hero = Hero.sanitize(state.hero)
 	foot.set_hero(state.hero)

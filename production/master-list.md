@@ -1199,7 +1199,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1136. [Q] Qahramon yaratishda yorug'lik: studiya va ko'cha (oldindan ko'rish) — QAH (qisman)
 1137. [Q] Tanlangan kiyim va soch o'yin boshida qarindosh uyida oynada ko'rinadi — QAH (olindi:QAH)
 1138. [Q] Qahramonni keyin o'zgartirish faqat sartarosh, kiyim do'koni, sport zali orqali (realistik) — QAH (qisman)
-1139. [Q] Gavda sport zalida o'zgaradi (asta-sekin) — QAH (olindi:QAH)
+1139. [Q] Gavda sport zalida o'zgaradi (asta-sekin) — QAH (bajarildi)
 1140. [Q] Qahramon yaratish tezligi: 1 soniyadan kam yangilanish har slayderda — QAH (bajarildi)
 
 ## T. Animatsiyalar (o'zimiz va bake qilingan kutubxona) (1141-1225, navbat 5)
