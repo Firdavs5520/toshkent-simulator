@@ -2,6 +2,7 @@ extends Node3D
 const PedLife = preload("res://scripts/ped_life.gd")
 const Uniforms = preload("res://scripts/uniforms.gd")
 const SpikeLog = preload("res://scripts/spike_log.gd")
+const Hero = preload("res://scripts/hero.gd")
 ## Toshkent Simulator: asosiy skript.
 ## Hamma tizimlarni birlashtiradi: shahar, transport, piyodalar, militsiya, ishlar,
 ## ob-havo, radio, telefon, menyular, saqlash va avto-yangilanish.
@@ -58,6 +59,7 @@ const Lang = preload("res://scripts/lang.gd")
 
 var city
 var nav
+var pending_hero: Dictionary = {}   # Ko'zgu sozlamasidan, yangi o'yin boshlanishida state.hero ga
 var real_map := false      # true: shahar OpenStreetMap dan (osm_city.gd), nav = city.graph
 var traffic
 var assist        # haydash yordamchilari (driving_assist.gd)
@@ -1443,6 +1445,13 @@ func start_game(slot: int, fresh: bool) -> void:
 	if fresh or not state.load_slot(slot):
 		state = GameState.new()
 		state.slot = slot
+	if fresh:
+		# Ko'zgu sozlamasi (creator.gd) yoki odatiy qahramon
+		state.hero = Hero.sanitize(pending_hero) if not pending_hero.is_empty() else Hero.default_hero()
+		pending_hero = {}
+	elif not state.hero.is_empty():
+		state.hero = Hero.sanitize(state.hero)
+	foot.set_hero(state.hero)
 	in_prison = 0.0
 	temp_vehicle = false
 	if cinema:

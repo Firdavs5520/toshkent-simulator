@@ -4,6 +4,7 @@ const Sound = preload("res://scripts/sound.gd")
 
 const Humanoid = preload("res://scripts/humanoid.gd")
 const CarFactory = preload("res://scripts/car_factory.gd")
+const Hero = preload("res://scripts/hero.gd")
 
 var model: Node3D
 var phase := 0.0
@@ -29,10 +30,22 @@ func _ready() -> void:
 	model = Humanoid.build(Color(0.1, 0.12, 0.14), Color(0.18, 0.22, 0.35), Color(0.8, 0.6, 0.46), Color(0.06, 0.045, 0.04), {"char": DEFAULT_OUTFIT})
 	add_child(model)
 
+## Qahramonni o'rnatadi va modelni qayta quradi (yangi o'yin, Ko'zgu, yuklash).
+func set_hero(h: Dictionary) -> void:
+	hero = Hero.sanitize(h) if not h.is_empty() else {}
+	set_look(_look[0], _look[1], _look[2], _look[3], _look[4], _look[5])
+
 ## Tashqi ko'rinish: kiyim ranglari, bosh kiyim ("doppi", "kepka" yoki ""), soch uzunligi 0..1, soqol.
 var _look := [Color(0.1, 0.12, 0.14), Color(0.18, 0.22, 0.35), "", 0.5, false, ""]
 ## Odatiy kiyim to'plami: oddiy gavdali yigit, haqiqiy kiyimda (eski "polvon" model o'rniga).
 const DEFAULT_OUTFIT := "ch42"
+
+## Ko'zgu sozlamasidagi qahramon (state.hero). Bo'sh bo'lsa eski saqlash: tayyor kiyim to'plami.
+var hero: Dictionary = {}
+
+## Qahramon modeli (yuz, soch, gavda, kiyim Ko'zgu bo'yicha).
+func _hero_model() -> Node3D:
+	return Humanoid.build(Color.WHITE, Color.WHITE, Hero.skin_col(hero), Hero.hair_col(hero), Hero.opts(hero))
 
 ## O'yinchi modeli uchun opts: kiyim to'plami (realistik model) bo'lsa o'sha.
 func _opts(hair: float, beard: bool, outfit: String) -> Dictionary:
@@ -43,6 +56,8 @@ func _opts(hair: float, beard: bool, outfit: String) -> Dictionary:
 	return {"hair_len": maxf(hair, 0.3), "beard": 0.85 if beard else 0.15, "long_sleeve": true}
 ## O'yinchining aynan o'zi kabi kiyingan nusxa (mashinaga o'tirish sahnasi, haydovchi).
 func clone_model() -> Node3D:
+	if not hero.is_empty():
+		return _hero_model()
 	var o := _opts(float(_look[3]), bool(_look[4]), String(_look[5]))
 	o["hat"] = _look[2]
 	return Humanoid.build(_look[0], _look[1], Color(0.8, 0.6, 0.46), Color(0.06, 0.045, 0.04), o)
@@ -53,7 +68,10 @@ func set_look(shirt: Color, pants: Color, hat: String, hair: float, beard: bool,
 	var rot := model.rotation.y if model else 0.0
 	if model:
 		model.queue_free()
-	model = Humanoid.build(shirt, pants, Color(0.8, 0.6, 0.46), Color(0.06, 0.045, 0.04), _opts(hair, beard, outfit))
+	if not hero.is_empty():
+		model = _hero_model()
+	else:
+		model = Humanoid.build(shirt, pants, Color(0.8, 0.6, 0.46), Color(0.06, 0.045, 0.04), _opts(hair, beard, outfit))
 	model.scale = sc
 	model.rotation.y = rot
 	add_child(model)

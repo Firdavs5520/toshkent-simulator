@@ -1275,6 +1275,11 @@ func open_form() -> void:
 	if main.snd != null:
 		main.snd.play("pages", -8.0)
 	var f: Dictionary = dx.get("form", {"fam": "Karimov", "ism": "Sardor", "ota": "Akmal o'g'li", "day": 14, "mon": 3, "year": 2001, "sex": 0, "place": 0})
+	# Ko'zgu da kiritilgan ism, sana va joy anketaga o'tadi (o'yinchi tekshiradi va tasdiqlaydi)
+	var hh: Dictionary = main.state.hero
+	if not dx.has("form") and not hh.is_empty():
+		f = {"fam": hh["fam"], "ism": hh["ism"], "ota": hh["ota"], "day": hh["day"], "mon": hh["mon"], "year": hh["year"], "sex": 0,
+			"place": clampi(int(hh["place"]), 0, BIRTH_PLACES.size() - 1)}
 	var vb := _open_panel("Ariza-anketa · Biometrik pasport", 640, 640)
 	_at_counter(_win_x(2) + 0.7)
 	_pact("O_Sign", 600.0, "pen")   # panel ochilgandan keyin: _open_panel eski harakatni to'xtatadi

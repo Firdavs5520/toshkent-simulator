@@ -26,7 +26,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 17. [Q] Uzoq binolar uchun impostor (tekis rasm) LOD, 400 m dan keyin — XAR
 18. [Q] Occlusion culling: katta devorlar va binolar uchun OccluderInstance3D — XAR
 19. [K] Kadr boshiga draw call soni: maqsad 2500 dan kam (Shayxontohur markazi, kunduz) — OYN
-20. [T] Trafik mashinalari soyalarini 40 m dan keyin o'chirish — HAY
+20. [T] Trafik mashinalari soyalarini 40 m dan keyin o'chirish — HAY (bajarildi)
 21. [Z] Daraxt MultiMesh larini blokka bo'lib, ko'rinmaganlarini butunlay yashirish — XAR
 22. [Q] Bir xil material uchun bitta ShaderMaterial nusxasi (material keshi) — dublikatlarni topuvchi --memreport bo'limi — OYN
 23. [T] Minimap qatlamini qayta qurish chastotasini o'lchash; tunda rang almashishda bitta qayta qurish — OYN
@@ -344,18 +344,18 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 
 ## E. Shayxontohur binolari va mahalla uylari (326-465, navbat 2)
 
-326. [Q] Oddiy mahalla uylari real 3D: paxsa va g'isht devor, tom (shifer, temir), ayvon — BIN
+326. [Q] Oddiy mahalla uylari real 3D: paxsa va g'isht devor, tom (shifer, temir), ayvon — BIN (qisman)
 327. [Q] Mahalla uyining 6 xil turi: bir qavatli eski, ikki qavatli yangi, qurilayotgan, sotuvdagi, tashlandiq, boy hovli — BIN
 328. [Q] Darvozalar: temir naqshli (4 tur bor), yog'och o'ymakor, oddiy temir varaq — rangi har xil — BIN
 329. [Q] 32-band: darvoza ustidagi kichik ayvon va o'ymakor yog'och eshiklar — BIN (qisman)
-330. [Q] Uy devorlarida ko'chgan suvoq, ostidan paxsa ko'rinadi (31-band) — BIN
-331. [Q] Devor tagida namlik dog'i va oq tuz izi (185-188 bandlar, buildings ulushi) — BIN
+330. [Q] Uy devorlarida ko'chgan suvoq, ostidan paxsa ko'rinadi (31-band) — BIN (bajarildi)
+331. [Q] Devor tagida namlik dog'i va oq tuz izi (185-188 bandlar, buildings ulushi) — BIN (qisman)
 332. [Q] To'y chodiri (shamiyona) hovli oldida — to'y kunlari — BIN
 333. [Q] Tom ustida suv baki, antenna, sun'iy yo'ldosh likopchasi — BIN
 334. [Q] Tom ustida qurutilayotgan meva (o'rik, uzum) yozda — BIN
 335. [Q] Hovli ichi (darvoza ochiq bo'lsa ko'rinadi): so'ri, tok ishkomi, tandir, gulzor — BIN
 336. [Q] Hovli devoridan oshib chiqqan tok va anor shoxlari — BIN
-337. [Q] Gaz hisoblagichi va quvur har uy devorida — BIN
+337. [Q] Gaz hisoblagichi va quvur har uy devorida — BIN (bajarildi)
 338. [Q] Elektr hisoblagichi qutisi darvoza yonida — BIN
 339. [Q] Ko'p qavatli uylar (Shayxontohurdagi 4-9 qavatli panel uylar) — OSM levels bo'yicha balandlik — BIN
 340. [Q] OSM da levels yo'q binolar uchun aqlli taxmin (maydon va turga qarab) — BIN
@@ -1012,11 +1012,11 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 
 ## O. Mashina modellari (tayyor litsenziyali) (964-1046, navbat 1)
 
-964. [Q] Neksus: sMoKi modeli (90006f59) — badgelarni olib tashlash, eshiklarni ajratish, salon qo'shish — HAY
-965. [Q] Damoq: ItsDiyor modeli (bf0bdb9b) — import, o'lcham, salon, badgelar yo'q — HAY
+964. [Q] Neksus: sMoKi modeli (90006f59) — badgelarni olib tashlash, eshiklarni ajratish, salon qo'shish — HAY (bajarildi)
+965. [Q] Damoq: ItsDiyor modeli (bf0bdb9b) — import, o'lcham, salon, badgelar yo'q — HAY (rad)
 966. [Q] Lochin: uzb_rx7 (99f15833) — teksturalash, poligon soddalashtirish (367k → 60k) — HAY
-967. [Q] Matis: 61be0476 yoki iamsolskin 6a1a6ff1 — kelib chiqishi tekshirilgandan keyin — HAY
-968. [Q] Har yangi model uchun litsenziya yozuvi CREDITS va o'yindagi kreditlar ekranida — HAY
+967. [Q] Matis: 61be0476 yoki iamsolskin 6a1a6ff1 — kelib chiqishi tekshirilgandan keyin — HAY (olindi:HAY)
+968. [Q] Har yangi model uchun litsenziya yozuvi CREDITS va o'yindagi kreditlar ekranida — HAY (qisman)
 969. [Q] Har modelda nomlar faqat bizniki: Neksus, Damoq, Uchqun, Matis, Kobra, Lochin — HAY
 970. [Q] Har model: LOD0/LOD1/LOD2, kolliziya shakli, g'ildirak markazlari — HAY
 971. [Q] Har model: ochiladigan eshiklar (4), kapot, bagaj — HAY
@@ -1028,7 +1028,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 977. [Q] Har model: davlat raqami joyi (old/orqa), O'zbekiston formatida o'z dizaynimiz — HAY
 978. [Q] Har model: oldin/keyin rasm to'plami (yon, old, orqa, salon) — HAY
 979. [Q] Gentra-ga o'xshash sedan uchun litsenziyali model qidirish (o'z nomi bilan) — HAY
-980. [Q] Spark-ga o'xshash kichik mashina uchun litsenziyali model (BHP3D rad etilgan) — HAY
+980. [Q] Spark-ga o'xshash kichik mashina uchun litsenziyali model (BHP3D rad etilgan) — HAY (olindi:HAY)
 981. [Q] Kobalt-ga o'xshash sedan — bepul variant topilmasa, Firdavsdan pullik ($92) uchun ruxsat so'rash — HAY
 982. [Q] Malibu-ga o'xshash katta sedan (Oqqush nomi bilan) — HAY
 983. [Q] Tracker/Captiva-ga o'xshash krossover (litsenziyasi aniq model) — HAY
@@ -1056,7 +1056,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1005. [Q] Mashina ichidagi mayda narsalar: tasbeh, osma hid, telefon ushlagich — HAY
 1006. [Q] Orqa oynada stikerlar ("Ehtiyot bo'ling, bola bor" — 54-band) — HAY
 1007. [Q] Tonirovka darajasi (qonuniy chegara bilan, YPX tekshiradi) — HAY
-1008. [K] Neksus: o'yindagi o'lcham haqiqiy proportsiyaga mos — HAY
+1008. [K] Neksus: o'yindagi o'lcham haqiqiy proportsiyaga mos — HAY (bajarildi)
 1009. [K] Neksus: salon va asboblar paneli — HAY
 1010. [K] Neksus: tunda chiroqlar — HAY
 1011. [K] Neksus: shikast holati — HAY
@@ -1092,9 +1092,9 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1041. [K] Oqqush: shikast holati — HAY
 1042. [K] Oqqush: tezlik byudjeti (uchburchak, VRAM) — HAY
 1043. [T] Mashina salonida haydovchi oyoqlari pedallarga to'g'ri kelmasligi — HAY
-1044. [T] Mashina oynalari ichkaridan ko'rinmasligi (bir tomonli yuza) — HAY
+1044. [T] Mashina oynalari ichkaridan ko'rinmasligi (bir tomonli yuza) — HAY (bajarildi)
 1045. [T] Mashina soyasi g'ildiraklar ostida yo'q (AO dog'i yetishmaydi) — HAY
-1046. [O] Kod ichida qolgan haqiqiy model nomlari (Nexia, Gentra, Spark...) — faqat bizning nomlar — HAY
+1046. [O] Kod ichida qolgan haqiqiy model nomlari (Nexia, Gentra, Spark...) — faqat bizning nomlar — HAY (bajarildi)
 
 ## P. Haydash fizikasi va yordamchilar (1047-1075, navbat 1)
 
@@ -1173,50 +1173,50 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 
 ## S. Qahramon yaratish (1113-1140, navbat 5)
 
-1113. [Q] Yangi o'yin boshida qahramon yaratish (oyna oldida — "mirror" g'oyasi) — QAH
-1114. [Q] Yuz: shakl, burun, ko'z, qosh, lab, iyak — slayderlar (yengil, real chegaralar) — QAH
-1115. [Q] Soch turmagi 15+ (Toshkentga xos: kalta, "modniy", jingalak, kal) — QAH
-1116. [Q] Soqol va mo'ylov turlari — QAH
-1117. [Q] Teri rangi va yosh (18-35) — QAH
-1118. [Q] Bo'y va gavda (ozg'in, o'rtacha, to'la, sportchi) — skelet proportsiyalari — QAH
-1119. [Q] Kiyim boshlang'ich to'plami (viloyatdan kelgan yigit uslubi) — QAH
-1120. [Q] Ism, familiya, otasining ismi va tug'ilgan sana — DXM jarayonida ishlatiladi — QAH
-1121. [Q] Tug'ilgan joy ro'yxati (viloyatlar) — hikoyaga ta'sir — QAH
-1122. [Q] Ovoz turi tanlash (kelajakda ovozli gaplar uchun) — QAH
-1123. [Q] Tayyor shablonlar (6 ta) va "tasodifiy" tugma — QAH
-1124. [Q] Yaratilgan qahramon pasport surati uchun yuz (DXM suratida ko'rinadi) — QAH
-1125. [Q] Qahramon keyin sartaroshda, kiyim do'konida o'zgaradi — QAH
-1126. [Q] Qahramon yaratish ekrani dizayni: shisha panellar, ikat chiziq, Unbounded/Manrope — QAH
-1127. [Q] Kamera: yuzga yaqinlashish, butun gavda, aylantirish — QAH
-1128. [T] Qahramon terisi va kiyim chegarasida tirqish — QAH
-1129. [T] Ba'zi soch turmaklari boshdan oshib ketishi (clipping) — QAH
-1130. [K] Har slayder chekka qiymatlarida animatsiyalar buzilmasligi — QAH
-1131. [Q] Qahramon ma'lumoti saqlanadi va yuklanadi (save tizimi bilan) — QAH
-1132. [Q] Ayol qahramon varianti (keyinroq, hikoya mosligi bilan) — QAH
-1133. [Q] Yuz shtrixlari: xol, chandiq, ajinlar (yoshga qarab) — QAH
-1134. [Q] Ko'z rangi va qosh qalinligi — QAH
-1135. [Q] Tish va tabassum (sahnalarda ko'rinadi) — QAH
-1136. [Q] Qahramon yaratishda yorug'lik: studiya va ko'cha (oldindan ko'rish) — QAH
-1137. [Q] Tanlangan kiyim va soch o'yin boshida qarindosh uyida oynada ko'rinadi — QAH
-1138. [Q] Qahramonni keyin o'zgartirish faqat sartarosh, kiyim do'koni, sport zali orqali (realistik) — QAH
-1139. [Q] Gavda sport zalida o'zgaradi (asta-sekin) — QAH
-1140. [Q] Qahramon yaratish tezligi: 1 soniyadan kam yangilanish har slayderda — QAH
+1113. [Q] Yangi o'yin boshida qahramon yaratish (oyna oldida — "mirror" g'oyasi) — QAH (bajarildi)
+1114. [Q] Yuz: shakl, burun, ko'z, qosh, lab, iyak — slayderlar (yengil, real chegaralar) — QAH (bajarildi)
+1115. [Q] Soch turmagi 15+ (Toshkentga xos: kalta, "modniy", jingalak, kal) — QAH (qisman)
+1116. [Q] Soqol va mo'ylov turlari — QAH (bajarildi)
+1117. [Q] Teri rangi va yosh (18-35) — QAH (bajarildi)
+1118. [Q] Bo'y va gavda (ozg'in, o'rtacha, to'la, sportchi) — skelet proportsiyalari — QAH (bajarildi)
+1119. [Q] Kiyim boshlang'ich to'plami (viloyatdan kelgan yigit uslubi) — QAH (bajarildi)
+1120. [Q] Ism, familiya, otasining ismi va tug'ilgan sana — DXM jarayonida ishlatiladi — QAH (bajarildi)
+1121. [Q] Tug'ilgan joy ro'yxati (viloyatlar) — hikoyaga ta'sir — QAH (bajarildi)
+1122. [Q] Ovoz turi tanlash (kelajakda ovozli gaplar uchun) — QAH (olindi:QAH)
+1123. [Q] Tayyor shablonlar (6 ta) va "tasodifiy" tugma — QAH (qisman)
+1124. [Q] Yaratilgan qahramon pasport surati uchun yuz (DXM suratida ko'rinadi) — QAH (olindi:QAH)
+1125. [Q] Qahramon keyin sartaroshda, kiyim do'konida o'zgaradi — QAH (olindi:QAH)
+1126. [Q] Qahramon yaratish ekrani dizayni: shisha panellar, ikat chiziq, Unbounded/Manrope — QAH (bajarildi)
+1127. [Q] Kamera: yuzga yaqinlashish, butun gavda, aylantirish — QAH (bajarildi)
+1128. [T] Qahramon terisi va kiyim chegarasida tirqish — QAH (qisman)
+1129. [T] Ba'zi soch turmaklari boshdan oshib ketishi (clipping) — QAH (qisman)
+1130. [K] Har slayder chekka qiymatlarida animatsiyalar buzilmasligi — QAH (qisman)
+1131. [Q] Qahramon ma'lumoti saqlanadi va yuklanadi (save tizimi bilan) — QAH (bajarildi)
+1132. [Q] Ayol qahramon varianti (keyinroq, hikoya mosligi bilan) — QAH (olindi:QAH)
+1133. [Q] Yuz shtrixlari: xol, chandiq, ajinlar (yoshga qarab) — QAH (olindi:QAH)
+1134. [Q] Ko'z rangi va qosh qalinligi — QAH (bajarildi)
+1135. [Q] Tish va tabassum (sahnalarda ko'rinadi) — QAH (olindi:QAH)
+1136. [Q] Qahramon yaratishda yorug'lik: studiya va ko'cha (oldindan ko'rish) — QAH (qisman)
+1137. [Q] Tanlangan kiyim va soch o'yin boshida qarindosh uyida oynada ko'rinadi — QAH (olindi:QAH)
+1138. [Q] Qahramonni keyin o'zgartirish faqat sartarosh, kiyim do'koni, sport zali orqali (realistik) — QAH (olindi:QAH)
+1139. [Q] Gavda sport zalida o'zgaradi (asta-sekin) — QAH (olindi:QAH)
+1140. [Q] Qahramon yaratish tezligi: 1 soniyadan kam yangilanish har slayderda — QAH (bajarildi)
 
 ## T. Animatsiyalar (o'zimiz va bake qilingan kutubxona) (1141-1225, navbat 5)
 
-1141. [Q] DXM jarayoni animatsiyalari: chipta olish, kutish, hujjat berish, suratga tushish, barmoq izi, imzo — ANI (olindi:ANI)
+1141. [Q] DXM jarayoni animatsiyalari: chipta olish, kutish, hujjat berish, suratga tushish, barmoq izi, imzo — ANI (bajarildi)
 1142. [Q] O'tirish va turish: stul, skameyka, so'ri (chordona), mashina o'rindig'i — ANI
 1143. [Q] Choyxonada choy quyish, piyola ushlash, non sindirish — ANI
 1144. [Q] Ovqat yeyish: qoshiq, qo'l bilan osh, somsa — ANI
 1145. [Q] Do'konda javondan olish, savatga solish, kassaga qo'yish — ANI
-1146. [Q] Pul berish va olish, karta terminalga tegizish — ANI (olindi:ANI)
+1146. [Q] Pul berish va olish, karta terminalga tegizish — ANI (qisman)
 1147. [Q] Telefonni olish, qarash, qulog'iga tutish — ANI
 1148. [Q] Eshik ochish ichkariga va tashqariga (kutubxonada bor) — bake va moslash — ANI
 1149. [Q] Mashinaga minish/tushish (bor) — eshik ochilishi bilan sinxron — ANI (qisman)
 1150. [Q] Mashina haydash: rul burish, uzatma almashtirish, signal — ANI
 1151. [Q] Avtobusda tutqichni ushlab turish, validatorga karta tegizish — ANI
 1152. [Q] Eskalatorda turish — ANI
-1153. [Q] Salomlashish: qo'l berish, qo'lni ko'ksiga qo'yish (o'zbekcha) — ANI (olindi:ANI)
+1153. [Q] Salomlashish: qo'l berish, qo'lni ko'ksiga qo'yish (o'zbekcha) — ANI (qisman)
 1154. [Q] Ta'zim va hurmat ishoralari keksalarga — ANI
 1155. [Q] Namoz o'qish (bor) — masjidda, hurmatli kamera — ANI (qisman)
 1156. [Q] Poyabzal yechish va kiyish (masjid, uyga kirish) — ANI
@@ -1234,7 +1234,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1168. [Q] Yiqilish va turish (ragdoll aralash) — ANI
 1169. [Q] Jarohatlangan yurish — ANI
 1170. [Q] Mast yurish (18+ qoidaga mos, kam) — ANI
-1171. [Q] Kutish holatlari: soatga qarash, cho'ntak kovlash, telefon — ANI (olindi:ANI)
+1171. [Q] Kutish holatlari: soatga qarash, cho'ntak kovlash, telefon — ANI (qisman)
 1172. [Q] Suhbat ishoralari: bosh irg'ash, qo'l harakati, kulish — ANI
 1173. [Q] Sotuvchi chaqirig'i ishorasi (bozor) — ANI
 1174. [Q] Savdolashish ishoralari (qo'l silkish, "yo'q" ishorasi) — ANI
@@ -1250,7 +1250,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1184. [T] O'tirganda tananing stulga kirib ketishi — ANI
 1185. [T] Animatsiyalar orasida keskin o'tish — blend vaqtlari — ANI
 1186. [K] Har animatsiyani 3 xil gavda o'lchamida tekshirish (odamlar xilma-xilligi bilan) — ANI
-1187. [Q] Animatsiya kutubxonasi ro'yxati (nomi, manba, litsenziya) tools/ da — ANI (olindi:ANI)
+1187. [Q] Animatsiya kutubxonasi ro'yxati (nomi, manba, litsenziya) tools/ da — ANI (qisman)
 1188. [O] Xom Mixamo fayllarini repoga qo'shmaslik (faqat bake) — mavjud xomlarini tekshirish — ANI
 1189. [Q] Choyxonada so'rida yonboshlab o'tirish — ANI
 1190. [Q] Non ko'tarish (bir nechta non bag'riga bosib) — ANI
