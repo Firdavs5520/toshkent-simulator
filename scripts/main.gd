@@ -395,6 +395,8 @@ func _boot() -> void:
 		_veh_shots()
 	elif "--decorshots" in args:
 		_decor_shots()
+	elif "--nyshot" in args:
+		_ny_shot()
 	elif "--bazaarshots" in args:
 		_bazaar_shots()
 	elif "--placeshots" in args:
@@ -2753,6 +2755,31 @@ func _veh_shots() -> void:
 	get_tree().quit()
 
 ## Chorsu bozori: rastalar va odamlar.
+## Yangi yil archasi va muz shaharcha (shahar detali 73) kechqurun.
+func _ny_shot() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 19.5
+	_update_env(true)
+	_exit_car()
+	free_cam = true
+	var tp := Vector3(0, 0, 44)
+	foot.position = tp + Vector3(2.5, 0, -16)
+	await get_tree().create_timer(2.0).timeout
+	acts.holiday = "Yangi yil"
+	acts._build_deco()
+	print("NY deco children: ", acts._deco.get_child_count() if acts._deco else -1)
+	await get_tree().create_timer(0.5).timeout
+	cam.global_position = tp + Vector3(8, 2.4, -34)
+	cam.look_at(tp + Vector3(0, 9, 0), Vector3.UP)
+	await get_tree().create_timer(0.8).timeout
+	await _shot("/tmp/ny_0.png")
+	cam.global_position = tp + Vector3(-7, 1.8, -17)
+	cam.look_at(tp + Vector3(0, 5, 0), Vector3.UP)
+	await get_tree().create_timer(0.5).timeout
+	await _shot("/tmp/ny_1.png")
+	get_tree().quit()
+
 func _bazaar_shots() -> void:
 	start_game(3, true)
 	state.tut = 5
@@ -2760,9 +2787,16 @@ func _bazaar_shots() -> void:
 	_update_env(true)
 	_exit_car()
 	free_cam = true
-	var c := Vector3(360, 0, 360)
+	var c: Vector3 = bazaar.C
 	var views := [[Vector3(0, 2.0, 66), Vector3(0, 1.2, 50)], [Vector3(40, 1.7, 40), Vector3(33, 1.0, 33)], [Vector3(-46, 1.7, 30), Vector3(-42, 1.1, 20)], [Vector3(0, 30, 110), Vector3(0, 6, 30)]]
+	# ziravor rastasi yaqindan (15-burchak: 337.5 daraja)
+	var sa := TAU * 15.0 / 16.0
+	var so := Vector3(cos(sa), 0, sin(sa))
+	views.push_front([so * 58.6 + Vector3(0, 1.9, 0) + Vector3(-so.z, 0, so.x) * 1.5, so * 52.9 + Vector3(0, 1.0, 0)])
 	var k := 0
+	var hr := float(OS.get_environment("BAZ_HOUR")) if OS.get_environment("BAZ_HOUR") != "" else 10.0
+	state.hour = hr
+	_update_env(true)
 	for v in views:
 		foot.position = c + Vector3(v[0].x, 0, v[0].z) * 0.75
 		await get_tree().create_timer(1.5).timeout

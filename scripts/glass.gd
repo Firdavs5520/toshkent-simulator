@@ -247,6 +247,10 @@ void fragment() {
 		add_theme_stylebox_override("panel", sb)
 		mat = ShaderMaterial.new()
 		mat.shader = _sh
+		# 70-maslahat va kreativ 13: shisha rangi kun vaqtiga moslashadi (tong/shom iliq, tun moviy)
+		var tod: Color = Engine.get_meta("ui_tod", Color(0, 0, 0, 0))
+		if tod.a > 0.0:
+			tint = Color(lerpf(tint.r, tod.r, tod.a), lerpf(tint.g, tod.g, tod.a), lerpf(tint.b, tod.b, tod.a), tint.a)
 		mat.set_shader_parameter("tint", Color(tint.r * 0.6, tint.g * 0.6, tint.b * 0.6, minf(0.92, tint.a + 0.34)) if bool(Engine.get_meta("ui_hc", false)) else tint)
 		mat.set_shader_parameter("radius", radius)
 		mat.set_shader_parameter("soft", soft)
@@ -343,6 +347,44 @@ static func shade(dir: Vector2, a0 := 0.0, a1 := 0.7, mid := 0.3) -> TextureRect
 	t.stretch_mode = TextureRect.STRETCH_SCALE
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return t
+
+## Shishaga o'yilgan girih (kreativ 9): ingichka 8 qirrali yulduzlar to'ri, juda past shaffoflik,
+## markazdan chetga qarab so'nadi. Fon ustida, matn ostida turadi.
+class Girih extends Control:
+	var cell := 96.0
+	var alpha := 0.05
+	var col := Color.WHITE
+	func _init(cell_px := 96.0, a := 0.05) -> void:
+		cell = cell_px
+		alpha = a
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _star(c: Vector2, r: float, cc: Color) -> void:
+		var pts := PackedVector2Array()
+		for i in 17:
+			var a := float(i % 16) * PI / 8.0
+			var rr := r if i % 2 == 0 else r * 0.62
+			pts.append(c + Vector2(cos(a), sin(a)) * rr)
+		draw_polyline(pts, cc, 1.0, true)
+		# yulduz ichidagi sakkizburchak
+		var oc := PackedVector2Array()
+		for i in 9:
+			var a2 := float(i % 8) * PI / 4.0 + PI / 8.0
+			oc.append(c + Vector2(cos(a2), sin(a2)) * r * 0.42)
+		draw_polyline(oc, cc, 1.0, true)
+	func _draw() -> void:
+		var ctr := size / 2.0
+		var maxd := ctr.length()
+		var nx := int(size.x / cell) + 2
+		var ny := int(size.y / cell) + 2
+		for iy in ny:
+			for ix in nx:
+				var c := Vector2(float(ix) * cell, float(iy) * cell)
+				var k := clampf(1.0 - c.distance_to(ctr) / maxd, 0.0, 1.0)
+				var cc := Color(col, alpha * (0.35 + 0.65 * k))
+				_star(c, cell * 0.36, cc)
+				# yulduzlarni bog'lovchi kesishgan chiziqlar
+				draw_line(c + Vector2(cell * 0.36, 0), c + Vector2(cell * 0.64, 0), cc, 1.0, true)
+				draw_line(c + Vector2(0, cell * 0.36), c + Vector2(0, cell * 0.64), cc, 1.0, true)
 
 ## Do'kon kartasi (44-maslahat): shisha karta, tepada belgi, nomi, yashil narx va kichik izoh.
 ## Sichqoncha ustida "ipak ip" qirrasi zangori bo'lib yorishadi.

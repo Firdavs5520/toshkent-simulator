@@ -36,6 +36,7 @@ var data := {
 	"hud_style": "shisha",
 	"hud_help": true,
 	"hud_fade": true,
+	"safe_area": 0.0,     # ekran chetidan HUD masofasi (px)
 	"colorblind": false,
 	"high_contrast": false,  # yuqori kontrast (58-maslahat): shisha to'qroq, matn yorqinroq
 	"crash_reports": true,
@@ -240,6 +241,8 @@ func apply() -> void:
 	RenderingServer.directional_shadow_atlas_set_size([2048, 2048, 4096, 8192][q], true)
 	if not _headless():
 		get_tree().root.content_scale_factor = float(data["ui_scale"])
+	if main and main.get("hud") != null:
+		main.hud.apply_safe(float(data.get("safe_area", 0.0)))
 	if main and main.has_method("apply_quality"):
 		main.apply_quality(q, float(data["view_distance"]))
 

@@ -1,9 +1,20 @@
 # Toshkent Simulator: o'zgarishlar
 
-## v0.9.21 (2026-12-14)
+## v0.9.22 (2026-12-14)
 - Uchta yangi mashina modeli, o'zimiz yasadik: Neksus (ixcham sedan), Uchqun (kichik xetchbek) va Matis (juda kichik shahar mashinasi). Har birining o'z o'lchami, g'ildirak bazasi va salon joyi bor, eshiklar ochiladi, rul aylanadi.
 - Oldin bu mashinalar o'rnida kichraytirilgan Kobra chiqardi.
 - Kobra: tom ustidagi qora chiziqlar olib tashlandi.
+
+## v0.9.21 (2026-12-14)
+- Chorsu bozorida ziravor rastalari: rangli ziravor uyumlari va havoda chang.
+- Kechasi (19:30 dan 7:00 gacha) rastalar brezent bilan yopiladi, sotuvchilar uyga ketadi.
+- Bozorda hammol aravasini itarib yuradi va "Posht, posht!" deb qichqiradi.
+- Yangi yil kuni Amir Temur xiyobonida 22 metrli archa, chiroqlar, oltin yulduz va muz shaharcha (minoralar, ravoq).
+- Sozlamalar > Qulaylik: "Ekran chetidan masofa" (televizor uchun HUD chetdan uzoqlashadi).
+- Tez haydaganda (100 km/soat dan ortiq) HUD xiralashadi, ko'cha ko'rinadi.
+- Piyoda turganda 8 soniyadan keyin xarita xiralashadi.
+- Shisha panellar kun vaqtiga qarab tus oladi (tong iliq, kechasi ko'k).
+- Pauza menyusida shishaga o'yilgan girih naqshi.
 
 ## v0.9.20 (2026-12-14)
 - O'zimiz yasagan daraxtlar (uch xil masofa darajasi), yumshoqroq yorug'lik va soyalar (SSAO/SSIL).
