@@ -4,9 +4,9 @@
 965	rad	ItsDiyor Damas GTA rig nomlari (door_lf_ok, chassis_alpha): GTA mod eksporti
 967	olindi:HAY	iamsolskin rad (qayta yuklangan glTF); 61be0476 Chrome orqali yuklanadi
 980	olindi:HAY	BHP3D rad (GTA SA modi)
-20	bajarildi	PR (osm_traffic shadows <40 m)
-1046	bajarildi	PR (only LOGO_WORDS filter keeps brand words)
-1044	bajarildi	PR (glb glass doubleSided, Kobra solid glass)
+20	bajarildi	PR 53 (osm_traffic shadows <40 m)
+1046	bajarildi	PR 53 (only LOGO_WORDS filter keeps brand words)
+1044	bajarildi	PR 53 (glb glass doubleSided, Kobra solid glass)
 1008	bajarildi	PR 49 (L 4.48 W 1.66)
 968	qisman	Neksus CREDITS.txt (PR 49)
 1113	bajarildi	Ko'zgu PR (creator.gd, hero.gd)
@@ -41,3 +41,5 @@
 330	bajarildi	PR 51 (uy: g'isht), devor wall1: paxsa ko'rinadi
 331	qisman	BIN: devor/uy tagida chang-namlik izi (tuz izi hali yo'q)
 337	bajarildi	PR 51 (gaz quvuri + hisoblagich har uyda), darvoza ustidan U-quvur
+1009	qisman	PR (Neksus clean paint mask, clear tinted glass, shelf fit; A-pillar inside still rough)
+975	bajarildi	osm_traffic OWN_COLS (oq, kumush, qora, kulrang, qizil)
