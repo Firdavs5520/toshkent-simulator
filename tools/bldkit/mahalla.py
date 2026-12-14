@@ -188,6 +188,75 @@ def m_post():
     return m
 
 
+# ------------------------------------------------------------------ street walls (paxsa / plastered hovli walls)
+WL, WH, WT = 3.0, 2.6, 0.17     # nominal segment length, height, half thickness; the game scales to the line
+GAS = (0.93, 0.74, 0.1, 0)
+GAS_WY = 2.2                    # street gas pipe height on a 2.6 m wall
+GRIME = (0.74, 0.71, 0.66, 1)
+
+
+def _streak(m, x, w, y0, ln, z):
+    m.poly([(x, y0, z), (x + w, y0, z), (x + w * 0.7, y0 - ln, z), (x + w * 0.3, y0 - ln, z)], "plaster", (0.66, 0.64, 0.6, 1))
+
+
+def m_wall(variant):
+    """Street wall segment of an old-city hovli: cement plinth, plastered body in the instance colour, a coping
+    (cement / brick course / tin), splash band and rain streaks on the street face (+z), the yellow street gas
+    line on brackets. variant 3 = inner wall between yards (no gas line, both faces weathered)."""
+    m = Mod("wall%d" % variant)
+    h = WL / 2
+    yc = WH - (0.14 if variant != 2 else 0.1)
+    m.box(-h, 0.0, -WT - 0.02, h, 0.32, WT + 0.02, "plinth", (0.46, 0.44, 0.41, 0), skip=("bottom", "left", "right"))
+    m.box(-h, 0.32, -WT, h, yc, WT, "plaster", PAINT, skip=("bottom", "left", "right", "top"))
+    if variant == 0:      # cement coping with a drip edge
+        m.box(-h, yc, -WT - 0.05, h, WH, WT + 0.05, "plaster", (0.82, 0.81, 0.78, 0), skip=("left", "right"))
+    elif variant == 1:    # two brick courses
+        m.box(-h, yc, -WT - 0.03, h, WH, WT + 0.03, "brick", (0.95, 0.9, 0.84, 0), skip=("left", "right"))
+    else:                 # tin ridge
+        for sg in (1, -1):
+            a, b = (yc, WT + 0.08), (WH + 0.06, 0.0)
+            pts = [(-h, a[0], sg * a[1]), (h, a[0], sg * a[1]), (h, b[0], 0.0), (-h, b[0], 0.0)]
+            m.poly(pts if sg > 0 else [pts[1], pts[0], pts[3], pts[2]], "corrugated", (0.6, 0.62, 0.6, 0))
+        m.box(-h, yc - 0.02, -WT - 0.08, h, yc, WT + 0.08, "plaster", (0.7, 0.7, 0.68, 0), skip=("left", "right", "top"))
+    faces = (1, -1) if variant == 3 else (1,)
+    for sg in faces:
+        z = sg * (WT + 0.004)
+        # splash band with a ragged top
+        tops = [0.62, 0.74, 0.66, 0.8, 0.7]
+        for i in range(4):
+            a, b = -h + WL * i / 4, -h + WL * (i + 1) / 4
+            q = [(a, 0.32, z), (b, 0.32, z), (b, tops[i + 1], z), (a, tops[i], z)]
+            m.poly(q if sg > 0 else [q[1], q[0], q[3], q[2]], "plaster", GRIME)
+        if sg > 0:
+            _streak(m, -0.9 + 0.3 * variant, 0.22, yc, 0.7, z)
+            _streak(m, 0.6 - 0.2 * variant, 0.16, yc, 0.45, z)
+    if variant == 1:      # plaster fallen off: the paxsa (rammed clay) under it
+        m.poly([(0.3, 1.0, WT + 0.003), (0.95, 0.9, WT + 0.003), (1.15, 1.3, WT + 0.003), (0.85, 1.6, WT + 0.003), (0.35, 1.45, WT + 0.003)],
+               "plaster", (0.62, 0.5, 0.38, 0))
+    if variant == 2:      # small vent hole
+        m.box(-0.12, 1.75, WT - 0.001, 0.12, 1.9, WT + 0.002, "rubber", (0.15, 0.14, 0.13, 0), skip=("back",))
+    if variant != 3:
+        z = WT + 0.1
+        m.hcyl(-h - 0.02, h + 0.02, GAS_WY, z, 0.032, "enamel", GAS, seg=4)
+        for x in (-0.75, 0.75):
+            m.box(x - 0.02, GAS_WY - 0.06, WT, x + 0.02, GAS_WY - 0.03, z, "rail_steel", (0.4, 0.4, 0.4, 0), skip=("back",))
+    return m
+
+
+def m_gas_bend():
+    """U-bend of the street gas line over a gate: frame x -1.5..1.5 (the gate span), y 0 = the pipe height on
+    the wall, y 1 = top of the bend (the game scales y to clear the gate), z = the pipe's offset from the wall."""
+    m = Mod("gasu")
+    z = WT + 0.1
+    x = WL / 2 - 0.12
+    m.hcyl(-WL / 2 - 0.02, -x, 0.0, z, 0.032, "enamel", GAS, seg=4)
+    m.hcyl(x, WL / 2 + 0.02, 0.0, z, 0.032, "enamel", GAS, seg=4)
+    for sx in (-x, x):
+        m.cyl(sx, -0.03, 1.03, z, 0.032, "enamel", GAS, seg=5, caps=False)
+    m.hcyl(-x - 0.03, x + 0.03, 1.0, z, 0.032, "enamel", GAS, seg=4)
+    return m
+
+
 def leaf_cluster(m, rng, cx, cy, cz, r, n):
     """Vine leaves: small rotated double-sided cards around a point (grape leaves are big: 12-18 cm)."""
     greens = [(0.22, 0.42, 0.14), (0.3, 0.5, 0.16), (0.18, 0.36, 0.12), (0.36, 0.52, 0.2), (0.26, 0.46, 0.1)]
@@ -396,7 +465,7 @@ def main():
     out = argv[0] if argv else "assets/bldkit/mh.glb"
     bpy.ops.wm.read_factory_settings(use_empty=True)
     import houses
-    mods = [m_gate(v) for v in range(4)] + [m_post(), m_suri(), m_firewood(), m_tap(), m_gate_canopy()] + houses.house_mods()
+    mods = [m_gate(v) for v in range(4)] + [m_post(), m_suri(), m_firewood(), m_tap(), m_gate_canopy()] + [m_wall(v) for v in range(4)] + [m_gas_bend()] + houses.house_mods()
     mats = kit.make_mats()
     tris = 0
     for i, m in enumerate(mods):
