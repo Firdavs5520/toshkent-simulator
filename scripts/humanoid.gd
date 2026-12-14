@@ -716,6 +716,8 @@ static func random_look(rng: RandomNumberGenerator) -> Array:
 			o["tint_top"] = CLOTH_TINTS[brng.randi() % CLOTH_TINTS.size()]
 			o["tint_low"] = CLOTH_TINTS[brng.randi() % CLOTH_TINTS.size()]
 			o["tint_hair"] = HAIR_TINTS[brng.randi() % HAIR_TINTS.size()]
+			o["tint_skin"] = SKIN_TINTS[brng.randi() % SKIN_TINTS.size()]
+			o["shave"] = brng.randf() < 0.4
 	return [shirt, pants, skin, hair, o]
 
 ## Realistik shahar odamlari (assets/people/chars/<nom>.scn). Multfilm/kostyumlilari olib tashlangan.
@@ -727,6 +729,8 @@ const CAP_CHARS := ["ch06", "ch18", "ch42"]
 ## Kiyim teksturasiga ko'paytiriladigan ranglar (oq = asl rang). Toshkent ko'chasidagi sokin ranglar.
 const CLOTH_TINTS := [Color(1, 1, 1), Color(1, 1, 1), Color(0.62, 0.72, 1.0), Color(1.0, 0.68, 0.66), Color(0.74, 0.9, 0.76),
 	Color(1.0, 0.92, 0.7), Color(0.72, 0.72, 0.78), Color(0.85, 0.75, 1.0), Color(0.55, 0.55, 0.6), Color(0.9, 0.8, 0.68)]
+## Teriga ko'paytiriladigan iliq ranglar: bir model har xil millat/quyoshda qoraygan odamdek (1227)
+const SKIN_TINTS := [Color(1, 1, 1), Color(1.0, 0.94, 0.86), Color(0.95, 0.86, 0.76), Color(0.88, 0.76, 0.64), Color(0.8, 0.66, 0.54)]
 const HAIR_TINTS := [Color(1, 1, 1), Color(0.55, 0.5, 0.48), Color(0.8, 0.65, 0.5), Color(0.35, 0.33, 0.33)]
 ## Oxirgi tanlangan modellar: yonma-yon bir xil odam chiqmasin (1236).
 static var _recent_chars: Array = []
@@ -757,7 +761,12 @@ static func _tint_char(sk: Skeleton3D, opts: Dictionary) -> void:
 		elif n.contains("Pants") or n.contains("Shorts"):
 			t = opts.get("tint_low", Color.WHITE)
 		elif n.contains("Hair") or n.contains("Beard"):
+			if n.contains("Beard") and opts.get("shave", false):
+				mi.visible = false   # soqolini olgan
+				continue
 			t = opts.get("tint_hair", Color.WHITE)
+		elif n.contains("Body") and mi.mesh.get_surface_count() == 1:
+			t = opts.get("tint_skin", Color.WHITE)   # teri rangi (bitta yuzali tana)
 		else:
 			continue
 		if t == Color.WHITE:
