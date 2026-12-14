@@ -19,6 +19,7 @@ var glass_mat: ShaderMaterial
 var sign_mat: ShaderMaterial
 var lod_mats := {}            # kit -> ShaderMaterial
 var roof_mat: StandardMaterial3D
+var shutter_mat: ShaderMaterial   # do'kon jalyuzisi: faqat kechasi (set_night)
 var ok := false
 
 
@@ -42,6 +43,8 @@ func load_kits() -> void:
 	sign_mat.set_shader_parameter("sign_tex", load("res://assets/bldkit/signs.png"))
 	glass_mat = ShaderMaterial.new()
 	glass_mat.shader = load("res://scripts/shaders/bldkit_glass.gdshader")
+	shutter_mat = ShaderMaterial.new()
+	shutter_mat.shader = load("res://scripts/shaders/bldkit_shutter.gdshader")
 	for kit in KITS:
 		var path := "res://assets/bldkit/%s.glb" % kit
 		var ps := load(path) as PackedScene
@@ -89,7 +92,9 @@ func _load_meshes(kit: String, ps: PackedScene) -> void:
 			var is_glass := nm.begins_with("glass") or (nm == "" and si == 1)
 			if nm.begins_with("atlas"):
 				is_glass = false
-			if nm.begins_with("sign") or (nm == "" and si == 2):
+			if String(mi.name) == "shutter":
+				am.surface_set_material(si, shutter_mat)
+			elif nm.begins_with("sign") or (nm == "" and si == 2):
 				am.surface_set_material(si, sign_mat)
 			else:
 				am.surface_set_material(si, glass_mat if is_glass else atlas_mat)
@@ -297,6 +302,8 @@ func set_night(nt: float) -> void:
 		atlas_mat.set_shader_parameter("bounce", 0.09 * (1.0 - nt))
 	if glass_mat:
 		glass_mat.set_shader_parameter("night", nt)
+	if shutter_mat:
+		shutter_mat.set_shader_parameter("night", nt)
 	if sign_mat:
 		sign_mat.set_shader_parameter("night", nt)
 		for k in lod_mats:
@@ -483,6 +490,8 @@ func add_panel(batch: Batch, kit: String, poly_in: PackedVector2Array, lv: int, 
 				elif f == 0:
 					if is_road and c > 0 and c < cnt - 1 and hf(col_key, 9) < 0.7:
 						key = "shop%d" % (h32(col_key, 10) % 3)
+						if meshes.has(kit + "/shutter"):
+							batch.put(kit + "/shutter", t, Color(1, 1, 1, hf(col_key, 12)))
 					else:
 						var bars := hf(r, 4) < gf_bars
 						if two:
