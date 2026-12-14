@@ -8,8 +8,8 @@ const RoadGraph = preload("res://scripts/road_graph.gd")
 
 ## Faqat o'zimiz noldan yasagan modellar (internetdan olingan mashinalar olib tashlandi, 2026-12-13).
 ## Yangi o'z modelimiz tayyor bo'lsa shu ro'yxatga qo'shiladi: [fayl yo'li, uzunlik].
-const MODELS := [["res://assets/cars/kobra.glb", 4.5], ["res://assets/cars/neksus.glb", 4.34],
-	["res://assets/cars/uchqun.glb", 3.64], ["res://assets/cars/matis.glb", 3.46]]
+## Neksus/Uchqun/Matis: _bake eshik tugunlarini noto'g'ri joylaydi (yonida qora teshik), tuzatilguncha faqat Kobra.
+const MODELS := [["res://assets/cars/kobra.glb", 4.5]]
 const RING := 170.0       # uzoq halqa: o'sha haqiqiy model, soddalashtirilgan LOD (~15% uchburchak)
 const NEAR_TRIS := 24000
 const NEAR := 35.0        # yaqin halqa: haqiqiy model (to'liq detal faqat yaqinda, RTX 3050 da uchburchaklar 3 mln edi)

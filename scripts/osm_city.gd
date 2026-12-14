@@ -113,6 +113,7 @@ func build() -> void:
 	landmarks = preload("res://scripts/osm_landmarks.gd").new()
 	landmarks.build(self)
 	stats["landmarks"] = landmarks.stats
+	_build_plazas()
 	_map_data_osm()
 	_areas_global()
 	_water_global()
@@ -2969,6 +2970,8 @@ func _place_landmarks() -> void:
 	_tree_clear.append([Vector2.ZERO, 38.0])
 	for rs in _reserved:
 		_tree_clear.append([rs[0], rs[1]])
+	for pl in PLAZAS:
+		_tree_clear.append([pl["c"], pl["r"]])
 	_amir_temur_osm()
 	for key in fns:
 		var to := _ll(LANDMARKS[key][0], LANDMARKS[key][1])
@@ -3473,3 +3476,186 @@ class _Mesh:
 		var am := ArrayMesh.new()
 		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrs, [], {}, flags)
 		return am
+
+
+# ============================================================ tarixiy maydonlar (guzar)
+
+## Tarixiy joylar oldidagi maydonlar (Taxtapul darvozasi, Shayxontohur majmuasi). "core" ichi bo'sh qoladi:
+## u yerga binolar oqimi o'z modelini qo'yadi (osm_landmarks: lm_taxtapul, lm_shayxontohur). Maydonda
+## naqshli plitka, g'isht hoshiya, o'rindiqlar, chiroqlar, gulzor; daraxt va to'xtab turgan mashina yo'q.
+const PLAZAS := [
+	{"id": "taxtapul", "c": Vector2(1849.8, 2999.8), "core": 9.0, "r": 18.0},
+	{"id": "shayxontohur", "c": Vector2(1735.6, 1321.0), "core": 22.0, "r": 30.0},
+	{"id": "yunusxon", "c": Vector2(1865.4, 1325.8), "core": 14.0, "r": 19.0},
+]
+## Shayxontohur majmuasi ichidagi piyoda yo'lak (maqbaralar orasida).
+const PLAZA_WALKS := [[Vector2(1735.6, 1321.0), Vector2(1865.4, 1325.8), 4.5]]
+
+## Binolar oqimi uchun: p nuqta tarixiy maydon yadrosida bo'lsa o'sha yadro radiusi, aks holda 0.
+func plaza_core(p: Vector2) -> float:
+	for pl in PLAZAS:
+		if p.distance_to(pl["c"]) < float(pl["core"]):
+			return float(pl["core"])
+	return 0.0
+
+
+var plaza_mat: StandardMaterial3D
+func _build_plazas() -> void:
+	var root := Node3D.new()
+	root.name = "Plazas"
+	add_child(root)
+	plaza_mat = StandardMaterial3D.new()
+	plaza_mat.albedo_texture = _plaza_tex()
+	plaza_mat.uv1_triplanar = true
+	plaza_mat.uv1_world_triplanar = true
+	plaza_mat.uv1_scale = Vector3(0.18, 0.18, 0.18)
+	plaza_mat.roughness = 0.88
+	plaza_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var brick := StandardMaterial3D.new()
+	brick.cull_mode = BaseMaterial3D.CULL_DISABLED
+	brick.albedo_color = Color(0.62, 0.36, 0.26)
+	brick.roughness = 0.9
+	var bench_xf: Array = []
+	var lamp_xf: Array = []
+	var flowers := {"gul_q": [], "gul_s": []}
+	var y := Y_WALK + 0.015
+	for pl in PLAZAS:
+		var c: Vector2 = pl["c"]
+		var r: float = pl["r"]
+		# yo'l maydonni kesib o'tsa, radius qisqaradi (asfaltni yopmasin)
+		for e in graph.edges_near(c, r + 30.0):
+			var line: PackedVector2Array = graph.e_pts[e]
+			var dmin := INF
+			for i in line.size() - 1:
+				dmin = minf(dmin, c.distance_to(Geometry2D.get_closest_point_to_segment(c, line[i], line[i + 1])))
+			var dd: float = dmin - graph.carriage_width(e) / 2.0 - float(graph.e_sw[e]) - 0.3
+			r = clampf(dd, float(pl["core"]) + 3.0, r)
+		_hide_buildings_along(c, c, r * 0.85)
+		root.add_child(_disc(c, r, y, plaza_mat, 56))
+		root.add_child(_ring(c, r - 0.55, r, y + 0.004, brick))
+		root.add_child(_ring(c, float(pl["core"]) - 0.3, float(pl["core"]) + 0.3, y + 0.004, brick))
+		# o'rindiqlar markazga qarab, chiroqlar hoshiya yonida, gullar yadro chetida
+		var mid := (float(pl["core"]) + r) * 0.5 + 0.6
+		var n := maxi(6, int(TAU * mid / 9.0))
+		for i in n:
+			var a := TAU * (float(i) + 0.5) / float(n)
+			var dir := Vector2(cos(a), sin(a))
+			var q := c + dir * mid
+			var fz := -dir
+			if i % 3 != 2:
+				bench_xf.append(Transform3D(Basis(Vector3(fz.y, 0, -fz.x), Vector3.UP, Vector3(fz.x, 0, fz.y)), Vector3(q.x, y, q.y)))
+			if i % 2 == 0:
+				var lq := c + dir * (r - 1.2)
+				lamp_xf.append(Transform3D(Basis(Vector3(fz.y, 0, -fz.x), Vector3.UP, Vector3(fz.x, 0, fz.y)), Vector3(lq.x, y + 4.25, lq.y)))
+		var fr := float(pl["core"]) + 1.0
+		var nf := int(TAU * fr / 0.9)
+		for i in nf:
+			var a := TAU * float(i) / float(nf)
+			var q := c + Vector2(cos(a), sin(a)) * (fr + (0.35 if i % 2 == 0 else -0.1))
+			(flowers["gul_q" if (i / 4) % 2 == 0 else "gul_s"] as Array).append(Transform3D(Basis(Vector3.UP, a).scaled(Vector3.ONE * (0.9 + 0.2 * float(i % 3))), Vector3(q.x, y + 0.01, q.y)))
+	for w in PLAZA_WALKS:
+		var a: Vector2 = w[0]
+		var b: Vector2 = w[1]
+		var mi := MeshInstance3D.new()
+		var bx := BoxMesh.new()
+		bx.size = Vector3(float(w[2]), 0.05, a.distance_to(b))
+		mi.mesh = bx
+		mi.material_override = plaza_mat
+		var dvec := (b - a).normalized()
+		mi.transform = Transform3D(Basis(Vector3.UP, atan2(dvec.x, dvec.y)), Vector3((a.x + b.x) * 0.5, y - 0.015, (a.y + b.y) * 0.5))
+		root.add_child(mi)
+		_hide_buildings_along(a, b, float(w[2]) * 0.5)
+	for s in StreetKit.bench():
+		_mm(root, bench_xf, s[0], s[1], true)
+	var lamp: Array = StreetKit.street_lamp()
+	_mm(root, lamp_xf, lamp[0], pole_mat if pole_mat else StreetKit.mats()["m"], true)
+	var lens := StandardMaterial3D.new()
+	lens.albedo_color = Color(1.0, 0.95, 0.82)
+	lens.emission_enabled = true
+	lens.emission = Color(1.0, 0.9, 0.7)
+	lens.emission_energy_multiplier = 0.6
+	_mm(root, lamp_xf, lamp[1], lens)
+	for kind in flowers:
+		var tf: Array = StreetKit.tuft(kind)
+		_mm(root, flowers[kind], tf[0], tf[1])
+	stats["plazas"] = PLAZAS.size()
+
+
+## Piyoda yo'lak ustidagi kichik binolarni (yaratilgan mahalla uylari) yashiradi, haqiqiy maqbaralar qoladi.
+func _hide_buildings_along(a: Vector2, b: Vector2, hw: float) -> void:
+	var blds: Array = doc["buildings"]
+	for i in blds.size():
+		var o: Array = blds[i][6]
+		var p := Vector2(o[0], o[1])
+		if p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b)) < hw + minf(float(o[3]), float(o[4])) * 0.3:
+			var nm := String(blds[i][7]) if (blds[i] as Array).size() > 7 else ""
+			if nm == "" or nm == "null":
+				_hidden_b[i] = true
+
+
+func _disc(c: Vector2, r: float, y: float, mt: Material, seg: int) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var lo := Y_ROAD - 0.06
+	for i in seg:
+		var a0 := TAU * float(i) / float(seg)
+		var a1 := TAU * float(i + 1) / float(seg)
+		var p0 := Vector3(cos(a0) * r, 0, sin(a0) * r)
+		var p1 := Vector3(cos(a1) * r, 0, sin(a1) * r)
+		st.set_normal(Vector3.UP)
+		for v in [Vector3.ZERO, p0, p1]:
+			st.add_vertex(Vector3(v.x + c.x, y, v.z + c.y))
+		# chetdagi past bordyur yuzasi
+		var n := Vector3(cos((a0 + a1) * 0.5), 0, sin((a0 + a1) * 0.5))
+		st.set_normal(n)
+		for v in [[p0, y], [p1, y], [p1, lo], [p0, y], [p1, lo], [p0, lo]]:
+			var pv: Vector3 = v[0]
+			st.add_vertex(Vector3(pv.x + c.x, v[1], pv.z + c.y))
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mt
+	return mi
+
+
+func _ring(c: Vector2, r0: float, r1: float, y: float, mt: Material) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.UP)
+	var seg := 64
+	for i in seg:
+		var a0 := TAU * float(i) / float(seg)
+		var a1 := TAU * float(i + 1) / float(seg)
+		var d0 := Vector2(cos(a0), sin(a0))
+		var d1 := Vector2(cos(a1), sin(a1))
+		var q := [c + d0 * r0, c + d1 * r0, c + d1 * r1, c + d0 * r1]
+		for j in [0, 2, 1, 0, 3, 2]:
+			var v: Vector2 = q[j]
+			st.add_vertex(Vector3(v.x, y, v.y))
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mt
+	return mi
+
+
+## Maydon plitkasi: och qum rang toshlar, har 4-qatorda terrakota naqsh chizig'i (eski shahar guzarlari).
+func _plaza_tex() -> ImageTexture:
+	var sz := 256
+	var img := Image.create(sz, sz, false, Image.FORMAT_RGB8)
+	var r := RandomNumberGenerator.new()
+	r.seed = 77
+	var cell := 32
+	for by in sz / cell:
+		for bx in sz / cell:
+			var base := Color(0.9, 0.85, 0.76).darkened(r.randf_range(0.0, 0.08))
+			if by % 4 == 0 and bx % 2 == 0:
+				base = Color(0.78, 0.55, 0.42).darkened(r.randf_range(0.0, 0.06))
+			for yy in cell:
+				for xx in cell:
+					var c := base
+					if xx < 1 or yy < 1:
+						c = Color(0.66, 0.62, 0.56)
+					else:
+						c = c.darkened(r.randf_range(0.0, 0.05))
+					img.set_pixel(bx * cell + xx, by * cell + yy, c)
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
