@@ -76,6 +76,8 @@ var _ax_lp := 0.0
 var _fx_drive := 0.0     # shu qadamdagi tortish / tormoz tezlanishi (m/s²), shina chegarasini bo'lish uchun
 var _fx_brake := 0.0
 var track := 1.5
+## Yuk / yo'lovchilar (kg): tezlanish va tormoz sekinlashadi, kuzov ko'proq egiladi (1052).
+var load_kg := 0.0
 
 ## Shina egri chizig'i (Pacejka "sehrli formula"): B qattiqlik, C shakl, E cho'qqidan keyingi tushish.
 ## Cho'qqi ~8 daraja, 30 darajada ~0.9: ilashuv birdan emas, sekin yo'qoladi.
@@ -191,6 +193,7 @@ func step(dt: float, inp: Dictionary, env: Dictionary) -> float:
 	understeer = false
 	shifted = 0
 	var surf: float = float(env.get("grip", 1.0))
+	var lk := load_factor()
 	var mx: float = minf(top, float(env.get("mx", top)))
 	var mu: float = float(p["grip"]) * surf
 	var a_max := G * mu                       # shina chegarasi (m/s²)
@@ -221,7 +224,7 @@ func step(dt: float, inp: Dictionary, env: Dictionary) -> float:
 	var reversing := v < -0.3 or (want_brk > 0.1 and sp < 0.6 and want_thr < 0.05)
 	if want_brk > 0.05 and v > 0.5:
 		# tormoz (6): talab qilingan sekinlashuv shina chegarasidan oshsa g'ildirak qotadi
-		var demand: float = float(p["brake"]) * want_brk * (0.85 + 0.15 * surf)
+		var demand: float = float(p["brake"]) * (0.5 + 0.5 * lk) * want_brk * (0.85 + 0.15 * surf)
 		if demand > a_max * 0.95:
 			if a_abs:
 				abs_on = true
@@ -235,10 +238,10 @@ func step(dt: float, inp: Dictionary, env: Dictionary) -> float:
 		a_long -= acc * 0.55 * want_brk        # orqaga
 		gear = 1
 	elif want_brk > 0.05 and v < -0.5:
-		a_long += minf(float(p["brake"]) * want_brk, a_max)
+		a_long += minf(float(p["brake"]) * (0.5 + 0.5 * lk) * want_brk, a_max)
 	if thr > 0.02 and engine_ok and v > -0.5:
 		var t_eff := thr if shift_t <= 0.0 else thr * 0.15
-		var pull := acc * float(GEAR_PULL[gear]) * 0.56
+		var pull := acc * lk * float(GEAR_PULL[gear]) * 0.56
 		var r: float = sp / maxf(1.0, top * float(GEARS[gear]))
 		if manual:
 			if r > 1.03:
@@ -328,6 +331,7 @@ func step(dt: float, inp: Dictionary, env: Dictionary) -> float:
 	# --- kuzov og'ishi (68): prujina + so'ndirgich, arzon mashina ko'proq tebranadi ---
 	var sway: float = float(p["sway"])
 	var dmp: float = float(p["damp"])
+	sway *= 1.0 + (1.0 - lk) * 1.5
 	var p_t := clampf(-ax * 0.0042 * sway, -0.06, 0.06)
 	var r_t := clampf(-ay * 0.0065 * sway, -0.09, 0.09)
 	var kspr := 90.0
@@ -337,6 +341,18 @@ func step(dt: float, inp: Dictionary, env: Dictionary) -> float:
 	roll += _rv * dt
 	rpm = clampf(sp / maxf(1.0, top * float(GEARS[gear])), 0.0, 1.1) if sp > 0.6 else 0.12 + thr * 0.35
 	return heading_rate
+
+
+## Massa nisbati: bo'sh mashina 1, 4 kishi (~300 kg) bilan Neksusda ~0.79.
+func load_factor() -> float:
+	var m := float(p.get("mass", 1100.0))
+	return m / (m + maxf(0.0, load_kg))
+
+
+## Yo'l notekisligi: kuzovga tik turtki (chuqur, tosh yo'l). k ~ 0.02 kichik, 0.1 chuqur.
+func bump(k_pitch: float, k_roll: float) -> void:
+	_pv += k_pitch
+	_rv += k_roll
 
 
 func _gearbox(dt: float, sp: float, _mx: float) -> void:
