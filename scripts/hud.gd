@@ -1717,7 +1717,7 @@ var lav_street_plate: Plate
 var _lav_near_t := 0.0
 var _lav_heritage := ""
 var _lav_metro := false
-const HERITAGE := ["hazrati_imom", "kokaldosh", "taxtapul", "hovendi", "kaldirgochbiy", "yunusxon", "minor"]
+const HERITAGE := ["hazrati_imom", "kokaldosh", "taxtapul", "hovendi", "kaldirgochbiy", "yunusxon", "minor", "barakxon", "muyi_muborak", "tilla_shayx", "kaffol_shoshiy"]
 var lav_num: Label          # 48: mavze raqami (oq kvadratda)
 var lav_num_box: Control
 var lav_wedge: Control      # 33: qidiruvda xarita chetidagi qizil-ko'k chiziq

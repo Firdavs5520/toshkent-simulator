@@ -18,6 +18,11 @@ const LIST := [
 	["hovendi", 41.32288, 69.25897, "Shayx Xovendi at-Tahur maqbarasi"],
 	["kaldirgochbiy", 41.32322, 69.25892, "Qaldirg'ochbiy maqbarasi"],
 	["yunusxon", 41.32309, 69.25739, "Yunusxon maqbarasi"],
+	["barakxon", 41.33693, 69.23892, "Baroqxon madrasasi"],
+	["muyi_muborak", 41.33706, 69.24032, "Mo'yi Muborak madrasasi"],
+	["tilla_shayx", 41.33676, 69.23990, "Tilla Shayx masjidi"],
+	["kaffol_shoshiy", 41.33818, 69.23808, "Qaffol Shoshiy maqbarasi"],
+	["islom_markazi", 41.33523, 69.24036, "Islom sivilizatsiyasi markazi"],
 	["chorsu", 41.32650, 69.23430, ""],
 	["amir_temur", 41.31110, 69.27970, ""],
 ]
@@ -56,7 +61,7 @@ func build(c) -> void:
 			o.append(Vector2(float(fq[0]), float(fq[1])).normalized())
 		for bx in data[key].get("clear", []):   # majmua maydonidagi to'ldiruvchi uylar va daraxtlarni olib tashlash
 			_clear_box(Rect2(Vector2(float(bx[0]), float(bx[1])), Vector2(float(bx[2]) - float(bx[0]), float(bx[3]) - float(bx[1]))))
-		_hide_inside(o, 8.0 if key in ["minor", "hazrati_imom", "kokaldosh"] else 3.0)
+		_hide_inside(o, 8.0 if key in ["minor", "hazrati_imom", "kokaldosh", "barakxon", "islom_markazi"] else 3.0)
 		_body = StaticBody3D.new()
 		_body.name = "LandmarkBody_" + key
 		city.add_child(_body)

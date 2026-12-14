@@ -1,0 +1,461 @@
+# Master ro'yxat manbasi (1-qism). Sintaksis: tools/masterlist/build.py boshida.
+## A | Tezlik, qotish va barqarorlik | OYN | 1
+T @XAR osm_city._load: OSM JSON hujjatini Variant o'rniga ustunli massivlarga o'tkazish (~330 MB RAM tejash)
+T Avtotest turida 50 ms dan uzun kadrlarni nolga tushirish: har bosqich uchun spikes.log tahlili
+T Kirish (interyerga kirish) paytidagi qotishni yo'qotish: xonani oldindan fon ipida qurish
+T Chiqishda interyer tugunlarini bir necha kadrga bo'lib o'chirish (queue_free to'lqini)
+T police.gd:87 va osm_city tile ishchilari orasidagi RID poygasini tuzatish (exe yopilishda yiqilish)
+T Headless rejimda crash_report autoload sababli chiqishda osilib qolishni tuzatish
+T Sentry TLS -27648 xatosi: yuborishni fon ipiga olish, xato bo'lsa jim o'tkazib yuborish
+Q Shader oldindan isitish (warm-up) ro'yxatiga Shayxontohurning barcha yangi materiallarini qo'shish
+Q Yuklash ekranida shader keshini to'ldirish bosqichi va real foiz
+Z Birinchi ishga tushirishda shader kompilyatsiyasi sababli 1-2 soniyalik qotishni yashirish
+K RTX 3050 laptop profilida 10 daqiqalik piyoda va mashina turi: o'rtacha FPS, 1% past FPS, eng uzun kadr
+Q --spiketest natijasini PR izohiga avtomatik yozadigan skript (CI)
+Q CI da exe avtotestida eng uzun kadr 50 ms dan oshsa PR ni to'xtatish qoidasi
+T @XAR Tile qo'shilganda kolliziya tugunlarini keyingi kadrlarga taqsimlash (hozir 1 tile/kadr, kolliziya keyingi kadr) va o'lchash
+Z @XAR Tile ishchi iplari sonini protsessor yadrolariga qarab tanlash (2-4)
+Q @XAR Shayxontohur uchun statik bino meshlarini blok bo'yicha birlashtirish (draw call kamaytirish)
+Q @XAR Uzoq binolar uchun impostor (tekis rasm) LOD, 400 m dan keyin
+Q @XAR Occlusion culling: katta devorlar va binolar uchun OccluderInstance3D
+K Kadr boshiga draw call soni: maqsad 2500 dan kam (Shayxontohur markazi, kunduz)
+T @HAY Trafik mashinalari soyalarini 40 m dan keyin o'chirish
+Z @XAR Daraxt MultiMesh larini blokka bo'lib, ko'rinmaganlarini butunlay yashirish
+Q Bir xil material uchun bitta ShaderMaterial nusxasi (material keshi) — dublikatlarni topuvchi --memreport bo'limi
+T Minimap qatlamini qayta qurish chastotasini o'lchash; tunda rang almashishda bitta qayta qurish
+T M-xarita ochilganda 15 ms; maqsad 8 ms (yorliqlarni keshlash)
+Z GPS A* yo'l qidiruvini faqat Shayxontohur grafida ishlatish (tezroq)
+Q Past RAM (8 GB) mashinalarda avtomatik "Past" profil: tekstura o'lchami yarmi, trafik zichligi 60%
+Q Sozlamalarda "Tezlik ko'rsatkichi" (FPS, kadr vaqti, RAM) kichik burchak paneli
+T NPC animatsiya LOD: 30 m dan uzoqda 15 Hz, 60 m dan uzoqda to'xtatish (anim_lod) — Shayxontohur olomonida tekshirish
+T Ko'p odam bir joyda (Chorsu) to'planganda kadr tushishini o'lchash va chegara qo'yish
+Q Ovoz manbalari soniga chegara (bir vaqtda 32 ta), uzoqdagilarni o'chirish
+T Radio WAV fon ipida yuklanishini tekshirish: stansiya almashganda qotmaslik
+T Mashinaga minish/tushishda kamera almashuvida 1 kadrlik sakrash
+T Saqlash (save) yozilayotganda kichik qotish: fon ipiga ko'chirish
+Q Avtosaqlash vaqtida ekranda kichik belgi, qotishsiz
+T Yangi o'yin boshlanganda shahar yuklanishi: maqsad 20 soniyadan kam (SSD)
+Q Yuklash vaqtini avtotestda o'lchab, oldingi versiya bilan solishtirish
+T VRAM: 6 GB kartada 3 GB dan oshmasligi (Shayxontohur, Yuqori sifat)
+T RAM: o'yin jarayonida 3 GB dan oshmasligi — uzun turdan keyin xotira o'sishi (leak) testi
+Q 30 daqiqalik "soak" test: RAM har 5 daqiqada yoziladi, o'sish 50 MB dan oshmasin
+T Tekstura siqish: barcha yangi bldkit va yo'l teksturalari VRAM siqilgan, mipmap bilan
+Q LOD uzatish masofasini sifat darajasiga bog'lash (Past/O'rta/Yuqori/Ultra)
+Z Zarrachalar (chang, tutun, yomg'ir) soniga sifat bo'yicha chegara
+T Tunda chiroqlar (OmniLight) soni: faqat yaqin 16 ta haqiqiy chiroq, qolgani emissive
+Q Ko'cha chiroqlari uchun yengil "soxta yorug'lik" (decal/emissive dog') o'rniga
+T Soyalar: quyosh soyasi kaskadlari sifatga qarab 2/3/4
+K Avtomatik sifat tanlash (birinchi ishga tushirish) RTX 3050, GTX 1050, Intel UHD da qanday daraja tanlashini tekshirish
+Q Sozlamalarda FPS cheklovi 30/60/90/120/cheksiz va VSync — saqlanishini tekshirish
+T Oyna rejimi almashganda (to'liq ekran/oyna) qotish va UI masshtab xatosi
+T Alt+Tab qilib qaytganda tovush va kadr tezligi tiklanishi
+Q Fokus yo'qolganda o'yin avtomatik pauza
+T Juda uzoq sessiyada (2 soat) o'yin soati va jismoniy taymerlar siljimasligi
+Q Crash bo'lganda oxirgi 200 qator logni saqlab, keyingi ishga tushishda "xabar yuborish" taklifi
+T godot.log hajmini cheklash (1.6 GB bo'lgan holat takrorlanmasin): 20 MB dan keyin aylanish
+T Takrorlanuvchi ogohlantirishlarni (har kadr) jim qilish, logni to'ldirmasin
+K Vulkan RID limiti: har kadr qayta chiziladigan UI/xarita qolmaganini avtomatik tekshiruvchi test
+Q Profil rejimi: --probe natijasini grafikka chizadigan tools/physplot ga o'xshash skript
+T Birinchi 5 daqiqada ochiladigan barcha joylar (DXM, SIM) uchun oldindan yuklash
+Z Odam modellari meshlarini bir xil skelet bo'yicha birlashtirish (qahramon yaratuvchi bilan kelishib)
+T Mashina modeli birinchi marta paydo bo'lganda qotish: modellarni yuklash ekranida oldindan yuklash
+Q Tayyor (yuklab olingan) mashina modellari uchun triangle byudjeti: 60k LOD0, 20k LOD1, 5k LOD2
+Q Har yangi assetga "tezlik pasporti": uchburchak, material, tekstura hajmi — CI tekshiradi
+T Ichkari joylarda tashqi shaharni o'chirish (hozir fonda ishlayaptimi tekshirish)
+T Metro poyezdi kelganda kadr tushishi
+T Ob-havo almashganda (yomg'ir boshlanishi) qotish
+T Kun-tun almashishida GI/ SDFGI qayta hisob qotishi
+Z SSAO/SSIL sifatini "O'rta" da arzonroq rejimga
+Q DLSS/FSR o'rniga Godot FSR2 masshtabi sozlamada (Ishlash/Sifat)
+K Har relizdan oldin "17-band test ro'yxati" bo'yicha avtomatik hisobot fayli production/qa/
+T Saqlangan o'yin yuklanganda Shayxontohur tashqarisidagi joyda bo'lsa xavfsiz nuqtaga ko'chirish
+T Xarita chegarasidan (play_rect) chiqib ketish yo'llarini (mashina tezlikda devorni teshib o'tish) yopish
+Q Chegara yaqinida "Bu yer hali qurilmoqda" yumshoq xabar va qaytish
+T Mashina juda tez yurganda tile yuklanishi ulgurmay bo'sh yer ko'rinishi
+T Jismoniy obyektlar uzoqda uxlatilishi (sleep) — 80 m dan keyin
+Z Piyodalar navigatsiyasi so'rovlarini bir kadrga ko'pi bilan N ta
+T Telefon ochilganda 3D sahna fonda kichik o'lchamda chizilsin (tejash)
+T Pauza menyusida 3D sahna to'xtasin, faqat bitta qotgan kadr ko'rinsin
+Q Yangilovchi (updater) yuklayotganda o'yin qotmasligi: yuklash fon ipida, tezlik cheklovi
+T Kichik ekran (1366x768) da UI elementlari ustma-ust tushishi
+T 4K ekranda UI juda kichik bo'lishi: masshtab avtomatik
+K 1 soatlik o'yinda xato logida yangi ERROR qatorlari yo'qligini tekshirish
+## B | Shayxontohur yo'llari: qolgan partiyalar | XAR | 2
+Q ~ 1-band: katta prospekt o'rtasidagi keng ajratgichga daraxt qatori va panjara (OSM da ikki alohida yo'l bo'lsa ham oradagi yashil yer)
+Z ~ 11-band: asfalt rangi yo'l turi bo'yicha (yangi qora / eski kulrang yamoqli) — barcha ko'chalarga tarqatish
+Z ~ 20-band: zebra katta ko'chada yangi, kichigida o'chgan — OSM dagi 454 ta piyoda o'tish joyining hammasi
+Z ~ 37-band: mahallada ustma-ust asfalt qatlamlari, chekkada pastki qatlam ko'rinishi
+Z ~ 41-band: bo'lak yoshi bo'yicha quyosh/soya rang farqi
+Z ~ 52-band: o'rta ko'chada o'chgan chiziqlar joy-joyida
+Z ~ 212-band: mahalla, tor ko'cha, hovli yo'llarida notekis chetlar
+Z ~ 215-band: OSM surface tegi bor ~600 ko'chaning hammasi o'z qoplamasi bilan
+Q 214-band: Copernicus DEM bo'yicha relyef — Chorsu 433 m, Taxtapul 458 m nishablik
+Q 6-band: chorrahalarda yo'l yuzasi birlashuvi (choklar ko'rinmasin)
+Q 12-band: lyuk qopqoqlari (yumaloq, kvadrat), yo'l sathidan biroz past/baland
+Q 13-band: yo'l chetidagi yomg'ir panjaralari (drain) ostida qorong'ilik
+Q 21-band: chorrahada to'xtash chizig'i va "STOP" yozuvi o'zbekcha
+Q 22-band: burilish strelkalari bo'yalgan (o'chgan/yangi)
+Q 24-band: tunda yo'l chiziqlarining nur qaytarishi (fara yorug'ida)
+Q 46-band: chuqurlar (pothole) — mashina urilganda silkinish va ovoz
+Q 47-band: yamoq asfalt to'rtburchaklari, chekkasi qora bitum chizig'i
+Q 48-band: yomg'irdan keyin chuqurlarda ko'lmak, asta quriydi
+Q 49-band: yo'l bo'ylab mayda yoriqlar to'ri (alligator) eski ko'chalarda
+Q 53-75 bandlar: yo'l belgilari partiyasi — OSM dagi barcha belgilar to'liq, o'z chizgan teksturamiz
+Q 76-80 bandlar: bordyur balandligi ko'cha turiga qarab (prospekt 18 sm, mahalla 8 sm, ba'zan yo'q)
+Q 82-86 bandlar: trotuar plitasi turlari (yangi bruschatka, eski asfalt, singan plita)
+Q 92-band: ariq suvi mavsumga qarab (bahor to'la, kuz quruq)
+Q 94-96 bandlar: ariq tubidagi barg, axlat, suv o'ti
+Q 111-118 bandlar: chorraha turlari (aylanma, T, Y, ko'p tarmoqli), har biriga to'g'ri chiziqlar
+Q 146-147 bandlar: tungi yo'l ko'rinishi (ho'l asfalt aksi, chiroq dog'lari)
+T Two-way ko'cha ikki OSM chizig'i bo'lsa ular orasidagi yerda bo'sh tirqish qolishini tuzatish
+T Yo'l va trotuar orasida 2-5 sm "pog'ona" bo'shliqlari (mashina g'ildiragi tushib qoladi)
+T Ko'prik va kanal ustidagi yo'llarda yo'l sathi uzilishi
+T Yo'l tugagan joyda (dead end) to'satdan kesilgan chekka — dumaloq tugash
+T Juda qisqa OSM bo'laklarida chiziqlar noto'g'ri yo'nalish
+Q Yo'l turlari tekshiruvi: --roadcheck Shayxontohur uchun alohida hisobot (xato foizi)
+Q Har partiya uchun yo'l rasmlari to'plami: piyoda, haydovchi, osmondan (oldin/keyin)
+K Shayxontohurdagi barcha nomli ko'chalarni OSM ro'yxati bilan solishtirish: tushib qolgani yo'q
+Q Ko'cha nomi lavhalari (oq-ko'k) burchak uylarda, haqiqiy nomlar bilan
+Q Uy raqami lavhalari darvoza va podyezdlarda
+Z Navoiy ko'chasi (keng prospekt) ko'rinishini real holatga moslash: tramvay izi yo'q, ajratgich
+Z Abdulla Qodiriy va Beruniy ko'chalari kesishmasini real chorraha shakliga
+Q Sag'bon va Zarqaynar ko'chalaridagi tor bo'laklar uchun alohida "eski shahar" uslubi
+Q Chorsu atrofidagi aylanma harakat va avtobus to'xtash cho'ntaklari
+Q Hazrati Imom majmuasi atrofidagi piyoda zonasi (mashina kirmaydi), tosh yotqizilgan
+Q Taxtapul darvozasi atrofi: yo'l darvozani aylanib o'tadi, tosh maydoncha
+Q Yer osti piyoda o'tish joyi (Chorsu): zinapoya, ichkarida savdo rastalari
+Q Yer usti piyoda ko'prigi (prospektlarda bor joyda) — OSM bo'yicha
+Q Bo'zsuv kanali ustidagi ko'priklar: har biri o'z shakli (beton, eski temir panjara)
+Q Kanal bo'yidagi beton qirg'oq va panjara
+Q Shiddatli yo'llarda temir to'siq (guard rail) — faqat haqiqiy joylarda
+Q Avtobus bekatlari uchun yo'l cheti cho'ntaklari (bus bay) OSM bekatlari joyida
+Q Taksi to'xtash joylari Chorsu va metro yonida, chiziq bilan
+Q Avtoturargoh (parking) chiziqlari OSM parking maydonlarida
+Q Benzin shoxobchasi kirish-chiqish yo'llari va yuzasi (beton)
+Q Hovli ichki yo'llari va podyezd oldidagi kichik maydonchalar
+Q Mahallada yo'l o'rtasidagi kichik "yotgan politsiyachi" (bump) — haqiqiy joylarda
+Q Yo'l ta'miri zonalari (to'siq, konus, qazilgan chuqur) — tasodifiy, har kun boshqa joyda
+Q Qor/yomg'irdan keyin yo'l chetida qum va loy chizig'i
+Q Kuzda yo'l chetida barglar uyumi, shamolda uchadi
+Q Trotuar chetidagi daraxt aylanasi (beton halqa yoki panjara)
+Q Ko'cha bo'ylab yer osti kommunikatsiya chiziqlari (gaz quvuri sariq, devor bo'ylab)
+Z Gaz quvurlari darvozalar ustidan ko'prik bo'lib o'tishi (mahallaga xos)
+Q Yo'l yoqasida elektr ustunlari va simlar (Shayxontohurda ko'p) — sim chiziqlari osilib turadi
+Q Svetofor ustunlari va kamera ustunlari (radar) bir uslubda
+Q Yo'l chetida "Ehtiyot bo'ling, bolalar" belgisi maktablar yonida
+Q Maktab oldida sariq-qora zebra va tezlik bumplari
+Q Masjid oldida juma kuni mashinalar ikki qator turishi (tirbandlik) — vaqt bo'yicha
+T Yo'l chiziqlari yo'l chetidan chiqib ketgan joylar (keng burilishlarda)
+T Kolliziya: trotuar bordyuridan mashina sakrab ketishi (juda baland kolliziya)
+T Kolliziya: piyoda bordyurga qoqilib qolishi (step height)
+Q Yo'l ustidagi yozuvlar: "AVTOBUS", "TAKSI", "STOP" — o'zbekcha, kirill aralash eski joylarda
+Q Tor ko'chalarda bir tomonlama harakat belgilari — OSM oneway bo'yicha
+K Yo'l kengliklarini haqiqiy o'lchov bilan solishtirish (OSM lanes/width teglari)
+Q Lanes tegi bor yo'llarda chiziqlar soni aynan teg bo'yicha
+Q Burilish yo'laklari (turn lanes) OSM turn:lanes bo'yicha strelkalar
+Q Chorrahada piyoda orolchasi (refuge island) — katta chorrahalarda
+Q ~ Yo'l yoqasidagi o't-o'lan (bordyur va devor orasidagi tor yashil tasma)
+Q Mahalla yo'lida o'rtadan oqadigan ariq + taxta ko'prikchalar (33-band davomi, hamma mos ko'chalarga)
+Q Darvoza oldidan ariq ustiga yotqizilgan beton plita (mashina kirishi uchun)
+Q Yo'l chetida qum, shag'al, g'isht uyumlari (qurilish bo'layotgan hovlilar)
+Q Mahalla ko'chasining tugash joyida aylanib olish maydonchasi
+T Yo'l nomlari minimapda va GPS da bir xil yozilsin (o'zbek lotin)
+Q Ko'cha nomini birinchi marta kirganda kichik sarlavha ("Sag'bon ko'chasi")
+Q Yo'l turlariga qarab mashina g'ildiragi ovozi (asfalt, tosh, tuproq, beton plita)
+Q Tuproq yo'lda chang ko'tarilishi (yozda) va loy (yomg'irda)
+Q Tosh yo'lda mashina mayda silkinishi (kamera titrashi)
+Q Yo'l belgisi ustunlarida eski e'lonlar va stikerlar
+K Yo'llar 1-225 ro'yxatining har bandi uchun "qilindi" belgisi va rasm — Firdavsga bitta xabar
+## C | Chorrahalar, svetofor, belgilar | XAR | 2
+Q ~ Svetofor 4, 6-16, 19, 21-22 bandlari (qolgan svetofor ishlari)
+Q Piyoda svetofori: yashil odamcha, qolgan soniya tablosi, ovozli signal (ko'zi ojizlar uchun)
+Q Svetofor taymeri (raqamli) katta chorrahalarda
+Q Qo'shimcha seksiya (yashil strelka) bor joylarda chapga/o'ngga burilish
+Q Tunda 23:00-06:00 sariq miltillash (55-band) — kichik chorrahalarda tekshirish
+Q Svetofor ishlamay qolganda YPX inspektori qo'li bilan boshqarishi (tasodifiy voqea)
+Q Chorrahada "Asosiy yo'l" belgisi va ustunlik qoidalari trafik AI da
+Q "Yo'l bering" uchburchagi bor joyda AI to'xtab o'tishi
+Q Aylanma harakat (krug) belgisi va AI qoidasi
+Q Tezlik cheklovi belgilari (40/60/70) ko'cha turiga qarab, HUD bilan bir xil
+Q "To'xtash taqiqlangan" belgilari va jarima mantig'i
+Q "Kirish taqiqlangan" (g'isht) belgisi bir tomonlama ko'chalarda
+Q Piyoda o'tish joyi belgisi (ko'k kvadrat) har zebra yonida
+Q Belgilar orqa tomoni kulrang metall, ba'zilari qiyshaygan
+Q Eski, rangi o'chgan belgilar mahallada; yangi, yorqin belgilar prospektda
+Q Yo'nalish ko'rsatkichlari (ko'k lavha: "Chorsu ←, Olmazor →") katta chorrahalarda
+Q Yer osti o'tish joyiga ko'rsatkich belgi
+Q Avtobus bekati belgisi ("A" harfi) va marshrut raqamlari lavhasi
+Q Svetofor ustunida ko'cha nomi lavhasi
+T Svetofor boshlari yo'lga to'g'ri qaramaydigan joylar (burchakli chorrahalar)
+T Bir chorrahada ikki svetofor bir-biriga zid fazada
+T Svetofor yashil bo'lsa ham AI mashinalar turib qolishi (chorraha band holati)
+Q Chorrahada sariq "to'r" (box junction) chizig'i katta chorrahalarda
+Q Chorrahada kutayotgan mashinalar uchun "chap burilish kutish" joyi
+Q Qizilda o'tgan o'yinchi uchun radar + YPX reaksiyasi (driving thread bilan)
+Q Svetofor ustunlarida reklama lavhalari yo'q (haqiqatga mos), faqat belgilar
+Q Svetofor nurining tunda yo'lga tushgan rangli aksi
+Q Yomg'irda svetofor chiroqlari atrofida nur halqasi (bloom)
+K Shayxontohurdagi barcha OSM traffic_signals tugunlari o'yinda borligini sanash
+K Har chorrahada piyoda va mashina fazalari to'qnashmasligi testi
+Q Piyodalar qizilda ham ba'zan o'tishi (jaywalking), lekin kam
+Q Chorrahada tirbandlik paytida signal chalish ovozlari
+Q Chorrahada gazeta/suv sotayotgan bolalar (51-band) — faqat katta chorrahalarda, kunduzi
+Q Chorrahada derazani artuvchi yigitlar — rad etsa ketadi
+Q Svetofor qizilda mashinalar orasida yurgan sotuvchilar (gul, salfetka)
+Q Burilish chiroqlari (povorotnik) yonib-o'chishi AI mashinalarda burilishdan oldin
+Q Tormoz chiroqlari AI mashinalarda to'xtaganda
+Q Chorraha yaqinida "radar" ogohlantirish belgisi (kamera bor joyda 120 m oldin)
+Q Ish vaqti tirbandlik: 08:00-09:30 va 17:30-19:00 chorrahalar to'la
+Q Chorrahalarda tez yordam o'tganda mashinalar chetga surilishi
+Q Yo'l bo'yi tezlikni ko'rsatuvchi "Sizning tezligingiz" tablosi (maktab yonida)
+Q Chorrahadagi bordyur rampalari (nogironlar aravachasi uchun past joy)
+T Zebra chizig'i bordyur rampasiga to'g'ri tushmasligi
+Q Taktil plitka (sariq bo'rtiq) yangi trotuarlarda zebra oldida
+Q Svetofor yonida tugma (piyoda chaqiruv) — bosish animatsiyasi
+Q Chorrahada vaqtincha "ta'mir" svetofori (ko'chma) yo'l ishlari bo'lganda
+Q Belgi va svetofor ustunlari uchun kolliziya, mashina urilsa egiladi (oddiy)
+Q Urib yiqitilgan belgi keyingi kuni tiklangan bo'ladi
+## D | Trotuar, bordyur, ariq, lyuk | XAR | 2
+Z ~ 15-16 bandlar: oq-qora bordyur faqat o'rta/katta ko'chada — hamma mos joyga
+Z ~ 17, 91, 93 bandlar: beton ariqlar va taxta ko'prikchalar — qolgan mahalla ko'chalari
+Z ~ 81-band: mahallada eski asfalt trotuar — yoriq va yamoqlar bilan
+Q Trotuar balandligi va pog'onalari piyoda kamerasida tabiiy ko'rinsin
+Q Trotuarda daraxt ildizi ko'targan plitalar
+Q Trotuar chetida bordyur bo'yoqlari (oq-qora) qishdan keyin o'chgan
+Q Podyezd oldida trotuardan uyga beton yo'lakcha
+Q Do'kon oldida trotuar ustiga chiqarilgan stol, yashik, tovar (game thread bilan)
+Q Trotuarda to'xtatib qo'yilgan mashinalar (Toshkentga xos) — tor ko'chalarda
+Q Trotuarda elektr va telefon taqsimlash qutilari (kulrang shkaf)
+Q Trotuar bo'ylab "trotuar plitasi yangilanmoqda" ta'mir bo'laklari
+Q Ariq suvi oqimi shaderi: tezlik, ko'pik, yaltirash
+Q Ariqqa tushgan barglar suv bilan oqadi
+Q Ariq chetida o'sgan o't va qamish
+Q Ariqda yuvinayotgan, o'ynayotgan bolalar (yozda)
+Q Ariqdan chelak bilan suv olayotgan ayol (hovli sug'orish)
+Q Ariq ustiga osilgan tut daraxtlari
+Q Ariq bo'yidagi so'rilar (choyxona, hovli oldi)
+Q Ariq kesishgan joyda kichik shlyuz (temir qopqoq)
+Q Beton ariq devorida yosun va suv izi
+Q Quruq ariqda axlat (plastik idish) — juda kam, realistik
+Q Lyuk qopqoqlari ustida o'zbekcha/ruscha yozuv (o'z dizaynimiz)
+Q Ochiq qolgan lyuk (xavfli) — ustida to'siq, tasodifiy voqea
+Q Lyuk ustidan mashina o'tganda "taq" ovozi
+Q Yomg'ir panjarasi (drain) ostiga suv oqib tushishi yomg'irda
+Q Trotuar chetida bekat oldida yuqori bordyur (avtobusga chiqish uchun)
+T Trotuar va bino devori orasida havoda turgan yoki yerga botgan qismlar
+T Trotuar burilishlarda uchburchak tishlar (geometriya xatosi)
+Q Trotuar ustida daraxt soyasi bo'ylab tushgan barglar (kuz)
+Q Trotuar o'rtasida turgan beton gul tuvaklar (yangi joylarda)
+Q Mahalla ko'chasida trotuar yo'q joylar — piyodalar yo'l chetida yuradi (AI bilan)
+## E | Shayxontohur binolari va mahalla uylari | BIN | 2
+Q Oddiy mahalla uylari real 3D: paxsa va g'isht devor, tom (shifer, temir), ayvon
+Q Mahalla uyining 6 xil turi: bir qavatli eski, ikki qavatli yangi, qurilayotgan, sotuvdagi, tashlandiq, boy hovli
+Q Darvozalar: temir naqshli (4 tur bor), yog'och o'ymakor, oddiy temir varaq — rangi har xil
+Q ~ 32-band: darvoza ustidagi kichik ayvon va o'ymakor yog'och eshiklar
+Q Uy devorlarida ko'chgan suvoq, ostidan paxsa ko'rinadi (31-band)
+Q Devor tagida namlik dog'i va oq tuz izi (185-188 bandlar, buildings ulushi)
+Q To'y chodiri (shamiyona) hovli oldida — to'y kunlari
+Q Tom ustida suv baki, antenna, sun'iy yo'ldosh likopchasi
+Q Tom ustida qurutilayotgan meva (o'rik, uzum) yozda
+Q Hovli ichi (darvoza ochiq bo'lsa ko'rinadi): so'ri, tok ishkomi, tandir, gulzor
+Q Hovli devoridan oshib chiqqan tok va anor shoxlari
+Q Gaz hisoblagichi va quvur har uy devorida
+Q Elektr hisoblagichi qutisi darvoza yonida
+Q Ko'p qavatli uylar (Shayxontohurdagi 4-9 qavatli panel uylar) — OSM levels bo'yicha balandlik
+Q OSM da levels yo'q binolar uchun aqlli taxmin (maydon va turga qarab)
+Q Overture/Microsoft qo'shgan 3 761 bino uchun tom shakli va balandlik tekshiruvi
+T Bino ustma-ust tushishi (OSM va ML konturi bir joyda ikki marta)
+T Yo'lga chiqib turgan bino konturlari (ML xatosi) — yo'l chetidan kesish
+T Juda kichik "bino"lar (2x2 m) — kiosk yoki o'chirish
+Q Birinchi qavati do'kon bo'lgan uylar: vitrina, yozuv, jalyuzi
+Q Do'kon peshlavhalari (8 tur bor) — Shayxontohurdagi har do'konga mos nom (o'ylab topilgan)
+Q Kechasi do'kon jalyuzilari yopiq, ba'zilari ochiq (24/7)
+Q Shayxontohurdagi maktab binolari (OSM school) — sport maydoni, devor, darvoza
+Q Bog'chalar — rangli devor, o'yin maydonchasi
+Q Poliklinika va oilaviy shifokor punkti binolari
+Q Mahalla fuqarolar yig'ini binosi (har mahallada), oldida bayroq
+Q Kichik mahalla masjidlari (har mahallada): gumbaz, minora, tahoratxona
+Q Choyxona binolari (guzarlarda) — ayvon, so'ri, samovar tutuni
+Q Hammom (eski shahar) — gumbazli tom, mo'ri
+Q Novvoyxonalar — tandir og'zi ko'chaga qaragan
+Q Qassobxona va go'sht do'konlari
+Q Avtomobil ustaxonalari (garajlar qatori) — ochiq darvoza, mashina ko'tarilgan
+Q Garajlar qatori (temir garajlar, rangli eshiklar) panel uylar orqasida
+Q Qurilish maydonlari: kran, beton karkas, to'siq, ishchilar
+Q Tashlandiq bino: singan deraza, devor yozuvlari yo'q (toza)
+Q Yangi turar joy majmualari (Shayxontohurda qurilganlar) — zamonaviy fasad
+Q Bank filiali binosi (o'ylab topilgan nom), bankomat tashqarida
+Q Pochta binosi tashqi ko'rinishi (ichkari game thread)
+Q DXM binosi tashqi ko'rinishi haqiqiy Shayxontohur DXM joyida
+Q Avtomaktab binosi va maydoncha (imtihon uchun)
+Q Benzin shoxobchasi: soyabon, kolonkalar, do'kon (o'z nomimiz)
+Q Metan quyish shoxobchasi va navbat (mashinalar qatori)
+Q Vulkanizatsiya (shina ustaxonasi) — shinalar uyumi tashqarida
+Q Avtomoyka — qo'lda yozilgan narx taxtasi (52-band)
+Q Dorixona — yashil xoch belgisi (o'z dizayn), vitrina
+Q Supermarket (o'z nomi) — avtoturargoh, aravachalar
+Q Kichik oziq-ovqat do'konlari ("magazin") har ko'chada
+Q Telefon ta'mirlash va SIM do'konchalari (Chorsu atrofi)
+Q Restoran va to'yxonalar — katta zal, chiroqli fasad
+Q Mehmonxona (Chorsu mehmonxonasi o'rnida o'z nomi bilan)
+Q Sirk binosi (Chorsu yonida) — gumbazli, o'z nomi bilan
+Q Kitob do'koni va kutubxona
+Q Sport majmuasi / stadion (mahalla stadioni)
+Q Kasalxona majmuasi (tashqi ko'rinish, tez yordam kirishi)
+Q Militsiya bo'limi binosi (tashqi ko'rinish, mashinalar turadi)
+Q O't o'chirish qismi — qizil darvozalar, minora
+Q Ko'p qavatli uylarda podyezd raqamlari va kvartira raqam lavhasi
+Q Panel uylarda zinapoya derazalari (har qavat o'rtasida)
+Q Panel uylarning ostki (podval) derazalari va mushuklar
+Q Balkonlarga yopishtirilgan qo'shimcha xonalar (Toshkentga xos)
+Q Birinchi qavat egalari qurgan qo'shimcha kirishlar (do'konga aylantirilgan)
+Q Panel uyda har xil rangli balkon oynalari va romlar (eski yog'och, yangi plastik)
+Q Kechasi derazalar: har xil vaqtda yonadi/o'chadi, TV ko'kish nuri
+Q Bino LOD lari orasidagi o'tish (pop-in) ko'rinmasligi
+T Bino devorlari yerga tegmay havoda turishi (relyef qo'shilgandan keyin ayniqsa)
+T Bir xil bino modeli yonma-yon takrorlanishi — aylantirish va variant
+Q Har binoga tasodifiy eskirish darajasi (yangi, o'rta, eski)
+Q Bino fasadida yomg'ir izi (tomdan oqib tushgan qora chiziqlar)
+Q Konditsioner tomchilari ostida trotuarda dog'
+Q Derazalarda temir panjara (birinchi qavatlar)
+Q Deraza tokchalarida gul tuvaklar va mushuk
+Q Bino burchagida ko'cha nomi va uy raqami (oq-ko'k lavha)
+Q Bino devoriga osilgan reklama bannerlari (o'z brendlarimiz, ko'p emas)
+Q Fasaddagi elektr simlari va kabellar (eski binolarda tartibsiz)
+Q Tom ustida kaptarxona (mahallada)
+Q Tom ustidagi mo'rilar va qishda tutun (48-band)
+Q Hovlida osilgan kir (har kuni har xil)
+Q Hovlida turgan mashina (ba'zilarida), velosiped, aravacha
+Q Hovli devoriga suyab qo'yilgan narvon, belkurak
+Q Eski shahar uylari orasida tor yo'laklar (tupik) — piyoda o'tadi
+Q OSM gate tugunlari (167 ta) — darvozalar aynan o'sha joylarda
+Q OSM fountain (54 ta) — favvoralar joyida (ishlaydigan, kechasi yoritilgan)
+Q Binolar va landmarklar orasidagi yashil hududlarni to'g'ri chegaralash
+K Shayxontohur bino soni: OSM 9 933 + ML 3 761 — o'yinda nechta, ortiqchasi va yetishmaganini hisobot
+K Har mahallani piyoda aylanib rasmga olish: takror, uchib turgan, kesishgan bino yo'qligi
+Z Bino rangi: Shayxontohurga xos sarg'ish-oq suvoq, qizil g'isht, kulrang panel — palitra
+Q Bino fasadi naqshlari (eski shahar uylarida girih, panjara) — o'zimizning naqshlar
+Q Yangi binolarda o'zbek naqshli panjaralar va peshtoqlar
+Q Kechasi fasad yoritgichlari (restoranlar, mehmonxona) — rangli LED lentalar
+## F | Landmarklar va tarixiy joylar | BIN | 2
+Z Hazrati Imom majmuasi: Hazrati Imom masjidi, Baroqxon madrasasi, Muyi Muborak, Qaffol Shoshiy maqbarasi, Tillashayx masjidi — har biri alohida real 3D
+Q Hazrati Imom maydoni: tosh yo'laklar, favvoralar, daraxtlar, skameykalar, kaptarlar
+Q Hazrati Imom minoralari kechasi yoritilgan
+Q Juma kuni Hazrati Imomda ko'p odam, namozdan keyin chiqish oqimi (34-band)
+Z Ko'kaldosh madrasasi: tashqi peshtoq naqshlari, hovli (ichiga kirish mumkin)
+Z Juma masjidi (Xo'ja Ahror Vali) — Chorsu yonida real 3D
+Z Chorsu bozori gumbazi: tashqi ko'k gumbaz, atrofdagi ochiq rastalar va pavilonlar
+Q Chorsu bozorining tashqi qismi: meva, sabzavot, ziravor (56-band), gilam, idish-tovoq rastalari
+Z Shayxontohur maqbarasi (Shayx Xovendi Tohur) — hovli va qabrlar, chinor
+Z Yunusxon maqbarasi — peshtoq, sirkor plitalar
+Z Qaldirg'ochbiy maqbarasi — piramida shaklidagi gumbaz
+Z Taxtapul darvozasi — haqiqiy o'lcham va rang
+Q Har landmark oldida kichik ma'lumot lavhasi (o'zbekcha, tarix 2-3 gap)
+Q Landmarkga birinchi kelganda "postcard" kamera ko'rinishi va nomi
+Q Landmarklar atrofidagi turistlar (fotosurat tushayotgan, gid bilan guruh)
+Q Turistik avtobuslar landmark yonida to'xtaydi
+Q Esdalik sovg'a do'konchalari (Hazrati Imom, Chorsu yonida)
+Q Landmarklar kechasi: maxsus yoritish, sokin musiqa yo'q (azon vaqtida azon)
+Q Azon ovozi masjidlardan namoz vaqtlarida (5 marta), uzoqdan eshitiladi
+Q Landmark ichki hovlilari: Ko'kaldosh hovlisi, Baroqxon hovlisi — ichkariga kirish va aylanish
+Q Muyi Muborak kutubxonasi ichi (Usmon Qur'oni ko'rgazmasi) — sokin ichki joy, kirish odobi
+Q Masjidga kirishda poyabzal yechish odobi (animatsiya bilan)
+Q Landmark yonida mashinani to'xtatib bo'lmaydigan zona (belgilar, YPX)
+T Landmarklar atrofidagi 60 m zonada devor/panjara chiqib qolishi (landmark wall skip)
+T Mausoleum maysazorlaridagi past butalar yerda tekis yashil dog' bo'lib ko'rinishi
+T Landmark modeli va OSM kontur orasida 1-3 m siljish
+Q Landmarklar uchun LOD va uzoqdan siluet (Hazrati Imom minoralari uzoqdan ko'rinsin)
+Q Shayxontohur bog'lari (OSM park) — skameyka, favvora, yo'laklar
+Q Alisher Navoiy haykali yoki mahalliy haykallar (OSM monument bo'lsa)
+Q Tarixiy qabristonlar (OSM) — devor bilan, ichkariga kirilmaydi, hurmat
+Q Chorsu metro kirishlari (tashqi ko'rinish, gumbazli ayvon)
+Q G'afur G'ulom metro kirishi
+Q Tinchlik va Beruniy metro kirishlari (agar Shayxontohur chegarasida bo'lsa)
+K Har landmarkni haqiqiy fotosuratlar bilan solishtirish (faqat referens) va 1-10 baho
+Q Landmarklar haqida telefondagi "Shahar qo'llanmasi" ilovasi (kashf qilish %)
+## G | Yer, relyef, daraxtlar, suv | XAR | 2
+Q Relyef: DEM asosida yer balandligi (Chorsu past, Taxtapul baland), yo'llar unga moslashadi
+T Yer shaderida to'q sariq qum/xira dog' shikoyati (ground orange sand/blur)
+Z Yer turlari: maysa, quruq o't, tuproq, shag'al, beton — OSM landuse bo'yicha aniq
+Q Maysazorlarda o't tuplari (MultiMesh), yaqinda 3D, uzoqda tekstura
+Q Hovli va bog'larda gullar (atirgul, rayhon) mavsum bo'yicha
+Q OSM daraxt tugunlari (1 696 ta) — aynan o'sha joylarga daraxt
+Q Ko'cha bo'ylab daraxt qatorlari (chinor, tut, terak) — OSM tree_row bo'yicha
+Q Chinor tanalari oqlangan (24-band bor) — barcha ko'chalarga
+Q Tut daraxtlari yozda pishgan tut yerga to'kilgan, qora dog'lar
+Q O'rik, olma, gilos daraxtlari hovlilarda, bahorda gullaydi
+Q Tok ishkomlari (so'ri ustida), kuzda sarg'ayadi
+Q Archa va qarag'aylar (bog'larda, ma'muriy binolar oldida)
+Q Daraxt LOD lari: uzoqdan 24 uchburchakli karta o'rniga yaxshiroq impostor
+T Daraxt shoxlari binolar ichiga kirib ketishi
+T Daraxt tanasi yo'l ichida turgan joylar
+Q Bo'zsuv kanali: suv oqimi, qirg'oq, ko'priklar, panjara, baliq tutayotgan odamlar
+Q Anhor kanali (Shayxontohur chegarasida bo'lsa) — keng suv, toshli qirg'oq
+Q OSM canal (32 ta) — kichik kanallar va ariqlar to'liq
+Q Suv aksi (SSR) va to'lqin shaderi, sifatga qarab
+Q Kanal bo'yidagi tol daraxtlari, suvga egilgan
+Q Kanalga axlat tashlash taqiqlangan belgisi
+Q Favvoralar suvi zarrachalari va ovozi, yozda bolalar o'ynaydi
+Q Hovuz (bog'larda) — o'rdaklar
+Q Yomg'irdan keyin ko'lmaklar aksi (46-band) va asta qurishi
+Q Qishda kanal chetlarida yupqa muz
+Q Bog'larda yo'laklar: shag'al, asfalt, tosh plitka
+Q Bog'larda skameykalar, axlat qutilari, chiroqlar (bir uslubda)
+Q Bolalar o'yin maydonchalari: arg'imchoq, sirpanchiq, qum — bolalar o'ynaydi
+Q Sport maydonchalari: futbol darvozasi, basketbol halqasi, turnik
+Q Hovlilarda turnik va gilam qoqadigan temir ramka
+Q Bo'sh yerlarda (pustir) yovvoyi o't, tikanak, eski g'isht
+Q Shamolda o'tlar va daraxtlar tebranishi kuchi ob-havoga bog'liq
+Q Yozda yerda quruq barglar va chang, kuzda ko'p barg (47-band)
+Q Supuruvchilar barglarni uyib, yoqmaydi — qopga soladi
+Q ~ Daraxtlar ostida soya va AO dog'lari (bor) — qor bilan ham
+Q Gazon sug'orish shlanglari (bog'larda) ertalab
+K Daraxt zichligini haqiqiy ko'chalar bilan solishtirish (Navoiy ko'chasi, Sag'bon)
+Q Relyef bilan birga zinapoyalar (baland-past ko'chalar orasida)
+Q Relyef bilan suv oqimi yo'nalishi (ariqlar pastga oqadi)
+## H | Ko'cha detallari va mebel | XAR | 2
+Q Avtobus bekatlari, panjara, ustunlar bir o'z uslubida (map todo)
+Q Skameykalar 3 tur (eski yog'och, temir, yangi beton) ko'cha turiga qarab
+Q Axlat qutilari va konteynerlar (yashil katta konteyner hovlilarda)
+Q Axlat mashinasi ertalab konteynerlarni bo'shatadi
+Q Ko'cha chiroqlari: eski (kobra boshli) va yangi LED — ko'cha turiga qarab
+Q Elektr ustunlari va simlar, ustunlarda e'lonlar (ish, kvartira, repetitor)
+Q Telefon avtomatlari qoldiqlari (eski, ishlamaydi) — juda kam
+Q Bankomatlar ko'chada (bank va do'kon yonida), ishlaydi
+Q To'lov terminallari (paynet uslubidagi o'z nomimiz) do'konlarda
+Q ~ Gazeta kiosklari, gul kiosklari (bor) — Shayxontohurga joylashtirish
+Q Somsa va non sotiladigan kichik do'konchalar
+Q Muzqaymoq aravachalari (yozda)
+Q Makkajo'xori va kartoshka sotuvchilar (kuzda)
+Q Shashlik mangali ko'cha bo'yida, tutun va hid (zarracha)
+Q Choyxona oldidagi samovar va tandir
+Q Sabzavot sotayotgan bobolar yo'l chetida (mavsumiy)
+Q Gilam yoyib sotish (Chorsu yonida)
+Q Kvas va limonad bochkalari (yozda)
+Q Suv sotuvchi apparatlar (o'z nomi)
+Q Velosiped va samokat ijarasi joylari (yangi ko'chalarda)
+Q Ko'chadagi reklama shitlari (o'z brendlarimiz: "Neksus Motors", "Aloqa+", "Tandir Taom")
+Q Bannerlar: "Navro'z muborak", "Mustaqillik kuni" — bayramda
+Q Mahalla e'lonlar taxtasi (podyezd oldida, 11-band bor) — qiziq matnlar
+Q Ko'cha bo'ylab past temir panjaralar (gazon atrofida)
+Q Gul tuvaklar va beton to'siqlar (piyoda zonalarda)
+Q Avtoturargoh to'siqlari va qorovul budkasi
+Q Shlagbaum (hovli kirishlarida, yangi uylarda)
+Q Domofon va pochta qutilari podyezdlarda
+Q Velosiped qo'yish joylari
+Q Ko'cha soati (Chorsu yonida katta soat)
+Q Bayroq ustunlari ma'muriy binolar oldida
+Q Yong'in gidrantlari (qizil) ko'cha bo'yida
+Q Yer osti o'tish joyi tepasidagi panjara va soyabon
+Q Qurilish to'siqlari (ko'k profnastil) qurilish maydonlarida
+Q Ko'chada tashlab ketilgan eski mashina (kam, mahallada)
+Q Arava va tachkalar (Chorsu atrofida, "Pasta, pasta!" — 58-band)
+Q Sotuvchilarning soyabonlari va brezent chodirlari
+Q Yozda ko'cha bo'ylab suv sepuvchi mashina
+Q Ko'chadagi suv kranlari (eski temir kolonka)
+Q Mushuklar uchun ovqat qo'yilgan idishlar (podyezd oldida)
+T Ko'cha mebeli havoda turishi yoki yerga botishi (relyefdan keyin qayta tekshirish)
+T Skameyka va axlat qutisi yo'l ustida turgan joylar
+K Har ko'cha mebeli turiga kolliziya va mashina urilganda reaksiya
+Q Mashina urilsa yiqiladigan yengil narsalar (konus, axlat qutisi, tuvak)
+Q Har kuni tasodifiy o'zgaradigan mayda narsalar (qutilar, velosiped joyi)

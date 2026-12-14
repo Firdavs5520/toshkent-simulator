@@ -2,7 +2,11 @@
 
 ## O'yin
 Toshkent Simulator jamoasi. Shahar, tizimlar, musiqa va interfeys kod bilan yaratilgan.
-Barcha mashinalar jamoa tomonidan noldan yasalgan (Kobra: tools/carmodel; qolganlari kod bilan).
+Kobra, Uchqun, Matis va boshqa mashinalar jamoa tomonidan noldan yasalgan (tools/carmodel; qolganlari kod bilan).
+
+## Mashinalar (tayyor modellar, o'yinga moslangan)
+Neksus: "Daewoo - Nexia\Cielo", muallif sMoKi (vsevolod_smoki), CC BY 4.0, sketchfab.com/3d-models/daewoo-nexiacielo-90006f59fd594d2b95f1469f651491f1
+O'yinda o'zgartirilgan: brend belgilari o'rniga o'yin belgisi, eshiklar ochiladigan qilib kesilgan, salon almashtirilgan, kuzov rangi o'zgaradi (tools/carmodel/import_ready.py).
 
 ## Odamlar va animatsiyalar
 Quaternius: Universal Animation Library va Ultimate Modular Characters (CC0), quaternius.com

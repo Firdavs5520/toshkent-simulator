@@ -20,6 +20,11 @@ TEAL = (0.15, 0.5, 0.5, 0)
 WOOD = (0.62, 0.42, 0.26, 0)          # columns, doors
 WOOD_D = (0.44, 0.29, 0.18, 0)
 CEIL = (0.78, 0.62, 0.42, 0)
+GAS = (0.93, 0.74, 0.1, 0)            # yellow gas pipe (every old-city street has one under the eaves)
+GRIME = (0.74, 0.71, 0.66, 1)         # instance paint darkened: splash band, rain streaks
+LINTEL = (0.93, 0.92, 0.9, 1)         # plaster lintel / sill band, a shade off the wall paint
+GALV = (0.64, 0.65, 0.64, 0)          # galvanised gutters
+GAS_Y = 2.92                          # pipe height: above the street windows, below the eaves
 
 
 # ------------------------------------------------------------------ helpers
@@ -44,10 +49,18 @@ def face_fn(side, L, D, zc=0.0):
     return lambda x, y, z: (-L / 2 - z, y, zc + x)
 
 
-def hwin(m, x0, y0, x1, y1, frame=BLUE, bars_=False, shutters=False):
-    """Old-city window in a hole of a wall at z = 0: reveal, painted frame with mullion and transom, glass, a
-    tin sill; optional steel grille (street side) and wooden shutters."""
-    d = 0.22
+def hwin(m, x0, y0, x1, y1, frame=BLUE, bars_=False, shutters=False, wear=True):
+    """Old-city window in a hole of a wall at z = 0: deep reveal (old walls are 40-60 cm of paxsa/brick), painted
+    frame with mullion and transom, glass, a tin sill; optional steel grille (street side) and wooden shutters.
+    wear: a proud plaster lintel and a rain streak running down from the sill corners."""
+    d = 0.32
+    if wear:
+        m.box(x0 - 0.12, y1, 0.0, x1 + 0.12, y1 + 0.14, 0.035, "plaster", LINTEL, skip=("back", "bottom") if kit.SIMPLE else ("back",))
+        if not kit.SIMPLE:
+            for xs, w, ln in ((x0 + 0.08, 0.16, 0.75), (x1 - 0.2, 0.12, 0.55)):
+                if y0 - 0.06 - ln > 0.55:
+                    m.poly([(xs, y0 - 0.06, 0.004), (xs + w, y0 - 0.06, 0.004), (xs + w * 0.7, y0 - 0.06 - ln, 0.004), (xs + w * 0.35, y0 - 0.06 - ln, 0.004)],
+                           "plaster", (0.64, 0.62, 0.58, 1))
     m.reveal(x0, y0, x1, y1, d, "plaster", PAINT)
     fz = -d + 0.07
     fw = 0.06
@@ -278,10 +291,15 @@ def ayvon_life(m, x0, x1, zf, zw, y, variant):
         carpet(m, x0 + 0.5, x0 + 1.9, zf + 0.22, y + 0.8, y + 0.12)
 
 
-def downpipe(m, x, z, ye):
+def downpipe(m, x, z, ye, zg=None):
+    """Rain downpipe at (x, z) from the eave to a kick-out shoe; zg: gutter line it bends out to."""
     if kit.SIMPLE:
         return
-    m.cyl(x, 0.15, ye - 0.1, z, 0.045, "aluminium", (0.7, 0.7, 0.68, 0), seg=6, caps=False)
+    z = z + 0.16                         # clear of the gas line
+    m.cyl(x, 0.15, ye - 0.25, z, 0.045, "aluminium", GALV, seg=6, caps=False)
+    m.box(x - 0.05, 0.08, z - 0.05, x + 0.05, 0.18, z + 0.16, "aluminium", GALV, skip=("back",))   # shoe
+    if zg is not None and zg > z:
+        m.box(x - 0.04, ye - 0.27, z - 0.04, x + 0.04, ye - 0.13, zg, "aluminium", GALV)
 
 
 def flue(m, x, y, z, h=0.9):
@@ -290,12 +308,70 @@ def flue(m, x, y, z, h=0.9):
     m.box(x - 0.12, y + h, z - 0.12, x + 0.12, y + h + 0.06, z + 0.12, "aluminium", (0.55, 0.55, 0.55, 0))
 
 
+def grime(m, W, y0, h=0.42, seed=0):
+    """Splash band above the plinth on a wall frame (x -W/2..W/2 at z = 0): rain and street dust darken the
+    bottom of every old plastered wall; ragged top edge."""
+    n = 1 if kit.SIMPLE else max(2, int(W / 0.7))
+    tops = [y0 + h * (0.75 + 0.45 * ((math.sin((i + 1) * 12.9898 + seed * 78.233) * 43758.5453) % 1.0)) for i in range(n + 1)]
+    for i in range(n):
+        a, b = -W / 2 + W * i / n, -W / 2 + W * (i + 1) / n
+        m.poly([(a, y0, 0.006), (b, y0, 0.006), (b, tops[i + 1], 0.006), (a, tops[i], 0.006)], "plaster", GRIME)
+
+
+def crack_patch(m, x, y, w, h):
+    """Plaster fallen off near a corner: a ragged patch of the brick underneath, a little behind the plaster."""
+    if kit.SIMPLE:
+        return
+    m.poly([(x, y + h * 0.2, 0.003), (x + w * 0.7, y, 0.003), (x + w, y + h * 0.45, 0.003), (x + w * 0.8, y + h, 0.003), (x + w * 0.15, y + h * 0.85, 0.003)],
+           "brick", (0.78, 0.7, 0.62, 0))
+
+
+def gas_pipe(m, x0, x1, y=GAS_Y, riser=None, zc=0.12):
+    """Yellow street gas line on a wall frame (wall at z = 0): runs the whole frontage on small brackets so it
+    meets the neighbours' pipes, drops at `riser` to a meter box and goes into the wall."""
+    seg = 4 if kit.SIMPLE else 6
+    m.hcyl(x0, x1, y, zc, 0.032, "enamel", GAS, seg=seg)
+    if kit.SIMPLE:
+        return
+    n = max(2, int((x1 - x0) / 1.6))
+    for i in range(n + 1):
+        x = x0 + 0.05 + (x1 - x0 - 0.1) * i / n
+        m.box(x - 0.02, y - 0.06, 0.0, x + 0.02, y - 0.03, zc, "rail_steel", (0.4, 0.4, 0.4, 0), skip=("back",))
+    if riser is not None:
+        m.cyl(riser, 1.55, y, zc, 0.026, "enamel", GAS, seg=6, caps=False)
+        m.box(riser - 0.13, 1.2, 0.0, riser + 0.13, 1.55, 0.16, "rail_steel", (0.6, 0.62, 0.6, 0), skip=("back",))       # meter box
+        m.box(riser - 0.07, 1.36, 0.16, riser + 0.07, 1.46, 0.165, "rubber", (0.3, 0.33, 0.36, 0), skip=("back",))
+        m.box(riser - 0.15, 1.55, -0.0, riser + 0.15, 1.58, 0.19, "rail_steel", (0.5, 0.52, 0.5, 0), skip=("back",))     # little rain hood
+        m.cyl(riser, 0.95, 1.2, 0.08, 0.022, "enamel", GAS, seg=6, caps=False)                                               # out of the box
+        m.box(riser - 0.022, 0.93, 0.0, riser + 0.022, 0.975, 0.1, "enamel", GAS, skip=("back",))                          # into the wall
+
+
+def gutter(m, x0, x1, z, ye):
+    """Half-round galvanised gutter hung under the eave edge at z."""
+    if kit.SIMPLE:
+        return
+    m.hcyl(x0, x1, ye - 0.08, z, 0.065, "aluminium", GALV, seg=6)
+
+
+def street_life(m, fn, Lb, PL, seed, riser):
+    """Street wall extras shared by the plastered houses: splash band, gas line with meter, a fallen plaster
+    patch near a corner."""
+    s = Mod("x")
+    grime(s, Lb, PL, seed=seed)
+    gas_pipe(s, -Lb / 2 - 0.48, Lb / 2 + 0.48, riser=riser)      # to the model edge: meets the neighbour's pipe
+    if seed % 2 == 0:
+        crack_patch(s, -Lb / 2 + 0.2, 0.8, 0.9, 0.6)
+    else:
+        crack_patch(s, Lb / 2 - 1.15, 0.85, 0.8, 0.55)
+    place(m, s, fn)
+
+
 # ------------------------------------------------------------------ houses
 
 def house_hip(name, L=10.0, W=8.0, roof_col=(0.55, 0.6, 0.58, 0)):
     """h0: the classic one: one storey, hip tin roof, full-length ayvon on four columns."""
     m = Mod(name)
-    O = 0.35                      # roof overhang
+    O = 0.5                      # roof overhang
     PL = 0.5                      # plinth / floor height
     YE = 3.45                     # eave
     AY = 2.6                      # ayvon depth
@@ -309,6 +385,7 @@ def house_hip(name, L=10.0, W=8.0, roof_col=(0.55, 0.6, 0.58, 0)):
     fn = plain_wall(m, "street", Lb, D, Lb, PL, YE - 0.12, hs, zc)
     for h in hs:
         s = Mod("x"); hwin(s, *h, bars_=True); place(m, s, fn)
+    street_life(m, fn, Lb, PL, 0, Lb / 2 - 0.6)
     # yard: door in the middle, two tall windows with shutters
     dw = 1.5
     hy = [(-dw / 2, PL + 0.02, dw / 2, PL + 2.45), (-Lb / 2 + 0.9, PL + 0.6, -Lb / 2 + 2.3, PL + 2.4), (Lb / 2 - 2.3, PL + 0.6, Lb / 2 - 0.9, PL + 2.4)]
@@ -319,8 +396,9 @@ def house_hip(name, L=10.0, W=8.0, roof_col=(0.55, 0.6, 0.58, 0)):
     # sides: one window on the east, blank west
     he = [(-0.6, 1.3, 0.6, 2.5)]
     fn = plain_wall(m, "east", Lb, D, D, PL, YE - 0.12, he, zc)
-    s = Mod("x"); hwin(s, *he[0]); place(m, s, fn)
-    plain_wall(m, "west", Lb, D, D, PL, YE - 0.12, [], zc)
+    s = Mod("x"); hwin(s, *he[0]); grime(s, D, PL, seed=3); place(m, s, fn)
+    fn = plain_wall(m, "west", Lb, D, D, PL, YE - 0.12, [], zc)
+    s = Mod("x"); grime(s, D, PL, seed=5); place(m, s, fn)
     # plinth band below the walls on the street side, slightly proud
     ayvon(m, -Lb / 2, Lb / 2, -W / 2 + 0.62, zb0, PL, YE, 4)
     ayvon_life(m, -Lb / 2, Lb / 2, -W / 2 + 0.62, zb0, PL, 0)
@@ -328,9 +406,10 @@ def house_hip(name, L=10.0, W=8.0, roof_col=(0.55, 0.6, 0.58, 0)):
         ladder(m, Lb / 2, zb0 + 0.7, YE)
         dish(m, -Lb / 4, YE + 0.5, zc + 0.6)
     eaves(m, -L / 2, L / 2, -W / 2, W / 2, YE)
+    gutter(m, -L / 2 + 0.05, L / 2 - 0.05, W / 2 - 0.08, YE)
     hip_roof(m, -L / 2, L / 2, -W / 2, W / 2, YE, 1.55, roof_col)
-    downpipe(m, -Lb / 2 + 0.1, zb1 + 0.08, YE)
-    downpipe(m, Lb / 2 - 0.1, zb1 + 0.08, YE)
+    downpipe(m, -Lb / 2 + 0.1, zb1, YE, W / 2 - 0.08)
+    downpipe(m, Lb / 2 - 0.1, zb1, YE, W / 2 - 0.08)
     if not kit.SIMPLE:
         flue(m, Lb / 4, YE + 0.9, zc + 0.4)
     return m
@@ -340,7 +419,7 @@ def house_gable(name, L=11.0, W=8.0, roof_col=(0.66, 0.66, 0.64, 0)):
     """h1: gable asbestos (shifer) roof along x, an L-shaped body: closed room on the west half reaching the yard,
     ayvon on three columns on the east half."""
     m = Mod(name)
-    O = 0.35
+    O = 0.5
     PL = 0.45
     YE = 3.3
     AY = 2.5
@@ -355,6 +434,7 @@ def house_gable(name, L=11.0, W=8.0, roof_col=(0.66, 0.66, 0.64, 0)):
     fn = plain_wall(m, "street", Lb, D, Lb, PL, YE - 0.12, hs, zc)
     for h in hs:
         s = Mod("x"); hwin(s, *h, bars_=True); place(m, s, fn)
+    street_life(m, fn, Lb, PL, 1, -Lb / 2 + 0.7)
     # main body yard wall (east half only: the west half is inside the extra room)
     Lh = Lb / 2
     s = Mod("w")
@@ -384,6 +464,8 @@ def house_gable(name, L=11.0, W=8.0, roof_col=(0.66, 0.66, 0.64, 0)):
     if not kit.SIMPLE:
         dish(m, Lb / 4, YE + 0.7, -1.2)
     eaves(m, -L / 2, L / 2, -W / 2, W / 2, YE)
+    gutter(m, -L / 2 + 0.05, L / 2 - 0.05, W / 2 - 0.08, YE)
+    gutter(m, -L / 2 + 0.05, L / 2 - 0.05, -W / 2 + 0.08, YE)
     hip_roof(m, -L / 2, L / 2, -W / 2, W / 2, YE, 1.7, roof_col, gable=True)
     # plastered gable triangles at the ends
     for x, sgn in ((-L / 2 + 0.02, -1), (L / 2 - 0.02, 1)):
@@ -391,7 +473,7 @@ def house_gable(name, L=11.0, W=8.0, roof_col=(0.66, 0.66, 0.64, 0)):
         m.poly([a, b, c] if sgn < 0 else [b, a, c], "plaster", PAINT)
         if not kit.SIMPLE:   # small vent in the gable
             m.box(x - 0.03, YE + 0.55, -0.25, x + 0.03, YE + 0.95, 0.25, "wood_boards", WOOD_D)
-    downpipe(m, Lb / 2 - 0.1, zb1 + 0.08, YE)
+    downpipe(m, Lb / 2 - 0.1, zb1, YE, W / 2 - 0.08)
     if not kit.SIMPLE:
         flue(m, -Lb / 4, YE + 1.0, 1.0)
     return m
@@ -421,7 +503,8 @@ def house_flat(name, L=10.0, W=8.0):
     hs = [(-L / 4 - 0.6, 1.2, -L / 4 + 0.6, 2.6), (L / 4 - 0.6, 1.2, L / 4 + 0.6, 2.6)]
     fn = bwall("street", L, hs)
     for h in hs:
-        s = Mod("x"); hwin(s, *h, frame=WHITE, bars_=True); place(m, s, fn)
+        s = Mod("x"); hwin(s, *h, frame=WHITE, bars_=True, wear=False); place(m, s, fn)
+    s = Mod("x"); gas_pipe(s, -L / 2 - 0.02, L / 2 + 0.02, y=3.0, riser=L / 2 - 0.7); place(m, s, fn)
     hy = [(-0.7, PL + 0.02, 0.7, PL + 2.4), (-L / 2 + 1.0, PL + 0.5, -L / 2 + 2.6, PL + 2.3), (L / 2 - 2.6, PL + 0.5, L / 2 - 1.0, PL + 2.3)]
     fn = bwall("yard", L, hy)
     s = Mod("x"); carved_door(s, -0.7, 0.7, PL + 0.02, PL + 2.4); place(m, s, fn)
@@ -465,7 +548,7 @@ def house_two(name, L=11.0, W=8.0, roof_col=(0.5, 0.36, 0.3, 0)):
     """h3: two-storey brick-and-plaster house: ground floor plastered, upper floor brick, a wooden balcony over
     the ayvon on the yard side, hip roof."""
     m = Mod(name)
-    O = 0.35
+    O = 0.5
     PL = 0.45
     Y1 = 3.3                      # floor level of the upper storey
     YE = 6.3
@@ -496,6 +579,10 @@ def house_two(name, L=11.0, W=8.0, roof_col=(0.5, 0.36, 0.3, 0)):
             lo = []
             up = [(-0.5, Y1 + 0.9, 0.5, Y1 + 2.2)]
         fn = storey(side, Wd, PL, Y1, lo, "plaster", PAINT)
+        if side == "street":
+            street_life(m, fn, Wd, PL, 2, Wd / 2 - 0.6)
+        elif side in ("east", "west"):
+            s = Mod("x"); grime(s, Wd, PL, seed=len(side)); place(m, s, fn)
         for k, h in enumerate(lo):
             s = Mod("x")
             if side == "yard" and k == 0:
@@ -505,7 +592,7 @@ def house_two(name, L=11.0, W=8.0, roof_col=(0.5, 0.36, 0.3, 0)):
             place(m, s, fn)
         fn = storey(side, Wd, Y1, YE - 0.12, up, "brick", BRICK)
         for h in up:
-            s = Mod("x"); hwin(s, *h, frame=TEAL); place(m, s, fn)
+            s = Mod("x"); hwin(s, *h, frame=TEAL, wear=False); place(m, s, fn)
     # belt course between the storeys
     m.box(-Lb / 2 - 0.06, Y1 - 0.12, zb0 - 0.06, Lb / 2 + 0.06, Y1, zb1 + 0.06, "panel", (0.86, 0.85, 0.82, 0), skip=("bottom",))
     # ayvon below, its roof = the balcony floor
@@ -525,8 +612,9 @@ def house_two(name, L=11.0, W=8.0, roof_col=(0.5, 0.36, 0.3, 0)):
         zr = -W / 2 + O + 0.12
         m.quad((-Lb / 2, Y1 + 0.12, zr), (Lb / 2, Y1 + 0.12, zr), (Lb / 2, Y1 + 1.0, zr), (-Lb / 2, Y1 + 1.0, zr), "wood_boards", WOOD)
     eaves(m, -L / 2, L / 2, -W / 2, W / 2, YE)
+    gutter(m, -L / 2 + 0.05, L / 2 - 0.05, W / 2 - 0.08, YE)
     hip_roof(m, -L / 2, L / 2, -W / 2, W / 2, YE, 1.6, roof_col)
-    downpipe(m, -Lb / 2 + 0.1, zb1 + 0.08, YE)
+    downpipe(m, -Lb / 2 + 0.1, zb1, YE, W / 2 - 0.08)
     if not kit.SIMPLE:
         flue(m, -Lb / 4, YE + 0.9, zc + 0.3)
     return m
