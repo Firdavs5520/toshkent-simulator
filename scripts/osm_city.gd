@@ -1200,6 +1200,7 @@ func _fill_tile(node: Node3D, k: String) -> void:
 	_tile_crossings(node, k)
 	_tile_walls(node, k, td.get("l", []))
 	_tile_old_lanes(node, k, td)
+	_tile_street_ariqs(node, k, td)
 	_tile_gas_pipes(node, k, td.get("l", []))
 	_tile_street_items(node, k)
 	_tile_ground_life(node, k, td)
@@ -2888,6 +2889,72 @@ func _tile_old_lanes(node: Node3D, k: String, td: Dictionary) -> void:
 	_add_mesh(node, water.commit(), water_mat, false)
 	_add_mesh(node, lip.commit(), bank_mat, false)
 	_mm(node, planks, plank_mesh, StreetKit.mats()["wood"], true)
+
+
+## Shayxontohur ko'chalari bo'yidagi beton ariqlar (17, 91): trotuar tashqi chetida, daraxt qatori yonida
+## (Toshkentda daraxtlar ariqdan sug'oriladi). Mahalla ko'chasida bir tomonda, o'rta va katta ko'chada ikki
+## tomonda; mahallada darvozalar ro'parasida taxta ko'prikcha (93). Boshqa yo'l ustiga tushgan joyi kesiladi.
+func _tile_street_ariqs(node: Node3D, k: String, td: Dictionary) -> void:
+	if verge_mat == null:
+		return
+	var lip := _Mesh.new()
+	var water := _Mesh.new()
+	var planks: Array = []
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(k) + 913
+	for ei in td.get("e", []):
+		var e: int = ei
+		var cls := road_cls(e)
+		if cls < 3 or cls > 5 or graph.e_sw[e] <= 0.0:
+			continue
+		var L: float = graph.e_len[e]
+		var cut: Vector2 = graph.e_cut[e]
+		var a0: float = cut.x + 3.0
+		var a1: float = L - cut.y - 3.0
+		if a1 - a0 < 8.0:
+			continue
+		var n := maxi(2, ceili((a1 - a0) / 3.0) + 1)
+		var base := PackedVector2Array()
+		for i in n:
+			base.append(RoadGraph.sample(graph.e_pts[e], lerpf(a0, a1, float(i) / (n - 1)))[0])
+		if tile_key(base[n / 2]) != k:
+			continue
+		var o0: float = graph.carriage_width(e) / 2.0 + graph.e_sw[e] + 0.15
+		var sides: Array = [1.0 if (e % 2) == 0 else -1.0] if cls == 3 else [1.0, -1.0]
+		for sd: float in sides:
+			var mid := RoadGraph.offset_line(base, sd * (o0 + 0.32))
+			# boshqa ko'chaning qatnov qismi/trotuariga tushgan nuqtalarda bo'laklarga ajratamiz
+			var run := PackedVector2Array()
+			var runs: Array = []
+			for i in n:
+				if _tree_on_road(mid[i], true, e):
+					if run.size() >= 2:
+						runs.append(run)
+					run = PackedVector2Array()
+				else:
+					run.append(base[i])
+			if run.size() >= 2:
+				runs.append(run)
+			for rl: PackedVector2Array in runs:
+				var lo := minf(sd * (o0 + 0.14), sd * (o0 + 0.5))
+				var hi := maxf(sd * (o0 + 0.14), sd * (o0 + 0.5))
+				water.ribbon(rl, lo, hi, Y_ROAD - 0.06)
+				lip.ribbon(rl, lo - 0.14, lo, Y_ROAD + 0.07)
+				lip.ribbon(rl, hi, hi + 0.14, Y_ROAD + 0.07)
+				lip.wall(rl, lo, Y_ROAD - 0.06, Y_ROAD + 0.07, true)
+				lip.wall(rl, hi, Y_ROAD - 0.06, Y_ROAD + 0.07, false)
+				if cls == 3 and rl.size() >= 4:
+					var i := r.randi_range(1, 4)
+					while i < rl.size() - 1:
+						var dir := (rl[i + 1] - rl[i]).normalized()
+						var rt := Vector2(-dir.y, dir.x)
+						var c: Vector2 = rl[i] + rt * sd * (o0 + 0.32)
+						planks.append(Transform3D(Basis(Vector3.UP, atan2(dir.x, dir.y) + r.randf_range(-0.08, 0.08)), Vector3(c.x, Y_ROAD + 0.1, c.y)))
+						i += r.randi_range(3, 6)
+	if not water.v.is_empty():
+		_add_mesh(node, water.commit(), water_mat, false)
+		_add_mesh(node, lip.commit(), bank_mat, false)
+		_mm(node, planks, plank_mesh, StreetKit.mats()["wood"], true)
 
 
 ## Yer qatlamidagi tirik mayda narsalar (25, 27): bo'lak ko'chalar o'rtasidagi gulzorlar (atirgul, barqutgul),
