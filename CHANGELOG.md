@@ -1,5 +1,9 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.44 (2026-12-14)
+- Bosh menyuda doimiy "Yangilash" qatori. Yangi versiya chiqsa, u yashil bo'lib "yangi: vX" deb yonadi (menyu ochiq turganda ham).
+- Menyu orqasida endi haqiqiy Toshkent xaritasi: kechki payt Ko'kaldosh madrasasi, Hazrati Imom, Taxtapul darvozasi va Xalqlar do'stligi saroyi ustidan sekin uchiladi.
+
 ## v0.9.43 (2026-12-14)
 - Tuzatish: o'yin bir marta oxirigacha ochilmasa (yopilsa yoki qotsa), keyingi safar eski kichik shahar ochilib qolardi. Endi haqiqiy Toshkent xaritasi doim qoladi, faqat grafika vaqtincha pasayadi.
 - Har harakatga ovoz: eshik ochilishi va yopilishi, mashina eshigi, musht va yiqilish, dush suvi, qozon, likopcha, karavot g'ichirlashi, kiyim almashtirish, anketa varaqlari, bozorda tanga, mushuk miyovlashi.
