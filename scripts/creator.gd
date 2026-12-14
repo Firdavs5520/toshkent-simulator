@@ -14,7 +14,7 @@ const Sound = preload("res://scripts/sound.gd")
 
 const TABS := [["star", "Obraz"], ["user", "Yuz"], ["layers", "Soch"], ["eye", "Teri"], ["dist", "Gavda"], ["shirt", "Kiyim"], ["wallet", "Shaxs"]]
 ## Har bo'lim uchun kamera: [masofa, nishon balandligi, FOV].
-const CAMS := [[3.1, 0.98, 32.0], [0.95, 1.64, 26.0], [1.05, 1.66, 28.0], [1.0, 1.6, 28.0], [3.1, 0.98, 32.0], [2.6, 1.0, 32.0], [1.5, 1.45, 30.0]]
+const CAMS := [[3.1, 0.98, 32.0], [0.95, 1.57, 26.0], [1.05, 1.6, 28.0], [1.0, 1.55, 28.0], [3.1, 0.98, 32.0], [2.6, 1.0, 32.0], [1.5, 1.45, 30.0]]
 const MONTHS := ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"]
 
 var h: Dictionary
@@ -130,8 +130,8 @@ func _room() -> void:
 	world.add_child(key)
 	var rim := DirectionalLight3D.new()
 	rim.rotation_degrees = Vector3(-18, 200, 0)
-	rim.light_color = Color(0.62, 0.8, 1.0)
-	rim.light_energy = 0.9
+	rim.light_color = Color(0.9, 0.93, 1.0)
+	rim.light_energy = 0.3
 	world.add_child(rim)
 	var fill := OmniLight3D.new()
 	fill.position = Vector3(-1.6, 1.6, 1.8)

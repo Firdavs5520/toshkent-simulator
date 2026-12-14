@@ -237,10 +237,11 @@ void fragment() {
 		rough = 0.92;
 	} else if (kind == 2) {
 		// trikotaj: tik qovurg'alar, etakda zich
-		float rib = sin((p.x + p.z) * 900.0) * 0.5 + 0.5;
+		float rf = (p.x + p.z) * 420.0;
+		float rib = sin(rf) * 0.5 * clamp(1.5 - fwidth(rf), 0.0, 1.0) + 0.5;
 		c *= 0.9 + 0.12 * rib;
 		b += rib * 0.0006;
-		if (e >= 0.0 && e < 0.25) { c *= 0.85; b += sin((p.x + p.z) * 1400.0) * 0.0008; }
+		if (e >= 0.0 && e < 0.25) { c *= 0.85; b += sin(rf * 1.6) * 0.0008 * clamp(1.5 - fwidth(rf * 1.6), 0.0, 1.0); }
 	} else if (kind == 3) {
 		// xudi: kenguru cho'ntak, bog'ich iplari
 		c *= 0.94 + 0.08 * vn(p * 300.0);
@@ -351,8 +352,8 @@ void fragment() {
 	float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
 	c *= 1.0 - fr * 0.35;
 	ALBEDO = c;
-	ROUGHNESS = 0.6 + 0.2 * n2;
-	SPECULAR = 0.14;
+	ROUGHNESS = 0.78 + 0.15 * n2;
+	SPECULAR = 0.08;
 }
 """
 	return _hair_sh
