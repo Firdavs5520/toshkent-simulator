@@ -5,6 +5,12 @@ const SpikeLog = preload("res://scripts/spike_log.gd")
 ## - 37: 7:30-8:40 va 12:30-13:40 maktab formasidagi bolalar trotuarda guruh bo'lib yuradi
 ## - 38: 10:00-20:30 do'kon oldida kursichalarda o'tirib gaplashayotgan erkaklar
 ## - 40: 8:00-23:00 kuryerlar skuterda yo'lda tez o'tib ketadi
+## Bayram va to'y kunlari (39, 71, 72, 74, 75):
+## - 72: Hayit kunlari 8:00-15:00 bolalar uyma-uy yurib "Hayit muborak!" deydi, opalar shirinlik beradi
+## - 71: Navro'z kechasi 17:00-23:30 uy oldida sumalak qozoni, qo'shiq, bolalar o'yini
+## - 74: futbol kuni (places.matchday) muxlislar bayroq bilan stadionga yuradi, stadion shovqini
+## - 75: to'y kuni 14:00-19:00 bezatilgan mashinalar korteji signal chalib o'tadi
+## - 39: to'y kuni 17:30-23:30 ko'chada to'y dasturxoni, karnay-surnay
 ## Faqat haqiqiy xaritada. Hammasi o'yinchidan 45-120 m uzoqda paydo bo'ladi, 170 m dan uzoqlashsa yo'qoladi.
 
 const Humanoid = preload("res://scripts/humanoid.gd")
@@ -25,6 +31,15 @@ const KID_LINES := ["Bugun nazorat ishi bor ekan!", "Uyga vazifani qildingmi?", 
 const STOOL_LINES := ["Narxlar yana oshibdi-ya...", "Kecha Paxtakor yaxshi o'ynadi.", "Bolalar o'qishga kirdimi?",
 	"Choy soviyapti, iching.", "To'y qachon bo'larkan?", "Ob-havo isib ketdi."]
 const SWEEP_LINES := ["Assalomu alaykum, bolam!", "Ertalabdan chang bosibdi...", "Barglar yana to'kilibdi."]
+const HAYIT_LINES := ["Hayit muborak!", "Hayitingiz muborak bo'lsin, xola!", "Keyingi uyga boramiz!", "Menga konfet berishdi!"]
+const HAYIT_GIVER := ["Hayit muborak, bolajonlarim! Mana, oling.", "Ilohim katta bo'linglar!", "Shoshmanglar, hammaga yetadi!"]
+const FAN_LINES := ["Ole-ole-ole!", "Bugun albatta yutamiz!", "Gol bo'ladi, ko'rasan!", "Hakam, ko'zingni och!", "Oldinga, Toshkent!"]
+const TOY_LINES := ["Kuyov-kelinga baxt tilaymiz!", "Karnay-surnay yangrasin!", "O'tiring, osh suzilyapti!", "Qani, o'yinga tushamiz!"]
+const NAVRUZ_LINES := ["Sumalakni tong otguncha kavlash kerak.", "Tilak tilab qozonga tosh soling!", "Navro'z muborak, qo'shni!", "Bolalar, ehtiyot bo'linglar, olov!"]
+const MOTOR_LINES := ["To'y korteji! Baxtli bo'lishsin!", "Kelin-kuyovni olib ketishyapti."]
+
+## Sinov uchun: bo'sh bo'lmasa wanted() shu ro'yxatni qaytaradi.
+var force := {}
 
 func setup(m) -> void:
 	main = m
@@ -44,8 +59,12 @@ func _sl_process(delta: float) -> void:
 	_set_vis(true)
 	for s in scenes:
 		match String(s["kind"]):
-			"kids":
+			"kids", "hayit", "fans":
 				_kids_step(s, delta)
+			"hayit_door", "navruz", "street_toy":
+				_talk_step(s, delta)
+			"motorcade":
+				_motor_step(s, delta)
 			"courier":
 				_courier_step(s, delta)
 			"sweep":
@@ -71,6 +90,27 @@ func wanted(h: float) -> Dictionary:
 		w["stool"] = 2
 	if h >= 8.0 and h < 23.0:
 		w["courier"] = 3
+	if not force.is_empty():
+		return force
+	var hol: String = String(main.acts.holiday) if main.acts != null else ""
+	if hol in ["Ramazon hayiti", "Qurbon hayiti"]:
+		w.erase("kids")   # bayramda maktab yo'q
+		if h >= 8.0 and h < 15.0:
+			w["hayit"] = 2
+			w["hayit_door"] = 1
+	if hol == "Navro'z" and h >= 17.0 and h < 23.5:
+		w["navruz"] = 1
+	if main.places != null and main.places.matchday():
+		w["fans"] = 3
+		var stp: Vector2 = main.places.STADIUM
+		var pp: Vector3 = main.player_pos()
+		if Vector2(pp.x, pp.z).distance_to(stp) < 450.0:
+			w["roar"] = 1
+	if int(main.state.day) % 7 == 3 and hol == "":
+		if h >= 14.0 and h < 19.0:
+			w["motorcade"] = 1
+		if h >= 17.5 and h < 23.5:
+			w["street_toy"] = 1
 	return w
 
 func _maintain() -> void:
@@ -78,7 +118,7 @@ func _maintain() -> void:
 	var w := wanted(float(main.state.hour))
 	var count := {}
 	for s in scenes.duplicate():
-		var far: bool = (s["node"] as Node3D).global_position.distance_to(pp) > FAR
+		var far: bool = (s["node"] as Node3D).global_position.distance_to(pp) > float(s.get("far", FAR))
 		if far or not w.has(s["kind"]) or s.get("done", false):
 			(s["node"] as Node3D).queue_free()
 			scenes.erase(s)
@@ -102,7 +142,32 @@ func _spawn(kind: String, pp: Vector3) -> Dictionary:
 			return _spawn_stool(pp)
 		"courier":
 			return _spawn_courier(pp)
+		"hayit":
+			return _spawn_kids(pp, "hayit")
+		"fans":
+			return _spawn_kids(pp, "fans")
+		"hayit_door":
+			return _spawn_hayit_door(pp)
+		"navruz":
+			return _spawn_navruz(pp)
+		"street_toy":
+			return _spawn_street_toy(pp)
+		"motorcade":
+			return _spawn_motorcade(pp)
+		"roar":
+			return _spawn_roar()
 	return {}
+
+## Stadion ichidan kelayotgan muxlislar shovqini (74).
+func _spawn_roar() -> Dictionary:
+	if main.snd == null:
+		return {}
+	var root := Node3D.new()
+	add_child(root)
+	var stp: Vector2 = main.places.STADIUM
+	root.global_position = Vector3(stp.x, 8.0, stp.y)
+	main.snd.loop_at("amb_fans", root, 2.0, 40.0, 520.0)
+	return {"kind": "roar", "node": root, "far": 600.0}
 
 ## O'yinchidan 45-120 m uzoqdagi tasodifiy nuqta (kamera ko'rmayotgan tomon afzal).
 func _far_point(pp: Vector3) -> Vector2:
@@ -235,7 +300,7 @@ func _sweep_step(s: Dictionary, _d: float) -> void:
 
 # ---------- 37: maktab o'quvchilari ----------
 
-func _spawn_kids(pp: Vector3) -> Dictionary:
+func _spawn_kids(pp: Vector3, mode := "school") -> Dictionary:
 	var g = main.city.graph
 	if g == null:
 		return {}
@@ -254,6 +319,8 @@ func _spawn_kids(pp: Vector3) -> Dictionary:
 	var root := Node3D.new()
 	add_child(root)
 	var kids: Array = []
+	if mode == "fans":
+		return _fans(root, line, kids)
 	var n := 2 + _rng.randi() % 3
 	for i in n:
 		var lk: Array = Humanoid.random_look(_rng)
@@ -273,11 +340,24 @@ func _spawn_kids(pp: Vector3) -> Dictionary:
 		o["walk"] = "M_HappyWalk" if _rng.randf() < 0.5 else "Walk"
 		var shirt := Color(0.95, 0.95, 0.96)
 		var pants := Color(0.08, 0.1, 0.16) if not fem else Color(0.06, 0.07, 0.1)
+		if mode == "hayit":
+			# bayram kiyimi: yorqin ko'ylak, qizlarda atlas rangi, o'g'il bolalarda do'ppi
+			shirt = [Color(0.85, 0.2, 0.45), Color(0.2, 0.55, 0.85), Color(0.95, 0.75, 0.2), Color(0.35, 0.7, 0.4)][_rng.randi() % 4]
+			pants = Color(0.15, 0.12, 0.3) if fem else Color(0.12, 0.12, 0.14)
+			o["pattern"] = 1 if fem else 0
+			if not fem:
+				o["hat"] = "doppi"
 		var kid := Humanoid.build(shirt, pants, lk[2], lk[3], o)
 		root.add_child(kid)
-		_backpack(kid, [Color(0.15, 0.35, 0.75), Color(0.8, 0.2, 0.25), Color(0.95, 0.65, 0.15), Color(0.2, 0.55, 0.35)][i % 4])
+		if mode == "hayit":
+			_hand_bag(kid, [Color(0.95, 0.9, 0.85), Color(0.9, 0.3, 0.35), Color(0.3, 0.6, 0.9)][i % 3])
+		else:
+			_backpack(kid, [Color(0.15, 0.35, 0.75), Color(0.8, 0.2, 0.25), Color(0.95, 0.65, 0.15), Color(0.2, 0.55, 0.35)][i % 4])
 		Humanoid.play(kid, "Walk", 1.15)
 		kids.append({"node": kid, "lat": (float(i % 2) - 0.5) * 0.9, "back": float(i / 2) * 1.1})
+	if mode == "hayit":
+		return {"kind": "hayit", "node": root, "line": line, "along": 0.0, "len": _line_len(line), "kids": kids, "spd": 1.2, "said": 0.0,
+			"lines": HAYIT_LINES, "who": "Bola", "gift": true}
 	return {"kind": "kids", "node": root, "line": line, "along": 0.0, "len": _line_len(line), "kids": kids, "spd": 1.25, "said": 0.0}
 
 func _backpack(model: Node3D, c: Color) -> void:
@@ -316,7 +396,8 @@ func _kids_step(s: Dictionary, d: float) -> void:
 	if float(s["said"]) <= 0.0:
 		var first: Node3D = s["kids"][0]["node"]
 		if first.global_position.distance_to(pp) < 9.0:
-			main.hud.overhear("O'quvchi", KID_LINES[_rng.randi() % KID_LINES.size()])
+			var ls: Array = s.get("lines", KID_LINES)
+			main.hud.overhear(String(s.get("who", "O'quvchi")), ls[_rng.randi() % ls.size()])
 			s["said"] = 7.0
 
 # ---------- 38: do'kon oldida kursida ----------
@@ -468,3 +549,486 @@ func _courier_step(s: Dictionary, d: float) -> void:
 	n.rotation.y = lerp_angle(n.rotation.y, yaw, minf(1.0, d * 6.0))
 	for w in s["wheels"]:
 		(w as Node3D).rotation.x += float(s["spd"]) * d / 0.24
+
+# ---------- umumiy yordamchilar ----------
+
+func _bone(model: Node3D, bone: String) -> BoneAttachment3D:
+	var sk: Skeleton3D = model.get_node_or_null("Armature/Skeleton3D")
+	if sk == null:
+		return null
+	var att := BoneAttachment3D.new()
+	att.bone_name = bone
+	sk.add_child(att)
+	return att
+
+## Qo'lda kichik shirinlik xaltachasi.
+func _hand_bag(model: Node3D, c: Color) -> void:
+	var att := _bone(model, "hand_r")
+	if att == null:
+		return
+	var b := _mesh(att, _box(Vector3(0.14, 0.16, 0.08)), Vector3(0, -0.12, 0.03), _mat(c, 0.6))
+	b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+func _person(fem: bool, age: int, shirt := Color(0, 0, 0, 0)) -> Node3D:
+	var lk: Array = Humanoid.random_look(_rng)
+	var o: Dictionary = lk[4]
+	o["female"] = fem
+	o.erase("char")
+	o["age"] = age
+	if fem:
+		o["hat"] = "romol"
+		o["hat_col"] = [Color(0.75, 0.2, 0.3), Color(0.9, 0.88, 0.82), Color(0.2, 0.3, 0.6), Color(0.85, 0.6, 0.15)][_rng.randi() % 4]
+		o["long_sleeve"] = true
+	elif age == 2:
+		o["hat"] = "doppi"
+		o["beard"] = _rng.randf_range(0.4, 0.9)
+	var sc: Color = lk[0] if shirt.a == 0.0 else shirt
+	return Humanoid.build(sc, lk[1], lk[2], lk[3], o)
+
+func _kid(shirt: Color) -> Node3D:
+	var lk: Array = Humanoid.random_look(_rng)
+	var o: Dictionary = lk[4]
+	var fem := _rng.randf() < 0.5
+	o["female"] = fem
+	o.erase("char")
+	o.erase("hat")
+	o.erase("glasses")
+	o["beard"] = 0.0
+	o["girth"] = 0.0
+	o["age"] = 0
+	o["height"] = _rng.randf_range(0.6, 0.72)
+	o["hair_len"] = _rng.randf_range(0.6, 1.0) if fem else 0.1
+	return Humanoid.build(shirt, Color(0.12, 0.12, 0.2), lk[2], lk[3], o)
+
+func _anim(model: Node3D, names: Array, spd := 1.0) -> void:
+	for n in names:
+		if Humanoid.has_anim(model, String(n)):
+			Humanoid.play(model, String(n), spd)
+			return
+
+## Ikki ustun orasida rangli chiroqchalar shodasi.
+func _lights(parent: Node3D, a: Vector3, b: Vector3, n := 12) -> void:
+	var cols := [Color(1, 0.3, 0.3), Color(1, 0.85, 0.3), Color(0.3, 0.9, 0.5), Color(0.4, 0.6, 1)]
+	var sm := SphereMesh.new()
+	sm.radius = 0.06
+	sm.height = 0.12
+	sm.radial_segments = 8
+	sm.rings = 4
+	for i in n:
+		var k := float(i) / float(n - 1)
+		var p := a.lerp(b, k) - Vector3(0, sin(k * PI) * 0.35, 0)
+		var mi := _mesh(parent, sm, p, CarFactory.glow(cols[i % cols.size()], 3.0))
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+func _warm(parent: Node3D, pos: Vector3, e := 1.4, r := 9.0) -> void:
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.82, 0.55)
+	l.light_energy = e
+	l.omni_range = r
+	l.position = pos
+	parent.add_child(l)
+
+## Navbat bilan gaplashuv: o'yinchi yaqin bo'lsa har 5 soniyada bir qator.
+func _talk_step(s: Dictionary, d: float) -> void:
+	if s.has("ring"):
+		var ring: Node3D = s["ring"]
+		ring.rotation.y += d * 0.9
+	s["said"] = float(s["said"]) - d
+	if float(s["said"]) > 0.0:
+		return
+	var n: Node3D = s["node"]
+	if n.global_position.distance_to(main.player_pos()) > 11.0:
+		return
+	var pairs: Array = s["pairs"]
+	var i: int = int(s.get("idx", 0))
+	var pr: Array = pairs[i % pairs.size()]
+	var ls: Array = pr[1]
+	if main.hud.overhear(String(pr[0]), String(ls[_rng.randi() % ls.size()])):
+		s["idx"] = i + 1
+		s["said"] = 5.0
+
+# ---------- 72: Hayit, uyma-uy ----------
+
+func _spawn_hayit_door(pp: Vector3) -> Dictionary:
+	var e := _facade(pp)
+	if e.is_empty():
+		return {}
+	var n: Vector3 = e["n"]
+	var root := Node3D.new()
+	add_child(root)
+	root.global_position = e["door"] + n * 0.5
+	root.rotation.y = atan2(n.x, n.z)
+	var opa := _person(true, 1 + _rng.randi() % 2)
+	root.add_child(opa)
+	_anim(opa, ["M_IdleShift"])
+	# laganda shirinliklar: eshik oldidagi kichik stolchada
+	var wood := _mat(Color(0.45, 0.3, 0.18), 0.8)
+	_mesh(root, _box(Vector3(0.5, 0.04, 0.4)), Vector3(0.6, 0.8, 0.5), wood)
+	_mesh(root, _box(Vector3(0.05, 0.78, 0.05)), Vector3(0.6, 0.39, 0.5), wood)
+	var tray := _mesh(root, _cyl(0.22, 0.2, 0.03, 16), Vector3(0.6, 0.835, 0.5), _mat(Color(0.85, 0.75, 0.35), 0.3))
+	var sw := SphereMesh.new()
+	sw.radius = 0.03
+	sw.height = 0.05
+	for k in 9:
+		var a := TAU * k / 9.0
+		_mesh(tray, sw, Vector3(cos(a) * 0.12, 0.03, sin(a) * 0.12), _mat([Color(0.9, 0.2, 0.3), Color(1, 0.8, 0.2), Color(0.3, 0.7, 0.9)][k % 3], 0.3))
+	var cols := [Color(0.85, 0.2, 0.45), Color(0.2, 0.55, 0.85), Color(0.95, 0.75, 0.2)]
+	for k in 3:
+		var kid := _kid(cols[k])
+		root.add_child(kid)
+		kid.position = Vector3(-0.7 + k * 0.7, 0, 1.4 + (k % 2) * 0.3)
+		kid.rotation.y = PI + (k - 1) * 0.25
+		_hand_bag(kid, Color(0.95, 0.9, 0.85))
+		_anim(kid, ["M_Wave", "M_IdleShift"] if k == 1 else ["M_IdleShift"])
+	return {"kind": "hayit_door", "node": root, "said": 0.0, "pairs": [["Bola", HAYIT_LINES], ["Qo'shni opa", HAYIT_GIVER]]}
+
+# ---------- 74: muxlislar ----------
+
+func _fans(root: Node3D, line: PackedVector2Array, kids: Array) -> Dictionary:
+	# stadion tomonga yurishsin
+	var st: Vector2 = main.places.STADIUM if main.places != null else Vector2.ZERO
+	if line[0].distance_to(st) < line[line.size() - 1].distance_to(st):
+		line = line.duplicate()
+		line.reverse()
+	var n := 3 + _rng.randi() % 3
+	var team := [Color(0.12, 0.35, 0.8), Color(0.95, 0.95, 0.97)]
+	for i in n:
+		var man := _person(_rng.randf() < 0.15, _rng.randi() % 2, team[i % 2])
+		root.add_child(man)
+		# sharf
+		var nk := _bone(man, "neck_01")
+		if nk:
+			var sc := _mesh(nk, _box(Vector3(0.26, 0.07, 0.2)), Vector3(0, 0.02, 0.02), _mat(team[(i + 1) % 2], 0.8))
+			sc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if i == 0:
+			var hr := _bone(man, "hand_r")
+			if hr:
+				_mesh(hr, _cyl(0.015, 0.015, 1.6, 6), Vector3(0, 0.6, 0.03), _mat(Color(0.5, 0.5, 0.52), 0.4))
+				var fl := _mesh(hr, _box(Vector3(0.01, 0.5, 0.8)), Vector3(0, 1.15, -0.4), _mat(team[0], 0.9))
+				_mesh(fl, _box(Vector3(0.012, 0.16, 0.8)), Vector3(0, 0, 0), _mat(team[1], 0.9))
+				fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		Humanoid.play(man, "M_HappyWalk" if Humanoid.has_anim(man, "M_HappyWalk") and i % 2 == 1 else "Walk", 1.1)
+		kids.append({"node": man, "lat": (float(i % 2) - 0.5) * 1.0, "back": float(i / 2) * 1.3})
+	return {"kind": "fans", "node": root, "line": line, "along": 0.0, "len": _line_len(line), "kids": kids, "spd": 1.35, "said": 0.0,
+		"lines": FAN_LINES, "who": "Muxlis"}
+
+# ---------- 71: Navro'z sumalagi ----------
+
+func _spawn_navruz(pp: Vector3) -> Dictionary:
+	var e := _facade(pp)
+	if e.is_empty():
+		return {}
+	var n: Vector3 = e["n"]
+	var root := Node3D.new()
+	add_child(root)
+	root.global_position = e["door"] + n * 2.6
+	root.rotation.y = atan2(n.x, n.z)
+	# g'isht o'choq va katta qozon
+	var brick := _mat(Color(0.62, 0.36, 0.26), 0.95)
+	_mesh(root, _cyl(0.95, 1.05, 0.7, 16), Vector3(0, 0.35, 0), brick)
+	_mesh(root, _cyl(0.98, 0.6, 0.6, 20), Vector3(0, 0.95, 0), _mat(Color(0.1, 0.1, 0.11), 0.35))
+	_mesh(root, _cyl(0.9, 0.9, 0.02, 20), Vector3(0, 1.22, 0), _mat(Color(0.32, 0.18, 0.08), 0.5))   # sumalak yuzasi
+	var fire := _mesh(root, _box(Vector3(0.5, 0.25, 0.1)), Vector3(0, 0.2, 1.0), CarFactory.glow(Color(1, 0.5, 0.15), 4.0))
+	fire.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var fl := OmniLight3D.new()
+	fl.light_color = Color(1, 0.55, 0.2)
+	fl.light_energy = 1.8
+	fl.omni_range = 7.0
+	fl.position = Vector3(0, 0.6, 1.3)
+	root.add_child(fl)
+	# kavlayotgan ayol uzun kapgir bilan
+	var w := _person(true, 1)
+	root.add_child(w)
+	w.position = Vector3(-1.4, 0, 0.3)
+	w.rotation.y = PI / 2.0
+	var h := _bone(w, "hand_r")
+	if h:
+		_mesh(h, _cyl(0.02, 0.022, 1.9, 6), Vector3(0, 0.55, 0.05), _mat(Color(0.6, 0.45, 0.25), 0.8))
+	_anim(w, ["M_Dig", "M_IdleShift"], 0.6)
+	# skameykada suhbatlashayotgan ayollar
+	var wood := _mat(Color(0.45, 0.3, 0.18), 0.8)
+	_mesh(root, _box(Vector3(2.0, 0.08, 0.4)), Vector3(2.2, 0.45, -0.6), wood)
+	for k in 2:
+		var s := _person(true, 1 + k)
+		root.add_child(s)
+		s.position = Vector3(1.7 + k * 0.9, -0.02, -0.6)
+		s.rotation.y = -0.4
+		_anim(s, ["M_SitTalk", "M_Sit"] if k == 0 else ["M_SitLaugh", "M_Sit"])
+	# bolalar davra o'yini
+	var ring := Node3D.new()
+	ring.position = Vector3(-2.6, 0, 3.2)
+	root.add_child(ring)
+	for k in 4:
+		var kid := _kid([Color(0.9, 0.3, 0.4), Color(0.3, 0.6, 0.9), Color(0.95, 0.8, 0.3), Color(0.4, 0.75, 0.45)][k])
+		ring.add_child(kid)
+		var a := TAU * k / 4.0
+		kid.position = Vector3(cos(a), 0, sin(a)) * 1.3
+		kid.rotation.y = -a   # aylana bo'ylab yuzlanadi
+		Humanoid.play(kid, "Walk", 1.0)
+	# chiroqlar
+	var pole := _mat(Color(0.3, 0.3, 0.32), 0.5)
+	_mesh(root, _cyl(0.04, 0.04, 2.8, 6), Vector3(-3.0, 1.4, -0.8), pole)
+	_mesh(root, _cyl(0.04, 0.04, 2.8, 6), Vector3(3.2, 1.4, -0.8), pole)
+	_lights(root, Vector3(-3.0, 2.75, -0.8), Vector3(3.2, 2.75, -0.8), 14)
+	_warm(root, Vector3(1.5, 2.4, 0.5), 1.2, 9.0)
+	_warm(root, Vector3(-2.6, 2.4, 2.8), 1.0, 7.0)
+	if main.snd:
+		main.snd.loop_at("amb_navruz", root, -2.0, 8.0, 120.0)
+	return {"kind": "navruz", "node": root, "said": 0.0, "ring": ring, "far": 190.0,
+		"pairs": [["Qo'shni opa", NAVRUZ_LINES], ["Bola", ["Navro'z muborak!", "Yana bir aylanamiz!", "Sumalak qachon pishadi?"]]]}
+
+# ---------- 39: ko'chadagi to'y dasturxoni ----------
+
+func _spawn_street_toy(pp: Vector3) -> Dictionary:
+	var e := _facade(pp)
+	if e.is_empty():
+		return {}
+	var n: Vector3 = e["n"]
+	var root := Node3D.new()
+	add_child(root)
+	root.global_position = e["door"] + n * 0.4
+	root.rotation.y = atan2(n.x, n.z)
+	var wood := _mat(Color(0.45, 0.3, 0.18), 0.8)
+	var cloth := _mat(Color(0.97, 0.96, 0.93), 0.9)
+	var L := 7.0
+	var tz := 2.6
+	# shiypon: oq mato tom, ustunlar
+	for x in [-L / 2.0 - 0.4, L / 2.0 + 0.4]:
+		for z in [tz - 1.5, tz + 1.5]:
+			_mesh(root, _cyl(0.04, 0.04, 2.7, 6), Vector3(x, 1.35, z), _mat(Color(0.85, 0.85, 0.86), 0.4))
+	var roof := _mesh(root, _box(Vector3(L + 1.0, 0.04, 3.2)), Vector3(0, 2.7, tz), _mat(Color(0.98, 0.97, 0.95), 0.95))
+	roof.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_lights(root, Vector3(-L / 2.0 - 0.4, 2.65, tz - 1.55), Vector3(L / 2.0 + 0.4, 2.65, tz - 1.55), 16)
+	_lights(root, Vector3(-L / 2.0 - 0.4, 2.65, tz + 1.55), Vector3(L / 2.0 + 0.4, 2.65, tz + 1.55), 16)
+	for x in [-2.5, 2.5]:
+		_warm(root, Vector3(x, 2.4, tz), 1.6, 8.0)
+	_warm(root, Vector3(L / 2.0 + 1.6, 2.4, tz), 1.0, 6.0)
+	# uzun stol va dasturxon
+	_mesh(root, _box(Vector3(L, 0.05, 1.0)), Vector3(0, 0.76, tz), cloth)
+	for x in [-L / 2.0 + 0.3, 0.0, L / 2.0 - 0.3]:
+		_mesh(root, _box(Vector3(0.06, 0.74, 0.8)), Vector3(x, 0.37, tz), wood)
+	var osh := _mat(Color(0.92, 0.62, 0.22), 0.7)
+	var lagan := _mat(Color(0.2, 0.35, 0.7), 0.3)
+	var non := _mat(Color(0.72, 0.45, 0.2), 0.85)
+	var pot := _mat(Color(0.12, 0.3, 0.62), 0.3)
+	for k in 3:
+		var x := -2.3 + k * 2.3
+		_mesh(root, _cyl(0.3, 0.26, 0.03, 18), Vector3(x, 0.8, tz), lagan)
+		_mesh(root, _cyl(0.05, 0.25, 0.09, 14), Vector3(x, 0.855, tz), osh)
+		_mesh(root, _cyl(0.14, 0.14, 0.03, 14), Vector3(x + 0.8, 0.8, tz - 0.25), non)
+		_mesh(root, _cyl(0.14, 0.14, 0.03, 14), Vector3(x - 0.8, 0.8, tz + 0.25), non)
+		_mesh(root, SphereMesh.new(), Vector3(x + 0.6, 0.86, tz + 0.28), pot).scale = Vector3(0.12, 0.1, 0.12)
+		for q in 2:
+			_mesh(root, _cyl(0.035, 0.025, 0.05, 8), Vector3(x - 0.4 + q * 0.2, 0.81, tz - 0.32), _mat(Color(0.95, 0.95, 0.92), 0.3))
+	# skameykalar va mehmonlar
+	for side in [-1.0, 1.0]:
+		_mesh(root, _box(Vector3(L, 0.06, 0.35)), Vector3(0, 0.45, tz + side * 0.85), wood)
+		for k in 4:
+			if _rng.randf() < 0.2:
+				continue
+			var g := _person(_rng.randf() < 0.3, _rng.randi() % 3)
+			root.add_child(g)
+			g.position = Vector3(-2.7 + k * 1.8 + _rng.randf_range(-0.2, 0.2), -0.02, tz + side * 0.85)
+			g.rotation.y = 0.0 if side < 0 else PI
+			_anim(g, [["M_SitTalk", "M_SitLaugh", "M_Sit"][_rng.randi() % 3], "M_Sit"])
+	# karnay-surnaychilar va doirachi
+	var brass := _mat(Color(0.85, 0.65, 0.25), 0.25)
+	brass.metallic = 0.8
+	for k in 3:
+		var mu := _person(false, 1 + (k % 2), Color(0.1, 0.1, 0.12) if k < 2 else Color(0.75, 0.2, 0.2))
+		root.add_child(mu)
+		mu.position = Vector3(L / 2.0 + 1.6, 0, tz - 1.0 + k * 1.0)
+		mu.rotation.y = -PI / 2.0
+		if k < 2:
+			var hd := _bone(mu, "Head")
+			if hd:
+				var kn := _mesh(hd, _cyl(0.085, 0.015, 2.1, 12), Vector3(0, 0.45, 0.95), brass, Vector3(PI / 2.0 - 0.45, 0, 0))
+				kn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_anim(mu, ["M_IdleShift"])
+		else:
+			var hr := _bone(mu, "hand_l")
+			if hr:
+				_mesh(hr, _cyl(0.24, 0.24, 0.05, 18), Vector3(0, 0.05, 0.1), _mat(Color(0.9, 0.82, 0.62), 0.6), Vector3(PI / 2.0, 0, 0))
+			_anim(mu, ["M_Clap", "M_IdleShift"])
+	# o'yinga tushayotganlar
+	for k in 2:
+		var dn := _person(k == 1, 0)
+		root.add_child(dn)
+		dn.position = Vector3(-L / 2.0 - 1.4, 0, tz - 0.6 + k * 1.2)
+		dn.rotation.y = PI / 2.0
+		_anim(dn, ["Dance", "M_Dance3", "M_Cheer"])
+	if main.snd:
+		main.snd.loop_at("amb_karnay", root, 0.0, 14.0, 240.0)
+	return {"kind": "street_toy", "node": root, "said": 0.0, "far": 230.0,
+		"pairs": [["Mehmon", TOY_LINES], ["To'y egasi", ["Xush kelibsiz, o'tiring!", "Bugun o'g'limning to'yi, duo qiling!", "Osh tayyor, marhamat!"]]]}
+
+# ---------- 75: to'y korteji ----------
+
+func _spawn_motorcade(pp: Vector3) -> Dictionary:
+	var g = main.city.graph
+	if g == null:
+		return {}
+	var q := _far_point(pp)
+	var r: Dictionary = g.nearest_road(q, 80.0, 2)
+	if r.is_empty():
+		return {}
+	var e: int = r["edge"]
+	var fwd := _rng.randf() < 0.5
+	if (g.e_f[e] if fwd else g.e_bk[e]) == 0:
+		fwd = not fwd
+	var lanes: int = g.e_f[e] if fwd else g.e_bk[e]
+	if lanes == 0:
+		return {}
+	var line: PackedVector2Array = g.lane_line(e, fwd, lanes - 1)
+	var L := _line_len(line)
+	if L < 45.0:
+		return {}
+	var root := Node3D.new()
+	add_child(root)
+	var cars: Array = []
+	var cnt := 4 + _rng.randi() % 2
+	var own := [0, 0, 1, 2, 4]
+	for i in cnt:
+		var spec: Dictionary = CarFactory.SPECS[0 if i == 0 else own[_rng.randi() % own.size()]].duplicate()
+		spec["col"] = Color(0.97, 0.97, 0.96) if i == 0 else [Color(0.97, 0.97, 0.96), Color(0.08, 0.08, 0.09), Color(0.7, 0.72, 0.74)][_rng.randi() % 3]
+		var body := AnimatableBody3D.new()
+		body.sync_to_physics = false
+		var m: Node3D = CarFactory.build(spec)
+		body.add_child(m)
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = Vector3(float(spec["W"]), 1.2, float(spec["L"]))
+		cs.shape = bs
+		cs.position.y = 0.9
+		body.add_child(cs)
+		root.add_child(body)
+		_ribbons(body, float(spec["L"]), float(spec["W"]), CarFactory.roof_height(spec), i == 0)
+		cars.append({"node": body, "gap": float(i) * 8.5})
+	# boshlovchi orqadagilar uchun joy qoldiradi: iz oldindan to'ldiriladi
+	var start: float = float(cnt - 1) * 8.5 + 2.0
+	var trail: Array = []
+	var a := 0.0
+	while a <= start:
+		var sm: Array = RoadGraph.sample(line, a)
+		trail.append([sm[0], sm[1], a])
+		a += 0.5
+	return {"kind": "motorcade", "node": root, "edge": e, "fwd": fwd, "line": line, "along": start, "len": L, "cars": cars,
+		"trail": trail, "dist": start, "spd": 7.0, "horn": 1.0, "said": false}
+
+## To'y mashinasi bezaklari: kapot ustida xoch lentalar, sharlar, old oynada gul.
+func _ribbons(car: Node3D, L: float, W: float, roof: float, lead: bool) -> void:
+	var pink := _mat(Color(0.98, 0.55, 0.7), 0.6)
+	var white := _mat(Color(1, 1, 1), 0.6)
+	var hood_y := 0.98
+	if lead:
+		for sgn in [-1.0, 1.0]:
+			var rb := _mesh(car, _box(Vector3(0.08, 0.015, L * 0.36)), Vector3(0, hood_y + 0.02, L * 0.3), pink if sgn < 0 else white)
+			rb.rotation.y = sgn * 0.45
+		var fl := _mesh(car, SphereMesh.new(), Vector3(0, hood_y + 0.1, L * 0.32), _mat(Color(0.95, 0.3, 0.45), 0.5))
+		fl.scale = Vector3(0.28, 0.16, 0.22)
+		_mesh(car, _box(Vector3(W * 0.9, 0.02, 0.1)), Vector3(0, roof + 0.02, 0.2), pink)
+	else:
+		_mesh(car, _box(Vector3(0.06, 0.015, L * 0.5)), Vector3(0, hood_y + 0.02, L * 0.25), pink)
+	var bal := SphereMesh.new()
+	bal.radius = 0.16
+	bal.height = 0.38
+	bal.radial_segments = 10
+	bal.rings = 6
+	var cols := [Color(1, 0.4, 0.55), Color(1, 1, 1), Color(1, 0.8, 0.3), Color(0.5, 0.7, 1)]
+	for sx in [-1.0, 1.0]:
+		var base := Vector3(sx * (W / 2.0 + 0.05), roof - 0.35, L * 0.12)
+		_mesh(car, _cyl(0.004, 0.004, 0.6, 3), base + Vector3(0, 0.3, 0), white)
+		for k in 2:
+			var b := _mesh(car, bal, base + Vector3(sx * 0.08 * k, 0.75 + k * 0.12, -0.08 * k), _mat(cols[(k + int(sx + 1.0)) % cols.size()], 0.25))
+			b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+func _motor_step(s: Dictionary, d: float) -> void:
+	var g = main.city.graph
+	var spd: float = s["spd"]
+	s["along"] = float(s["along"]) + spd * d
+	s["dist"] = float(s["dist"]) + spd * d
+	if float(s["along"]) >= float(s["len"]):
+		var e: int = s["edge"]
+		var node: int = g.e_b[e] if s["fwd"] else g.e_a[e]
+		var ex: Array = g.exits(node, e)
+		var ok := false
+		for tries in 3:
+			if ex.is_empty():
+				break
+			var nx: Array = ex[_rng.randi() % ex.size()]
+			var lanes: int = g.e_f[nx[0]] if nx[1] else g.e_bk[nx[0]]
+			if lanes > 0:
+				s["edge"] = nx[0]
+				s["fwd"] = nx[1]
+				s["line"] = g.lane_line(nx[0], nx[1], lanes - 1)
+				s["len"] = _line_len(s["line"])
+				s["along"] = 0.0
+				ok = true
+				break
+		if not ok:
+			s["done"] = true
+			return
+	var sm: Array = RoadGraph.sample(s["line"], float(s["along"]))
+	var trail: Array = s["trail"]
+	trail.append([sm[0], sm[1], float(s["dist"])])
+	while trail.size() > 200:
+		trail.pop_front()
+	# har mashina izdan o'z masofasida
+	var head: float = float(s["dist"])
+	for c in s["cars"]:
+		var want: float = head - float(c["gap"])
+		var pick: Array = trail[0]
+		for i in range(trail.size() - 1, -1, -1):
+			if float(trail[i][2]) <= want:
+				pick = trail[i]
+				break
+		var p: Vector2 = pick[0]
+		var dir: Vector2 = pick[1]
+		var n: Node3D = c["node"]
+		n.position = Vector3(p.x, 0, p.y)
+		n.rotation.y = lerp_angle(n.rotation.y, atan2(dir.x, dir.y), minf(1.0, d * 5.0))
+	s["horn"] = float(s["horn"]) - d
+	if float(s["horn"]) <= 0.0:
+		s["horn"] = _rng.randf_range(1.2, 3.5)
+		var cars: Array = s["cars"]
+		var who: Node3D = cars[_rng.randi() % cars.size()]["node"]
+		if main.snd:
+			main.snd.at("car_horn", who.global_position, -2.0, 9.0, 160.0, 0.12)
+	if not s["said"]:
+		var lead: Node3D = s["cars"][0]["node"]
+		if lead.global_position.distance_to(main.player_pos()) < 25.0:
+			s["said"] = main.hud.overhear("Yo'lovchi", MOTOR_LINES[_rng.randi() % MOTOR_LINES.size()])
+
+# ---------- o'yinchi bilan: Hayit bolalariga hayitlik ----------
+
+func _gift_group(pp: Vector3) -> Dictionary:
+	for s in scenes:
+		if String(s["kind"]) == "hayit" and s.get("gift", false):
+			var first: Node3D = s["kids"][0]["node"]
+			if first.global_position.distance_to(pp) < 3.5:
+				return s
+	return {}
+
+func prompt(pp: Vector3) -> String:
+	if not visible or main.mode != "foot":
+		return ""
+	if not _gift_group(pp).is_empty():
+		return "E: bolalarga hayitlik berish (5 000 so'm)"
+	return ""
+
+func interact() -> bool:
+	if not visible or main.mode != "foot":
+		return false
+	var s := _gift_group(main.player_pos())
+	if s.is_empty():
+		return false
+	var st = main.state
+	if int(st.money) < 5000:
+		main.hud.toast("Hayitlik uchun 5 000 so'm kerak", Color(1, 0.5, 0.4))
+		return true
+	st.add_money(-5000, "Hayitlik: bolalarga")
+	st.rep = int(st.rep) + 2
+	s["gift"] = false
+	main.hud.overhear("Bolalar", "Rahmat, aka! Hayit muborak!")
+	main.hud.toast("Obro' +2", Color(0.3, 1.0, 0.75))
+	return true

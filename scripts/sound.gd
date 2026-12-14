@@ -164,6 +164,26 @@ func at(cat: String, pos: Vector3, db := 0.0, unit := 6.0, max_d := 140.0, pitch
 	best.play()
 	return true
 
+## Joyga bog'langan halqa ovoz (to'y karnay-surnayi, Navro'z qo'shig'i, stadion shovqini).
+## Tugun yo'qolsa ovoz ham birga yo'qoladi. Fayl bo'lmasa null.
+func loop_at(cat: String, parent: Node3D, db := 0.0, unit := 10.0, max_d := 180.0) -> AudioStreamPlayer3D:
+	if not bank.has(cat) or parent == null:
+		return null
+	var p := AudioStreamPlayer3D.new()
+	var s: AudioStream = (bank[cat][0] as AudioStream).duplicate()
+	if s is AudioStreamOggVorbis:
+		(s as AudioStreamOggVorbis).loop = true
+	p.stream = s
+	p.bus = "Ambience"
+	p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+	p.unit_size = unit
+	p.max_distance = max_d
+	p.volume_db = db
+	p.panning_strength = 0.8
+	p.autoplay = true
+	parent.add_child(p)
+	return p
+
 ## Piyoda qadam: on_foot.gd har kadrda bosib o'tilgan masofani beradi.
 func foot_dist(d: float, running: bool) -> void:
 	_step_d += d

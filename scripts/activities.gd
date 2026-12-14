@@ -1,7 +1,7 @@
 extends Node3D
 const SpikeLog = preload("res://scripts/spike_log.gd")
 ## Faoliyatlar: ko'nikmalar (69), mashina iflosligi va avtomoyka (118), bayramlar (43),
-## mahalla tadbirlari: to'y, osh, hashar (44), yashirinish (83), pora urinishi jazosi (84),
+## mahalla tadbirlari: to'y, osh, hashar (44), yashirinish (83), pora yo'q (84),
 ## keyingi maqsad maslahatchisi (66).
 
 const Chilonzor = preload("res://scripts/chilonzor.gd")
@@ -29,6 +29,10 @@ var holiday := ""
 var event := ""                  # "toy" / "osh" / "hashar" / ""
 var _deco: Node3D
 var _event_node: Node3D
+var _event_snd: AudioStreamPlayer3D
+var _swing: Node3D
+var _ring: Node3D
+var _t_swing := 0.0
 var _bags: Array = []            # hashar axlat qoplari
 var _fw: Array = []              # mushaklar
 var _fw_t := 0.0
@@ -458,6 +462,16 @@ func _build_event() -> void:
 				var qm := QuadMesh.new()
 				var sm := StandardMaterial3D.new()
 				sm.albedo_color = Color(0.9, 0.9, 0.9, 0.18)
+				# yumaloq yumshoq tutun (kvadrat ko'rinmasin)
+				var gt := GradientTexture2D.new()
+				gt.fill = GradientTexture2D.FILL_RADIAL
+				gt.fill_from = Vector2(0.5, 0.5)
+				gt.fill_to = Vector2(1.0, 0.5)
+				var gr := Gradient.new()
+				gr.set_color(0, Color(1, 1, 1, 1))
+				gr.set_color(1, Color(1, 1, 1, 0))
+				gt.gradient = gr
+				sm.albedo_texture = gt
 				sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 				sm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 				sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -487,7 +501,73 @@ func _build_event() -> void:
 				_event_node.add_child(b)
 				_bags.append(b)
 			_crowd(y, 5, 9.0)
+	# ovoz: to'yda karnay-surnay, Navro'zda qo'shiq va doira (39, 71)
+	_event_snd = null
+	if main.snd and event in ["toy", "sumalak"]:
+		var sp := Node3D.new()
+		sp.position = y
+		_event_node.add_child(sp)
+		_event_snd = main.snd.loop_at("amb_karnay" if event == "toy" else "amb_navruz", sp, 0.0, 14.0, 220.0)
+	if event in ["toy", "sumalak"]:
+		for k in 3:
+			var l := OmniLight3D.new()
+			l.light_color = Color(1.0, 0.8, 0.5)
+			l.light_energy = 1.5
+			l.omni_range = 11.0
+			l.position = y + Vector3(-7.0 + k * 7.0, 3.0, 3.0)
+			_event_node.add_child(l)
+	if event == "sumalak":
+		_navruz_games(y)
 	_event_node.visible = _event_open()
+	if _event_snd:
+		_event_snd.stream_paused = not _event_node.visible
+
+## Navro'z o'yinlari: arg'imchoq va bolalar davrasi (71).
+func _navruz_games(y: Vector3) -> void:
+	var pole := CarFactory.mat(Color(0.5, 0.35, 0.2), 0.8)
+	var sw := Node3D.new()
+	sw.position = y + Vector3(-9.0, 0, 3.0)
+	_event_node.add_child(sw)
+	for x in [-1.2, 1.2]:
+		var p := MeshInstance3D.new()
+		p.mesh = CarFactory.box_mesh(Vector3(0.12, 3.2, 0.12))
+		p.material_override = pole
+		p.position = Vector3(x, 1.6, 0)
+		sw.add_child(p)
+	var bar := MeshInstance3D.new()
+	bar.mesh = CarFactory.box_mesh(Vector3(2.6, 0.12, 0.12))
+	bar.material_override = pole
+	bar.position = Vector3(0, 3.2, 0)
+	sw.add_child(bar)
+	_swing = Node3D.new()
+	_swing.position = Vector3(0, 3.15, 0)
+	sw.add_child(_swing)
+	for x in [-0.3, 0.3]:
+		var r := MeshInstance3D.new()
+		r.mesh = CarFactory.box_mesh(Vector3(0.02, 2.5, 0.02))
+		r.material_override = CarFactory.mat(Color(0.8, 0.75, 0.6), 0.9)
+		r.position = Vector3(x, -1.25, 0)
+		_swing.add_child(r)
+	var seat := MeshInstance3D.new()
+	seat.mesh = CarFactory.box_mesh(Vector3(0.7, 0.05, 0.3))
+	seat.material_override = pole
+	seat.position = Vector3(0, -2.5, 0)
+	_swing.add_child(seat)
+	var kid := Humanoid.build(Color(0.9, 0.3, 0.45), Color(0.15, 0.12, 0.3), Color(0.8, 0.6, 0.46), Color(0.08, 0.06, 0.05), {"female": true, "age": 0, "height": 0.66, "hair_len": 0.9})
+	_swing.add_child(kid)
+	kid.position = Vector3(0, -2.52, 0)
+	Humanoid.play(kid, "M_Sit" if Humanoid.has_anim(kid, "M_Sit") else "Idle")
+	_ring = Node3D.new()
+	_ring.position = y + Vector3(7.0, 0, 3.0)
+	_event_node.add_child(_ring)
+	var cols := [Color(0.9, 0.3, 0.4), Color(0.3, 0.6, 0.9), Color(0.95, 0.8, 0.3), Color(0.4, 0.75, 0.45), Color(0.85, 0.5, 0.9)]
+	for k in 5:
+		var c := Humanoid.build(cols[k], Color(0.12, 0.12, 0.2), Color(0.8, 0.6, 0.46), Color(0.08, 0.06, 0.05), {"female": k % 2 == 0, "age": 0, "height": 0.64, "hair_len": 0.8 if k % 2 == 0 else 0.1})
+		_ring.add_child(c)
+		var a := TAU * k / 5.0
+		c.position = Vector3(cos(a), 0, sin(a)) * 1.6
+		c.rotation.y = -a
+		Humanoid.play(c, "Walk")
 
 # ---------- mushakbozlik ----------
 
@@ -554,8 +634,6 @@ func prompt(p: Vector3) -> String:
 		elif p.distance_to(_yard()) < 9.0 and not _joined:
 			return {"toy": "E: to'yga qo'shilish (to'yona 100 000 so'm)", "osh": "E: mahalla oshidan tatib ko'rish",
 				"sumalak": "E: sumalak tatib ko'rish"}.get(event, "")
-	if main.police.wanted > 0 and _near_police(10.0) and main.player_speed() < 2.0:
-		return "B: pora taklif qilish (jinoyat!)"
 	return ""
 
 func interact() -> bool:
@@ -603,16 +681,6 @@ func _near_police(r: float) -> bool:
 		if is_instance_valid(b) and b.global_position.distance_to(pp) < r:
 			return true
 	return false
-
-## Pora o'yinda ishlamaydi: urinish qo'shimcha jazo beradi (84).
-func try_bribe() -> bool:
-	if main.police.wanted <= 0 or not _near_police(10.0):
-		return false
-	main.police.wanted = mini(5, main.police.wanted + 1)
-	main.pay_fine(2000000, "Mansabdor shaxsga pora taklif qilish", true)
-	main.state.rep = int(main.state.rep) - 5
-	main.hud.toast("Pora rad etildi! Qidiruv kuchaydi, jarima 2 mln so'm", Color(1, 0.35, 0.3))
-	return true
 
 # ---------- yashirinish (83) ----------
 
@@ -672,11 +740,6 @@ func _goal(delta: float) -> void:
 
 # ---------- asosiy sikl ----------
 
-func _unhandled_key_input(e: InputEvent) -> void:
-	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_B and main.running and not main.ui_open():
-		if try_bribe():
-			get_viewport().set_input_as_handled()
-
 func _process(delta: float) -> void:
 	SpikeLog.begin("activities:p")
 	_sl_process(delta)
@@ -696,8 +759,15 @@ func _sl_process(delta: float) -> void:
 		apply_dirt()
 		if _event_node:
 			_event_node.visible = _event_open()
+			if is_instance_valid(_event_snd):
+				_event_snd.stream_paused = not _event_node.visible
 	_hide(delta)
 	_goal(delta)
+	if is_instance_valid(_swing) and _event_node and _event_node.visible:
+		_t_swing += delta
+		_swing.rotation.x = sin(_t_swing * 1.9) * 0.45
+	if is_instance_valid(_ring) and _event_node and _event_node.visible:
+		_ring.rotation.y += delta * 0.8
 	_fireworks(delta)
 	for f in _fw.duplicate():
 		f["t"] -= delta

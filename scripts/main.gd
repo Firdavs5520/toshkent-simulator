@@ -409,6 +409,8 @@ func _boot() -> void:
 		_ny_shot()
 	elif "--streetshots" in args:
 		_street_shots()
+	elif "--festshots" in args:
+		_fest_shots()
 	elif "--haggletest" in args:
 		_haggle_test()
 	elif "--metrotest" in args:
@@ -1879,7 +1881,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		if _poi_near != "" and interiors.has_room(_poi_near) and mode == "foot":
 			interiors.enter(_poi_near)
 			return
-		if life.pay_gang() or econ.change_tire() or (bazaar != null and bazaar.interact()) or acts.interact() or transport.interact() or places.interact() or crime.interact() or world.interact() or story.interact():
+		if life.pay_gang() or econ.change_tire() or (bazaar != null and bazaar.interact()) or (street != null and street.interact()) or acts.interact() or transport.interact() or places.interact() or crime.interact() or world.interact() or story.interact():
 			return
 		if _poi_near != "":
 			menus.open_shop(_poi_near)
@@ -2125,6 +2127,8 @@ func _check_poi() -> void:
 			break
 	if prompt == "" and bazaar != null:
 		prompt = bazaar.prompt(pp)
+	if prompt == "" and street != null:
+		prompt = street.prompt(pp)
 	if prompt == "":
 		prompt = acts.prompt(pp)
 	if prompt == "":
@@ -2848,6 +2852,91 @@ func _street_shots() -> void:
 		for ch in n.get_children():
 			if ch.has_meta("ap"):
 				print("  anim ", (ch.get_meta("ap") as AnimationPlayer).current_animation, " ", ch.position)
+	get_tree().quit()
+
+## Bayram/to'y manzaralari (39, 71, 72, 74, 75): suratlar /tmp/fest_<tur>.png
+func _fest_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 10.0
+	state.money = 200000
+	_update_env(true)
+	_exit_car()
+	free_cam = true
+	await get_tree().create_timer(2.0).timeout
+	street._t = 999.0
+	street.force = {"none": 1}
+	var hours := {"hayit": 10.0, "hayit_door": 11.0, "fans": 17.5, "navruz": 20.5, "street_toy": 20.0, "motorcade": 16.0}
+	var only := OS.get_environment("FEST_ONLY")
+	for kind in ["hayit", "hayit_door", "fans", "navruz", "street_toy", "motorcade"]:
+		if only != "" and not (kind in only.split(",")):
+			continue
+		state.hour = hours[kind]
+		_update_env(true)
+		var sc: Dictionary = {}
+		for i in 14:
+			sc = street._spawn(kind, foot.global_position)
+			if not sc.is_empty():
+				break
+		if sc.is_empty():
+			print("FESTSHOT ", kind, " FAIL")
+			continue
+		if sc.has("kids"):
+			sc["along"] = 6.0
+			sc["spd"] = 0.01
+		street.scenes.append(sc)
+		if kind == "motorcade":
+			for k in 30:
+				street._motor_step(sc, 0.05)
+			sc["spd"] = 0.01
+		await get_tree().create_timer(1.2).timeout
+		var n: Node3D = sc["node"]
+		var tgt := n.global_position
+		var f := n.global_transform.basis.z
+		var dist := 6.5
+		if sc.has("kids"):
+			var k0: Node3D = sc["kids"][0]["node"]
+			tgt = k0.global_position
+			f = k0.global_transform.basis.z + k0.global_transform.basis.x * 0.7
+		elif kind == "motorcade":
+			var c1: Node3D = sc["cars"][0]["node"]
+			tgt = c1.global_position
+			f = c1.global_transform.basis.z * 1.0 + c1.global_transform.basis.x * 0.35
+			dist = 12.0
+		elif kind == "street_toy":
+			tgt = n.global_position + n.global_transform.basis.z * 2.6
+			f = n.global_transform.basis.z + n.global_transform.basis.x * 0.5
+			dist = 9.0
+		elif kind == "navruz":
+			f = n.global_transform.basis.z + n.global_transform.basis.x * 0.4
+			dist = 7.5
+		cam.global_position = tgt + f.normalized() * dist + Vector3(0, 2.2, 0)
+		cam.look_at(tgt + Vector3(0, 1.0, 0), Vector3.UP)
+		await get_tree().create_timer(0.5).timeout
+		await _shot("/tmp/fest_%s.png" % kind)
+		print("FESTSHOT ", kind, " OK ", tgt)
+		if kind == "hayit":
+			var k0: Node3D = sc["kids"][0]["node"]
+			foot.global_position = k0.global_position + Vector3(1.5, 0.3, 0)
+			await get_tree().create_timer(0.3).timeout
+			var m0: int = state.money
+			print("FEST hayit prompt: ", street.prompt(foot.global_position))
+			print("FEST hayit give: ", street.interact(), " paid ", m0 - int(state.money), " again: '", street.prompt(foot.global_position), "'")
+		n.queue_free()
+		street.scenes.erase(sc)
+	# mahalla hovlisidagi Navro'z sumalagi va o'yinlar
+	if only == "" or "yard" in only:
+		state.hour = 20.0
+		_update_env(true)
+		acts.event = "sumalak"
+		acts._build_event()
+		await get_tree().create_timer(1.0).timeout
+		var y: Vector3 = acts._yard()
+		cam.global_position = y + Vector3(2.0, 3.2, 12.0)
+		cam.look_at(y + Vector3(0, 1.0, 2.0), Vector3.UP)
+		await get_tree().create_timer(0.5).timeout
+		await _shot("/tmp/fest_yard.png")
+		print("FESTSHOT yard OK visible=", acts._event_node.visible, " snd=", acts._event_snd != null)
 	get_tree().quit()
 
 ## Metro bekati: kirish, to'lov, eskalator, platforma, poyezd, vagon, boshqa bekatda chiqish.
