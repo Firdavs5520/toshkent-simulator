@@ -15,6 +15,9 @@ var vol := 0.0                # umumiy balandlik (o'yinchi mashinada bo'lsa)
 var top_speed := 33.0
 var exhaust := 0              # 0 standart, 1 sport, 2 to'g'ri oqim
 var small := false            # mototsikl / skuter: yuqori va ingichka ovoz
+## Mashina fizikasi (vehicle_dyn.gd) uzatmani o'zi tanlaydi: 0 dan katta bo'lsa ovoz shunga ergashadi.
+var ext_gear := 0
+var ext_thr := -1.0           # fizikadagi silliq gaz (0..1), -1 = tugmadan
 
 var rpm := IDLE
 var gear := 1
@@ -41,6 +44,14 @@ var _shots: Array = []
 func update(delta: float, speed: float, gas: bool, brake: bool, hb: bool, steer: float, grip: float) -> void:
 	var sp := absf(speed)
 	var want_thr := 1.0 if gas else 0.0
+	if ext_thr >= 0.0:
+		want_thr = ext_thr
+	if ext_gear > 0 and ext_gear != gear:
+		if ext_gear > gear:
+			_shift_t = 0.16 if throttle > 0.5 else 0.07
+			_shots.append(["shift", 0.0])
+		gear = ext_gear
+		_hold = 0.4
 	if _shift_t > 0.0:
 		_shift_t -= delta
 		want_thr = 0.0
@@ -52,7 +63,7 @@ func update(delta: float, speed: float, gas: bool, brake: bool, hb: bool, steer:
 	var up_at := lerpf(2500.0, 5800.0, throttle)
 	var down_at := lerpf(1600.0, 2600.0, throttle)
 	_hold -= delta
-	if _hold <= 0.0:
+	if _hold <= 0.0 and ext_gear <= 0:
 		if gear < 6 and g_rpm.call(gear) > up_at and sp > 2.0:
 			gear += 1
 			_shift_t = 0.18 if throttle > 0.5 else 0.08
