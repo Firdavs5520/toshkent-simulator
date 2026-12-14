@@ -8,7 +8,8 @@ const RoadGraph = preload("res://scripts/road_graph.gd")
 
 ## Faqat o'zimiz noldan yasagan modellar (internetdan olingan mashinalar olib tashlandi, 2026-12-13).
 ## Yangi o'z modelimiz tayyor bo'lsa shu ro'yxatga qo'shiladi: [fayl yo'li, uzunlik].
-const MODELS := [["res://assets/cars/kobra.glb", 4.5]]
+const MODELS := [["res://assets/cars/kobra.glb", 4.5], ["res://assets/cars/neksus.glb", 4.34],
+	["res://assets/cars/uchqun.glb", 3.64], ["res://assets/cars/matis.glb", 3.46]]
 const RING := 170.0       # uzoq halqa: o'sha haqiqiy model, soddalashtirilgan LOD (~15% uchburchak)
 const NEAR_TRIS := 24000
 const NEAR := 35.0        # yaqin halqa: haqiqiy model (to'liq detal faqat yaqinda, RTX 3050 da uchburchaklar 3 mln edi)
@@ -205,6 +206,12 @@ func _index_parkings() -> void:
 				_park_cells[k].append(ai)
 
 
+## Tozalangan joy (bozor, maydon) qo'shilganda keshlangan joylar qayta hisoblanadi.
+func reset_slots() -> void:
+	_slots.clear()
+	_center = Vector2(1e9, 1e9)    # keyingi update() hammasini qayta quradi
+
+
 func _cell_slots(k: Vector2i) -> Array:
 	if _slots.has(k):
 		return _slots[k]
@@ -234,7 +241,7 @@ func _cell_slots(k: Vector2i) -> Array:
 				var p := dir * u + nrm * v
 				if cr.has_point(p):
 					var hs := _hash(p)
-					if (hs % 100) < 68 and Geometry2D.is_point_in_polygon(p, poly) and not city._tree_on_road(p, false):
+					if (hs % 100) < 68 and Geometry2D.is_point_in_polygon(p, poly) and not city._tree_on_road(p, false) and not city._tree_blocked(p):
 						var yaw := atan2(nrm.x, nrm.y) + (PI if (row % 2 == 1) != ((hs / 100) % 9 == 0) else 0.0)
 						out.append(_slot(p, yaw, hs))
 				u += 2.7
