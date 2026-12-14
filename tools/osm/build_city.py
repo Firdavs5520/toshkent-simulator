@@ -86,6 +86,7 @@ class H(osmium.SimpleHandler):
         self.roads, self.buildings, self.areas, self.lines = [], [], [], []
         self.signals, self.pois, self.stations, self.trees = [], [], [], []
         self.crossings = []
+        self.rsigns = []
 
     def node(self, n):
         if not n.location.valid() or not in_bbox(n.location.lon, n.location.lat):
@@ -100,6 +101,12 @@ class H(osmium.SimpleHandler):
             mk = t.get("crossing:markings", "")
             k = 2 if ct == "traffic_signals" else 0 if (ct in ("unmarked", "no") or mk == "no") else 1
             self.crossings.append((p, k))
+        # yo'l belgilari va to'siqlar: 1 asosiy yo'lga yo'l ber, 2 STOP, 3 sun'iy notekislik, 4 kamera
+        rk = (1 if hw == "give_way" else 2 if hw == "stop" else
+              3 if t.get("traffic_calming") in ("bump", "hump", "table", "cushion") else
+              4 if t.get("man_made") == "surveillance" or hw == "speed_camera" else 0)
+        if rk:
+            self.rsigns.append((p, rk))
         if t.get("natural") == "tree":
             self.trees.append(p)
         if t.get("railway") == "station" and t.get("station") == "subway" or t.get("subway") == "yes" and t.get("public_transport") == "station":
@@ -934,7 +941,9 @@ def main(src, dst):
            "stations": [{"name": s["name"], "kind": s["kind"], "p": [round(s["p"][0], 1), round(s["p"][1], 1)]} for s in h.stations],
            "trees": blob.add(h.trees),
            # piyoda o'tish joylari (OSM highway=crossing): [x, z, tur] tur 0 belgisiz, 1 zebra, 2 svetoforli
-           "crossings": [[round(c[0][0], 1), round(c[0][1], 1), c[1]] for c in h.crossings]}
+           "crossings": [[round(c[0][0], 1), round(c[0][1], 1), c[1]] for c in h.crossings],
+           # OSM yo'l belgilari: [x, z, tur] 1 give_way, 2 stop, 3 notekislik (traffic_calming), 4 kamera
+           "rsigns": [[round(c[0][0], 1), round(c[0][1], 1), c[1]] for c in h.rsigns]}
     js = json.dumps(doc, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     fl = struct.pack(f"<{len(blob.f)}f", *blob.f)
     raw = struct.pack("<I", len(js)) + js + fl
