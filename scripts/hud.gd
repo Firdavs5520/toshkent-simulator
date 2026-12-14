@@ -2857,6 +2857,7 @@ func _update_sig(on: bool) -> void:
 		sig_icon.secs = float(d["secs"])
 		sig_icon.dist = float(d["dist"])
 		sig_icon.blink = bool(d["blink"])
+		sig_icon.night = bool(d.get("night", false))
 		sig_icon.queue_redraw()
 
 
@@ -2866,6 +2867,7 @@ class SigIcon extends Control:
 	var secs := 0.0
 	var dist := 0.0
 	var blink := false
+	var night := false   # tunda sariq miltillaydi: soniyalar ko'rsatilmaydi
 	const COLS := {"red": Color(1, 0.16, 0.1), "yellow": Color(1, 0.72, 0.1), "green": Color(0.2, 1, 0.5)}
 
 	func _init() -> void:
@@ -2893,5 +2895,7 @@ class SigIcon extends Control:
 			i += 1
 		var font := UI.hud_font("num")
 		var t := "%d" % int(ceil(secs))
+		if night or secs <= 0.0:
+			t = "!"
 		draw_string(font, Vector2(0, 140), t, HORIZONTAL_ALIGNMENT_CENTER, w, 22, COLS[state])
 		draw_string(UI.hud_font("semi"), Vector2(0, 162), "%d m" % int(dist), HORIZONTAL_ALIGNMENT_CENTER, w, 15, Color(0.85, 0.85, 0.85))

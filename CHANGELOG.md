@@ -1,5 +1,15 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.23 (2026-12-14)
+- Ko'chalar jonlandi: ertalab opalar podyezd oldini supuradi, 7:30-8:40 va 12:30-13:40 maktab formasidagi bolalar ryukzak bilan yuradi, kunduzi do'kon oldida kursichada choy ichib gaplashayotgan erkaklar, yo'lda skuterli kuryerlar.
+- Tunda uzoqda itlar bir-biriga javob berib huradi.
+- Qishda va qor yog'ganda qadamlar qorda g'ichirlaydi; chigirtkalar faqat iliq faslda.
+- Kunduzi mahallada bolalar ovozi, kechqurun derazalardan televizor ovozi.
+- Piyodalar endi chekmaydi.
+- Xarita yangilandi: lyuklar, yo'l yamoqlari, devordagi gaz quvurlari, oq-qora bordyurlar, yangi bekat ayvonlari, bankomat, pochta qutisi, dorixona belgisi, gullar, kaptar va chumchuqlar.
+- Tunda (23:30-5:30) svetoforlar sariq miltillaydi; HUD belgisida soniya o'rniga "!".
+- Bozor ichida mashina va daraxt qolmadi.
+
 ## v0.9.22 (2026-12-14)
 - Uchta yangi mashina modeli, o'zimiz yasadik: Neksus (ixcham sedan), Uchqun (kichik xetchbek) va Matis (juda kichik shahar mashinasi). Har birining o'z o'lchami, g'ildirak bazasi va salon joyi bor, eshiklar ochiladi, rul aylanadi.
 - Oldin bu mashinalar o'rnida kichraytirilgan Kobra chiqardi.
