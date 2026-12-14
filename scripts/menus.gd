@@ -365,6 +365,8 @@ func _main_menu() -> void:
 	items.append(["plus", Lang.t("Yangi o'yin"), "", func(): _show("slots_new")])
 	items.append(["save", Lang.t("Yuklash"), "", func(): _show("slots_load")])
 	items.append(["sliders", Lang.t("Sozlamalar"), "", func(): _show("settings")])
+	var up_new: bool = main.updater.has_update()
+	items.append(["plus" if up_new else "check", Lang.t("Yangilash"), ("● " + Lang.t("yangi") + ": v" + String(main.updater.latest).trim_prefix("v")) if up_new else "", func(): _show("update")])
 	items.append(["info", Lang.t("Nima yangi"), "v" + main.updater.VERSION, func(): _show("changelog")])
 	items.append(["user", Lang.t("Mualliflar"), "", func(): _show("credits")])
 	items.append(["exit", Lang.t("Chiqish"), "", func(): get_tree().quit()])
@@ -375,6 +377,8 @@ func _main_menu() -> void:
 		b.custom_minimum_size.x = 460
 		b.pressed.connect(it[3])
 		vb.add_child(b)
+		if String(it[1]) == Lang.t("Yangilash") and up_new:
+			b.modulate = Color(0.7, 1.0, 0.8)   # yangi versiya bor: yashil
 		if first == null:
 			first = b
 	if first:
@@ -1398,6 +1402,7 @@ func _slider(vb: Control, label: String, mn: float, mx: float, step: float, val:
 
 # ---------- yangilanish ----------
 
+var _upd_shown := false
 func _update() -> void:
 	var vb := _dialog("Yangilash", 600, 420)
 	var u = main.updater
@@ -1421,6 +1426,10 @@ func _update() -> void:
 func _on_upd(t: String) -> void:
 	if _upd_l and is_instance_valid(_upd_l):
 		_upd_l.text = t
+	# bosh menyu ochiq bo'lsa, yangi versiya topilganda yashil belgi darhol chiqadi
+	if cur == "main" and main.updater.has_update() and not _upd_shown:
+		_upd_shown = true
+		_refresh()
 	if cur == "update" and main.updater.has_update():
 		_refresh()
 

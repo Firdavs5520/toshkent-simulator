@@ -523,6 +523,8 @@ func _boot() -> void:
 	else:
 		menus.show_main()
 		if updater.REPO != "":
+			if not updater.changed.is_connected(menus._on_upd):
+				updater.changed.connect(menus._on_upd)
 			updater.check()
 
 ## Xizmat joylari: haqiqiy xaritada eng yaqin haqiqiy joylarga ko'chirilgan.
@@ -4542,14 +4544,10 @@ func _talk_shots() -> void:
 
 func _menu_shots() -> void:
 	menus.show_main()
-	await get_tree().create_timer(3.0).timeout
-	await _shot("/tmp/menu_1.png")
-	cinema._t = 13.9
-	await get_tree().create_timer(3.0).timeout
-	await _shot("/tmp/menu_2.png")
-	cinema._t = 13.9
-	await get_tree().create_timer(3.0).timeout
-	await _shot("/tmp/menu_3.png")
+	for i in 3:
+		await get_tree().create_timer(9.0).timeout
+		await _shot("/tmp/menu_%d.png" % (i + 1))
+		cinema._t = 13.95
 	print("MENU ok")
 	get_tree().quit()
 

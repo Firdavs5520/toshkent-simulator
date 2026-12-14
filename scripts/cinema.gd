@@ -27,8 +27,23 @@ var _actors: Array[Node3D] = []
 var _hint: Label
 
 ## Menyu kadrlari hozirgi xaritaga moslab (har kadr qaragan joyi bo'yicha suriladi).
+## Haqiqiy xaritada menyu foni: mashhur joylar atrofida sekin aylanib uchish (yuklanish rasmlari bilan bir xil burchaklar).
+const MENU_SPOTS := [["kaldosh", Vector3(38, 12, 30), 9.0], ["hazrati imom", Vector3(-40, 14, 36), 8.0], ["taxtapul", Vector3(24, 7, 22), 5.0],
+	["xalqlar do'stligi", Vector3(-130, 45, 120), 10.0]]
+
 func menu_shots() -> Array:
 	var out := []
+	if bool(main.get("real_map")) and main.city != null and main.city.get("labels") != null:
+		for sp in MENU_SPOTS:
+			for l in main.city.labels:
+				if String(l[0]).to_lower().contains(String(sp[0])):
+					var c := Vector3(l[1].x, float(sp[2]), l[1].y)
+					var o: Vector3 = (sp[1] as Vector3) * 1.45   # menyu chapda: binoni uzoqroqdan, kengroq ko'rsatamiz
+					var o2 := o.rotated(Vector3.UP, 0.35) * 0.92
+					out.append([c + o, c + o2, c, c + Vector3(0, 1.0, 0), 14.0])
+					break
+		if out.size() >= 2:
+			return out
 	for sh in MENU_SHOTS:
 		var off: Vector3 = main.real_xy3(sh[2]) - (sh[2] as Vector3)
 		out.append([sh[0] + off, sh[1] + off, sh[2] + off, sh[3] + off, sh[4]])
