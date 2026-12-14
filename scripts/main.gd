@@ -2877,6 +2877,8 @@ func _intro_shots() -> void:
 	start_game(3, true)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var marks := [1.2, 7.8, 15.5, 19.5, 22.0, 28.0, 31.5, 37.0]
+	if bool(city.get("shx_only")):
+		marks = [1.5, 5.5, 9.5, 15.5, 22.0]
 	var last := 0.0
 	for i in marks.size():
 		await get_tree().create_timer(marks[i] - last).timeout

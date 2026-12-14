@@ -540,15 +540,17 @@ func play_intro(done: Callable) -> void:
 	var shx: bool = main.real_map and bool(main.city.get("shx_only"))
 	if shx:
 		# faqat Shayxontohur: avtobus uyga (Taxtapul) yaqin bekatda to'xtaydi; sahna ko'cha bo'ylab
+		# sahna +z bo'ylab suriladi: yo'li shimol-janub bo'ylab ketgan eng yaqin bekat, odamlar trotuarda
 		var sp: Vector2 = main.city.spawn
-		var bs := sp
-		var bd := INF
-		for b in main.city.bus_stops:
-			var d: float = (b as Vector2).distance_to(sp)
-			if d < bd and d > 40.0:
-				bd = d
-				bs = b
-		var fp: Vector2 = main.safety.free_point(bs)
+		var fp := sp
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 7
+		for t in 80:
+			var rs: Array = main.random_road_spot(rng, 350.0, "sidewalk", sp)
+			if rs.is_empty() or absf((rs[1] as Vector2).y) < 0.93:
+				continue
+			fp = rs[0]
+			break
 		ST = Vector3(fp.x, 0, fp.y - 24.0)
 	intro = true
 	_hint.visible = true
