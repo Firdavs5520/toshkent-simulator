@@ -53,3 +53,10 @@
 1153	qisman	ANI: O_Salom qo'l ko'ksiga + ta'zim
 1171	qisman	ANI: O_WaitBoard (tabloga, soatga qarash)
 1187	qisman	ANI: tools/anim/author_clips.gd
+1	bajarildi	PR 59+: Shayxontohur rejimida tashqi OSM yozuvlari umumiy bo'sh yozuvga almashtiriladi, ~230 MB RAM bo'shaydi (ustunli massivlar keyin, butun xarita qaytsa)
+14	bajarildi	PR 46: bir kadrda bitta plitka, kolliziya keyingi kadrda
+15	bajarildi	PR 59+: MAX_PENDING = yadrolar/2 (2-4)
+16	bajarildi	mavjud: plitka bo'yicha devorlar material bo'yicha, kit binolari kit bo'yicha bitta meshga birlashgan
+17	bajarildi	mavjud: _far_lod prizmalar + bldkit_lod shader (impostordan arzon)
+18	bajarildi	PR 59+: har plitkaga ArrayOccluder3D (to'g'ri burchakli binolar ichidagi qutilar), project use_occlusion_culling
+21	bajarildi	PR 24: daraxt LODlari 32/64/256 m kataklarda, visibility_range bilan

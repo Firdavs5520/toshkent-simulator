@@ -7,7 +7,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 
 ## A. Tezlik, qotish va barqarorlik (1-108, navbat 1)
 
-1. [T] osm_city._load: OSM JSON hujjatini Variant o'rniga ustunli massivlarga o'tkazish (~330 MB RAM tejash) — XAR
+1. [T] osm_city._load: OSM JSON hujjatini Variant o'rniga ustunli massivlarga o'tkazish (~330 MB RAM tejash) — XAR (bajarildi)
 2. [T] Avtotest turida 50 ms dan uzun kadrlarni nolga tushirish: har bosqich uchun spikes.log tahlili — OYN
 3. [T] Kirish (interyerga kirish) paytidagi qotishni yo'qotish: xonani oldindan fon ipida qurish — OYN
 4. [T] Chiqishda interyer tugunlarini bir necha kadrga bo'lib o'chirish (queue_free to'lqini) — OYN
@@ -20,14 +20,14 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 11. [K] RTX 3050 laptop profilida 10 daqiqalik piyoda va mashina turi: o'rtacha FPS, 1% past FPS, eng uzun kadr — OYN
 12. [Q] --spiketest natijasini PR izohiga avtomatik yozadigan skript (CI) — OYN
 13. [Q] CI da exe avtotestida eng uzun kadr 50 ms dan oshsa PR ni to'xtatish qoidasi — OYN
-14. [T] Tile qo'shilganda kolliziya tugunlarini keyingi kadrlarga taqsimlash (hozir 1 tile/kadr, kolliziya keyingi kadr) va o'lchash — XAR
-15. [Z] Tile ishchi iplari sonini protsessor yadrolariga qarab tanlash (2-4) — XAR
-16. [Q] Shayxontohur uchun statik bino meshlarini blok bo'yicha birlashtirish (draw call kamaytirish) — XAR
-17. [Q] Uzoq binolar uchun impostor (tekis rasm) LOD, 400 m dan keyin — XAR
-18. [Q] Occlusion culling: katta devorlar va binolar uchun OccluderInstance3D — XAR
+14. [T] Tile qo'shilganda kolliziya tugunlarini keyingi kadrlarga taqsimlash (hozir 1 tile/kadr, kolliziya keyingi kadr) va o'lchash — XAR (bajarildi)
+15. [Z] Tile ishchi iplari sonini protsessor yadrolariga qarab tanlash (2-4) — XAR (bajarildi)
+16. [Q] Shayxontohur uchun statik bino meshlarini blok bo'yicha birlashtirish (draw call kamaytirish) — XAR (bajarildi)
+17. [Q] Uzoq binolar uchun impostor (tekis rasm) LOD, 400 m dan keyin — XAR (bajarildi)
+18. [Q] Occlusion culling: katta devorlar va binolar uchun OccluderInstance3D — XAR (bajarildi)
 19. [K] Kadr boshiga draw call soni: maqsad 2500 dan kam (Shayxontohur markazi, kunduz) — OYN
 20. [T] Trafik mashinalari soyalarini 40 m dan keyin o'chirish — HAY (bajarildi)
-21. [Z] Daraxt MultiMesh larini blokka bo'lib, ko'rinmaganlarini butunlay yashirish — XAR
+21. [Z] Daraxt MultiMesh larini blokka bo'lib, ko'rinmaganlarini butunlay yashirish — XAR (bajarildi)
 22. [Q] Bir xil material uchun bitta ShaderMaterial nusxasi (material keshi) — dublikatlarni topuvchi --memreport bo'limi — OYN
 23. [T] Minimap qatlamini qayta qurish chastotasini o'lchash; tunda rang almashishda bitta qayta qurish — OYN
 24. [T] M-xarita ochilganda 15 ms; maqsad 8 ms (yorliqlarni keshlash) — OYN

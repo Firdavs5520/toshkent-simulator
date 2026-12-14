@@ -116,8 +116,10 @@ func build() -> void:
 	play_rect = SHX if shx_only else Rect2(ext[0], ext[1], ext[2] - ext[0], ext[3] - ext[1])
 	if shx_only:
 		graph.set_limit(SHX)
+		_prune_outside(SHX.grow(300.0))
 	for j in doc["junctions"]:
-		_junction_of_node[int(j["n"])] = j
+		if int(j["n"]) >= 0:
+			_junction_of_node[int(j["n"])] = j
 	stats["load_ms"] = Time.get_ticks_msec() - t0
 	await _yield()
 	for rs in _reserved:
@@ -211,6 +213,44 @@ func _junction_corners(n: int) -> PackedVector2Array:
 	if hull.size() > 1 and hull[0] == hull[hull.size() - 1]:
 		hull.remove_at(hull.size() - 1)
 	return hull
+
+
+## Faqat Shayxontohur rejimida tuman tashqarisidagi OSM yozuvlarini bitta umumiy "bo'sh" yozuv bilan
+## almashtiradi (indekslar o'zgarmaydi): ~390 MB hujjatdan ~200 MB+ RAM bo'shaydi (master 1-band).
+## Qirralar lug'ati graph.setup dan keyin kerak emas: faqat "hw" qoladi (osm_parked o'qiydi).
+func _prune_outside(r: Rect2) -> void:
+	var m0 := OS.get_static_memory_usage()
+	var hw_dict := {}
+	var edges: Array = doc["edges"]
+	for i in edges.size():
+		var hw := String(edges[i].get("hw", ""))
+		if not hw_dict.has(hw):
+			hw_dict[hw] = {"hw": hw}
+		edges[i] = hw_dict[hw]
+	var dead_b := [[0, 0], 0, 0.0, 0, "", 0, [1e9, 1e9, 0.0, 0.0, 0.0]]
+	var blds: Array = doc["buildings"]
+	for i in blds.size():
+		var o: Array = blds[i][6]
+		if not r.has_point(Vector2(o[0], o[1])):
+			blds[i] = dead_b
+	var dead_j := {"n": -1, "p": [1e9, 1e9], "poly": [0, 0], "sig": false, "r": 0.0}
+	var juncs: Array = doc["junctions"]
+	for i in juncs.size():
+		var jp: Array = juncs[i]["p"]
+		if not r.has_point(Vector2(jp[0], jp[1])):
+			juncs[i] = dead_j
+	var dead_l := {"k": "", "pts": [0, 0], "w": 0.0, "name": ""}
+	var lines: Array = doc["lines"]
+	for i in lines.size():
+		var lp := P(lines[i]["pts"])
+		var keep := false
+		for q in lp:
+			if r.has_point(q):
+				keep = true
+				break
+		if not keep:
+			lines[i] = dead_l
+	stats["prune_mb"] = int((m0 - OS.get_static_memory_usage()) / 1048576)
 
 
 func P(rng_: Array) -> PackedVector2Array:
@@ -1213,7 +1253,8 @@ func _update_tiles(all_now: bool) -> void:
 		_pending[k] = [WorkerThreadPool.add_task(_tile_job.bind(node, k), false, "osm_tile"), node]
 
 
-const MAX_PENDING := 2
+## fon iplari soni yadrolar soniga qarab (master 15): yarmi asosiy oqim va render uchun bo'sh qoladi
+var MAX_PENDING := clampi(OS.get_processor_count() / 2, 2, 4)
 var _pending := {}            # k -> [task id, Node3D]
 var _done: Array = []         # tayyor plitkalar kalitlari
 var _done_mx := Mutex.new()
@@ -2113,6 +2154,8 @@ func _tile_buildings(node: Node3D, list: Array) -> void:
 	var faces := PackedVector3Array()
 	var kb = kit.new_batch() if kit.ok else null
 	var mx := {}          # model indeksi -> [Transform3D]
+	var occ_v := PackedVector3Array()
+	var occ_i := PackedInt32Array()
 	var blds: Array = doc["buildings"]
 	for bi in list:
 		if _hidden_b.has(int(bi)):
@@ -2125,6 +2168,8 @@ func _tile_buildings(node: Node3D, list: Array) -> void:
 		var h := float(b[2])
 		var seed_v := int(b[5])
 		var obb: Array = b[6]
+		if h >= 4.0 and minf(float(obb[3]), float(obb[4])) >= 5.0 and _rectness(poly, obb) > 0.85:
+			_occ_box(occ_v, occ_i, obb, h * 0.92)
 		if _kit_house(kb, faces, kind, int(b[3]), h, poly, obb, seed_v):
 			continue
 		if _kit_building(kb, roofs, faces, kind, int(b[3]), poly, obb, seed_v):
@@ -2207,8 +2252,30 @@ func _tile_buildings(node: Node3D, list: Array) -> void:
 	var bmi := _add_mesh(node, balc.commit(), stop_mat, true)
 	if bmi:
 		bmi.visibility_range_end = 320.0
+	if not occ_i.is_empty():
+		var occ := ArrayOccluder3D.new()
+		occ.set_arrays(occ_v, occ_i)
+		var oi := OccluderInstance3D.new()
+		oi.occluder = occ
+		node.add_child(oi)
 	# to'qnashuv jismi asosiy oqimda yaratiladi (_merge_tile)
 	node.set_meta("faces", faces)
+
+
+## Occlusion culling (master 18): bino izi ichidagi quti (har tomondan 0.6 m ichkarida, aniq ko'rinadigan
+## narsani yashirmasin). Bitta plitkaning barcha qutilari bitta ArrayOccluder3D da.
+func _occ_box(v: PackedVector3Array, ix: PackedInt32Array, obb: Array, h: float) -> void:
+	var c := Vector2(float(obb[0]), float(obb[1]))
+	var ax := Vector2(cos(float(obb[2])), sin(float(obb[2])))
+	var ay := Vector2(-ax.y, ax.x)
+	var hx := float(obb[3]) * 0.5 - 0.6
+	var hy := float(obb[4]) * 0.5 - 0.6
+	var b0 := v.size()
+	for y in [0.0, h]:
+		for q in [c - ax * hx - ay * hy, c + ax * hx - ay * hy, c + ax * hx + ay * hy, c - ax * hx + ay * hy]:
+			v.append(Vector3(q.x, y, q.y))
+	for t in [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]:
+		ix.append(b0 + t)
 
 
 ## Panel uy tafsilotlari: uzun tomonlarida balkonlar (ochiq panjarali yoki oynalangan, har xonadon o'zicha),
@@ -3807,6 +3874,8 @@ func _map_data_osm() -> void:
 		if _hidden_b.has(bi):
 			continue
 		var o: Array = blds[bi][6]
+		if float(o[0]) > 1e8:
+			continue      # _prune_outside olib tashlagan
 		footprints.append(_inner_rect(o))
 		footprint_obb.append([float(o[0]), float(o[1]), float(o[2]), float(o[3]) / 2.0, float(o[4]) / 2.0])
 	_spawn_and_pois()

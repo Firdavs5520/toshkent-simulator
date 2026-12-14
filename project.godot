@@ -30,6 +30,7 @@ jolt_physics_3d/limits/world_boundary_shape_size=40000.0
 [rendering]
 
 rendering_device/driver.windows="vulkan"
+occlusion_culling/use_occlusion_culling=true
 rendering_device/fallback_to_d3d12=true
 rendering_device/fallback_to_opengl3=true
 textures/vram_compression/import_etc2_astc=true
