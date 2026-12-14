@@ -1,5 +1,10 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.61 (2026-12-14)
+- Yo'llar: chuqurcha va lyuklar mashinani silkitadi (o'z ovozlarimiz), yomg'irdan keyin ko'lmaklar sekin quriydi, lyuk qopqoqlarida TOSHKENT yozuvi.
+- Do'konlarda jalyuzi: kechasi tushiriladi, ba'zi do'konlar 24 soat ochiq.
+- Maktablarda sport maydonchalari va bayroq ustunlari, bog'chalarda ayvon, qumdon va arg'imchoq.
+
 ## v0.9.60 (2026-12-14)
 - Avtobus endi haqiqiy hayotdagidek: bekatda E bilan chaqirilmaydi, jadval bo'yicha o'zi keladi. Bekat yozuvi va tablo qaysi raqamlar o'tishini ko'rsatadi.
 - Avtobus eshigi oldida E: ichkariga kirasiz. Ichkarida yo'l kirani validatorga karta tekkizib (chek telefonga keladi) yoki haydovchiga naqd to'laysiz.
