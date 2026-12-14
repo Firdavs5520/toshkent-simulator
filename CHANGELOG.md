@@ -1,5 +1,10 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.36 (2026-12-14)
+- Har bir o'tkinchining o'z hayoti bor: ismi (Barno opa, Karim ota...), yoshi, kasbi, qaysi tumandanligi, kayfiyati va soatga qarab maqsadi (ertalab ishga yoki darsga, tushda tushlikka, kechqurun uyga, bozorga, non olgani). Shoshilganlar tezroq yuradi, bozorga ketayotganlar sumka ko'taradi.
+- Ko'chadagi odamga yaqinlashib E bossangiz gaplashasiz: o'zini tanishtiradi, qayoqqa ketayotganini aytadi, so'rasangiz shahar haqida maslahat beradi. Shoshilgan odam to'xtamaydi, sizni turtgan odam esa gaplashmaydi.
+- Ro'mol o'ragan ayollarning yuzi endi ochiq ko'rinadi (avval ro'mol butun boshni yopib qo'yardi).
+
 ## v0.9.35 (2026-12-14)
 - Ko'chada odamni turtsangiz endi javob qaytaradi: sekin tegsangiz muloyim gapiradi, yugurib urilsangiz jahli chiqadi, qayta-qayta turtsangiz baqiradi va mahalladagi obro'ingiz tushadi. Odam sizni 40 soniya eslab qoladi.
 

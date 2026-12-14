@@ -286,7 +286,7 @@ static func build(shirt: Color, pants: Color, skin := Color(0.82, 0.62, 0.48), h
 	if bm:
 		bm.set_shader_parameter("hair_col", hair if hl > 0.01 else skin.darkened(0.15))
 		bm.set_shader_parameter("beard", float(opts.get("beard", 0.12 if not female else 0.0)))
-	if female and hl > 0.01:
+	if female and hl > 0.01 and opts.get("hat", "") != "romol":   # sochni ro'mol yopadi
 		var hm := StandardMaterial3D.new()
 		hm.albedo_color = hair
 		hm.roughness = 0.8
@@ -556,13 +556,11 @@ static func _accessories(root: Node3D, head: Node3D, opts: Dictionary, hair: Col
 		var rm := StandardMaterial3D.new()
 		rm.albedo_color = opts.get("hat_col", Color(0.75, 0.2, 0.3))
 		rm.roughness = 0.9
+		rm.cull_mode = BaseMaterial3D.CULL_DISABLED
 		var r := MeshInstance3D.new()
-		var sm2 := SphereMesh.new()
-		sm2.radius = 0.118
-		sm2.height = 0.25
-		r.mesh = sm2
-		r.position = Vector3(0, 0.06, -0.022)
-		r.scale = Vector3(1.0, 1.0, 1.08)
+		r.mesh = _romol_mesh()
+		r.position = Vector3(0, 0.07, -0.012)
+		r.scale = Vector3(1.0, 1.17, 1.08)
 		r.material_override = rm
 		head.add_child(r)
 		var knot := MeshInstance3D.new()
@@ -597,6 +595,35 @@ static func _accessories(root: Node3D, head: Node3D, opts: Dictionary, hair: Col
 		br.position = Vector3(0, 0.062, 0.097)
 		br.material_override = gm
 		head.add_child(br)
+
+static var _romol: ArrayMesh
+## Ro'mol: boshni o'raydi, lekin yuz ochiq qoladi (old tomonda oval teshik).
+static func _romol_mesh() -> ArrayMesh:
+	if _romol != null:
+		return _romol
+	var sm := SphereMesh.new()
+	sm.radius = 0.13
+	sm.height = 0.27
+	sm.radial_segments = 32
+	sm.rings = 18
+	var a: Array = sm.get_mesh_arrays()
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var nr: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for t in range(0, idx.size(), 3):
+		var c := (v[idx[t]] + v[idx[t + 1]] + v[idx[t + 2]]) / 3.0
+		# yuz: oldinda (+z), qosh ustidan iyakkacha
+		var fy := (c.y + 0.025) / 0.083
+		var fx := c.x / 0.07
+		if c.z > 0.03 and fx * fx + fy * fy < 1.0:
+			continue
+		for k in 3:
+			st.set_normal(nr[idx[t + k]])
+			st.add_vertex(v[idx[t + k]])
+	_romol = st.commit()
+	return _romol
 
 ## Tasodifiy odam: jins, yosh, bo'y, gavda, teri, soch, kiyim, yurish va turish uslubi.
 ## Qaytaradi: [shirt, pants, skin, hair, opts] (build() ga beriladi).

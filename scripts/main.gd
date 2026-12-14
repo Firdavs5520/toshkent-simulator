@@ -1,4 +1,5 @@
 extends Node3D
+const PedLife = preload("res://scripts/ped_life.gd")
 const SpikeLog = preload("res://scripts/spike_log.gd")
 ## Toshkent Simulator: asosiy skript.
 ## Hamma tizimlarni birlashtiradi: shahar, transport, piyodalar, militsiya, ishlar,
@@ -443,6 +444,10 @@ func _boot() -> void:
 		_routeline_shots()
 	elif "--batest" in args:
 		_ba_shots()
+	elif "--romolshot" in args:
+		_romol_shot()
+	elif "--lifetest" in args:
+		_life_test()
 	elif "--bumptest" in args:
 		_bump_test()
 	elif "--haggletest" in args:
@@ -1980,7 +1985,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		if _poi_near != "" and interiors.has_room(_poi_near) and mode == "foot":
 			interiors.enter(_poi_near)
 			return
-		if life.pay_gang() or econ.change_tire() or (bazaar != null and bazaar.interact()) or (street != null and street.interact()) or acts.interact() or transport.interact() or places.interact() or crime.interact() or world.interact() or story.interact():
+		if life.pay_gang() or econ.change_tire() or (bazaar != null and bazaar.interact()) or (street != null and street.interact()) or acts.interact() or transport.interact() or places.interact() or crime.interact() or world.interact() or story.interact() or (peds != null and peds.interact()):
 			return
 		if _poi_near != "":
 			menus.open_shop(_poi_near)
@@ -2246,6 +2251,8 @@ func _check_poi() -> void:
 		else:
 			_poi_near = "somsa"
 			prompt = "E: somsa sotib olish"
+	if prompt == "" and peds != null:
+		prompt = peds.prompt(pp)
 	if prompt == "" and mode == "foot" and foot.position.distance_to(car.position) < 4.5:
 		prompt = "F: " + Lang.t("Mashinaga o'tirish")
 	hud.set_prompt(prompt)
@@ -3188,6 +3195,70 @@ func _bump_test() -> void:
 		await _shot("/tmp/bump_%d.png" % i)
 	var ok: bool = best["st"] == "react" and int(best["bumps"]) >= 5 and int(state.rep) < rep0
 	print("BUMP RESULT ", "OK" if ok else "FAIL", " ", seen, " rep ", rep0, "->", state.rep)
+	get_tree().quit()
+
+## Ro'mol yuzni yopmasligi: /tmp/romol.png
+func _romol_shot() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 11.0
+	_update_env(true)
+	_exit_car()
+	await get_tree().create_timer(2.0).timeout
+	var fp: Vector3 = foot.global_position
+	var fwd := Vector3(0, 0, 1)
+	for i in 3:
+		var m := Humanoid.build(Color(0.25, 0.4, 0.7), Color(0.2, 0.2, 0.25), Color(0.8, 0.62, 0.48), Color(0.1, 0.07, 0.05), {"female": true, "age": [0, 1, 2][i], "hat": "romol", "hat_col": [Color(0.75, 0.2, 0.3), Color(0.85, 0.6, 0.2), Color(0.9, 0.88, 0.82)][i]})
+		add_child(m)
+		m.global_position = fp + Vector3(-0.8 + 0.8 * i, 0, 3.0)
+		m.rotation.y = PI
+	free_cam = true
+	cam.global_position = fp + Vector3(0, 1.55, 1.6)
+	cam.look_at(fp + Vector3(0, 1.45, 3.0))
+	await get_tree().create_timer(1.5).timeout
+	await _shot("/tmp/romol.png")
+	get_tree().quit()
+
+## O'tkinchining o'z hayoti (9): yaqin odam bilan gaplashish: /tmp/life_N.png
+func _life_test() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 8.0
+	_update_env(true)
+	_exit_car()
+	await get_tree().create_timer(3.0).timeout
+	var goals := {}
+	var jobs := {}
+	for q in peds.peds:
+		goals[q["life"]["goal"]] = int(goals.get(q["life"]["goal"], 0)) + 1
+		jobs[q["life"]["job"]] = int(jobs.get(q["life"]["job"], 0)) + 1
+	print("LIFE goals@8 ", goals, " jobs ", jobs)
+	var fp: Vector3 = foot.global_position
+	var best: Dictionary = {}
+	var bd := INF
+	for q in peds.peds:
+		var d: float = (q["node"] as Node3D).global_position.distance_to(fp)
+		if d < bd and q["st"] == "walk":
+			bd = d
+			best = q
+	best["life"]["mood"] = "yaxshi"
+	best["life"]["hello"] = "Assalomu alaykum! Yaxshimisiz?"
+	best["cool"] = 0.0
+	var node: Node3D = best["node"]
+	var np := node.global_position
+	foot.global_position = np + Vector3(1.0, 0.0, 0.0)
+	await get_tree().physics_frame
+	var pr: String = peds.prompt(foot.global_position)
+	var ok: bool = peds.interact()
+	print("LIFE prompt '", pr, "' talk ", ok, " st ", best["st"], " lines ", PedLife.lines(best["life"]))
+	print("LIFE char ", node.get_meta("char", "own"))
+	free_cam = true
+	cam.global_position = np + Vector3(2.2, 1.6, 1.8)
+	cam.look_at(np + Vector3(0, 1.3, 0))
+	await get_tree().create_timer(2.5).timeout
+	await _shot("/tmp/life_0.png")
+	var good: bool = ok and best["st"] == "talk" and pr.begins_with("E:") and goals.size() >= 2
+	print("LIFE RESULT ", "OK" if good else "FAIL")
 	get_tree().quit()
 
 ## Bekat tablosi, jadval, bekatdagi taksichi va avtobus (64, 65): /tmp/stop_N.png

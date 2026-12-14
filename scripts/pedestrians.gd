@@ -25,6 +25,7 @@ const GREETS := ["M_Greet", "M_Handshake", "M_Wave"]
 const BUMP_SOFT := ["Ehtiyot bo'ling, uka.", "Voy... mayli, hechqisi yo'q.", "Qarab yuring-da, aka."]
 const BUMP_ANGRY := ["Ha, ko'zingiz qayerda?!", "Uka, yo'l keng-ku, nima turtasiz?", "Shoshilyapsizmi? Men ham shoshilyapman!", "Odamga o'xshab yuring-da!"]
 const BUMP_FURY := ["Yana turtdingiz! Militsiyani chaqiraman!", "Bas qiling! Uyat emasmi?", "Yana bir marta turtsangiz, o'zingizdan ko'ring!"]
+const PedLife = preload("res://scripts/ped_life.gd")
 const TALKS := ["M_Argue", "M_Agree", "M_Laugh", "M_Yes", "M_Shrug", "M_Thanks", "M_No", "M_Dismiss", "M_IdleShift"]
 
 func setup(c, m, count: int) -> void:
@@ -40,6 +41,10 @@ func setup(c, m, count: int) -> void:
 			"along": 0.0, "dir": 1.0 if _rng.randf() < 0.5 else -1.0,
 			"spd": _rng.randf_range(1.0, 1.6) * (0.75 if old else 1.0),
 			"dodge": 0.0, "st": "walk", "t": _rng.randf_range(4.0, 30.0), "pair": -1, "carry": "", "cool": 0.0}
+		p["age"] = int(lk[4]["age"])
+		p["fem"] = bool(lk[4].get("female", false))
+		p["spd0"] = p["spd"]
+		new_life(p)
 		_init_pos(p)
 		# ba'zilar qo'lida nimadir ko'tarib yuradi
 		var r := _rng.randf()
@@ -55,6 +60,87 @@ func setup(c, m, count: int) -> void:
 		if p["carry"] != "":
 			Humanoid.prop(model, p["carry"], true)
 		peds.append(p)
+
+## Yangi odam (9): ism, kasb, qayerlik, kayfiyat va hozirgi maqsadi.
+func new_life(p: Dictionary) -> void:
+	var life := PedLife.roll(_rng, int(p.get("age", 1)), bool(p.get("fem", false)))
+	p["life"] = life
+	p["name"] = life["name"]
+	p["bumps"] = 0
+	_set_goal(p)
+
+func _set_goal(p: Dictionary) -> void:
+	var life: Dictionary = p["life"]
+	var h: float = float(main.state.hour) if main != null and main.state != null else 12.0
+	life["goal"] = PedLife.goal(life, h, _rng)
+	p["goal_t"] = _rng.randf_range(40.0, 90.0)
+	p["spd"] = float(p.get("spd0", p["spd"])) * PedLife.speed_k(life)
+	if p["carry"] == "" and life["goal"] in ["bozor", "non"] and _rng.randf() < 0.5 and p.has("node"):
+		p["carry"] = "bag"
+		var n: Node3D = p["node"]
+		n.set_meta("walk", "M_BagWalk")
+		n.set_meta("walk_k", 0.95)
+		Humanoid.prop(n, "bag", true)
+
+## Gaplashish (7, 9): yaqin turgan o'tkinchi.
+func _talk_near(pp: Vector3) -> Dictionary:
+	var best: Dictionary = {}
+	var bd := 1.9
+	for p in peds:
+		if not (p["st"] in ["walk", "act", "chat", "greet"]) or float(p["cool"]) > 0.0:
+			continue
+		var d := ped_pos(p).distance_to(pp)
+		if d < bd:
+			bd = d
+			best = p
+	return best
+
+func prompt(pp: Vector3) -> String:
+	if main.mode != "foot" or main.story.dialog_open:
+		return ""
+	var p := _talk_near(pp)
+	if p.is_empty():
+		return ""
+	return "E: %s bilan gaplashish" % p["name"]
+
+func interact() -> bool:
+	if main.mode != "foot" or main.story.dialog_open:
+		return false
+	var pp: Vector3 = main.player_pos()
+	var p := _talk_near(pp)
+	if p.is_empty():
+		return false
+	var node: Node3D = p["node"]
+	var cur := ped_pos(p)
+	var life: Dictionary = p["life"]
+	_break_pair(p)
+	node.rotation.y = atan2(pp.x - cur.x, pp.z - cur.z)
+	if int(p.get("bumps", 0)) >= 4:
+		_go(p, "react", "M_Dismiss" if Humanoid.has_anim(node, "M_Dismiss") else "M_No", 2.0)
+		p["cool"] = 6.0
+		main.hud.overhear(String(p["name"]), "Siz bilan gaplashmayman, turtib yurgansiz!", 3.0)
+		return true
+	if life["mood"] == "shoshilgan" and _rng.randf() < 0.6:
+		_go(p, "react", "M_Dismiss" if Humanoid.has_anim(node, "M_Dismiss") else "M_LookBehind", 1.4)
+		p["cool"] = 8.0
+		main.hud.overhear(String(p["name"]), "Kechirasiz, shoshib turibman!", 2.5)
+		return true
+	_go(p, "talk", "M_Talk1" if Humanoid.has_anim(node, "M_Talk1") else "M_IdleShift", 999.0)
+	var tip: String = PedLife.TIPS[_rng.randi() % PedLife.TIPS.size()]
+	main.story.ask(PedLife.lines(life), "Xayr, yaxshi boring", "Shahar haqida so'rash", func(i: int):
+		if i == 1:
+			main.story.say([[p["name"], tip]], func(): _end_talk(p))
+		else:
+			_end_talk(p))
+	if not p.get("met", false):
+		p["met"] = true
+		main.state.rep = int(main.state.rep) + (1 if _rng.randf() < 0.3 else 0)
+	return true
+
+func _end_talk(p: Dictionary) -> void:
+	if p["st"] == "talk":
+		_walk(p)
+	p["cool"] = 20.0
 
 ## Boshlang'ich joy (eski to'r shahri). osm_peds.gd buni haqiqiy trotuarlar bilan almashtiradi.
 func _init_pos(p: Dictionary) -> void:
@@ -128,6 +214,9 @@ func _sl_physics_process(delta: float) -> void:
 		p["pass_t"] = float(p.get("pass_t", 0.0)) - delta
 		p["pass"] = move_toward(float(p.get("pass", 0.0)), 1.0 if p["pass_t"] > 0.0 else 0.0, delta * 1.5)
 		p["t"] = float(p["t"]) - delta
+		p["goal_t"] = float(p.get("goal_t", 60.0)) - delta
+		if p["goal_t"] <= 0.0 and p.has("life"):
+			_set_goal(p)
 		var st: String = p["st"]
 		# urib yuborilgan: yiqilib yotadi, keyin o'rnidan turadi
 		if st == "down":

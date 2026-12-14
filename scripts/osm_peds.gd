@@ -52,6 +52,8 @@ func _respawn(p: Dictionary, c: Vector2, rmin: float, rmax: float) -> void:
 		p["cs"] = 0.0
 		if p.has("node"):
 			(p["node"] as Node3D).position = ped_pos(p)
+			if p.has("life") and p["st"] != "talk":
+				new_life(p)
 		return
 
 
