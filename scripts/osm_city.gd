@@ -3049,12 +3049,16 @@ func _place_landmarks() -> void:
 	for key in fns:
 		var to := _ll(LANDMARKS[key][0], LANDMARKS[key][1])
 		_hide_buildings_near(to, rad[key])
+		# binolar oqimining o'z modeli bor (osm_landmarks: lm_chorsu.glb) -> eski oddiy gumbaz chizilmaydi
+		if key == "chorsu" and ResourceLoader.exists("res://assets/bldkit/lm_chorsu.glb"):
+			continue
 		_shifted(fns[key], to - old[key])
 
 
 func _amir_temur_osm() -> void:
 	# city.gd dagi haykal va bog' (0,0) da: haqiqiy xiyobon ham shu yerda.
 	var c0 := get_child_count()
+	statue_kit = ResourceLoader.exists("res://assets/bldkit/lm_amir_temur.glb")   # haykal: osm_landmarks qo'yadi
 	_amir_temur()
 	labels.append(["Amir Temur xiyoboni", Vector2.ZERO])
 	parks.append([Vector2.ZERO, 58.0])
