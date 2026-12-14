@@ -558,7 +558,22 @@ func _amir_temur() -> void:
 	plane(Vector3(0, 0.11, 0), Vector2(6, 116), stone, PI / 2.0)
 	ring(Vector3(0, 0.11, 0), 26, 31, stone.duplicate())
 	cyl(Vector3(0, 0.115, 0), 14, 14, 0.03, stone, null, 48)
-	# haykal: Amir Temur otda
+	# haykal: Amir Temur otda (haqiqiy xaritada o'zimiz yasagan model: assets/bldkit/lm_amir_temur.glb)
+	if not statue_kit:
+		_amir_temur_statue()
+	# park daraxtlari (yo'laklar ustiga tushmaydi)
+	for i in 170:
+		var a := rng.randf() * TAU
+		var r := rng.randf_range(16, 55)
+		var mm := fmod(a, PI / 2.0)
+		if mm < 0.14 or mm > PI / 2.0 - 0.14 or (r > 24 and r < 33):
+			continue
+		tree_points.append(Vector2(cos(a) * r, sin(a) * r))
+
+
+## Eski xarita uchun oddiy haykal.
+var statue_kit := false
+func _amir_temur_statue() -> void:
 	var granite := m(Color(0.42, 0.35, 0.31), 0.6)
 	box(Vector3(0, 2.5, 0), Vector3(7, 5, 11), granite, false)
 	col(Vector3(0, 2.5, 0), Vector3(12, 5, 12))
@@ -584,14 +599,6 @@ func _amir_temur() -> void:
 	cyl(Vector3(0, 5.25, -0.2), 0.25, 0.36, 0.3, bronze, st)
 	var arm := box(Vector3(0.55, 4.6, 0.3), Vector3(0.22, 0.22, 1.2), bronze, false, st)
 	arm.rotation.x = -0.5
-	# park daraxtlari (yo'laklar ustiga tushmaydi)
-	for i in 170:
-		var a := rng.randf() * TAU
-		var r := rng.randf_range(16, 55)
-		var mm := fmod(a, PI / 2.0)
-		if mm < 0.14 or mm > PI / 2.0 - 0.14 or (r > 24 and r < 33):
-			continue
-		tree_points.append(Vector2(cos(a) * r, sin(a) * r))
 
 func _hotel() -> void:
 	var lattice := style(Color8(235, 231, 220), Color8(79, 91, 102), Color8(235, 231, 220), true, 3.4)
