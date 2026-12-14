@@ -2450,28 +2450,7 @@ func _shop(id: String) -> void:
 				_refresh())
 			_close_btn(vb)
 		"kiyim":
-			var vb := _dialog("Kiyim do'koni", 680, 600)
-			_text(vb, "Kiyim iflosligi: %d%%. Yangi kiyim toza bo'ladi." % int(float(st.clothes_dirt) * 100.0), 16, UI.GOLD)
-			var sh := HFlowContainer.new()
-			sh.add_child(UI.lbl("Kiyim to'plami (%s):" % UI.fmt(main.econ.price(250000)), 16, Color.WHITE, false))
-			var cur_o := String(st.look.get("outfit", ""))
-			if cur_o == "":
-				cur_o = main.foot.DEFAULT_OUTFIT
-			for o in Humanoid.PLAYER_OUTFITS:
-				var on: String = o[1]
-				sh.add_child(UI.btn(String(o[0]) + (" ✓" if on == cur_o else ""), func():
-					_toast(main.style.set_cloth("outfit", on, main.econ.price(250000) if on != cur_o else 0))
-					_refresh(), 15))
-			vb.add_child(sh)
-			var ht := HFlowContainer.new()
-			ht.add_child(UI.lbl("Bosh kiyim (60 000):", 16, Color.WHITE, false))
-			for o in [["Yo'q", ""], ["Do'ppi", "doppi"], ["Kepka", "kepka"]]:
-				var hv: String = o[1]
-				ht.add_child(UI.btn(o[0] + (" ✓" if String(st.look.get("hat", "")) == hv else ""), func():
-					_toast(main.style.set_cloth("hat", hv, main.econ.price(60000) if hv != "" else 0))
-					_refresh(), 15))
-			vb.add_child(ht)
-			_close_btn(vb)
+			_fitting()
 		"moyka":
 			var vb := _dialog("Avtomoyka \"Toza\"", 620, 440)
 			if main.mode != "car" or main.temp_vehicle:
@@ -2516,8 +2495,18 @@ func _seq_game(title: String, steps: Array, reward: int, on_done := Callable()) 
 	_show("seq", false)
 
 func _seq_ui() -> void:
-	var vb := _dialog(_seq_title, 640, 560)
-	_text(vb, "To'g'ri tartibda bosing: %d/%d" % [_seq_i, _seq.size()], 17, UI.GOLD)
+	var vb := _dialog(_seq_title, 640, 470)
+	var hr := Glass.row(16)
+	var ring := Glass.Ring.new(68.0)
+	ring.n = _seq_i
+	ring.total = _seq.size()
+	hr.add_child(ring)
+	var hc := Glass.col(2)
+	hc.add_child(Glass.lbl(Lang.t("To'g'ri tartibda bosing"), 17, 600))
+	var nxt := Lang.t("Keyingi bosqichni toping") if _seq_i < _seq.size() else ""
+	hc.add_child(Glass.lbl(nxt, 13, 400, Glass.SUB))
+	hr.add_child(hc)
+	vb.add_child(hr)
 	var shuffled := _seq.duplicate()
 	var r := RandomNumberGenerator.new()
 	r.seed = _seq.size() * 7 + 3
@@ -2556,10 +2545,136 @@ func _seq_ui() -> void:
 		grid.add_child(b)
 	_close_btn(vb)
 
+## Kiyib ko'rish xonasi (shisha maslahati 86): kamera o'yinchining old tomonida, o'ngda shisha karta.
+## Kiyim tanlansa darhol kiyib ko'riladi (pulsiz); "Sotib olish" bosilmasa chiqqanda eski kiyim qaytadi.
+var _fit_orig := {}
+var _fit_try := {}
+func _fitting() -> void:
+	var st = main.state
+	if _fit_orig.is_empty():
+		_fit_orig = {"outfit": String(st.look.get("outfit", "")), "hat": String(st.look.get("hat", ""))}
+		_fit_try = _fit_orig.duplicate()
+	var root := _FitRoot.new(self)
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.theme = Glass.theme()
+	add_child(root)
+	panel_node = root
+	_fit_cam()
+	var p := Glass.Pane.new(Vector2(26, 22), Glass.GLASS, 24.0, 4.0, Glass.ICE)
+	UI.anchor(p, 1, 0.5, 1, 0.5, -500, -380, -60, 380)
+	p.mouse_filter = Control.MOUSE_FILTER_STOP
+	root.add_child(p)
+	var vb := Glass.col(10)
+	p.add_child(vb)
+	vb.add_child(Glass.spaced(Lang.t("Kiyib ko'rish"), 24, 300, 0.24))
+	vb.add_child(Glass.lbl(Lang.t("Tanlang: darhol kiyib ko'rasiz. Yoqsa sotib oling."), 13, 400, Glass.SUB))
+	var cur_o := String(_fit_try["outfit"])
+	if cur_o == "":
+		cur_o = main.foot.DEFAULT_OUTFIT
+	var own_o: String = String(_fit_orig["outfit"]) if String(_fit_orig["outfit"]) != "" else main.foot.DEFAULT_OUTFIT
+	vb.add_child(Glass.cap(Lang.t("Kiyim to'plami").to_upper(), 11))
+	for o in Humanoid.PLAYER_OUTFITS:
+		var on: String = o[1]
+		var it := Glass.Item.new("shirt", Lang.t(String(o[0])), Lang.t("sizda") if on == own_o else UI.fmt(main.econ.price(250000)))
+		if on == cur_o:
+			it.add_theme_color_override("font_color", Glass.ICE)
+		it.pressed.connect(func():
+			_fit_try["outfit"] = on
+			_fit_apply()
+			_refresh())
+		vb.add_child(it)
+	vb.add_child(Glass.cap(Lang.t("Bosh kiyim").to_upper(), 11))
+	var hats := [["Yo'q", ""], ["Do'ppi", "doppi"], ["Kepka", "kepka"]]
+	var hsel := 0
+	for i in hats.size():
+		if String(hats[i][1]) == String(_fit_try["hat"]):
+			hsel = i
+	var seg := Glass.Seg.new(hats.map(func(h): return Lang.t(String(h[0]))), hsel)
+	seg.picked.connect(func(i: int):
+		_fit_try["hat"] = String(hats[i][1])
+		_fit_apply()
+		_refresh())
+	vb.add_child(seg)
+	vb.add_child(Glass.gap(6))
+	var cost := _fit_cost()
+	var tl := Glass.row(8)
+	tl.add_child(Glass.Ico.new("coin", 18.0, Glass.MONEY))
+	tl.add_child(Glass.lbl(UI.fmt(cost) + " so'm" if cost > 0 else Lang.t("O'zgarish yo'q"), 18, 600, Glass.MONEY if cost > 0 else Glass.SUB))
+	vb.add_child(tl)
+	var br := Glass.row(10)
+	var buy := UI.btn(Lang.t("Sotib olish"), func():
+		var c := _fit_cost()
+		if c <= 0:
+			return
+		if int(st.money) < c:
+			_toast("Pul yetmaydi: %s so'm kerak" % UI.fmt(c), Color(1, 0.6, 0.4))
+			return
+		st.add_money(-c, "Kiyim do'koni")
+		st.clothes_dirt = 0.0
+		main.style.bump(5.0, "yangi kiyim")
+		_fit_orig = _fit_try.duplicate()
+		_toast("Yangi kiyim sizga yarashdi!")
+		_refresh(), 16)
+	buy.disabled = cost <= 0
+	br.add_child(buy)
+	br.add_child(UI.btn(Lang.t("Qaytarish"), func():
+		_fit_try = _fit_orig.duplicate()
+		_fit_apply()
+		_refresh(), 16))
+	br.add_child(UI.btn(Lang.t("Chiqish"), func(): _close(), 16))
+	vb.add_child(br)
+	vb.add_child(Glass.lbl(Lang.t("Kiyim iflosligi: %d%%. Yangi kiyim toza bo'ladi.") % int(float(st.clothes_dirt) * 100.0), 12, 400, Glass.SUB))
+
+func _fit_cost() -> int:
+	var c := 0
+	if String(_fit_try["outfit"]) != String(_fit_orig["outfit"]):
+		c += main.econ.price(250000)
+	if String(_fit_try["hat"]) != String(_fit_orig["hat"]) and String(_fit_try["hat"]) != "":
+		c += main.econ.price(60000)
+	return c
+
+func _fit_apply() -> void:
+	main.state.look["outfit"] = String(_fit_try["outfit"])
+	main.state.look["hat"] = String(_fit_try["hat"])
+	main.style.apply_look()
+
+## Kamera o'yinchining oldida, ko'krak balandligida, biroz chapdan (karta o'ngda turadi).
+func _fit_cam() -> void:
+	if main.foot == null or main.cam == null:
+		return
+	main.free_cam = true
+	var f: Vector3 = main.foot.global_transform.basis.z
+	f.y = 0.0
+	f = f.normalized() if f.length() > 0.01 else Vector3(0, 0, 1)
+	var side := f.cross(Vector3.UP).normalized()
+	var p: Vector3 = main.foot.global_position
+	main.cam.global_position = p + f * 2.1 + side * 0.6 + Vector3(0, 1.4, 0)
+	main.cam.look_at(p + side * 0.55 + Vector3(0, 1.05, 0), Vector3.UP)
+
+func _fit_close() -> void:
+	if _fit_orig.is_empty():
+		return
+	_fit_try = _fit_orig.duplicate()
+	_fit_apply()
+	_fit_orig = {}
+	_fit_try = {}
+	main.free_cam = false
+
+class _FitRoot extends Control:
+	var menus
+	func _init(m) -> void:
+		menus = m
+	func _exit_tree() -> void:
+		# _refresh() ham shu tugunni almashtiradi: faqat oyna haqiqatan yopilganda qaytaramiz
+		if menus.cur != "shop_kiyim" or not menus.is_inside_tree():
+			menus._fit_close()
+
 ## Sotuvchi (267): mijoz so'raganini bering, 5 ta mijoz.
 var _cust := 0
 var _cust_want := ""
 var _cust_ok := 0
+var _cust_res: Array = []
 func _seller_game() -> void:
 	_cust = 0
 	_cust_ok = 0
@@ -2575,7 +2690,35 @@ func _seller_ui() -> void:
 		_close()
 		return
 	_cust_want = items[randi() % items.size()]
-	var vb := _dialog("Sotuvchi: %d-mijoz" % (_cust + 1), 600, 420)
+	if _cust == 0:
+		_cust_res = []
+	var vb := _dialog("Sotuvchi: %d-mijoz" % (_cust + 1), 680, 390)
+	# buyurtma kartalari navbati (shisha maslahati 84): o'tganlar belgisi bilan, hozirgisi yorug'
+	var q := Glass.row(8)
+	for i in 5:
+		var cur := i == _cust
+		var pc := Glass.Pane.new(Vector2(10, 8), Color(1, 1, 1, 0.08 if cur else 0.035), 14.0, 4.0, Glass.ICE)
+		pc.custom_minimum_size = Vector2(112 if cur else 92, 0)
+		var cc := Glass.col(4)
+		var ic := "user"
+		var icol := Color(1, 1, 1, 0.4)
+		var lt := Lang.t("Navbatda")
+		if i < _cust_res.size():
+			ic = "check" if _cust_res[i] else "close"
+			icol = Glass.MONEY if _cust_res[i] else Glass.DANGER
+			lt = Lang.t("Rozi") if _cust_res[i] else Lang.t("Xafa")
+		elif cur:
+			ic = "tea" if _cust_want in ["Ayron", "Choy", "Kofe", "Kompot"] else "bread"
+			icol = Glass.ICE
+			lt = Lang.t(_cust_want)
+		cc.add_child(Glass.Ico.new(ic, 20.0 if cur else 16.0, icol))
+		var ll := Glass.lbl(lt, 13 if cur else 11, 600 if cur else 500, Glass.TXT if cur else Glass.SUB)
+		cc.add_child(ll)
+		pc.add_child(cc)
+		if cur:
+			pc.set_selected(true)
+		q.add_child(pc)
+	vb.add_child(q)
 	_text(vb, "Mijoz: \"%s bering, iltimos\"" % _cust_want, 22, Color.WHITE)
 	var g := GridContainer.new()
 	g.columns = 3
@@ -2585,6 +2728,7 @@ func _seller_ui() -> void:
 		g.add_child(UI.btn(x, func():
 			if x == _cust_want:
 				_cust_ok += 1
+			_cust_res.append(x == _cust_want)
 			_cust += 1
 			_refresh(), 16))
 	_close_btn(vb)

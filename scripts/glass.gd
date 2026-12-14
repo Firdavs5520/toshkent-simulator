@@ -147,6 +147,30 @@ class Bar extends Control:
 			var x := lerpf(h * 0.5, size.x - h * 0.5, v)
 			draw_line(Vector2(h * 0.5, y), Vector2(x, y), col, h, true)
 
+## Mini-o'yin bosqich halqasi (shisha maslahati 85): n/total bo'laklar, o'rtada son.
+class Ring extends Control:
+	var n := 0
+	var total := 5
+	var col := ICE
+	func _init(px := 64.0) -> void:
+		custom_minimum_size = Vector2(px, px)
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		var c := size / 2.0
+		var r := minf(size.x, size.y) * 0.5 - 4.0
+		var t := maxi(1, total)
+		var gap := 0.12 if t > 1 else 0.0
+		for i in t:
+			var a0 := -PI / 2.0 + TAU * float(i) / t + gap * 0.5
+			var a1 := -PI / 2.0 + TAU * float(i + 1) / t - gap * 0.5
+			draw_arc(c, r, a0, a1, 16, col if i < n else Color(1, 1, 1, 0.16), 3.0, true)
+		var f := UI._font(MR, 600, 0)
+		var txt := "%d/%d" % [n, t]
+		var fs := int(r * 0.55)
+		var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		draw_string(f, c + Vector2(-w / 2.0, fs * 0.36), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, TXT)
+
 ## Muzli doira ichida to'q belgi (vazifa belgisi).
 class IceDot extends Control:
 	var kind := "flag"

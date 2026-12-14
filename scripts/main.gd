@@ -431,6 +431,8 @@ func _boot() -> void:
 		_glass3_shots()
 	elif "--glass4shots" in args:
 		_glass4_shots()
+	elif "--glass5shots" in args:
+		_glass5_shots()
 	elif "--haggletest" in args:
 		_haggle_test()
 	elif "--metrotest" in args:
@@ -3049,6 +3051,44 @@ func _glass4_shots() -> void:
 	interiors._upd_ticket()
 	await get_tree().create_timer(0.4).timeout
 	await _shot("/tmp/g4_2.png")
+	get_tree().quit()
+
+## Shisha 5: kiyib ko'rish xonasi, mini-o'yin halqasi, sotuvchi buyurtma kartalari: /tmp/g5_N.png
+func _glass5_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 12.0
+	state.money = 900000
+	_update_env(true)
+	_exit_car()
+	await get_tree().create_timer(2.0).timeout
+	interiors.enter("kiyim")
+	await get_tree().create_timer(2.5).timeout
+	var o0 := String(state.look.get("outfit", ""))
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	menus._show("shop_kiyim")
+	await get_tree().create_timer(0.6).timeout
+	menus._fit_try["outfit"] = "ch33"
+	menus._fit_apply()
+	menus._refresh()
+	await get_tree().create_timer(2.0).timeout
+	await _shot("/tmp/g5_0.png")
+	print("G5 fit try ", state.look.get("outfit"), " cost ", menus._fit_cost(), " free_cam ", free_cam)
+	menus.hide_all()
+	await get_tree().create_timer(0.4).timeout
+	print("G5 fit closed outfit back ", String(state.look.get("outfit", "")) == o0, " free_cam ", free_cam, " money ", state.money)
+	menus._seq_game("Osh damlash", ["Yog'ni qizdirish", "Piyoz qovurish", "Go'sht solish", "Sabzi to'g'rash", "Zirvak qaynatish", "Guruch solish", "Damlash"], 60000)
+	menus._seq_i = 3
+	menus._refresh()
+	await get_tree().create_timer(0.8).timeout
+	await _shot("/tmp/g5_1.png")
+	menus.hide_all()
+	menus._seller_game()
+	menus._cust_res = [true, false]
+	menus._cust = 2
+	menus._refresh()
+	await get_tree().create_timer(0.8).timeout
+	await _shot("/tmp/g5_2.png")
 	get_tree().quit()
 
 ## Bekat tablosi, jadval, bekatdagi taksichi va avtobus (64, 65): /tmp/stop_N.png
