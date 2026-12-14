@@ -443,6 +443,8 @@ func _boot() -> void:
 		_routeline_shots()
 	elif "--batest" in args:
 		_ba_shots()
+	elif "--bumptest" in args:
+		_bump_test()
 	elif "--haggletest" in args:
 		_haggle_test()
 	elif "--metrotest" in args:
@@ -3145,6 +3147,47 @@ func _ba_shots() -> void:
 	await _shot("/tmp/ba_0.png")
 	print("BA have ", menus._ba_a != null, " ", menus._ba_b != null, " q ", q0, "->", settings.data["quality"], " card ", menus.panel_node.has_meta("ba"))
 	settings.set_value("quality", q0)
+	get_tree().quit()
+
+## Piyodani turtish (8): yaqin odamga yugurib urilamiz, javobi va jahli chiqishi: /tmp/bump_N.png
+func _bump_test() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 11.0
+	_update_env(true)
+	_exit_car()
+	await get_tree().create_timer(3.0).timeout
+	var fp: Vector3 = foot.global_position
+	var best: Dictionary = {}
+	var bd := INF
+	for p in peds.peds:
+		var n: Node3D = p["node"]
+		var d := n.global_position.distance_to(fp)
+		if d < bd and p["st"] == "walk":
+			bd = d
+			best = p
+	if best.is_empty():
+		print("BUMP RESULT FAIL no ped")
+		get_tree().quit()
+		return
+	var rep0 := int(state.rep)
+	var seen: Array = []
+	for i in 3:
+		best["cool"] = 0.0
+		best["st"] = "walk"
+		var node: Node3D = best["node"]
+		var np := node.global_position
+		foot.global_position = np + Vector3(0.5, 0.0, 0.0)
+		foot.velocity = Vector3(-4.2, 0.0, 0.0)
+		peds._bumped(best, node, np, foot.global_position)
+		seen.append("%s/%d" % [best["st"], int(best["bumps"])])
+		free_cam = true
+		cam.global_position = np + Vector3(2.6, 1.7, 2.6)
+		cam.look_at(np + Vector3(0, 1.2, 0))
+		await get_tree().create_timer(0.9).timeout
+		await _shot("/tmp/bump_%d.png" % i)
+	var ok: bool = best["st"] == "react" and int(best["bumps"]) >= 5 and int(state.rep) < rep0
+	print("BUMP RESULT ", "OK" if ok else "FAIL", " ", seen, " rep ", rep0, "->", state.rep)
 	get_tree().quit()
 
 ## Bekat tablosi, jadval, bekatdagi taksichi va avtobus (64, 65): /tmp/stop_N.png

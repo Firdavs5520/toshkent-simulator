@@ -20,6 +20,11 @@ const ACTS := [
 	["M_Stretch", ""], ["M_Pockets", ""], ["M_Bored", ""], ["M_IdleShift", ""], ["M_LookBehind", ""],
 ]
 const GREETS := ["M_Greet", "M_Handshake", "M_Wave"]
+## Turtib o'tsangiz (yo'l xaritasi 8): sekin tegsangiz muloyim, yugurib urilsangiz jahli chiqadi,
+## qayta-qayta turtsangiz baqiradi va mahalla obro'si tushadi. Har odam necha marta turtilganini eslaydi.
+const BUMP_SOFT := ["Ehtiyot bo'ling, uka.", "Voy... mayli, hechqisi yo'q.", "Qarab yuring-da, aka."]
+const BUMP_ANGRY := ["Ha, ko'zingiz qayerda?!", "Uka, yo'l keng-ku, nima turtasiz?", "Shoshilyapsizmi? Men ham shoshilyapman!", "Odamga o'xshab yuring-da!"]
+const BUMP_FURY := ["Yana turtdingiz! Militsiyani chaqiraman!", "Bas qiling! Uyat emasmi?", "Yana bir marta turtsangiz, o'zingizdan ko'ring!"]
 const TALKS := ["M_Argue", "M_Agree", "M_Laugh", "M_Yes", "M_Shrug", "M_Thanks", "M_No", "M_Dismiss", "M_IdleShift"]
 
 func setup(c, m, count: int) -> void:
@@ -151,6 +156,10 @@ func _sl_physics_process(delta: float) -> void:
 				p["cool"] = 6.0
 		else:
 			p["dodge"] = maxf(p["dodge"] - delta * 1.5, 0.0)
+		# piyoda turtib o'tish
+		if not in_car and dist < 0.8 and p["cool"] <= 0.0 and st in ["walk", "act", "chat", "greet"]:
+			_bumped(p, node, cur, pp)
+			continue
 		# signal: yaqindagilar o'girilib qaraydi yoki baqiradi
 		if horn and dist < 16.0 and p["cool"] <= 0.0 and st in ["walk", "act"]:
 			_go(p, "react", "M_Yell" if _rng.randf() < 0.4 else "M_LookBehind", 2.0)
@@ -201,6 +210,39 @@ func _sl_physics_process(delta: float) -> void:
 			Humanoid.anim_lod(node, dist > 40.0, delta)
 		if vis and near and p["st"] == "walk":
 			Humanoid.play(node, "Walk", p["spd"] / 1.3)
+
+func _bumped(p: Dictionary, node: Node3D, cur: Vector3, pp: Vector3) -> void:
+	var spd := 0.0
+	if main.foot != null and "velocity" in main.foot:
+		var v: Vector3 = main.foot.velocity
+		spd = Vector2(v.x, v.z).length()
+	if spd < 0.6:
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - float(p.get("bump_t", -999.0)) > 40.0:
+		p["bumps"] = 0
+	p["bump_t"] = now
+	p["bumps"] = int(p.get("bumps", 0)) + (2 if spd > 3.5 else 1)
+	var n: int = p["bumps"]
+	_break_pair(p)
+	Humanoid.set_active(node, true)
+	node.rotation.y = atan2(pp.x - cur.x, pp.z - cur.z)
+	var line := ""
+	if n <= 1:
+		_go(p, "react", "M_LookBehind", 1.6)
+		line = BUMP_SOFT[_rng.randi() % BUMP_SOFT.size()]
+		p["cool"] = 2.5
+	elif n <= 3:
+		_go(p, "react", "M_Angry" if Humanoid.has_anim(node, "M_Angry") else "M_Argue", 2.6)
+		line = BUMP_ANGRY[_rng.randi() % BUMP_ANGRY.size()]
+		p["cool"] = 3.0
+	else:
+		_go(p, "react", "M_Yell" if Humanoid.has_anim(node, "M_Yell") else "M_Angry", 3.0)
+		line = BUMP_FURY[_rng.randi() % BUMP_FURY.size()]
+		p["cool"] = 4.0
+		main.state.rep = int(main.state.rep) - 1
+	if main.hud != null and main.hud.has_method("overhear"):
+		main.hud.overhear(String(p.get("name", "O'tkinchi")), line, 3.0)
 
 ## Yurish qadami (eski to'r): chorrahaga yetganda orqaga buriladi.
 func _advance(p: Dictionary, delta: float, _pp: Vector3) -> void:

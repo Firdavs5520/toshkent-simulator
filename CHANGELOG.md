@@ -1,5 +1,8 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.35 (2026-12-14)
+- Ko'chada odamni turtsangiz endi javob qaytaradi: sekin tegsangiz muloyim gapiradi, yugurib urilsangiz jahli chiqadi, qayta-qayta turtsangiz baqiradi va mahalladagi obro'ingiz tushadi. Odam sizni 40 soniya eslab qoladi.
+
 ## v0.9.34 (2026-12-14)
 - Sozlamalar → Grafika: sifatni o'zgartirsangiz o'ngda "Oldin / keyin" oynasi chiqadi. O'rtadagi chiziqni sursangiz chapda oldingi, o'ngda yangi sozlamadagi shahar ko'rinadi.
 
