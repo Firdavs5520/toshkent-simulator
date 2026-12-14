@@ -1,0 +1,244 @@
+# num	repo	pinned_commit	licence	mark	kind	status	owner	use	note	pip
+1	Coding-Solo/godot-mcp	1209744fad78f3998f98c7394fd0f6ef50da5281	MIT	✅	mcp	on-demand	all	Claude Godot muharririni o'zi ochib, sahnani ishga tushirib, xatolarni o'qiydi	MCP: avtomatik yoqilmaydi, kerak bo'lganda sozlanadi	
+2	ee0pdt/Godot-MCP	b7d08eb43ac938bf64ebd27e474619b8cc020ecc	MIT	✅	mcp	on-demand	all	Godot sahnasini Claude bilan jonli tahrirlash uchun MCP server	MCP: avtomatik yoqilmaydi, kerak bo'lganda sozlanadi	
+3	ahujasid/blender-mcp	8bfd2ac12e45395054c55b09f5f5df0bedba8f66	GPL-3.0	⚠	mcp	on-demand	all	Claude Blender'ni to'g'ridan-to'g'ri boshqaradi: model, material, render	MCP: avtomatik yoqilmaydi, kerak bo'lganda sozlanadi	
+4	obra/superpowers	522986dabe61efd8bee711a6ffe30df679cf6195	MIT	⚠	skills	skills-added	all	Claude uchun intizom skilllari: TDD, tizimli debug, reja tuzish	tanlangan skilllar .claude/skills ga qo'shildi	
+5	wshobson/agents	36715e2bc3094d584612ec4cf91d290bfb526ac8	MIT	✅	skills	skills-added	all	Tayyor mutaxassis agentlar to'plami (kod sharhi, test, xavfsizlik)	tanlangan skilllar .claude/skills ga qo'shildi	
+6	VoltAgent/awesome-claude-code-subagents	d58092ecba03def44ffe690bd7deeecef6f01a07	MIT	✅	catalog	reference	all	100+ subagent namunalari, kerakligini tanlab olish uchun	katalog/namuna, o'rnatiladigan narsa yo'q	
+7	anthropics/skills	c82f95bc9d46711013adb11f692bcd915f559ce0	Apache-2.0 (ko'p skilllar)	✅	catalog	reference	all	Anthropic rasmiy skilllari (mcp-builder, webapp-testing va boshqalar)	katalog/namuna, o'rnatiladigan narsa yo'q	
+8	anthropics/claude-code	2c55fe5e315d38e9e8c85c6858621949471dbddf	Anthropic shartlari	⚠	catalog	reference	all	Claude Code rasmiy plaginlari va namunalari	katalog/namuna, o'rnatiladigan narsa yo'q	
+9	trailofbits/skills	c8b882174a4a67ef0ff56ea9eb1f02fd62e764e5	CC BY-SA 4.0	⚠	skills	skills-added	all	Xavfsizlik tekshiruvi skilllari (updater va save fayllar uchun)	tanlangan skilllar .claude/skills ga qo'shildi	
+10	alirezarezvani/claude-skills	40b19f35dbeb989f87fae219f700cbc7af635a61	MIT	✅	skills	skills-added	all	Muhandislik va QA skilllari to'plami	tanlangan skilllar .claude/skills ga qo'shildi	
+11	travisvn/awesome-claude-skills	1da55aa810f206d3fe2005e7e3989b15a275d942	litsenziya fayli yo'q	⚠	catalog	reference	all	Claude skilllari katalogi, yangi topish uchun	katalog/namuna, o'rnatiladigan narsa yo'q	
+12	ComposioHQ/awesome-claude-skills	be2a406907dbc61b73e6827ded415c96139d13a2	litsenziya fayli yo'q	⚠	catalog	reference	all	Yana bir skill katalogi	katalog/namuna, o'rnatiladigan narsa yo'q	
+13	modelcontextprotocol/servers	172e0d52ae4add9ce7bbade3bfa842fce34157ce	Apache-2.0	✅	mcp	on-demand	all	Rasmiy MCP serverlar (fayl, git, xotira)	MCP: avtomatik yoqilmaydi, kerak bo'lganda sozlanadi	
+14	bradypp/godot-mcp	e11cfc786f8b2491dcceddf85c72c7c9c79a9108	MIT	✅	mcp	on-demand	all	Yana bir Godot MCP	MCP: avtomatik yoqilmaydi, kerak bo'lganda sozlanadi	
+15	hesreallyhim/awesome-claude-code	f90d2348c8aa40eb635481401e1dbbe6da152217	Creative Commons	⚠	catalog	reference	all	Claude Code resurslari katalogi	katalog/namuna, o'rnatiladigan narsa yo'q	
+16	Jeffallan/claude-skills	06f89ecb6b66044e720cc2d8c082546ee1c1e038	MIT	✅	skills	skills-added	all	Skilllar to'plami	tanlangan skilllar .claude/skills ga qo'shildi	
+17	huggingface/skills	b6c2970abe68217cdca8236c92c1cb82cbb1b0c7	Apache-2.0	✅	catalog	reference	all	Hugging Face skilllari (model, dataset)	katalog/namuna, o'rnatiladigan narsa yo'q	
+18	openai/skills	49f948faa9258a0c61caceaf225e179651397431	har skillda alohida	⚠	skills	skills-added	all	Codex skilllari (ko'pi Claude'ga mos)	tanlangan skilllar .claude/skills ga qo'shildi	
+19	getsentry/skills	c6bfe453920f579a497019f3b03e8adbf182c32d	Apache-2.0	✅	skills	skills-added	all	Sentry skilllari (kod sharhi)	tanlangan skilllar .claude/skills ga qo'shildi	
+20	EveryInc/compound-engineering-plugin	b2fe66d39290a23108a24b97ade6bfbfd746fce7	MIT	⚠	skills	skip	all	Reja-ish-sharh sikli plagini	hooklar; skilllari bizdagilar bilan takrorlanadi	
+21	K-Dense-AI/claude-scientific-skills	157fc7be3a4b6784821be0b58fa19d69b26990e0	MIT	✅	catalog	reference	all	Ilmiy va geo skilllar	katalog/namuna, o'rnatiladigan narsa yo'q	
+22	godotengine/awesome-godot	3e8526d9e676ba1cda7066142f631f9850d43578	Creative Commons	✅	catalog	reference	all	Godot addonlari katalogi	katalog/namuna, o'rnatiladigan narsa yo'q	
+23	osmlab/awesome-openstreetmap	3a9f1a8e83d7d56a3c792b7f1b758ee71362be35	CC0	✅	catalog	reference	all	OSM vositalari katalogi	katalog/namuna, o'rnatiladigan narsa yo'q	
+24	sshuair/awesome-gis	0f21c1f6aa9fcefb044456827e9eb8363135f392	MIT	✅	catalog	reference	all	GIS vositalari katalogi	katalog/namuna, o'rnatiladigan narsa yo'q	
+25	ellisonleao/magictools	9f5f0b4fd6553a2c89d892050b942fb5f65782a0	MIT	✅	catalog	reference	all	O'yin yasash vositalari katalogi	katalog/namuna, o'rnatiladigan narsa yo'q	
+26	TokisanGames/Terrain3D	59ab115e145c98872286fcc1acda2d5060c971b0	MIT	✅	godot-addon	fetch	map	Katta yer relyefi: tepalik, ariq qirg'oqlari, tekstura qatlamlari		
+27	TokisanGames/Sky3D	b6c39288580634dfd045d365b42c7c7853a19c76	MIT	✅	godot-addon	fetch	buildings+map	Kun-tun, quyosh-oy yo'li, bulut va tuman bir tizimda		
+28	Zylann/godot_heightmap_plugin	49887ff956f02263d9013006fa1994d34643a199	MIT	✅	godot-addon	fetch	map	Heightmap relyef va o't-o'lan (Terrain3D muqobili)		
+29	mohsenph69/Godot-MTerrain-plugin	e981512d5bfbec73a82b3df2936e78c1eda1e11d	MIT	✅	godot-addon	fetch	map	Juda katta relyef, o't va daraxtlarni oqimli yuklash		
+30	HungryProton/scatter	7198cc00078ebde61307578137c3f35223c6e438	MIT	✅	godot-addon	fetch	map	Daraxt, skameyka, chiroqlarni qoidaga ko'ra sochib chiqish		
+31	dreadpon/godot_spatial_gardener	77b822f50ded7211f91c0f0588d7b7c8bedac5f6	MIT	✅	godot-addon	fetch	map	O't va butalarni qo'lda bo'yab ekish		
+32	TheDuckCow/godot-road-generator	7cbefde04e57a84499c5d8ba636c9cb4fd7d22c0	MIT	✅	godot-addon	fetch	map	Yo'l, bo'lak, chorraha va AI trafik yo'llarini yasash		
+33	Bonkahe/SunshineClouds2	a73a80b08fb37b255f8f10d49debd71e5541bd70	MIT	✅	godot-addon	fetch	buildings+map	Hajmli bulutlar (osmonni realistik qiladi)		
+34	2Retr0/GodotOceanWaves	a171446f8174348895aaafc426576c26261058b9	MIT	✅	godot-addon	fetch	map	To'lqinli suv shaderi (Rohat/Anhor ko'llari uchun)		
+35	Zylann/godot_atmosphere_shader	cfcfd3561db39caa09ee08ab40a5b630126c8ff4	MIT	✅	godot-addon	fetch	buildings+map	Atmosfera nuri va havo pardasi		
+36	zhangjt93/godot-imposter	e86fd4786d36202129c7b7d5873131fc21dbbe72	MIT	⚠	godot-addon	fetch	buildings+map	Uzoq binolar uchun impostor (3D o'rniga yassi rasm) - FPS uchun	eski, 4.7da sinash	
+37	sphynx-owner/JFA_driven_motion_blur_addon	e46656da39e2561c5c65c6e653fab881f31f048a	MIT	✅	godot-addon	fetch	driving	Tezlikda harakat xiraligi (mashina hissi)		
+38	DigvijaysinhGohil/Godot-Shader-Lib	c1c786f345850be6bd58f1f756ff47004ff0dc15	MIT	✅	godot-addon	fetch	buildings+map	Tayyor shader tugunlari kutubxonasi		
+39	gdquest-demos/godot-shaders	158a4905165afc27cd8f91e4b296aa7ba41c1df0	MIT	✅	reference	fetch	buildings+map	O'quv shaderlari: suv, olov, kontur		
+40	ItsKorin/Godot-Post-Process-Plugin	6c42c8d557e56a130b260d8152c8f7716b50012f	MIT	✅	godot-addon	fetch	buildings+map	Post-effektlar: rang, vinyetka, xromatik		
+41	RodZill4/material-maker	8ab66fa760e241a125cfcacf54a204778d349f51	MIT	✅	app	fetch	buildings+map	Protsedur teksturalar yasash (skan emas, o'zimizniki)		
+42	blackears/cyclopsLevelBuilder	b7cdf05a6393f6032383177c8b9c74ea228e46ba	MIT	✅	godot-addon	fetch	buildings+map	Interyerlarni tez bloklab yasash (do'kon, bank, uy)		
+43	func-godot/func_godot_plugin	4ffa9ac05a605b69674ccf13e225598698fabf10	MIT	✅	godot-addon	fetch	buildings+map	TrenchBroom xaritalaridan interyer import	TrenchBroom o'zi GPL asbob	
+44	boku-ilen/geodot-plugin	0301e42eecc45b36503da3c02a6296bcc5dc32a8	GPL-3.0	⚠	godot-addon	fetch	map	GDAL orqali GeoTIFF/Shapefile'ni Godot'da o'qish	GPL: faqat asbob, o'yinga kirmaydi	
+45	2Retr0/GodotGrass	3785bec8e2567f57faf3b9a6c0e617af710d090a	MIT	✅	godot-addon	fetch	map	Shamolda tebranuvchi o't (GPU, tez)		
+46	Arnklit/Waterways	cd2e2193fe2c7792efb4c35118ade3ad868538b4	MIT	⚠	godot-addon	skip	buildings+map	Ariq va kanal oqimi suvi	faqat Godot 3	
+47	Jummit/godot-destruction-plugin	eb7ccb7148245f14211b3d4ccd9ec32bfbc49ca2	MIT	⚠	godot-addon	fetch	driving	Sinadigan obyektlar (oyna, quti) avariyalarda	Godot 4.7da sinash	
+48	godotengine/tps-demo	a82f15448e9b015440d3bbdf5e10801b260c4e9f	MIT, assetlar CC BY 3.0	✅	reference	fetch	buildings+map	Godot rasmiy yuqori sifatli 3D namuna (yorug'lik, material)	namuna	
+49	godotengine/godot-benchmarks	ff8e67af1eac6054f011ee7137163b64bd0bf7fb	MIT	✅	reference	fetch	buildings+map	Rasmiy tezlik testlari (FPS bazaviy o'lchov)		
+50	AcademySoftwareFoundation/OpenColorIO	056325d88424627381572baa039c297ec9411de3	BSD-3	✅	app	fetch	buildings+map	Kino darajasidagi rang boshqaruvi va LUT		
+51	AcademySoftwareFoundation/MaterialX	d82f6090e30103f6f6bd5ae674be0bb6b1048895	Apache-2.0	✅	app	fetch	buildings+map	Material ta'riflash standarti		
+52	AcademySoftwareFoundation/openexr	a7c6a162c43cee6c043188b0a70ca5204adb1440	BSD-3	✅	app	fetch	buildings+map	HDR rasm formati (osmon, LUT)		
+53	cashew-olddew/Universal-Transition-Shader	c4e3e659e1338894fc0818f96e69e422a54d67ed	CC0	✅	godot-addon	fetch	buildings+map	Sahna o'tish effektlari		
+54	Dechode/Godot-Advanced-Vehicle	e055cc37f374add4bcec4d8395888fa2f8ecc5a4	MIT	⚠	godot-addon	fetch	driving	Raycast mashina fizikasi: shina, mufta, uzatma	Godot 4.7 mosligini tekshirish	
+55	appsinacup/godot-rapier-physics	d65ee51486abafaacf28ba173277ad357bd62dc6	MIT	⚠	godot-addon	later	driving	Rapier fizika (Jolt'ga muqobil, deterministik)	Jolt yetarli, faqat kerak bo'lsa	
+56	bitbrain/beehave	fe589153fa780a3f88989578ceb5f539afffb7c2	MIT	✅	godot-addon	fetch	game+driving	Behavior tree: haydovchi, piyoda, militsiya xulqi	skill bor (gp-beehave), addon yo'q	
+57	limbonaut/limboai	65dc1ac65c48bc7f283e3891a579eccbd1b4c209	MIT	✅	godot-addon	fetch	game+driving	Behavior tree + holat mashinasi, vizual muharrir	skill bor (gp-limboai), addon yo'q	
+58	derkork/godot-statecharts	76d226a3efac66a72aea825382b320c94808f409	MIT	✅	godot-addon	fetch	game+driving	Statechart: missiya va interyer jarayonlari uchun		
+59	imjp94/gd-YAFSM	a4241b10b47512b0c542fc22c94855e3f9f69017	MIT	✅	godot-addon	fetch	game+driving	Vizual holat mashinasi		
+60	GDQuest/godot-steering-ai-framework	9d7cf0deff805d8f2a5316c33f3c85cffa3376a7	MIT	⚠	godot-addon	fetch	map	Yurish, quvish, to'qnashuvdan qochish (olomon)	asosan Godot 3	
+61	viniciusgerevini/godot-goap	74d61fd200b501b49008d196ac2632fdee9452f2	MIT	⚠	reference	fetch	game+driving	GOAP: NPC kun tartibini o'zi rejalashtiradi	namuna, kod g'oyasi	
+62	monxa/GodotIK	4336869aebd935a9cde1d70d5233c6e0240f7488	MIT	✅	godot-addon	fetch	game+driving	IK: oyoq zinapoyada, qo'l rul va eshik dastasida		
+63	ramokz/phantom-camera	83f3b1a780460bb484e0732dfede9a1f9f6f1e9f	MIT	✅	godot-addon	fetch	game+driving	Kinematik kamera: sahnalar, kuzatuv, o'tishlar	skill bor, addon yo'q	
+64	gdquest-demos/godot-4-3d-third-person-controller	b3bd6e81084f568be8aa44a69a0c2b1e52e806b3	MIT	✅	reference	fetch	game+driving	Uchinchi shaxs boshqaruvi namunasi		
+65	nathanhoad/godot_dialogue_manager	cade9fe05256f593e0363e93650938f8f1c67964	MIT	✅	godot-addon	fetch	game	Dialog yozish: tanlov, shart, o'zbek/rus matn	skill bor, addon yo'q	
+66	dialogic-godot/dialogic	a16087fc9fdfe1dccda37e2420804eabfc743d3c	MIT	✅	godot-addon	fetch	game	Vizual dialog va sahna muharriri		
+67	nagidev/DialogueNodes	742486baa9ad73504b6ee7350adb2f78e55da4ee	MIT	✅	godot-addon	fetch	game	Tugunli dialog muharriri		
+68	peter-kish/gloot	6b09b87ac07a8536779ef1ab0fafc7e99830f948	MIT	✅	godot-addon	fetch	game	Inventar: hujjatlar, mahsulotlar, kalitlar		
+69	expressobits/inventory-system	f716e2c1d762988ca37bdc92a2fdc4df29a7835c	MIT	✅	godot-addon	fetch	game	Inventar + hunarmandchilik tizimi		
+70	shomykohai/quest-system	4a065d0b04ff49792d3725a3c868296ae1e3a5a3	MIT	✅	godot-addon	fetch	game	Missiya/topshiriq tizimi		
+71	bitbrain/pandora	fa48e30e6609ecd6dbd9edf25e0a26f64deb26a0	MIT	✅	godot-addon	fetch	game	O'yin ma'lumotlari bazasi (narxlar, mahsulotlar)		
+72	2shady4u/godot-sqlite	1e432b3b03eac186351a8f482226654e1ccd0ce3	MIT	✅	godot-addon	fetch	game	SQLite: katta saqlash va narxlar bazasi		
+73	AdamKormos/SaveMadeEasy	0cd7aae70fda98487f0eef8370e23c63217f141f	MIT	✅	godot-addon	fetch	game	Oson va xavfsiz saqlash		
+74	KOBUGE-Games/godot-logger	2f325a9adb9aa839964666c66bcfced632c25e1c	MIT	⚠	godot-addon	fetch	game	Log yozish (xatolarni topish oson)	Godot 4 mosligini tekshirish	
+75	rsubtil/controller_icons	a7425d6ff823d9be6ecf1c5c50f8d42f7b7de3ec	MIT	✅	godot-addon	fetch	game	Geympad/klaviatura tugma rasmlarini avtomatik ko'rsatish		
+76	paulloz/godot-ink	49e35b5a5474312112ad5f7eb22828dcef1422e3	MIT	⚠	godot-addon	skip	game	Ink hikoya tili (C#)	faqat C#	
+77	YarnSpinnerTool/YarnSpinner-Godot	b0abe886cf3ac721ec15779ff635057c97396a77	MIT	⚠	godot-addon	skip	game	Yarn dialoglari (C#)	faqat C#	
+78	inkle/ink	4011b8c0a01828c61dd2331613c1038a3a5f294b	MIT	⚠	reference	skip	game	Shoxlanuvchi hikoya yozish tili	C# runtime	
+79	inkle/inky	3d46aa92bf1572797f35d338bf75e37bb047f2e3	litsenziya fayli topilmadi	⚠	reference	skip	game	Ink muharriri	ink bilan birga, C#	
+80	Maaack/Godot-Menus-Template	102f37cbb572b8679d65181d0e86ef6067ac685d	MIT	✅	godot-addon	fetch	game	Tayyor menyu, sozlamalar, pauza ekranlari		
+81	Maaack/Godot-Game-Template	7b7701b691a09f71812ca32652974191468af3ff	MIT	✅	godot-addon	fetch	game	To'liq o'yin qobig'i: yuklash, kreditlar, sozlamalar		
+82	Maaack/Godot-Scene-Loader	7aab5c6e779b6c449b11a0240fcf054eaec7d6f7	MIT	✅	godot-addon	fetch	game	Fon oqimida sahna yuklash + yuklanish ekrani		
+83	Maaack/Godot-Credits-Scene	187353adb3b10b2352c7eeaf1171a874bb2c8082	MIT	✅	godot-addon	fetch	game	Kreditlar ekrani (CC BY mualliflari uchun)		
+84	nathanhoad/godot_input_helper	ccfad58f7eea997e3d4f0903dcac9212da2b2208	MIT	✅	godot-addon	fetch	game	Klaviatura/geympad tugmalarini qayta belgilash		
+85	nathanhoad/godot_sound_manager	1c041582db806a0d0edad77111d1fb7a009346ef	MIT	✅	godot-addon	fetch	game	Musiqa va effektlarni boshqarish		
+86	MarcoFazioRandom/Virtual-Joystick-Godot	b90891ee990881757105883677adbb619f4c319c	MIT	⚠	godot-addon	later	game	Mobil virtual joystik (keyinchalik)	Godot 4.7da o'zida bor, mobil keyin	
+87	VP-GAMES/LocalizationEditor	e35adcc6ade78619e062232cf598d549fbc6bdfc	MIT	✅	godot-addon	fetch	game	Tarjima jadvali muharriri (uz/ru/en)		
+88	limbonaut/limbo_console	40c6d35ce5e1ade24299141978ae935819f04909	MIT	✅	godot-addon	fetch	game	O'yin ichidagi konsol (test buyruqlari)		
+89	jitspoe/godot-console	2e47596be39bcca0fc1eb13ce16e4cc91c9312c6	MIT	✅	godot-addon	fetch	game	Konsol muqobili		
+90	DmitriySalnikov/godot_debug_draw_3d	c6d9112ac335e8fee39a524c1f349af3a01361ca	MIT	✅	godot-addon	fetch	game	3D debug chizish: yo'l, trafik, nav xatolarini ko'rish		
+91	lucide-icons/lucide	a752a31529cf48972efc3cd30e0fd2dee511fc75	ISC	✅	reference	fetch	game	Ingichka oq ikonkalar (HUD, telefon)		
+92	tabler/tabler-icons	652b8a72d96705a6f975cef1ba1552953af001aa	MIT	✅	reference	fetch	game	5000+ chiziqli ikonkalar		
+93	phosphor-icons/core	2b75f3ad12b420c9504ef05df8d2564a28f8500e	MIT	✅	reference	fetch	game	Ikonkalar oilasi (har xil qalinlik)		
+94	google/material-design-icons	10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7	Apache-2.0	✅	reference	fetch	game	Material ikonkalar		
+95	stechyo/godot-steam-audio	8f65c29b21c1d8cdbf2d6dbfc53c92ef95dd2a93	MIT	✅	audio-tool	fetch	game(audio)	Real 3D ovoz: devor orqali, aks-sado, okklyuziya		
+96	utopia-rise/fmod-gdextension	9c58e89bb83ca4ca215d5e86222f4293471313b5	MIT, FMOD o'zi pullik/shartli	⚠	audio-tool	skip	game(audio)	FMOD ulanmasi (FMOD litsenziyasi alohida)	FMOD shartli/pullik; bepul steam-audio bor	
+97	timothyqiu/gdfxr	8823532565967bfd3a39036a5154da85cf797b35	MIT	✅	audio-tool	fetch	game(audio)	Godot ichida sfxr effekt generatori		
+98	chr15m/jsfxr	b7b6aa27d62f8f356db267276bf54b451555c49d	litsenziya fayli topilmadi	⚠	audio-tool	fetch	game(audio)	Tez UI va o'yin effektlari generatori		
+99	DanielSWolf/rhubarb-lip-sync	9b9573cd21b253c9ba58739bbd1aa0b50b991bff	BSD	✅	audio-tool	fetch	game(audio)	Ovozdan og'iz harakati (lip-sync) yasash		
+100	csteinmetz1/pyloudnorm	b8d67bfd3ce5deef872f688fcfa491a0ca69fddd	MIT	✅	python	fetch	game(audio)	Ovoz balandligini tenglash (LUFS)		pyloudnorm
+101	librosa/librosa	684ed31e256f7584154687fbb03f40cd1ae7a996	ISC	✅	python	fetch	game(audio)	Ovoz tahlili: temp, balandlik, kesish		librosa
+102	spotify/pedalboard	ef2aa99cfd1f3e8fa7b253756036fdbcf229eec6	GPL	⚠	python	fetch	game(audio)	Ovoz effektlari (reverb, EQ) skriptdan	GPL: faqat asbob, o'yinga kirmaydi	pedalboard
+103	pure-data/pure-data	35d40769d4d6130c017c6fddc93ed74c8dabf0f6	BSD	✅	app	fetch	game(audio)	Protsedur ovoz: motor, shamol, yomg'ir		
+104	grame-cncm/faust	e141f80f22465508f75ee2665d7be827a6b63472	GPL	⚠	app	fetch	game(audio)	DSP tili: motor ovozi sintezi	GPL: faqat asbob, o'yinga kirmaydi	
+105	supercollider/supercollider	0cc461a2b5a29a20762d806d3a9bbed6a9e95652	GPL	⚠	app	fetch	game(audio)	Ovoz sintezi va musiqa	GPL: faqat asbob, o'yinga kirmaydi	
+106	surge-synthesizer/surge	cd2962fefa93194be81684a3a281aeef0b29a390	GPL	⚠	app	fetch	game(audio)	Bepul sintezator (musiqa yozish)	GPL: faqat asbob, o'yinga kirmaydi	
+107	LMMS/lmms	ce043e966ba1b845da02448952c79295b8b767dd	GPL	⚠	app	fetch	game(audio)	Bepul musiqa studiyasi	GPL: faqat asbob, o'yinga kirmaydi	
+108	audacity/audacity	3dd9995206e0240bc1382925d7ce2c1abed439cd	GPL	⚠	app	fetch	game(audio)	Ovoz tahrirlash	GPL: faqat asbob, o'yinga kirmaydi	
+109	hexgrad/kokoro	dfb907a02bba8152ca444717ca5d78747ccb4bec	Apache-2.0	⚠	python	fetch	game(audio)	Oflayn TTS modeli	o'zbekcha ovoz yo'q, rus/ingliz uchun	kokoro
+110	rhasspy/piper	73c04d81d5590ecc46e522de3601ce7fb29fc2be	MIT, ovozlar har xil	⚠	python	fetch	game(audio)	Tez oflayn TTS (ovozlar litsenziyasi har xil)	o'zbekcha sifatini sinash	piper-tts
+111	coqui-ai/TTS	dbf1a08a0d4e47fdad6172e433eeb34bc6b13b4e	MPL-2.0, XTTS vaznlari tijoratsiz	⚠	audio-tool	skip	game(audio)	TTS kutubxonasi (XTTS vaznlari tijoratsiz)	XTTS modeli tijoratsiz	
+112	openai/whisper	86098128c0b4f24f0e2aa2994de830614b474227	MIT	✅	python	fetch	game(audio)	Ovozdan matn: subtitrlar va tekshiruv		openai-whisper
+113	SYSTRAN/faster-whisper	6cb639e70786aea42b9233006ae60eaf07190bdb	MIT	✅	python	fetch	game(audio)	Whisper'ning tez versiyasi		faster-whisper
+114	Stability-AI/stable-audio-tools	3241adba4fc2a85cf5b29d9eb68d42f40a28e820	kod MIT, model litsenziyasi cheklangan	⚠	audio-tool	skip	game(audio)	Ovoz generatsiyasi (model litsenziyasi cheklangan)	model litsenziyasi daromad bo'yicha cheklangan	
+115	facebookresearch/audiocraft	896ec7c47f5e5d1e5aa1e4b260c4405328bf009d	kod MIT, vaznlar CC BY-NC	❌	audio-tool	skip	game(audio)	MusicGen (vaznlar tijoratsiz)	tijoratsiz model	
+116	common-voice/common-voice	b8cc820f721e735f9c458432bf028ee22d610b1f	kod MPL-2.0, ovozlar CC0	✅	data	fetch	game(audio)	Mozilla Common Voice: CC0 o'zbekcha ovozlar to'plami		
+117	ValveSoftware/steam-audio	b93101c9dc1c80c7489b15755aea3e2b69873077	Apache-2.0	✅	audio-tool	fetch	game(audio)	Fizik 3D ovoz SDK		
+118	facebookresearch/demucs	e976d93ecc3865e5757426930257e200846a520a	MIT	✅	python	fetch	game(audio)	Musiqani qatlamlarga ajratish		demucs
+119	Rikorose/DeepFilterNet	7b14b895fe7fc42cab72b4a4c1e49c982bd6404b	Apache-2.0	✅	python	fetch	game(audio)	Ovoz yozuvidan shovqinni tozalash		deepfilternet
+120	resemble-ai/chatterbox	ab55923c27757c90cfcc407baa57dc25a7d25217	MIT	⚠	python	fetch	game(audio)	Hissiyotli TTS (ovoz aktyorlari o'rniga)	o'zbekcha sifatini sinash	chatterbox-tts
+121	myshell-ai/OpenVoice	74a1d147b17a8c3092dd5430504bd83ef6c7eb23	MIT	⚠	audio-tool	fetch	game(audio)	Ovoz uslubini ko'chirish TTS	o'zbekcha sifatini sinash	
+122	FunAudioLLM/CosyVoice	06becc8476ae40d1cb9afe8143e7311e650a301c	Apache-2.0	⚠	audio-tool	fetch	game(audio)	Ko'p tilli TTS	o'zbekcha sifatini sinash	
+123	SWivid/F5-TTS	aed054c8d7f5f2ad1d9e87901b45bb8b1edbe3ba	kod MIT, vaznlar CC BY-NC	❌	audio-tool	skip	game(audio)	TTS (vaznlari tijoratsiz)	tijoratsiz model	
+124	ace-step/ACE-Step	2571b814cadfee592e10db0daa14a629148981e9	Apache-2.0	✅	audio-tool	fetch	game(audio)	Musiqa generatsiyasi (o'z treklarimiz)		
+125	increpare/bfxr	cbc77c3210738f8f427c45d6c121567d5c8e4adc	litsenziya fayli topilmadi	⚠	audio-tool	skip	game(audio)	Retro effekt generatori	litsenziya yo'q	
+126	FFmpeg/FFmpeg	60a52807d7a12fa69c6780e91aefefb417e5240d	LGPL/GPL	⚠	app	fetch	game(audio)	Audio/video aylantirish	GPL: faqat asbob, o'yinga kirmaydi	
+127	musescore/MuseScore	eff39eaa5b2e84ef9c474e3d6acdae858c05ee27	GPL	⚠	app	fetch	game(audio)	Nota yozish (maqom motivlari)	GPL: faqat asbob, o'yinga kirmaydi	
+128	KhronosGroup/glTF-Blender-IO	9745c950a693beb3a00d7ace11fcfed453f0c27f	Apache-2.0	✅	pipeline-tool	fetch	buildings+driving	Blender glTF eksport (Godot uchun asosiy format)		
+129	KhronosGroup/glTF-Validator	40a561dad1bfaee4f1adbcb3d0fb0718fdf6b200	Apache-2.0	✅	app	fetch	buildings+driving	GLB fayllarni xatoga tekshirish		
+130	zeux/meshoptimizer	67a14bf4845963b35b67f857234ab3baf62260d9	MIT	✅	app	fetch	buildings+driving	Mesh soddalashtirish va LOD, gltfpack		
+131	donmccurdy/glTF-Transform	c5cfdeb0d57162b4d920104d2e8c203331f2810b	MIT	✅	pipeline-tool	fetch	buildings+driving	GLB'ni siqish, teksturani kichraytirish		
+132	BinomialLLC/basis_universal	c9891ef68870d5e9e46b4ba73a9d7be960e2a019	Apache-2.0	✅	app	fetch	buildings+driving	Tekstura siqish (VRAM kamayadi)		
+133	KhronosGroup/KTX-Software	c14121faf4293446d3a97ec67510486b600427b3	Apache-2.0	✅	app	fetch	buildings+driving	KTX2 teksturalar		
+134	GPUOpen-Tools/compressonator	095a143ad8cfbf9ed5afa4ea63c735bfd0fd04dd	MIT	✅	app	fetch	buildings+driving	Tekstura siqish va mipmap		
+135	jpcy/xatlas	f700c7790aaa030e794b52ba7791a05c085faf0c	MIT	✅	pipeline-tool	fetch	buildings+driving	Avtomatik UV yoyish va lightmap UV		
+136	assimp/assimp	777e9451639e11c95eccc2c246abc261cf3ae729	BSD-3	✅	app	fetch	buildings+driving	Har xil 3D formatlarni o'qish/aylantirish		
+137	wjakob/instant-meshes	7b3160864a2e1025af498c84cfed91cbfb613698	BSD-3	✅	app	fetch	buildings+driving	Avtomatik retopologiya		
+138	makehumancommunity/makehuman	a8bc2d54ff0ac92e78ff71431b1023eda42bf482	AGPL-3.0, assetlar CC0	⚠	app	fetch	buildings+driving	Odam modellari yasash (CC0 natija)	GPL: faqat asbob, o'yinga kirmaydi	
+139	makehumancommunity/mpfb2	0bf1118c5918b60c6f86c7ad7f05fa3cf1012613	GPL-3.0, assetlar CC0	⚠	pipeline-tool	fetch	buildings+driving	MakeHuman Blender ichida: xilma-xil odamlar	GPL: faqat asbob, o'yinga kirmaydi	
+140	VAST-AI-Research/UniRig	6793c6640ff01c8fb389f3993434124bb43d2933	MIT	✅	pipeline-tool	fetch	buildings+driving	Avtomatik riglash (suyak qo'yish)		
+141	domlysz/BlenderGIS	2add45ffec547f419cc77563a7fe976fd6c8f0c4	GPL	⚠	pipeline-tool	fetch	buildings+driving	Blender'ga OSM va DEM import	GPL: faqat asbob, o'yinga kirmaydi	
+142	vvoovv/blosm	d61f45dba7302141e6cfadefd36f1c9897821364	GPL-3.0	⚠	pipeline-tool	fetch	buildings+driving	Blender OSM importer (sun'iy yo'ldosh qismi taqiq)	GPL: faqat asbob, o'yinga kirmaydi	
+143	ranjian0/building_tools	0216534645b15b3f8aac0bd1d7e6674e2972b9b3	MIT	✅	pipeline-tool	fetch	buildings+driving	Blender'da bino yasash asbobi		
+144	nortikin/sverchok	c3e8f266ea831ea4604eed3d5e8b41ddd0fd49f7	GPL	⚠	pipeline-tool	fetch	buildings+driving	Blender'da protsedur geometriya	GPL: faqat asbob, o'yinga kirmaydi	
+145	alessandro-zomparelli/tissue	896cc8ea7a1d0c6273e842cadf001aa39d4c3a05	GPL-3.0	⚠	pipeline-tool	fetch	buildings+driving	Naqsh va panjara (girih) yasash	GPL: faqat asbob, o'yinga kirmaydi	
+146	dgreenheck/ez-tree	dcf309bd86bd521083d9c70f01f2de45fdc7c457	MIT	✅	pipeline-tool	fetch	buildings+driving	Protsedur daraxtlar (chinor, tut, terak)		
+147	friggog/tree-gen	01e872182a0f955349e51bb1a68ed4dfd665f81c	GPL	⚠	pipeline-tool	fetch	buildings+driving	Blender daraxt generatori	GPL: faqat asbob, o'yinga kirmaydi	
+148	blender/blender	f63beb1ba9b16de10187fbffccc931822fdb510a	GPL	⚠	app	fetch	buildings+driving	Blender o'zi (asosiy 3D asbob)	GPL: faqat asbob, o'yinga kirmaydi	
+149	Upliner/CharMorph	ec5e13dcd5a7330b35fa7474b3abd2f406d77bd2	AGPL-3.0	⚠	pipeline-tool	fetch	buildings+driving	Blender'da odam xarakteri yasash	GPL: faqat asbob, o'yinga kirmaydi	
+150	microsoft/TRELLIS	193e0502b5cb3eb5997ec457d5340e95d09b158e	MIT	⚠	pipeline-tool	fetch	buildings+driving	Rasmdan 3D model (faqat mayda buyumlar, xarita emas)	faqat mayda buyumlar, xarita o'zimizniki	
+151	VAST-AI-Research/TripoSR	107cefdc244c39106fa830359024f6a2f1c78871	MIT	⚠	pipeline-tool	fetch	buildings+driving	Rasmdan tez 3D (mayda buyumlar)	faqat mayda buyumlar	
+152	Tencent/Hunyuan3D-2	f8db63096c8282cb27354314d896feba5ba6ff8a	Tencent litsenziyasi (hududiy cheklov)	⚠	pipeline-tool	skip	buildings+driving	Rasmdan 3D (litsenziya hududiy cheklovli)	hududiy litsenziya cheklovi	
+153	ubisoft/ubisoft-laforge-animation-dataset	94084601bacdf9cc3764b5c73daaeccae6035fac	CC BY-NC-ND 4.0	❌	pipeline-tool	skip	buildings+driving	Mocap to'plami (tijoratsiz)	tijoratsiz	
+154	GuyTevet/motion-diffusion-model	ef8edce6a53c6ab19e53b4d4dcf15bc0bc60a778	kod MIT, o'quv ma'lumoti tijoratsiz	⚠	pipeline-tool	skip	buildings+driving	Matndan animatsiya	o'quv ma'lumoti tijoratsiz	
+155	mxgmn/WaveFunctionCollapse	de7d22e705e816b62b4d613199d0463820fcaef3	MIT	✅	map-data-tool	fetch	map	WFC: hovli, naqsh, fasad variantlari		
+156	GDQuest/godot-procedural-generation	19c98cee16ed18e642b3ce178f4c649d56b334b2	MIT	✅	map-data-tool	fetch	map	Protsedur generatsiya namunalari		
+157	a-b-street/osm2streets	fc119c47dac567d030c6ce7c24a48896f58ed906	Apache-2.0	✅	map-data-tool	fetch	map	OSM'dan aniq yo'l geometriyasi: bo'laklar, trotuar, chorraha		
+158	a-b-street/osm2lanes	0c166e5917748cd2dcb6eb3b798cf38136e776e6	Apache-2.0	✅	map-data-tool	fetch	map	OSM teglaridan bo'laklar sonini aniqlash		
+159	a-b-street/abstreet	0964f29315820c91b171b585eb51e300164e9197	Apache-2.0	✅	map-data-tool	fetch	map	Trafik simulyatsiyasi va chorraha mantig'i (namuna)		
+160	mapbox/earcut	934e54d8bed85387330b7acaa5d2f5ba30a460a3	ISC	✅	python	fetch	map	Poligonlarni uchburchaklarga bo'lish (bino tomlari)	Godot'da shunga o'xshash funksiya bor	mapbox-earcut
+161	mapbox/polylabel	c42103e00ff06eda287d25a0980541bb107571d9	ISC	✅	python	fetch	map	Poligon markazini topish (yozuvlar uchun)		python-polylabel
+162	mikedh/trimesh	b185452cfbb1059bb17349df0f5f41c30d44d582	MIT	✅	python	fetch	map	Python'da mesh ishlash		trimesh
+163	gboeing/osmnx	45979f6fbab5c694b65a8d3bbffbd5978c2dc9aa	MIT	✅	python	fetch	map	OSM yo'l grafini yuklash va tahlil		osmnx
+164	pyrosm/pyrosm	26eadfadab4fe1d82768dd5879302a6384aa5590	BSD	✅	python	fetch	map	OSM PBF'ni tez o'qish		pyrosm
+165	osmcode/pyosmium	51f4070d9f90fe707f278d4ceed5ffb594aa3559	BSD-2	✅	python	fetch	map	OSM fayllarini Python'da o'qish		osmium
+166	osmcode/osmium-tool	d4735ea05faa68918f7c2937a53a9b1f09f45ae4	GPL	⚠	app	fetch	map	OSM kesish/filtrlash buyrug'i	GPL: faqat asbob, o'yinga kirmaydi	
+167	shapely/shapely	243d410180d4b1a79464ad057b50348659ef966d	BSD	✅	python	fetch	map	Geometriya amallari		shapely
+168	geopandas/geopandas	aa3d02f15ffa7b06da21f0e58fb577a800a3d682	BSD-3	✅	python	fetch	map	Geo jadvallar		geopandas
+169	rasterio/rasterio	616764150c5e918181be948de5bb23f0813cbec1	BSD-3	✅	python	fetch	map	DEM (relyef) fayllarini o'qish		rasterio
+170	pyproj4/pyproj	64ad8058a370cf86a2f3a0b9dc3a18474656ffcd	MIT	✅	python	fetch	map	Koordinata proyeksiyalari		pyproj
+171	OSGeo/gdal	1c16f353b8406bb20503ebc8e5c8cb7047fc468f	MIT	✅	app	fetch	map	GIS formatlari asosi		
+172	OSGeo/PROJ	9d27c111b7ff4fb02d1f366d075265b839e6e8b6	MIT	✅	app	fetch	map	Koordinata tizimlari		
+173	Project-OSRM/osrm-backend	3954c37043fd3620f7282adcccfc621afecea829	BSD-2	✅	app	fetch	map	Marshrut hisoblash (GPS sinovi)		
+174	valhalla/valhalla	e0457316496357faad8eb7c9476f4c17ee944c9a	MIT	✅	app	fetch	map	Marshrut va o'zbekcha yo'l ko'rsatish mantig'i		
+175	openstreetmap/id-tagging-schema	3a72fdcfdaa1fab572a4c750f0ef902bd9ee45f8	ISC	✅	data	fetch	map	OSM teglari ma'nosi (to'g'ri talqin)		
+176	OvertureMaps/overturemaps-py	d0022ff446c68a94fb2e83ab2ff1ce3ed5ccb72a	MIT, ma'lumot ODbL/CDLA	✅	python	fetch	map	Overture binolari va joylarini yuklash (ODbL)	kredit	overturemaps
+177	microsoft/GlobalMLBuildingFootprints	82577ce04b0e30668a4eecef124c38ba08b86c13	CDLA-Permissive-2.0 (ma'lumot)	⚠	data	fetch	map	Bino konturlari (Microsoft ochiq ma'lumoti)	kreditda ko'rsatiladi	
+178	nvkelso/natural-earth-vector	ca96624a56bd078437bca8184e78163e5039ad19	Public domain	✅	data	fetch	map	Natural Earth: daryolar, chegaralar (PD)		
+179	open-meteo/open-meteo	cbc1da784b016d1cf8ec8fd5a98bbf89c29c6091	kod AGPL, ma'lumot CC BY 4.0	⚠	data	fetch	map	Toshkent ob-havo tarixi (ma'lumot CC BY 4.0)	GPL: faqat asbob, o'yinga kirmaydi	
+180	pvlib/pvlib-python	dff94be24587f9c6f7df2c823fb0cbe420cc6724	BSD	✅	python	fetch	map	Quyosh holati Toshkent uchun aniq		pvlib
+181	batoulapps/adhan-js	405ed6cffe5d2565bbfaeadf37cad15a5b9b4767	MIT	✅	map-data-tool	fetch	map	Namoz/azon vaqtlarini hisoblash		
+182	tilezen/joerd	0b86765156d0612d837548c2cf70376c43b3405c	MIT	⚠	map-data-tool	fetch	map	DEM plitkalarini yig'ish	eski loyiha	
+183	StrandedKitty/streets-gl	2412c8ea85ea221356f0fe103e7a412743224120	MIT	✅	map-data-tool	fetch	map	OSM'dan realistik 3D shahar render namunasi		
+184	omniscale/imposm3	835710d0680574547f36e41193bf680ad72f1d89	Apache-2.0	✅	app	fetch	map	OSM importeri		
+185	protomaps/PMTiles	2a924423ca7db9a17157e5b17cb50437ac2c5f62	BSD-3	✅	map-data-tool	fetch	map	Mini-xarita plitkalari bitta faylda		
+186	felt/tippecanoe	a888304b19cf1ed144341a8218a9421f47248d4e	BSD-2	✅	app	fetch	map	Vektor plitkalar yasash (minimap, GPS)		
+187	mapbox/martini	f9a7a96b583affff6f9196b9f816a7ee980c5751	ISC	✅	map-data-tool	fetch	map	DEM'dan yengil relyef mesh		
+188	networkx/networkx	084e8148d82d40a5631f360e0d0e0b858a8c70fb	BSD	✅	python	fetch	map	Yo'l grafi tahlili		networkx
+189	uber/h3	9fc2bf265ee8bd816c1cf3ccccb44d6178ef7397	Apache-2.0	✅	python	fetch	map	Olti burchakli chunk to'ri		h3
+190	eclipse-sumo/sumo	2edfbfd31c92188f5dc44e1320b6cf4237b25549	EPL-2.0 / GPL-2.0	⚠	app	fetch	map	Haqiqiy trafik simulyatsiyasi, OSM import	GPL: faqat asbob, o'yinga kirmaydi	
+191	cityflow-project/CityFlow	81ee0f47659ca66177a71f81676691c58ee89184	Apache-2.0	✅	app	fetch	map	Svetofor va oqim simulyatsiyasi		
+192	MengeCrowdSim/Menge	00f97eaec7650069d4c62afc03b46f7fa8d4bc43	Apache-2.0	✅	app	fetch	map	Olomon simulyatsiyasi		
+193	snape/RVO2	5a88a79f7891ccc0b0361cc0cd466a91e23fd7b2	Apache-2.0	✅	map-data-tool	fetch	map	Piyodalar to'qnashmasdan yurishi		
+194	recastnavigation/recastnavigation	9f4ce64458dfae86e1239c525ddc219c4e9e06f1	zlib	✅	map-data-tool	fetch	map	Navmesh (Godot ichidagi asos)	Godot ichida bor	
+195	CGAL/cgal	172aae39f218cfe9bb05b58dc1190b9f40b8f9b8	GPL/LGPL	⚠	app	fetch	map	Straight skeleton: murakkab tomlar	GPL: faqat asbob, o'yinga kirmaydi	
+196	Botffy/polyskel	c4f855e29f848a0dd627e0b2d5280187c982e887	LGPL-3.0	⚠	map-data-tool	fetch	map	Straight skeleton Python'da (tomlar)	GPL: faqat asbob, o'yinga kirmaydi	
+197	wmgeolab/geoBoundaries	8ce2700661a28ee944350e2b329bbabb58d2ff83	CC BY 4.0	✅	data	fetch	map	Tuman chegaralari	kredit	
+198	openmaptiles/openmaptiles	2926ede4962a867088218c10f7c00ad1537b259b	BSD-3 + CC BY 4.0	✅	map-data-tool	fetch	map	Xarita qatlam sxemasi	kredit	
+199	unicode-org/cldr	04675a30359efd9b9f734674d62cf36b01f7bac8	Unicode License	✅	data	fetch	all	O'zbekcha sana, son, valyuta formatlari		
+200	python-babel/babel	3a7d23988dc35bba80f0ab75517f3150020530ad	BSD-3	✅	python	fetch	all	Lokalizatsiya formatlash		babel
+201	MikeSchulze/gdUnit4	74af94006ed0adb2acc199031469f0b76801c851	MIT	✅	qa-ci-tool	fetch	all	Godot unit va sahna testlari	skill bor, addon yo'q	
+202	bitwes/Gut	cf45f668709d988346e766afee916d4169a9283b	MIT	✅	qa-ci-tool	fetch	all	Godot test freymvorki (muqobil)		
+203	Scony/godot-gdscript-toolkit	79bd258d3c048e842403088708f82365e8fefd8f	MIT	✅	python	fetch	all	GDScript linter va formatlovchi		gdtoolkit
+204	abarichello/godot-ci	22a1d65c9eeb61b560cf3b1782a0c8d553d54333	MIT	✅	qa-ci-tool	fetch	all	Godot CI Docker obrazi		
+205	chickensoft-games/setup-godot	669df51f7f4c210f0b1d58fde5dd0a1b0f031c63	MIT	✅	qa-ci-tool	fetch	all	GitHub Actions'da Godot o'rnatish		
+206	firebelley/godot-export	615a6f7afc22d6266bf55c17748fb07447e8bdab	MIT	✅	qa-ci-tool	fetch	all	CI'da avtomatik eksport		
+207	baldurk/renderdoc	7d07a19022addc4df1785c3c46c4dc2574bca76c	MIT	✅	app	fetch	all	GPU kadrini tahlil (nima sekin chiziladi)		
+208	wolfpld/tracy	f5bc14a2d1ca1535542738a004f4b952a1b548f6	BSD	✅	app	fetch	all	Kadr profilerovkasi		
+209	GameTechDev/PresentMon	02aa0982242107ff8241bf05e814ffea397663be	MIT	✅	app	fetch	all	Windows'da kadr vaqti va qotishlarni o'lchash		
+210	CXWorld/CapFrameX	acd26132be82a8d2f3011f0a189df1011154097a	MIT	✅	app	fetch	all	Kadr vaqti grafiklari		
+211	getsentry/sentry-godot	510d1a83152801eaca4506af2782546ad9f89ae2	MIT	✅	qa-ci-tool	fetch	all	Sentry crash hisobotlari Godot uchun		
+212	mapbox/pixelmatch	40558aa7a835ce822771b564c88b644b455627df	ISC	✅	qa-ci-tool	fetch	all	Skrinshotlarni solishtirish (vizual regressiya)		
+213	ImageMagick/ImageMagick	62c71e426dbe1316ba070be37f9d74c8b51e3556	ImageMagick (ruxsat beruvchi)	✅	app	fetch	all	Rasm qayta ishlash va solishtirish		
+214	gitleaks/gitleaks	5f6ec56cfa6f8c67648d863582c7ae2f206d5c1c	MIT	✅	app	fetch	all	Kalit va parollar repoga tushmasligini tekshirish		
+215	rhysd/actionlint	011a6d15e749bb3f2d771eed9c7aa0e7e3e10ee7	MIT	✅	app	fetch	all	GitHub Actions fayllarini tekshirish		
+216	zizmorcore/zizmor	07a26f644911ab9711f5cd6b65b94fd11124d714	MIT	✅	app	fetch	all	Actions xavfsizlik tekshiruvi		
+217	crate-ci/typos	60a2afeaf487a76eaa8b72f1dae230838b6cd720	MIT	✅	app	fetch	all	Matnda imlo xatolarini topish		
+218	git-lfs/git-lfs	70ab27b7190ed1ff46675cee08bcac90390f5072	MIT	✅	app	fetch	all	Katta fayllarni saqlash		
+219	pre-commit/pre-commit	60fc0f46df50e81255d3db66477bcea4222f5155	MIT	✅	python	fetch	all	Commitdan oldin tekshiruvlar (git, Claude emas)	git tekshiruvi, Claude hooki emas	pre-commit
+220	godotengine/godot-git-plugin	4113e1109353e7f5ff23f29147e1d9b5588c4cee	MIT	✅	qa-ci-tool	fetch	all	Godot ichida git		
+221	godotengine/godot-vscode-plugin	145a0f0ad5a6c726b27b18b517c217a5e1bfa91c	MIT	✅	qa-ci-tool	fetch	all	VS Code Godot qo'llab-quvvatlash		
+222	godotengine/godot-cpp	7d69bf214ce5f4bd2a75ce9047f606bdd536e679	MIT	✅	qa-ci-tool	fetch	all	C++ GDExtension: og'ir hisoblarni tezlatish		
+223	godot-rust/gdext	a800399f6ae5017544a17bbb67e37c71168f404c	MPL-2.0	⚠	qa-ci-tool	later	all	Rust GDExtension	C++ yetarli bo'lsa kerak emas	
+224	godotengine/godot-docs	a272665d44635ec24da0d73835198b3273c58053	CC BY 3.0	✅	app	fetch	all	Godot rasmiy hujjatlari (oflayn ma'lumot)		
+225	fastlane/fastlane	829cc2def8c4a52de050a46159e2d7f179c52074	MIT	⚠	qa-ci-tool	later	all	Do'kon chiqishini avtomatlash (keyinchalik)	do'kon chiqishida, keyinroq	
+226	GodotSteam/GodotSteam	27d72b085d92cff26d5eaf740c9a69907abf5745	MIT	⚠	qa-ci-tool	later	all	Steam ulanmasi (keyinchalik)	Steam chiqishida, keyinroq	
+227	Helsinki-NLP/Opus-MT	e3c69562854ec0429bf33b2ca57805e9725a70db	MIT, modellar CC BY 4.0	✅	qa-ci-tool	fetch	all	Oflayn tarjima modellari (uz-ru-en)		
+228	EIRTeam/EIRTeam.FFmpeg	c13d11dbd3a09ec4ed533b745aa2e1f043f33abe	MIT	✅	qa-ci-tool	fetch	all	Godot'da video (kat-sahnalar uchun)		
+229	KenneyNL/Starter-Kit-Racing	2f2e5f2646dda89cb21d4e8539bab60c6e955dc8	MIT	✅	qa-ci-tool	fetch	driving	Poyga namunasi (mashina boshqaruvi g'oyalari)	faqat g'oya uchun namuna	
+230	nektos/act	9ae6f10002ba61c3af7112d2a2df1458e22d872a	MIT	✅	app	fetch	all	GitHub Actions'ni lokal sinash		
+231	google/osv-scanner	12e48eaaf7ceebb7db9d46dc7b481404dc695c73	Apache-2.0	✅	app	fetch	all	Kutubxonalardagi zaifliklarni topish		
+232	lycheeverse/lychee	ee4a4112ace2a8aac11d784236029ff6bb97d5f4	MIT	✅	app	fetch	all	Kreditlardagi havolalarni tekshirish		
+233	fsfe/reuse-tool	3dc7613625d82c67505bb846316808f84a84703e	GPL-3.0 / Apache	⚠	python	fetch	all	Har fayl litsenziyasini kuzatish	GPL: faqat asbob, o'yinga kirmaydi	reuse
+234	licensee/licensee	48012ce80b02a6b58fc3b05115eb083118a14acb	MIT	✅	app	fetch	all	Litsenziyani avtomatik aniqlash		
+235	aboutcode-org/scancode-toolkit	3c4fddd0e14f9a21a0400683bfa8ae2a9b96da03	Apache-2.0	✅	python	fetch	all	Kod va assetlar litsenziyasini skanerlash		scancode-toolkit
+236	getsentry/sentry-cli	53a7e3e6698e9cc0fed086580f07390910fba012	litsenziya fayli topilmadi	⚠	app	fetch	all	Sentry'ga simbol va reliz yuklash		
+237	google/perfetto	8726647628734d5b99d9677baefa90dce24060ba	Apache-2.0	✅	app	fetch	all	Godot 4.7 trace'larini ko'rish		
+238	bombomby/optick	8abd28dee1a4034c973a3d32cd1777118e72df7e	MIT	✅	app	fetch	all	Profiler		
+239	codespell-project/codespell	5f2a35172fbac89e04b8867ac40c09f58e97e662	GPL	⚠	python	fetch	all	Imlo tekshiruvi	GPL: faqat asbob, o'yinga kirmaydi	codespell
+240	argosopentech/argos-translate	5d65831325b9a7971431e532d2e8c98e0c577090	MIT, modellar har xil	⚠	python	fetch	all	Oflayn tarjima		argostranslate
+241	LibreTranslate/LibreTranslate	57bbaeb3dfface7024a289f3cef0d1eb49c73b13	AGPL-3.0	⚠	app	fetch	all	Oflayn tarjima serveri	GPL: faqat asbob, o'yinga kirmaydi	
+242	godotengine/godot-ios-plugins	caafb2c7fbfb5c72a64f163c76449274fa49abaa	MIT	⚠	qa-ci-tool	later	all	iOS plaginlari (keyin)	mobil keyinroq	
+243	m4gr3d/Godot-Android-Plugin-Template	089491f255d37d3d0d06bcaea588c4f980ea8327	MIT	⚠	qa-ci-tool	later	all	Android plagin shabloni (keyin)	mobil keyinroq	
