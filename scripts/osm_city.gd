@@ -170,6 +170,13 @@ func build() -> void:
 	birds.name = "Birds"
 	add_child(birds)
 	birds.setup(self)
+	# avtobuslar: haqiqiy OSM yo'nalishlari bo'ylab (osm_buses.gd, o'yin threadi API si)
+	if not bus_routes.is_empty():
+		buses = preload("res://scripts/osm_buses.gd").new()
+		buses.name = "Buses"
+		add_child(buses)
+		buses.setup(self)
+		stats["bus_lines"] = buses.stats.get("lines", 0)
 	building = false
 	print("[osm] ", stats)
 
@@ -1245,6 +1252,7 @@ func _sl_process(delta: float) -> void:
 
 var parked: Node3D
 var birds: Node3D
+var buses: Node3D = null
 
 func set_focus(p: Vector3) -> void:
 	focus = p
