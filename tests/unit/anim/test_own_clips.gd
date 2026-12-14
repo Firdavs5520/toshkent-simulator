@@ -3,8 +3,11 @@ extends SceneTree
 ## Ishga tushirish: godot --headless --path . -s tests/unit/anim/test_own_clips.gd
 
 const Humanoid = preload("res://scripts/humanoid.gd")
-const CLIPS := ["O_Salom", "O_GiveDoc", "O_TakeCard", "O_CardTap", "O_Finger", "O_Sign", "O_PhotoPose", "O_WaitBoard", "O_TicketLook"]
-const LOOPS := ["O_Sign", "O_PhotoPose", "O_WaitBoard"]
+const CLIPS := ["O_Salom", "O_GiveDoc", "O_TakeCard", "O_CardTap", "O_Finger", "O_Sign", "O_PhotoPose", "O_WaitBoard", "O_TicketLook",
+	"O_Chordona", "O_ChoyQuy", "O_ChoyQuyC", "O_EatSpoon", "O_EatSpoonC", "O_NonSindir", "O_NonSindirC", "O_Choy", "O_ChoyC", "O_Fotiha", "O_FotihaC"]
+const LOOPS := ["O_Sign", "O_PhotoPose", "O_WaitBoard", "O_Chordona", "O_EatSpoon", "O_EatSpoonC", "O_Choy", "O_ChoyC"]
+const TABLE_TOP := 0.75      # kafe stoli (interiors.gd _chair table y 0.78)
+const XONTAXTA := 0.37       # so'ri yuzasidan xontaxta (city.gd choyxona)
 const COUNTER_TOP := 1.145   # DXM peshtaxtasi (interiors.gd _build_dxm)
 
 var fails := 0
@@ -53,5 +56,18 @@ func _init() -> void:
 	check(sig.y > COUNTER_TOP and sig.z > 0.2, "imzo: qo'l planshet ustida %s" % sig)
 	var sal := hand_at(p, "O_Salom", 1.2)
 	check(sal.z > 0.05 and sal.z < 0.25 and sal.y > 1.1 and absf(sal.x) < 0.2, "salom: kaft ko'krakda %s" % sal)
+	var cho := hand_at(p, "O_Chordona", 1.0, "pelvis")
+	check(cho.y < 0.25 and cho.y > 0.08, "chordona: tos so'ri yuzasiga yaqin %s" % cho)
+	var knee := hand_at(p, "O_Chordona", 1.0, "calf_r")
+	check(knee.x < -0.25 and knee.y < 0.2, "chordona: o'ng tizza yonga yoyilgan %s" % knee)
+	var sp := hand_at(p, "O_EatSpoon", 0.0)
+	check(sp.y > TABLE_TOP and sp.z > 0.25, "qoshiq: kaft stol ustida %s" % sp)
+	var mo := hand_at(p, "O_EatSpoon", 1.45)
+	check(mo.y > 0.98, "qoshiq: og'izga ko'tarildi %s" % mo)
+	var spc := hand_at(p, "O_EatSpoonC", 0.0)
+	check(spc.y > XONTAXTA and spc.y < XONTAXTA + 0.2, "qoshiq (chordona): xontaxta ustida %s" % spc)
+	var fo := hand_at(p, "O_Fotiha", 4.9)
+	var fh := hand_at(p, "O_Fotiha", 4.9, "Head")
+	check(fo.y > fh.y - 0.12 and fo.z > fh.z, "fotiha: kaftlar yuz oldida %s" % fo)
 	print("RESULT fails=%d" % fails)
 	quit()
