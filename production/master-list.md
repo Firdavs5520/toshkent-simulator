@@ -1228,8 +1228,8 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1162. [Q] Ko'tarish va olib yurish: sumka, quti, qop — ANI
 1163. [Q] Arava itarish — ANI
 1164. [Q] Yugurish, sakrash, to'siqdan oshish (bor) — moslash — ANI (qisman)
-1165. [Q] Zinadan chiqish va tushish (oyoq pog'onaga to'g'ri tushadi — IK) — ANI
-1166. [Q] Qiyalikda yurish (relyef bilan) — oyoq IK — ANI
+1165. [Q] Zinadan chiqish va tushish (oyoq pog'onaga to'g'ri tushadi — IK) — ANI (qisman)
+1166. [Q] Qiyalikda yurish (relyef bilan) — oyoq IK — ANI (qisman)
 1167. [Q] Qo'l jangi zarbalari va himoya (bor) — o'yinchi va NPC — ANI (qisman)
 1168. [Q] Yiqilish va turish (ragdoll aralash) — ANI
 1169. [Q] Jarohatlangan yurish — ANI
