@@ -22,14 +22,14 @@ CARS = {
         "hubs": {"fl": "Disk_Pered_Low.001_Body_0", "fr": "Disk_Pered_Low_Body_0"},
         "side_x": 0.55,
         "doors": {
-            "f": [(-0.52, 0.27), (0.26, 0.27), (0.26, 1.235), (-0.16, 1.235), (-0.52, 0.88)],
+            "f": [(-0.52, 0.27), (0.26, 0.27), (0.26, 1.235), (-0.13, 1.235), (-0.145, 1.2), (-0.25, 1.1), (-0.43, 1.0), (-0.50, 0.88)],    # old cheti oyna old chetidan 1.5 sm orqada: A-ustun kuzovda qoladi
             "r": [(0.26, 0.27), (0.93, 0.27), (0.93, 0.86), (0.86, 0.86), (0.86, 1.235), (0.26, 1.235)],
         },
         "hinge_x": 0.90, "hinge_z": 0.62,
         "L": 4.48,               # o'yindagi uzunlik (spec L bilan bir xil)
         "int_scale": 0.924,
         "dash_drop": 0.10, "dash_back": 0.03, "shelf": {"from": 1.29, "y": 1.54, "z": 0.92, "x": 0.62},    # Kobra paneli bu mashinaning past oynasiga sig'sin
-        "old_cabin": [((-0.62, 0.62), (-0.72, -0.3), (0.6, 0.98)), ((-0.6, 0.6), (-0.3, 1.38), (0.45, 1.2))],   # asl modelning dag'al saloni (o'rniga Kobra saloni)      # model haqiqiydan kichik (4.14 m): salon ham shuncha kichrayadi
+        "old_cabin": [((-0.62, 0.62), (-0.72, -0.3), (0.6, 0.98)), ((-0.5, 0.5), (-0.3, 1.38), (0.45, 1.2))],   # asl modelning dag'al saloni (o'rniga Kobra saloni)      # model haqiqiydan kichik (4.14 m): salon ham shuncha kichrayadi
     },
 }
 
@@ -351,6 +351,7 @@ def main():
         paint_mask(m, out)
         m.name = "painttex"
         m.blend_method = 'OPAQUE'
+        m.use_backface_culling = False     # ustun/tom ichkaridan ham ko'rinsin (yupqa qobiq)
         m.surface_render_method = 'DITHERED'
     # o'yindagi salon nuqtalari (car_factory MODEL_FIX "cabin"): Kobra qiymatlaridan
     bpy.context.view_layer.update()

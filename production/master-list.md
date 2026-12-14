@@ -1057,7 +1057,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1006. [Q] Orqa oynada stikerlar ("Ehtiyot bo'ling, bola bor" — 54-band) — HAY
 1007. [Q] Tonirovka darajasi (qonuniy chegara bilan, YPX tekshiradi) — HAY
 1008. [K] Neksus: o'yindagi o'lcham haqiqiy proportsiyaga mos — HAY (bajarildi)
-1009. [K] Neksus: salon va asboblar paneli — HAY (qisman)
+1009. [K] Neksus: salon va asboblar paneli — HAY (bajarildi)
 1010. [K] Neksus: tunda chiroqlar — HAY
 1011. [K] Neksus: shikast holati — HAY
 1012. [K] Neksus: tezlik byudjeti (uchburchak, VRAM) — HAY
