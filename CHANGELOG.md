@@ -1,5 +1,9 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.29 (2026-12-14)
+- Davlat xizmatlari markazida o'ng burchakda shisha navbat tablosi: sizning raqamingiz, hozir chaqirilgan raqam va oldingizda necha kishi. Navbat kelganda karta yonadi: "3-oyna".
+- Mualliflar oynasi endi film oxiridagidek: tungi Toshkent ustida yozuvlar sekin ko'tariladi. G'ildirak bilan tezlatish, Esc bilan chiqish.
+
 ## v0.9.28 (2026-12-14)
 - Telefon ekranida joriy missiya va bugungi 3 ta vazifa kartasi: belgi, 1/3 hisob va ingichka chiziq. Har kuni yangi uchta vazifa (osh yeyish, surat olish, savdolashish, mashina yuvish...).
 - Mahalla obro'si: soat yonida uy belgisi va 5 ta nuqta. Obro' o'zgarganda bir necha soniya chiqadi, yangi nuqta yonadi.
