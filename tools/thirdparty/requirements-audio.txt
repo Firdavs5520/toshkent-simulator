@@ -1,0 +1,11 @@
+# Audio pipeline tools (offline). Some pull PyTorch (large). GPL: pedalboard = tool only.
+pyloudnorm==0.2.0
+librosa==1.0.1
+pedalboard==0.9.26
+openai-whisper==20250625
+faster-whisper==1.2.1
+demucs==4.1.0
+deepfilternet==0.5.6
+kokoro==0.9.4
+piper-tts==1.9.1
+chatterbox-tts==0.1.7

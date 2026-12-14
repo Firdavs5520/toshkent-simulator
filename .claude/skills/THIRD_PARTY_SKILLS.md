@@ -1,4 +1,4 @@
-# Third-party skills (252) + project-written skills (27)
+# Third-party skills (281) + project-written skills (27)
 
 Added 2026-12-13 after review (no hooks, no status lines, no prompt-injection text; network calls only to the
 services each skill is about: OpenStreetMap, ElevenLabs, Poly Haven, Wikimedia Commons, GitHub raw for Godot docs/models).
@@ -310,3 +310,41 @@ No good public skill existed for these, so they were written for this project fr
 | ts-community-feedback | 25 |
 | ts-open-world-streaming | extra |
 | ts-ingame-radio | extra |
+
+## Round 2026-12-14 (thread "Find 200 tools and skills")
+
+Picked from verified skill repos after a scan: no hooks, no hidden network calls (`skill-security-auditor` clones a repo only when given a URL), `allowed-tools` lines removed, logos and openai.yaml dropped. `executing-plans` and `game-developer` were left out (missing sibling skill / Unity-Unreal only).
+
+| Skill | Source | Licence |
+|---|---|---|
+| `systematic-debugging` | [obra/superpowers](https://github.com/obra/superpowers) | MIT |
+| `test-driven-development` | [obra/superpowers](https://github.com/obra/superpowers) | MIT |
+| `writing-plans` | [obra/superpowers](https://github.com/obra/superpowers) | MIT |
+| `verification-before-completion` | [obra/superpowers](https://github.com/obra/superpowers) | MIT |
+| `requesting-code-review` | [obra/superpowers](https://github.com/obra/superpowers) | MIT |
+| `receiving-code-review` | [obra/superpowers](https://github.com/obra/superpowers) | MIT |
+| `godot-gdscript-patterns` | [wshobson/agents](https://github.com/wshobson/agents) | MIT |
+| `debugging-strategies` | [wshobson/agents](https://github.com/wshobson/agents) | MIT |
+| `python-performance-optimization` | [wshobson/agents](https://github.com/wshobson/agents) | MIT |
+| `python-testing-patterns` | [wshobson/agents](https://github.com/wshobson/agents) | MIT |
+| `bash-defensive-patterns` | [wshobson/agents](https://github.com/wshobson/agents) | MIT |
+| `github-actions-templates` | [wshobson/agents](https://github.com/wshobson/agents) | MIT |
+| `secrets-management` | [wshobson/agents](https://github.com/wshobson/agents) | MIT |
+| `postmortem-writing` | [wshobson/agents](https://github.com/wshobson/agents) | MIT |
+| `stride-analysis-patterns` | [wshobson/agents](https://github.com/wshobson/agents) | MIT |
+| `code-review-excellence` | [wshobson/agents](https://github.com/wshobson/agents) | MIT |
+| `cpp-pro` | [Jeffallan/claude-skills](https://github.com/Jeffallan/claude-skills) | MIT |
+| `debugging-wizard` | [Jeffallan/claude-skills](https://github.com/Jeffallan/claude-skills) | MIT |
+| `test-master` | [Jeffallan/claude-skills](https://github.com/Jeffallan/claude-skills) | MIT |
+| `find-bugs` | [getsentry/skills](https://github.com/getsentry/skills) | Apache-2.0 |
+| `skill-scanner` | [getsentry/skills](https://github.com/getsentry/skills) | Apache-2.0 |
+| `sharp-edges` | [trailofbits/skills](https://github.com/trailofbits/skills) | CC-BY-SA-4.0 |
+| `differential-review` | [trailofbits/skills](https://github.com/trailofbits/skills) | CC-BY-SA-4.0 |
+| `property-based-testing` | [trailofbits/skills](https://github.com/trailofbits/skills) | CC-BY-SA-4.0 |
+| `secure-workflow-guide` | [trailofbits/skills](https://github.com/trailofbits/skills) | CC-BY-SA-4.0 |
+| `agentic-actions-auditor` | [trailofbits/skills](https://github.com/trailofbits/skills) | CC-BY-SA-4.0 |
+| `performance-profiler` | [alirezarezvani/claude-skills](https://github.com/alirezarezvani/claude-skills) | MIT |
+| `i18n-localization` | [alirezarezvani/claude-skills](https://github.com/alirezarezvani/claude-skills) | MIT |
+| `skill-security-auditor` | [alirezarezvani/claude-skills](https://github.com/alirezarezvani/claude-skills) | MIT |
+| `security-threat-model` | [openai/skills](https://github.com/openai/skills) | Apache-2.0 |
+| `security-best-practices` | [openai/skills](https://github.com/openai/skills) | Apache-2.0 |
