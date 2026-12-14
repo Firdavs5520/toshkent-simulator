@@ -1100,11 +1100,25 @@ func _settings() -> void:
 		var sel := (q == int(p[4])) or (q == 1 and int(p[4]) == 0)
 		var pc := Glass.Profile.new(p[0], Lang.t(p[1]), String(p[2]) + (" · " + gpu if gpu != "" else ""), p[3], sel)
 		var qq: int = p[4]
-		pc.pressed.connect(func():
-			st.set_value("quality", qq)
-			_refresh())
+		pc.pressed.connect(func(): _ba_change(func(): st.set_value("quality", qq)))
 		prof.add_child(pc)
 	stg.add_child(prof)
+	# oldin / keyin (kreativ 6): sifat o'zgarganda ikki kadr yonma-yon, o'rtadagi chiziqni sursa bo'ladi
+	if _ba_a != null and _ba_b != null:
+		var bp := Glass.Pane.new(Vector2(16, 14), Glass.GLASS, 20.0, 4.0, Glass.ICE)
+		var bc := Glass.col(8)
+		var bh := Glass.row(8)
+		bh.add_child(Glass.Ico.new("eye", 16.0, Glass.ICE))
+		bh.add_child(Glass.cap(Lang.t("Oldin / keyin").to_upper(), 11, Glass.ICE))
+		bc.add_child(bh)
+		var ba := _BeforeAfter.new(_ba_a, _ba_b)
+		ba.custom_minimum_size = Vector2(720, 405)
+		bc.add_child(ba)
+		bc.add_child(Glass.lbl(Lang.t("Chiziqni suring: chapda oldingi, o'ngda yangi sozlama"), 12, 400, Glass.SUB))
+		bp.add_child(bc)
+		Glass.place(bp, 1040, 300)
+		stg.add_child(bp)
+		root.set_meta("ba", bp)
 	# qatorlar paneli
 	var pane := Glass.Pane.new(Vector2(30, 18), Glass.GLASS, 22.0, 16.0, Glass.ICE)
 	Glass.place(pane, 104, 512, 840, 0)
@@ -1121,7 +1135,7 @@ func _settings() -> void:
 	# Grafika
 	var g := _tab(holder, "Grafika")
 	_slider(g, Lang.t("Ko'rish masofasi"), 300.0, 1000.0, 50.0, float(st.data["view_distance"]), func(v): st.set_value("view_distance", v), "m")
-	_option(g, Lang.t("Sifat"), [Lang.t("Past"), Lang.t("O'rta"), Lang.t("Yuqori"), Lang.t("Ultra")], q, func(i): st.set_value("quality", i); _refresh())
+	_option(g, Lang.t("Sifat"), [Lang.t("Past"), Lang.t("O'rta"), Lang.t("Yuqori"), Lang.t("Ultra")], q, func(i): _ba_change(func(): st.set_value("quality", i)))
 	_slider(g, Lang.t("Ekran aniqligi") + " (FSR)", 0.5, 1.0, 0.05, float(st.data["render_scale"]), func(v): st.set_value("render_scale", v), "%")
 	_info(g, Lang.t("Anti-aliasing"), Lang.t("Maksimal · doim"))
 	var fps_vals := [0, 30, 60, 75, 120, 144]
@@ -1195,6 +1209,67 @@ func _settings() -> void:
 		root.modulate.a = 0.0
 		create_tween().tween_property(root, "modulate:a", 1.0, Glass.T_IN)
 
+## Sifat o'zgarishidan oldin va keyin dunyoning kadrini oladi (menyu bir lahzaga yashiriladi).
+var _ba_a: Texture2D
+var _ba_b: Texture2D
+var _ba_busy := false
+func _ba_change(apply: Callable) -> void:
+	if _ba_busy:
+		return
+	if panel_node == null or not is_instance_valid(panel_node) or DisplayServer.get_name() == "headless":
+		apply.call()
+		_refresh()
+		return
+	_ba_busy = true
+	var pn: Control = panel_node
+	pn.visible = false
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var a := get_viewport().get_texture().get_image()
+	apply.call()
+	for i in 4:
+		await RenderingServer.frame_post_draw
+	var b := get_viewport().get_texture().get_image()
+	if is_instance_valid(pn):
+		pn.visible = true
+	for im in [a, b]:
+		im.resize(960, 540, Image.INTERPOLATE_BILINEAR)
+	_ba_a = ImageTexture.create_from_image(a)
+	_ba_b = ImageTexture.create_from_image(b)
+	_ba_busy = false
+	_refresh()
+
+class _BeforeAfter extends Control:
+	var a: Texture2D
+	var b: Texture2D
+	var split := 0.5
+	var _drag := false
+	func _init(ta: Texture2D, tb: Texture2D) -> void:
+		a = ta
+		b = tb
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		mouse_default_cursor_shape = Control.CURSOR_HSIZE
+	func _gui_input(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+			_drag = e.pressed
+		if (e is InputEventMouseMotion and _drag) or (e is InputEventMouseButton and e.pressed):
+			split = clampf(get_local_mouse_position().x / maxf(size.x, 1.0), 0.0, 1.0)
+			queue_redraw()
+			accept_event()
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size)
+		draw_texture_rect(a, r, false)
+		var x := size.x * split
+		var ts := Vector2(b.get_width(), b.get_height())
+		draw_texture_rect_region(b, Rect2(x, 0, size.x - x, size.y), Rect2(ts.x * split, 0, ts.x * (1.0 - split), ts.y))
+		draw_line(Vector2(x, 0), Vector2(x, size.y), Color(1, 1, 1, 0.9), 1.5, true)
+		draw_circle(Vector2(x, size.y * 0.5), 14.0, Color(0.05, 0.07, 0.1, 0.7))
+		draw_arc(Vector2(x, size.y * 0.5), 14.0, 0, TAU, 32, Color(1, 1, 1, 0.8), 1.2, true)
+		var f := UI._font(Glass.MR, 600, 2)
+		draw_string(f, Vector2(12, 22), Lang.t("OLDIN"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.85))
+		var kw := f.get_string_size(Lang.t("KEYIN"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		draw_string(f, Vector2(size.x - kw - 12, 22), Lang.t("KEYIN"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(Glass.ICE, 0.95))
+
 func _set_switch(i: int, anim := true) -> void:
 	_set_tab = i
 	for j in _set_tabs.size():
@@ -1207,6 +1282,8 @@ func _set_switch(i: int, anim := true) -> void:
 		var pane: Control = panel_node.get_meta("pane")
 		prof.visible = i == 0
 		pane.position.y = 512 if i == 0 else 300
+		if panel_node.has_meta("ba"):
+			(panel_node.get_meta("ba") as Control).visible = i == 0
 		if anim and not _no_anim:
 			Glass.appear(pane, 0.0, 6.0)
 

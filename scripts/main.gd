@@ -441,6 +441,8 @@ func _boot() -> void:
 		_glass5_shots()
 	elif "--routeline" in args:
 		_routeline_shots()
+	elif "--batest" in args:
+		_ba_shots()
 	elif "--haggletest" in args:
 		_haggle_test()
 	elif "--metrotest" in args:
@@ -3122,6 +3124,27 @@ func _routeline_shots() -> void:
 	await get_tree().create_timer(0.6).timeout
 	print("RL off vis ", route_line.mi.visible)
 	settings.set_value("route_line", true)
+	get_tree().quit()
+
+## Sozlamalardagi "oldin / keyin" surgichi: /tmp/ba_0.png
+func _ba_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 17.5
+	_update_env(true)
+	_exit_car()
+	await get_tree().create_timer(2.5).timeout
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	pause(true)
+	await get_tree().create_timer(0.5).timeout
+	menus.show_settings()
+	await get_tree().create_timer(0.8).timeout
+	var q0 := int(settings.data["quality"])
+	await menus._ba_change(func(): settings.set_value("quality", 0 if q0 > 0 else 3))
+	await get_tree().create_timer(1.0).timeout
+	await _shot("/tmp/ba_0.png")
+	print("BA have ", menus._ba_a != null, " ", menus._ba_b != null, " q ", q0, "->", settings.data["quality"], " card ", menus.panel_node.has_meta("ba"))
+	settings.set_value("quality", q0)
 	get_tree().quit()
 
 ## Bekat tablosi, jadval, bekatdagi taksichi va avtobus (64, 65): /tmp/stop_N.png

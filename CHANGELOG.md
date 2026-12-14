@@ -1,5 +1,8 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.34 (2026-12-14)
+- Sozlamalar → Grafika: sifatni o'zgartirsangiz o'ngda "Oldin / keyin" oynasi chiqadi. O'rtadagi chiziqni sursangiz chapda oldingi, o'ngda yangi sozlamadagi shahar ko'rinadi.
+
 ## v0.9.33 (2026-12-14)
 - Missiya boshlanish kartasida sarlavha orqasida manzilning ingichka chiziqli silueti asta chiziladi: davlat binosi, do'kon, avtomaktab, avtobozor chodirlari yoki Toshkent osmoni (gumbaz, TV minorasi).
 - Menyu tugmalari bosilganda yumshoq to'lqin tarqaladi; katta shisha oynalar ochilganda bir marta iliq yaltirash o'tadi.
