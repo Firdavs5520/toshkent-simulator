@@ -25,6 +25,8 @@ GRIME = (0.74, 0.71, 0.66, 1)         # instance paint darkened: splash band, ra
 LINTEL = (0.93, 0.92, 0.9, 1)         # plaster lintel / sill band, a shade off the wall paint
 GALV = (0.64, 0.65, 0.64, 0)          # galvanised gutters
 GAS_Y = 2.92                          # pipe height: above the street windows, below the eaves
+ABANDON = False                       # building an empty, boarded-up house (h7)
+RICH = False                          # building the rich two-storey hovli (h9)
 
 
 # ------------------------------------------------------------------ helpers
@@ -54,6 +56,14 @@ def hwin(m, x0, y0, x1, y1, frame=BLUE, bars_=False, shutters=False, wear=True):
     frame with mullion and transom, glass, a tin sill; optional steel grille (street side) and wooden shutters.
     wear: a proud plaster lintel and a rain streak running down from the sill corners."""
     d = 0.32
+    if ABANDON:           # boarded up: dark hole, three nailed planks, no glass
+        m.reveal(x0, y0, x1, y1, d, "plaster", PAINT)
+        for k, yy in enumerate((0.22, 0.5, 0.78)):
+            y = y0 + (y1 - y0) * yy
+            t = 0.05 * (k - 1)
+            m.poly([(x0 - 0.06, y - 0.07 + t, 0.03), (x1 + 0.06, y - 0.07 - t, 0.03), (x1 + 0.06, y + 0.07 - t, 0.03), (x0 - 0.06, y + 0.07 + t, 0.03)],
+                   "wood_boards", (0.5, 0.44, 0.36, 0))
+        return
     if wear:
         m.box(x0 - 0.12, y1, 0.0, x1 + 0.12, y1 + 0.14, 0.035, "plaster", LINTEL, skip=("back", "bottom") if kit.SIMPLE else ("back",))
         if not kit.SIMPLE:
@@ -302,6 +312,17 @@ def downpipe(m, x, z, ye, zg=None):
         m.box(x - 0.04, ye - 0.27, z - 0.04, x + 0.04, ye - 0.13, zg, "aluminium", GALV)
 
 
+def antenna(m, x, y, z):
+    """Old TV aerial on a steel mast with a guy wire (still on most mahalla roofs)."""
+    if kit.SIMPLE:
+        return
+    m.cyl(x, y, y + 2.4, z, 0.025, "rail_steel", (0.45, 0.45, 0.45, 0), seg=4, caps=False)
+    m.box(x - 0.6, y + 2.25, z - 0.012, x + 0.6, y + 2.28, z + 0.012, "rail_steel", (0.5, 0.5, 0.5, 0))
+    for k in range(5):
+        xx = x - 0.5 + 0.25 * k
+        m.box(xx - 0.01, y + 2.28, z - 0.35 + 0.05 * k, xx + 0.01, y + 2.3, z + 0.35 - 0.05 * k, "rail_steel", (0.5, 0.5, 0.5, 0))
+
+
 def flue(m, x, y, z, h=0.9):
     """Gas boiler flue pipe with a little cap on the roof."""
     m.cyl(x, y - 0.3, y + h, z, 0.06, "aluminium", (0.6, 0.6, 0.6, 0), seg=6, caps=False)
@@ -316,6 +337,9 @@ def grime(m, W, y0, h=0.42, seed=0):
     for i in range(n):
         a, b = -W / 2 + W * i / n, -W / 2 + W * (i + 1) / n
         m.poly([(a, y0, 0.006), (b, y0, 0.006), (b, tops[i + 1], 0.006), (a, tops[i], 0.006)], "plaster", GRIME)
+        if not kit.SIMPLE and seed % 3 != 1:   # white salt tide line where the damp dries out
+            m.poly([(a, tops[i] - 0.02, 0.008), (b, tops[i + 1] - 0.02, 0.008), (b, tops[i + 1] + 0.05, 0.008), (a, tops[i] + 0.06, 0.008)],
+                   "plaster", (0.97, 0.96, 0.93, 0))
 
 
 def crack_patch(m, x, y, w, h):
@@ -369,7 +393,8 @@ def street_life(m, fn, Lb, PL, seed, riser):
 # ------------------------------------------------------------------ houses
 
 def house_hip(name, L=10.0, W=8.0, roof_col=(0.55, 0.6, 0.58, 0)):
-    """h0: the classic one: one storey, hip tin roof, full-length ayvon on four columns."""
+    """h0: the classic one: one storey, hip tin roof, full-length ayvon on four columns. With ABANDON set: an
+    empty house (h7): boarded windows, no gas meter, nothing on the ayvon or the roof, bigger plaster damage."""
     m = Mod(name)
     O = 0.5                      # roof overhang
     PL = 0.5                      # plinth / floor height
@@ -385,7 +410,9 @@ def house_hip(name, L=10.0, W=8.0, roof_col=(0.55, 0.6, 0.58, 0)):
     fn = plain_wall(m, "street", Lb, D, Lb, PL, YE - 0.12, hs, zc)
     for h in hs:
         s = Mod("x"); hwin(s, *h, bars_=True); place(m, s, fn)
-    street_life(m, fn, Lb, PL, 0, Lb / 2 - 0.6)
+    street_life(m, fn, Lb, PL, 0, None if ABANDON else Lb / 2 - 0.6)
+    if ABANDON:
+        s = Mod("x"); crack_patch(s, Lb / 4 - 1.6, 1.6, 1.3, 0.9); crack_patch(s, -0.8, 0.7, 1.1, 0.7); place(m, s, fn)
     # yard: door in the middle, two tall windows with shutters
     dw = 1.5
     hy = [(-dw / 2, PL + 0.02, dw / 2, PL + 2.45), (-Lb / 2 + 0.9, PL + 0.6, -Lb / 2 + 2.3, PL + 2.4), (Lb / 2 - 2.3, PL + 0.6, Lb / 2 - 0.9, PL + 2.4)]
@@ -401,8 +428,9 @@ def house_hip(name, L=10.0, W=8.0, roof_col=(0.55, 0.6, 0.58, 0)):
     s = Mod("x"); grime(s, D, PL, seed=5); place(m, s, fn)
     # plinth band below the walls on the street side, slightly proud
     ayvon(m, -Lb / 2, Lb / 2, -W / 2 + 0.62, zb0, PL, YE, 4)
-    ayvon_life(m, -Lb / 2, Lb / 2, -W / 2 + 0.62, zb0, PL, 0)
-    if not kit.SIMPLE:
+    if not ABANDON:
+        ayvon_life(m, -Lb / 2, Lb / 2, -W / 2 + 0.62, zb0, PL, 0)
+    if not kit.SIMPLE and not ABANDON:
         ladder(m, Lb / 2, zb0 + 0.7, YE)
         dish(m, -Lb / 4, YE + 0.5, zc + 0.6)
     eaves(m, -L / 2, L / 2, -W / 2, W / 2, YE)
@@ -410,8 +438,80 @@ def house_hip(name, L=10.0, W=8.0, roof_col=(0.55, 0.6, 0.58, 0)):
     hip_roof(m, -L / 2, L / 2, -W / 2, W / 2, YE, 1.55, roof_col)
     downpipe(m, -Lb / 2 + 0.1, zb1, YE, W / 2 - 0.08)
     downpipe(m, Lb / 2 - 0.1, zb1, YE, W / 2 - 0.08)
-    if not kit.SIMPLE:
+    if not kit.SIMPLE and not ABANDON:
         flue(m, Lb / 4, YE + 0.9, zc + 0.4)
+        antenna(m, -Lb / 4 - 1.2, YE + 1.2, zc - 0.2)
+    return m
+
+
+def house_abandoned(name):
+    global ABANDON
+    ABANDON = True
+    try:
+        return house_hip(name, roof_col=(0.5, 0.4, 0.33, 0))       # rusted tin
+    finally:
+        ABANDON = False
+
+
+def house_rich(name):
+    global RICH
+    RICH = True
+    try:
+        return house_two(name, roof_col=(0.2, 0.42, 0.32, 0))        # green painted tin
+    finally:
+        RICH = False
+
+
+def house_site(name, L=11.0, W=8.0):
+    """h8: a house being built (qurilayotgan): finished brick ground floor with bare window holes, a concrete
+    slab, upper-floor walls half laid, rebar sticking out of the corner columns, steel scaffold on the street
+    side, a pallet of bricks and cement bags."""
+    m = Mod(name)
+    PL, Y1, Y2 = 0.45, 3.2, 4.6         # plinth, slab, top of the half-built upper walls
+    O = 0.35
+    Lb = L - 2 * O
+    zb0, zb1 = -W / 2 + O + 0.6, W / 2 - O
+    D = zb1 - zb0
+    zc = (zb0 + zb1) / 2
+    BRICK = (0.98, 0.9, 0.8, 0)
+    m.box(-Lb / 2 - 0.04, 0.0, zb0, Lb / 2 + 0.04, PL, zb1 + 0.04, "plinth", (0.6, 0.6, 0.58, 0), skip=("bottom",))
+    for side, Wd in (("street", Lb), ("yard", Lb), ("east", D), ("west", D)):
+        lo = [(x - 0.55, 1.2, x + 0.55, 2.6) for x in ((-Lb / 3, 0.0, Lb / 3) if side in ("street", "yard") else (0.0,))]
+        if side == "yard":
+            lo[1] = (-0.6, PL + 0.02, 0.6, PL + 2.3)
+        s = Mod("w"); s.wall(Wd, Y1 - PL, lo, "brick", BRICK, y0=PL, seams=False)
+        for h in lo:
+            s.reveal(*h, 0.32, "plaster", (0.72, 0.68, 0.62, 0))      # raw cement jambs, dark empty room behind
+            s.box(h[0] - 0.08, h[3], 0.0, h[2] + 0.08, h[3] + 0.2, 0.02, "panel", (0.75, 0.74, 0.72, 0), skip=("back",))   # concrete lintel
+        up = [(x - 0.55, Y1 + 0.95, x + 0.55, Y2 + 0.5) for x in ((-Lb / 3, Lb / 3) if side in ("street", "yard") else ())]
+        s2 = Mod("w"); s2.wall(Wd, Y2 - Y1 - 0.2, [(a, b, c, min(d, Y2 - 0.2)) for a, b, c, d in up], "brick", BRICK, y0=Y1 + 0.2, seams=False)
+        place(m, s, face_fn(side, Lb, D, zc)); place(m, s2, face_fn(side, Lb, D, zc))
+    # slab with a raw edge
+    m.box(-Lb / 2 - 0.08, Y1, zb0 - 0.08, Lb / 2 + 0.08, Y1 + 0.2, zb1 + 0.08, "panel", (0.7, 0.7, 0.68, 0))
+    m.poly([(-Lb / 2 + 0.25, Y2, zb1 - 0.25), (Lb / 2 - 0.25, Y2, zb1 - 0.25), (Lb / 2 - 0.25, Y2, zb0 + 0.25), (-Lb / 2 + 0.25, Y2, zb0 + 0.25)],
+           "panel", (0.35, 0.34, 0.33, 0))       # dark inside seen over the wall tops
+    if not kit.SIMPLE:
+        for cx in (-Lb / 2 + 0.15, Lb / 2 - 0.15):                 # corner columns with rebar
+            for cz in (zb0 + 0.15, zb1 - 0.15):
+                m.box(cx - 0.15, Y2, cz - 0.15, cx + 0.15, Y2 + 0.35, cz + 0.15, "panel", (0.72, 0.72, 0.7, 0), skip=("bottom",))
+                for dx in (-0.08, 0.08):
+                    for dz in (-0.08, 0.08):
+                        m.box(cx + dx - 0.01, Y2 + 0.35, cz + dz - 0.01, cx + dx + 0.01, Y2 + 1.3, cz + dz + 0.01, "rail_steel", (0.42, 0.3, 0.24, 0), skip=("bottom",))
+        zs = W / 2 - 0.03                                          # scaffold on the street side, inside the footprint box
+        for k in range(5):
+            x = -Lb / 2 + 0.3 + (Lb - 0.6) * k / 4
+            for z in (zb1 + 0.12, zs):
+                m.cyl(x, 0.0, Y2 + 1.0, z, 0.03, "rail_steel", (0.5, 0.52, 0.5, 0), seg=4, caps=False)
+        for y in (1.6, Y1 + 0.3, Y2 + 0.9):
+            for z in (zb1 + 0.12, zs):
+                m.hcyl(-Lb / 2 + 0.25, Lb / 2 - 0.25, y, z, 0.025, "rail_steel", (0.5, 0.52, 0.5, 0), seg=4)
+            m.box(-Lb / 2 + 0.3, y + 0.03, zb1 + 0.1, Lb / 2 - 0.3, y + 0.07, zs, "wood_boards", (0.62, 0.5, 0.36, 0))
+        # bricks on a pallet and cement bags in the yard
+        m.box(-1.6, 0.0, -W / 2 + 0.9, -0.6, 0.12, -W / 2 + 1.9, "wood_boards", (0.55, 0.45, 0.32, 0), skip=("bottom",))
+        m.box(-1.55, 0.12, -W / 2 + 0.95, -0.65, 0.9, -W / 2 + 1.85, "brick", BRICK, skip=("bottom",))
+        for k in range(4):
+            m.box(0.4 + 0.5 * (k % 2), 0.0 + 0.16 * (k // 2), -W / 2 + 0.9, 0.85 + 0.5 * (k % 2), 0.16 + 0.16 * (k // 2), -W / 2 + 1.5,
+                  "plaster", (0.82, 0.8, 0.74, 0), skip=("bottom",))
     return m
 
 
@@ -590,9 +690,12 @@ def house_two(name, L=11.0, W=8.0, roof_col=(0.5, 0.36, 0.3, 0)):
             else:
                 hwin(s, *h, bars_=(side == "street"), shutters=(side == "yard"))
             place(m, s, fn)
-        fn = storey(side, Wd, Y1, YE - 0.12, up, "brick", BRICK)
+        if RICH:
+            fn = storey(side, Wd, Y1, YE - 0.12, up, "plaster", PAINT)
+        else:
+            fn = storey(side, Wd, Y1, YE - 0.12, up, "brick", BRICK)
         for h in up:
-            s = Mod("x"); hwin(s, *h, frame=TEAL, wear=False); place(m, s, fn)
+            s = Mod("x"); hwin(s, *h, frame=(0.94, 0.94, 0.92, 0) if RICH else TEAL, wear=False); place(m, s, fn)
     # belt course between the storeys
     m.box(-Lb / 2 - 0.06, Y1 - 0.12, zb0 - 0.06, Lb / 2 + 0.06, Y1, zb1 + 0.06, "panel", (0.86, 0.85, 0.82, 0), skip=("bottom",))
     # ayvon below, its roof = the balcony floor
@@ -611,12 +714,27 @@ def house_two(name, L=11.0, W=8.0, roof_col=(0.5, 0.36, 0.3, 0)):
     else:
         zr = -W / 2 + O + 0.12
         m.quad((-Lb / 2, Y1 + 0.12, zr), (Lb / 2, Y1 + 0.12, zr), (Lb / 2, Y1 + 1.0, zr), (-Lb / 2, Y1 + 1.0, zr), "wood_boards", WOOD)
+    if RICH:   # street portico: two tall white columns, a balcony slab with a balustrade, a small pediment
+        zp = zb1 + 0.38
+        for x in (-1.3, 1.3):
+            m.box(x - 0.24, PL, zp - 0.24, x + 0.24, PL + 0.3, zp + 0.24, "marble", (0.92, 0.9, 0.86, 0), skip=("bottom",))
+            m.cyl(x, PL + 0.3, YE - 0.45, zp, 0.17, "marble", (0.95, 0.94, 0.9, 0), seg=12 if not kit.SIMPLE else 6, caps=False)
+            m.box(x - 0.24, YE - 0.45, zp - 0.24, x + 0.24, YE - 0.3, zp + 0.24, "marble", (0.92, 0.9, 0.86, 0))
+        m.box(-1.8, Y1 - 0.05, zb1, 1.8, Y1 + 0.12, zp + 0.3, "marble", (0.9, 0.88, 0.84, 0))
+        m.box(-1.8, YE - 0.3, zb1, 1.8, YE - 0.12, zp + 0.3, "marble", (0.9, 0.88, 0.84, 0))
+        if not kit.SIMPLE:
+            m.box(-1.8, Y1 + 0.9, zp + 0.22, 1.8, Y1 + 1.0, zp + 0.3, "marble", (0.94, 0.93, 0.9, 0))
+            for k in range(15):
+                x = -1.7 + 3.4 * k / 14
+                m.cyl(x, Y1 + 0.12, Y1 + 0.9, zp + 0.26, 0.035, "marble", (0.94, 0.93, 0.9, 0), seg=6, caps=False)
+            m.poly([(-1.9, YE - 0.12, zp + 0.31), (1.9, YE - 0.12, zp + 0.31), (0.0, YE + 0.55, zp + 0.31)], "plaster", (0.95, 0.94, 0.9, 0))
     eaves(m, -L / 2, L / 2, -W / 2, W / 2, YE)
     gutter(m, -L / 2 + 0.05, L / 2 - 0.05, W / 2 - 0.08, YE)
     hip_roof(m, -L / 2, L / 2, -W / 2, W / 2, YE, 1.6, roof_col)
     downpipe(m, -Lb / 2 + 0.1, zb1, YE, W / 2 - 0.08)
     if not kit.SIMPLE:
         flue(m, -Lb / 4, YE + 0.9, zc + 0.3)
+        antenna(m, Lb / 4, YE + 1.0, zc)
     return m
 
 
@@ -628,6 +746,9 @@ HOUSES = [
     ("h4", lambda n: house_hip(n, roof_col=(0.6, 0.6, 0.6, 0))),
     ("h5", lambda n: house_gable(n, roof_col=(0.36, 0.5, 0.4, 0))),      # green-painted tin
     ("h6", lambda n: house_hip(n, roof_col=(0.56, 0.3, 0.24, 0))),       # red-brown tin
+    ("h7", house_abandoned),                                               # empty, boarded up
+    ("h8", house_site),                                                    # under construction
+    ("h9", house_rich),                                                    # rich two-storey hovli
 ]
 # footprint each model is built for (x = long side, z = depth) and its eave height: bld_kit scales to the OBB
 DIMS = {"h0": (10.0, 8.0, 3.45), "h1": (11.0, 8.0, 3.3), "h2": (10.0, 8.0, 3.5), "h3": (11.0, 8.0, 6.3), "h4": (10.0, 8.0, 3.45)}
