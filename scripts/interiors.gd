@@ -14,6 +14,7 @@ const Sound = preload("res://scripts/sound.gd")
 const SignPad = preload("res://scripts/sign_pad.gd")
 const MetroStation = preload("res://scripts/metro_station.gd")
 const HomeFlat = preload("res://scripts/home_flat.gd")
+const ShayxRooms = preload("res://scripts/shayx_rooms.gd")
 
 const BASE := Vector3(16000, 0, 16000)
 const H := 4.2
@@ -48,6 +49,9 @@ const ROOMS := {
 		"line": "Qaysi seansga? Bugun yangi film bor."},
 	"metro": {"t": "Metro", "k": "metro", "w": 21.0, "d": 112.0, "h": [5, 24], "slot": 15},
 	"home": {"t": "Uyingiz", "k": "home", "w": 9.6, "d": 10.5, "h": [0, 24], "slot": 16},
+	"chorsu_ichi": {"t": "Chorsu bozori (gumbaz ichi)", "k": "chorsu", "w": 40.0, "d": 40.0, "h": [5, 19], "slot": 17},
+	"nonvoy": {"t": "Tandir non (guzar)", "k": "nonvoy", "w": 10.0, "d": 9.0, "h": [5, 20], "slot": 18},
+	"guzar_choy": {"t": "Guzar choyxonasi", "k": "guzar_choy", "w": 14.0, "d": 12.0, "h": [6, 23], "slot": 19},
 }
 
 const MONTHS := ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"]
@@ -111,6 +115,8 @@ const ENT_STYLE := {
 	"police": [Color(0.08, 0.15, 0.4), Color.WHITE], "kiyim": [Color(0.12, 0.12, 0.14), Color(0.95, 0.9, 0.8)],
 	"sartarosh": [Color(0.12, 0.12, 0.14), Color(0.9, 0.2, 0.2)], "sport": [Color(0.1, 0.1, 0.12), Color(1.0, 0.45, 0.1)],
 	"kino": [Color(0.3, 0.05, 0.25), Color(1.0, 0.8, 0.25)],
+	"chorsu_ichi": [Color(0.08, 0.32, 0.58), Color(1.0, 0.9, 0.55)], "nonvoy": [Color(0.55, 0.32, 0.12), Color(1.0, 0.92, 0.7)],
+	"guzar_choy": [Color(0.1, 0.4, 0.35), Color(1.0, 0.86, 0.45)],
 }
 static var _tex := {}
 
@@ -834,6 +840,8 @@ func _build(id: String) -> void:
 			_build_food(id, w, d)
 		"home":
 			HomeFlat.build(self)
+		"chorsu", "nonvoy", "guzar_choy":
+			ShayxRooms.build(self, id, w, d)
 		"metro":
 			metro = MetroStation.new()
 			room.add_child(metro)
@@ -845,6 +853,9 @@ func _build(id: String) -> void:
 		_build_annex(id, a, w, d)
 
 func _on_enter(id: String) -> void:
+	if ShayxRooms.has(id):
+		ShayxRooms.on_enter(self, id)
+		return
 	match id:
 		"dxm":
 			if main.state.passport:
@@ -2674,6 +2685,7 @@ func place_entrances(force := false) -> void:
 	var obbs: Array = main.city.footprint_obb
 	if obbs.is_empty():
 		return
+	ShayxRooms.seed_pois(main.city)
 	var pp: Vector3 = main.player_pos()
 	for id in ROOMS:
 		if id == "home" or entrances.has(id) or not main.city.real_pois.has(id):
