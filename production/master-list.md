@@ -918,32 +918,32 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 ## L. Avtobuslar (2-navbat: tumandan keyin) (878-919, navbat 3)
 
 878. [Q] Shayxontohurdan o'tadigan haqiqiy avtobus yo'nalishlari (OSM route=bus) ro'yxati va o'yinga yuklash — XAR (bajarildi)
-879. [Q] Avtobus modeli: o'z dizaynimiz (katta shahar avtobusi), brendsiz, ichi modellashtirilgan — XAR
-880. [Q] Avtobus ichi: o'rindiqlar, tutqichlar, validator, haydovchi kabinasi, eshiklar — XAR
-881. [Q] Avtobus eshiklari ochilib-yopilishi animatsiyasi va ovozi — XAR
+879. [Q] Avtobus modeli: o'z dizaynimiz (katta shahar avtobusi), brendsiz, ichi modellashtirilgan — XAR (bajarildi)
+880. [Q] Avtobus ichi: o'rindiqlar, tutqichlar, validator, haydovchi kabinasi, eshiklar — XAR (bajarildi)
+881. [Q] Avtobus eshiklari ochilib-yopilishi animatsiyasi va ovozi — XAR (qisman)
 882. [Q] Bekatlar OSM dagi haqiqiy joylarda, bordyur cho'ntagi bilan — XAR
 883. [Q] Bekat tablosi (bus_tablo.gd bor): keyingi avtobus necha daqiqada — XAR
 884. [Q] Avtobus jadvali: kunduz har 8-12 daqiqa, tunda yo'q — XAR
-885. [Q] Avtobusga chiqish: o'yinchi bekatda kutadi, avtobus to'xtaydi, eshikdan kiradi — XAR
+885. [Q] Avtobusga chiqish: o'yinchi bekatda kutadi, avtobus to'xtaydi, eshikdan kiradi — XAR (qisman)
 886. [Q] To'lov: transport kartasi (validatorga tegizish) yoki naqd haydovchiga — "circle+E" yo'q — XAR
 887. [Q] Transport kartasini olish va to'ldirish: metro kassasi yoki kiosk — XAR
 888. [Q] Avtobusda o'tirish yoki turib tutqichni ushlash animatsiyasi — XAR
 889. [Q] Avtobus ichidan kamera: deraza tashqarisida shahar o'tadi — XAR
 890. [Q] Bekat e'loni ovozi ("Keyingi bekat: Chorsu") — XAR
-891. [Q] Kerakli bekatda tushish: tugma bosish (to'xtash so'rovi), eshik ochiladi — XAR
+891. [Q] Kerakli bekatda tushish: tugma bosish (to'xtash so'rovi), eshik ochiladi — XAR (bajarildi)
 892. [Q] Avtobusda vaqtni tezlashtirish (uzoq yo'lda) ixtiyoriy — XAR
 893. [Q] Avtobus ichida boshqa yo'lovchilar (o'tirgan, turgan, gaplashgan) — XAR
-894. [Q] Tirbandlikda avtobus ham turib qoladi — XAR
+894. [Q] Tirbandlikda avtobus ham turib qoladi — XAR (bajarildi)
 895. [Q] Avtobus haydovchisi bo'lib ishlash (keyinroq ish sifatida) — XAR
 896. [Q] Avtobus ichida mayda voqealar: joy bo'shatish (keksaga), cho'ntakkesar (ixtiyoriy) — XAR
 897. [Q] Avtobus yo'nalishlari M-xaritada qatlam sifatida — XAR
 898. [Q] GPS da "avtobus bilan" yo'l variantlari — XAR
-899. [Q] Avtobus AI: bekatda to'xtash, chiqib ketishda signal, yo'lakdan yurish — XAR
+899. [Q] Avtobus AI: bekatda to'xtash, chiqib ketishda signal, yo'lakdan yurish — XAR (qisman)
 900. [Q] Avtobus kechikishi va to'lib ketishi (tirbandlik soatlarida) — XAR
-901. [Q] Avtobus raqami old oynada va yon tomonda (LED tablo) — XAR
+901. [Q] Avtobus raqami old oynada va yon tomonda (LED tablo) — XAR (bajarildi)
 902. [Q] Bekatda kutish uchun skameyka, soyabon, xarita lavhasi — XAR
 903. [T] Avtobus burilishlarda boshqa mashinalarga tegishi (uzun mashina radiusi) — XAR
-904. [K] Avtobusda boshdan oxirgacha yurish testi — softlock yo'q — XAR
+904. [K] Avtobusda boshdan oxirgacha yurish testi — softlock yo'q — XAR (bajarildi)
 905. [Q] Elektrobus (yangi) va eski avtobus turlari — XAR
 906. [Q] Avtobus ovozi: dvigatel, pnevmatik eshik, tormoz shivirlashi — XAR
 907. [Q] Avtobus ichida reklama lavhalari (o'z brendlarimiz) — XAR
