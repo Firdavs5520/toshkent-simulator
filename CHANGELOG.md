@@ -1,5 +1,11 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.55 (2026-12-14)
+- Chorsu bozori gumbazi ichiga kirsa bo'ladi: firuza gumbaz, aylana galereya, go'sht, sut, ziravor va quruq meva rastalari. Har rastada sotuvchi bilan savdolashasiz.
+- Shayxontohur guzarida tandirxona: loy tandirlar, nonvoy va shogird. Obi non yoki patir olasiz.
+- Guzar choyxonasi: so'rilar, samovar, qozon. Choy-non yoki osh buyurtma qilasiz, choyxonachi o'zi olib keladi.
+- Shayxontohur xaritasi haqiqiy bino izlari va haqiqiy piyoda o'tish joylari bilan yangilandi. G'ishtli past binolar ham yangi.
+
 ## v0.9.54 (2026-12-14)
 - Yangi tumanga kirganda katta ko'k tuman lavhasi chiqadi, chapida tuman gerbi uslubidagi belgi bor.
 - Tarixiy joylar yonida ko'cha lavhasi jigarrang bo'ladi va joy nomini ko'rsatadi. Metro yonida qizil "M" chiqadi.
