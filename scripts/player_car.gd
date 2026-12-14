@@ -29,6 +29,9 @@ var assist = null            # driving_assist.gd (main beradi)
 var dmg_pull := 0.0          # urilgandan keyin rul tortishi
 var hit_dir := Vector3.ZERO
 var tune_engine := 0
+var surf_k := 1.0            # yo'l qoplamasi tutishi (1 asfalt), 0.3 s da yangilanadi
+var surf_name := "asfalt"
+var _surf_t := 0.0
 var tail_light: OmniLight3D   # orqa qizil: tormozda yorqin, kechasi xira
 var lamp_f: Array[OmniLight3D] = []   # fara oynasini yorituvchi kichik chiroqlar
 var lamp_r: Array[OmniLight3D] = []
@@ -244,7 +247,8 @@ func drive(delta: float, inp: Dictionary, fuel: float, health: float) -> float:
 	if assist != null:
 		d_in = assist.filter(self, d_in, delta)
 	dyn.v = v
-	var turn: float = dyn.step(delta, d_in, {"grip": grip, "mx": mx, "cut": fuel <= 0.0})
+	_surface(delta)
+	var turn: float = dyn.step(delta, d_in, {"grip": grip * surf_k, "mx": mx, "cut": fuel <= 0.0})
 	dyn.acc = base_acc
 	v = dyn.v
 	steer = dyn.steer
@@ -375,6 +379,38 @@ func _road_bumps(delta: float, fwd: Vector3, left: Vector3) -> void:
 				snd.at("road_bump" if k == 1 else "manhole_clank", wp, -6.0 + 6.0 * sp, 6.0, 40.0)
 		_rb_last[i] = k
 
+## Qoplama: yo'l grafidan (OSM surface/smoothness) va yo'ldan chiqqanini (o't, tuproq) aniqlaydi.
+func _surface(delta: float) -> void:
+	_surf_t -= delta
+	if _surf_t > 0.0:
+		return
+	_surf_t = 0.3
+	var m = get_tree().current_scene if is_inside_tree() else null
+	if m == null or not bool(m.get("real_map")) or m.get("city") == null or m.city.get("graph") == null:
+		return
+	var g = m.city.graph
+	var r: Dictionary = g.nearest_road(Vector2(position.x, position.z), 60.0, 0)
+	if r.is_empty():
+		surf_name = "tuproq"
+		surf_k = surface_grip("", "", true)
+		return
+	var e: int = int(r["edge"])
+	var half := (float(g.e_f[e]) + float(g.e_bk[e])) * float(g.e_lw[e]) * 0.5 + float(g.e_med[e]) * 0.5
+	var off := Vector2(position.x, position.z).distance_to(r["point"]) > half + 1.5
+	var sf: String = g.e_sf[e] if e < g.e_sf.size() else ""
+	var sm: String = g.e_sm[e] if e < g.e_sm.size() else ""
+	surf_name = "tuproq" if off else (sf if sf != "" else "asfalt")
+	surf_k = surface_grip(sf, sm, off)
+
+## Qoplama tutish koeffitsienti: asfalt 1, tosh/beton biroz kam, tuproq/o't 0.7, yomon yo'l yana kam.
+static func surface_grip(sf: String, sm: String, offroad: bool) -> float:
+	if offroad:
+		return 0.7
+	var k: float = {"asphalt": 1.0, "concrete": 0.97, "paving_stones": 0.9, "sett": 0.85, "cobblestone": 0.82,
+		"compacted": 0.8, "gravel": 0.72, "fine_gravel": 0.75, "unpaved": 0.72, "dirt": 0.68, "ground": 0.68, "grass": 0.62, "sand": 0.6}.get(sf, 1.0)
+	if sm in ["bad", "very_bad", "horrible", "very_horrible"]:
+		k *= 0.92
+	return k
 
 static var _ao: StandardMaterial3D
 ## Yumaloq qorong'i dog' (markazi to'q, chetlari yo'qoladi): g'ildiraklar ostida yer bilan bog'lanish.
