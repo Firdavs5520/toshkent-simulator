@@ -1,4 +1,4 @@
-# Third-party skills (281) + project-written skills (27)
+# Third-party skills (280) + project-written skills (27)
 
 Added 2026-12-13 after review (no hooks, no status lines, no prompt-injection text; network calls only to the
 services each skill is about: OpenStreetMap, ElevenLabs, Poly Haven, Wikimedia Commons, GitHub raw for Godot docs/models).
@@ -341,7 +341,6 @@ Picked from verified skill repos after a scan: no hooks, no hidden network calls
 | `sharp-edges` | [trailofbits/skills](https://github.com/trailofbits/skills) | CC-BY-SA-4.0 |
 | `differential-review` | [trailofbits/skills](https://github.com/trailofbits/skills) | CC-BY-SA-4.0 |
 | `property-based-testing` | [trailofbits/skills](https://github.com/trailofbits/skills) | CC-BY-SA-4.0 |
-| `secure-workflow-guide` | [trailofbits/skills](https://github.com/trailofbits/skills) | CC-BY-SA-4.0 |
 | `agentic-actions-auditor` | [trailofbits/skills](https://github.com/trailofbits/skills) | CC-BY-SA-4.0 |
 | `performance-profiler` | [alirezarezvani/claude-skills](https://github.com/alirezarezvani/claude-skills) | MIT |
 | `i18n-localization` | [alirezarezvani/claude-skills](https://github.com/alirezarezvani/claude-skills) | MIT |
