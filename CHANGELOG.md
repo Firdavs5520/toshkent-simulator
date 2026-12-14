@@ -1,5 +1,10 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.30 (2026-12-14)
+- Kiyim do'konida kiyib ko'rish xonasi: kamera ro'parangizda, o'ngda shisha karta. Kiyimni bosing, darhol kiyib ko'rasiz (pulsiz). Yoqsa "Sotib olish", yoqmasa "Qaytarish"; sotib olmasdan chiqsangiz eski kiyim qaytadi.
+- Mini-o'yinlarda (osh damlash, mashina ta'miri) bosqich halqasi: nechta bosqich bajarilgani bir qarashda ko'rinadi.
+- Sotuvchi ishida mijozlar navbati kartalari: kim rozi bo'ldi, kim xafa, hozirgi mijoz nima so'rayapti.
+
 ## v0.9.29 (2026-12-14)
 - Davlat xizmatlari markazida o'ng burchakda shisha navbat tablosi: sizning raqamingiz, hozir chaqirilgan raqam va oldingizda necha kishi. Navbat kelganda karta yonadi: "3-oyna".
 - Mualliflar oynasi endi film oxiridagidek: tungi Toshkent ustida yozuvlar sekin ko'tariladi. G'ildirak bilan tezlatish, Esc bilan chiqish.
