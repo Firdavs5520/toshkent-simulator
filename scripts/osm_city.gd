@@ -128,6 +128,7 @@ func build() -> void:
 	_osm_ground()
 	await _yield()
 	_place_landmarks()
+	_campus_plan()
 	landmarks = preload("res://scripts/osm_landmarks.gd").new()
 	landmarks.build(self)
 	stats["landmarks"] = landmarks.stats
@@ -1445,6 +1446,7 @@ func _fill_tile(node: Node3D, k: String) -> void:
 	_tile_signs(node, k, td)
 	_tile_street_names(node, k, td)
 	_tile_walls(node, k, td.get("l", []))
+	_tile_campus(node, k)
 	_tile_old_lanes(node, k, td)
 	_tile_street_ariqs(node, k, td)
 	_tile_gas_pipes(node, k, td.get("l", []))
@@ -3534,6 +3536,182 @@ func _tile_walls(node: Node3D, k: String, lines: Array) -> void:
 	var fi := _add_mesh(node, fm.commit(), fence_mat, false)
 	if fi:
 		fi.visibility_range_end = 250.0
+
+
+## Maktab va bog'cha hududlari (Shayxontohur): maktabga sport maydoni + bayroq, bog'chaga ayvon + qumdon/arg'imchoq.
+## Joylar yuklanishda bir marta hisoblanadi (daraxtlar ular ustida o'smasin), plitka qurilganda chiziladi.
+var _campus_spots := {}   # tile key -> [[nom, Transform3D, Color]]  (nom "mh/..." = bld_kit, boshqasi = Props)
+const KG_PAINT := [Color(0.98, 0.85, 0.45), Color(0.7, 0.88, 0.6), Color(0.98, 0.72, 0.7), Color(0.65, 0.82, 0.95), Color(0.99, 0.78, 0.6)]
+
+static func campus_kind(nm: String) -> String:
+	nm = nm.to_lower()
+	if nm.contains("больниц") or nm.contains("shifoxona") or nm.contains("kasalxona"):
+		return ""
+	for w in ["bog'cha", "bog`cha", "bogʻcha", "детск", "детсад", "maktabgacha"]:
+		if nm.contains(w):
+			return "kg"
+	for w in ["maktab", "мактаб", "школ", "litsey", "лицей", "gimnaz", "гимназ", "school"]:
+		if nm.contains(w):
+			return "school"
+	return ""
+
+
+static func _long_axis(poly: PackedVector2Array) -> Vector2:
+	var best := Vector2.RIGHT; var bl := 0.0
+	for i in poly.size():
+		var e := poly[(i + 1) % poly.size()] - poly[i]
+		if e.length() > bl:
+			bl = e.length(); best = e / bl
+	return best
+
+
+func _rect_free(poly: PackedVector2Array, obbs: Array, c: Vector2, ax: Vector2, L: float, W: float) -> bool:
+	var ay := Vector2(-ax.y, ax.x)
+	var nx := ceili(L / 3.0); var nz := ceili(W / 3.0)
+	for i in nx + 1:
+		for j in nz + 1:
+			var q := c + ax * (L * (float(i) / nx - 0.5)) + ay * (W * (float(j) / nz - 0.5))
+			if not Geometry2D.is_point_in_polygon(q, poly) or _in_obbs(q, obbs, 0.8):
+				return false
+	return true
+
+
+## pref atrofidan tashqariga qarab bo'sh joy izlaydi; [markaz, o'q] yoki [].
+func _free_spot(poly: PackedVector2Array, obbs: Array, pref: Vector2, ax: Vector2, L: float, W: float) -> Array:
+	var r := 0.0
+	while r < 64.0:
+		var n := maxi(1, int(TAU * r / 4.0))
+		for i in n:
+			var c := pref + Vector2.from_angle(TAU * i / n) * r
+			for a: Vector2 in [ax, Vector2(-ax.y, ax.x)]:
+				if _rect_free(poly, obbs, c, a, L, W):
+					return [c, a]
+		r += 4.0
+	return []
+
+
+func _campus_plan() -> void:
+	var areas: Array = doc["areas"]
+	var sports: Array = []
+	for a in areas:
+		if a["k"] == "sport":
+			sports.append(P(a["pts"]))
+	for ai in areas.size():
+		var a: Dictionary = areas[ai]
+		if a["k"] != "campus":
+			continue
+		var kind := campus_kind(str(a.get("name", "")))
+		if kind == "":
+			continue
+		var poly := P(a["pts"])
+		var bb := Rect2(poly[0], Vector2.ZERO)
+		for q in poly:
+			bb = bb.expand(q)
+		var c := bb.get_center()
+		if not HOUSE_KIT_AREA.has_point(c) or not play_rect.has_point(c):
+			continue
+		var obbs: Array = []
+		var main_b: Array = []
+		for tx in range(floori(bb.position.x / TILE), floori(bb.end.x / TILE) + 1):
+			for tz in range(floori(bb.position.y / TILE), floori(bb.end.y / TILE) + 1):
+				for bi in doc["tiles"].get("%d,%d" % [tx, tz], {}).get("b", []):
+					var o: Array = doc["buildings"][bi][6]
+					if bb.grow(30.0).has_point(Vector2(o[0], o[1])) and not obbs.has(o):
+						obbs.append(o)
+						if Geometry2D.is_point_in_polygon(Vector2(o[0], o[1]), poly) and (main_b.is_empty() or float(o[3]) * float(o[4]) > float(main_b[3]) * float(main_b[4])):
+							main_b = o
+		var ax := _long_axis(poly)
+		var hs := ai * 2654435761
+		var bc: Vector2 = c if main_b.is_empty() else Vector2(main_b[0], main_b[1])
+		var face := func(spot: Array) -> Vector2:   # +z (ochiq tomoni) asosiy binoga qarasin
+			var a2: Vector2 = spot[1]
+			var z2 := Vector2(-a2.y, a2.x)
+			return a2 if z2.dot(bc - spot[0]) >= 0.0 else -a2
+		var near := c
+		if kind == "school":
+			var pref := c; var pax := ax
+			for sp: PackedVector2Array in sports:
+				var sc := Vector2.ZERO
+				for q in sp:
+					sc += q
+				sc /= sp.size()
+				if Geometry2D.is_point_in_polygon(sc, poly):
+					pref = sc; pax = _long_axis(sp)
+					break
+			for s: float in [1.0, 0.85, 0.7]:
+				var spot := _free_spot(poly, obbs, pref, pax, 33.0 * s, 19.0 * s)
+				if not spot.is_empty():
+					_campus_add("mh/pitch", spot[0], spot[1], s, Color(1, 1, 1, 0.5))
+					obbs.append([spot[0].x, spot[0].y, spot[1].angle(), 33.0 * s, 19.0 * s])
+					near = spot[0]
+					break
+		else:
+			for i in 2:
+				var spot := _free_spot(poly, obbs, c, ax, 7.2, 4.2)
+				if spot.is_empty():
+					break
+				_campus_add("mh/veranda", spot[0], face.call(spot), 1.0, KG_PAINT[absi(hs / (i + 3)) % KG_PAINT.size()])
+				obbs.append([spot[0].x, spot[0].y, spot[1].angle(), 7.2, 4.2])
+			var pg := _free_spot(poly, obbs, c, ax, 10.0, 5.0)
+			if not pg.is_empty():
+				var a2: Vector2 = pg[1]
+				_campus_add("pg_sandbox_mushroom", pg[0] - a2 * 2.6, a2, 1.0, Color.WHITE)
+				_campus_add("pg_swing_double", pg[0] + a2 * 2.4, a2, 1.0, Color.WHITE)
+				obbs.append([pg[0].x, pg[0].y, a2.angle(), 10.0, 5.0])
+		# bayroq: asosiy bino oldida, maydon/hudud markazi tomonda
+		if not main_b.is_empty() and (kind == "school" or hs % 2 == 0):
+			var dir := (near - bc).normalized() if near.distance_to(bc) > 1.0 else ax
+			var q := bc
+			for st in 80:
+				q += dir
+				if not _in_obbs(q, obbs, 1.5):
+					break
+			q += dir * 3.0
+			if Geometry2D.is_point_in_polygon(q, poly) and not _in_obbs(q, obbs, 1.0):
+				_campus_add("mh/flag", q, Vector2.from_angle(float(hs % 628) / 100.0), 1.0, Color(1, 1, 1, 0.5))
+
+
+func _campus_add(key: String, c: Vector2, ax: Vector2, s: float, col: Color) -> void:
+	var tk := tile_key(c)
+	if not _campus_spots.has(tk):
+		_campus_spots[tk] = []
+	var t := Transform3D(Basis(Vector3(ax.x, 0, ax.y) * s, Vector3.UP, Vector3(-ax.y, 0, ax.x) * s), Vector3(c.x, 0, c.y))
+	_campus_spots[tk].append([key, t, col])
+	var r: float = {"mh/pitch": 18.0, "mh/veranda": 4.5, "mh/flag": 1.5}.get(key, 3.0) * s
+	_tree_clear.append([c, r])
+
+
+func _tile_campus(node: Node3D, k: String) -> void:
+	var items: Array = _campus_spots.get(k, [])
+	if items.is_empty() or not kit.ok or not kit.meshes.has("mh/pitch"):
+		return
+	var gb = kit.new_batch()
+	var placed := {}
+	var faces: PackedVector3Array = node.get_meta("faces", PackedVector3Array())
+	for it in items:
+		var t: Transform3D = it[1]
+		var c := Vector2(t.origin.x, t.origin.z)
+		var ang := atan2(t.basis.x.z, t.basis.x.x)
+		if str(it[0]).begins_with("mh/"):
+			gb.set_cell(c)
+			gb.put(it[0], t, it[2])
+			if it[0] == "mh/veranda":   # orqa va yon devorlar to'sadi
+				var z2 := Vector2(t.basis.z.x, t.basis.z.z)
+				var x2 := Vector2(t.basis.x.x, t.basis.x.z)
+				faces.append_array(_box_faces(c - z2 * 1.43, ang, 6.0, 0.15, 2.7))
+				for sx: float in [-1.0, 1.0]:
+					faces.append_array(_box_faces(c + x2 * 2.93 * sx, ang, 0.15, 3.0, 2.7))
+			elif it[0] == "mh/flag":
+				faces.append_array(_box_faces(c, ang, 1.4, 1.4, 0.4))
+		else:
+			if props == null:
+				props = Props.new()
+			_put(placed, it[0], t)
+	node.set_meta("faces", faces)
+	if not gb.xf.is_empty():
+		kit.emit(gb, node, 450.0)
+	if not placed.is_empty():
+		props.emit(node, placed, 240.0)
 
 
 ## Trotuar bo'yidagi past butalar: barg kartalari, kichik masshtab, soyasiz, 220 m gacha.
