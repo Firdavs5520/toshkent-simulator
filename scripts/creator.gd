@@ -61,6 +61,7 @@ func _ready() -> void:
 	svc.add_child(vp)
 	_room()
 	_build_model()
+	HeroMesh.warm_hair(Hero.HAIRS.map(func(a): return a[0]))
 	var sh := Glass.shade(Vector2(1, 0), 0.62, 0.0, 0.42)
 	sh.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	sh.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -225,8 +226,12 @@ func _build_model() -> void:
 
 func _process(dt: float) -> void:
 	if _rebuild_at >= 0.0 and Time.get_ticks_msec() / 1000.0 >= _rebuild_at:
-		_rebuild_at = -1.0
-		_build_model()
+		# turmak fon ipida qurilayotgan bo'lsa, kutamiz (asosiy ipda qayta qurib qotmaslik uchun)
+		if HeroMesh.hair_ready(String(h["hair"])):
+			_rebuild_at = -1.0
+			_build_model()
+		else:
+			HeroMesh.request_hair(String(h["hair"]))
 	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
 		yaw_t -= dt * 1.8
 	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):

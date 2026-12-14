@@ -663,8 +663,9 @@ static func _with_shapes(a: Array, per: int, shapes := true) -> ArrayMesh:
 ## Kiyim/soch qobig'i keshdan yoki yangidan. kind: "top"/"bot"/"shoe"/"hair"/"beard", style: uslub.
 static func shell(B: Dictionary, kind: String, style: String) -> ArrayMesh:
 	var key := kind + ":" + style
-	if _shells.has(key):
-		return _shells[key]
+	var hit := _cget(_shells, key)
+	if not hit.is_empty():
+		return hit[0]
 	var n: int = B["n"]
 	var v: PackedVector3Array = (B["arr"] as Array)[Mesh.ARRAY_VERTEX]
 	var cls: PackedByteArray = B["cls"]
@@ -740,7 +741,7 @@ static func shell(B: Dictionary, kind: String, style: String) -> ArrayMesh:
 			break
 	if any:
 		m = _shell(B, f, tm, th, smooth, opts)
-	_shells[key] = m
+	_cput(_shells, key, m)
 	return m
 
 ## Tana qoplanishi: qaysi uch kiyim ostida (1) — tana shaderida chizilmaydi.
@@ -766,12 +767,13 @@ static func cover(B: Dictionary, top: String, bot: String, shoe: String) -> Pack
 ## Tana: yuz blend shape'lari va qoplanish bilan alohida nusxa (kiyim to'plami bo'yicha kesh).
 static func body(B: Dictionary, top: String, bot: String, shoe: String) -> ArrayMesh:
 	var key := "body:%s:%s:%s" % [top, bot, shoe]
-	if _shells.has(key):
-		return _shells[key]
+	var hit := _cget(_shells, key)
+	if not hit.is_empty():
+		return hit[0]
 	var a: Array = (B["arr"] as Array).duplicate()
 	a[Mesh.ARRAY_CUSTOM0] = cover(B, top, bot, shoe)
 	var m := _with_shapes(a, int(B["per"]))
-	_shells[key] = m
+	_cput(_shells, key, m)
 	return m
 
 ## Ko'z va qosh meshlariga ham shu yuz shakllari.
@@ -790,12 +792,13 @@ static var _cards := {}
 ## Siluetni buzadi (dubulg'a ko'rinishi yo'qoladi), tolalar shaderda (alpha scissor) chiziladi.
 ## Har tasma qobiq uchburchagining suyak og'irliklarini oladi, yuz blend shape lari ham qo'llanadi.
 static func cards(B: Dictionary, style: String) -> ArrayMesh:
-	if _cards.has(style):
-		return _cards[style]
+	var hit := _cget(_cards, style)
+	if not hit.is_empty():
+		return hit[0]
 	var spec: Dictionary = HAIR.get(style, {})
 	var sh := shell(B, "hair", style)
 	if sh == null or spec.is_empty():
-		_cards[style] = null
+		_cput(_cards, style, null)
 		return null
 	var a := sh.surface_get_arrays(0)
 	var sv: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
@@ -896,7 +899,7 @@ static func cards(B: Dictionary, style: String) -> ArrayMesh:
 				var r := base + s * 2
 				I.append_array([r, r + 1, r + 2, r + 1, r + 3, r + 2])
 	if V.is_empty():
-		_cards[style] = null
+		_cput(_cards, style, null)
 		return null
 	var o := []
 	o.resize(Mesh.ARRAY_MAX)
@@ -908,5 +911,57 @@ static func cards(B: Dictionary, style: String) -> ArrayMesh:
 	o[Mesh.ARRAY_WEIGHTS] = W
 	o[Mesh.ARRAY_INDEX] = I
 	var m := _with_shapes(o, per)
-	_cards[style] = m
+	_cput(_cards, style, m)
 	return m
+
+# Kesh fon ipi (warm_hair) bilan bo'lishiladi: o'qish/yozish qulf ostida.
+static var _mx := Mutex.new()
+static var _warm := -1
+
+static func _cget(d: Dictionary, k: String) -> Array:
+	_mx.lock()
+	var r := [d[k]] if d.has(k) else []
+	_mx.unlock()
+	return r
+
+static func _cput(d: Dictionary, k: String, v) -> void:
+	_mx.lock()
+	d[k] = v
+	_mx.unlock()
+
+## Barcha turmaklarni (qobiq + tutamlar) fon ipida oldindan quradi: tanlashda qotish bo'lmaydi.
+## base() avval asosiy ipda chaqirilgan bo'lishi kerak.
+static func warm_hair(styles: Array) -> void:
+	if _base.is_empty() or warming():
+		return
+	var B := _base
+	var job := func() -> void:
+		for st in styles:
+			cards(B, String(st))
+	_warm = WorkerThreadPool.add_task(job, true, "hero_hair_warm")
+
+## Fon quruvchi hali ishlayaptimi (tugagan bo'lsa vazifani bo'shatadi).
+static func warming() -> bool:
+	if _warm < 0:
+		return false
+	if not WorkerThreadPool.is_task_completed(_warm):
+		return true
+	WorkerThreadPool.wait_for_task_completion(_warm)
+	_warm = -1
+	return false
+
+## Turmak keshda tayyormi.
+static func hair_ready(style: String) -> bool:
+	var ok := not _cget(_cards, style).is_empty()
+	if ok and _req.has(style):
+		WorkerThreadPool.wait_for_task_completion(_req[style])
+		_req.erase(style)
+	return ok
+
+static var _req := {}
+## Tanlangan turmakni navbatsiz alohida fon vazifasida quradi (asosiy ipdan chaqiriladi).
+static func request_hair(style: String) -> void:
+	if _base.is_empty() or _req.has(style) or hair_ready(style):
+		return
+	var B := _base
+	_req[style] = WorkerThreadPool.add_task(func() -> void: cards(B, style), true, "hero_hair_pick")

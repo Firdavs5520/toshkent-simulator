@@ -3078,10 +3078,17 @@ func _shop(id: String) -> void:
 		"sartarosh":
 			var vb := _dialog("Sartaroshxona", 620, 420 if st.hero.is_empty() else 760)
 			_text(vb, "Soch: %d kun · soqol: %d kun" % [int(st.hair_days), int(st.beard_days)], 17, UI.GOLD)
+			var bo := barber_order
 			_row(vb, "Soch oldirish (%s so'm)" % UI.fmt(main.econ.price(30000)), func():
+				if bo.is_valid():
+					bo.call("cut", "", main.econ.price(30000), "Soch oldirish")
+					return
 				_toast(main.style.haircut(false))
 				_refresh())
 			_row(vb, "Soch va soqol (%s so'm)" % UI.fmt(main.econ.price(45000)), func():
+				if bo.is_valid():
+					bo.call("shave", "", main.econ.price(45000), "Soch va soqol")
+					return
 				_toast(main.style.haircut(true))
 				_refresh())
 			_row(vb, "Soqol qo'yib yurish" + (" ✓" if not bool(st.look.get("shaved", false)) else ""), func():
@@ -3191,6 +3198,9 @@ func _seq_ui() -> void:
 ## Kiyim tanlansa darhol kiyib ko'riladi (pulsiz); "Sotib olish" bosilmasa chiqqanda eski kiyim qaytadi.
 var _fit_orig := {}
 var _fit_try := {}
+var fit_cabin := false            # kiyinish xonasida (service_flows.gd): to'lov kassada
+var _fit_pay := {}
+var barber_order := Callable()    # sartarosh kreslosida: tanlov ustaga buyurtma (to'lov qirqishdan keyin kassada)
 func _fitting() -> void:
 	if not main.foot.hero.is_empty():
 		_fitting_hero()
@@ -3303,9 +3313,8 @@ func _fit_cam() -> void:
 	if main.foot == null or main.cam == null:
 		return
 	main.free_cam = true
-	var f: Vector3 = main.foot.global_transform.basis.z
-	f.y = 0.0
-	f = f.normalized() if f.length() > 0.01 else Vector3(0, 0, 1)
+	# model burilishi foot.facing da (tananing o'zi burilmaydi)
+	var f := Vector3(sin(main.foot.facing), 0, cos(main.foot.facing))
 	var side := f.cross(Vector3.UP).normalized()
 	var p: Vector3 = main.foot.global_position
 	main.cam.global_position = p + f * 2.1 + side * 0.6 + Vector3(0, 1.4, 0)
@@ -3314,6 +3323,7 @@ func _fit_cam() -> void:
 ## Sartarosh: Ko'zgu qahramonining turmagi va soqolini o'zgartirish (pullik, darhol ko'rinadi).
 func _barber_styles(vb: Control) -> void:
 	var st = main.state
+	preload("res://scripts/hero_mesh.gd").warm_hair(Hero.HAIRS.map(func(a): return a[0]))
 	for part in [["hair", Hero.HAIRS, "Yangi turmak", 60000], ["beard", Hero.BEARDS, "Soqol shakli", 40000]]:
 		var k: String = part[0]
 		var items: Array = part[1]
@@ -3329,6 +3339,9 @@ func _barber_styles(vb: Control) -> void:
 			sg.picked.connect(func(j: int):
 				var v: String = items[off + j][0]
 				if v == st.hero[k]:
+					return
+				if barber_order.is_valid():
+					barber_order.call(k, v, price, String(items[off + j][1]))
 					return
 				if int(st.money) < price:
 					_toast("Pul yetmaydi: %s so'm kerak" % UI.fmt(price), Color(1, 0.6, 0.4))
@@ -3407,9 +3420,13 @@ func _fitting_hero() -> void:
 	tl.add_child(Glass.lbl(UI.fmt(cost) + " so'm" if cost > 0 else Lang.t("O'zgarish yo'q"), 18, 600, Glass.MONEY if cost > 0 else Glass.SUB))
 	vb.add_child(tl)
 	var br := Glass.row(10)
-	var buy := UI.btn(Lang.t("Sotib olish"), func():
+	var buy := UI.btn(Lang.t("Kassada to'lash" if fit_cabin else "Sotib olish"), func():
 		var c := _fit_cost()
 		if c <= 0:
+			return
+		if fit_cabin:
+			_fit_pay = {"hero": (_fit_try["hero"] as Dictionary).duplicate(true), "cost": c}
+			_close()
 			return
 		if int(st.money) < c:
 			_toast("Pul yetmaydi: %s so'm kerak" % UI.fmt(c), Color(1, 0.6, 0.4))
@@ -3431,13 +3448,16 @@ func _fitting_hero() -> void:
 	vb.add_child(br)
 
 func _fit_close() -> void:
-	if _fit_orig.is_empty():
-		return
-	_fit_try = _fit_orig.duplicate(true)
-	_fit_apply()
-	_fit_orig = {}
-	_fit_try = {}
-	main.free_cam = false
+	if not _fit_orig.is_empty():
+		_fit_try = _fit_orig.duplicate(true)
+		_fit_apply()
+		_fit_orig = {}
+		_fit_try = {}
+		main.free_cam = false
+	if fit_cabin and main.interiors.flow:
+		var fp := _fit_pay
+		_fit_pay = {}
+		main.interiors.flow.cabin_exit(fp.get("hero", {}), int(fp.get("cost", 0)))
 
 class _FitRoot extends Control:
 	var menus

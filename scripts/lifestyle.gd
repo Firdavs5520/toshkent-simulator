@@ -113,14 +113,16 @@ func _apply_body() -> void:
 		var k := clampf(1.0 + (w - 75.0) * 0.012, 0.85, 1.45)
 		main.foot.model.scale = Vector3(k, 1.0, k)
 
-func train() -> String:
+## paid: sport zalida murabbiyga oldindan to'langan (service_flows.gd).
+func train(paid := false) -> String:
 	var st = main.state
 	var price: int = main.econ.price(60000)
-	if int(st.money) < price:
+	if not paid and int(st.money) < price:
 		return "Pul yetmaydi: %s so'm" % UI.fmt(price)
-	if float(st.energy) < 25.0:
+	if not paid and float(st.energy) < 25.0:
 		return "Juda charchagansiz. Avval dam oling."
-	st.add_money(-price, "Sport zal")
+	if not paid:
+		st.add_money(-price, "Sport zal")
 	st.energy = maxf(0.0, float(st.energy) - 25.0)
 	st.hunger = maxf(0.0, float(st.hunger) - 15.0)
 	st.weight = maxf(58.0, float(st.weight) - 0.7)
