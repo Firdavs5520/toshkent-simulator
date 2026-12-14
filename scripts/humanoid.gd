@@ -368,6 +368,7 @@ static func _build_char(opts: Dictionary) -> Node3D:
 	root.set_meta("head", head)
 	var hs: float = cs * float(opts.get("height", 1.0))
 	arm.scale = Vector3(hs, hs, hs)
+	_tint_char(sk, opts)
 	if opts.has("body"):
 		BodyShape.apply(root, sk, opts["body"])
 	root.set_meta("walk", opts.get("walk", "Walk"))
@@ -706,20 +707,72 @@ static func random_look(rng: RandomNumberGenerator) -> Array:
 	o["walk"] = walks[rng.randi() % walks.size()]
 	o["idle"] = idles[rng.randi() % idles.size()]
 	o["age"] = age
+	# har odamning o'z skeleti (bo'y, oyoq-qo'l, yelka, vazn, qomat). Alohida rng: qolgan tanlovlar o'zgarmaydi.
+	var brng := RandomNumberGenerator.new()
+	brng.seed = rng.randi()
+	o["body"] = BodyShape.roll(brng, age, fem, float(o["girth"]))
 	# ko'pchilik: haqiqiy kiyimli realistik odamlar (Mixamo). Ro'mol, do'ppi, keksalar — o'zimizning model.
 	if not o.has("hat") and age < 2 and rng.randf() < CHAR_SHARE:
 		var pool: Array = CHARS_F if fem else CHARS_M
 		if low_mem:
 			pool = pool.slice(0, 4)   # kam xotirada kamroq turli model
 		if not pool.is_empty():
-			o["char"] = pool[rng.randi() % pool.size()]
+			o["char"] = _pick_char(pool, rng)
 			o["height"] = (rng.randf_range(0.94, 1.0) if fem else rng.randf_range(0.97, 1.05))
+			# bir xil model bo'lsa ham kiyim rangi boshqacha (1236): ustki va pastki kiyim, soch
+			o["tint_top"] = CLOTH_TINTS[brng.randi() % CLOTH_TINTS.size()]
+			o["tint_low"] = CLOTH_TINTS[brng.randi() % CLOTH_TINTS.size()]
+			o["tint_hair"] = HAIR_TINTS[brng.randi() % HAIR_TINTS.size()]
 	return [shirt, pants, skin, hair, o]
 
 ## Realistik shahar odamlari (assets/people/chars/<nom>.scn). Multfilm/kostyumlilari olib tashlangan.
 const CHARS_M := ["ch01", "ch06", "ch08", "ch18", "ch21", "ch23", "ch31", "ch33", "ch38", "ch42"]
 const CHARS_F := ["ch02", "ch07", "ch13", "ch26", "ch27", "ch37"]
 const CHAR_SHARE := 0.7
+## Kiyim teksturasiga ko'paytiriladigan ranglar (oq = asl rang). Toshkent ko'chasidagi sokin ranglar.
+const CLOTH_TINTS := [Color(1, 1, 1), Color(1, 1, 1), Color(0.62, 0.72, 1.0), Color(1.0, 0.68, 0.66), Color(0.74, 0.9, 0.76),
+	Color(1.0, 0.92, 0.7), Color(0.72, 0.72, 0.78), Color(0.85, 0.75, 1.0), Color(0.55, 0.55, 0.6), Color(0.9, 0.8, 0.68)]
+const HAIR_TINTS := [Color(1, 1, 1), Color(0.55, 0.5, 0.48), Color(0.8, 0.65, 0.5), Color(0.35, 0.33, 0.33)]
+## Oxirgi tanlangan modellar: yonma-yon bir xil odam chiqmasin (1236).
+static var _recent_chars: Array = []
+
+## Hovuzdan oxirgi tanlanganlarga o'xshamagan modelni oladi (rng bilan, natija takrorlanadigan).
+static func _pick_char(pool: Array, rng: RandomNumberGenerator) -> String:
+	var keep := mini(pool.size() / 2, 4)
+	var c: String = pool[rng.randi() % pool.size()]
+	for t in 6:
+		if not _recent_chars.has(c):
+			break
+		c = pool[rng.randi() % pool.size()]
+	_recent_chars.append(c)
+	while _recent_chars.size() > keep:
+		_recent_chars.pop_front()
+	return c
+
+## Tayyor personaj meshlariga rang beradi: ustki kiyim, shim, soch (material nusxasi).
+static func _tint_char(sk: Skeleton3D, opts: Dictionary) -> void:
+	for c in sk.get_children():
+		var mi := c as MeshInstance3D
+		if mi == null:
+			continue
+		var n := String(mi.name)
+		var t: Color
+		if n.contains("Shirt") or n.contains("Hoodie") or n.contains("Sweater") or n.contains("Suit") or n.contains("Cloth"):
+			t = opts.get("tint_top", Color.WHITE)
+		elif n.contains("Pants") or n.contains("Shorts"):
+			t = opts.get("tint_low", Color.WHITE)
+		elif n.contains("Hair") or n.contains("Beard"):
+			t = opts.get("tint_hair", Color.WHITE)
+		else:
+			continue
+		if t == Color.WHITE:
+			continue
+		var m := mi.get_active_material(0) as BaseMaterial3D
+		if m == null:
+			continue
+		m = m.duplicate()
+		m.albedo_color = m.albedo_color * t
+		mi.material_override = m
 ## 8 GB va kam xotirali kompyuterlarda true (main o'rnatadi)
 static var low_mem := false
 ## O'yinchi uchun kiyim to'plamlari: [nom, ko'rinish]

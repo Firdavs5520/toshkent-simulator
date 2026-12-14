@@ -4936,15 +4936,28 @@ func _crowd_shots() -> void:
 			Humanoid.play(h, String(h.get_meta("idle")) if row == 0 else String(h.get_meta("walk")))
 	free_cam = true
 	foot.visible = false
+	car.visible = false
+	hud.visible = false
 	for k in 2:
-		cam.position = base + Vector3(0, 1.4, -2.5 + k * 3.0)
+		cam.position = base + Vector3(0, 1.5, -1.0 + k * 3.0)
 		cam.look_at(base + Vector3(0, 1.0, 5.0 + k * 3.0), Vector3.UP)
 		await get_tree().create_timer(1.2).timeout
+		hud.visible = false
 		await _shot("/tmp/crowd_%d.png" % k)
 	cam.position = base + Vector3(-2.4, 1.5, 3.2)
 	cam.look_at(base + Vector3(-2.4, 1.3, 5.0), Vector3.UP)
 	await get_tree().create_timer(0.4).timeout
 	await _shot("/tmp/crowd_close.png")
+	# yon ko'rinish: bo'y, qomat, qorin farqi ko'rinsin
+	for h in get_children():
+		if h is Node3D and h.has_meta("ap") and absf((h as Node3D).position.z - (base.z + 5.0)) < 0.1:
+			(h as Node3D).rotation.y = PI / 2.0
+			Humanoid.play(h, "Idle")
+	cam.position = base + Vector3(0, 1.0, -0.5)
+	cam.look_at(base + Vector3(0, 0.95, 5.0), Vector3.UP)
+	await get_tree().create_timer(1.0).timeout
+	hud.visible = false
+	await _shot("/tmp/crowd_side.png")
 	print("CROWD ok")
 	get_tree().quit()
 
