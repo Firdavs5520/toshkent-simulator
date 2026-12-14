@@ -1506,7 +1506,12 @@ func start_game(slot: int, fresh: bool) -> void:
 			if prison != null:
 				prison.enter()
 		elif bool(state.on_foot) or state.impounded:
-			_place_on_foot(state.player_pos + Vector3(0, 0.3, 0))
+			var pp: Vector3 = state.player_pos
+			if real_map and bool(city.get("shx_only")) and not city.play_rect.has_point(Vector2(pp.x, pp.z)):
+				# eski saqlash tuman tashqarisida (master 69): uy yonidagi xavfsiz joyga
+				var sp: Vector2 = safety.free_point(city.spawn)
+				pp = Vector3(sp.x, 0, sp.y)
+			_place_on_foot(pp + Vector3(0, 0.3, 0))
 		_snap_camera()
 	if fresh:
 		state.story_ver = 3
@@ -2281,6 +2286,8 @@ func _sl_process(delta: float) -> void:
 		_env_t = 0.25
 		_update_env()
 		city.update_lamps(player_pos(), max_lights)
+		var ep := player_pos()
+		_edge_check(Vector2(ep.x, ep.z))
 	# navigator
 	if target != null:
 		_route_t -= delta
@@ -2367,6 +2374,27 @@ func _tutorial() -> void:
 			if _poi_near != "" or state.passport:
 				state.tut = 5
 				hud.toast("O'rgatish tugadi. Omad, Toshkent sizniki!", UI.NEON)
+
+var _edge_msg_t := 0
+## Tuman chegarasi (master 70, 71): yaqinlashganda yumshoq xabar; devordan o'tib ketsa ichkariga qaytarish.
+func _edge_check(p: Vector2) -> void:
+	if not real_map or not bool(city.get("shx_only")) or interiors.inside != "":
+		return
+	var pr: Rect2 = city.play_rect
+	var inner := pr.grow(-70.0)
+	if inner.has_point(p):
+		return
+	var now := Time.get_ticks_msec()
+	if now - _edge_msg_t > 20000:
+		_edge_msg_t = now
+		hud.toast("Bu yer hali qurilmoqda. Shayxontohurga qayting", UI.CYAN)
+	if not pr.grow(30.0).has_point(p):
+		var back: Vector2 = city.graph.nearest_road(p.clamp(inner.position, inner.end), 400.0, 1).get("point", inner.get_center())
+		if mode == "car":
+			car.reset_to(Vector3(back.x, 0, back.y), car.heading)
+		else:
+			_place_on_foot(Vector3(back.x, 0.3, back.y))
+		_snap_camera()
 
 func _check_poi() -> void:
 	var pp := player_pos()

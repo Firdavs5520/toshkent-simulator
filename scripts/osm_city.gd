@@ -1295,6 +1295,21 @@ func _update_tiles(all_now: bool) -> void:
 			add_child(node)
 			tiles[k] = node
 		return
+	# headless (dummy render) xotirasi oqimlar uchun xavfsiz emas: RID buzilib jurnal 25 GB gacha to'ladi.
+	# Testlarda plitkani asosiy oqimda, kadrga bittadan quramiz.
+	if DisplayServer.get_name() == "headless":
+		while not _queue.is_empty():
+			var k: String = _queue.pop_front()
+			if tiles.has(k) or _pending.has(k) or tile_center(k).distance_to(f) > LOAD_R + 60.0:
+				continue
+			var node := Node3D.new()
+			node.name = "tile_" + k
+			_fill_tile(node, k)
+			_merge_tile(node)
+			add_child(node)
+			tiles[k] = node
+			break
+		return
 	# fon oqimlarida qurish: ko'pi bilan 2 ta plitka bir vaqtda, sahnaga faqat asosiy oqimda qo'shiladi
 	while not _queue.is_empty() and _pending.size() < MAX_PENDING:
 		var k: String = _queue.pop_front()
