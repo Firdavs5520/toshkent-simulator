@@ -58,6 +58,7 @@ func _init() -> void:
 			var ln: float = ap.current_animation_length
 			ap.seek(ln * float(i) / float(n - 1) * 0.999, true)
 			ap.pause()
+			Humanoid.prop(p, "book" if nm.begins_with("O_Kitob") else ("umbrella" if nm.begins_with("O_Soyabon") else ""), nm.begins_with("O_Kitob") or nm.begins_with("O_Soyabon"))
 			var old := p.get_node_or_null("Counter")
 			if old:
 				old.free()

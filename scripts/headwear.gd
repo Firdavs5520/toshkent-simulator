@@ -1,0 +1,187 @@
+extends RefCounted
+## Bosh kiyimlar (o'zimiz yasagan, procedural): chust do'ppisi va ro'mol.
+## Koordinatalar baza bosh (Head suyagi fazosi) uchun: cho'qqi y 0.211, yarim eni 0.074.
+## Tayyor personajlarga humanoid.gd "HatFit" tuguni orqali moslanadi.
+
+static var _doppi: ArrayMesh
+static var _doppi_mat: StandardMaterial3D
+static var _romol: ArrayMesh
+
+const D_HALF := 0.08      # do'ppi pastki yarim eni (bosh 0.074 + soch/qalinlik)
+const D_TOP_HALF := 0.075
+const D_WALL := 0.07
+const D_DOME := 0.012
+const D_BOTTOM := 0.143    # pastki chekka balandligi (cho'qqidan ~7 sm past)
+
+## Yumaloq burchakli kvadrat (superellips n=4): burchak t uchun nuqta, yarim o'lcham h.
+static func _sq(t: float, h: float) -> Vector2:
+	var c := cos(t)
+	var s := sin(t)
+	return Vector2(signf(c) * pow(absf(c), 0.5), signf(s) * pow(absf(s), 0.5)) * h
+
+## Chust do'ppisi: qora baxmal, to'rt yonida oq "qalampir" (bodom) naqsh, tepasi biroz gumbaz.
+static func doppi() -> MeshInstance3D:
+	if _doppi == null:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var seg := 48
+		var rows := [[0.0, D_HALF, 0.0], [0.5, (D_HALF + D_TOP_HALF) * 0.5, 0.5], [1.0, D_TOP_HALF, 1.0]]
+		var ring := func(k: float, h: float, y: float, v: float) -> Array:
+			var out := []
+			for i in seg + 1:
+				var t := TAU * i / seg + PI / 4.0
+				var p: Vector2 = _sq(t, h)
+				out.append([Vector3(p.x, y, p.y), Vector2(float(i) / seg * 4.0, v)])
+			return out
+		var walls := []
+		for r in rows:
+			walls.append(ring.call(r[0], r[1], D_BOTTOM + D_WALL * r[0], 1.0 - r[2] * 0.9))
+		for j in walls.size() - 1:
+			for i in seg:
+				var a: Array = walls[j][i]
+				var b: Array = walls[j][i + 1]
+				var c: Array = walls[j + 1][i + 1]
+				var d: Array = walls[j + 1][i]
+				for q in [a, b, c, a, c, d]:
+					st.set_uv(q[1])
+					st.add_vertex(q[0])
+		# tepasi: gumbaz, qora (uv chap pastki qora burchak)
+		var top_y := D_BOTTOM + D_WALL
+		var rings := 4
+		var prev: Array = walls[walls.size() - 1]
+		for k in range(1, rings + 1):
+			var f := 1.0 - float(k) / rings
+			var y := top_y + D_DOME * (1.0 - f * f)
+			var cur: Array = ring.call(0.0, D_TOP_HALF * f, y, 0.02)
+			for i in seg:
+				var a: Array = prev[i]
+				var b: Array = prev[i + 1]
+				var c: Array = cur[i + 1]
+				var d: Array = cur[i]
+				for q in [a, b, c, a, c, d]:
+					st.set_uv(Vector2(0.01, 0.02))
+					st.add_vertex(q[0])
+			prev = cur
+		st.generate_normals()
+		_doppi = st.commit()
+		_doppi_mat = StandardMaterial3D.new()
+		_doppi_mat.albedo_texture = _bodom_tex()
+		_doppi_mat.roughness = 0.85
+		_doppi_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var mi := MeshInstance3D.new()
+	mi.name = "Doppi"
+	mi.mesh = _doppi
+	mi.material_override = _doppi_mat
+	# do'ppi peshonadan biroz orqaga surilib, orqaga qiyalab kiyiladi
+	mi.rotation.x = -0.14
+	mi.position = Vector3(0, 0.012, 0.0)
+	return mi
+
+## Bir yon uchun naqsh: qora fon, oq qalampir shakli (pastda dumaloq, tepaga egilgan dum), chetida oq hoshiya.
+static func _bodom_tex() -> ImageTexture:
+	var w := 128
+	var h := 64
+	var img := Image.create(w, h, true, Image.FORMAT_RGB8)
+	var black := Color(0.035, 0.035, 0.04)
+	var white := Color(0.9, 0.89, 0.84)
+	img.fill(black)
+	for y in h:
+		for x in w:
+			var u := (x + 0.5) / w     # 0..1 bir yon
+			var v := (y + 0.5) / h     # 0 tepada (uv.v 1 - balandlik), 1 pastda
+			var inside := false
+			# qalampir: markaz (0.5, 0.62) dumaloq + tepaga va o'ngga egilgan dum
+			var cx := 0.5
+			var cy := 0.62
+			var dx := (u - cx) * 2.0
+			var dy := (v - cy)
+			if dx * dx / 0.05 + dy * dy / 0.022 < 1.0:
+				inside = true
+			var tv := clampf((cy - v) / 0.42, 0.0, 1.0)   # 0 tanada, 1 uchida
+			if v < cy and v > cy - 0.42:
+				var tx := cx + 0.16 * tv * tv
+				var tw := 0.1 * (1.0 - tv) + 0.008
+				if absf(u - tx) < tw:
+					inside = true
+			# ichida qora ko'z (naqsh ichki chizig'i)
+			if inside and pow((u - cx) * 2.0, 2) / 0.012 + pow(v - cy, 2) / 0.004 < 1.0:
+				inside = false
+			# pastki hoshiya
+			if v > 0.9 and v < 0.95:
+				inside = true
+			if inside:
+				img.set_pixel(x, y, white)
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+## Ro'mol: boshga yopishib turadi, yuz ochiq, iyak ostidan bo'yin-yelkaga tushadi, orqada tugun.
+static func romol(col: Color) -> Node3D:
+	if _romol == null:
+		var seg := 40
+		# qatorlar: [y, rx, rz] tepadan pastga
+		var prof := []
+		for k in 9:
+			var ph := PI * 0.5 * k / 8.0
+			prof.append([0.09 + 0.132 * cos(ph), 0.093 * sin(ph) + 0.0005, 0.113 * sin(ph) + 0.0005])
+		prof.append([0.02, 0.09, 0.11])
+		prof.append([-0.05, 0.086, 0.104])
+		prof.append([-0.10, 0.098, 0.112])
+		prof.append([-0.15, 0.122, 0.128])
+		var verts := PackedVector3Array()
+		for r in prof:
+			for i in seg + 1:
+				var t := TAU * i / seg
+				verts.append(Vector3(sin(t) * r[1], r[0], cos(t) * r[2] - 0.006))
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for v in verts:
+			st.add_vertex(v)
+		for j in prof.size() - 1:
+			for i in seg:
+				var a := j * (seg + 1) + i
+				var b := a + 1
+				var c := a + seg + 2
+				var d := a + seg + 1
+				var cen := (verts[a] + verts[b] + verts[c] + verts[d]) * 0.25
+				# yuz ochiq: peshona chizig'idan iyakkacha oval; iyak ostida old tomoni ochiq
+				var fx := cen.x / 0.066
+				var fy := (cen.y - 0.03) / 0.107
+				if cen.z > 0.0 and fx * fx + fy * fy < 1.0:
+					continue
+				if cen.z > 0.03 and cen.y < -0.06:
+					continue
+				for q in [a, b, c, a, c, d]:
+					st.add_index(q)
+		st.generate_normals()
+		_romol = st.commit()
+	var root := Node3D.new()
+	root.name = "Romol"
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.roughness = 0.88
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var s := MeshInstance3D.new()
+	s.mesh = _romol
+	s.material_override = m
+	root.add_child(s)
+	# ensa orqasidagi tugun va ikki uchi
+	var kn := MeshInstance3D.new()
+	var sp := SphereMesh.new()
+	sp.radius = 0.026
+	sp.height = 0.04
+	sp.radial_segments = 12
+	sp.rings = 6
+	kn.mesh = sp
+	kn.position = Vector3(0, -0.06, -0.112)
+	kn.material_override = m
+	root.add_child(kn)
+	for sx in [-1.0, 1.0]:
+		var tl := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.045, 0.12, 0.006)
+		tl.mesh = bm
+		tl.position = Vector3(sx * 0.02, -0.125, -0.122)
+		tl.rotation = Vector3(0.12, 0.0, sx * 0.12)
+		tl.material_override = m
+		root.add_child(tl)
+	return root

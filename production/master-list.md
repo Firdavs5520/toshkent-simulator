@@ -1268,7 +1268,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1202. [Q] Keksalar hassaga suyanib yurishi — ANI
 1203. [Q] Ayollar sumka ko'tarib yurishi (ikki qo'lda) — ANI
 1204. [Q] Telefonda gaplashib yurish (qo'l qulog'ida) — ANI
-1205. [Q] Soyabon ochish va ushlab yurish — ANI
+1205. [Q] Soyabon ochish va ushlab yurish — ANI (qisman)
 1206. [Q] Qishda qo'llarni ishqalash, sovqotish — ANI (qisman)
 1207. [Q] Issiqda peshona artish — ANI (qisman)
 1208. [Q] Mashina kapotini ochib qarash (ustaxona, buzilganda) — ANI
