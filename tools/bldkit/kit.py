@@ -475,6 +475,10 @@ def m_shop(st, idx):
         m.cyl(x, st.PL, st.PL + 0.95, 1.2, 0.022, "aluminium")
     m.hcyl(-0.35, 1.55, st.PL + 0.95, 1.2, 0.025, "aluminium")
     m.cyl(-0.35, 0.0, 0.95, 1.25 + n * 0.28, 0.022, "aluminium")
+    # roller-shutter housing (jalyuzi qutisi) over the glazing, guide rails down both sides (MR 345)
+    m.box(-1.48, st.PL + 2.36, -0.02, 1.48, st.PL + 2.62, 0.2, "aluminium", (0.78, 0.78, 0.76, 0))
+    for x in (-1.46, 1.4):
+        m.box(x, st.PL, -0.02, x + 0.06, st.PL + 2.36, 0.07, "aluminium", (0.7, 0.7, 0.68, 0))
     # canopy (polycarbonate on a steel frame)
     cy = st.PL + 2.65
     m.quad((-1.6, cy + 0.35, 0.0), (1.6, cy + 0.35, 0.0), (1.6, cy, 1.35), (-1.6, cy, 1.35), "enamel", (0.55, 0.7, 0.78, 0))
@@ -490,6 +494,18 @@ def m_shop(st, idx):
     # u runs with +x = the viewer's left-to-right, so the text is never mirrored
     m.poly([(-1.4, cy + 0.52, 0.107), (1.4, cy + 0.52, 0.107), (1.4, cy + 0.88, 0.107), (-1.4, cy + 0.88, 0.107)], "sign",
            (1, 1, 1, 0), uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
+    return m
+
+
+def m_shutter(st):
+    """Closed roller shutter over a shop front (MR 347): one panel between the guide rails, with a bottom bar and
+    a padlock. bld_kit gives it bldkit_shutter.gdshader, which draws it only at night and never on 24/7 shops."""
+    m = Mod("shutter")
+    y0, y1, z = st.PL, st.PL + 2.36, 0.045
+    m.poly([(-1.4, y0, z), (1.4, y0, z), (1.4, y1, z), (-1.4, y1, z)], "aluminium", (0.66, 0.66, 0.64, 0))
+    m.box(-1.4, y0, z - 0.01, 1.4, y0 + 0.07, z + 0.03, "aluminium", (0.42, 0.42, 0.4, 0))
+    for x in (-0.9, 0.9):
+        m.box(x - 0.03, y0 + 0.01, z + 0.03, x + 0.03, y0 + 0.11, z + 0.06, "aluminium", (0.3, 0.29, 0.27, 0))
     return m
 
 
@@ -965,6 +981,7 @@ def build_p9():
     mods.append(m_stair(st))
     for i in range(3):
         mods.append(m_shop(st, i))
+    mods.append(m_shutter(st))
     mods.append(m_parapet(st))
     mods.extend([m_ac(), m_dish(), m_pipe(st), m_roofbox(st)])
     mods.extend(m_wash_balc(st, i) for i in range(3))
@@ -995,6 +1012,7 @@ def build_p5():
     mods.append(m_stair(st))
     for i in range(3):
         mods.append(m_shop(st, i))
+    mods.append(m_shutter(st))
     mods.append(m_parapet(st))
     mods.extend([m_ac(), m_dish(), m_pipe(st), m_roofbox(st)])
     mods.extend(m_wash_balc(st, i) for i in range(3))
@@ -1028,6 +1046,7 @@ def build_b4():
     mods.append(m_stair(st))
     for i in range(3):
         mods.append(m_shop(st, i))
+    mods.append(m_shutter(st))
     mods.append(m_parapet(st))
     mods.extend([m_ac(), m_dish(), m_pipe(st), m_roofbox(st)])
     mods.extend(m_wash_balc(st, i) for i in range(3))
