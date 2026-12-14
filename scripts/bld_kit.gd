@@ -293,7 +293,7 @@ func _obb_hit(p: Vector2, obbs: Array) -> bool:
 		var dx := p.x - float(o[0])
 		var dz := p.y - float(o[1])
 		var ca := cos(float(o[2])); var sa := sin(float(o[2]))
-		if absf(dx * ca + dz * sa) < float(o[3]) + 0.5 and absf(-dx * sa + dz * ca) < float(o[4]) + 0.5:
+		if absf(dx * ca + dz * sa) < float(o[3]) * 0.5 + 0.5 and absf(-dx * sa + dz * ca) < float(o[4]) * 0.5 + 0.5:   # obb: to'liq o'lchamlar
 			return true
 	return false
 

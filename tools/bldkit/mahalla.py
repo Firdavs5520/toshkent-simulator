@@ -695,12 +695,170 @@ def m_gate_canopy():
     return m
 
 
+def _flat(m, x0, z0, x1, z1, y, mat, col):
+    """Horizontal rectangle facing up."""
+    m.poly([(x0, y, z1), (x1, y, z1), (x1, y, z0), (x0, y, z0)], mat, col)
+
+
+def _ring(m, cx, cz, r, w, y, a0, a1, col, seg=20):
+    """Painted arc line on the ground (centre circle, goal areas)."""
+    for i in range(seg):
+        t0 = a0 + (a1 - a0) * i / seg
+        t1 = a0 + (a1 - a0) * (i + 1) / seg
+        pi0 = (cx + (r - w) * math.cos(t0), cz + (r - w) * math.sin(t0))
+        po0 = (cx + r * math.cos(t0), cz + r * math.sin(t0))
+        pi1 = (cx + (r - w) * math.cos(t1), cz + (r - w) * math.sin(t1))
+        po1 = (cx + r * math.cos(t1), cz + r * math.sin(t1))
+        m.poly([(pi0[0], y, pi0[1]), (pi1[0], y, pi1[1]), (po1[0], y, po1[1]), (po0[0], y, po0[1])], "paint_white", col)
+
+
+def m_pitch():
+    """School sports ground (maktab maydoni), 32 x 18 m: green run-off, red rubber futsal court with white lines,
+    two steel goals with a sparse net, ball-stop fence behind the goals, a turnik + parallel bars corner and a
+    bench. x = long axis, centred on the origin."""
+    m = Mod("pitch")
+    LX, LZ, CX, CZ = 16.0, 9.0, 13.5, 7.0
+    m.box(-LX - 0.15, 0.0, -LZ - 0.15, LX + 0.15, 0.08, LZ + 0.15, "steps", (0.82, 0.8, 0.76, 0), skip=("bottom",))  # kerb
+    _flat(m, -LX, -LZ, LX, LZ, 0.081, "plaster", (0.3, 0.5, 0.36, 0))
+    _flat(m, -CX, -CZ, CX, CZ, 0.083, "plaster", (0.7, 0.36, 0.28, 0))
+    W = (0.95, 0.95, 0.92, 0)
+    y, w = 0.085, 0.08
+    for (x0, z0, x1, z1) in ((-CX, -CZ, CX, -CZ + w), (-CX, CZ - w, CX, CZ), (-CX, -CZ, -CX + w, CZ), (CX - w, -CZ, CX, CZ),
+                             (-w / 2, -CZ, w / 2, CZ)):
+        _flat(m, x0, z0, x1, z1, y, "paint_white", W)
+    _ring(m, 0, 0, 3.0, w, y, 0, math.tau, W, seg=28)
+    for s in (1, -1):
+        _ring(m, s * CX, 0, 6.0, w, y, math.pi / 2 if s > 0 else -math.pi / 2, 3 * math.pi / 2 if s > 0 else math.pi / 2, W, seg=16)
+        _flat(m, s * (CX - 6.0) - 0.06, -0.06, s * (CX - 6.0) + 0.06, 0.06, y, "paint_white", W)   # penalty spot
+        # goal 3 x 2 m: white posts + crossbar, back frame, net strips
+        gx = s * CX
+        bx = gx + s * 1.0
+        GC = (0.96, 0.96, 0.95, 0)
+        for z in (-1.5, 1.5):
+            m.box(gx - 0.04, 0.08, z - 0.04, gx + 0.04, 2.0, z + 0.04, "enamel", GC, skip=("bottom",))
+            m.box(min(gx, bx) - 0.02, 0.08, z - 0.02, max(gx, bx) + 0.02, 0.12, z + 0.02, "rail_steel", (0.5, 0.5, 0.5, 0))
+            m.box(min(gx, bx) - 0.02, 1.96, z - 0.02, max(gx, bx) + 0.02, 2.0, z + 0.02, "rail_steel", (0.5, 0.5, 0.5, 0))
+            m.box(bx - 0.02, 0.08, z - 0.02, bx + 0.02, 2.0, z + 0.02, "rail_steel", (0.5, 0.5, 0.5, 0))
+        m.box(gx - 0.04, 1.92, -1.54, gx + 0.04, 2.0, 1.54, "enamel", GC)
+        NC = (0.85, 0.85, 0.82, 0)
+        for i in range(13):        # net: vertical strings on the back
+            z = -1.5 + 3.0 * i / 12
+            m.quad((bx, 0.1, z - 0.008), (bx, 0.1, z + 0.008), (bx, 1.98, z + 0.008), (bx, 1.98, z - 0.008), "plastic_white", NC)
+            m.quad((bx, 1.98, z - 0.008), (bx, 1.98, z + 0.008), (bx, 0.1, z + 0.008), (bx, 0.1, z - 0.008), "plastic_white", NC)
+        for j in range(8):
+            yy = 0.15 + 1.8 * j / 7
+            m.quad((bx, yy, -1.5), (bx, yy, 1.5), (bx, yy + 0.016, 1.5), (bx, yy + 0.016, -1.5), "plastic_white", NC)
+            m.quad((bx, yy + 0.016, -1.5), (bx, yy + 0.016, 1.5), (bx, yy, 1.5), (bx, yy, -1.5), "plastic_white", NC)
+        # ball-stop fence behind the goal: posts + top/mid rails, 4 m tall
+        fx = s * (LX - 0.2)
+        for z in (-6.0, -3.0, 0.0, 3.0, 6.0):
+            m.box(fx - 0.04, 0.08, z - 0.04, fx + 0.04, 4.0, z + 0.04, "rail_steel", (0.4, 0.42, 0.4, 0), skip=("bottom",))
+        for yy in (1.2, 2.6, 3.96):
+            m.box(fx - 0.025, yy - 0.04, -6.0, fx + 0.025, yy, 6.0, "rail_steel", (0.4, 0.42, 0.4, 0))
+        for i in range(25):        # wire mesh read as thin verticals (both faces)
+            z = -6.0 + 12.0 * i / 24
+            m.quad((fx, 0.1, z - 0.006), (fx, 0.1, z + 0.006), (fx, 3.95, z + 0.006), (fx, 3.95, z - 0.006), "rail_steel", (0.5, 0.52, 0.5, 0))
+            m.quad((fx, 3.95, z - 0.006), (fx, 3.95, z + 0.006), (fx, 0.1, z + 0.006), (fx, 0.1, z - 0.006), "rail_steel", (0.5, 0.52, 0.5, 0))
+    # turnik (two heights) + parallel bars in the -z/+x corner of the run-off
+    TC = (0.25, 0.42, 0.62, 0)
+    for (x, h) in ((10.0, 2.4), (11.6, 1.9)):
+        for z in (-8.5, -7.3):
+            m.box(x - 0.04, 0.08, z - 0.04, x + 0.04, h, z + 0.04, "enamel", TC, skip=("bottom",))
+        m.box(x - 0.018, h - 0.07, -8.5, x + 0.018, h - 0.034, -7.3, "aluminium", (0.75, 0.75, 0.74, 0))
+    for x in (13.0, 13.5):         # parallel bars
+        for z in (-8.6, -7.0):
+            m.box(x - 0.03, 0.08, z - 0.03, x + 0.03, 1.4, z + 0.03, "enamel", TC, skip=("bottom",))
+        m.box(x - 0.025, 1.4, -8.7, x + 0.025, 1.45, -6.9, "aluminium", (0.75, 0.75, 0.74, 0))
+    # long bench on the +z side
+    for x in (-4.0, 0.0, 4.0):
+        m.box(x - 0.08, 0.08, 8.0, x + 0.08, 0.42, 8.3, "steps", (0.8, 0.78, 0.74, 0), skip=("bottom",))
+    m.box(-5.0, 0.42, 7.95, 5.0, 0.47, 8.35, "wood_boards", (0.75, 0.55, 0.35, 0))
+    return m
+
+
+def m_flag():
+    """Flagpole with the flag of Uzbekistan (blue / white / green, thin red lines, crescent and 12 stars), 9 m, on a
+    stepped concrete plinth. The flag flies along +x with a soft wave."""
+    m = Mod("flag")
+    m.box(-0.7, 0.0, -0.7, 0.7, 0.2, 0.7, "steps", (0.85, 0.83, 0.78, 0), skip=("bottom",))
+    m.box(-0.45, 0.2, -0.45, 0.45, 0.4, 0.45, "marble", (0.92, 0.9, 0.86, 0), skip=("bottom",))
+    m.cyl(0, 0.4, 9.0, 0, 0.05, "aluminium", (0.82, 0.82, 0.8, 0), seg=8)
+    m.cyl(0, 9.0, 9.1, 0, 0.08, "gold", (1, 0.9, 0.6, 0), seg=8)
+    FW, FH, top = 2.4, 1.2, 8.9
+    NX = 6
+
+    def zw(x):
+        return 0.12 * math.sin(x / FW * math.pi * 1.6) * (x / FW)
+
+    bands = [(0.0, 1 / 3, (0.0, 0.6, 0.78, 0)), (1 / 3, 1 / 3 + 0.02, (0.85, 0.1, 0.15, 0)), (1 / 3 + 0.02, 2 / 3 - 0.02, (0.97, 0.97, 0.95, 0)),
+             (2 / 3 - 0.02, 2 / 3, (0.85, 0.1, 0.15, 0)), (2 / 3, 1.0, (0.12, 0.66, 0.27, 0))]
+    for (t0, t1, c) in bands:
+        y0, y1 = top - FH * t1, top - FH * t0
+        for i in range(NX):
+            x0, x1 = 0.06 + FW * i / NX, 0.06 + FW * (i + 1) / NX
+            _ds(m, [(x0, y0, zw(x0)), (x1, y0, zw(x1)), (x1, y1, zw(x1)), (x0, y1, zw(x0))], "plastic_white", c, c)
+    # crescent + 12 stars on the blue band, both faces (slightly off the cloth)
+    Wc = (0.97, 0.97, 0.95, 0)
+    cy = top - FH / 6
+    for s in (1, -1):
+        def P(x, y):
+            return (x, y, zw(x) + s * 0.004)
+        seg = 10
+        outer = [(0.4 + 0.15 * math.cos(math.pi / 2 + math.pi * i / seg), cy + 0.15 * math.sin(math.pi / 2 + math.pi * i / seg)) for i in range(seg + 1)]
+        inner = [(0.45 + 0.12 * math.cos(math.pi / 2 + math.pi * i / seg), cy + 0.12 * math.sin(math.pi / 2 + math.pi * i / seg)) for i in range(seg + 1)]
+        for i in range(seg):
+            q = [P(*outer[i]), P(*outer[i + 1]), P(*inner[i + 1]), P(*inner[i])]
+            m.poly(q, "plastic_white", Wc)
+            m.poly(q[::-1], "plastic_white", Wc)
+        rows = [3, 4, 5]
+        for r, cnt in enumerate(rows):
+            for k in range(cnt):
+                x = 0.62 + 0.11 * (k + (5 - cnt))
+                y = cy + 0.12 - r * 0.11
+                d = 0.025
+                q = [P(x, y - d), P(x + d, y), P(x, y + d), P(x - d, y)]
+                m.poly(q if s > 0 else q[::-1], "plastic_white", Wc)
+    return m
+
+
+def m_veranda():
+    """Kindergarten veranda (bog'cha ayvoni): 6 x 3 m open shelter, painted walls on three sides (instance colour)
+    with a white base stripe and painted flowers, light roof on two front posts, bench along the back wall.
+    Open side = +z."""
+    m = Mod("veranda")
+    X, D, H = 3.0, 1.5, 2.7
+    m.box(-X - 0.1, 0.0, -D - 0.1, X + 0.1, 0.2, D + 0.2, "steps", (0.82, 0.8, 0.76, 0), skip=("bottom",))
+    _flat(m, -X, -D, X, D + 0.1, 0.201, "paint_brown", (0.85, 0.7, 0.55, 0))
+    WT = 0.15
+    m.box(-X, 0.2, -D, X, H, -D + WT, "plaster", PAINT, skip=("bottom",))
+    for s in (-1, 1):
+        x0, x1 = (-X, -X + WT) if s < 0 else (X - WT, X)
+        m.box(x0, 0.2, -D + WT, x1, H, D - 0.6, "plaster", PAINT, skip=("bottom",))
+        m.box(x0, 0.2, D - 0.6, x1, 1.0, D, "plaster", PAINT, skip=("bottom",))      # low side wall at the front
+    WB = (0.96, 0.95, 0.92, 0)
+    m.box(-X + WT, 0.2, -D + WT, X - WT, 0.6, -D + WT + 0.01, "plaster", WB)        # inner base stripe
+    for (x, c) in ((-1.8, (0.95, 0.75, 0.15, 0)), (-0.6, (0.9, 0.3, 0.35, 0)), (0.6, (0.3, 0.6, 0.9, 0)), (1.8, (0.55, 0.8, 0.3, 0))):
+        zf = -D + WT + 0.012
+        for k in range(6):          # painted flower: six petals round a dot
+            a = math.tau * k / 6
+            px, py = x + 0.22 * math.cos(a), 1.55 + 0.22 * math.sin(a)
+            m.poly([(px - 0.1, py, zf), (px, py - 0.1, zf), (px + 0.1, py, zf), (px, py + 0.1, zf)], "plaster", c)
+        m.poly([(x - 0.08, 1.55, zf + 0.001), (x, 1.47, zf + 0.001), (x + 0.08, 1.55, zf + 0.001), (x, 1.63, zf + 0.001)], "plaster", (0.98, 0.85, 0.3, 0))
+        m.box(x - 0.015, 0.6, zf - 0.001, x + 0.015, 1.4, zf, "plaster", (0.3, 0.55, 0.25, 0))
+    for x in (-X + 0.1, X - 0.1):    # front posts
+        m.box(x - 0.08, 0.2, D - 0.1, x + 0.08, H, D + 0.06, "enamel", (0.95, 0.95, 0.93, 0), skip=("bottom",))
+    m.box(-X - 0.25, H, -D - 0.25, X + 0.25, H + 0.12, D + 0.35, "corrugated", (0.35, 0.55, 0.42, 0))   # roof slab
+    m.box(-X - 0.25, H - 0.06, D + 0.25, X + 0.25, H, D + 0.35, "paint_white", (0.95, 0.95, 0.93, 0))
+    m.box(-X + 0.3, 0.2, -D + WT, X - 0.3, 0.45, -D + WT + 0.4, "wood_boards", (0.9, 0.65, 0.3, 0), skip=("bottom",))  # bench
+    return m
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     out = argv[0] if argv else "assets/bldkit/mh.glb"
     bpy.ops.wm.read_factory_settings(use_empty=True)
     import houses
-    mods = [m_gate(v) for v in range(4)] + [m_gate(v, True) for v in range(4)] + [m_gate_wood(), m_post(), m_suri(), m_firewood(), m_tap(), m_gate_canopy()] + [m_wall(v) for v in range(4)] + [m_gas_bend(), m_wall_green(0), m_wall_green(1), m_emeter(), m_tandir(), m_flowerbed(), m_shamiyona()] + houses.house_mods()
+    mods = [m_gate(v) for v in range(4)] + [m_gate(v, True) for v in range(4)] + [m_gate_wood(), m_post(), m_suri(), m_firewood(), m_tap(), m_gate_canopy()] + [m_wall(v) for v in range(4)] + [m_gas_bend(), m_wall_green(0), m_wall_green(1), m_emeter(), m_tandir(), m_flowerbed(), m_shamiyona(), m_pitch(), m_flag(), m_veranda()] + houses.house_mods()
     mats = kit.make_mats()
     tris = 0
     for i, m in enumerate(mods):
