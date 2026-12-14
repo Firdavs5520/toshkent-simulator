@@ -80,3 +80,5 @@
 1153	qisman	ANI: O_Salom + O_QolBerish (chap qo'l ko'ksida)
 1173	qisman	ANI: O_Chaqir sotuvchi chaqirig'i (Chorsu sotuvchilari)
 1174	qisman	ANI: O_Savdo, O_Yoq (Chorsu xaridorlari)
+1045	bajarildi	PR (player car radial AO blob)
+970	qisman	Neksus: Godot auto mesh LOD + box collision + glb wheel centres; hand LODs later
