@@ -1476,11 +1476,12 @@ def build_taxtapul():
             part.box(lx - 0.22, 3.1, 0.28, lx + 0.22, 3.22, 0.66, "door_steel", srgb(40, 38, 36))
         add_part(m, part if face > 0 else mirror_z(part), dz=BZ * face)
     # passage floor: worn stone setts, a raised timber threshold beam
-    m.hpoly(rect2(-PWh, -BZ, PWh, BZ), 0.03, "limestone", srgb(170, 160, 146))
-    m.box(-PWh, 0.0, -0.6, PWh, 0.14, -0.35, "wood_boards", srgb(96, 64, 40))
+    # passage floor flush with the map's plaza paving (Y_WALK + 0.015 = 0.235 m)
+    m.prism(rect2(-PWh, -BZ - 0.25, PWh, BZ + 0.25), 0.0, 0.24, "limestone", srgb(170, 160, 146))
+    m.box(-PWh, 0.24, -0.6, PWh, 0.36, -0.35, "wood_boards", srgb(96, 64, 40))
     # open gate leaves, pushed back against the passage walls (each leaf = half the opening)
     for sx in (-1, 1):
-        gate_leaf(m, sx * (PWh - 0.0), -0.35 - PWh, -0.35, 0.03, YS + 0.6, sx)
+        gate_leaf(m, sx * (PWh - 0.0), -0.35 - PWh, -0.35, 0.24, YS + 0.6, sx)
     # round towers either side, slightly forward
     TR, TH = 2.45, 12.4
     for sx in (-1, 1):
