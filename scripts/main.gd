@@ -700,8 +700,17 @@ func _build_anchors() -> void:
 		if found != null:
 			_anchors.append([districts[nm], found])
 
+const _SHAYX_POIS := [["chorsu_ichi", "Chorsu bozori", Color(0.2, 0.5, 0.9)], ["nonvoy", "Tandir non", Color(0.85, 0.55, 0.25)],
+	["guzar_choy", "Guzar choyxonasi", Color(0.2, 0.7, 0.55)]]
+
 func poi_list() -> Array:
-	return city.poi_list() if real_map else City.POIS
+	if not real_map:
+		return City.POIS
+	var out: Array = city.poi_list()
+	for e in _SHAYX_POIS:   # Shayxontohur ichki joylari (eshik interiors.place_entrances da)
+		if city.real_pois.has(e[0]):
+			out.append({"id": e[0], "name": e[1], "pos": city.real_pois[e[0]], "col": e[2]})
+	return out
 
 func prison_pos() -> Vector2:
 	return city.prison_pos() if real_map else City.PRISON
@@ -5627,7 +5636,7 @@ func _inter_shots() -> void:
 	if pv:
 		settings.data["quality"] = 3
 		settings.apply()
-	for id in ["dxm", "sim", "school", "choyxona", "osh", "kabob", "fastfud", "somsa", "post", "hospital", "police", "kiyim", "sartarosh", "sport", "kino"]:
+	for id in ["dxm", "sim", "school", "choyxona", "osh", "kabob", "fastfud", "somsa", "post", "hospital", "police", "kiyim", "sartarosh", "sport", "kino", "chorsu_ichi", "nonvoy", "guzar_choy"]:
 		if only != "" and not id in only.split(","):
 			continue
 		_place_on_foot(city.poi_nodes.get(id, Vector3.ZERO) + Vector3(2, 0.3, 0))
@@ -5654,6 +5663,9 @@ func _inter_shots() -> void:
 		free_cam = true
 		cam.global_position = interiors.origin + Vector3(float(r["w"]) / 2.0 - 0.6, 3.3, 0.6)
 		cam.look_at(interiors.origin + Vector3(-1.0, 0.8, float(r["d"]) * 0.62), Vector3.UP)
+		if id == "chorsu_ichi":   # dumaloq zal: eshik oldidan gumbaz tomonga
+			cam.global_position = interiors.origin + Vector3(3.0, 3.2, 6.0)
+			cam.look_at(interiors.origin + Vector3(-2.0, 3.5, float(r["d"]) * 0.5 + 6.0), Vector3.UP)
 		cam.reset_physics_interpolation()
 		for i in 12:
 			await get_tree().process_frame
