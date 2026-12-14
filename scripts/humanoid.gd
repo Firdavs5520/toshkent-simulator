@@ -43,6 +43,7 @@ const MALE := "res://assets/people/Regular_Male_FullBody.gltf"
 const FEMALE := "res://assets/people/Regular_Female_FullBody.gltf"
 const ANIMS := "res://assets/people/UAL1_Standard.glb"
 const MIXAMO := "res://assets/people/mixamo_lib.res"
+const Workwear = preload("res://scripts/workwear.gd")
 const StanceFix = preload("res://scripts/stance_fix.gd")
 const Headwear = preload("res://scripts/headwear.gd")
 ## Tizzasi to'g'rilanadigan turish kliplari (yurish/o'tirish emas)
@@ -381,6 +382,8 @@ static func _build_char(opts: Dictionary) -> Node3D:
 	var hs: float = cs * float(opts.get("height", 1.0))
 	arm.scale = Vector3(hs, hs, hs)
 	_tint_char(sk, opts)
+	if opts.has("chopon"):
+		Workwear.chopon(root, int(opts["chopon"]))
 	if opts.get("hat", "") != "" or opts.get("glasses", false):
 		var hat: String = opts.get("hat", "")
 		var fit: Array = _head_fit(path, sk)
@@ -664,7 +667,7 @@ static func _accessories(root: Node3D, head: Node3D, opts: Dictionary, hair: Col
 		v.material_override = km
 		head.add_child(v)
 	elif hat == "romol":
-		head.add_child(Headwear.romol(opts.get("hat_col", Color(0.75, 0.2, 0.3))))
+		head.add_child(Headwear.romol(opts.get("hat_col", Color(0.75, 0.2, 0.3)), int(opts.get("romol_pat", 0))))
 	if opts.get("glasses", false):
 		var gm := StandardMaterial3D.new()
 		gm.albedo_color = Color(0.05, 0.05, 0.06)
@@ -723,6 +726,7 @@ static func random_look(rng: RandomNumberGenerator) -> Array:
 	if fem and (age == 2 or rng.randf() < 0.3):
 		o["hat"] = "romol"
 		o["hat_col"] = [Color(0.75, 0.2, 0.3), Color(0.9, 0.88, 0.82), Color(0.2, 0.3, 0.6), Color(0.15, 0.15, 0.16), Color(0.85, 0.6, 0.2)][rng.randi() % 5]
+		o["romol_pat"] = rng.randi() % 5
 	elif not fem and age == 2 and rng.randf() < 0.65:
 		o["hat"] = "doppi"
 	elif not fem and age == 0 and rng.randf() < 0.25:
@@ -789,6 +793,12 @@ static func random_look(rng: RandomNumberGenerator) -> Array:
 				kb["calf"] = float(kb["calf"]) * 0.96
 				kb["weight"] = minf(float(kb["weight"]), 0.0)
 				kb["slouch"] = 0.0
+			# keksa erkaklarning bir qismi chopon va belbog'da (1230): kostyumli modelga kiydiriladi
+			elif age == 2 and not fem and brng.randf() < 0.35 and pool.has("ch23") and pool.has("ch33"):
+				_recent_chars.pop_back()
+				o["char"] = "ch23" if brng.randf() < 0.5 else "ch33"
+				_recent_chars.append(o["char"])
+				o["chopon"] = brng.randi() % 4
 	return [shirt, pants, skin, hair, o]
 
 ## Realistik shahar odamlari (assets/people/chars/<nom>.scn). Multfilm/kostyumlilari olib tashlangan.

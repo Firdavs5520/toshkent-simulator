@@ -10,7 +10,7 @@ const DISTRICTS := ["Chilonzor", "Yunusobod", "Sergeli", "Olmazor", "Mirzo Ulug'
 ## yosh guruhi (0 yosh, 1 o'rta, 2 keksa) bo'yicha kasblar: [kod, nomi, ish joyi]
 const JOBS := {
 	0: [["talaba", "talaba", "universitet"], ["oquvchi", "maktab o'quvchisi", "maktab"], ["kuryer", "kuryer", "buyurtma"], ["sotuvchi", "do'kon sotuvchisi", "do'kon"], ["dasturchi", "dasturchi", "ofis"]],
-	1: [["oqituvchi", "o'qituvchi", "maktab"], ["haydovchi", "taksi haydovchisi", "bekat"], ["sotuvchi", "bozor sotuvchisi", "bozor"], ["quruvchi", "quruvchi", "qurilish"], ["hamshira", "hamshira", "poliklinika"], ["bank", "bank xodimi", "bank"], ["oshpaz", "oshpaz", "choyxona"], ["ofis", "ofis xodimi", "ofis"]],
+	1: [["oqituvchi", "o'qituvchi", "maktab"], ["haydovchi", "taksi haydovchisi", "bekat"], ["sotuvchi", "bozor sotuvchisi", "bozor"], ["quruvchi", "quruvchi", "qurilish"], ["hamshira", "hamshira", "poliklinika"], ["bank", "bank xodimi", "bank"], ["oshpaz", "oshpaz", "choyxona"], ["ofis", "ofis xodimi", "ofis"], ["farrosh", "farrosh", "ko'cha"]],
 	2: [["nafaqa", "nafaqaxo'r", ""], ["nafaqa", "nafaqaxo'r", ""], ["usta", "usta", "ustaxona"]],
 }
 
@@ -71,7 +71,7 @@ const RU_GOALS := {
 	"buyurtma": "Заказ везу, клиент ждёт!", "mehmon": "К родственникам в гости идём."}
 const RU_JOBS := {"talaba": "студент", "oquvchi": "школьник", "kuryer": "курьер", "sotuvchi": "продавец", "dasturchi": "программист",
 	"oqituvchi": "учитель", "haydovchi": "таксист", "quruvchi": "строитель", "hamshira": "медсестра", "bank": "в банке",
-	"oshpaz": "повар", "ofis": "в офисе", "usta": "мастер"}
+	"oshpaz": "повар", "ofis": "в офисе", "usta": "мастер", "farrosh": "дворник"}
 const RU_TIPS := [
 	"На Чорсу утром самса горячая, потом заканчивается.", "Вечером в сквере Амира Темура красиво, огни.",
 	"В метро карту заранее пополните, бывает очередь.", "Радаров много, на Малом кольце не гоните.",
