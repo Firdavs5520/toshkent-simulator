@@ -3487,7 +3487,9 @@ func _tile_walls(node: Node3D, k: String, lines: Array) -> void:
 				var sc := mid + gin.normalized() * 4.2
 				var nrs: Dictionary = graph.nearest_road(sc, 30.0, 0)
 				var suri_ok: bool = nrs.is_empty() or absf(float(nrs["off"])) > graph.carriage_width(nrs["edge"]) / 2.0 + graph.e_sw[nrs["edge"]] + 3.0
-				if gb and kit.put_gate(gb, a, b, ht, col.darkened(0.1), gate_col, lot, gin, footprint_obb if suri_ok else []):
+				if gb and kit.put_gate(gb, a, b, ht, col.darkened(0.1), gate_col, lot, gin, footprint_obb if suri_ok else [], func(q: Vector2) -> bool:
+						var nq: Dictionary = graph.nearest_road(q, 30.0, 0)
+						return nq.is_empty() or absf(float(nq["off"])) > graph.carriage_width(nq["edge"]) / 2.0 + graph.e_sw[nq["edge"]] + 0.5):
 					faces.append_array([A, B, B + Vector3(0, ht, 0), A, B + Vector3(0, ht, 0), A + Vector3(0, ht, 0)])
 					continue
 				wm.box_prism(a + d * 0.2, ang, 0.4, 0.4, 0.0, ht + 0.35, col.darkened(0.1))
