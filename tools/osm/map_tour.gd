@@ -475,6 +475,8 @@ func _bus_test() -> void:
 	cam.global_position = bus.global_position + bus.global_transform.basis.z * -16.0 + Vector3(0, 4.0, 0) + rx * 4.0
 	cam.look_at(bus.global_position + Vector3(0, 1.5, 0), Vector3.UP)
 	await main._shot("/tmp/tour/bus_yolda.png")
+	var bd: Dictionary = bs._dict(bus)
+	bd["s"] = maxf(float(bd["s"]), float(tgt["s"]) - 80.0)    # bulut sekin: oxirgi 80 m ni haydab o'tamiz
 	Engine.time_scale = 3.0
 	t = 0.0
 	var fr_n := 0

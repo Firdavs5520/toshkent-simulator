@@ -518,7 +518,12 @@ func _alight(b: Dictionary, st: Dictionary, m) -> void:
 	var sp: Vector2 = st["p"]
 	if m != null and m.get("foot") != null:
 		m.foot.visible = true
-		m.foot.global_position = Vector3(sp.x, city.Y_WALK + 0.1, sp.y)
+		var out := Vector3(sp.x, city.Y_WALK + 0.1, sp.y)
+		var dr := riding.find_child("door2a", true, false) as Node3D
+		if dr != null:         # o'rta eshikdan tashqariga, trotuar tomonga (eshiklar -X tomonda)
+			out = dr.global_position - riding.global_transform.basis.x.normalized() * 1.6
+			out.y = city.Y_WALK + 0.1
+		m.foot.global_position = out
 		if "velocity" in m.foot:
 			m.foot.velocity = Vector3.ZERO
 	riding = null
