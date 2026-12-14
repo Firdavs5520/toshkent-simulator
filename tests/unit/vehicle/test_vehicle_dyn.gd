@@ -115,5 +115,66 @@ func _init() -> void:
 	for i in 30:
 		sm.step(1.0 / 60.0, {"thr": 0.3, "brk": 0.0, "st": 1.0, "hb": false}, {"grip": 1.0})
 	check(absf(sm.roll) > 0.005, "body rolls in a turn (roll=%.3f)" % sm.roll)
+	_tyre_tests()
 	print("RESULT fails=%d" % fails)
 	quit(1 if fails > 0 else 0)
+
+
+## Shina modeli (Pacejka), og'irlik ko'chishi va chegaradagi xatti-harakat.
+func _manoeuvre(name: String, v0: float, secs: float, inp: Callable, assists := false) -> Dictionary:
+	var d = _car(name)
+	d.a_esp = assists
+	d.a_counter = assists
+	d.a_corner = assists
+	d.v = v0
+	var r := {"slip": 0.0, "ay": 0.0, "fmin": 1.0, "fmax": 0.0}
+	var t := 0.0
+	while t < secs:
+		d.step(1.0 / 60.0, inp.call(t), {"grip": 1.0})
+		r["slip"] = maxf(r["slip"], d.slip_deg)
+		r["ay"] = maxf(r["ay"], absf(d.ay))
+		r["fmin"] = minf(r["fmin"], d.fz_front)
+		r["fmax"] = maxf(r["fmax"], d.fz_front)
+		t += 1.0 / 60.0
+	r["d"] = d
+	return r
+
+func _tyre_tests() -> void:
+	var pk := 0.0
+	var pk_deg := 0.0
+	for i in range(1, 400):
+		var f: float = Dyn.pacejka(deg_to_rad(i / 10.0))
+		if f > pk:
+			pk = f
+			pk_deg = i / 10.0
+	var slide: float = Dyn.pacejka(deg_to_rad(30.0))
+	print("tyre peak %.2f at %.1f deg, at 30 deg %.2f" % [pk, pk_deg, slide])
+	check(pk_deg > 5.0 and pk_deg < 11.0, "tyre grip peaks at 5-11 deg slip")
+	check(slide > 0.75 and slide < 0.97, "tyre loses grip gradually past the peak")
+	# chegaradagi yon tezlanish: quruq yo'lda 0.8-1.0 g, Damoq pastroq
+	var rk := _manoeuvre("Kobra", 15.0, 8.0, func(t): return {"thr": 0.35, "brk": 0.0, "st": clampf(t / 7.0, 0.0, 1.0), "hb": false})
+	var rd := _manoeuvre("Damoq", 15.0, 8.0, func(t): return {"thr": 0.35, "brk": 0.0, "st": clampf(t / 7.0, 0.0, 1.0), "hb": false})
+	print("max lateral g: Kobra %.2f Damoq %.2f, slip %.1f / %.1f" % [rk["ay"] / 9.81, rd["ay"] / 9.81, rk["slip"], rd["slip"]])
+	check(rk["ay"] / 9.81 > 0.8 and rk["ay"] / 9.81 < 1.0, "Kobra corners at 0.8-1.0 g")
+	check(rd["ay"] < rk["ay"], "Damoq van corners less than Kobra")
+	check(rk["slip"] < 6.0, "full steer with assists off does not spin a normal car (understeer at limit)")
+	# og'irlik ko'chishi: tormozda oldga, gazda orqaga
+	var bk := _manoeuvre("Kobra", 25.0, 2.0, func(t): return {"thr": 0.0, "brk": 1.0, "st": 0.0, "hb": false})
+	var ak := _manoeuvre("Kobra", 0.0, 2.0, func(t): return {"thr": 1.0, "brk": 0.0, "st": 0.0, "hb": false})
+	print("front axle load: braking %.2f, accelerating %.2f (static 0.61)" % [bk["fmax"], ak["fmin"]])
+	check(bk["fmax"] > 0.7, "weight moves forward under braking")
+	check(ak["fmin"] < 0.58, "weight moves back under acceleration")
+	# burilishda tormoz: dum biroz chiqadi (haqiqiy), lekin aylanib ketmaydi
+	var bt := _manoeuvre("Kobra", 22.0, 5.0, func(t): return {"thr": 0.4 if t < 2.0 else 0.0, "brk": 1.0 if t >= 2.0 else 0.0, "st": 0.45, "hb": false})
+	print("brake in turn: slip %.1f" % bt["slip"])
+	check(bt["slip"] > 1.0 and bt["slip"] < 25.0, "braking in a turn rotates the car a bit but does not spin")
+	# slalom: yordamchisiz ham boshqariladi
+	var sl := _manoeuvre("Damoq", 20.0, 8.0, func(t): return {"thr": 0.35, "brk": 0.0, "st": 0.5 * sin(t * TAU / 2.2), "hb": false})
+	print("Damoq slalom slip %.1f" % sl["slip"])
+	check(sl["slip"] < 20.0, "Damoq slalom stays controllable")
+	# past tezlikda (parkovka) burilish kinematik va silliq
+	var pr := _manoeuvre("Kobra", 2.0, 3.0, func(t): return {"thr": 0.1, "brk": 0.0, "st": 1.0, "hb": false})
+	check(pr["slip"] < 1.0, "parking-speed turn has no slide")
+	var radius: float = absf(pr["d"].v / pr["d"].yaw) if absf(pr["d"].yaw) > 0.01 else 99.0
+	print("parking turn radius %.1f m" % radius)
+	check(radius > 3.5 and radius < 7.0, "turning circle radius 3.5-7 m")
