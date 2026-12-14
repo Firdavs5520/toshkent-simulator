@@ -150,7 +150,6 @@
 349	bajarildi	PR 89: bog'cha ayvoni, qumdon, arg'imchoq
 1051	bajarildi	PR (notekis yo'lda kuzov silkinishi: tosh yo'l, tuproq, chuqurlar)
 1052	bajarildi	PR (taksi yo'lovchi 75 kg, yuk 600 kg: tezlanish/tormoz/og'ish)
-1049	qisman	PR (yozgi/qishki/eski shina tutishi; almashtirish vulkanizatsiyada keyin)
 1064	bajarildi	tekshirildi: model y=0, og'ish 5 darajagacha cheklangan, ag'darilmaydi
 1065	bajarildi	tekshirildi: model y=0, bordyurda sakramaydi
 1063	bajarildi	tekshirildi: test "parking-speed turn has no slide" (kinematik burilish past tezlikda)
@@ -163,3 +162,10 @@
 1077	qisman	PR (fara/orqa chiroq sinadi, saqlanadi, ta'mir narxida; bamper/oyna/eshik keyin)
 1078	bajarildi	PR (tutun, kuch kamayadi; 15% dan past motor o'chadi, gaz bosib turilsa qayta o't oladi)
 1092	bajarildi	PR (yurganda km+ob-havo bo'yicha oldin bor; endi turgan mashinaga ham har kuni chang)
+1049	bajarildi	PR (shina almashtirish ustaxonada, state.tyres saqlanadi)
+1080	qisman	PR (ko'argich, usta, qismlar; narx kelishish yo'q)
+1081	bajarildi	PR (diagnostika, narx, kutish, SMS)
+1082	qisman	PR (ko'pik+suv, narx taxtasi; navbat yo'q)
+1083	bajarildi	PR (ustaxona burchagida: balans, yamash, narx)
+1099	bajarildi	PR (polirovka yaltirashi)
+1100	bajarildi	PR (ko'targichda ost)

@@ -1100,7 +1100,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 
 1047. [Z] Fizika 4/10 → 7/10: Pacejka shinalar sozlamalari har model uchun (yangi modellar bilan) — HAY (qisman)
 1048. [Q] Har model uchun og'irlik, kuch, uzatmalar, tormoz qiymatlari (CHAR jadvali) — yangi modellar — HAY
-1049. [Q] Shina turi: yozgi, qishki, eski — tutish farqi — HAY (qisman)
+1049. [Q] Shina turi: yozgi, qishki, eski — tutish farqi — HAY (bajarildi)
 1050. [Q] Yo'l qoplamasi bo'yicha tutish (asfalt, tosh, tuproq, ho'l, qor, muz) — HAY (bajarildi)
 1051. [Q] Chuqur va bumplardan o'tganda podveska harakati — HAY (bajarildi)
 1052. [Q] Yuk yoki yo'lovchi soni og'irlikka ta'sir qiladi — HAY (bajarildi)
@@ -1134,10 +1134,10 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1077. [Q] Qismlar shikasti: fara sinadi, bamper osiladi, oyna yoriladi, eshik ochilmaydi — HAY (qisman)
 1078. [Q] Dvigatel shikasti: tutun, kuch kamayadi, o'chib qoladi — HAY (bajarildi)
 1079. [Q] Shina yorilishi va zapaska almashtirish (bor) — animatsiya bilan — HAY (qisman)
-1080. [Q] Ustaxona ichki joyi: mashinani ko'targich, usta, ehtiyot qismlar, narx kelishish — HAY
-1081. [Q] Ustaxonada ta'mir qadamlari: diagnostika, narx, kutish, tayyor SMS — HAY
-1082. [Q] Moyka ichki joyi: navbat, yuvish jarayoni (ko'pik, suv), narx taxtasi — HAY
-1083. [Q] Vulkanizatsiya ichi: shina balanslash, yamash, narx — HAY
+1080. [Q] Ustaxona ichki joyi: mashinani ko'targich, usta, ehtiyot qismlar, narx kelishish — HAY (qisman)
+1081. [Q] Ustaxonada ta'mir qadamlari: diagnostika, narx, kutish, tayyor SMS — HAY (bajarildi)
+1082. [Q] Moyka ichki joyi: navbat, yuvish jarayoni (ko'pik, suv), narx taxtasi — HAY (qisman)
+1083. [Q] Vulkanizatsiya ichi: shina balanslash, yamash, narx — HAY (bajarildi)
 1084. [Q] Benzin shoxobchasi: kolonkaga to'xtash, qopqoq ochish, quyish, kassada to'lash — HAY
 1085. [Q] Metan shoxobchasi: navbat, hammaning tushib turishi (xavfsizlik), quyish — HAY
 1086. [Q] Moy almashtirish (bor) — ustaxonada modellashtirilgan jarayon — HAY (qisman)
@@ -1153,8 +1153,8 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1096. [K] Har shikast turini avtotestda tekshirish (urilish → qism holati → ta'mir) — HAY
 1097. [Q] Benzin turi tanlash (80, 92, 95, metan) — mashinaga mosi — HAY
 1098. [Q] Benzin shoxobchasida yoqilg'i quyuvchi xodim (Toshkentga xos) — HAY
-1099. [Q] Moykada mashina yuvilgandan keyin yaltirash — HAY
-1100. [Q] Ustaxonada mashinaning ostini ko'rish (ko'targichda) — HAY
+1099. [Q] Moykada mashina yuvilgandan keyin yaltirash — HAY (bajarildi)
+1100. [Q] Ustaxonada mashinaning ostini ko'rish (ko'targichda) — HAY (bajarildi)
 
 ## R. Radar, YPX, jarimalar (1101-1112, navbat 5)
 
