@@ -8,6 +8,11 @@ To'liq ro'yxat: production/audit/hisob-2026-12-14.md; sahifa https://claude.ai/a
 Bu fayldagi 1-363 uchun tuzatishlar: 10, 128, 130, 237 qisman; 139 bajarildi; 60 almashtirildi; 47, 175, 224, 242, 251 mobil yoki keyinga (egasi qarori).
 "Bor, lekin sodda" (menyudagi eski tizim, haqiqiy joy va qadamlar yo'q): 33, 51, 87-89, 213-217, 219, 220, 240, 262, 263, 265-267, 269, 272, 274-278, 328, 329, 335-351, 353.
 
+## Haydash, yordamchilar, radarlar (v0.9.18, PR 21)
+- Fizika: scripts/vehicle_dyn.gd (test: tests/unit/vehicle/test_vehicle_dyn.gd). Yordamchilar: scripts/driving_assist.gd, sozlamalar "Haydash". Radarlar: scripts/radars.gd (949 kamera, SMS jarima). HUD: scripts/drive_hud.gd. Rasm testi: `-- --driveshots --osm [--hudonly]`.
+- Bajarildi: yordamchilar 1-8, 16, 19-23, 26-32, 36-39, 50-51, 55, 60-61, 72, 78-88; radarlar 1-4, 6, 9-17, 20-25, 30; mashinalar 15-17, 57-58, 60, 68-70, 146, 150. Qisman: yordamchi 90, radar 18.
+- Keyingi: o'zimiz yasagan mashina modellari (Nexia3, Gentra, Spark, Damas, Malibu2), shikast qismlar bo'yicha, ustaxona/moyka/vulkanizatsiya/avtobazar ichkarisi, sug'urta, o'g'irlash 1-30. Batafsil: /mnt/project-files/status/cars.txt.
+
 ## Tezlik
 - [x] 1. Godot 4.7, Jolt, qotishni yo'qotish (v0.3.0) (v0.3)
 - [x] 2. Kuchsiz noutbuklar uchun "Juda past" rejim (v0.3.0) (v0.3)

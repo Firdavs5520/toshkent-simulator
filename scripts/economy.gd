@@ -210,11 +210,20 @@ func receipt(sum: int, text: String) -> void:
 	st.rep = int(st.rep) - 1
 	st.message("YPX kamera", "📷 %s. Jarima: %s so'm. To'lash muddati: %d-kun (Telefon → Bank)." % [text, UI.fmt(sum), st.day + FINE_DAYS])
 
-func pay_all_fines() -> void:
+## Jarimalar jami: muddati ichida (disc_until) to'lansa 50% chegirma (Radarlar 16).
+func fines_total() -> int:
 	var st = main.state
 	var tot := 0
 	for f in st.unpaid:
-		tot += int(f["sum"])
+		var s := int(f["sum"])
+		if int(st.day) <= int(f.get("disc_until", -1)):
+			s = s / 2
+		tot += s
+	return tot
+
+func pay_all_fines() -> void:
+	var st = main.state
+	var tot := fines_total()
 	if tot <= 0 or st.money < tot:
 		main.hud.toast("Pul yetmaydi" if tot > 0 else "To'lanmagan jarima yo'q", Color(1, 0.6, 0.4))
 		return
