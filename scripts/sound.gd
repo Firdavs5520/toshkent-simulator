@@ -80,6 +80,18 @@ func _buses() -> void:
 		var lp := AudioEffectLowPassFilter.new()
 		lp.cutoff_hz = 20000.0
 		AudioServer.add_bus_effect(a, lp)
+	# menyu ochilganda o'yin dunyosi "shisha ortidan" bo'g'iq eshitiladi
+	for b in ["SFX", "Ambience", "Voice"]:
+		var bi := AudioServer.get_bus_index(b)
+		var has_muf := false
+		for k in AudioServer.get_bus_effect_count(bi):
+			if AudioServer.get_bus_effect(bi, k).resource_name == "muffle":
+				has_muf = true
+		if not has_muf:
+			var mf := AudioEffectLowPassFilter.new()
+			mf.resource_name = "muffle"
+			mf.cutoff_hz = 20000.0
+			AudioServer.add_bus_effect(bi, mf)
 
 func _scan() -> void:
 	for d in ResourceLoader.list_directory(ROOT):
@@ -172,6 +184,7 @@ func _sl_process(d: float) -> void:
 	var talk: bool = (main.story != null and main.story.dialog_open) or (main.cinema != null and main.cinema.busy())
 	_duck = move_toward(_duck, 1.0 if talk else 0.0, d * (3.0 if talk else 1.2))
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Music"), lerpf(0.0, -9.0, _duck))
+	_muffle(d)
 	_t -= d
 	if _t > 0.0:
 		_fade_amb(d)
@@ -203,6 +216,22 @@ func _sl_process(d: float) -> void:
 		lp.cutoff_hz = 900.0 if indoor else (1400.0 if in_car else 20000.0)
 	AudioServer.set_bus_volume_db(a, (-14.0 if indoor else (-5.0 if in_car else 0.0)) + lerpf(0.0, -8.0, _duck))
 	_fade_amb(d)
+
+var _muf := 0.0
+
+## Menyu/pauza ochiq bo'lsa dunyo ovozlari past o'tkazgich bilan bo'g'iladi (0.25 s).
+func _muffle(d: float) -> void:
+	var want := 1.0 if (main.in_game and main.menus != null and main.menus.any_open()) else 0.0
+	if is_equal_approx(_muf, want) and want == 0.0:
+		return
+	_muf = move_toward(_muf, want, d * 4.0)
+	var cut := lerpf(20000.0, 650.0, sqrt(_muf))
+	for b in ["SFX", "Ambience", "Voice"]:
+		var bi := AudioServer.get_bus_index(b)
+		for k in AudioServer.get_bus_effect_count(bi):
+			var e := AudioServer.get_bus_effect(bi, k)
+			if e.resource_name == "muffle":
+				(e as AudioEffectLowPassFilter).cutoff_hz = cut
 
 func _fade_amb(d: float) -> void:
 	for k in _amb:

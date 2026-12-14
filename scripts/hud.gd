@@ -15,6 +15,7 @@ const LineIcons = preload("res://scripts/line_icons.gd")
 const MiniMap = preload("res://scripts/minimap.gd")
 const Lang = preload("res://scripts/lang.gd")
 const Sound = preload("res://scripts/sound.gd")
+const Glass = preload("res://scripts/glass.gd")
 
 const WHITE := Color(0.97, 0.97, 0.95)
 const GOLD := Color(0.96, 0.77, 0.34)
@@ -2058,7 +2059,10 @@ func _big_update() -> void:
 		big_task.text = "%s   [color=#ffffffb0]%s[/color]" % [bt, _route_left()]
 		bigmap.night_k = main.weather.night_factor(main.state.hour)
 		if main.story != null:
-			big_title.text = "  ".join(String(main.story.district(bigmap.pan)).to_upper().split(""))
+			var dn := String(main.story.district(bigmap.pan)).to_upper()
+			# uzun nom o'ng tepadagi vazifa qatoriga tegmasin: kichikroq va zichroq
+			big_title.text = ("  " if dn.length() <= 14 else " ").join(dn.split(""))
+			big_title.add_theme_font_size_override("font_size", 30 if dn.length() <= 14 else 22)
 		big_zoom_l.text = Lang.t("Shahar") if z < 1.6 else (Lang.t("Tuman") if z < 3.5 else Lang.t("Mahalla"))
 	else:
 		big_task.text = ("%s\n[color=#9fdcff]%s[/color]" if STYLE == "shisha" else "%s\n[color=#8a3a1a]%s[/color]") % [_task_bb(_last_task, "#9fdcff" if STYLE == "shisha" else "#1d4f8a")[0] if _last_task != "" else Lang.t("Hozircha vazifa yo'q"), main.nav_text()]
@@ -2393,6 +2397,10 @@ func refresh() -> void:
 	var mi := int((st.hour - h) * 60.0)
 	clock_l.text = "%02d:%02d" % [h, mi]
 	day_l.text = str(st.day)
+	if STYLE == "shisha" and main.menus:
+		# ob-havo + soat + harorat bitta qatorda (50-maslahat)
+		day_l.text = "%d°" % main.menus._temp()
+		day_l.visible = true
 	wx.w = String(main.weather.weather)
 	wx.night = main.weather.night_factor(st.hour) > 0.5
 	wx.queue_redraw()
@@ -2491,9 +2499,61 @@ func _process(delta: float) -> void:
 	_sl_process(delta)
 	SpikeLog.end()
 
+## Saqlanmoqda belgisi (98-maslahat): o'ng tepada kichik muzli nuqta 1.4 s yonib-o'chadi.
+var _save_dot: Control
+func saving_dot() -> void:
+	if _save_dot == null:
+		_save_dot = Glass.row(8)
+		_save_dot.add_child(Glass.IceDot.new("save", 22.0))
+		_save_dot.add_child(Glass.lbl(Lang.t("Saqlandi"), 13, 500, Glass.SUB))
+		UI.anchor(_save_dot, 1, 0, 1, 0, -150, 28, -28, 52)
+		add_child(_save_dot)
+	_save_dot.modulate.a = 0.0
+	var tw := _save_dot.create_tween()
+	tw.tween_property(_save_dot, "modulate:a", 1.0, 0.2)
+	tw.tween_property(_save_dot, "modulate:a", 0.45, 0.35)
+	tw.tween_property(_save_dot, "modulate:a", 1.0, 0.35)
+	tw.tween_property(_save_dot, "modulate:a", 0.0, 0.5)
+
+## Yangi kun (96-maslahat): markazda 2 s keng harfli kun va hafta kuni, yumshoq so'nadi.
+var _seen_day := -1
+const WEEKD := ["Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma", "Shanba", "Yakshanba"]
+func _check_new_day() -> void:
+	var d := int(main.state.day)
+	if _seen_day < 0:
+		_seen_day = d
+		return
+	if d == _seen_day or bool(main.cinema.get("sleeping")):
+		return
+	_seen_day = d
+	if not visible or main.menus.any_open():
+		return
+	var c := Control.new()
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(c)
+	var stg := Glass.Stage.new()
+	c.add_child(stg)
+	var cap := Glass.cap(Lang.t(WEEKD[(d + 5) % 7]), 13, Glass.ICE)
+	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Glass.place(cap, 0, 430, 1920, 20)
+	stg.add_child(cap)
+	var big := Glass.spaced("%d-%s" % [d, Lang.t("kun")], 56, 200, 0.24)
+	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Glass.place(big, 0, 456, 1920, 80)
+	stg.add_child(big)
+	c.modulate.a = 0.0
+	var tw := c.create_tween()
+	tw.tween_property(c, "modulate:a", 1.0, 0.4)
+	tw.tween_interval(2.0)
+	tw.tween_property(c, "modulate:a", 0.0, 0.6)
+	tw.tween_callback(c.queue_free)
+
 func _sl_process(delta: float) -> void:
 	if map_box == null:
 		return
+	if main.state:
+		_check_new_day()
 	if toast_t > 0.0:
 		toast_t -= delta
 	_snd_t = maxf(0.0, _snd_t - delta)

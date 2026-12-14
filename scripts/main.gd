@@ -20,6 +20,7 @@ const Jobs = preload("res://scripts/jobs.gd")
 const GameState = preload("res://scripts/game_state.gd")
 const Settings = preload("res://scripts/settings.gd")
 const Updater = preload("res://scripts/updater.gd")
+const Glass = preload("res://scripts/glass.gd")
 const Hud = preload("res://scripts/hud.gd")
 const Menus = preload("res://scripts/menus.gd")
 const PlayerCar = preload("res://scripts/player_car.gd")
@@ -392,6 +393,10 @@ func _boot() -> void:
 		_clean_shots()
 	elif "--uishots" in args:
 		_ui_shots()
+	elif "--obzor" in args:
+		_obzor()
+	elif "--mfull" in args:
+		_mfull_shots()
 	elif "--hudshots" in args:
 		_hud_shots()
 	else:
@@ -1315,7 +1320,7 @@ func start_game(slot: int, fresh: bool) -> void:
 ## Intro faqat oddiy o'yinda (sinov va skrinshot rejimlarida emas, `--introshots` bundan mustasno).
 func _intro_allowed() -> bool:
 	var args := OS.get_cmdline_user_args()
-	if "--introshots" in args:
+	if "--introshots" in args or "--obzor" in args:
 		return true
 	for a in args:
 		if String(a).begins_with("--"):
@@ -1348,6 +1353,26 @@ func _save_game_inner() -> void:
 	state.prison = in_prison
 	state.on_foot = mode == "foot"
 	state.save()
+	_save_thumb(int(state.slot))
+	if hud and hud.has_method("saving_dot"):
+		hud.saving_dot()
+
+var last_frame: Image   # menyu ochilishidan oldingi toza kadr (saqlash rasmchasi uchun)
+## Saqlash kartasi uchun kichik rasm (42-maslahat): menyu ochiq bo'lsa, oldingi toza kadr olinadi.
+func _save_thumb(slot: int) -> void:
+	var img: Image = null
+	if menus and menus.any_open():
+		if last_frame == null:
+			return   # menyu ustidagi kadr rasmcha bo'lmasin
+		img = last_frame.duplicate()
+	elif not hud.visible or cinema.active:
+		return
+	elif get_viewport().get_texture():
+		img = get_viewport().get_texture().get_image()
+	if img == null or img.is_empty():
+		return
+	img.resize(384, 216, Image.INTERPOLATE_BILINEAR)
+	img.save_jpg("user://slot%d.jpg" % slot, 0.8)
 
 var _hud_was := true
 func pause(on: bool) -> void:
@@ -1358,6 +1383,7 @@ func pause(on: bool) -> void:
 		var hv: bool = hud.visible
 		hud.visible = false
 		await RenderingServer.frame_post_draw
+		last_frame = get_viewport().get_texture().get_image()
 		_hud_was = hv
 		menus.show_pause()
 	else:
@@ -2249,6 +2275,17 @@ func _ui_shots() -> void:
 			menus.hide_all()
 			cinema.mission_card(4, story.MISSIONS[3], ["Avtobozor", "Tanlash", "Savdolashish", "Hujjat", "Haydash"], 500000)],
 		["10b_mukofot", func(): cinema.reward_card("Birinchi mashina", 500000, 5)],
+		["11_saqlash", func():
+			menus.hide_all()
+			save_game()
+			menus._show("save")],
+		["12_tasdiq", func():
+			menus._show("slots_new")
+			menus._confirm(Lang.t("Bu joyda o'yin bor. Ustidan yozilsinmi?"), func(): pass)],
+		["13_uyqu", func():
+			pause(false)
+			cinema.sleep_card(23.2, 8.0)],
+		["14_yangi_kun", func(): state.day = int(state.day) + 1],
 		["06_bosh_menyu", func():
 			story.box.visible = false
 			story.dialog_open = false
@@ -4109,3 +4146,170 @@ func _perf_guard(delta: float) -> void:
 				env.ssao_enabled = false
 	_pg_step += 1
 	print("PERF guard step ", _pg_step, " fps=", snappedf(fps, 0.1))
+
+## Umumiy ko'rinish videosi (Movie Maker bilan yoziladi, qat'iy FPS):
+## `--write-movie /tmp/obzor/obzor.avi --fixed-fps 30 -- --obzor --osm`
+## Bosh menyu -> yangi o'yin va intro -> dialog, missiya kartasi -> piyoda -> Kobra bilan haydash ->
+## M xarita -> telefon, hujjatlar -> pauza, sozlamalar -> tun -> mukofot -> yakuniy sarlavha.
+func _obzor() -> void:
+	var w := func(sec: float): await get_tree().create_timer(sec).timeout
+	print("OBZOR menu")
+	menus.show_main()
+	await w.call(4.0)
+	var items: Array = []
+	if menus.panel_node:
+		items = menus.panel_node.find_children("*", "Button", true, false).filter(func(b): return b is Glass.Item)
+	for i in mini(4, items.size()):
+		(items[i] as Control).grab_focus()
+		await w.call(1.1)
+	print("OBZOR new game")
+	force_new_start = true
+	start_game(3, true)
+	force_new_start = false
+	state.tut = 5
+	# intro: 13 s ko'rsatamiz, keyin o'tkazib yuboramiz
+	await w.call(13.0)
+	if cinema.intro:
+		cinema.skip()
+	# Jasur bilan suhbat: har 3.2 s keyingi gap
+	for k in 12:
+		await w.call(3.2)
+		if story.dialog_open:
+			story._next()
+		elif k > 1:
+			break
+	print("OBZOR mission card")
+	await w.call(4.6)
+	# piyoda: oldinga yuradi
+	Input.action_press("gas")
+	Input.action_press("run")
+	await w.call(5.0)
+	Input.action_release("run")
+	Input.action_release("gas")
+	await w.call(0.8)
+	print("OBZOR car")
+	gift_first_car(foot.position)
+	foot.position = car.position + car.global_transform.basis.x.normalized() * 2.6 + Vector3(0, 0.2, 0)
+	await w.call(0.4)
+	_try_enter_car(true)
+	await w.call(4.8)
+	await _obzor_drive(12.0)
+	print("OBZOR map")
+	hud.toggle_bigmap()
+	await w.call(4.5)
+	hud.toggle_bigmap()
+	await _obzor_drive(3.0)
+	print("OBZOR phone")
+	menus.toggle_phone()
+	await w.call(4.0)
+	menus._open_app("docs")
+	await w.call(4.5)
+	menus.hide_all()
+	await w.call(0.5)
+	print("OBZOR pause")
+	pause(true)
+	await w.call(5.0)
+	menus.show_settings()
+	await w.call(3.0)
+	menus._set_switch(1)
+	await w.call(2.0)
+	menus._set_switch(4)
+	await w.call(2.0)
+	pause(false)
+	print("OBZOR night")
+	state.hour = 21.3
+	_update_env(true)
+	await _obzor_drive(9.0)
+	cinema.reward_card(Lang.t("Birinchi mashina"), 500000, 5)
+	await _obzor_drive(4.5)
+	Input.action_release("gas")
+	print("OBZOR end")
+	var end := Control.new()
+	end.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var bg := ColorRect.new()
+	bg.color = Color(0.02, 0.03, 0.05)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	end.add_child(bg)
+	var stg := Glass.Stage.new()
+	end.add_child(stg)
+	var t1 := Glass.cap("Toshkent", 16, Glass.ICE)
+	t1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Glass.place(t1, 0, 440, 1920, 24)
+	stg.add_child(t1)
+	var t2 := Glass.spaced("Simulator", 72, 200, 0.24)
+	t2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Glass.place(t2, 0, 470, 1920, 100)
+	stg.add_child(t2)
+	var t3 := Glass.lbl("v" + Updater.VERSION, 16, 500, Glass.SUB)
+	t3.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Glass.place(t3, 0, 590, 1920, 24)
+	stg.add_child(t3)
+	ui_root.add_child(end)
+	end.modulate.a = 0.0
+	create_tween().tween_property(end, "modulate:a", 1.0, 0.8)
+	await w.call(3.5)
+	print("OBZOR done")
+	get_tree().quit()
+
+## Videoda mashinani yo'l bo'ylab haydash: oldindagi yo'l nuqtasiga qarab buriladi, ~45 km/soat.
+func _obzor_drive(sec: float) -> void:
+	var t := 0.0
+	while t < sec:
+		await get_tree().process_frame
+		var dt := get_process_delta_time()
+		t += dt
+		if mode != "car" or not running:
+			continue
+		var p2 := Vector2(car.position.x, car.position.z)
+		var f: Vector3 = car.forward()
+		var ahead := p2 + Vector2(f.x, f.z) * 14.0
+		var tgt := ahead
+		if real_map:
+			var r: Dictionary = city.graph.nearest_road(ahead, 60.0, 1)
+			if not r.is_empty():
+				tgt = r["point"]
+		var des := atan2(tgt.x - p2.x, tgt.y - p2.y)
+		var err := wrapf(des - float(car.heading), -PI, PI)
+		if err > 0.05:
+			Input.action_press("left")
+			Input.action_release("right")
+		elif err < -0.05:
+			Input.action_press("right")
+			Input.action_release("left")
+		else:
+			Input.action_release("left")
+			Input.action_release("right")
+		if float(car.v) < 12.5:
+			Input.action_press("gas")
+		else:
+			Input.action_release("gas")
+	Input.action_release("left")
+	Input.action_release("right")
+
+## M xarita skrinshotlari: butun shahar va 3 ta tuman (preview uchun).
+func _mfull_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 12.0
+	_update_env(true)
+	await get_tree().create_timer(3.0).timeout
+	hud.toggle_bigmap()
+	var pl: Array = poi_list()
+	var lo := Vector2(INF, INF)
+	var hi := -lo
+	for pz in pl:
+		var q: Vector2 = pz["pos"]
+		lo = lo.min(q)
+		hi = hi.max(q)
+	var bm = hud.bigmap
+	var shots := [["M_toliq", (lo + hi) * 0.5, 0.3]]
+	for want in [["markaz", 41.3111, 69.2797], ["chilonzor", 41.2754, 69.2048], ["eski_shahar", 41.3266, 69.2346]]:
+		shots.append(["M_toliq_" + want[0], city._ll(want[1], want[2]), 1.2])
+	for sh in shots:
+		bm.pan = sh[1]
+		bm.zoom = sh[2]
+		bm.queue_redraw()
+		await get_tree().create_timer(2.5).timeout
+		await _shot("/tmp/%s.png" % sh[0])
+		print("MFULL ", sh[0], " ", sh[1])
+	get_tree().quit()

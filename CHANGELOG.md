@@ -1,5 +1,21 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.17 (2026-12-14)
+- Saqlash joylari shisha kartalar: har birida o'yindan kichik rasm, pul va sana. Band joy ustidan yozishdan oldin "Ha / Yo'q" so'raladi.
+- Uxlash: soat millari aylanadi, ertalab "TONG" yozuvi; yangi kun boshlanganda markazda "N-KUN" va hafta kuni.
+- Saqlanganda yuqori o'ngda kichik "Saqlandi" nuqtasi.
+- Yangi kursor: nuqta, bosiladigan joyda zangori halqa.
+- Qulaylik: "Yuqori kontrast" rejimi (oynalar to'qroq, yozuv aniqroq).
+- Soat qatorida havo harorati ham ko'rinadi.
+- Menyu yoki pauza ochilganda shahar ovozi "oyna ortidan" bo'g'iq eshitiladi; ovoz slayderini qo'yganda namuna ovozi chalinadi.
+
+## v0.9.16 (2026-12-14)
+- Ko'chalar: piyoda yo'laklari endi boshqa yo'llarning ustidan o'tmaydi.
+- Ko'chadagi to'xtab turgan mashinalar va harakatdagi transport faqat o'zimizning Kobra.
+- O'zimiz yasagan kiosklar (yozuvlari ikki tomondan to'g'ri o'qiladi), o'z ko'cha chiroqlarimiz, hovlilarda o'rindiqlar va axlat qutilari.
+- Quyosh soyalari yumshoqroq, tez ishlash rejimida ham SSAO o'chirilmaydi.
+- M xarita: uzoqlashtirilganda nomlar ustma-ust tushmaydi (mahalla nomlari yashiriladi), uzun tuman nomi vazifa qatoriga tegmaydi.
+
 ## v0.9.15 (2026-12-14)
 - Butun interfeys bitta shisha uslubida: orqada xira dunyo, to'q shaffof oynalar, ingichka oq belgilar, bitta zangori rang (pul yashil, xavf qizil).
 - Kartalar va oynalarda "Ipak ip" qirrasi: tepasi oq, pastga qarab kartaning rangiga o'tadigan 1 px chiziq, tanlangan karta yorqinroq.

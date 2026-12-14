@@ -673,3 +673,68 @@ func _sl_process(delta: float) -> void:
 				return
 		if menu_mode:
 			fade_to(0.0, 0.8)
+
+## Uyqu (97-maslahat): ekran qorayadi, shisha soat millari kechadan ertalabgacha aylanadi, "TONG" yozuvi.
+var sleeping := false
+func sleep_card(from_h: float, to_h := 8.0, done := Callable()) -> void:
+	sleeping = true
+	var hud_was: bool = main.hud.visible
+	main.hud.visible = false
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(root)
+	var bg := ColorRect.new()
+	bg.color = Color(0.02, 0.03, 0.05)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(bg)
+	var stg := Glass.Stage.new()
+	root.add_child(stg)
+	var clk := _SleepClock.new()
+	clk.h = from_h
+	Glass.place(clk, 960 - 90, 340, 180, 180)
+	stg.add_child(clk)
+	var t := Glass.spaced(Lang.t("Tong"), 48, 200, 0.3)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Glass.place(t, 0, 560, 1920, 70)
+	t.modulate.a = 0.0
+	stg.add_child(t)
+	var sub := Glass.lbl("%02d:00" % int(to_h), 16, 500, Glass.SUB)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Glass.place(sub, 0, 636, 1920, 24)
+	sub.modulate.a = 0.0
+	stg.add_child(sub)
+	var span := fposmod(to_h - from_h, 24.0)
+	root.modulate.a = 0.0
+	var tw := create_tween()
+	tw.tween_property(root, "modulate:a", 1.0, 0.5)
+	tw.tween_method(func(x: float): clk.h = from_h + x; clk.queue_redraw(), 0.0, span, 1.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_callback(func():
+		if done.is_valid():
+			done.call())
+	tw.tween_property(t, "modulate:a", 1.0, 0.4)
+	tw.parallel().tween_property(sub, "modulate:a", 1.0, 0.4)
+	tw.tween_interval(0.9)
+	tw.tween_callback(func():
+		main.hud.visible = hud_was
+		sleeping = false)
+	tw.tween_property(root, "modulate:a", 0.0, 0.7)
+	tw.tween_callback(root.queue_free)
+
+class _SleepClock extends Control:
+	var h := 22.0
+	func _draw() -> void:
+		var c := size / 2.0
+		var r := minf(size.x, size.y) * 0.5 - 2.0
+		draw_circle(c, r, Color(1, 1, 1, 0.05))
+		draw_arc(c, r, 0, TAU, 96, Color(1, 1, 1, 0.35), 1.2, true)
+		for i in 12:
+			var a := TAU * i / 12.0
+			var d := Vector2(sin(a), -cos(a))
+			draw_line(c + d * (r - 10.0), c + d * (r - 4.0), Color(1, 1, 1, 0.5), 1.2, true)
+		var ah := TAU * fmod(h, 12.0) / 12.0
+		var am := TAU * fmod(h, 1.0)
+		draw_line(c, c + Vector2(sin(ah), -cos(ah)) * r * 0.5, Color.WHITE, 2.4, true)
+		draw_line(c, c + Vector2(sin(am), -cos(am)) * r * 0.78, Color(0.62, 0.89, 1.0), 1.6, true)
+		draw_circle(c, 3.5, Color(0.62, 0.89, 1.0))
+
