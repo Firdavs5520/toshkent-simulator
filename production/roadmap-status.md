@@ -2,6 +2,11 @@
 
 Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (egasi 2026-12-12).
 
+## Hisob 2026-12-14 (hamma ro'yxatlar)
+Chatda 12-14 dekabrda tasdiqlangan 53 ta ro'yxat, jami 2 976 band tekshirildi: bajarildi 525 (18%), bor lekin sodda 45, qisman 611, boshlanmagan 1 662, keyinga 32, rad/almashtirildi 36, takror 2, qayta tekshirilmagan 63 (QA 11-73).
+To'liq ro'yxat: production/audit/hisob-2026-12-14.md; sahifa https://claude.ai/artifact/7rzFHZLdqd4pc2HcEq9uVA; reja hujjatida "Hisob" varag'i.
+Bu fayldagi 1-363 uchun tuzatishlar: 10, 128, 130, 237 qisman; 139 bajarildi; 60 almashtirildi; 47, 175, 224, 242, 251 mobil yoki keyinga (egasi qarori).
+"Bor, lekin sodda" (menyudagi eski tizim, haqiqiy joy va qadamlar yo'q): 33, 51, 87-89, 213-217, 219, 220, 240, 262, 263, 265-267, 269, 272, 274-278, 328, 329, 335-351, 353.
 
 ## Tezlik
 - [x] 1. Godot 4.7, Jolt, qotishni yo'qotish (v0.3.0) (v0.3)
@@ -17,7 +22,7 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [ ] 9. Har bir odamning o'z hayoti
 
 ## Mashinalar
-- [x] 10. Har xil 3D mashinalar (v0.7)
+- [~] 10. Har xil 3D mashinalar (v0.7) (14-dek: internetdan olingan mashinalar olib tashlandi, faqat o'zimizning Kobra)
 - [~] 11. Haqiqiy fizika, drift (qisman)
 - [ ] 12. Urilganda pachoqlanish
 - [~] 13. Eshik animatsiyasi (minish-tushish animatsiyasi bor, eshik ochilmaydi)
@@ -81,7 +86,7 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 
 ## Rivojlanish jarayoni
 - [ ] 59. Oylik sinovchilar
-- [ ] 60. Har versiya GitHub Release orqali
+- [o] 60. Har versiya GitHub Release orqali (almashtirildi: Releases o'rniga updates shoxchasi)
 - [ ] 61. PostHog analitikasi
 - [x] 62. Avtomatik xato hisobotlari
 - [ ] 63. Telegram va TikTok'da auditoriya
@@ -153,9 +158,9 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [x] 125. Bir xil uslubdagi menyular (v0.7)
 - [x] 126. Tugma animatsiyalari (v0.5)
 - [x] 127. Haqiqiy telefon interfeysi
-- [ ] 128. Chiroyli xarita
+- [~] 128. Chiroyli xarita (v0.9.14 shisha M-xarita, qisman)
 - [x] 129. Jonli asosiy menyu foni (v0.7)
-- [ ] 130. Yuklanish ekrani rasmlari
+- [~] 130. Yuklanish ekrani rasmlari (qisman, 14-dek hisob)
 - [ ] 131. Tumanlar ovoz foni
 - [ ] 132. Radio stansiyalari
 - [ ] 133. Vaziyatga mos musiqa
@@ -166,7 +171,7 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [x] 136. Rang palitrasi (v0.7)
 - [x] 137. Shriftlar va o'zbek harflari (v0.7)
 - [x] 138. Bir xil burchak va oraliqlar (v0.7)
-- [~] 139. Shishasimon panellar (v0.5 qisman)
+- [x] 139. Shishasimon panellar (v0.5 qisman) (v0.9.15 shisha UI)
 - [x] 140. Silliq oyna animatsiyasi (v0.5)
 - [x] 141. Doira mini-xarita, sog'liq va ochlik (v0.5)
 - [x] 142. Pul, soat, ob-havo (v0.5)
@@ -278,7 +283,7 @@ Belgilar: [x] bajarildi, [~] qisman, [ ] hali, [o] onlayn: hozircha qilinmaydi (
 - [x] 236. Yuk mashinalari va yuk tashish ishi (v0.6)
 
 ## Ijtimoiy
-- [x] 237. Bilyard, nard, shaxmat (v0.6)
+- [~] 237. Bilyard, nard, shaxmat (v0.6) (menyuda faqat zar, shaxmat/billiard yo'q)
 - [~] 238. Kafe va choyxonada suhbat (v0.6 qisman)
 - [x] 239. Sport zal
 - [x] 240. Futbol maydoni va mini-o'yin
