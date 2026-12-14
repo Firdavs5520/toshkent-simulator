@@ -9,3 +9,7 @@
 1044	bajarildi	PR (glb glass doubleSided, Kobra solid glass)
 1008	bajarildi	PR 49 (L 4.48 W 1.66)
 968	qisman	Neksus CREDITS.txt (PR 49)
+326	qisman	BIN: h0-h6 uylar (PR 35/37/51), ko'cha devorlari PR 52
+330	bajarildi	PR 51 (uy: g'isht), devor wall1: paxsa ko'rinadi
+331	qisman	BIN: devor/uy tagida chang-namlik izi (tuz izi hali yo'q)
+337	bajarildi	PR 51 (gaz quvuri + hisoblagich har uyda), darvoza ustidan U-quvur
