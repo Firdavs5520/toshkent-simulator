@@ -427,6 +427,8 @@ func _boot() -> void:
 		_stop_shots()
 	elif "--glass2shots" in args:
 		_glass2_shots()
+	elif "--glass3shots" in args:
+		_glass3_shots()
 	elif "--haggletest" in args:
 		_haggle_test()
 	elif "--metrotest" in args:
@@ -2976,6 +2978,42 @@ func _glass2_shots() -> void:
 	await get_tree().create_timer(0.8).timeout
 	await _shot("/tmp/g2_2.png")
 	print("G2 top ", hud.top_info(), " visible ", hud.top_line.visible)
+	get_tree().quit()
+
+## Shisha 3: mahalla obro'si nuqtalari, kasallik yuragi, xotirjam xato, telefondagi kunlik kartalar: /tmp/g3_N.png
+func _glass3_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 16.5
+	_update_env(true)
+	_exit_car()
+	await get_tree().create_timer(2.5).timeout
+	state.rep = 19
+	await get_tree().create_timer(0.5).timeout
+	state.rep = 21
+	state.sick = 3
+	await get_tree().create_timer(0.3).timeout
+	hud.toast("Pul yetmaydi: 45 000 so'm kerak", Color(1, 0.4, 0.3))
+	await get_tree().create_timer(0.5).timeout
+	await _shot("/tmp/g3_0.png")
+	print("G3 rep row ", hud.rep_row.visible, " lvl ", hud.RepDots.level(int(state.rep)), " heart ", hud.needs["heart"].visible, " scale ", hud.needs["heart"].scale)
+	var ds: Array = econ.ensure_dailies()
+	econ.event(String(ds[1]["kind"]), 1)
+	print("G3 dailies ", ds.map(func(d): return "%s %d/%d" % [d["kind"], int(d["have"]), int(d["need"])]))
+	state.sick = 0
+	menus.toggle_phone()
+	await get_tree().create_timer(1.2).timeout
+	await _shot("/tmp/g3_1.png")
+	# saqlash: yot kalit va obyekt e'tiborsiz qoldiriladi
+	state.save(9)
+	var cf := ConfigFile.new()
+	cf.load(state.path(9))
+	cf.set_value("g", "evil_key", 5)
+	cf.set_value("g", "money", "ko'p")
+	cf.save(state.path(9))
+	var m0: int = int(state.money)
+	state.load_slot(9)
+	print("G3 load money kept ", typeof(state.money) == TYPE_INT, " ", int(state.money) == m0, " dailies ", state.dailies.size())
 	get_tree().quit()
 
 ## Bekat tablosi, jadval, bekatdagi taksichi va avtobus (64, 65): /tmp/stop_N.png

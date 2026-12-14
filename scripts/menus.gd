@@ -1228,6 +1228,51 @@ const APPS := [["map", "Xarita", "X", Color(0.15, 0.6, 0.35)], ["jobs", "Ishlar"
 	["blog", "InstaToshkent", "B", Color(0.9, 0.35, 0.5)], ["food", "Yetkazish", "Y", Color(0.95, 0.45, 0.2)], ["games", "O'yinlar", "?", Color(0.3, 0.3, 0.9)],
 	["ypx", "YPX", "!", Color(0.85, 0.25, 0.25)], ["sozlama", "Sozlamalar", "*", Color(0.4, 0.42, 0.46)]]
 
+## Telefon bosh ekrani: joriy missiya chizig'i + bugungi 3 vazifa kartasi (shisha maslahatlari 65, 94).
+func _phone_today(body: VBoxContainer) -> void:
+	var st = main.state
+	body.add_child(Glass.gap(10))
+	var m: Dictionary = main.story.current() if main.story != null else {}
+	if not m.is_empty():
+		var mp := Glass.Pane.new(Vector2(14, 10), Color(1, 1, 1, 0.06), 16.0, 4.0, Glass.ICE)
+		var mr := Glass.row(10)
+		mr.add_child(Glass.Ico.new("flag", 18.0, Glass.ICE))
+		var mc := Glass.col(2)
+		mc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mc.add_child(Glass.cap(Lang.t("Missiya").to_upper(), 10, Glass.ICE))
+		var ml := Glass.lbl(Lang.t(String(m.get("t", ""))), 14, 600)
+		ml.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		ml.clip_text = true
+		mc.add_child(ml)
+		mr.add_child(mc)
+		mp.add_child(mr)
+		body.add_child(mp)
+	var dr := Glass.row(8)
+	for d in main.econ.ensure_dailies():
+		var have := int(d["have"])
+		var need := maxi(1, int(d["need"]))
+		var done := have >= need
+		var dp := Glass.Pane.new(Vector2(10, 10), Color(1, 1, 1, 0.05 if not done else 0.08), 14.0, 4.0, Glass.MONEY if done else Glass.ICE)
+		dp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		dp.tooltip_text = "%s · %s so'm" % [Lang.t(String(d["text"])), UI.fmt(main.econ.price(int(d["reward"])))]
+		var dc := Glass.col(6)
+		var top := Glass.row(6)
+		top.add_child(Glass.Ico.new("check" if done else String(main.econ.DAILY_ICON.get(String(d["kind"]), "star")), 18.0, Glass.MONEY if done else Color.WHITE))
+		var pl := Glass.lbl("%d/%d" % [mini(have, need), need], 12, 600, Glass.MONEY if done else Glass.SUB)
+		pl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		top.add_child(pl)
+		dc.add_child(top)
+		var tl := Glass.lbl(Lang.t(String(d["text"])), 11, 500, Color(1, 1, 1, 0.78))
+		tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		tl.max_lines_visible = 2
+		tl.custom_minimum_size = Vector2(60, 30)
+		dc.add_child(tl)
+		dc.add_child(Glass.Bar.new(float(have) / float(need), Glass.MONEY if done else Glass.ICE))
+		dp.add_child(dc)
+		dr.add_child(dp)
+	body.add_child(dr)
+
 func _squircle(c: Color, r := 16) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = c
@@ -1303,6 +1348,7 @@ func _phone() -> void:
 		var dl := Glass.lbl("%s · %d-kun · %d°" % [Lang.t(WEEK[(int(st.day) + 5) % 7]), int(st.day), _temp()], 13, 500, Glass.SUB)
 		dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		body.add_child(dl)
+		_phone_today(body)
 		# oxirgi xabar: bitta shisha karta
 		var last: Array = []
 		if main.hud.get("diary") != null:

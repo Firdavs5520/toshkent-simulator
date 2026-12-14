@@ -37,7 +37,16 @@ const DAILY_TASKS := [
 	["eat", 2, "2 marta ovqatlaning", 40000],
 	["km", 15, "15 km yo'l yuring", 80000],
 	["fuel", 1, "Mashinaga yoqilg'i quying", 30000],
+	["eat_osh", 1, "Choyxonada osh yeng", 35000],
+	["wash", 1, "Mashinani yuvdiring", 30000],
+	["photo", 2, "Shahardan 2 ta surat oling", 40000],
+	["haggle", 1, "Bozorda savdolashing", 30000],
+	["gym", 1, "Sport zalida shug'ullaning", 40000],
+	["job", 1, "Bitta ishni oxiriga yetkazing", 60000],
 ]
+## Kunlik vazifa belgilari (telefondagi kartalar uchun)
+const DAILY_ICON := {"taxi": "taxi", "delivery": "bag", "eat": "food", "km": "route", "fuel": "fuel", "eat_osh": "tea",
+	"wash": "car", "photo": "camera", "haggle": "cart", "gym": "health", "job": "flag"}
 
 var main
 var _last_day := -1
@@ -112,23 +121,38 @@ func _new_day() -> void:
 	if int(st.fine_day) < st.day - 1:
 		_achieve("clean")
 
-func _new_daily_task() -> void:
+func _new_daily_task(quiet := false) -> void:
 	var st = main.state
-	var t: Array = DAILY_TASKS[(st.day * 7 + 3) % DAILY_TASKS.size()]
-	st.daily = {"kind": t[0], "need": t[1], "have": 0, "text": t[2], "reward": t[3], "day": st.day}
-	st.message("Kundalik vazifa", "%s. Mukofot: %s so'm." % [t[2], UI.fmt(price(int(t[3])))])
+	# har kuni 3 xil vazifa (kun raqamidan, tasodifsiz: saqlab-yuklash natijani o'zgartirmaydi)
+	var list: Array = []
+	var n := DAILY_TASKS.size()
+	var i0 := (int(st.day) * 7 + 3) % n
+	for k in 3:
+		var t: Array = DAILY_TASKS[(i0 + k * 4) % n]
+		list.append({"kind": t[0], "need": t[1], "have": 0, "text": t[2], "reward": t[3], "day": st.day})
+	st.dailies = list
+	st.daily = list[0]
+	if not quiet:
+		st.message("Kundalik vazifa", "Bugun 3 ta vazifa: telefon ekranida. Har biriga mukofot bor.")
+
+## Eski saqlanganlar uchun: bugungi 3 vazifa bo'lmasa jim yaratadi.
+func ensure_dailies() -> Array:
+	var st = main.state
+	if st.dailies.size() != 3 or int((st.dailies[0] as Dictionary).get("day", -1)) != int(st.day):
+		_new_daily_task(true)
+	return st.dailies
 
 ## Kundalik vazifa va yutuqlar uchun hodisa.
 func event(kind: String, n := 1) -> void:
 	var st = main.state
-	if st.daily.is_empty():
-		return
-	if st.daily["kind"] == kind and int(st.daily["have"]) < int(st.daily["need"]):
-		st.daily["have"] = int(st.daily["have"]) + n
-		if int(st.daily["have"]) >= int(st.daily["need"]):
-			var r := price(int(st.daily["reward"]))
-			st.add_money(r, "Sovg'a: kundalik vazifa")
-			main.hud.toast("Kundalik vazifa bajarildi! +%s so'm" % UI.fmt(r), Color(0.4, 1, 0.5))
+	for d in ensure_dailies():
+		if d["kind"] == kind and int(d["have"]) < int(d["need"]):
+			d["have"] = int(d["have"]) + n
+			if int(d["have"]) >= int(d["need"]):
+				var r := price(int(d["reward"]))
+				st.add_money(r, "Sovg'a: kundalik vazifa")
+				main.hud.toast("Kundalik vazifa bajarildi! +%s so'm" % UI.fmt(r), Color(0.4, 1, 0.5))
+	st.daily = st.dailies[0]
 	if kind == "eat_osh":
 		st.stats["osh"] = int(st.stats.get("osh", 0)) + 1
 		if int(st.stats["osh"]) >= 5:

@@ -29,6 +29,7 @@ const MUTED := Color(0.75, 0.8, 0.9)
 const BRICK := Color(0.66, 0.33, 0.22)
 const DOME := Color(0.13, 0.5, 0.78)
 const AMBER := Color(1.0, 0.78, 0.16)
+const CALM := Color(1.0, 0.84, 0.6)    # xotirjam xato: iliq och sariq, qizil emas
 const CREAM := Color(0.98, 0.94, 0.84)
 const INKB := Color(0.3, 0.19, 0.1)
 const PAPER := Color(0.95, 0.9, 0.78, 0.98)
@@ -476,6 +477,33 @@ class Need extends Control:
 		draw_arc(c, 18.0, -PI / 2.0, -PI / 2.0 + TAU, 40, Color(1, 1, 1, 0.14), 3.0, true)
 		draw_arc(c, 18.0, -PI / 2.0, -PI / 2.0 + TAU * clampf(v, 0.0, 1.0), 40, col, 3.0, true)
 		UI.draw_icon(self, kind, c, 20.0, WHITE if not low else col)
+
+## Mahalla obro'si: 5 nuqta (shisha maslahati 93). Manfiy obro' = qizil halqalar.
+class RepDots extends Control:
+	const STEPS := [0, 8, 20, 35, 55]
+	var rep := 0
+	var pulse := 0.0
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		custom_minimum_size = Vector2(60, 22)
+	static func level(r: int) -> int:
+		var n := 0
+		for t in STEPS:
+			if r >= t:
+				n += 1
+		return n
+	func _draw() -> void:
+		var n := level(rep)
+		var y := size.y * 0.5
+		for i in 5:
+			var c := Vector2(5.0 + i * 12.0, y)
+			if rep < 0:
+				draw_arc(c, 3.6, 0, TAU, 16, Color(RED, 0.8), 1.2, true)
+			elif i < n:
+				var r := 3.6 + (2.0 * pulse if i == n - 1 else 0.0)
+				draw_circle(c, r, Color(ICE, 0.95))
+			else:
+				draw_arc(c, 3.6, 0, TAU, 16, Color(1, 1, 1, 0.35), 1.2, true)
 
 ## Mashina shikastlanish siluyeti (shisha maslahati 51): yuqoridan ko'rinish, zarba tushgan tomon yonadi.
 ## Zarbadan keyin 3 s ko'rinadi; sog'lig'i 60% dan past bo'lsa xira holda turadi.
@@ -1120,6 +1148,13 @@ var _still_t := 0.0
 var _fade := 1.0
 var _dlg_fade := 1.0
 var _beat_t := 0.0
+var rep_row: HBoxContainer
+var rep_dots: RepDots
+var _rep_t := 0.0
+var _last_rep := -99999
+var _last_sick := -1
+var _low_warned := false
+var _beat_ph := 0.0
 var _snd_t := 0.0
 var _last_money := -1
 var _street_t := 0.0
@@ -1339,6 +1374,15 @@ func _build_shisha(m, city) -> void:
 	day_l = lbl("", 14, "body", Color(1, 1, 1, 0.6))
 	day_l.visible = false
 	clock_row.add_child(day_l)
+	rep_row = HBoxContainer.new()
+	rep_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rep_row.add_theme_constant_override("separation", 6)
+	rep_row.visible = false
+	info.add_child(rep_row)
+	rep_row.add_child(Icon.new("home", WHITE, 20.0))
+	rep_dots = RepDots.new()
+	rep_dots.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	rep_row.add_child(rep_dots)
 	# chap tepa: faqat o'rgatish maslahati (kontekstli)
 	help_box = FrostPanel.new(Vector4(22, 12, 22, 12), Color(0.047, 0.07, 0.1, 0.4), 22.0)
 	UI.anchor(help_box, 0, 0, 0, 0, SM - 8, SM - 8, SM + 400, SM + 120)
@@ -2222,6 +2266,56 @@ func _diary_add(kind: String, who: String, t: String) -> void:
 	if diary.size() > 12:
 		diary.pop_front()
 
+## Obro' o'zgarsa 4 s nuqtalar ko'rinadi, yangi nuqta bir zum kattalashadi.
+func _rep_update() -> void:
+	if rep_dots == null:
+		return
+	var r := int(main.state.rep)
+	var dt := get_process_delta_time()
+	_rep_t = maxf(0.0, _rep_t - dt)
+	if r != _last_rep:
+		if _last_rep != -99999:
+			_rep_t = 4.0
+			if RepDots.level(r) > RepDots.level(_last_rep):
+				rep_dots.pulse = 1.0
+		_last_rep = r
+		rep_dots.rep = r
+	if rep_dots.pulse > 0.0:
+		rep_dots.pulse = maxf(0.0, rep_dots.pulse - dt * 2.0)
+	if rep_row.visible:
+		rep_dots.queue_redraw()
+
+## Kasallik va kam sog'liq uchun xotirjam tibbiy eslatmalar (bir marta).
+func _health_alerts(health: float, in_car: bool) -> void:
+	var sk := int(main.state.sick)
+	if _last_sick < 0:
+		_last_sick = sk
+	elif sk > _last_sick:
+		toast(Lang.t("Shamolladingiz: dorixona yoki poliklinikaga boring. Telefon → Shifo."), Color(0.62, 0.88, 1.0))
+	_last_sick = sk
+	var low: bool = (float(main.cur_health()) / 100.0 if in_car else health) < 0.25
+	if low and not _low_warned and not in_car:
+		toast(Lang.t("Sog'lig'ingiz past. 103 ga qo'ng'iroq qiling yoki kasalxonaga boring."), Color(0.62, 0.88, 1.0))
+	_low_warned = low
+
+## Jarohat og'ir bo'lsa yurak urishi eshitiladi (urish paytiga mos).
+func _heart_sound(hurt: float) -> void:
+	var ph := fmod(_beat_t * 1.25, 1.0)
+	if hurt > 0.45 and ph < _beat_ph and not bigmap.visible:
+		Sound.ui("heartbeat", lerpf(-16.0, -7.0, clampf((hurt - 0.45) / 0.55, 0.0, 1.0)))
+	_beat_ph = ph
+
+## Xato xabarimi (pul yetmaydi, yopiq...): xavf emas, shuning uchun xotirjam ko'rsatiladi (shisha maslahati 98).
+static func calm_error(t: String) -> bool:
+	var lo := t.to_lower()
+	for w in ["politsiya", "qidiruv", "jarima", "yong'in", "xavf", "radar"]:
+		if w in lo:
+			return false
+	for w in ["yetmaydi", "yetarli emas", "kerak", "mumkin emas", "yopiq", "ochiq emas", "topilmadi", "bo'lmaydi", "yo'q", "avval "]:
+		if w in lo:
+			return true
+	return false
+
 func toast(t: String, color := UI.NEON) -> void:
 	toast_l.text = t
 	toast_t = 3.5
@@ -2232,6 +2326,9 @@ func toast(t: String, color := UI.NEON) -> void:
 	if color.r > 0.9 and color.g < 0.6:
 		kind = "warn"
 		ic = RED
+		if calm_error(t):
+			kind = "calm"
+			ic = CALM
 	elif color.b > 0.9 and color.g < 0.9:
 		ic = BLUE
 	if "so'm" in t and ("+" in t or "sovg'a" in t.to_lower()):
@@ -2242,7 +2339,7 @@ func toast(t: String, color := UI.NEON) -> void:
 		ic = MUTED
 	elif t.begins_with("Vazifa") or t.begins_with("Missiya"):
 		kind = "flag"
-	elif t.find(": ") > 0 and t.find(": ") < 22:
+	elif t.find(": ") > 0 and t.find(": ") < 22 and kind != "calm":
 		kind = "sms"
 		who = t.substr(0, t.find(": "))
 		t = t.substr(t.find(": ") + 2)
@@ -2258,6 +2355,9 @@ func toast(t: String, color := UI.NEON) -> void:
 			_snd_t = 0.8
 		elif kind == "warn":
 			Sound.ui("ui_error", -12.0)
+			_snd_t = 0.8
+		elif kind == "calm":
+			Sound.ui("ui_back", -14.0)
 			_snd_t = 0.8
 	if STYLE == "shisha":
 		_toast_shisha(kind, who, t)
@@ -2309,8 +2409,8 @@ func _toast_shisha(kind: String, who: String, t: String) -> void:
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 10)
 	item.add_child(hb)
-	var ic: String = {"sms": "chat", "talk": "chat", "coin": "coin", "warn": "warn", "flag": "flag"}.get(kind, "info")
-	var col := RED if kind == "warn" else (GREEN if kind == "coin" else WHITE)
+	var ic: String = {"sms": "chat", "talk": "chat", "coin": "coin", "warn": "warn", "flag": "flag", "calm": "info"}.get(kind, "info")
+	var col := RED if kind == "warn" else (GREEN if kind == "coin" else (CALM if kind == "calm" else WHITE))
 	hb.add_child(Icon.new(ic, col, 20.0))
 	if who != "":
 		hb.add_child(lbl(who, 15, "bold", WHITE))
@@ -2564,18 +2664,27 @@ func refresh() -> void:
 	var energy := float(st.energy) / 100.0
 	var food := float(st.hunger) / 100.0
 	var vals := {"heart": health, "pillow": energy, "piyola": food}
+	var beat := pow(maxf(0.0, sin(_beat_t * TAU * 1.25)), 6.0)
 	for k in needs:
 		var n: Need = needs[k]
 		n.v = vals[k]
-		n.visible = vals[k] < 0.35
+		n.visible = vals[k] < 0.35 or (k == "heart" and int(st.sick) > 0)
+		if k == "heart":
+			# kasallik/jarohat: yurak belgisi urib turadi (shisha maslahati 90)
+			var pul := beat * (0.16 if (health < 0.45 or int(st.sick) > 0) else 0.0)
+			n.pivot_offset = n.size * 0.5
+			n.scale = Vector2.ONE * (1.0 + pul)
 		n.queue_redraw()
+	_health_alerts(health, in_car)
+	_rep_update()
 	# sog'liq kam: ranglar oqaradi, yurak urishi; charchoq/ochlik: chetlar qorayadi
 	var hurt := clampf((0.45 - health) / 0.45, 0.0, 1.0) if not in_car else 0.0
 	var tired := maxf(clampf((0.25 - energy) / 0.25, 0.0, 1.0), clampf((0.18 - food) / 0.18, 0.0, 1.0) * 0.6)
 	var em := edge.material as ShaderMaterial
 	em.set_shader_parameter("hurt", hurt)
 	em.set_shader_parameter("tired", tired)
-	em.set_shader_parameter("beat", pow(maxf(0.0, sin(_beat_t * TAU * 1.25)), 6.0))
+	em.set_shader_parameter("beat", beat)
+	_heart_sound(hurt)
 	edge.visible = (hurt > 0.01 or tired > 0.01) and not bigmap.visible
 	var night: float = main.weather.night_factor(st.hour)
 	if map_tex != null:
@@ -2590,6 +2699,8 @@ func refresh() -> void:
 		street_box.visible = hs.get("hud_map", true) and (not ctx or still or _street_show > 0.0)
 		if ctx:
 			money_row.visible = _add_t > 0.0 or still
+			if rep_row:
+				rep_row.visible = _rep_t > 0.0 or still
 			clock_row.visible = still
 			task_panel.visible = raw != "" and (_task_t > 0.0 or still or (STYLE == "shisha" and main.target != null))
 		else:

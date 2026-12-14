@@ -130,6 +130,23 @@ class Ico extends Control:
 	func _draw() -> void:
 		LineIcons.draw(self, kind, size / 2.0, minf(size.x, size.y), col, wt)
 
+## Ingichka progress chizig'i: xira asos, rangli to'ldirish, oxirida yumaloq uch.
+class Bar extends Control:
+	var v := 0.0
+	var col := ICE
+	func _init(val := 0.0, c := ICE, h := 3.0) -> void:
+		v = clampf(val, 0.0, 1.0)
+		col = c
+		custom_minimum_size = Vector2(0, h)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		var h := size.y
+		var y := h * 0.5
+		draw_line(Vector2(h * 0.5, y), Vector2(size.x - h * 0.5, y), Color(1, 1, 1, 0.12), h, true)
+		if v > 0.001:
+			var x := lerpf(h * 0.5, size.x - h * 0.5, v)
+			draw_line(Vector2(h * 0.5, y), Vector2(x, y), col, h, true)
+
 ## Muzli doira ichida to'q belgi (vazifa belgisi).
 class IceDot extends Control:
 	var kind := "flag"
