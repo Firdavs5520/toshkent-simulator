@@ -123,6 +123,11 @@ func put_gate(batch: Batch, a: Vector2, b: Vector2, ht: float, col: Color, gate_
 	# darvoza ayvoni (32): har ikkinchi-uchinchi darvoza ustida kichik tunuka soyabon, o'ymakor kronshteynlarda
 	if meshes.has("mh/gcanopy") and hf(seed_v, 38) < 0.45:
 		batch.put("mh/gcanopy", Transform3D(Basis(x3 * (gw / 2.2), Vector3.UP, z3), Vector3(mid.x, gh, mid.y)), Color(1, 1, 1, hf(seed_v, 39)))
+	# ko'chadagi gaz quvuri darvoza ustidan U bo'lib o'tadi (devor quvuri bilan bir balandlikda)
+	if meshes.has("mh/gasu") and hf(seed_v, 40) < 0.85:
+		var gy := 2.2 * ht / 2.6
+		var cm := (a + b) * 0.5
+		batch.put("mh/gasu", Transform3D(Basis(x3 * (L / 3.0), Vector3.UP * (gh + 0.6 - gy), z3), Vector3(cm.x, gy, cm.y)), Color(1, 1, 1, 0))
 	var pc := Color(col.r, col.g, col.b, 0.5)
 	var pb := Basis(x3, Vector3.UP * ((ht + 0.35) / 2.6), z3)
 	for e in [(a + b) * 0.5 - Vector2(x3.x, x3.z) * (L * 0.5 - 0.2), (a + b) * 0.5 + Vector2(x3.x, x3.z) * (L * 0.5 - 0.2)]:
@@ -164,6 +169,29 @@ const HOUSE_LO := 260.0       # undan nari eng yengil "_far" quti (~40 uchburcha
 const HOUSE_PAINT := [Color(1.0, 0.99, 0.96), Color(0.98, 0.93, 0.84), Color(0.86, 0.92, 0.98), Color(0.9, 0.96, 0.9),
 	Color(1.0, 0.92, 0.76), Color(0.96, 0.95, 0.92), Color(0.78, 0.88, 0.97), Color(0.84, 0.95, 0.88),
 	Color(0.95, 0.84, 0.62), Color(0.97, 0.97, 0.88), Color(1.0, 0.86, 0.7), Color(0.93, 0.9, 0.86)]
+
+## Ko'cha devori bo'lagi a..b (hovli devori, mh/wall*): balandlik ht, rang col (instance bo'yoq).
+## street: devordan ko'cha tomonga birlik vektor (gaz quvuri, chang izi shu tomonda); ZERO = ichki devor.
+func put_wall(batch: Batch, a: Vector2, b: Vector2, ht: float, col: Color, seed_v: int, street: Vector2) -> bool:
+	if not meshes.has("mh/wall0"):
+		return false
+	var L := a.distance_to(b)
+	if L < 0.2:
+		return false
+	var d := (b - a) / L
+	var z3 := Vector3(-d.y, 0, d.x)
+	var v := 3
+	if street != Vector2.ZERO:
+		if z3.dot(Vector3(street.x, 0, street.y)) < 0.0:
+			z3 = -z3
+			d = -d
+		v = h32(seed_v, 51) % 3
+	var mid := (a + b) * 0.5
+	batch.set_cell(mid)
+	var t := Transform3D(Basis(Vector3(d.x, 0, d.y) * ((L + 0.1) / 3.0), Vector3.UP * (ht / 2.6), z3), Vector3(mid.x, 0, mid.y))
+	batch.put("mh/wall%d" % v, t, Color(col.r, col.g, col.b, hf(seed_v, 52)))
+	return true
+
 
 ## Mahalla uyini OBB ga ([cx, cz, ang, L, W]) joylaydi. street: uy markazidan ko'chaga tomon (ayvon teskari tomonda).
 ## two = ikki qavatli. Model izga sig'masa (juda kichik yoki cho'ziq) false: xarita o'z prizmasini quradi.
