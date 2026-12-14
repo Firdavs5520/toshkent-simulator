@@ -1091,6 +1091,8 @@ func _far_lod() -> void:
 		var poly := P(b[0])
 		var o: Array = b[6]
 		var c := Vector2(float(o[0]), float(o[1]))
+		if shx_only and not play_rect.grow(40.0).has_point(c):
+			continue
 		var k := "%d,%d" % [floori(c.x / FAR_CELL), floori(c.y / FAR_CELL)]
 		if not per.has(k):
 			per[k] = [_Mesh.new(), _Mesh.new()]
@@ -1102,7 +1104,7 @@ func _far_lod() -> void:
 		var col := _tint(int(b[1]), int(b[5])) * Color(0.92, 0.92, 0.92)
 		(per[k][0] as _Mesh).prism(sh, 0.0, h - 0.4, col, 12.0, 12.0)
 	for e in graph.edge_count():
-		if graph.e_rank[e] < 3:
+		if graph.e_rank[e] < 3 or graph.e_out(e):
 			continue
 		var line: PackedVector2Array = graph.e_pts[e]
 		var mid: Vector2 = RoadGraph.sample(line, graph.e_len[e] * 0.5)[0]
@@ -1259,6 +1261,11 @@ func _collect_done() -> void:
 func _merge_tile(node: Node3D, defer_col := false) -> void:
 	_lamp_pts.append_array(node.get_meta("lamps", []))
 	tree_points.append_array(node.get_meta("trees", []))
+	for tp: Vector2 in node.get_meta("trees", []):
+		var tk := Vector2i(floori(tp.x / 16.0), floori(tp.y / 16.0))
+		if not _tree_grid.has(tk):
+			_tree_grid[tk] = []
+		(_tree_grid[tk] as Array).append(tp)
 	for m in ["trees", "lamps"]:
 		if node.has_meta(m):
 			node.remove_meta(m)
@@ -1267,6 +1274,16 @@ func _merge_tile(node: Node3D, defer_col := false) -> void:
 
 
 var _col_queue: Array = []
+var _tree_grid := {}     # 16 m katak -> daraxt tanalari (yuklangan plitkalar)
+
+## p dan r ichida daraxt tanasi bormi (to'xtagan mashinalar daraxt ichida turmasin).
+func tree_near(p: Vector2, r: float) -> bool:
+	for cx in range(floori((p.x - r) / 16.0), floori((p.x + r) / 16.0) + 1):
+		for cy in range(floori((p.y - r) / 16.0), floori((p.y + r) / 16.0) + 1):
+			for tp: Vector2 in _tree_grid.get(Vector2i(cx, cy), []):
+				if tp.distance_squared_to(p) < r * r:
+					return true
+	return false
 
 func _attach_faces(node: Node3D) -> void:
 	var faces: PackedVector3Array = node.get_meta("faces", PackedVector3Array())
@@ -1295,6 +1312,8 @@ func _fill_tile(node: Node3D, k: String) -> void:
 	var td: Dictionary = doc["tiles"].get(k, {})
 	if td.is_empty():
 		return
+	if shx_only:
+		td = _clip_tile(td)
 	_tile_roads(node, k, td.get("e", []), td.get("j", []))
 	_tile_buildings(node, td.get("b", []))
 	_tile_trees(node, k, td)
@@ -3280,7 +3299,9 @@ func _tile_walls(node: Node3D, k: String, lines: Array) -> void:
 		var line_ri := PackedInt32Array()   # har bo'lak qaysi asl chiziq qismidan (ko'cha tomoni shu qism uchun bir marta)
 		for ri in raw.size() - 1:
 			var sl := raw[ri].distance_to(raw[ri + 1])
-			var ns := maxi(1, roundi(sl / 3.0))
+			# yaratilgan mahalla devorlarida ba'zan km lik sakrash bor (build_city chiziq yig'ish xatosi): bo'lmaymiz,
+			# pastda L > 20 bo'lagi tashlanadi (yo'lni kesib o'tgan kulrang devor shundan edi)
+			var ns := 1 if kind == "mwall" and sl > 80.0 else maxi(1, roundi(sl / 3.0))
 			for si in ns:
 				line.append(raw[ri].lerp(raw[ri + 1], float(si) / ns))
 				line_ri.append(ri)
@@ -3299,7 +3320,7 @@ func _tile_walls(node: Node3D, k: String, lines: Array) -> void:
 			var L := a.distance_to(b)
 			var mid := (a + b) * 0.5
 			acc += L
-			if L < 0.2 or tile_key(mid) != k:
+			if L < 0.2 or L > 20.0 or tile_key(mid) != k:
 				continue
 			var ang := atan2(b.y - a.y, b.x - a.x)
 			var A := Vector3(a.x, 0, a.y); var B := Vector3(b.x, 0, b.y)
@@ -4223,6 +4244,9 @@ const PLAZAS := [
 	{"id": "shayxontohur", "c": Vector2(1735.6, 1321.0), "core": 22.0, "r": 30.0},
 	{"id": "yunusxon", "c": Vector2(1865.4, 1325.8), "core": 14.0, "r": 19.0},
 ]
+## To'g'ri burchakli maydonlar: Hast Imom maydoni (masjid oldi, Muyi Muborak, Tilla Shayx, Barakxon orasida).
+## Ichidagi kichik OSM park bo'laklari maysa orolchalari bo'lib qoladi.
+const PLAZA_RECTS := [{"id": "hast_imom", "r": Rect2(3240.0, 2870.0, 230.0, 130.0)}]
 ## Shayxontohur majmuasi ichidagi piyoda yo'lak (maqbaralar orasida).
 const PLAZA_WALKS := [[Vector2(1735.6, 1321.0), Vector2(1865.4, 1325.8), 4.5]]
 
@@ -4300,6 +4324,8 @@ func _build_plazas() -> void:
 		mi.transform = Transform3D(Basis(Vector3.UP, atan2(dvec.x, dvec.y)), Vector3((a.x + b.x) * 0.5, y - 0.015, (a.y + b.y) * 0.5))
 		root.add_child(mi)
 		_hide_buildings_along(a, b, float(w[2]) * 0.5)
+	for pr in PLAZA_RECTS:
+		_plaza_rect(root, pr["r"], bench_xf, lamp_xf)
 	for s in StreetKit.bench():
 		_mm(root, bench_xf, s[0], s[1], true)
 	var lamp: Array = StreetKit.street_lamp()
@@ -4737,3 +4763,100 @@ void fragment() {
 		mi.transform = Transform3D(bs, Vector3(mid.x, 39.0, mid.y))
 		mi.name = "DistrictHaze%d" % i
 		add_child(mi)
+
+
+## Ko'pburchak yuzasi (y balandlikda, tepaga qaragan).
+func _flat_poly(poly: PackedVector2Array, y: float, mt: Material) -> MeshInstance3D:
+	var idx := Geometry2D.triangulate_polygon(poly)
+	if idx.is_empty():
+		return null
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for t in range(0, idx.size(), 3):
+		var a := poly[idx[t]]; var b := poly[idx[t + 1]]; var c := poly[idx[t + 2]]
+		if (b - a).cross(c - a) < 0.0:
+			var tmp := b; b = c; c = tmp
+		for q in [a, b, c]:
+			st.set_normal(Vector3.UP)
+			st.add_vertex(Vector3(q.x, y, q.y))
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mt
+	return mi
+
+
+## Hast Imom maydoni: hamma OSM maydonlari ustidan tosh plita, ichidagi kichik park bo'laklari maysa orolcha
+## (g'isht hoshiyali), har orolcha atrofida o'rindiqlar, maydon cheti bo'ylab 24 m da chiroqlar.
+func _plaza_rect(root: Node3D, R: Rect2, bench_xf: Array, lamp_xf: Array) -> void:
+	var y := Y_AREA + 0.035
+	var rp := PackedVector2Array([R.position, Vector2(R.end.x, R.position.y), R.end, Vector2(R.position.x, R.end.y)])
+	var pv := _flat_poly(rp, y, plaza_mat)
+	if pv:
+		root.add_child(pv)
+	var lawn: Material = area_mats.get("park", plaza_mat)
+	var brick := StandardMaterial3D.new()
+	brick.albedo_color = Color(0.62, 0.36, 0.26)
+	brick.roughness = 0.9
+	for a in doc["areas"]:
+		if a["k"] != "park":
+			continue
+		var poly := P(a["pts"])
+		if poly.size() < 3:
+			continue
+		var bb := Rect2(poly[0], Vector2.ZERO)
+		for q in poly:
+			bb = bb.expand(q)
+		if not R.encloses(bb) or bb.get_area() > 4000.0:
+			continue
+		var isl := Geometry2D.offset_polygon(poly, -0.4)
+		if isl.is_empty():
+			continue
+		var gi := _flat_poly(isl[0], y + 0.03, lawn)
+		if gi:
+			root.add_child(gi)
+		var rim := _flat_poly(poly, y + 0.02, brick)
+		if rim:
+			root.add_child(rim)
+		# o'rindiqlar orolcha chetida, orolchadan tashqariga qaragan
+		var c := bb.get_center()
+		for side in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+			var q: Vector2 = c + side * (Vector2(bb.size.x, bb.size.y) * 0.5 + Vector2(1.2, 1.2))
+			if not R.has_point(q) or Geometry2D.is_point_in_polygon(q, poly):
+				continue
+			var fz: Vector2 = side
+			bench_xf.append(Transform3D(Basis(Vector3(fz.y, 0, -fz.x), Vector3.UP, Vector3(fz.x, 0, fz.y)), Vector3(q.x, y, q.y)))
+	var per := R.size.x * 2.0 + R.size.y * 2.0
+	var nl := int(per / 24.0)
+	for i in nl:
+		var t := (float(i) + 0.5) / float(nl) * per
+		var q: Vector2
+		var fz: Vector2
+		if t < R.size.x:
+			q = R.position + Vector2(t, 1.5); fz = Vector2(0, 1)
+		elif t < R.size.x + R.size.y:
+			q = Vector2(R.end.x - 1.5, R.position.y + t - R.size.x); fz = Vector2(-1, 0)
+		elif t < R.size.x * 2.0 + R.size.y:
+			q = Vector2(R.end.x - (t - R.size.x - R.size.y), R.end.y - 1.5); fz = Vector2(0, -1)
+		else:
+			q = Vector2(R.position.x + 1.5, R.end.y - (t - R.size.x * 2.0 - R.size.y)); fz = Vector2(1, 0)
+		lamp_xf.append(Transform3D(Basis(Vector3(fz.y, 0, -fz.x), Vector3.UP, Vector3(fz.x, 0, fz.y)), Vector3(q.x, y + 4.25, q.y)))
+
+
+## Faqat Shayxontohur rejimida chegaradagi plitka: hududdan (40 m zaxira bilan) tashqaridagi binolar va ikki uchi
+## ham tashqaridagi ko'chalar chizilmaydi, shunda tuman chegarasi toza ko'rinadi.
+func _clip_tile(td: Dictionary) -> Dictionary:
+	var g := play_rect.grow(40.0)
+	var blds: Array = doc["buildings"]
+	var out := td.duplicate()
+	var b2: Array = []
+	for bi in td.get("b", []):
+		var o: Array = blds[bi][6]
+		if g.has_point(Vector2(o[0], o[1])):
+			b2.append(bi)
+	out["b"] = b2
+	var e2: Array = []
+	for ei in td.get("e", []):
+		if g.has_point(graph.node_pos[graph.e_a[ei]]) or g.has_point(graph.node_pos[graph.e_b[ei]]):
+			e2.append(ei)
+	out["e"] = e2
+	return out

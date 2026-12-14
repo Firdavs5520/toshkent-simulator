@@ -301,7 +301,7 @@ func update(focus: Vector3) -> void:
 			for s in _cell_slots(Vector2i(x, y)):
 				var p: Vector2 = s[0]
 				var dd := p.distance_to(f)
-				if dd > RING:
+				if dd > RING or city.tree_near(p, 2.6):
 					continue
 				if dd < NEAR:
 					per[s[2]].append(s)
