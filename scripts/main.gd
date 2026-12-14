@@ -50,6 +50,7 @@ var decor
 var bazaar
 const UI = preload("res://scripts/ui_kit.gd")
 const BusTablo = preload("res://scripts/bus_tablo.gd")
+const Radial = preload("res://scripts/radial.gd")
 const Lang = preload("res://scripts/lang.gd")
 
 var city
@@ -82,6 +83,9 @@ var style
 var transport
 var places
 var interiors   # kiriladigan binolar (ichki xonalar)
+var radial      # Tab ushlab turilganda tezkor g'ildirak
+var _tab_down := false
+var _tab_t := 0.0
 var tablo       # avtobus bekatlari: kelish tablosi va jadval (64)
 var street      # ko'cha manzaralari (supuruvchi, o'quvchilar, kursidagilar, kuryerlar)
 var crime
@@ -314,6 +318,9 @@ func _boot() -> void:
 	ui_root.move_child(hud, 0)
 	hud.setup(self, city)
 	hud.visible = false
+	radial = Radial.new()
+	ui_root.add_child(radial)
+	radial.setup(self)
 	assist = DrivingAssist.new()
 	add_child(assist)
 	assist.setup(self)
@@ -418,6 +425,8 @@ func _boot() -> void:
 		_fest_shots()
 	elif "--stopshots" in args:
 		_stop_shots()
+	elif "--glass2shots" in args:
+		_glass2_shots()
 	elif "--haggletest" in args:
 		_haggle_test()
 	elif "--metrotest" in args:
@@ -1248,6 +1257,20 @@ func cur_fuel() -> float:
 		return temp_fuel
 	return float(state.fuel.get(state.car, 0.0))
 
+## Oxirgi zarba tushgan tomon (shikastlanish siluyeti uchun): front / rear / left / right.
+func car_hit_zone() -> String:
+	if car == null or not ("hit_dir" in car):
+		return "front"
+	var n: Vector3 = car.hit_dir
+	var f: Vector3 = car.forward()
+	var d := n.dot(f)
+	if d < -0.5:
+		return "front"
+	if d > 0.5:
+		return "rear"
+	var left := Vector3(f.z, 0, -f.x)
+	return "right" if n.dot(left) > 0.0 else "left"
+
 func cur_health() -> float:
 	if temp_vehicle:
 		return 100.0
@@ -1833,6 +1856,42 @@ func _input(e: InputEvent) -> void:
 			_in_yaw = clampf(_in_yaw - e.relative.x * s, -1.3, 1.3)
 			_in_pitch = clampf(_in_pitch - e.relative.y * s * iy, -0.4, 0.3)
 
+## Tezkor g'ildirak yoki qisqa Tab tanlovini bajaradi.
+func radial_action(id: String) -> void:
+	match id:
+		"phone":
+			if state.tut == 2:
+				state.tut = 3
+			if menus.toggle_phone():
+				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+			else:
+				_capture_mouse()
+		"map":
+			if hud.toggle_bigmap():
+				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		"docs":
+			menus._show("docs", false)
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		"wallet":
+			if menus.toggle_phone():
+				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+				menus._open_app("bank")
+		"photo":
+			if phone:
+				phone.toggle_photo()
+		"radio":
+			if mode == "car":
+				hud.toast(radio.next_station(), UI.CYAN)
+			else:
+				hud.toast("Radio faqat mashinada", Color(1, 0.6, 0.3))
+
+func _radial_tick(delta: float) -> void:
+	if not _tab_down:
+		return
+	_tab_t += delta / maxf(0.05, Engine.time_scale)
+	if _tab_t > 0.22 and not radial.visible and not ui_open():
+		radial.open()
+
 func _unhandled_input(e: InputEvent) -> void:
 	if not booted:
 		return
@@ -1863,6 +1922,13 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if not running:
 		return
+	if e.is_action_released("phone") and (_tab_down or radial.visible):
+		_tab_down = false
+		if radial.visible:
+			radial.choose()
+		else:
+			radial_action("phone")
+		return
 	if e.is_action_pressed("map"):
 		if state.tut == 1:
 			state.tut = 2
@@ -1870,6 +1936,10 @@ func _unhandled_input(e: InputEvent) -> void:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		else:
 			_capture_mouse()
+	elif e.is_action_pressed("phone") and not e.is_echo() and menus.cur != "phone" and not ui_open() and not radial.visible:
+		# qisqa bosish: telefon (qo'yib yuborilganda), ushlab turish: tezkor g'ildirak
+		_tab_down = true
+		_tab_t = 0.0
 	elif e.is_action_pressed("phone"):
 		if state.tut == 2:
 			state.tut = 3
@@ -2022,6 +2092,8 @@ func _process(delta: float) -> void:
 	SpikeLog.end()
 
 func _sl_process(delta: float) -> void:
+	if running:
+		_radial_tick(delta)
 	if not booted:
 		return
 	_perf_guard(delta)
@@ -2863,6 +2935,47 @@ func _street_shots() -> void:
 		for ch in n.get_children():
 			if ch.has_meta("ap"):
 				print("  anim ", (ch.get_meta("ap") as AnimationPlayer).current_animation, " ", ch.position)
+	get_tree().quit()
+
+## Shisha maslahatlari: tezkor g'ildirak, shikastlanish siluyeti, taksi hisoblagichi (/tmp/g2_N.png)
+func _glass2_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 17.0
+	state.licence = true
+	state.car_locked = false
+	_update_env(true)
+	await get_tree().create_timer(2.5).timeout
+	# 1: g'ildirak
+	_exit_car()
+	await get_tree().create_timer(1.0).timeout
+	radial.open()
+	await get_tree().create_timer(0.4).timeout
+	var ev := InputEventMouseMotion.new()
+	ev.relative = Vector2(90, 60)
+	radial._input(ev)
+	await get_tree().create_timer(0.3).timeout
+	await _shot("/tmp/g2_0.png")
+	print("G2 radial sel ", radial.sel, " ", radial.ITEMS[radial.sel][0], " time_scale ", Engine.time_scale)
+	radial.close()
+	print("G2 radial closed time_scale ", Engine.time_scale)
+	# 2: mashinada shikastlanish
+	_try_enter_car(false)
+	await get_tree().create_timer(2.0).timeout
+	print("G2 mode ", mode)
+	car.hit_dir = -car.forward()
+	state.health[state.car] = 42.0
+	await get_tree().create_timer(0.6).timeout
+	await _shot("/tmp/g2_1.png")
+	print("G2 dmg visible ", hud.dmg_sil.visible, " zone ", hud.dmg_sil.zone, " tree ", hud.dmg_sil.is_visible_in_tree(), " rect ", hud.dmg_sil.get_global_rect(), " spd ", hud.spd_box.get_global_rect())
+	# 3: taksi ishi, yo'lovchi o'tirgan
+	state.sim = true
+	state.passport = true
+	jobs.start("taxi")
+	jobs.cur = 1
+	await get_tree().create_timer(0.8).timeout
+	await _shot("/tmp/g2_2.png")
+	print("G2 top ", hud.top_info(), " visible ", hud.top_line.visible)
 	get_tree().quit()
 
 ## Bekat tablosi, jadval, bekatdagi taksichi va avtobus (64, 65): /tmp/stop_N.png

@@ -477,6 +477,57 @@ class Need extends Control:
 		draw_arc(c, 18.0, -PI / 2.0, -PI / 2.0 + TAU * clampf(v, 0.0, 1.0), 40, col, 3.0, true)
 		UI.draw_icon(self, kind, c, 20.0, WHITE if not low else col)
 
+## Mashina shikastlanish siluyeti (shisha maslahati 51): yuqoridan ko'rinish, zarba tushgan tomon yonadi.
+## Zarbadan keyin 3 s ko'rinadi; sog'lig'i 60% dan past bo'lsa xira holda turadi.
+class DamageSil extends Control:
+	var hp := 100.0
+	var zone := ""          # front / rear / left / right
+	var flash := 0.0
+	var flat := false
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		custom_minimum_size = Vector2(70, 120)
+	func _col(z: String) -> Color:
+		var base := Color(1, 1, 1, 0.75)
+		if hp < 60.0:
+			base = Color(1.0, 0.72, 0.3, 0.85)
+		if hp < 30.0:
+			base = Color(1.0, 0.36, 0.36, 0.9)
+		if z == zone and flash > 0.0:
+			var k := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 90.0)
+			return Color(1.0, 0.36, 0.36, 0.6 + 0.4 * k)
+		return base
+	func _draw() -> void:
+		var c := size / 2.0
+		for i in 5:
+			draw_circle(c, 52.0 - i * 6.0, Color(0.04, 0.06, 0.09, 0.07))
+		var w := 30.0
+		var h := 64.0
+		var r := Rect2(c - Vector2(w, h) / 2.0, Vector2(w, h))
+		var lw := 1.6
+		# kuzov: old, orqa va yon chiziqlar alohida rangda
+		var tl := r.position
+		var tr := r.position + Vector2(w, 0)
+		var bl := r.position + Vector2(0, h)
+		var br := r.position + Vector2(w, h)
+		draw_polyline(PackedVector2Array([tl + Vector2(5, 0), tr - Vector2(5, 0)]), _col("front"), lw, true)
+		draw_polyline(PackedVector2Array([bl + Vector2(5, 0), br - Vector2(5, 0)]), _col("rear"), lw, true)
+		draw_polyline(PackedVector2Array([tl + Vector2(5, 0), tl + Vector2(0, 6), bl - Vector2(0, 6), bl + Vector2(5, 0)]), _col("left"), lw, true)
+		draw_polyline(PackedVector2Array([tr - Vector2(5, 0), tr + Vector2(0, 6), br - Vector2(0, 6), br - Vector2(5, 0)]), _col("right"), lw, true)
+		# salon va oynalar
+		var cab := Rect2(c + Vector2(-w * 0.36, -h * 0.2), Vector2(w * 0.72, h * 0.44))
+		draw_rect(cab, Color(1, 1, 1, 0.35), false, 1.0)
+		draw_line(cab.position + Vector2(0, 6), cab.position + Vector2(cab.size.x, 6), Color(1, 1, 1, 0.25), 1.0)
+		# g'ildiraklar; teshik shina qizil
+		for p in [Vector2(-1, -0.3), Vector2(1, -0.3), Vector2(-1, 0.32), Vector2(1, 0.32)]:
+			var wc := c + Vector2(p.x * (w / 2.0 + 2.5), p.y * h)
+			draw_rect(Rect2(wc - Vector2(2.5, 6), Vector2(5, 12)), Color(1.0, 0.36, 0.36, 0.9) if flat and p.y > 0 and p.x > 0 else Color(1, 1, 1, 0.55), true)
+		# sog'liq foizi pastda, ingichka
+		var f: Font = UI._font("res://assets/fonts/Manrope.ttf", 500, 0)
+		var t := "%d%%" % int(round(hp))
+		var tw := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		draw_string(f, Vector2(c.x - tw / 2.0, size.y - 2.0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, _col(""))
+
 ## Spidometr. kind "tablo": metro tablosi (40 ta LED ustun, katta sariq raqam, cheklov, uzatma, benzin).
 ## Boshqalari: yarim doira, har 20 km/soatda teleminora shaklidagi belgi.
 class Speedo extends Control:
@@ -1311,6 +1362,22 @@ func _build_shisha(m, city) -> void:
 	spd_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	UI.anchor(spd_box, 1, 1, 1, 1, -420, -240, 0, 0)
 	add_child(spd_box)
+	# tepa markazda bitta shisha qator: taksi hisoblagichi, keyingi bekat (shisha maslahatlari 82, 83)
+	top_line = Glass.Pane.new(Vector2(22, 12), Glass.GLASS, 20.0, 12.0)
+	var tlr := Glass.row(10)
+	tlr.alignment = BoxContainer.ALIGNMENT_CENTER
+	top_ico = Glass.Ico.new("taxi", 22.0, Glass.ICE)
+	tlr.add_child(top_ico)
+	top_txt = Glass.lbl("", 16, 500)
+	tlr.add_child(top_txt)
+	top_line.add_child(tlr)
+	top_line.visible = false
+	UI.anchor(top_line, 0.5, 0, 0.5, 0, -220, 22, 220, 74)
+	add_child(top_line)
+	dmg_sil = DamageSil.new()
+	UI.anchor(dmg_sil, 1, 1, 1, 1, -600, -190, -520, -60)
+	dmg_sil.visible = false
+	add_child(dmg_sil)
 	var sh := TextureRect.new()
 	var gt := GradientTexture2D.new()
 	gt.fill = GradientTexture2D.FILL_RADIAL
@@ -2369,6 +2436,48 @@ func _wiggle() -> void:
 	tw.tween_property(coin_icon, "rotation", 0.12, 0.08)
 	tw.tween_property(coin_icon, "rotation", 0.0, 0.08)
 
+var dmg_sil: DamageSil
+var top_line: PanelContainer
+var top_ico
+var top_txt: Label
+var _last_hp := 100.0
+var _dmg_t := 0.0
+
+## Tepadagi bitta qator: [ikonka, matn] yoki bo'sh.
+func top_info() -> Array:
+	var j = main.jobs
+	if j != null and String(j.kind) == "taxi" and int(j.cur) == 1 and j.stages.size() > 1:
+		var pp: Vector3 = main.player_pos()
+		var b: Vector2 = j.stages[1]["pos"]
+		var a: Vector2 = j.stages[0]["pos"]
+		var total := maxf(1.0, a.distance_to(b))
+		var left := Vector2(pp.x, pp.z).distance_to(b)
+		var k := clampf(1.0 - left / total, 0.0, 1.0)
+		var fare := int((12000 + (int(j.pay) - 12000) * k) / 100.0) * 100
+		return ["taxi", "%s so'm  ·  %.1f km qoldi" % [UI.fmt(fare), left / 1000.0]]
+	if j != null and String(j.kind) == "damoq" and int(j.cur) < j.stages.size():
+		return ["route", "Keyingi bekat  ·  %d / %d" % [int(j.cur) + 1, j.stages.size()]]
+	var I = main.interiors
+	if I != null and I.inside == "metro" and I.metro != null and String(I.metro.stage) == "ride":
+		return ["metro", "Keyingi bekat  ·  " + String(I.metro.name_of(int(I.metro.dest)))]
+	return []
+
+func _top_line_update() -> void:
+	if top_line == null:
+		return
+	var info := top_info()
+	var on := not info.is_empty() and not bigmap.visible
+	if on:
+		if top_ico.kind != String(info[0]):
+			top_ico.kind = String(info[0])
+			top_ico.queue_redraw()
+		top_txt.text = String(info[1])
+		if not top_line.visible:
+			top_line.visible = true
+			Glass.appear(top_line, 0.0, -8.0)
+	elif top_line.visible:
+		top_line.visible = false
+
 func refresh() -> void:
 	var st = main.state
 	var hs: Dictionary = main.settings.data
@@ -2432,9 +2541,26 @@ func refresh() -> void:
 		spd.dmg = int(main.cur_health()) < 60
 		spd.flat = bool(st.flat)
 		spd.queue_redraw()
+		if dmg_sil:
+			var hp: float = main.cur_health()
+			if hp < _last_hp - 0.5:
+				_dmg_t = 3.0
+				dmg_sil.zone = main.car_hit_zone()
+			_last_hp = hp
+			_dmg_t -= get_process_delta_time()
+			dmg_sil.hp = hp
+			dmg_sil.flat = bool(st.flat)
+			dmg_sil.flash = _dmg_t
+			dmg_sil.visible = spd_box.visible and (_dmg_t > 0.0 or hp < 60.0 or bool(st.flat))
+			dmg_sil.modulate.a = 1.0 if _dmg_t > 0.0 else 0.55
+			if dmg_sil.visible:
+				dmg_sil.queue_redraw()
 		health = main.cur_health() / 100.0
 	else:
 		health = 1.0 - 0.3 * float(st.sick)
+		if dmg_sil:
+			dmg_sil.visible = false
+	_top_line_update()
 	var energy := float(st.energy) / 100.0
 	var food := float(st.hunger) / 100.0
 	var vals := {"heart": health, "pillow": energy, "piyola": food}
