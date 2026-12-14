@@ -31,6 +31,7 @@ var _center := Vector2(1e9, 1e9)
 var _body: StaticBody3D
 var _shapes: Array[CollisionShape3D] = []
 var stats := {"cars": 0}
+var _ao_mmi: MultiMeshInstance3D
 
 
 func setup(c: Node3D) -> void:
@@ -331,6 +332,30 @@ func update(focus: Vector3) -> void:
 		total += list.size()
 	stats["cars"] = total
 	stats["far"] = far.size()
+	# mashina ostidagi yumshoq AO dog'i (yaqin + 90 m gacha uzoq)
+	if _ao_mmi == null and city.has_method("ao_blob_mesh"):
+		var am := MultiMesh.new()
+		am.transform_format = MultiMesh.TRANSFORM_3D
+		am.mesh = city.ao_blob_mesh()
+		_ao_mmi = MultiMeshInstance3D.new()
+		_ao_mmi.multimesh = am
+		_ao_mmi.material_override = city.ao_blob_mat()
+		_ao_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_ao_mmi)
+	if _ao_mmi:
+		var aol: Array = []
+		for i in _models.size():
+			aol.append_array(per[i])
+		for s2 in far:
+			if (s2[0] as Vector2).distance_to(f) < 90.0:
+				aol.append(s2)
+		var amm := _ao_mmi.multimesh
+		amm.instance_count = aol.size()
+		for j in aol.size():
+			var s3: Array = aol[j]
+			var p3: Vector2 = s3[0]
+			var md: Dictionary = _models[s3[2]]
+			amm.set_instance_transform(j, Transform3D(Basis(Vector3.UP, s3[1]) * Basis.from_scale(Vector3(float(md["W"]) * 0.75, 1.0, float(md["L"]) * 0.62)), Vector3(p3.x, 0.1, p3.y)))
 	# to'qnashuv qutilari
 	while _shapes.size() < near.size():
 		var cs := CollisionShape3D.new()

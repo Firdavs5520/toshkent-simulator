@@ -11,6 +11,7 @@ extends "res://scripts/city.gd"
 
 const RoadGraph = preload("res://scripts/road_graph.gd")
 const StreetKit = preload("res://scripts/street_kit.gd")
+const TreeKit = preload("res://scripts/tree_kit.gd")
 const DATA_PATH := "res://assets/city/tashkent.city"
 const TILE := 256.0
 const LOAD_R := 620.0          # to'liq bo'laklar radiusi
@@ -69,7 +70,9 @@ var sig_pole_mesh: Mesh             # "g0_red" ...
 var trunk_mesh: Mesh
 var crown_meshes: Array = []
 var crown_far: Array = []
-const TREE_NEAR := 140.0
+const TREE_NEAR := 65.0     # to'liq daraxt (soyali)
+const TREE_MID := 170.0     # soddalashgan
+const TREE_CELL := [32.0, 64.0, 256.0]
 const TREE_FAR := 600.0
 var leaf_mat: ShaderMaterial
 var trunk_mat: StandardMaterial3D
@@ -347,7 +350,12 @@ func _materials() -> void:
 	(sig_pole_mesh as CylinderMesh).bottom_radius = 0.1
 	(sig_pole_mesh as CylinderMesh).height = 1.0
 	(sig_pole_mesh as CylinderMesh).radial_segments = 8
-	# daraxtlar (city.gd dagi barg kartalari)
+	# o'zimiz yasagan daraxtlar (tree_kit.gd): yuklanishda bir marta quriladi, katakchalar tayyor meshni oladi
+	for sp in TreeKit.SPECIES:
+		for v in TreeKit.VARIANTS:
+			for lod in 3:
+				TreeKit.mesh(sp, v, lod)
+	# butalar (city.gd dagi barg kartalari)
 	leaf_mat = _card_leaf_mat()
 	crown_meshes = [_crown_mesh(11, 52, Vector3(2.9, 2.3, 2.9), false), _crown_mesh(14, 46, Vector3(3.4, 2.7, 3.4), false),
 		_crown_mesh(12, 40, Vector3(1.4, 4.8, 1.4), false)]
@@ -988,6 +996,7 @@ func _fill_tile(node: Node3D, k: String) -> void:
 	_tile_trees(node, k, td)
 	_tile_stops(node, k)
 	_tile_walls(node, k, td.get("l", []))
+	_tile_old_lanes(node, k, td)
 	_tile_yards(node, k, td)
 
 
@@ -1932,18 +1941,48 @@ func _playground(mesh: _Mesh, p: Vector2, ang: float, seed_v: int) -> void:
 
 # ============================================================ daraxtlar
 
+var _ao_mesh: PlaneMesh
+var _ao_mat: StandardMaterial3D
+
+## Yumshoq AO dog'i: markazi to'q, chetiga silliq o'tadi; ko'paytirish (MUL) bilan ostidagi yerni qoraytiradi.
+func ao_blob_mesh() -> PlaneMesh:
+	if _ao_mesh == null:
+		_ao_mesh = PlaneMesh.new()
+		_ao_mesh.size = Vector2(2, 2)
+	return _ao_mesh
+
+func ao_blob_mat() -> StandardMaterial3D:
+	if _ao_mat == null:
+		var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+		for y in 64:
+			for x in 64:
+				var d := Vector2(x - 31.5, y - 31.5).length() / 31.5
+				# markazda 45% qoralik, chetga silliq yo'qoladi (MUL aralashuvi GL Compatibility da qora kvadrat beradi)
+				var v := 0.45 * (1.0 - smoothstep(0.0, 1.0, clampf(d, 0.0, 1.0)))
+				img.set_pixel(x, y, Color(0.02, 0.025, 0.02, v))
+		img.generate_mipmaps()
+		_ao_mat = StandardMaterial3D.new()
+		_ao_mat.albedo_texture = ImageTexture.create_from_image(img)
+		_ao_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_ao_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_ao_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		_ao_mat.render_priority = -1
+	return _ao_mat
+
+
 func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(k)
 	var pts: Array[Vector2] = []
-	var kinds: Array[int] = []
+	var kinds: Array[int] = []     # TreeKit.SPECIES indeksi: 0 chinor, 1 tut, 2 terak, 3 akatsiya, 4 archa, 5 o'rik
+	var washed: Array[bool] = []   # ko'cha daraxti: tanasi pastdan oqlangan
 	var bushes: Array[Vector2] = []
 	# OSM dagi daraxtlar
 	var tr := P(doc["trees"])
 	var c := tile_center(k)
 	for p in tr:
 		if absf(p.x - c.x) <= TILE / 2.0 and absf(p.y - c.y) <= TILE / 2.0:
-			pts.append(p); kinds.append(r.randi() % 2)
+			pts.append(p); kinds.append([0, 1, 3][r.randi() % 3]); washed.append(false)
 	# ko'cha bo'yidagi chinorlar va teraklar (Toshkent ko'chalari soyali)
 	# devor bor kataklar (4 m): butalar devor ichidan chiqmasin
 	var wall_cells := {}
@@ -1960,6 +1999,21 @@ func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 	for ei in td.get("e", []):
 		var e: int = ei
 		var rank: int = graph.e_rank[e]
+		if _is_old_lane(e):
+			# eski shahar: ariq bo'yida tut va o'rik (tanasi oqlangan), devor tomonda
+			var ol: float = graph.e_len[e]
+			var ocut: Vector2 = graph.e_cut[e]
+			var osd := 1.0 if (e % 2) == 0 else -1.0
+			var od := ocut.x + r.randf_range(2.0, 6.0)
+			while od < ol - ocut.y - 2.0:
+				var osp: Array = RoadGraph.sample(graph.e_pts[e], od)
+				var oq: Vector2 = osp[0]
+				if tile_key(oq) == k and r.randf() < 0.75:
+					var odir: Vector2 = osp[1]
+					pts.append(oq + Vector2(-odir.y, odir.x) * osd * (graph.carriage_width(e) / 2.0 + 1.75))
+					kinds.append(1 if r.randf() < 0.65 else 5); washed.append(true)
+				od += r.randf_range(7.0, 11.0)
+			continue
 		if rank < 1 or rank > 5:
 			continue
 		var line: PackedVector2Array = graph.e_pts[e]
@@ -1971,6 +2025,8 @@ func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 		var step := 7.5 if rank <= 3 else 10.0
 		var d := cut.x + 6.0 + r.randf() * 4.0
 		var poplar := (e % 5) == 0 and rank >= 3
+		# bir ko'chada bir xil tur qatori (Toshkentda ko'cha bo'ylab bir tur ekilgan): katta ko'chada chinor
+		var row_sp: int = 2 if poplar else (0 if rank <= 2 else [0, 3, 0][e % 3])   # tut toji past: ko'chaga emas, hovliga
 		while d < L - cut.y - 6.0:
 			var sp: Array = RoadGraph.sample(line, d)
 			var q: Vector2 = sp[0]
@@ -1981,11 +2037,11 @@ func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 				for side in [-1.0, 1.0]:
 					if r.randf() < 0.92:
 						pts.append(q + rt * off * side + dir * r.randf_range(-1.0, 1.0))
-						kinds.append(2 if poplar else (r.randi() % 2))
+						kinds.append(row_sp); washed.append(true)
 					# katta ko'chalarda ikkinchi qator chinorlar (Toshkent ko'chalari soyali xiyobon)
 					if rank <= 2 and r.randf() < 0.7:
 						pts.append(q + rt * (off + 5.5) * side + dir * (step * 0.5 + r.randf_range(-1.0, 1.0)))
-						kinds.append(r.randi() % 2)
+						kinds.append(0 if r.randf() < 0.7 else 3); washed.append(true)
 					# trotuar bo'yidagi butalar (qirqilgan to'siq)
 					if rank <= 4:
 						for bq in 3:
@@ -2000,7 +2056,7 @@ func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 								if not near_wall:
 									bushes.append(bp)
 				if md >= 3.0 and r.randf() < 0.7:
-					pts.append(q); kinds.append(2 if rank >= 4 and (e % 3 == 0) else 1)
+					pts.append(q); kinds.append(2 if rank >= 4 and (e % 3 == 0) else 0); washed.append(true)
 			d += step + r.randf_range(-2.0, 3.0)
 	# parklar: zichroq
 	for ai in td.get("a", []):
@@ -2013,7 +2069,8 @@ func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 		for i in n:
 			var p := c + Vector2(r.randf_range(-TILE / 2.0, TILE / 2.0), r.randf_range(-TILE / 2.0, TILE / 2.0))
 			if Geometry2D.is_point_in_polygon(p, poly):
-				pts.append(p); kinds.append(r.randi() % 3)
+				var pk := r.randf()
+				pts.append(p); kinds.append(0 if pk < 0.35 else (3 if pk < 0.55 else (4 if pk < 0.72 else (1 if pk < 0.88 else 2)))); washed.append(false)
 	# hovlilar: turar-joy dahalari ichida binolar va ko'chalar orasida daraxtlar (Chilonzor hovlilari)
 	var rects: Array = []
 	for bi in td.get("b", []):
@@ -2033,69 +2090,76 @@ func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 			var nr: Dictionary = graph.nearest_road(p, 14.0)
 			if not nr.is_empty() and absf(float(nr["off"])) < graph.carriage_width(nr["edge"]) / 2.0 + graph.e_sw[nr["edge"]] + 2.5:
 				continue
-			pts.append(p); kinds.append(r.randi() % 3 if r.randf() < 0.85 else 2)
+			var yk := r.randf()
+			pts.append(p); kinds.append(5 if yk < 0.35 else (1 if yk < 0.6 else (3 if yk < 0.8 else (0 if yk < 0.92 else 2)))); washed.append(yk < 0.5)
 	_tile_bushes(node, bushes, rects, r)
 	if pts.is_empty():
 		return
 	# binolar ichidagi daraxtlarni olib tashlash (OSM daraxtlari bundan mustasno emas)
-	var trunk_x: Array = []
+	# Har tur uchun shu katakda bitta variant (draw call kam), xilma-xillik: o'lcham, burilish, og'ish, rang.
+	var ao_x: Array = []
 	var trees_out: Array[Vector2] = []
-	var crowns := [[], [], []]
-	var ccols := [[], [], []]
+	var groups := {}   # tur -> [[Transform3D], [Color custom]]
 	for i in pts.size():
 		var p := pts[i]
-		var s := r.randf_range(0.8, 1.3)
+		var s := r.randf_range(0.82, 1.22)
 		var kd := kinds[i]
 		if _tree_blocked(p) or _tree_on_road(p) or _in_obbs(p, rects, 1.5):
 			continue
-		if kd == 2:
-			trunk_x.append(Transform3D(Basis().scaled(Vector3(s * 0.7, s * 1.6, s * 0.7)), Vector3(p.x, 3.2 * s, p.y)))
-			crowns[2].append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3(s, s, s)), Vector3(p.x, 9.0 * s, p.y)))
-			ccols[2].append(Color(0.3, 0.46, 0.2).lerp(Color(0.42, 0.52, 0.22), r.randf()))
-		else:
-			trunk_x.append(Transform3D(Basis().scaled(Vector3(s, s, s)), Vector3(p.x, 2.0 * s, p.y)))
-			var base := Color(0.27, 0.45, 0.2).lerp(Color(0.43, 0.56, 0.24), r.randf())
-			for q in 2:
-				var off := Vector3(r.randf_range(-1.4, 1.4), r.randf_range(-0.5, 0.8), r.randf_range(-1.4, 1.4)) * s
-				var cs := s * r.randf_range(0.75, 1.05)
-				crowns[kd].append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3(cs, cs * r.randf_range(0.8, 1.0), cs)), Vector3(p.x, 5.4 * s, p.y) + off))
-				ccols[kd].append(base.darkened(r.randf() * 0.12))
+		var tilt := Vector3(r.randf_range(-1, 1), 0, r.randf_range(-1, 1)).normalized()
+		var bs := Basis(Vector3.UP, r.randf() * TAU)
+		if tilt.length() > 0.1:
+			bs = Basis(tilt.cross(Vector3.UP).normalized(), r.randf_range(0.0, 0.05)) * bs
+		var xf := Transform3D(bs * Basis.from_scale(Vector3(s, s * r.randf_range(0.92, 1.1), s)), Vector3(p.x, Y_ROAD - 0.05, p.y))
+		if not groups.has(kd):
+			groups[kd] = [[], [], []]
+		groups[kd][0].append(xf)
+		groups[kd][2].append(p)
+		groups[kd][1].append(Color(1.0 if washed[i] else 0.0, r.randf_range(-1.0, 1.0), r.randf_range(0.86, 1.12), 1.0))
 		trees_out.append(p)
+		# daraxt ostida yumshoq AO dog'i (past sifatda ham, SSAO bo'lmasa ham daraxt yerga "o'tiradi")
+		var gy := Y_WALK + 0.012 if _tree_on_road(p, true) else Y_ROAD + 0.004
+		var ar := 3.4 * s * (0.55 if kd == 2 else 1.0)
+		ao_x.append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3(ar, 1.0, ar)), Vector3(p.x, gy, p.y)))
 	node.set_meta("trees", trees_out)
-	_mm(node, trunk_x, trunk_mesh, trunk_mat, true)
-	var tmi: GeometryInstance3D = null
-	if not trunk_x.is_empty():
-		tmi = node.get_child(node.get_child_count() - 1) as GeometryInstance3D
-	if tmi:
-		tmi.visibility_range_end = TREE_FAR
-		tmi.visibility_range_end_margin = 40.0
-		tmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-	for kd in 3:
-		if crowns[kd].is_empty():
-			continue
-		for lod in 2:
-			var mm := MultiMesh.new()
-			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.use_colors = true
-			mm.mesh = crown_meshes[kd] if lod == 0 else crown_far[kd]
-			mm.instance_count = crowns[kd].size()
-			for i in crowns[kd].size():
-				mm.set_instance_transform(i, crowns[kd][i])
-				mm.set_instance_color(i, ccols[kd][i])
-			var mi := MultiMeshInstance3D.new()
-			mi.multimesh = mm
-			mi.material_override = leaf_mat
-			if lod == 0:
-				mi.visibility_range_end = TREE_NEAR
-				mi.visibility_range_end_margin = 20.0
-			else:
-				mi.visibility_range_begin = TREE_NEAR
-				mi.visibility_range_begin_margin = 20.0
-				mi.visibility_range_end = TREE_FAR
-				mi.visibility_range_end_margin = 40.0
-				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-			node.add_child(mi)
+	_mm(node, ao_x, ao_blob_mesh(), ao_blob_mat())
+	# LOD lar katakchalarda: yaqin (to'liq, soyali) 32 m, o'rta 64 m, uzoq butun katak. Ko'rinish masofasi
+	# MultiMesh markazidan o'lchanadi, shuning uchun yaqin daraxtlar kichik guruhlarda bo'lishi kerak.
+	for kd in groups:
+		var sp: String = TreeKit.SPECIES[kd]
+		var variant := absi(hash(k + sp)) % TreeKit.VARIANTS
+		var g: Array = groups[kd]
+		for lod in 3:
+			var cs: float = TREE_CELL[lod]
+			var cells := {}
+			for i in g[0].size():
+				var q: Vector2 = g[2][i]
+				var ck := Vector2i(floori(q.x / cs), floori(q.y / cs))
+				if not cells.has(ck):
+					cells[ck] = []
+				cells[ck].append(i)
+			for ck in cells:
+				var ids: Array = cells[ck]
+				var mm := MultiMesh.new()
+				mm.transform_format = MultiMesh.TRANSFORM_3D
+				mm.use_custom_data = true
+				mm.mesh = TreeKit.mesh(sp, variant, lod)
+				mm.instance_count = ids.size()
+				for j in ids.size():
+					mm.set_instance_transform(j, g[0][ids[j]])
+					mm.set_instance_custom_data(j, g[1][ids[j]])
+				var mi := MultiMeshInstance3D.new()
+				mi.multimesh = mm
+				var r0: float = [0.0, TREE_NEAR, TREE_MID][lod]
+				var r1: float = [TREE_NEAR, TREE_MID, TREE_FAR][lod]
+				if lod > 0:
+					mi.visibility_range_begin = r0
+					mi.visibility_range_begin_margin = 10.0
+					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				mi.visibility_range_end = r1
+				mi.visibility_range_end_margin = 10.0 if lod < 2 else 40.0
+				mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+				node.add_child(mi)
 
 
 var stop_mat: StandardMaterial3D
@@ -2193,6 +2257,77 @@ func _fence_tex() -> ImageTexture:
 
 
 ## Hovli devorlari, darvozalar va panjaralar (build_city.py: mwall/wall/fence chiziqlari).
+var verge_mat: ShaderMaterial
+var plank_mesh: BoxMesh
+## Eski shahar tor ko'chalari (road_graph OLD_CITY, trotuarsiz): qatnov qismidan devorgacha shibbalangan
+## tuproq chekka, bir tomonda beton labli ariq (suvi oqadi), ariq ustida taxta ko'prikchalar (33, 31).
+func _is_old_lane(e: int) -> bool:
+	return graph.e_rank[e] == 0 and graph.e_sw[e] == 0.0 and absf(graph.e_lw[e] - 2.45) < 0.01
+
+func _tile_old_lanes(node: Node3D, k: String, td: Dictionary) -> void:
+	if verge_mat == null:
+		verge_mat = _ground_mat(0.92, 0.9, Color(1.03, 0.97, 0.88))
+		plank_mesh = BoxMesh.new()
+		plank_mesh.size = Vector3(1.0, 0.07, 1.5)
+	var verge := _Mesh.new()
+	var lip := _Mesh.new()
+	var water := _Mesh.new()
+	var planks: Array = []
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(k) + 77
+	for ei in td.get("e", []):
+		var e: int = ei
+		if not _is_old_lane(e):
+			continue
+		var L: float = graph.e_len[e]
+		var cut: Vector2 = graph.e_cut[e]
+		var a0: float = cut.x + 0.5
+		var a1: float = L - cut.y - 0.5
+		if a1 - a0 < 4.0:
+			continue
+		# qirraning katakka tegishli qismi: 3 m qadam bilan kesilgan chiziq
+		var line := PackedVector2Array()
+		var n := maxi(2, ceili((a1 - a0) / 3.0) + 1)
+		for i in n:
+			line.append(RoadGraph.sample(graph.e_pts[e], lerpf(a0, a1, float(i) / (n - 1)))[0])
+		if tile_key(line[n / 2]) != k:
+			continue
+		var hw: float = graph.carriage_width(e) / 2.0
+		# ariq: chap yoki o'ng tomonda (qirra bo'yicha bir xil); tuproq chekka ariq atrofida bo'linadi
+		var sd := 1.0 if (e % 2) == 0 else -1.0
+		var i0 := hw + 0.55
+		var i1 := hw + 1.05
+		var lo := minf(i0 * sd, i1 * sd)
+		var hi := maxf(i0 * sd, i1 * sd)
+		if sd > 0.0:
+			verge.ribbon(line, -hw - 2.4, -hw, Y_ROAD - 0.02)
+			verge.ribbon(line, hw, lo - 0.14, Y_ROAD - 0.02)
+			verge.ribbon(line, hi + 0.14, hw + 2.4, Y_ROAD - 0.02)
+		else:
+			verge.ribbon(line, hw, hw + 2.4, Y_ROAD - 0.02)
+			verge.ribbon(line, -hw - 2.4, lo - 0.14, Y_ROAD - 0.02)
+			verge.ribbon(line, hi + 0.14, -hw, Y_ROAD - 0.02)
+		water.ribbon(line, lo, hi, Y_ROAD - 0.06)
+		lip.ribbon(line, lo - 0.14, lo, Y_ROAD + 0.07)
+		lip.ribbon(line, hi, hi + 0.14, Y_ROAD + 0.07)
+		lip.wall(line, lo, Y_ROAD - 0.06, Y_ROAD + 0.07, true)
+		lip.wall(line, hi, Y_ROAD - 0.06, Y_ROAD + 0.07, false)
+		# taxta ko'prikchalar (darvozalar ro'parasida): har 9-16 m
+		var d := a0 + r.randf_range(3.0, 8.0)
+		while d < a1 - 2.0:
+			var sp: Array = RoadGraph.sample(graph.e_pts[e], d)
+			var dir: Vector2 = sp[1]
+			var rt := Vector2(-dir.y, dir.x)
+			var c: Vector2 = (sp[0] as Vector2) + rt * sd * (hw + 0.8)
+			var bs := Basis(Vector3.UP, atan2(dir.x, dir.y) + r.randf_range(-0.08, 0.08))
+			planks.append(Transform3D(bs, Vector3(c.x, Y_ROAD + 0.1, c.y)))
+			d += r.randf_range(9.0, 16.0)
+	_add_mesh(node, verge.commit(), verge_mat, false)
+	_add_mesh(node, water.commit(), water_mat, false)
+	_add_mesh(node, lip.commit(), bank_mat, false)
+	_mm(node, planks, plank_mesh, StreetKit.mats()["wood"], true)
+
+
 func _tile_walls(node: Node3D, k: String, lines: Array) -> void:
 	if wall_mat == null or lines.is_empty():
 		return

@@ -345,6 +345,16 @@ func _sl_physics_process(delta: float) -> void:
 		var target: float = TURN_SPEED if in_turn else _cruise(c) * rush
 		var f: Vector2 = c["f"]
 		var mp: Vector2 = c["p"]
+		# radar oldida sekinlashadi (radars.gd): ehtiyotkorlar 90 m dan, shoshqaloqlar 35 m dan keskin tormoz bilan
+		c["rad_t"] = float(c.get("rad_t", randf() * 0.5)) - delta
+		if c["rad_t"] <= 0.0:
+			c["rad_t"] = 0.5
+			c["rad_v"] = -1.0
+			var rd = main.get("radars") if main != null else null
+			if rd != null and rd.has_method("slow_limit"):
+				c["rad_v"] = float(rd.slow_limit(mp, f, 35.0 if c["style"] == 2 else 90.0))
+		if float(c.get("rad_v", -1.0)) > 0.0:
+			target = minf(target, float(c["rad_v"]) * (0.92 if c["style"] == 0 else 0.98))
 		# oldidagi mashina (yo'nalish konusida)
 		var gap_need := 9.0 if c["style"] == 2 else 12.0
 		var gc := Vector2i(floori(mp.x / 32.0), floori(mp.y / 32.0))
