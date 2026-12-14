@@ -1023,7 +1023,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 972. [Q] Har model: rul aylanadi, spidometr va taxometr strelkalari ishlaydi — HAY
 973. [Q] Har model: fara, tormoz, povorotnik, orqa chiroqlar alohida material — HAY
 974. [Q] Har model: oynalar shaffof, salon ko'rinadi, ichida haydovchi o'tiradi — HAY
-975. [Q] Har model: bo'yoq ranglari palitrasi (Toshkentga xos: oq, kumush, qora, qizil) — HAY
+975. [Q] Har model: bo'yoq ranglari palitrasi (Toshkentga xos: oq, kumush, qora, qizil) — HAY (bajarildi)
 976. [Q] Har model: chang va loy qatlami (shader), yuvilganda toza — HAY
 977. [Q] Har model: davlat raqami joyi (old/orqa), O'zbekiston formatida o'z dizaynimiz — HAY
 978. [Q] Har model: oldin/keyin rasm to'plami (yon, old, orqa, salon) — HAY
@@ -1057,7 +1057,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1006. [Q] Orqa oynada stikerlar ("Ehtiyot bo'ling, bola bor" — 54-band) — HAY
 1007. [Q] Tonirovka darajasi (qonuniy chegara bilan, YPX tekshiradi) — HAY
 1008. [K] Neksus: o'yindagi o'lcham haqiqiy proportsiyaga mos — HAY (bajarildi)
-1009. [K] Neksus: salon va asboblar paneli — HAY
+1009. [K] Neksus: salon va asboblar paneli — HAY (qisman)
 1010. [K] Neksus: tunda chiroqlar — HAY
 1011. [K] Neksus: shikast holati — HAY
 1012. [K] Neksus: tezlik byudjeti (uchburchak, VRAM) — HAY
