@@ -445,6 +445,8 @@ func _boot() -> void:
 		_routeline_shots()
 	elif "--batest" in args:
 		_ba_shots()
+	elif "--chaseshots" in args:
+		_chase_shots()
 	elif "--policeshots" in args:
 		_police_shots()
 	elif "--uniformshot" in args:
@@ -3200,6 +3202,44 @@ func _bump_test() -> void:
 		await _shot("/tmp/bump_%d.png" % i)
 	var ok: bool = best["st"] == "react" and int(best["bumps"]) >= 5 and int(state.rep) < rep0
 	print("BUMP RESULT ", "OK" if ok else "FAIL", " ", seen, " rep ", rep0, "->", state.rep)
+	get_tree().quit()
+
+## Yo'l to'sish va vertolyot (19): /tmp/chase_0.png (to'siq), /tmp/chase_1.png (kechasi vertolyot)
+func _chase_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 16.5
+	_update_env(true)
+	await get_tree().create_timer(2.5).timeout
+	var pp: Vector3 = player_pos()
+	var fw: Vector3 = player_forward()
+	police.wanted = 3
+	var ok: bool = police.extra.spawn_block(pp, fw)
+	print("CHASE block ", ok)
+	free_cam = true
+	if ok:
+		var b: Node3D = police.extra.block
+		var bf: Vector3 = b.global_transform.basis.z
+		cam.global_position = b.global_position - bf * 22.0 + Vector3(0, 3.2, 0) + b.global_transform.basis.x * 3.0
+		cam.look_at(b.global_position + Vector3(0, 0.8, 0), Vector3.UP)
+		await get_tree().create_timer(1.5).timeout
+		print("CHASE blockpos ", b.global_position, " cam ", cam.global_position, " kids ", b.get_child_count(), " vis ", b.is_visible_in_tree(), " player ", pp)
+		await _shot("/tmp/chase_0.png")
+	state.hour = 17.2
+	_update_env(true)
+	police.wanted = 4
+	for i in 40:
+		await get_tree().process_frame
+	police.extra.heli.global_position = pp + Vector3(20, 40, 25)
+	await get_tree().create_timer(1.0).timeout
+	var hp: Vector3 = police.extra.heli.global_position
+	cam.global_position = hp + Vector3(-11, -4, -9)
+	cam.look_at(hp, Vector3.UP)
+	await get_tree().create_timer(0.6).timeout
+	await _shot("/tmp/chase_1.png")
+	print("CHASE heli ", police.extra.heli != null, " spot ", police.extra._spot.visible, " pursuers ", police.pursuers.size())
+	print("CHASE RESULT ", "OK" if ok and police.extra.heli != null else "FAIL")
+	police.clear()
 	get_tree().quit()
 
 ## Ko'chadagi YPX posti va PPS patruli (18): /tmp/pol_0.png, /tmp/pol_1.png

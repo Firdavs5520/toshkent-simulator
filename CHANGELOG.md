@@ -1,5 +1,9 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.38 (2026-12-14)
+- Militsiya quvganda 3 yulduzdan boshlab oldingizda yo'l to'siladi: ikki patrul mashinasi qiya turadi, qizil-oq to'siqlar va ikki PPS xodimi. Ekranda "Oldinda yo'l to'silgan!" chiqadi.
+- 4 yulduzda militsiya vertolyoti ustingizda aylanib kuzatadi, parrak ovozi eshitiladi, kechasi projektor bilan yoritadi. Qochib qutulsangiz uchib ketadi.
+
 ## v0.9.37 (2026-12-14)
 - Militsiya uniformalari: YPX inspektori (yorqin nimcha, "YPX" yozuvi, oq-qora tayoqcha), PPS patruli (ratsiya, yengda ko'k bog'ich, kamar), IIB xodimi (to'q ko'k forma). Hammasida furajka, pogon va ko'krak nishoni bor (o'zimizning dizayn).
 - Kunduzi katta chorrahalarda trotuar chetida YPX inspektori turadi va tayoqcha bilan haydovchilarga ishora qiladi. Bekatlar yonida PPS patruli gaplashib turadi. Yaqinlashsangiz gaplarini eshitasiz.

@@ -11,8 +11,13 @@ var caught_t := 0.0
 var pursuers: Array = []  # {body, v, heading, model, stuck}
 var _cool := {}          # qoidabuzarlik turi -> kutish vaqti
 
+var extra   # police_extra.gd: yo'l to'sish va vertolyot (19)
+
 func setup(m) -> void:
 	main = m
+	extra = preload("res://scripts/police_extra.gd").new()
+	add_child(extra)
+	extra.setup(self, m)
 
 func cool(kind: String, t: float) -> bool:
 	var now := Time.get_ticks_msec() / 1000.0
@@ -65,6 +70,8 @@ func clear() -> void:
 		(p["body"] as Node).queue_free()
 	pursuers.clear()
 	main.radio.siren(false)
+	if extra != null:
+		extra.clear()
 
 func _physics_process(delta: float) -> void:
 	SpikeLog.begin("police:ph")
