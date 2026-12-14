@@ -121,6 +121,7 @@ var waypoint = null
 var view_distance := 700.0
 var max_lights := 24
 var in_prison := 0.0
+var melee    # melee.gd: qo'l jangi, jarohat (25)
 var prison   # prison.gd: o'ynaladigan qamoqxona (22)
 var _reset_cd := 0.0   # R (mashinani qaytarish) kutish vaqti
 var temp_vehicle := false
@@ -249,6 +250,9 @@ func _boot() -> void:
 	prison = preload("res://scripts/prison.gd").new()
 	add_child(prison)
 	prison.setup(self)
+	melee = preload("res://scripts/melee.gd").new()
+	add_child(melee)
+	melee.setup(self)
 	weather = Weather.new()
 	weather.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(weather)
@@ -451,6 +455,8 @@ func _boot() -> void:
 		_ba_shots()
 	elif "--prisontest" in args:
 		_prison_test()
+	elif "--fighttest" in args:
+		_fight_test()
 	elif "--chaseshots" in args:
 		_chase_shots()
 	elif "--policeshots" in args:
@@ -1526,6 +1532,13 @@ func to_main_menu() -> void:
 func _capture_mouse() -> void:
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+## Joy (POI) ning o'yindagi joyi, topilmasa Vector2.ZERO.
+func poi_pos(id: String) -> Vector2:
+	for pz in poi_list():
+		if pz["id"] == id:
+			return pz["pos"]
+	return Vector2.ZERO
 
 func ui_open() -> bool:
 	return menus.any_open() or hud.bigmap.visible or (story != null and story.dialog_open) or (cinema != null and cinema.busy()) or (interiors != null and interiors.panel_open)
@@ -3222,6 +3235,88 @@ func _bump_test() -> void:
 		await _shot("/tmp/bump_%d.png" % i)
 	var ok: bool = best["st"] == "react" and int(best["bumps"]) >= 5 and int(state.rep) < rep0
 	print("BUMP RESULT ", "OK" if ok else "FAIL", " ", seen, " rep ", rep0, "->", state.rep)
+	get_tree().quit()
+
+## Qo'l jangi (25): bezorilarni yengish, o'tkinchiga hujum, hushdan ketish: /tmp/fight_N.png
+func _fight_test() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 22.0
+	state.money = 1000000
+	_update_env(true)
+	_exit_car()
+	await get_tree().create_timer(3.0).timeout
+	var pp: Vector3 = foot.global_position
+	life.no_police = true
+	life._spawn_gang(pp)
+	var fpos := pp + Vector3(0, 0, 1.2)
+	for i in life.gang.size():
+		var n: Node3D = life.gang[i]["node"]
+		n.global_position = fpos + Vector3((i - 1) * 0.5, 0, i * 0.15)
+	foot.facing = 0.0
+	free_cam = true
+	cam.global_position = pp + Vector3(3.2, 1.9, 0.6)
+	cam.look_at(pp + Vector3(0, 1.1, 0.6))
+	var rep0 := int(state.rep)
+	var hp0: float = state.hp
+	for i in life.gang.size():
+		for k in 3:
+			var n: Node3D = life.gang[i]["node"]
+			n.global_position = foot.global_position + Vector3(0, 0, 1.0)
+			melee.punch()
+			print("FIGHT punch ", i, k, " gs ", life.gang_state, " foes ", melee._foes.map(func(f): return [f["hp"], f["down"]]), " d ", n.global_position.distance_to(foot.global_position), " f ", foot.facing)
+			await get_tree().create_timer(0.6).timeout
+			if i == 0 and k == 1:
+				await _shot("/tmp/fight_0.png")
+	await get_tree().create_timer(0.3).timeout
+	var won: bool = int(state.stats.get("fights_won", 0)) >= 1 and int(state.rep) >= rep0 + 3
+	print("FIGHT gang won ", won, " hp ", hp0, "->", state.hp, " rep ", rep0, "->", state.rep)
+	await _shot("/tmp/fight_1.png")
+	# o'tkinchiga hujum
+	var best: Dictionary = {}
+	var bd := INF
+	for p in peds.peds:
+		var n: Node3D = p["node"]
+		var d := n.global_position.distance_to(foot.global_position)
+		if d < bd and n.visible and p["st"] == "walk":
+			bd = d
+			best = p
+	var wanted_ok := false
+	if not best.is_empty():
+		var pn: Node3D = best["node"]
+		foot.global_position = pn.global_position + Vector3(0, 0, -1.0)
+		foot.facing = 0.0
+		melee.punch()
+		await get_tree().create_timer(0.6).timeout
+		foot.global_position = pn.global_position + Vector3(0, 0, -1.0)
+		melee.punch()
+		print("FIGHT ped after 2 hits st ", best["st"])
+		await get_tree().create_timer(0.4).timeout
+		wanted_ok = police.wanted >= 2
+		cam.global_position = pn.global_position + Vector3(2.8, 1.7, 1.2)
+		cam.look_at(pn.global_position + Vector3(0, 0.6, 0))
+		await get_tree().create_timer(0.6).timeout
+		await _shot("/tmp/fight_2.png")
+		print("FIGHT ped st ", best["st"], " wanted ", police.wanted)
+	police.wanted = 0
+	# hushdan ketish
+	state.hp = 5.0
+	var m0 := int(state.money)
+	melee._player_hit(9.0, foot.global_position)
+	await get_tree().create_timer(3.0).timeout
+	var hpos := poi_pos("hospital")
+	var near_h := hpos != Vector2.ZERO and Vector2(foot.global_position.x, foot.global_position.z).distance_to(hpos) < 8.0
+	var ko_ok: bool = absf(state.hp - 70.0) < 1.0 and int(state.money) < m0
+	print("FIGHT ko hp ", state.hp, " money ", m0, "->", state.money, " at hospital ", near_h)
+	cam.global_position = foot.global_position + Vector3(3.0, 2.0, 3.0)
+	cam.look_at(foot.global_position + Vector3(0, 1, 0))
+	await get_tree().create_timer(0.8).timeout
+	await _shot("/tmp/fight_3.png")
+	state.hp = 20.0
+	await get_tree().create_timer(0.5).timeout
+	var limp: bool = foot.run_mult < 0.9
+	var ok: bool = won and wanted_ok and ko_ok and near_h and limp
+	print("FIGHT RESULT ", "OK" if ok else "FAIL", " won ", won, " wanted ", wanted_ok, " ko ", ko_ok, " hosp ", near_h, " limp ", limp)
 	get_tree().quit()
 
 ## O'ynaladigan qamoqxona (22): kamera, ish, qochish, ushlanish: /tmp/prison_N.png

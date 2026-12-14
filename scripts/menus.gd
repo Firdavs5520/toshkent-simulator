@@ -2322,6 +2322,15 @@ func _shop(id: String) -> void:
 					st.energy = minf(100.0, float(st.energy) + 10.0)
 					_toast("Sog'aydingiz!")
 					_refresh(), int(st.sick) > 0)
+			var hp_now := float(st.hp)
+			var hc: int = main.econ.price(main.melee.HEAL_PRICE)
+			if hp_now < 99.0:
+				_text(vb, "Jarohat: sog'liq %d%%" % int(hp_now), 16, Color(1, 0.7, 0.4))
+			_row(vb, "Jarohatni davolash: %s so'm" % UI.fmt(hc), func():
+				if _pay(hc, "Kasalxona: davolash"):
+					main.melee.heal_full()
+					_toast("Shifokor jarohatlarni bog'ladi. Sog'aydingiz!")
+					_refresh(), hp_now < 99.0)
 			_row(vb, "Tez yordam ishini boshlash", func():
 				hide_all()
 				main._capture_mouse()

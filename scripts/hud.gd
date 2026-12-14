@@ -2666,7 +2666,7 @@ func refresh() -> void:
 				dmg_sil.queue_redraw()
 		health = main.cur_health() / 100.0
 	else:
-		health = 1.0 - 0.3 * float(st.sick)
+		health = minf(1.0 - 0.3 * float(st.sick), float(st.hp) / 100.0)
 		if dmg_sil:
 			dmg_sil.visible = false
 	_top_line_update()

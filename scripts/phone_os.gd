@@ -322,11 +322,12 @@ func dial(id: String) -> String:
 	var st = main.state
 	match id:
 		"103":
-			if float(main.cur_health()) < 100.0 or float(st.sick) > 0.0:
+			if float(main.cur_health()) < 100.0 or float(st.sick) > 0.0 or float(st.hp) < 99.0:
 				if int(st.money) < 120000:
 					return "Tez yordam: xizmat 120 000 so'm, pulingiz yetmaydi."
 				st.add_money(-120000, "Tez yordam chaqiruvi")
 				st.sick = 0
+				st.hp = 100.0
 				return "Tez yordam keldi: sog'ligingiz tiklandi (-120 000 so'm)."
 			return "Tez yordam: sizda shikoyat yo'qmi? Yaxshi, sog' bo'ling!"
 		"102":

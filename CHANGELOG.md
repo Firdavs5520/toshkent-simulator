@@ -1,5 +1,12 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.40 (2026-12-14)
+- Qo'l jangi: piyoda yurganda G yoki sichqonchaning chap tugmasi bilan musht urasiz, B yoki o'ng tugma bilan himoyalanasiz (himoyada zarba 4 baravar kam o'tadi).
+- Kechasi bezorilar pul so'rasa, endi ularni urib quvib yuborish ham mumkin: har biri 3 zarbadan yiqiladi, yutsangiz obro' +3. Yaqinda militsiya mashinasi bo'lsa bezorilar qochib qoladi.
+- Tinch odamni ursangiz u chayqaladi yoki yiqiladi, "Yordam bering!" deb baqiradi, obro' tushadi va militsiya sizni qidira boshlaydi.
+- Jarohat: sog'lig'ingiz pasaysa sekin oqsoqlanib yugurasiz. Yengil jarohat o'zi asta tuzaladi, og'irini kasalxonada davolatish kerak ("Jarohatni davolash") yoki 103 ga qo'ng'iroq qiling.
+- Hushdan ketsangiz tez yordam sizni shahar kasalxonasiga olib boradi, davolash puli olinadi. Qon va shafqatsiz sahnalar yo'q.
+
 ## v0.9.39 (2026-12-14)
 - Qamoqxona endi o'ynaladi: ushlansangiz panjarali kameraga tushasiz. Kameralar ertalab 7 da ochiladi, kechqurun 21 da yopiladi (hamma kamerasiga qaytadi).
 - Hovlidagi duradgorlik dastgohida ishlasangiz har smena muddatni 15 soniyaga qisqartiradi va ozgina haq beradi.

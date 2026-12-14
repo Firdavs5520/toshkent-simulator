@@ -23,6 +23,7 @@ var flash: ColorRect               # radar chaqnashi
 var gang: Array = []               # bezorilar {node, phase}
 var gang_state := "none"           # none, walk, demand, flee
 var _gang_t := 0.0
+var no_police := false              # sinov uchun: militsiya mashinasi bezorilarni qo'rqitmaydi
 var _gang_cool := 0.0
 var _last_h := -1.0
 var _warn_h := false
@@ -258,7 +259,7 @@ func _gang(delta: float) -> void:
 			main.hud.toast("Orqangizdan kimdir kelyapti...", Color(1, 0.7, 0.4))
 		return
 	_gang_t += delta
-	var police_near: bool = not main.traffic.police_near(pp, 60.0).is_empty()
+	var police_near: bool = not no_police and not main.traffic.police_near(pp, 60.0).is_empty()
 	var lead: Node3D = gang[0]["node"]
 	var dist := Vector2(lead.position.x, lead.position.z).distance_to(Vector2(pp.x, pp.z))
 	if gang_state != "flee" and (police_near or main.mode == "car" or dist > 60.0 or main.in_prison > 0.0):

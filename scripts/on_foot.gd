@@ -10,6 +10,7 @@ var phase := 0.0
 var facing := 0.0
 var speed := 0.0
 var run_mult := 1.0
+var act_t := 0.0     # bir martalik harakat (musht, zarba) davomida yurish animatsiyasi to'xtaydi
 ## Xarita chegarasi (eski shahar 495 m; real xaritada main kattalashtiradi)
 var bound := 495.0
 const WALK := 2.2
@@ -131,4 +132,12 @@ func walk(delta: float, inp: Dictionary, cam_yaw: float) -> void:
 	if is_on_floor() and speed > 0.5 and Sound.inst:
 		Sound.inst.foot_dist(speed * delta, speed > WALK + 0.5)
 	phase += delta * speed * 3.2
-	Humanoid.locomote(model, speed, not is_on_floor() and velocity.y > 0.5)
+	if act_t > 0.0:
+		act_t -= delta
+	else:
+		Humanoid.locomote(model, speed, not is_on_floor() and velocity.y > 0.5)
+
+## Bir martalik animatsiya (musht, zarba olish): t soniya yurish animatsiyasini bosmaydi.
+func act(anim: String, t: float) -> void:
+	act_t = t
+	Humanoid.play(model, anim)

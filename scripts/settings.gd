@@ -11,6 +11,7 @@ const ACTIONS := [
 	["interact", "Harakat (do'kon, zapravka)", KEY_E], ["camera", "Kamera (salon)", KEY_V], ["map", "Katta xarita", KEY_M],
 	["phone", "Telefon", KEY_TAB], ["radio", "Radio stansiyasi", KEY_Q], ["horn", "Signal", KEY_H], ["reset", "Mashinani yo'lga qaytarish", KEY_R],
 	["photo", "Fotorejim", KEY_P], ["menu", "Menyu / pauza", KEY_ESCAPE],
+	["punch", "Musht (piyoda)", KEY_G], ["block", "Himoyalanish (piyoda)", KEY_B],
 	["cruise", "Kruiz-kontrol", KEY_C], ["limiter", "Tezlik cheklovchi", KEY_L], ["gear_up", "Uzatma yuqori (mexanika)", KEY_X], ["gear_down", "Uzatma past (mexanika)", KEY_Z],
 ]
 
@@ -77,6 +78,11 @@ func _setup_actions() -> void:
 	_joy_btn("menu", JOY_BUTTON_START)
 	_joy_btn("phone", JOY_BUTTON_DPAD_UP)
 	_joy_btn("radio", JOY_BUTTON_DPAD_RIGHT)
+	# musht: chap tugma, himoya: o'ng tugma
+	for pair in [["punch", MOUSE_BUTTON_LEFT], ["block", MOUSE_BUTTON_RIGHT]]:
+		var mb := InputEventMouseButton.new()
+		mb.button_index = pair[1]
+		InputMap.action_add_event(pair[0], mb)
 	# qo'shimcha: strelkalar ham ishlaydi
 	for pair in [["gas", KEY_UP], ["brake", KEY_DOWN], ["left", KEY_LEFT], ["right", KEY_RIGHT]]:
 		var ev := InputEventKey.new()
