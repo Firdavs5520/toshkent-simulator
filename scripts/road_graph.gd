@@ -28,6 +28,8 @@ var e_spd := PackedFloat32Array()   # m/s
 var e_rank := PackedInt32Array()     # 0 xizmat yo'li ... 6 avtomagistral
 var e_name: Array[String] = []
 var e_ring := PackedByteArray()      # halqa (aylanma) yo'l
+var e_sf: Array[String] = []         # OSM surface (asphalt, paving_stones, concrete, unpaved...) yoki ""
+var e_sm: Array[String] = []         # OSM smoothness (good, bad, very_bad...) yoki ""
 var e_cut := PackedVector2Array()    # chorrahadan kesilgan masofa (boshi, oxiri)
 var _grid := {}                      # Vector2i -> [qirra]
 
@@ -66,6 +68,8 @@ func setup(doc: Dictionary, F: PackedFloat32Array) -> void:
 		e_rank.append(int(e["rk"]))
 		e_name.append(str(e.get("name", "")))
 		e_ring.append(int(e.get("ring", 0)))
+		e_sf.append(str(e.get("sf", "")))
+		e_sm.append(str(e.get("sm", "")))
 		e_cut.append(Vector2(float(e.get("ca", 0.0)), float(e.get("cb", 0.0))))
 		(node_edges[e_a[i]] as Array).append(i)
 		(node_edges[e_b[i]] as Array).append(i)
