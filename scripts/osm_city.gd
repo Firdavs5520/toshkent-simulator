@@ -801,7 +801,8 @@ void fragment() {
 		if (mod(sa, 2.0) > 0.5 && v > 0.8 && v < 4.4) marks += step(fract(xm / 1.1), 0.5) * step(0.4, xm) * step(xm, W - 0.4);
 		if (mod(sb, 2.0) > 0.5 && v < L - 0.8 && v > L - 4.4) marks += step(fract(xm / 1.1), 0.5) * step(0.4, xm) * step(xm, W - 0.4);
 		// yo'nalish strelkalari: svetofor oldidan 24-30 m da, har qatorda (ko'p qatorli ko'chalarda)
-		if (n - c >= 2.0 || c >= 2.0) {
+		// juda qisqa bo'lakda (< 34 m) strelka zebra/chorrahaga yoki qarama-qarshi uchdagisiga tushadi (139)
+		if ((n - c >= 2.0 || c >= 2.0) && L >= 34.0) {
 			float lx = (fract(UV.x) - 0.5) * lw;
 			float ae = L - v - 24.0;            // oxiriga boruvchilar (xm > c*lw)
 			float as_ = v - 24.0;               // boshiga boruvchilar (xm < c*lw)
