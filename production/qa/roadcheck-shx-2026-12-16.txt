@@ -1,33 +1,21 @@
-trotuar nuqtalari: 27518, qatnov qismida: 32 (0.12%), joylar: 22
+trotuar nuqtalari: 27262, qatnov qismida: 17 (0.06%), joylar: 10
 daraxtlar qatnov qismida: 0 / 10911
 yo'l turi | qirralar | km | trotuar nuqtalari | xato | xato %
-umumiy | 15 | 0.8 | 393 | 0 | 0.00%
+umumiy | 15 | 0.8 | 391 | 0 | 0.00%
 hovli yo'li | 1547 | 79.1 | 0 | 0 | 0.00%
 tor ko'cha | 1774 | 99.5 | 0 | 0 | 0.00%
-mahalla | 198 | 12.7 | 6524 | 2 | 0.03%
-o'rta ko'cha | 370 | 25.5 | 8772 | 18 | 0.21%
-prospekt | 735 | 49.7 | 11829 | 12 | 0.10%
+mahalla | 198 | 12.7 | 6479 | 1 | 0.02%
+o'rta ko'cha | 370 | 25.5 | 8699 | 14 | 0.16%
+prospekt | 735 | 49.7 | 11693 | 2 | 0.02%
 beton plita | 247 | 16.5 | 0 | 0 | 0.00%
 tosh yo'l | 102 | 6.5 | 0 | 0 | 0.00%
 4 nuqta  (4112.651, 1416.758)  
 3 nuqta  (2010.565, 2068.171)  
-3 nuqta  (3374.886, 1953.125)  Zarqaynar ko'chasi
-2 nuqta  (1994.333, 2036.658)  
 2 nuqta  (4107.92, 1431.094)  
-2 nuqta  (3375.542, 1940.793)  Zarqaynar ko'chasi
-1 nuqta  (1239.597, 1427.471)  Abdulla Qodiriy ko'chasi
-1 nuqta  (1257.854, 1409.722)  Abdulla Qodiriy ko'chasi
-1 nuqta  (1331.034, 1860.265)  Labzak ko'chasi
-1 nuqta  (2602.88, 1956.05)  Sebzor ko‘chasi
-1 nuqta  (3107.816, 1192.029)  Furqat ko'chasi
-1 nuqta  (2014.179, 2027.424)  
-1 nuqta  (4673.356, 845.2064)  Сузук ота улица
-1 nuqta  (4644.362, 2950.87)  Farobiy ko'chasi
-1 nuqta  (4130.842, 1450.575)  
+2 nuqta  (1994.333, 2036.658)  
 1 nuqta  (4095.462, 1442.272)  
-1 nuqta  (4426.099, 1113.014)  Sakichmon ko'chasi
-1 nuqta  (2667.336, 1915.709)  Sebzor ko‘chasi
-1 nuqta  (2695.448, 1923.829)  Sebzor ko‘chasi
-1 nuqta  (2784.368, 1845.861)  Sebzor ko‘chasi
-1 nuqta  (1441.668, 3315.207)  Turkqo'rg'on ko'chasi
-1 nuqta  (3968.057, 3099.744)  Sag’bon ko’chasi
+1 nuqta  (4130.842, 1450.575)  
+1 nuqta  (4673.356, 845.2064)  Сузук ота улица
+1 nuqta  (3374.886, 1953.125)  Zarqaynar ko'chasi
+1 nuqta  (3375.542, 1940.793)  Zarqaynar ko'chasi
+1 nuqta  (2014.179, 2027.424)  

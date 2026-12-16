@@ -297,6 +297,8 @@
 1269	qisman	yopiq vaqtda kirib bo'lmaydi (kutish taklifi); ichki chiroq o'chishi yo'q
 1250	qisman	v0.9.65: kassa oldida 0-3 kishilik navbat (interiors._make_queue/_wait_queue); tandirdan olish sahnasi yo'q
 1260	qisman	v0.9.64-65: nonvoy tandirda, navbat, xaridor non quchoqlab chiqadi; hid zarrachasi yo'q
+136	qisman	PR yollar-12: trotuar bo'lagi uchi boshqa yo'l ustiga chiqmaydi (xato 0.12% -> 0.06%); bordyur pog'onasi bo'shliqlari hali tekshirilmagan
+139	qisman	PR 121: 34 m dan qisqa bo'laklarda yo'nalish strelkalari chizilmaydi (bir-biriga/zebraga tushardi)
 1158	qisman	ANI: O_Chozilish (uyg'onib cho'zilish, esnash); M_Sleep karavotda bor, yotish/turish o'tishi qoldi; home_flat _sleep tugaganda o'ynatish kerak
 1210	qisman	ANI: O_BenzinQuy + prop nozzle; zapravkaga ulash qoldi
 1208	qisman	ANI: O_KapotQara (qanotga tayanib motorga qarash); ustaxona/buzilishga ulash qoldi
