@@ -1147,11 +1147,14 @@ void fragment() {
 	vec3 g = mix(texture(g_alb, u1).rgb, texture(g_alb, u2).rgb, 0.4);
 	vec3 d = mix(texture(d_alb, u1).rgb, texture(d_alb, u2).rgb, 0.4);
 	vec3 t = texture(t_alb, u1 * 1.3).rgb;
-	float wd = smoothstep(0.35, 0.65, m1 + (dryness - 0.5) * 0.9 + (m3 - 0.5) * 0.25);
-	float wt = smoothstep(0.62, 0.78, m2 + (dirt - 0.3) * 0.6 + (m3 - 0.5) * 0.2);
+	// quruq joylar keng, yumshoq o'tishli (ilgari 50 m li keskin qum dog'lari "yamoq" bo'lib ko'rinardi)
+	float wd = smoothstep(0.2, 0.9, m1 + (dryness - 0.5) * 0.9 + (m3 - 0.5) * 0.15) * (0.45 + 0.55 * dryness);
+	float wt = smoothstep(0.66, 0.84, m2 + (dirt - 0.3) * 0.6 + (m3 - 0.5) * 0.2);
+	// o't rangi: to'q yashil (sug'orilgan) .. sarg'ish (yoz oxiri) keng masshtabda
+	g = mix(g * vec3(0.92, 1.0, 0.9), g * vec3(1.1, 1.04, 0.78), smoothstep(0.3, 0.7, m2));
 	vec3 c = mix(g, d, wd);
 	c = mix(c, t, wt);
-	c *= mix(0.86, 1.1, m2) * tint;
+	c *= mix(0.92, 1.06, m3) * tint;
 	ALBEDO = c;
 	vec3 n = mix(texture(g_nrm, u1).rgb, texture(d_nrm, u1).rgb, max(wd, wt));
 	NORMAL_MAP = n;
@@ -1192,7 +1195,11 @@ func _osm_ground() -> void:
 	g.normal_enabled = true
 	g.normal_texture = noise_normal(0.05, 2.0)
 	g.roughness = 1.0
-	plane(Vector3(c.x, 0, c.y), sz, ground_mat if ground_mat else g)
+	var gm: Material = ground_mat if ground_mat else g
+	if shx_only and not _canal_corridors().is_empty():
+		_ground_with_canals(c, sz, gm)
+	else:
+		plane(Vector3(c.x, 0, c.y), sz, gm)
 	if shx_only:
 		_district_edge(SHX)
 	# butun xarita ostida tekis yer (plitka hali qurilmagan joyda ham yiqilib ketmaslik uchun)
@@ -1210,13 +1217,11 @@ func _areas_global() -> void:
 		var mt = area_mats.get(a["k"])
 		if mt == null:
 			continue
-		var poly := P(a["pts"])
-		if poly.size() < 3:
+		var poly0 := P(a["pts"])
+		if poly0.size() < 3:
 			continue
-		var idx := Geometry2D.triangulate_polygon(poly)
-		if idx.is_empty():
-			continue
-		var c := poly[0]
+		var pieces: Array = [poly0] if a["k"] == "water" else _cut_canals(poly0)
+		var c := poly0[0]
 		var gk := "%s|%d,%d" % [a["k"], floori(c.x / 512.0), floori(c.y / 512.0)]
 		if not groups.has(gk):
 			groups[gk] = [PackedVector3Array(), mt]
@@ -1228,10 +1233,12 @@ func _areas_global() -> void:
 		if a["k"] == "island":
 			y = Y_ROAD + 0.04
 		var arr: PackedVector3Array = groups[gk][0]
-		for i in idx:
-			arr.append(Vector3(poly[i].x, y, poly[i].y))
+		for poly: PackedVector2Array in pieces:
+			var idx := Geometry2D.triangulate_polygon(poly)
+			for i in idx:
+				arr.append(Vector3(poly[i].x, y, poly[i].y))
+			tris += idx.size() / 3
 		groups[gk][0] = arr
-		tris += idx.size() / 3
 	for gk in groups:
 		var verts: PackedVector3Array = groups[gk][0]
 		var nr := PackedVector3Array()
@@ -1257,13 +1264,20 @@ func _water_global() -> void:
 	var bank := _Mesh.new()
 	var grav := _Mesh.new()
 	var rails := _Mesh.new()
+	var cwater := _Mesh.new()
+	var cbank := _Mesh.new()
+	var ccope := _Mesh.new()
+	var cfaces := PackedVector3Array()
+	_canal_corridors()
 	for l in doc["lines"]:
 		var line := P(l["pts"])
 		if line.size() < 2:
 			continue
 		var k: String = l["k"]
 		var w := float(l["w"])
-		if k == "water":
+		if k == "water" and _is_canal(l):
+			_canal_trench(line, w, cwater, cbank, ccope, cfaces)
+		elif k == "water":
 			var bw := 1.2 if w > 3.0 else 0.35
 			water.ribbon(line, -w / 2.0, w / 2.0, Y_WATER - 0.6 if w > 3.0 else Y_WATER)
 			bank.ribbon(line, -w / 2.0 - bw, -w / 2.0, 0.12)
@@ -1279,6 +1293,237 @@ func _water_global() -> void:
 	_add_mesh(self, bank.commit(), bank_mat, false)
 	_add_mesh(self, grav.commit(), gravel_mat, false)
 	_add_mesh(self, rails.commit(), rail_mat, false)
+	_canal_mats()
+	_add_mesh(self, cwater.commit(), canal_water_mat, false)
+	_add_mesh(self, cbank.commit(), canal_bank_mat, false)
+	_add_mesh(self, ccope.commit(), bank_mat, false)
+	if not cfaces.is_empty():
+		var cs := CollisionShape3D.new()
+		var sh := ConcavePolygonShape3D.new()
+		sh.backface_collision = true
+		sh.set_faces(cfaces)
+		cs.shape = sh
+		static_body.add_child(cs)
+	stats["canals"] = _canal_corr.size()
+
+
+# ---------- Qatlam 1: kanallar (Kaykovus, Anhor, Kechkuruk, Bo'zsuv) ----------
+# Ilgari kanal suvi yer tekisligi ostida qolib, umuman ko'rinmasdi. Endi Shayxontohurda yer va maydonlardan
+# kanal yo'lagi kesib olinadi, ichida qiya beton qirg'oqli o'zan, pastda oqayotgan loyqa suv.
+
+var _canal_corr: Array = []      # [ko'pburchak, Rect2]
+var _canal_done := false
+var canal_water_mat: ShaderMaterial
+var canal_bank_mat: ShaderMaterial
+
+
+func _is_canal(l: Dictionary) -> bool:
+	return shx_only and l["k"] == "water" and float(l["w"]) > 3.0 and l.has("_canal")
+
+
+## O'zan chuqurligi kengligiga qarab: 6 m li ariq-kanal ~1.3 m, 14 m li Anhor ~2.8 m.
+func _canal_depth(w: float) -> float:
+	return clampf(w * 0.2, 1.2, 2.8)
+
+
+func _canal_corridors() -> Array:
+	if _canal_done:
+		return _canal_corr
+	_canal_done = true
+	if not shx_only:
+		return _canal_corr
+	var lim := SHX.grow(700.0)
+	for l in doc["lines"]:
+		if l["k"] != "water" or float(l["w"]) <= 3.0:
+			continue
+		var line := P(l["pts"])
+		if line.size() < 2:
+			continue
+		var bb := Rect2(line[0], Vector2.ZERO)
+		for q in line:
+			bb = bb.expand(q)
+		if not bb.intersects(lim):
+			continue
+		l["_canal"] = true
+		var half := float(l["w"]) * 0.5 + 0.45     # tepasidagi beton bordyur ham kesiladi
+		for poly in Geometry2D.offset_polyline(line, half, Geometry2D.JOIN_MITER, Geometry2D.END_BUTT):
+			_canal_corr.append([poly, bb.grow(half + 1.0)])
+	return _canal_corr
+
+
+func _poly_rect(poly: PackedVector2Array) -> Rect2:
+	var bb := Rect2(poly[0], Vector2.ZERO)
+	for q in poly:
+		bb = bb.expand(q)
+	return bb
+
+
+## Ko'pburchakdan kanal yo'laklarini kesib tashlaydi. Kesish teshik hosil qilsa (kanal butunlay ichida),
+## o'sha kanal bu bo'lakdan kesilmaydi (bunday holat 64 m katakda deyarli bo'lmaydi).
+func _cut_canals(poly: PackedVector2Array) -> Array:
+	var res: Array = [poly]
+	if _canal_corr.is_empty():
+		return res
+	var bb := _poly_rect(poly)
+	for cc in _canal_corr:
+		if not bb.intersects(cc[1]):
+			continue
+		var nxt: Array = []
+		for piece: PackedVector2Array in res:
+			var cl: Array = Geometry2D.clip_polygons(piece, cc[0])
+			var cw_n := 0
+			for q in cl:
+				if Geometry2D.is_polygon_clockwise(q):
+					cw_n += 1
+			if cl.size() > 1 and cw_n > 0 and cw_n < cl.size():
+				nxt.append(piece)      # teshik: kesmaymiz
+			else:
+				nxt.append_array(cl)
+		res = nxt
+	return res
+
+
+## Shayxontohur atrofida yer 64 m li kataklardan, kanal yo'laklari kesilgan holda; tashqarisi 4 ta katta tekislik.
+func _ground_with_canals(c: Vector2, sz: Vector2, gm: Material) -> void:
+	var R := SHX.grow(700.0)
+	R.position = (R.position / 64.0).floor() * 64.0
+	R.end = (R.end / 64.0).ceil() * 64.0
+	var full := Rect2(c - sz * 0.5, sz)
+	for rr in [Rect2(full.position, Vector2(full.size.x, R.position.y - full.position.y)),
+			Rect2(Vector2(full.position.x, R.end.y), Vector2(full.size.x, full.end.y - R.end.y)),
+			Rect2(Vector2(full.position.x, R.position.y), Vector2(R.position.x - full.position.x, R.size.y)),
+			Rect2(Vector2(R.end.x, R.position.y), Vector2(full.end.x - R.end.x, R.size.y))]:
+		if rr.size.x > 0.0 and rr.size.y > 0.0:
+			plane(Vector3(rr.get_center().x, 0, rr.get_center().y), rr.size, gm)
+	var gmesh := _Mesh.new()
+	var x := R.position.x
+	while x < R.end.x - 1.0:
+		var z := R.position.y
+		while z < R.end.y - 1.0:
+			var sq := PackedVector2Array([Vector2(x, z), Vector2(x + 64.0, z), Vector2(x + 64.0, z + 64.0), Vector2(x, z + 64.0)])
+			for piece: PackedVector2Array in _cut_canals(sq):
+				var idx := Geometry2D.triangulate_polygon(piece)
+				if not idx.is_empty():
+					gmesh.tris(piece, idx, 0.0)
+			z += 64.0
+		x += 64.0
+	_add_mesh(self, gmesh.commit(), gm, false)
+
+
+## Kanal o'zani: tepada 45 sm beton bordyur, ichkariga qiya beton qirg'oq, pastda suv. Bordyur bo'ylab ko'rinmas
+## to'siq (o'yinchi kanalga tushmaydi); yo'l yoki trotuar kesib o'tgan joyda (ko'prik) to'siq yo'q.
+func _canal_trench(line: PackedVector2Array, w: float, water: _Mesh, bank: _Mesh, cope: _Mesh, faces: PackedVector3Array) -> void:
+	var half := w * 0.5
+	var D := _canal_depth(w)
+	var yw := -D + 0.55                       # suv sathi
+	var ws := maxf(half - (0.0 - yw) * 0.6, half * 0.45)
+	water.ribbon(line, -ws - 0.3, ws + 0.3, yw, Color(2.0 * ws + 0.6, 0, 0) / 64.0)   # rang = suv eni (shader chetni biladi)
+	cope.ribbon(line, -half - 0.45, -half, 0.14)                 # bordyur tepasi
+	cope.ribbon(line, half, half + 0.45, 0.14)
+	cope.wall(line, -half - 0.45, 0.0, 0.14, true)              # bordyurning tashqi yon yuzi
+	cope.wall(line, half + 0.45, 0.0, 0.14, false)
+	# qiya qirg'oq (suv ostiga kirib turadi); ikkalasida ham UV.x = 0 suv tomonda
+	bank.slope(line, -ws - 0.3, yw - 0.25, -half, 0.14)
+	bank.slope(line, ws + 0.3, yw - 0.25, half, 0.14)
+	for sd in [-1.0, 1.0]:
+		var P2 := RoadGraph.offset_line(line, sd * (half + 0.2))
+		for i in P2.size() - 1:
+			var a := P2[i]
+			var b := P2[i + 1]
+			var n := maxi(1, ceili(a.distance_to(b) / 4.0))
+			for k in n:
+				var p0 := a.lerp(b, float(k) / n)
+				var p1 := a.lerp(b, float(k + 1) / n)
+				if _tree_on_road((p0 + p1) * 0.5, true):
+					continue
+				var A := Vector3(p0.x, 0.0, p0.y); var B := Vector3(p1.x, 0.0, p1.y)
+				var up := Vector3(0, 1.3, 0)
+				faces.append_array([A, B, B + up, A, B + up, A + up])
+
+
+func _canal_mats() -> void:
+	if canal_water_mat != null:
+		return
+	var ws := Shader.new()
+	ws.code = """
+shader_type spatial;
+render_mode cull_disabled;
+// Kanal suvi: loyqa yashil-jigarrang (Toshkent kanallari tog' suvi, loy aralash), oqim bo'ylab siljiydigan
+// to'lqinlar, qirg'oq yonida ko'pik izlari. UV.x = chap chetdan metr, UV.y = oqim bo'ylab metr.
+uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
+varying vec3 wp;
+varying float width;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; width = COLOR.r * 64.0; }
+void fragment() {
+	float t = TIME * 1.1;
+	vec2 f1 = vec2(UV.x * 0.21, UV.y * 0.07 - t * 0.09);
+	vec2 f2 = vec2(UV.x * 0.47 + 0.3, UV.y * 0.16 - t * 0.17);
+	float n1 = texture(noise, f1).r;
+	float n2 = texture(noise, f2).r;
+	float big = texture(noise, wp.xz * 0.004).r;
+	vec3 deep = mix(vec3(0.1, 0.12, 0.08), vec3(0.14, 0.14, 0.09), big);
+	vec3 shal = vec3(0.24, 0.22, 0.15);
+	float edge = min(UV.x, max(width - UV.x, 0.0));
+	vec3 col = mix(shal, deep, smoothstep(0.0, 2.2, edge));
+	float foam = (1.0 - smoothstep(0.1, 0.9, edge)) * smoothstep(0.5, 0.75, n2);
+	col = mix(col, vec3(0.55, 0.53, 0.47), foam * 0.6);
+	col *= 0.96 + 0.08 * n1;
+	ALBEDO = col;
+	vec3 nm = normalize(vec3((n1 - 0.5) * 0.35 + (n2 - 0.5) * 0.25, 1.0, (n2 - 0.5) * 0.35));
+	NORMAL = normalize((VIEW_MATRIX * vec4(nm, 0.0)).xyz);
+	ROUGHNESS = 0.22 + 0.3 * foam;
+	METALLIC = 0.0;
+	SPECULAR = 0.35;
+}
+"""
+	canal_water_mat = ShaderMaterial.new()
+	canal_water_mat.shader = ws
+	var nt := NoiseTexture2D.new()
+	nt.seamless = true
+	nt.width = 256
+	nt.height = 256
+	var fn := FastNoiseLite.new()
+	fn.frequency = 0.03
+	fn.fractal_octaves = 3
+	nt.noise = fn
+	canal_water_mat.set_shader_parameter("noise", nt)
+	var bs := Shader.new()
+	bs.code = """
+shader_type spatial;
+render_mode cull_disabled;
+// Kanal qirg'og'i: 3 m li beton plitalar, choklari qora, suv chizig'i yonida nam qoramtir bant va yashil suv o'ti,
+// yuqorida quruq oqish beton, ba'zi plitalar yorilgan/dog'li. UV.x = qiyalik bo'ylab, UV.y = kanal bo'ylab metr.
+uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
+varying vec3 wp;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+void fragment() {
+	vec2 cell = vec2(floor(UV.y / 3.0), floor(UV.x / 2.2));
+	vec2 f = vec2(fract(UV.y / 3.0), fract(UV.x / 2.2));
+	float hr = h21(cell + floor(wp.xz / 400.0));
+	vec3 con = vec3(0.68, 0.66, 0.6) * (0.85 + 0.2 * hr);
+	float n = texture(noise, wp.xz * 0.35 + wp.y * 0.2).r;
+	float n2 = texture(noise, wp.xz * 0.05).r;
+	con *= 0.85 + 0.3 * n;
+	float jw = 0.012;
+	float joint = 1.0 - step(jw, f.x) * step(f.x, 1.0 - jw) * step(jw * 2.0, f.y) * step(f.y, 1.0 - jw * 2.0);
+	con = mix(con, vec3(0.2, 0.19, 0.17), joint * 0.8);
+	// suv chizig'idan balandlik (wp.y): pastda nam, o't; yuqorida quruq
+	float wet = 1.0 - smoothstep(0.35, 1.1, UV.x + 0.25 * n2);
+	float lvl = UV.x;
+	con = mix(con, con * vec3(0.55, 0.56, 0.5), wet * 0.8);
+	float alg = smoothstep(0.45, 0.7, n2 + 0.3 * n) * wet;
+	con = mix(con, vec3(0.2, 0.26, 0.12), alg * 0.75);
+	// tepadan oqib tushgan zang/kir izlari
+	float streak = smoothstep(0.62, 0.8, texture(noise, vec2(UV.y * 0.6, UV.x * 0.05)).r) * smoothstep(0.6, 1.4, lvl);
+	con *= 1.0 - 0.25 * streak;
+	ALBEDO = con;
+	ROUGHNESS = mix(0.9, 0.55, wet);
+}
+"""
+	canal_bank_mat = ShaderMaterial.new()
+	canal_bank_mat.shader = bs
+	canal_bank_mat.set_shader_parameter("noise", nt)
 
 
 func _add_mesh(parent: Node, am: ArrayMesh, mt: Material, shadows := true, vis_end := 0.0) -> MeshInstance3D:
@@ -5317,6 +5562,25 @@ class _Mesh:
 			var t0 := Vector2(0, acc); var t1 := Vector2(r - l, acc); var t2 := Vector2(0, acc + seg); var t3 := Vector2(r - l, acc + seg)
 			for q in [[a0, t0], [b1, t3], [b0, t1], [a0, t0], [a1, t2], [b1, t3]]:
 				_push(q[0], Vector3.UP, q[1], c)
+			acc += seg
+
+	## Qiya lenta: chap chet (l, yl), o'ng chet (r, yr) balandligi har xil (kanal qirg'og'i). UV.x = qiyalik bo'ylab metr
+	## (l chetidan), UV.y = chiziq bo'ylab metr. Normal yuqoriga qaragan tomonga.
+	func slope(line: PackedVector2Array, l: float, yl: float, r: float, yr: float) -> void:
+		var L := RoadGraph.offset_line(line, l)
+		var R := RoadGraph.offset_line(line, r)
+		var w := Vector2(r - l, yr - yl).length()
+		var acc := 0.0
+		for i in line.size() - 1:
+			var seg := line[i].distance_to(line[i + 1])
+			var a0 := Vector3(L[i].x, yl, L[i].y); var b0 := Vector3(R[i].x, yr, R[i].y)
+			var a1 := Vector3(L[i + 1].x, yl, L[i + 1].y); var b1 := Vector3(R[i + 1].x, yr, R[i + 1].y)
+			var nr := (b0 - a0).cross(a1 - a0).normalized()
+			if nr.y < 0.0:
+				nr = -nr
+			var t0 := Vector2(0, acc); var t1 := Vector2(w, acc); var t2 := Vector2(0, acc + seg); var t3 := Vector2(w, acc + seg)
+			for q in [[a0, t0], [b1, t3], [b0, t1], [a0, t0], [a1, t2], [b1, t3]]:
+				_push(q[0], nr, q[1])
 			acc += seg
 
 	func road_ribbon(line: PackedVector2Array, l: float, r: float, y: float, lanes: int, back: int, lw: float, lined: bool, total: float, za: float, zb: float, cls := 0) -> void:
