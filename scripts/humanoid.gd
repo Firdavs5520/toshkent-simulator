@@ -283,6 +283,10 @@ static func build(shirt: Color, pants: Color, skin := Color(0.82, 0.62, 0.48), h
 				var em := StandardMaterial3D.new()
 				em.albedo_color = hair.darkened(0.2)
 				em.roughness = 1.0
+				if female:    # ayol qoshi meshida kipriklar ham bor: tekstura shaffofligi kerak
+					em.albedo_texture = load("res://assets/people/T_Hair_2_BaseColor.png")
+					em.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+					em.cull_mode = BaseMaterial3D.CULL_DISABLED
 				mi.material_override = em
 			elif String(mi.name).contains("Regular"):
 				if not _body_mesh.has(key):
@@ -314,7 +318,7 @@ static func build(shirt: Color, pants: Color, skin := Color(0.82, 0.62, 0.48), h
 	if bm:
 		bm.set_shader_parameter("hair_col", hair if hl > 0.01 else skin.darkened(0.15))
 		bm.set_shader_parameter("beard", float(opts.get("beard", 0.12 if not female else 0.0)))
-	if female and hl > 0.01 and opts.get("hat", "") != "romol":   # sochni ro'mol yopadi
+	if female and hl > 0.01 and opts.get("hat", "") != "romol" and not opts.has("hero"):   # sochni ro'mol yopadi
 		var hm := StandardMaterial3D.new()
 		hm.albedo_color = hair
 		hm.roughness = 0.8
