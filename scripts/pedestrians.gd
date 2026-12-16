@@ -86,6 +86,11 @@ func reseason(s: String) -> void:
 ## Yangi odam (9): ism, kasb, qayerlik, kayfiyat va hozirgi maqsadi.
 func new_life(p: Dictionary) -> void:
 	var life := PedLife.roll(_rng, int(p.get("age", 1)), bool(p.get("fem", false)))
+	if p.get("kid", false):   # bola doim maktab o'quvchisi (kuryer yoki dasturchi bo'lmaydi)
+		life["job"] = "oquvchi"
+		life["job_n"] = "maktab o'quvchisi"
+		life["work"] = "maktab"
+		life["years"] = _rng.randi_range(7, 15)
 	p["life"] = life
 	p["name"] = life["name"]
 	p["bumps"] = 0
