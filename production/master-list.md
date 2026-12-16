@@ -366,14 +366,14 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 345. [Q] Birinchi qavati do'kon bo'lgan uylar: vitrina, yozuv, jalyuzi — BIN (bajarildi)
 346. [Q] Do'kon peshlavhalari (8 tur bor) — Shayxontohurdagi har do'konga mos nom (o'ylab topilgan) — BIN (bajarildi)
 347. [Q] Kechasi do'kon jalyuzilari yopiq, ba'zilari ochiq (24/7) — BIN (bajarildi)
-348. [Q] Shayxontohurdagi maktab binolari (OSM school) — sport maydoni, devor, darvoza — BIN (qisman)
+348. [Q] Shayxontohurdagi maktab binolari (OSM school) — sport maydoni, devor, darvoza — BIN (bajarildi)
 349. [Q] Bog'chalar — rangli devor, o'yin maydonchasi — BIN (bajarildi)
-350. [Q] Poliklinika va oilaviy shifokor punkti binolari — BIN
-351. [Q] Mahalla fuqarolar yig'ini binosi (har mahallada), oldida bayroq — BIN
-352. [Q] Kichik mahalla masjidlari (har mahallada): gumbaz, minora, tahoratxona — BIN
-353. [Q] Choyxona binolari (guzarlarda) — ayvon, so'ri, samovar tutuni — BIN
-354. [Q] Hammom (eski shahar) — gumbazli tom, mo'ri — BIN
-355. [Q] Novvoyxonalar — tandir og'zi ko'chaga qaragan — BIN
+350. [Q] Poliklinika va oilaviy shifokor punkti binolari — BIN (qisman)
+351. [Q] Mahalla fuqarolar yig'ini binosi (har mahallada), oldida bayroq — BIN (bajarildi)
+352. [Q] Kichik mahalla masjidlari (har mahallada): gumbaz, minora, tahoratxona — BIN (bajarildi)
+353. [Q] Choyxona binolari (guzarlarda) — ayvon, so'ri, samovar tutuni — BIN (bajarildi)
+354. [Q] Hammom (eski shahar) — gumbazli tom, mo'ri — BIN (bajarildi)
+355. [Q] Novvoyxonalar — tandir og'zi ko'chaga qaragan — BIN (bajarildi)
 356. [Q] Qassobxona va go'sht do'konlari — BIN
 357. [Q] Avtomobil ustaxonalari (garajlar qatori) — ochiq darvoza, mashina ko'tarilgan — BIN
 358. [Q] Garajlar qatori (temir garajlar, rangli eshiklar) panel uylar orqasida — BIN
@@ -401,28 +401,28 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 380. [Q] Militsiya bo'limi binosi (tashqi ko'rinish, mashinalar turadi) — BIN
 381. [Q] O't o'chirish qismi — qizil darvozalar, minora — BIN
 382. [Q] Ko'p qavatli uylarda podyezd raqamlari va kvartira raqam lavhasi — BIN
-383. [Q] Panel uylarda zinapoya derazalari (har qavat o'rtasida) — BIN
+383. [Q] Panel uylarda zinapoya derazalari (har qavat o'rtasida) — BIN (bajarildi)
 384. [Q] Panel uylarning ostki (podval) derazalari va mushuklar — BIN
 385. [Q] Balkonlarga yopishtirilgan qo'shimcha xonalar (Toshkentga xos) — BIN
 386. [Q] Birinchi qavat egalari qurgan qo'shimcha kirishlar (do'konga aylantirilgan) — BIN
 387. [Q] Panel uyda har xil rangli balkon oynalari va romlar (eski yog'och, yangi plastik) — BIN
-388. [Q] Kechasi derazalar: har xil vaqtda yonadi/o'chadi, TV ko'kish nuri — BIN
+388. [Q] Kechasi derazalar: har xil vaqtda yonadi/o'chadi, TV ko'kish nuri — BIN (bajarildi)
 389. [Q] Bino LOD lari orasidagi o'tish (pop-in) ko'rinmasligi — BIN
 390. [T] Bino devorlari yerga tegmay havoda turishi (relyef qo'shilgandan keyin ayniqsa) — BIN
 391. [T] Bir xil bino modeli yonma-yon takrorlanishi — aylantirish va variant — BIN
 392. [Q] Har binoga tasodifiy eskirish darajasi (yangi, o'rta, eski) — BIN
-393. [Q] Bino fasadida yomg'ir izi (tomdan oqib tushgan qora chiziqlar) — BIN
-394. [Q] Konditsioner tomchilari ostida trotuarda dog' — BIN
-395. [Q] Derazalarda temir panjara (birinchi qavatlar) — BIN
-396. [Q] Deraza tokchalarida gul tuvaklar va mushuk — BIN
+393. [Q] Bino fasadida yomg'ir izi (tomdan oqib tushgan qora chiziqlar) — BIN (bajarildi)
+394. [Q] Konditsioner tomchilari ostida trotuarda dog' — BIN (bajarildi)
+395. [Q] Derazalarda temir panjara (birinchi qavatlar) — BIN (bajarildi)
+396. [Q] Deraza tokchalarida gul tuvaklar va mushuk — BIN (qisman)
 397. [Q] Bino burchagida ko'cha nomi va uy raqami (oq-ko'k lavha) — BIN
 398. [Q] Bino devoriga osilgan reklama bannerlari (o'z brendlarimiz, ko'p emas) — BIN
 399. [Q] Fasaddagi elektr simlari va kabellar (eski binolarda tartibsiz) — BIN
 400. [Q] Tom ustida kaptarxona (mahallada) — BIN
 401. [Q] Tom ustidagi mo'rilar va qishda tutun (48-band) — BIN
-402. [Q] Hovlida osilgan kir (har kuni har xil) — BIN
+402. [Q] Hovlida osilgan kir (har kuni har xil) — BIN (qisman)
 403. [Q] Hovlida turgan mashina (ba'zilarida), velosiped, aravacha — BIN
-404. [Q] Hovli devoriga suyab qo'yilgan narvon, belkurak — BIN
+404. [Q] Hovli devoriga suyab qo'yilgan narvon, belkurak — BIN (qisman)
 405. [Q] Eski shahar uylari orasida tor yo'laklar (tupik) — piyoda o'tadi — BIN
 406. [Q] OSM gate tugunlari (167 ta) — darvozalar aynan o'sha joylarda — BIN
 407. [Q] OSM fountain (54 ta) — favvoralar joyida (ishlaydigan, kechasi yoritilgan) — BIN
@@ -474,7 +474,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 453. [Q] Hovli devorlarida eski eshik va kichik deraza (ko'chaga qaragan) — BIN
 454. [Q] Ba'zi uylarda yangi plastik deraza va eski devor aralash (ta'mirlangan) — BIN
 455. [Q] Uylar orasida "tor yo'lak" eshiklari (tupikka kirish) — BIN
-456. [Q] Guzar markazida eski chinor ostida choyxona — BIN
+456. [Q] Guzar markazida eski chinor ostida choyxona — BIN (qisman)
 457. [Q] Ko'chalarda uylar balandligi bir tekis emas — ko'chaning ritmi — BIN
 458. [Q] Burchakdagi do'konlar katta oynali vitrina bilan — BIN
 459. [Q] Vitrinalar ichida mahsulotlar (rasm emas, 3D yengil) — BIN
@@ -482,23 +482,23 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 461. [Q] Binolarga tomdan oqib tushgan qor (qishda) va muz so'rg'ichlari — BIN
 462. [T] Tom va devor tutashgan joyda yorug'lik o'tadigan tirqish — BIN
 463. [T] Ba'zi ML konturli binolar juda baland (noto'g'ri qavat taxmini) — BIN
-464. [T] Bino fasad teksturasi cho'zilib ketgan (stretched UV) uzun binolarda — BIN
+464. [T] Bino fasad teksturasi cho'zilib ketgan (stretched UV) uzun binolarda — BIN (qisman)
 465. [T] Bino LOD o'tishida rang farqi (yaqin va uzoq rangi har xil) — BIN
 
 ## F. Landmarklar va tarixiy joylar (466-567, navbat 2)
 
-466. [Z] Hazrati Imom majmuasi: Hazrati Imom masjidi, Baroqxon madrasasi, Muyi Muborak, Qaffol Shoshiy maqbarasi, Tillashayx masjidi — har biri alohida real 3D — BIN
+466. [Z] Hazrati Imom majmuasi: Hazrati Imom masjidi, Baroqxon madrasasi, Muyi Muborak, Qaffol Shoshiy maqbarasi, Tillashayx masjidi — har biri alohida real 3D — BIN (bajarildi)
 467. [Q] Hazrati Imom maydoni: tosh yo'laklar, favvoralar, daraxtlar, skameykalar, kaptarlar — BIN
 468. [Q] Hazrati Imom minoralari kechasi yoritilgan — BIN
 469. [Q] Juma kuni Hazrati Imomda ko'p odam, namozdan keyin chiqish oqimi (34-band) — BIN
-470. [Z] Ko'kaldosh madrasasi: tashqi peshtoq naqshlari, hovli (ichiga kirish mumkin) — BIN
+470. [Z] Ko'kaldosh madrasasi: tashqi peshtoq naqshlari, hovli (ichiga kirish mumkin) — BIN (qisman)
 471. [Z] Juma masjidi (Xo'ja Ahror Vali) — Chorsu yonida real 3D — BIN
-472. [Z] Chorsu bozori gumbazi: tashqi ko'k gumbaz, atrofdagi ochiq rastalar va pavilonlar — BIN
+472. [Z] Chorsu bozori gumbazi: tashqi ko'k gumbaz, atrofdagi ochiq rastalar va pavilonlar — BIN (qisman)
 473. [Q] Chorsu bozorining tashqi qismi: meva, sabzavot, ziravor (56-band), gilam, idish-tovoq rastalari — BIN
-474. [Z] Shayxontohur maqbarasi (Shayx Xovendi Tohur) — hovli va qabrlar, chinor — BIN
-475. [Z] Yunusxon maqbarasi — peshtoq, sirkor plitalar — BIN
-476. [Z] Qaldirg'ochbiy maqbarasi — piramida shaklidagi gumbaz — BIN
-477. [Z] Taxtapul darvozasi — haqiqiy o'lcham va rang — BIN
+474. [Z] Shayxontohur maqbarasi (Shayx Xovendi Tohur) — hovli va qabrlar, chinor — BIN (qisman)
+475. [Z] Yunusxon maqbarasi — peshtoq, sirkor plitalar — BIN (bajarildi)
+476. [Z] Qaldirg'ochbiy maqbarasi — piramida shaklidagi gumbaz — BIN (bajarildi)
+477. [Z] Taxtapul darvozasi — haqiqiy o'lcham va rang — BIN (bajarildi)
 478. [Q] Har landmark oldida kichik ma'lumot lavhasi (o'zbekcha, tarix 2-3 gap) — BIN
 479. [Q] Landmarkga birinchi kelganda "postcard" kamera ko'rinishi va nomi — BIN
 480. [Q] Landmarklar atrofidagi turistlar (fotosurat tushayotgan, gid bilan guruh) — BIN
@@ -1297,10 +1297,10 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1228. [Q] Yosh: o'smir, yigit, o'rta yosh, keksa — yurish ham farq qiladi — ODM (olindi:ODM)
 1229. [Q] Kiyim to'plamlari: ishchi, talaba, ofis, bozorchi, keksa (chopon, do'ppi), ayollar (ro'mol, atlas ko'ylak) — ODM (olindi:ODM)
 1230. [Q] Milliy kiyimlar (roadmap 121): do'ppi, chopon, belbog', atlas, adras — ODM (olindi:ODM)
-1231. [Q] Mavsumiy kiyimlar: qishda kurtka, telpak; yozda futbolka — ODM (olindi:ODM)
-1232. [Q] Kasb kiyimlari: militsiya (bor), shifokor, oshpaz, quruvchi, supuruvchi (to'q sariq jilet) — ODM (olindi:ODM)
+1231. [Q] Mavsumiy kiyimlar: qishda kurtka, telpak; yozda futbolka — ODM (bajarildi)
+1232. [Q] Kasb kiyimlari: militsiya (bor), shifokor, oshpaz, quruvchi, supuruvchi (to'q sariq jilet) — ODM (bajarildi)
 1233. [Q] Sochlar va bosh kiyimlar xilma-xilligi — ODM (olindi:ODM)
-1234. [Q] Aksessuarlar: sumka, telefon, ko'zoynak, tasbeh, soyabon — ODM (olindi:ODM)
+1234. [Q] Aksessuarlar: sumka, telefon, ko'zoynak, tasbeh, soyabon — ODM (bajarildi)
 1235. [Q] Bolalar modellari (maktab formasi) — ODM (olindi:ODM)
 1236. [T] Bir xil yuzli odamlar yonma-yon paydo bo'lishi — ODM (bajarildi)
 1237. [K] 100 odam rasmida takrorlanish foizi — ODM (bajarildi)
