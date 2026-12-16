@@ -1,5 +1,8 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.80 (2026-12-16)
+- Yer chetlari tabiiyroq: trotuar va eski ko'cha chetidan tuproqqa silliq o'tish, yo'l yoqasida sarg'ish lyoss.
+
 ## v0.9.79 (2026-12-16)
 - Yer endi joyiga qarab har xil: maysazorlar, butazor, qurilish maydonlari va piyoda so'qmoqlar.
 
