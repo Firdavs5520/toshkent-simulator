@@ -66,6 +66,7 @@ func _init() -> void:
 	var L = preload("res://scripts/lang.gd")
 	L.female = true
 	check(L.g("Kel, uka, o'tir.") == "Kel, singlim, o'tir." and L.g("Bratan, rekord!") == "Singlim, rekord!", "qizga murojaat")
+	check(L.g("Aka, mashinangiz tayyor!") == "Opa, mashinangiz tayyor!" and L.g("Botir aka keldi") == "Botir aka keldi", "aka -> opa, ism tegilmaydi")
 	check(L.g("Botir aka, Shimol yigitlari") == "Botir aka, Shimol yigitlari", "ism va boshqa so'zlar tegilmaydi")
 	L.female = false
 	check(L.g("Kel, uka") == "Kel, uka", "yigitda o'zgarmaydi")

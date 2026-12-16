@@ -97,7 +97,7 @@ const RU := {
 ## Qahramon qiz bo'lsa: unga murojaat so'zlari (uka, bratan, yigit...) qizcha bo'ladi. on_foot.set_hero o'rnatadi.
 static var female := false
 const G_F := [["Ukajon", "Singiljon"], ["ukajon", "singiljon"], ["Ukam", "Singlim"], ["ukam", "singlim"], ["Uka", "Singlim"], ["uka", "singlim"],
-	["Bratan", "Singlim"], ["bratan", "singlim"], ["Yigit", "Qizim"], ["yigit", "qiz"], ["O'g'lim", "Qizim"], ["o'g'lim", "qizim"]]
+	["Bratan", "Singlim"], ["bratan", "singlim"], ["Yigit", "Qizim"], ["yigit", "qiz"], ["O'g'lim", "Qizim"], ["o'g'lim", "qizim"], ["Aka", "Opa"]]
 static var _g_re: RegEx
 
 ## Matnni qahramon jinsiga moslaydi (faqat butun so'zlar; "Botir aka" kabi ismlar tegilmaydi).
@@ -105,7 +105,7 @@ static func g(s: String) -> String:
 	if not female or s.is_empty():
 		return s
 	if _g_re == null:
-		_g_re = RegEx.create_from_string("(?<![\\p{L}'])(Ukajon|ukajon|Ukam|ukam|Uka|uka|Bratan|bratan|Yigit|yigit|O'g'lim|o'g'lim)(?![\\p{L}'])")
+		_g_re = RegEx.create_from_string("(?<![\\p{L}'])(Ukajon|ukajon|Ukam|ukam|Uka|uka|Bratan|bratan|Yigit|yigit|O'g'lim|o'g'lim|Aka)(?![\\p{L}'])")
 	var out := ""
 	var at := 0
 	for m in _g_re.search_all(s):

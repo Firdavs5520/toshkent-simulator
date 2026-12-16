@@ -238,3 +238,18 @@
 1474	bajarildi	v0.9.57: avtobusda kelish -> Taxtapul
 1590	bajarildi	uyda kir yuvish (mashina/qo'lda) + v0.9.64 hovlida kir yoyish
 1886	qisman	v0.9.64: ertalab supuruvchi barg supuradi (hamma faslda)
+1240	bajarildi	v0.9.57+: SHXCHECK outside=[] (hamma joy play_rect ichida), place_entrances eshikni real fasadga qo'yadi
+1262	bajarildi	v0.9.57+: SHXCHECK outside=[] (hamma joy play_rect ichida), place_entrances eshikni real fasadga qo'yadi
+1271	bajarildi	v0.9.57+: SHXCHECK outside=[] (hamma joy play_rect ichida), place_entrances eshikni real fasadga qo'yadi
+1273	bajarildi	v0.9.57+: SHXCHECK outside=[] (hamma joy play_rect ichida), place_entrances eshikni real fasadga qo'yadi
+1275	bajarildi	v0.9.57+: SHXCHECK outside=[] (hamma joy play_rect ichida), place_entrances eshikni real fasadga qo'yadi
+1277	bajarildi	v0.9.57+: SHXCHECK outside=[] (hamma joy play_rect ichida), place_entrances eshikni real fasadga qo'yadi
+1279	bajarildi	v0.9.57+: SHXCHECK outside=[] (hamma joy play_rect ichida), place_entrances eshikni real fasadga qo'yadi
+1281	bajarildi	v0.9.57+: SHXCHECK outside=[] (hamma joy play_rect ichida), place_entrances eshikni real fasadga qo'yadi
+1283	bajarildi	v0.9.57+: SHXCHECK outside=[] (hamma joy play_rect ichida), place_entrances eshikni real fasadga qo'yadi
+1285	bajarildi	v0.9.57+: SHXCHECK outside=[] (hamma joy play_rect ichida), place_entrances eshikni real fasadga qo'yadi
+1249	bajarildi	v0.9.6+v0.9.63: kassa, raqam bilan chaqirish, kassir ovqatni qo'yadi
+1258	bajarildi	home_flat: oshxona, vannaxona (dush, yuz yuvish), yotoq, mehmonxona ishlaydi
+1244	qisman	v0.9.6: ID tekshiruvi, raqam tanlash, shartnoma; tarif tanlash yo'q
+1254	qisman	kiyinish xonasi bor; oyna va kiyib ko'rish oqimi to'liq emas
+1269	qisman	yopiq vaqtda kirib bo'lmaydi (kutish taklifi); ichki chiroq o'chishi yo'q
