@@ -1700,6 +1700,17 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 							wk.ribbon(sl, -cw / 2.0 - sw, -cw / 2.0 - 0.2, Y_WALK)
 							cm.ribbon(sl, -cw / 2.0 - 0.2, -cw / 2.0, Y_WALK + 0.01)
 							cm.wall(sl, -cw / 2.0, Y_ROAD, Y_WALK + 0.01, false)
+			# berk ko'cha (138): yo'l yarim doira bo'lib tugaydi, bordyur va trotuar aylanib o'tadi
+			for endi in 2:
+				var nd: int = graph.e_a[e] if endi == 0 else graph.e_b[e]
+				if (endi == 0 and pi != 0) or (endi == 1 and pi != npieces - 1) or graph.node_edges[nd].size() != 1 or md > 0.0 or f == 0 or bk == 0:
+					continue      # bir tomonlama yo'l uchi odatda OSM uzilishi (ikkinchi qatnov qismi yonida): yumaloqlamaymiz
+				var tip: Vector2 = full[full.size() - 1] if endi == 1 else full[0]
+				var ow: Vector2 = (tip - (full[full.size() - 2] if endi == 1 else full[1])).normalized()
+				var near_o: Dictionary = graph.nearest_road(tip + ow * (cw / 2.0 + sw + 0.5), cw / 2.0 + sw + 1.0)
+				if not near_o.is_empty() and int(near_o["edge"]) != e:
+					continue      # uchida boshqa yo'l bor: halqa uning ustiga tushmasin
+				_dead_end_cap(line, endi == 1, cw, sw, cls, road, walk_old if cls == 3 else walk, curb_bw if cls >= 4 or (cls == 0 and rank <= 2) else curb)
 			# ko'cha chiroqlari: katta ko'chalarda har 32 m
 			if rank >= 2:
 				var d := 14.0
@@ -4062,6 +4073,33 @@ func _lamps_init() -> void:
 
 var _pud_w := 0.0
 var _pud_t := 0
+
+
+## Berk ko'cha uchi: qatnov qismi yarim doira (radius = yarim kenglik), bordyur halqasi va trotuar halqasi.
+func _dead_end_cap(line: PackedVector2Array, at_end: bool, cw: float, sw: float, cls: int, road: _Mesh, walk: _Mesh, curb: _Mesh) -> void:
+	var n := line.size()
+	var P: Vector2 = line[n - 1] if at_end else line[0]
+	var o: Vector2 = (line[n - 1] - line[n - 2]).normalized() if at_end else (line[0] - line[1]).normalized()
+	var rt := Vector2(-o.y, o.x)
+	var R := cw / 2.0
+	var half := PackedVector2Array()
+	var arc := PackedVector2Array()
+	for i in 13:
+		var a := PI * float(i) / 12.0
+		var dir := rt * cos(a) + o * sin(a)
+		half.append(P + dir * R)
+		arc.append(P + dir * (R + 0.1))
+	half.append(P)
+	var idx := Geometry2D.triangulate_polygon(half)
+	if idx.size() >= 3:
+		road.tris(half, idx, Y_ROAD, cls)
+	# halqa yo'nalishi: offset musbat tashqariga qarab ketsin
+	if (RoadGraph.offset_line(arc, 1.0)[6] - P).length() < R + 0.1:
+		arc.reverse()           # musbat offset tashqariga qarasin
+	if sw > 0.0:           # trotuarsiz mahalla ko'chasi: faqat yumaloq yo'l
+		curb.ribbon(arc, -0.1, 0.1, Y_WALK + 0.01)
+		curb.wall(arc, -0.1, Y_ROAD, Y_WALK + 0.01, true)
+		walk.ribbon(arc, 0.1, sw - 0.1, Y_WALK)
 
 
 func set_wet(w: float) -> void:
