@@ -194,3 +194,5 @@
 1197	qisman	ANI: O_GilamQoq (qoqgich bilan gilam qoqish) + prop beater; hovli NPC ga ulash qoldi
 1199	qisman	ANI: O_Darvoza (ikki tavaqali darvozani itarib ochish); darvoza harakatiga ulash qoldi
 1217	qisman	ANI: O_Patnis (patnis ko'tarib yurish) + prop tray; choyxona/restoran ofitsiantiga ulash qoldi
+888	qisman	v0.9.62 (OYN): NPC yo'lovchilar o'tiradi va O_Tutqich bilan turadi; o'yinchi o'tiradi, turib ushlash yo'q
+893	bajarildi	v0.9.62 (OYN): transport._bus_passengers 4-8 o'tirgan/gaplashgan + 0-2 turgan
