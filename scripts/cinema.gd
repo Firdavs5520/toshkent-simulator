@@ -113,6 +113,7 @@ func subtitle(who: String, text: String, dur := 3.2) -> void:
 
 ## Katta sarlavha kartasi: ustida kichik yozuv, katta nom, ikat tasma. Sekin kattalashib, so'nadi.
 func title_card(small: String, big: String, dur := 3.5, color := UI.GOLD) -> void:
+	small = Lang.g(small)
 	if card:
 		card.queue_free()
 	card = Control.new()

@@ -176,7 +176,7 @@ func _cut(kind: String, value: String) -> void:
 		Humanoid.play(u, "O_Qaychi" if Humanoid.has_anim(u, "O_Qaychi") else "M_IdleShift")
 		Humanoid.prop(u, "scissors", true)
 	if kind == "hair":
-		preload("res://scripts/hero_mesh.gd").request_hair(value)
+		preload("res://scripts/hero_mesh.gd").request_hair(value, int(m.state.hero.get("sex", 0)) == 1)
 	if m.snd != null:
 		m.snd.play("cloth", -10.0)
 	await it._wait(3.0)

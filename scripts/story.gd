@@ -334,7 +334,7 @@ func _next() -> void:
 	var who := String(l[0])
 	name_l.text = who.to_upper()
 	role_l.text = _role(who)
-	text_l.text = String(l[1])
+	text_l.text = Lang.g(String(l[1]))
 	text_l.visible_ratio = 0.0
 	_type_t = 0.0
 	_portrait(who)
