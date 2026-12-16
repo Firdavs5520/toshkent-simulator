@@ -23,7 +23,7 @@ func _main():
 
 ## Shu joy haqiqiy jarayon bilan ishlaydimi.
 static func handles(id: String) -> bool:
-	return id in ["sartarosh", "kiyim", "sport", "post", "hospital"]
+	return id in ["sartarosh", "kiyim", "sport", "post", "hospital", "police"]
 
 ## Xona qurilgandan keyin: qo'shimcha harakat nuqtalari.
 func build(id: String, rw: float, rd: float) -> void:
@@ -89,6 +89,8 @@ func talk(id: String) -> void:
 			_post_talk()
 		"hospital":
 			_hosp_talk()
+		"police":
+			_police_talk()
 		"sport":
 			if svc["stage"] == "paid":
 				it._say("Murabbiy", "Gantel, gilam va qop: uchala mashqni qiling.")
@@ -633,6 +635,111 @@ func _hosp_pharm() -> void:
 		m.style.bump(4.0, "dori olindi")
 		m.hud.toast("Dori olindi: %s · tuzalib ketasiz" % String(rx.get("name", "")), UI.NEON)
 		svc = {"id": "hospital", "stage": ""})
+
+# ---------------------------------------------------------------- militsiya (MR 1253)
+# Navbatchi: ariza (tergovchi xonasida o'tirib yozasiz, imzo, raqam SMS), jarimalarni karta bilan to'lash,
+# jarima maydonchasi ruxsatnomasi (guvohnoma bilan). Pora yo'q.
+
+const REPORTS := [["Telefonim yo'qoldi", "phone", "Qayerda, qachon? Rangi, modeli qanaqa edi?"],
+	["Mashinamni urib ketishdi", "car", "Raqamini ko'rdingizmi? Guvohlar bormi?"],
+	["Qo'shnilar kechasi shovqin qiladi", "noise", "Qaysi uy, nechanchi qavat? Necha marta bo'ldi?"]]
+
+func _police_talk() -> void:
+	var m = _main()
+	var st = m.state
+	match String(svc.get("stage", "")):
+		"report":
+			it._say("Leytenant", "Yo'lakdagi tergovchi xonasiga kiring, o'sha yerda yozasiz.")
+			return
+	it._say("Leytenant", "Navbatchi qism. Ariza, jarima yoki jarima maydonchasidagi mashina?")
+	var vb: VBoxContainer = it._open_panel("Ichki ishlar bo'limi", 640, 520)
+	vb.add_child(UI.btn("Ariza yozish", func():
+		it._close_panel()
+		_police_report_menu(), 17))
+	var ft: int = m.econ.fines_total()
+	var fb := UI.btn("Jarimalarni to'lash · %d ta · %s so'm" % [st.unpaid.size(), UI.fmt(ft)] if ft > 0 else "Jarimalar · to'lanmagani yo'q", func():
+		it._close_panel()
+		_pay("Leytenant", ft, "IIB: jarima", "Jarimalar (%d ta)" % st.unpaid.size(), func():
+			st.unpaid.clear()
+			m.hud.toast("Jarimalar to'landi", UI.NEON)), 17)
+	fb.disabled = ft <= 0
+	vb.add_child(fb)
+	if st.impounded:
+		var ip: int = m.econ.price(200000)
+		vb.add_child(UI.btn("Jarima maydonchasi ruxsatnomasi · %s so'm" % UI.fmt(ip), func():
+			it._close_panel()
+			if not bool(st.licence):
+				it._say("Leytenant", "Haydovchilik guvohnomangiz yo'q. Mashinani faqat guvohnomasi bor odam olib ketadi.")
+				return
+			_pay("Leytenant", ip, "IIB: jarima maydonchasi", "Saqlash va ruxsatnoma", func():
+				st.impounded = false
+				var no := "JM-%05d" % (absi(hash(str(st.day) + "jm")) % 100000)
+				st.message("IIB", "Ruxsatnoma %s: mashinangizni jarima maydonchasidan olishingiz mumkin. Guvohnoma va texpasportni ko'rsating." % no)
+				it._say("Leytenant", "Mana ruxsatnoma, muhr bosildi. Maydonchada qorovulga ko'rsatasiz.")), 17))
+	var w: int = m.police.wanted
+	if w > 0:
+		var sum := 1000000 * w
+		vb.add_child(UI.btn("Aybni bo'yinga olish va jarima · %s so'm" % UI.fmt(sum), func():
+			it._close_panel()
+			_pay("Leytenant", sum, "IIB: jarima", "Ixtiyoriy kelib aybni bo'yinga olish", func():
+				m.police.clear()
+				m.hud.toast("Qidiruv bekor qilindi", UI.NEON)), 17))
+	vb.add_child(UI.btn("Hech narsa (Esc)", it._close_panel, 16))
+
+func _police_report_menu() -> void:
+	var m = _main()
+	var st = m.state
+	if (st.id_card as Dictionary).is_empty() and not bool(st.passport):
+		it._say("Leytenant", "Ariza uchun pasport yoki ID karta kerak.")
+		return
+	var vb: VBoxContainer = it._open_panel("Ariza mavzusi", 600, 380)
+	for r in REPORTS:
+		var rr: Array = r
+		vb.add_child(UI.btn(String(rr[0]), func():
+			it._close_panel()
+			svc = {"id": "police", "stage": "report", "rep": rr}
+			it._say("Leytenant", "Tushundim. Tergovchi xonasiga o'ting, mehmon stuliga o'tiring.")
+			m.hud.toast("Yo'lakdagi TERGOVCHI xonasi", UI.CYAN), 17))
+	vb.add_child(UI.btn("Ortga (Esc)", it._close_panel, 16))
+
+## Tergovchi xonasidagi mehmon stuliga o'tirildi.
+func witness_sat(s: Dictionary) -> void:
+	var m = _main()
+	var st = m.state
+	if svc.get("stage", "") != "report":
+		it._say("Tergovchi", "Avval navbatchiga murojaat qiling.")
+		it.stand()
+		return
+	svc["stage"] = "writing"
+	var tn: Node3D = it.police_office.get("npc")
+	var rep: Array = svc["rep"]
+	for ln in ["Assalomu alaykum, eshitaman.", String(rep[2]), "Mana qog'oz. Hammasini o'z qo'lingiz bilan yozing, pastiga imzo."]:
+		if tn and is_instance_valid(tn):
+			Humanoid.play(tn, "M_Talk" if Humanoid.has_anim(tn, "M_Talk") else "M_IdleShift")
+		it._say("Tergovchi", ln)
+		await it._wait(0.05 if it.instant else 2.6)
+		if it.inside != "police":
+			return
+	var f = m.foot
+	Humanoid.play(f.model, "M_Write" if Humanoid.has_anim(f.model, "M_Write") else "M_SitTalk")
+	if tn and is_instance_valid(tn):
+		Humanoid.play(tn, "M_Type")
+	await it._wait(0.05 if it.instant else 3.5)
+	if it.inside != "police":
+		return
+	if tn and is_instance_valid(tn):
+		Humanoid.play(tn, "O_Muhr" if Humanoid.has_anim(tn, "O_Muhr") else "M_Write")
+		Humanoid.prop(tn, "stamp", Humanoid.has_anim(tn, "O_Muhr"))
+	await it._wait(0.05 if it.instant else 1.6)
+	if tn and is_instance_valid(tn):
+		Humanoid.prop(tn, "", false)
+		Humanoid.play(tn, "M_Type")
+	var no := "%d-%04d" % [int(st.day), absi(hash(String(rep[1]) + str(st.day))) % 10000]
+	st.message("IIB", "Arizangiz %s raqam bilan ro'yxatga olindi: \"%s\". 3 kun ichida uchastka inspektori bog'lanadi." % [no, String(rep[0])])
+	st.stats["reports"] = int(st.stats.get("reports", 0)) + 1
+	it._say("Tergovchi", "Ro'yxatga oldik. Raqamini telefoningizga yubordik. Inspektor qo'ng'iroq qiladi.")
+	svc = {"id": "police", "stage": ""}
+	it.stand()
 
 func on_leave() -> void:
 	var m = _main()

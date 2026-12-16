@@ -6011,6 +6011,30 @@ func _inter_test() -> void:
 	print("INTERTEST hospital docs=", interiors.doc_rooms.size(), " called=", h_call, " rx=", h_rx, " cured=", int(state.sick) == 0, " seated=", interiors.seated)
 	ok = ok and h_call == "call" and h_rx == "pharm" and int(state.sick) == 0 and not interiors.seated
 	state.sick = sick0
+	interiors.leave_now()
+	# militsiya: ariza -> tergovchi xonasi -> yozish, muhr -> raqam SMS; jarimalarni kassada to'lash
+	_place_on_foot(city.poi_nodes.get("police", door) + Vector3(2, 0.3, 0))
+	interiors.enter("police")
+	var plf = interiors.flow
+	var rp0: int = int(state.stats.get("reports", 0))
+	plf.svc = {"id": "police", "stage": "report", "rep": plf.REPORTS[0]}
+	if not interiors.police_office.is_empty():
+		interiors.sit(interiors.police_office["chair"])
+	for i in 100:
+		if int(state.stats.get("reports", 0)) > rp0:
+			break
+		await get_tree().create_timer(0.05).timeout
+	var un0: Array = state.unpaid.duplicate(true)
+	state.unpaid = [{"text": "Tezlik", "sum": 100000, "due": state.day + 5}]
+	var mo0: int = int(state.money)
+	plf._pay("Leytenant", econ.fines_total(), "IIB: jarima", "test", func(): state.unpaid.clear())
+	for i in 60:
+		if state.unpaid.is_empty():
+			break
+		await get_tree().create_timer(0.05).timeout
+	print("INTERTEST police office=", not interiors.police_office.is_empty(), " report=", int(state.stats.get("reports", 0)) - rp0, " fines_paid=", state.unpaid.is_empty(), " money-=", mo0 - int(state.money), " seated=", interiors.seated)
+	ok = ok and int(state.stats.get("reports", 0)) == rp0 + 1 and state.unpaid.is_empty() and not interiors.seated
+	state.unpaid = un0
 	state.passport = pas0
 	interiors.leave_now()
 	# ish vaqti

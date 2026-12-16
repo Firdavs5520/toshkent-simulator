@@ -246,6 +246,7 @@ func _do_enter(id: String) -> void:
 	queue.clear()
 	cinema_screens.clear()
 	doc_rooms.clear()
+	police_office = {}
 	flow = ServiceFlows.new(self) if ServiceFlows.handles(id) else null
 	_build(id)
 	if flow:
@@ -940,7 +941,8 @@ func _cinema_start(s: Dictionary) -> void:
 
 # ---------- navbat (kassa, tandir): oldingizdagi xaridorlar birma-bir xizmat olib ketadi ----------
 
-var doc_rooms: Array = []   # kasalxona shifokor xonalari: [{npc, chair}] (1-xona terapevt, 2-xona jarroh)
+var doc_rooms: Array = []
+var police_office := {}    # tergovchi xonasi: {npc, chair} (ariza berish, service_flows)   # kasalxona shifokor xonalari: [{npc, chair}] (1-xona terapevt, 2-xona jarroh)
 var cinema_screens: Array = []   # [{light, label, pos, yaw}] kino zallari ekrani
 var ticket := {}                   # kinoga chipta: {film, price}
 var queue: Array = []        # [{node, pos}] oldinda turganlar, birinchisi kassada
@@ -2514,6 +2516,8 @@ func sit(s: Dictionary) -> void:
 		_cinema_start(s)
 	if String(s["kind"]) == "patient" and flow:
 		flow.patient_sat(s)
+	if String(s["kind"]) == "witness" and flow:
+		flow.witness_sat(s)
 		return
 	if inside in ["choyxona", "osh", "kabob"] and cafe.get("stage", "") == "":
 		_call_waiter()
@@ -3419,13 +3423,16 @@ func _furnish(id: String, kind: String, mode: String, deep: float, z0: float, z1
 			_box(Vector3(0.25, 0.02, 0.45), desk + Vector3(-float(_ax["sx"]) * 0.1, 0.78, -0.2), _m(Color(0.15, 0.15, 0.16), 0.4), false)
 			var ch := desk + Vector3(-float(_ax["sx"]) * 0.75, 0, 0)
 			_chair(ch, _yaw_in(), Color(0.15, 0.15, 0.17))
+			var tn: Node3D = null
 			if staff:
-				_npc(ch + Vector3(0, -0.03, 0), _yaw_in(), "M_Type", "", Color(0.2, 0.3, 0.5) if id != "police" else Color(0.22, 0.3, 0.45))
+				tn = _npc(ch + Vector3(0, -0.03, 0), _yaw_in(), "M_Type", "", Color(0.2, 0.3, 0.5) if id != "police" else Color(0.22, 0.3, 0.45))
 			# shkaf va papkalar, mehmon stuli
 			_box(Vector3(0.45, 2.0, 1.2), _P(deep - 0.25, 1.0, z0 + 0.75), wood)
 			for k in 12:
 				_box(Vector3(0.3, 0.3, 0.07), _P(deep - 0.28, 0.4 + float(k / 6) * 0.5 + 0.5, z0 + 0.3 + float(k % 6) * 0.15), _m(CLOTH[k % CLOTH.size()], 0.7), false)
-			_chair(_P(deep - 2.2, 0, zc + 0.4), _yaw_out() + PI, Color(0.3, 0.3, 0.32))
+			var gch := _chair(_P(deep - 2.2, 0, zc + 0.4), _yaw_out() + PI, Color(0.3, 0.3, 0.32), Vector3.INF, "witness" if id == "police" else "chair")
+			if id == "police" and tn != null:
+				police_office = {"npc": tn, "chair": gch}
 			_plant(_P(0.5, 0, z1 - 0.5))
 			if kind == "print":
 				_box(Vector3(0.8, 0.6, 0.6), _P(0.9, 0.5, z0 + 0.6), _m(Color(0.85, 0.85, 0.87), 0.4))
