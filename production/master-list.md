@@ -1138,8 +1138,8 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1081. [Q] Ustaxonada ta'mir qadamlari: diagnostika, narx, kutish, tayyor SMS — HAY (bajarildi)
 1082. [Q] Moyka ichki joyi: navbat, yuvish jarayoni (ko'pik, suv), narx taxtasi — HAY (qisman)
 1083. [Q] Vulkanizatsiya ichi: shina balanslash, yamash, narx — HAY (bajarildi)
-1084. [Q] Benzin shoxobchasi: kolonkaga to'xtash, qopqoq ochish, quyish, kassada to'lash — HAY
-1085. [Q] Metan shoxobchasi: navbat, hammaning tushib turishi (xavfsizlik), quyish — HAY
+1084. [Q] Benzin shoxobchasi: kolonkaga to'xtash, qopqoq ochish, quyish, kassada to'lash — HAY (qisman)
+1085. [Q] Metan shoxobchasi: navbat, hammaning tushib turishi (xavfsizlik), quyish — HAY (qisman)
 1086. [Q] Moy almashtirish (bor) — ustaxonada modellashtirilgan jarayon — HAY (qisman)
 1087. [Q] Texnik ko'rik: markaz, tekshiruv qadamlari, guvohnoma — HAY
 1088. [Q] Sug'urta: bo'lim, shartnoma, avariyada to'lov — HAY
@@ -1151,8 +1151,8 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1094. [Q] Garaj: mashinani qo'yish, ta'mir qilish, tuning (o'z uyida) — HAY
 1095. [Q] Tuning ustaxonasi: disklar, tonirovka, spoyler (brendsiz), rang — HAY
 1096. [K] Har shikast turini avtotestda tekshirish (urilish → qism holati → ta'mir) — HAY
-1097. [Q] Benzin turi tanlash (80, 92, 95, metan) — mashinaga mosi — HAY
-1098. [Q] Benzin shoxobchasida yoqilg'i quyuvchi xodim (Toshkentga xos) — HAY
+1097. [Q] Benzin turi tanlash (80, 92, 95, metan) — mashinaga mosi — HAY (bajarildi)
+1098. [Q] Benzin shoxobchasida yoqilg'i quyuvchi xodim (Toshkentga xos) — HAY (bajarildi)
 1099. [Q] Moykada mashina yuvilgandan keyin yaltirash — HAY (bajarildi)
 1100. [Q] Ustaxonada mashinaning ostini ko'rish (ko'targichda) — HAY (bajarildi)
 
