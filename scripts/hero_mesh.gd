@@ -1008,6 +1008,8 @@ static func cards(B: Dictionary, style: String) -> ArrayMesh:
 		if e < 0.0:
 			continue   # etak (ichki chekka) uchburchaklari
 		var cnt := ar * dens
+		if spec.has("drape") and p0.y > 1.70:
+			cnt *= 1.6   # uzun soch tepasi: qobiq emas, zich taralgan tutamlar
 		var k := int(cnt) + (1 if rng.randf() < cnt - int(cnt) else 0)
 		for _j in k:
 			var u := rng.randf()
@@ -1076,13 +1078,18 @@ static func cards(B: Dictionary, style: String) -> ArrayMesh:
 					var r := base2 + s * 2
 					I.append_array([r, r + 1, r + 2, r + 1, r + 3, r + 2])
 				continue
+			if spec.has("drape"):
+				# o'rtadan ajratib taralgan: tutam boshga yopishib yon-orqaga yotadi
+				var side := (1.0 if p.x >= 0.0 else -1.0) if absf(p.x) > 0.014 else (1.0 if rng.randf() < 0.5 else -1.0)   # o'rtadagilar ikki tomonga: ajrim ingichka
+				flow = Vector3(side * 0.85, -0.35, -0.35 + q.z * 1.5).normalized()
+				L *= 1.5 if spec.has("curl") else 2.4
 			var d := (flow - n * flow.dot(n))
 			if d.length() < 0.01:
 				d = n.cross(Vector3.RIGHT)
 			d = d.normalized()
 			var bt := n.cross(d).normalized()
 			var wd := rng.randf_range(0.012, 0.02) * (1.3 if spec.has("curl") else 1.0)
-			var lift := rng.randf_range(0.04, 0.2) * (1.3 if spec.has("curl") else (3.0 if spec.has("spiky") else 1.0))
+			var lift := rng.randf_range(0.04, 0.2) * (0.3 if spec.has("drape") else (1.3 if spec.has("curl") else (3.0 if spec.has("spiky") else 1.0)))
 			var tw := rng.randf_range(-0.3, 0.3)
 			var seed := rng.randf()
 			var bi := idx[t + (0 if u + w < 0.34 else (1 if u > w else 2))]

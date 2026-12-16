@@ -413,8 +413,8 @@ void fragment() {
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	ALPHA_ANTIALIASING_EDGE = 0.25;
 	ALPHA_TEXTURE_COORDINATE = vec2(x, UV.y * 24.0);
-	ROUGHNESS = 0.52;
-	SPECULAR = 0.2;
+	ROUGHNESS = 0.56;
+	SPECULAR = 0.14 * mix(0.35, 1.0, UV.y);   // ildiz yaqinida (tepada yotgan tutamlar) oq dog' bo'lmasin
 	AO = mix(0.6, 1.0, UV.y);
 }
 """
@@ -647,10 +647,12 @@ static func colors(root: Node3D, h: Dictionary) -> void:
 			m = ShaderMaterial.new()
 			m.shader = hair_shader()
 			mi.material_override = m
-		m.set_shader_parameter("col", hc)
+		# uzun soch qobig'i: tutamlar ostidagi to'qroq qatlam (yorug' qalpoq bo'lib ko'rinmasin)
+		m.set_shader_parameter("col", hc * (0.55 if kind == "hair" and HeroMesh.HAIR.get(String(h["hair"]), {}).has("drape") else 1.0))
 		m.set_shader_parameter("grey", clampf(float(h.get("age", 0.0)) * 0.5 - 0.05, 0.0, 0.5) * (1.4 if kind == "beard" else 1.0))
 		m.set_shader_parameter("curl", 1.0 if h["hair"] == "jingalak" and kind == "hair" else 0.0)
-		m.set_shader_parameter("edge_k", 0.6 if kind == "beard" else 1.0)
+		# qizlar sochi: peshona ustidagi chiziq zich (siyrak "kal" chegara bo'lmasin)
+		m.set_shader_parameter("edge_k", 0.6 if kind == "beard" else (3.0 if int(h.get("sex", 0)) == 1 else 1.0))
 	if parts.has("cards"):
 		var cmi: MeshInstance3D = parts["cards"]
 		var cmat := cmi.material_override as ShaderMaterial

@@ -556,7 +556,7 @@ func _boot() -> void:
 		_haggle_test()
 	elif "--metrotest" in args:
 		_metro_test()
-	elif "--bazaarshots" in args:
+	elif "--chorsushots" in args:
 		_bazaar_shots()
 	elif "--placeshots" in args:
 		_place_shots()
@@ -2706,6 +2706,10 @@ func _cam_clip(from: Vector3, to: Vector3, ignore: RID) -> Vector3:
 	var hp: Vector3 = hit["position"]
 	return hp + (from - hp).normalized() * 0.35
 
+## Chiqishda statik keshlarni bo'shatish (rc 134 "RenderingServer is null" o'rniga toza yopilish).
+func _exit_tree() -> void:
+	StaticCache.clear_all()
+
 func _notification(what: int) -> void:
 	# oyna fokusni yo'qotsa: pauza va ovoz o'chadi (202, 207)
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
@@ -3287,7 +3291,7 @@ func _street_shots() -> void:
 		if kind == "kids":
 			tgt = (sc["kids"][0]["node"] as Node3D).global_position
 		var f := n.global_transform.basis.z if kind in ["sweep", "stool", "yard"] else Vector3(1, 0, 0)
-		if kind == "courier":
+		if kind in ["courier", "cyclist"]:
 			f = n.global_transform.basis.x
 		cam.global_position = tgt + f * 5.5 + Vector3(0, 1.7, 0)
 		cam.look_at(tgt + Vector3(0, 0.9, 0), Vector3.UP)
@@ -4774,6 +4778,21 @@ func _bazaar_shots() -> void:
 		await get_tree().create_timer(0.5).timeout
 		await _shot("/tmp/bazaar_%d.png" % k)
 		k += 1
+	# tarozi yaqindan: birinchi tarozili rasta, vazn yozuvi bilan
+	for st_d in bazaar.stalls:
+		var sl = st_d.get("scale")
+		if sl == null or not is_instance_valid(sl):
+			continue
+		sl.text = "1.05"
+		var sp: Vector3 = (sl as Node3D).global_position
+		var fw: Vector3 = (sl as Node3D).global_transform.basis.z
+		foot.position = sp + fw * 4.0
+		await get_tree().create_timer(1.2).timeout
+		cam.global_position = sp + fw * 1.1 + Vector3(0, 0.55, 0) + (sl as Node3D).global_transform.basis.x * 0.4
+		cam.look_at(sp + Vector3(0, -0.02, 0), Vector3.UP)
+		await get_tree().create_timer(0.4).timeout
+		await _shot("/tmp/bazaar_tarozi.png")
+		break
 	get_tree().quit()
 
 ## Ko'cha jihozlari: skameykada o'tirganlar, kiosklar, daraxtlar.
@@ -6065,6 +6084,9 @@ func _inter_test() -> void:
 	interiors.no_auto_enter = true
 	interiors.place_entrances(true)
 	print("INTERTEST entrances=%d/%d" % [interiors.entrances.size(), interiors.ROOMS.size()])
+	for eid in interiors.entrances:
+		var bs: Vector2 = interiors.entrances[eid].get("bsize", Vector2.ZERO)
+		print("INTERTEST size ", eid, " room=%dx%d building=%.0fx%.0f" % [int(interiors.ROOMS[eid]["w"]), int(interiors.ROOMS[eid]["d"]), bs.x, bs.y])
 	state.money = 3000000
 	state.hour = 10.0
 	var ok := true
@@ -6553,6 +6575,18 @@ func _inter_shots() -> void:
 		await _shot("/tmp/inter_%s_b.png" % id)
 		if id in ["hospital", "police", "post"]:
 			await _flow_shot(id)
+		if pv and interiors.focus != null and is_instance_valid(interiors.focus):
+			# ishchi yaqindan: yuzi tomonidan, biroz yonidan
+			var fn: Node3D = interiors.focus
+			var fz: Vector3 = fn.global_transform.basis.z
+			var fx: Vector3 = fn.global_transform.basis.x
+			free_cam = true
+			cam.global_position = fn.global_position + fz * 0.9 + fx * 1.7 + Vector3(0, 1.6, 0)
+			cam.look_at(fn.global_position + fz * 0.5 + Vector3(0, 1.0, 0), Vector3.UP)
+			cam.reset_physics_interpolation()
+			for i in 12:
+				await get_tree().process_frame
+			await _shot("/tmp/inter_%s_ishchi.png" % id)
 		if pv and id == "tuning":
 			# ko'targich ko'tariladi, ta'mir: vaqt o'tadi, holat 100, SMS (car_places.gd)
 			state.health[state.car] = 60.0

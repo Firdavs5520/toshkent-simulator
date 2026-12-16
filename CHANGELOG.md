@@ -1,5 +1,22 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.69 (2026-12-16)
+- Kunduzi ko'chada velosipedchilar yo'l chetidan yuradi (yomg'ir va qorda chiqmaydi).
+- "Aloqa+" SIM do'koni boyidi: g'ilof va aksessuarlar devori, tik turgan telefonlar narxi bilan, tariflar ekrani va plakatlari, kirishda banner.
+- Davlat xizmatlari markazida bayroq, devor soati, "Pasport olish tartibi" plakati, varaqalar stendi, 3-oyna oldida navbat chizig'i. Xonalardagi javonda papkalar ko'rinadi.
+- Shayxontohurda tashlandiq g'isht uylar: singan va taxta qoqilgan derazalar, kechasi chiroq yonmaydi.
+- Uzun sochlar taralgan tolalarga o'xshaydi; yurish kliplarida oyoq sirpanmaydi.
+
+## v0.9.68 (2026-12-16)
+- Guzar choyxonasida so'rida nard o'ynashadi (taxta, toshlar, zar), shaxmatchilar dona suradi, bir mehmon yostiqqa suyanib yonboshlab dam oladi.
+- Tandir somsada somsapaz uzun kosov bilan somsani tandirdan ko'chiradi, tayyor somsalar yonidagi patnisda. Osh qozonida guruch, sabzi va go'sht ko'rinadi, oshpazlar oq kiyimda.
+- Derazalardan Shayxontohur ko'rinadi: past mahalla uylari, feruza gumbazli masjid va minora.
+- Joylarning eshigi ichkaridagi zalga sig'adigan binoga qo'yiladi (ichkari tashqaridan katta bo'lib qolmaydi).
+- Og'ir jarohatda oqsoqlanib yurasiz, hushdan ketgach kasalxonada sekin o'rningizdan turasiz. Kassirlar pulni sanaydi.
+- Yo'l-transport hodisasi: YPX keladi, sxema chiziladi, sug'urta to'laydi, evakuator olib ketadi.
+- O'tkinchilar haqiqiy odam modellarida, sochlar tabiiy rangda, ko'zoynak ko'z balandida.
+- O'yin yopilayotganda qulashi tuzatildi.
+
 ## v0.9.67 (2026-12-16)
 - SIM do'konida tarif tanlaysiz (Start, Faol, Cheksiz), maslahatchi SIM kartani telefoningizga o'zi qo'yib beradi.
 - Osh markazida zaldagi qozon oldida oshpaz kapgir bilan osh suzadi, tandir somsada somsapaz tandirdan somsa uzadi.

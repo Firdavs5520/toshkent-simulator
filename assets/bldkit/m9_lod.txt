@@ -1,0 +1,4 @@
+U 0.0 124.0 win_wood win_wood_brown win_pvc win_wood_two win_pvc_two balc_alu balc_diy balc_open
+S 124.0 124.0 stair blank blank_orn balc_alu_top balc_diy_top
+G 248.0 180.0 win_wood_gf win_wood_brown_gf win_pvc_gf win_wood_gf_bars win_pvc_gf_bars entrance blank_gf shop0
+P 428.0 41.6 parapet

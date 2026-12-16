@@ -116,7 +116,7 @@ class Mod:
             self.quad((X0, Y0, d), (X1, Y0, d), (ix1, iy0, z), (ix0, iy0, z), mat, col)       # bottom
             self.quad((ix0, iy1, z), (ix1, iy1, z), (X1, Y1, d), (X0, Y1, d), mat, col)       # top
 
-    def reveal(self, x0, y0, x1, y1, depth, mat="panel", col=(1, 1, 1, 1), z=0.0):
+    def reveal(self, x0, y0, x1, y1, depth, mat="panel", col=(1, 1, 1, 1), z=0.0, back=True):
         """Jamb faces of a hole, from the wall plane back to z-depth (facing into the hole)."""
         if mat == "panel" and WALLMAT != "panel":
             mat = WALLMAT
@@ -125,7 +125,8 @@ class Mod:
         self.quad((x1, y1, z), (x1, y1, b), (x1, y0, b), (x1, y0, z), mat, col)      # right jamb faces -x
         self.quad((x0, y1, b), (x1, y1, b), (x1, y1, z), (x0, y1, z), mat, col)      # head faces -y
         self.quad((x0, y0, z), (x1, y0, z), (x1, y0, b), (x0, y0, b), mat, col)      # bottom faces +y
-        self.quad((x0, y0, b), (x1, y0, b), (x1, y1, b), (x0, y1, b), mat, (0.25, 0.25, 0.25, 0))  # dark back (behind glass)
+        if back:
+            self.quad((x0, y0, b), (x1, y0, b), (x1, y1, b), (x0, y1, b), mat, (0.25, 0.25, 0.25, 0))  # dark back (behind glass)
 
 
 # ------------------------------------------------------------------ windows
@@ -251,6 +252,50 @@ def m_window(st, style, bars_=False, gf=False, two=False):
             lintel(m, *h)
         if bars_:
             bars(m, *h)
+    return m
+
+
+def m_win_aband(st, kind, gf=False):
+    """Tashlandiq bino derazasi (360): same bay as m_window, but the house stands empty. kind 'broken': grey,
+    peeling frame with a missing sash, a few glass shards left in the corners, dark empty room behind;
+    'board': hole boarded up with nailed planks. Clean walls, no graffiti. Never lit at night (no glass)."""
+    m = Mod("win_aband_%s%s" % (kind, "_gf" if gf else ""))
+    y0 = st.PL if gf else 0.0
+    x0, y1b, x1, y1 = -st.win_w / 2, y0 + st.sill, st.win_w / 2, y0 + st.sill + st.win_h
+    m.wall(st.BW, st.FH, [(x0, y1b, x1, y1)], y0=y0)
+    if gf:
+        plinth(m, st)
+    d = 0.16
+    m.reveal(x0, y1b, x1, y1, d)
+    if WALLMAT == "brick":
+        lintel(m, x0, y1b, x1, y1)
+    DK = (0.07, 0.07, 0.07, 0)
+    m.quad((x0, y1b, -d - 0.6), (x1, y1b, -d - 0.6), (x1, y1, -d - 0.6), (x0, y1, -d - 0.6), "plaster", DK)   # empty room
+    m.quad((x0, y1b, -d), (x1, y1b, -d), (x1, y1b, -d - 0.6), (x0, y1b, -d - 0.6), "plaster", (0.1, 0.1, 0.1, 0))
+    if kind == "board":
+        for k, yy in enumerate((0.15, 0.38, 0.62, 0.85)):
+            y = y1b + (y1 - y1b) * yy
+            t = 0.04 * (1.5 - k) * (1 if k % 2 else -1)
+            m.poly([(x0 - 0.08, y - 0.08 + t, 0.035), (x1 + 0.08, y - 0.08 - t, 0.035), (x1 + 0.08, y + 0.08 - t, 0.035), (x0 - 0.08, y + 0.08 + t, 0.035)],
+                   "wood_boards", (0.52, 0.45, 0.37, 0))
+        return m
+    FR = (0.62, 0.6, 0.56, 0)       # old paint gone grey
+    fz, fw = -d + 0.08, 0.07
+    frame_rect(m, x0, y1b, x1, y1, fz, fw, 0.07, "paint_white", FR)
+    xm = (x0 + x1) / 2
+    m.box(xm - 0.035, y1b + fw, fz - 0.07, xm + 0.035, y1 - fw, fz, "paint_white", FR)           # mullion
+    m.box(x0 + fw, y1 - 0.42, fz - 0.07, xm - 0.035, y1 - 0.36, fz, "paint_white", FR)          # left transom
+    SH = (0.55, 0.62, 0.64, 0)
+    for (a, b, c) in (((x0 + fw, y1 - fw), (x0 + fw + 0.32, y1 - fw), (x0 + fw, y1 - fw - 0.26)),
+                      ((xm - 0.035, y1b + fw), (xm - 0.035, y1b + fw + 0.38), (xm - 0.3, y1b + fw)),
+                      ((x1 - fw, y1b + fw), (x1 - fw - 0.2, y1b + fw), (x1 - fw, y1b + fw + 0.5))):
+        tri = [(a[0], a[1], fz - 0.035), (b[0], b[1], fz - 0.035), (c[0], c[1], fz - 0.035)]
+        area = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
+        m.poly(tri if area > 0 else tri[::-1], "plastic_white", SH)   # glass shards left in the corners
+    if not SIMPLE:   # a left sash hanging open on one hinge
+        m.poly([(x0 + fw, y1b + 0.1, fz), (x0 + fw - 0.05, y1b + 0.12, fz + 0.5), (x0 + fw - 0.05, y1 - 0.5, fz + 0.5), (x0 + fw, y1 - 0.45, fz)], "paint_white", FR)
+        m.poly([(x0 + fw, y1 - 0.45, fz - 0.01), (x0 + fw - 0.05, y1 - 0.5, fz + 0.49), (x0 + fw - 0.05, y1b + 0.12, fz + 0.49), (x0 + fw, y1b + 0.1, fz - 0.01)], "paint_white", FR)
+    m.box(x0 - 0.05, y1b - 0.05, -0.02, x1 + 0.05, y1b, 0.1, "rail_steel", (0.45, 0.4, 0.36, 0))   # rusty tin sill
     return m
 
 
@@ -1052,7 +1097,334 @@ def build_b4():
     mods.extend(m_wash_balc(st, i) for i in range(3))
     mods.extend(m_wash_win(st, i) for i in range(3))
     mods.extend(m_mosaic(st, i) for i in range(4))
+    mods.extend(m_win_aband(st, k, gf) for k in ("broken", "board") for gf in (False, True))
     WALLMAT = "panel"
+    return st, mods
+
+
+# ------------------------------------------------------------------ m9: new residential complexes (MR 361)
+# Yangi turar joy majmualari (2015+): ochiq rang tosh/keramogranit qoplama (instance tint), grafit alyumin romlar,
+# polgacha derazalar, shisha lodjiya, yog'och rangli vertikal chiziqlar, birinchi qavat to'liq vitrina (tijorat).
+
+M9 = Style("m9", BW=3.2, FH=3.1, PL=1.4, PAR=1.0, win_w=1.7, win_h=2.2, sill=0.45, ENT=24.0)
+CL = (1, 1, 1, 1)                  # cladding: takes the building tint
+GR = (0.3, 0.31, 0.33, 0)          # graphite powder-coated aluminium
+WD = (1.0, 0.9, 0.82, 0)           # wood-look accent panels (paint_brown region)
+
+
+def m9_wall(m, H, holes, y0=0.0):
+    """Ventilated facade: big stone panels (marble region) with a shadow joint at every storey."""
+    m.wall(M9.BW, H, holes, mat="marble", col=CL, seam=0.012, y0=y0)
+
+
+def m9_win(m, x0, y0, x1, y1, depth=0.24, kind=GLASS_WIN, transom=True):
+    """Deep reveal, slim graphite frame, one fixed pane + one tilt-turn sash, metal sill flashing."""
+    m.reveal(x0, y0, x1, y1, depth, mat="marble", col=CL)
+    fz = -depth + 0.07
+    fw = 0.055
+    frame_rect(m, x0, y0, x1, y1, fz, fw, 0.07, "aluminium", GR)
+    w = x1 - x0
+    panes = []
+    if w > 1.15 and not SIMPLE:
+        xm = x0 + w * 0.58
+        m.box(xm - 0.03, y0 + fw, fz - 0.07, xm + 0.03, y1 - fw, fz, "aluminium", GR, skip=("back",))
+        panes = [(x0 + fw, xm - 0.03), (xm + 0.03, x1 - fw)]
+    else:
+        panes = [(x0 + fw, x1 - fw)]
+    yt = y1 - 0.55 if transom and (y1 - y0) > 1.9 else None
+    for (a, b) in panes:
+        if yt is not None and not SIMPLE:
+            m.box(a, yt - 0.025, fz - 0.07, b, yt + 0.025, fz, "aluminium", GR, skip=("back",))
+            m.glass(a, y0 + fw, b, yt - 0.025, fz - 0.035, kind)
+            m.glass(a, yt + 0.025, b, y1 - fw, fz - 0.035, kind)
+        else:
+            m.glass(a, y0 + fw, b, y1 - fw, fz - 0.035, kind)
+    # powder-coated sill flashing, slight slope out
+    m.quad((x0 - 0.02, y0, -depth + 0.07), (x1 + 0.02, y0, -depth + 0.07), (x1 + 0.02, y0 - 0.02, 0.04), (x0 - 0.02, y0 - 0.02, 0.04), "aluminium", GR)
+
+
+def m9_rail(m, x0, x1, y0, y1, z, n=None):
+    """Graphite steel railing: flat top rail and vertical balusters (a French balcony or balcony front)."""
+    n = n or (4 if SIMPLE else max(6, int((x1 - x0) / 0.13)))
+    m.box(x0, y1 - 0.05, z - 0.03, x1, y1, z + 0.03, "aluminium", GR)
+    m.box(x0, y0, z - 0.02, x1, y0 + 0.04, z + 0.02, "aluminium", GR)
+    for i in range(n + 1):
+        x = x0 + (x1 - x0) * i / n
+        m.box(x - 0.012, y0 + 0.04, z - 0.012, x + 0.012, y1 - 0.05, z + 0.012, "aluminium", GR, skip=("top", "bottom"))
+
+
+def m9_window(name, style, two=False):
+    st = M9
+    m = Mod(name)
+    if style == "wood_brown":           # window + wood-look vertical stripe on the right (stacks into a band)
+        holes = [(-1.1, 0.45, 0.55, 2.65)]
+    elif style == "pvc":                 # floor-to-ceiling French window
+        holes = [(-1.25, 0.6, -0.15, 2.65), (0.25, 0.6, 1.35, 2.65)] if two else [(-0.8, 0.06, 0.8, 2.75)]
+    else:
+        holes = [(-1.35, 0.45, -0.15, 2.65), (0.25, 0.45, 1.35, 2.65)] if two else [(-0.85, 0.45, 0.85, 2.65)]
+    m9_wall(m, st.FH, holes)
+    for h in holes:
+        m9_win(m, *h)
+    if style == "pvc" and not two:
+        m9_rail(m, -0.85, 0.85, 0.06, 1.05, 0.06)
+    if style == "wood_brown":
+        m.box(0.8, 0.0, 0.0, st.BW / 2, st.FH, 0.07, "paint_brown", WD, skip=("back",))
+        if not SIMPLE:   # slatted look: shallow vertical grooves
+            for k in range(3):
+                x = 0.92 + k * 0.2
+                m.box(x, 0.0, 0.07, x + 0.03, st.FH, 0.075, "paint_brown", (0.55, 0.48, 0.42, 0))
+    # thin storey band (slab edge) in a slightly darker stone
+    m.box(-st.BW / 2, -0.06, 0.0, st.BW / 2, 0.06, 0.03, "marble", (0.86, 0.86, 0.85, 1), skip=("back",))
+    return m
+
+
+def m9_gf(name, style):
+    """Ground floor: full-height commercial glazing (Tashkent new complexes rent every ground floor out)."""
+    st = M9
+    m = Mod(name)
+    H = st.FH + st.PL
+    op = (-1.45, 0.18, 1.45, 3.7)
+    m9_wall(m, H, [op])
+    m.reveal(*op, 0.18, mat="marble", col=CL)
+    fz = -0.1
+    frame_rect(m, *op, fz, 0.07, 0.08, "aluminium", GR)
+    n = 3 if style == "pvc" else 2
+    xs = [op[0] + (op[2] - op[0]) * i / n for i in range(n + 1)]
+    for x in xs[1:-1]:
+        m.box(x - 0.035, op[1], fz - 0.08, x + 0.035, op[3], fz, "aluminium", GR, skip=("back",))
+    yt = 2.95
+    m.box(op[0], yt - 0.035, fz - 0.08, op[2], yt + 0.035, fz, "aluminium", GR, skip=("back",))
+    for i in range(n):
+        a, b = xs[i] + 0.035, xs[i + 1] - 0.035
+        m.glass(a, op[1] + 0.07, b, yt - 0.035, fz - 0.04, GLASS_SHOP)
+        m.glass(a, yt + 0.035, b, op[3] - 0.07, fz - 0.04, GLASS_SHOP)
+    # granite base strip and a fascia band over the glazing
+    m.box(-st.BW / 2, 0.0, 0.0, st.BW / 2, op[1], 0.04, "plinth", (0.5, 0.5, 0.52, 0), skip=("back",))
+    fc = WD if style == "wood_brown" else (0.92, 0.92, 0.91, 1)
+    m.box(-st.BW / 2, op[3] + 0.08, 0.0, st.BW / 2, H - 0.12, 0.05, "paint_brown" if style == "wood_brown" else "marble", fc, skip=("back",))
+    m.box(-st.BW / 2, H - 0.06, 0.0, st.BW / 2, H + 0.06, 0.06, "marble", (0.86, 0.86, 0.85, 1), skip=("back",))
+    return m
+
+
+def m9_balcony(kind, top=False):
+    st = M9
+    m = Mod("balc_%s%s" % (kind, "_top" if top else ""))
+    W2 = st.BW / 2 - 0.1
+    if kind == "diy":   # recessed loggia, wood-look soffit and back wall, railing at the front
+        D = 1.3
+        m9_wall(m, st.FH, [(-W2, 0.0, W2, st.FH - 0.25)])
+        m.reveal(-W2, 0.0, W2, st.FH - 0.25, D, mat="marble", col=CL, back=False)
+        m.quad((-W2, st.FH - 0.25 - 0.002, 0.0), (W2, st.FH - 0.25 - 0.002, 0.0), (W2, st.FH - 0.25 - 0.002, -D), (-W2, st.FH - 0.25 - 0.002, -D), "paint_brown", WD)
+        m2 = Mod("tmp")
+        door = (-W2 + 0.1, 0.03, 0.3, st.FH - 0.35)
+        win = (0.45, 0.6, W2 - 0.1, st.FH - 0.35)
+        m2.wall(2 * W2, st.FH - 0.25, [door, win], mat="paint_brown", col=WD, seams=False)
+        m9_win(m2, *door, depth=0.12, kind=GLASS_BALC, transom=False)
+        m9_win(m2, *win, depth=0.12, kind=GLASS_BALC, transom=False)
+        for (idx, mat, uvs, c) in m2.f:
+            m.poly([(x, y, z - D) for (x, y, z) in [m2.v[i] for i in idx]], mat, c, uvs)
+        m.quad((-W2, 0.01, -D), (W2, 0.01, -D), (W2, 0.01, 0.0), (-W2, 0.01, 0.0), "steps", (0.8, 0.78, 0.75, 0))
+        m9_rail(m, -W2, W2, 0.0, 1.1, -0.06)
+        return m
+    # projecting slab balcony (open) or glazed winter garden (alu)
+    D = 1.35 if kind == "open" else 1.0
+    door = (-1.35, 0.03, 0.15, 2.75)
+    win = (0.35, 0.6, 1.35, 2.65)
+    m9_wall(m, st.FH, [door, win])
+    m9_win(m, *door, depth=0.16, kind=GLASS_BALC, transom=False)
+    m9_win(m, *win, depth=0.16, kind=GLASS_BALC)
+    # slab: white edge, a little thicker than the old blocks
+    m.box(-W2, -0.2, 0.0, W2, 0.0, D, "marble", (0.97, 0.97, 0.96, 1), skip=("back",))
+    if kind == "open":
+        m9_rail(m, -W2 + 0.03, W2 - 0.03, 0.0, 1.1, D - 0.05)
+        for s in (-1, 1):
+            m.box(s * (W2 - 0.03) - 0.02, 0.0, 0.05, s * (W2 - 0.03) + 0.02, 1.1, D - 0.05, "aluminium", GR)
+    else:
+        ytop = st.FH - 0.2
+        n = 3
+        m.box(-W2, 0.0, D - 0.08, W2, 0.12, D, "aluminium", GR)
+        m.box(-W2, ytop - 0.08, D - 0.08, W2, ytop, D, "aluminium", GR)
+        m.box(-W2, 1.0, D - 0.07, W2, 1.05, D - 0.01, "aluminium", GR)
+        for i in range(n + 1):
+            x = -W2 + 2 * W2 * i / n
+            m.box(x - 0.03, 0.12, D - 0.08, x + 0.03, ytop - 0.08, D, "aluminium", GR)
+        for i in range(n):
+            xa, xb = -W2 + 2 * W2 * i / n + 0.03, -W2 + 2 * W2 * (i + 1) / n - 0.03
+            m.glass(xa, 0.12, xb, 1.0, D - 0.04, GLASS_BALC)
+            m.glass(xa, 1.05, xb, ytop - 0.08, D - 0.04 - (0.015 if i % 2 else 0.0), GLASS_BALC)
+        for s in (-1, 1):   # side glazing: frame only + one pane
+            x = s * W2
+            m.box(x - 0.03, 0.0, 0.0, x + 0.03, ytop, D, "aluminium", GR, skip=("top", "bottom"))
+        m.box(-W2, ytop, 0.0, W2, st.FH, D, "marble", (0.97, 0.97, 0.96, 1), skip=("back",))
+    return m
+
+
+def m9_blank(name, gf=False, orn=False):
+    st = M9
+    m = Mod(name)
+    H = st.FH + (st.PL if gf else 0.0)
+    m9_wall(m, H, [])
+    if gf:
+        m.box(-st.BW / 2, 0.0, 0.0, st.BW / 2, 0.18, 0.04, "plinth", (0.5, 0.5, 0.52, 0), skip=("back",))
+    if orn:   # end walls: two-tone vertical fins (wood-look) that run the whole height
+        for x in (-0.9, 0.0, 0.9):
+            m.box(x - 0.08, 0.0, 0.0, x + 0.08, st.FH, 0.28, "paint_brown", WD, skip=("back", "top", "bottom"))
+    m.box(-st.BW / 2, H - 0.06, 0.0, st.BW / 2, H + 0.06, 0.03, "marble", (0.86, 0.86, 0.85, 1), skip=("back",))
+    return m
+
+
+def m9_entrance():
+    """Lobby entrance: glazed double door with side lights, slim cantilever canopy with downlights, house
+    number lightbox, step-free threshold and intercom."""
+    st = M9
+    m = Mod("entrance")
+    H = st.FH + st.PL
+    op = (-1.3, 0.12, 1.3, 3.2)
+    m9_wall(m, H, [op])
+    m.reveal(*op, 0.25, mat="marble", col=CL)
+    fz = -0.15
+    frame_rect(m, *op, fz, 0.07, 0.08, "aluminium", GR)
+    for x in (-0.65, 0.65):
+        m.box(x - 0.04, op[1], fz - 0.08, x + 0.04, op[3], fz, "aluminium", GR, skip=("back",))
+    m.box(-0.65, 2.45, fz - 0.08, 0.65, 2.52, fz, "aluminium", GR, skip=("back",))
+    m.glass(-0.61, op[1] + 0.07, -0.02, 2.45, fz - 0.04, GLASS_SHOP)
+    m.glass(0.02, op[1] + 0.07, 0.61, 2.45, fz - 0.04, GLASS_SHOP)
+    m.box(-0.02, op[1], fz - 0.08, 0.02, 2.45, fz, "aluminium", GR)
+    for (a, b) in ((-1.23, -0.69), (0.69, 1.23)):
+        m.glass(a, op[1] + 0.07, b, op[3] - 0.07, fz - 0.04, GLASS_SHOP)
+    m.glass(-0.61, 2.52, 0.61, op[3] - 0.07, fz - 0.04, GLASS_SHOP)
+    for x in (-0.12, 0.12):    # long bar handles
+        m.box(x - 0.015, 0.95, fz + 0.0, x + 0.015, 1.75, fz + 0.05, "aluminium", (0.8, 0.8, 0.8, 0))
+    # canopy: thin white slab with wood-look soffit and two downlights
+    cy = 3.45
+    m.box(-1.55, cy, 0.0, 1.55, cy + 0.16, 1.9, "marble", (0.97, 0.97, 0.96, 1), skip=("back",))
+    m.quad((-1.5, cy - 0.003, 1.85), (1.5, cy - 0.003, 1.85), (1.5, cy - 0.003, 0.05), (-1.5, cy - 0.003, 0.05), "paint_brown", WD)
+    for x in (-0.8, 0.8):
+        m.poly([(x - 0.08, cy - 0.006, 1.08), (x + 0.08, cy - 0.006, 1.08), (x + 0.08, cy - 0.006, 0.92), (x - 0.08, cy - 0.006, 0.92)],
+               "glass", (0.04, 0.04, 0.5, GLASS_LAMP), uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
+    # house number lightbox right of the door, intercom left
+    m.box(1.38, 2.3, 0.0, 1.58, 2.7, 0.05, "aluminium", GR)
+    m.glass(1.4, 2.33, 1.56, 2.67, 0.051, GLASS_LAMP, 0.7)
+    m.box(-1.55, 1.25, 0.0, -1.38, 1.6, 0.03, "aluminium", (0.55, 0.56, 0.58, 0))
+    m.box(-1.52, 1.5, 0.03, -1.41, 1.56, 0.035, "rubber", (2.0, 2.4, 2.6, 0))
+    # step-free porch: one shallow granite step
+    m.box(-1.5, 0.0, 0.0, 1.5, 0.12, 1.6, "plinth", (0.55, 0.55, 0.57, 0), skip=("back",))
+    m.box(-st.BW / 2, 0.0, 0.0, -1.3, 0.18, 0.04, "plinth", (0.5, 0.5, 0.52, 0), skip=("back",))
+    m.box(1.3, 0.0, 0.0, st.BW / 2, 0.18, 0.04, "plinth", (0.5, 0.5, 0.52, 0), skip=("back",))
+    m.box(-st.BW / 2, H - 0.06, 0.0, st.BW / 2, H + 0.06, 0.03, "marble", (0.86, 0.86, 0.85, 1), skip=("back",))
+    return m
+
+
+def m9_stair():
+    """Stair core: a continuous vertical glazed strip, graphite spandrel at each landing (lit at night)."""
+    st = M9
+    m = Mod("stair")
+    op = (-0.55, 0.0, 0.55, st.FH)
+    m9_wall(m, st.FH, [op])
+    m.reveal(*op, 0.2, mat="marble", col=CL)
+    fz = -0.12
+    m.box(op[0], 0.0, fz - 0.06, op[2], 0.45, fz, "aluminium", GR)
+    m.box(op[0], 0.45, fz - 0.06, op[0] + 0.05, op[3], fz, "aluminium", GR)
+    m.box(op[2] - 0.05, 0.45, fz - 0.06, op[2], op[3], fz, "aluminium", GR)
+    m.glass(op[0] + 0.05, 0.45, op[2] - 0.05, op[3], fz - 0.03, GLASS_STAIR)
+    return m
+
+
+def m9_shop(idx):
+    """Commercial unit on the street side: storefront glazing, glass door, slim steel canopy, lit sign band."""
+    st = M9
+    m = Mod("shop%d" % idx)
+    H = st.FH + st.PL
+    op = (-1.45, 0.12, 1.45, 3.25)
+    m9_wall(m, H, [op])
+    m.reveal(*op, 0.18, mat="marble", col=CL)
+    fz = -0.1
+    frame_rect(m, *op, fz, 0.07, 0.08, "aluminium", GR)
+    xd = -0.4
+    m.box(xd - 0.035, op[1], fz - 0.08, xd + 0.035, op[3], fz, "aluminium", GR, skip=("back",))
+    m.box(op[0], 2.55, fz - 0.08, xd, 2.62, fz, "aluminium", GR, skip=("back",))
+    m.glass(op[0] + 0.07, op[1] + 0.02, xd - 0.035, 2.55, fz - 0.04, GLASS_SHOP)     # door
+    m.glass(op[0] + 0.07, 2.62, xd - 0.035, op[3] - 0.07, fz - 0.04, GLASS_SHOP)
+    m.glass(xd + 0.035, op[1] + 0.07, op[2] - 0.07, op[3] - 0.07, fz - 0.04, GLASS_SHOP)   # display
+    m.box(op[0] + 0.12, 1.0, fz, op[0] + 0.15, 1.6, fz + 0.04, "aluminium", (0.8, 0.8, 0.8, 0))
+    # slim steel canopy on two tie rods
+    cy = 3.32
+    m.box(-1.55, cy, 0.0, 1.55, cy + 0.08, 1.1, "aluminium", GR, skip=("back",))
+    for s in (-1, 1):
+        x = s * 1.3
+        m.quad((x - 0.01, cy + 0.9, 0.0), (x + 0.01, cy + 0.9, 0.0), (x + 0.01, cy + 0.08, 1.05), (x - 0.01, cy + 0.08, 1.05), "rail_steel")
+    # sign band: own sign face (bldkit_sign, row per instance), dark backing
+    pal = [(0.12, 0.12, 0.13), (0.1, 0.3, 0.55), (0.55, 0.12, 0.12)]
+    m.box(-1.5, 3.55, 0.0, 1.5, 4.15, 0.08, "enamel", (*pal[idx % 3], 0))
+    m.poly([(-1.4, 3.62, 0.085), (1.4, 3.62, 0.085), (1.4, 4.08, 0.085), (-1.4, 4.08, 0.085)], "sign",
+           (1, 1, 1, 0), uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
+    m.box(-st.BW / 2, 0.0, 0.0, -1.45, 0.18, 0.04, "plinth", (0.5, 0.5, 0.52, 0), skip=("back",))
+    m.box(1.45, 0.0, 0.0, st.BW / 2, 0.18, 0.04, "plinth", (0.5, 0.5, 0.52, 0), skip=("back",))
+    m.box(-st.BW / 2, H - 0.06, 0.0, st.BW / 2, H + 0.06, 0.03, "marble", (0.86, 0.86, 0.85, 1), skip=("back",))
+    return m
+
+
+def m9_parapet():
+    st = M9
+    m = Mod("parapet")
+    m.box(-st.BW / 2, 0.0, -0.02, st.BW / 2, 0.08, 0.0, "rubber", (0.6, 0.6, 0.6, 0), skip=("back",))   # shadow gap
+    m.wall(st.BW, st.PAR - 0.08, [], mat="marble", col=CL, seam=0.01, y0=0.08)
+    m.box(-st.BW / 2, st.PAR, -0.28, st.BW / 2, st.PAR + 0.05, 0.04, "aluminium", GR)
+    m.quad((st.BW / 2, 0.0, -0.25), (-st.BW / 2, 0.0, -0.25), (-st.BW / 2, st.PAR, -0.25), (st.BW / 2, st.PAR, -0.25), "plaster", (0.75, 0.75, 0.74, 0))
+    return m
+
+
+def m9_ac():
+    """AC outdoor unit hidden in a graphite louvred basket (new complexes require it)."""
+    m = Mod("ac")
+    w, h, d = 0.95, 0.7, 0.45
+    m.box(-w / 2, -0.05, 0.0, w / 2, 0.0, d, "aluminium", GR)
+    m.box(-w / 2, h, 0.0, w / 2, h + 0.04, d, "aluminium", GR)
+    for s in (-1, 1):
+        m.box(s * w / 2 - 0.02, 0.0, 0.0, s * w / 2 + 0.02, h, d, "aluminium", GR, skip=("top", "bottom"))
+    for k in range(3 if SIMPLE else 9):
+        y = 0.04 + k * (h - 0.06) / (3 if SIMPLE else 9)
+        m.quad((-w / 2, y, d), (w / 2, y, d), (w / 2, y + 0.06, d - 0.04), (-w / 2, y + 0.06, d - 0.04), "aluminium", GR)
+    m.box(-w / 2 + 0.05, 0.02, 0.02, w / 2 - 0.05, h - 0.03, d - 0.08, "rubber", (0.6, 0.6, 0.6, 0), skip=("back",))
+    return m
+
+
+def m9_roofbox():
+    """Lift machine room / roof exit, clad like the facade, with louvres and a railing."""
+    m = Mod("roofbox")
+    m.box(-2.0, 0.0, -1.6, 2.0, 2.6, 1.6, "marble", (0.9, 0.9, 0.89, 1))
+    m.box(-2.05, 2.6, -1.65, 2.05, 2.7, 1.65, "aluminium", GR)
+    m.box(-0.5, 0.0, 1.6, 0.5, 2.1, 1.62, "door_steel", (0.35, 0.36, 0.38, 0))
+    for k in range(6):
+        y = 0.9 + k * 0.18
+        m.quad((-2.0 - 0.001, y, 0.6), (-2.0 - 0.001, y, -0.6), (-2.08, y + 0.1, -0.6), (-2.08, y + 0.1, 0.6), "aluminium", GR)
+    return m
+
+
+def build_m9():
+    st = M9
+    random.seed(361)
+    mods = []
+    for s in ("wood", "wood_brown", "pvc"):
+        mods.append(m9_window("win_%s" % s, s))
+        mods.append(m9_gf("win_%s_gf" % s, s))
+        mods.append(m9_gf("win_%s_gf_bars" % s, s))   # no bars on new buildings: same storefront
+    mods.append(m9_window("win_wood_two", "wood", two=True))
+    mods.append(m9_window("win_pvc_two", "pvc", two=True))
+    mods.append(m9_gf("win_wood_two_gf_bars", "pvc"))
+    for k in ("open", "alu", "diy"):
+        mods.append(m9_balcony(k))
+    mods.append(m9_balcony("alu", top=True))
+    mods.append(m9_balcony("diy", top=True))
+    mods.append(m9_blank("blank"))
+    mods.append(m9_blank("blank_gf", gf=True))
+    mods.append(m9_blank("blank_orn", orn=True))
+    mods.append(m9_entrance())
+    mods.append(m9_stair())
+    for i in range(3):
+        mods.append(m9_shop(i))
+    mods.append(m9_parapet())
+    mods.extend([m9_ac(), m_dish(), m9_roofbox()])
     return st, mods
 
 
@@ -1336,7 +1708,7 @@ def main():
     out = argv[1] if len(argv) > 1 else "assets/bldkit/%s.glb" % kit
     bpy.ops.wm.read_factory_settings(use_empty=True)
     global SIMPLE
-    build = {"p5": build_p5, "p9": build_p9, "b4": build_b4}[kit]
+    build = {"p5": build_p5, "p9": build_p9, "b4": build_b4, "m9": build_m9}[kit]
     st, mods = build()
     SIMPLE = True
     _, lo = build()

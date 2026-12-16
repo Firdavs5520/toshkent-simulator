@@ -2287,7 +2287,9 @@ func _kit_building(kb, roofs: _Mesh, faces: PackedVector3Array, kind: int, lv: i
 		return false
 	var shx := HOUSE_KIT_AREA.has_point(Vector2(float(obb[0]), float(obb[1])))
 	var kname := ""
-	if kind == KIND_PANEL and lv >= 2 and lv <= 16:
+	if _is_new_complex(kind, lv, shx):
+		kname = "m9"   # yangi turar joy majmualari (MR 361, tools/bldkit/kit.py build_m9)
+	elif kind == KIND_PANEL and lv >= 2 and lv <= 16:
 		kname = "p5" if lv <= 6 else "p9"
 	elif shx and lv >= 1 and lv <= 16 and (kind == KIND_LOW or kind == KIND_COMMERCIAL or kind == KIND_PUBLIC or (kind == KIND_PANEL and lv < 2)):
 		kname = "b4" if lv <= 6 else "p9"   # Shayxontohur: g'isht uylar, do'kon, maktab, idora (tools/bldkit/kit.py build_b4)
@@ -2299,11 +2301,13 @@ func _kit_building(kb, roofs: _Mesh, faces: PackedVector3Array, kind: int, lv: i
 	var col := _kit_paint(seed_v, Vector2i(floori(float(obb[0]) / 350.0), floori(float(obb[1]) / 350.0)))
 	if kname == "b4":
 		col = (BRICK_TINT[seed_v % BRICK_TINT.size()] as Color)
+	elif kname == "m9":
+		col = (NEW_TINT[seed_v % NEW_TINT.size()] as Color)
 	var g = graph
 	var rd := func(p: Vector2, _o: Vector2) -> float:
 		var r: Dictionary = g.nearest_road(p, 60.0, 1)
 		return sqrt(float(r["d2"])) if not r.is_empty() else 999.0
-	var hh: Vector2 = kit.add_panel(kb, kname, poly, lv, seed_v, col, rd)
+	var hh: Vector2 = kit.add_panel(kb, kname, poly, lv, seed_v, col, rd, kname == "b4" and kind == KIND_LOW and kit.hf(seed_v, 31) < 0.03)
 	kit.add_roof(kb, kname, obb, hh.y, seed_v)
 	var rp := poly
 	if Geometry2D.triangulate_polygon(rp).is_empty():   # buzuq iz (o'zini kesadi): tomni OBB to'rtburchagi bilan yopamiz
@@ -2323,6 +2327,18 @@ func _kit_building(kb, roofs: _Mesh, faces: PackedVector3Array, kind: int, lv: i
 		var Bh := Vector3(c.x, minf(hh.x, 12.0), c.y)
 		faces.append_array([A, B, Bh, A, Bh, Ah])
 	return true
+
+
+## Yangi (2010-yillardan keyingi) turar joy majmuasi: sovet seriyalarida yo'q qavatlar soni (7, 8, 10, 11, 13-15)
+## yoki 16 dan baland panel/minora. Faqat Shayxontohurda (Firdavs: avval shu tuman).
+## shortcut: OSM da qurilgan yil yo'q, qavat soni bo'yicha taxmin; build_city start_date ni saqlasa o'shanga o'tamiz.
+const SOVIET_LV := [4, 5, 9, 12, 16]
+const NEW_TINT := [Color(1, 1, 1), Color(0.95, 0.9, 0.82), Color(0.9, 0.84, 0.74), Color(0.86, 0.87, 0.88), Color(0.98, 0.95, 0.9)]
+
+static func _is_new_complex(kind: int, lv: int, shx: bool) -> bool:
+	if not shx or (kind != KIND_PANEL and kind != KIND_TOWER) or lv < 7 or lv > 45:
+		return false
+	return kind == KIND_TOWER or lv > 16 or not (lv in SOVIET_LV)
 
 
 ## Eski shahar hovli uylari o'zimiz yasagan 3D modellar bilan (bld_kit.put_house, tools/bldkit/houses.py).
