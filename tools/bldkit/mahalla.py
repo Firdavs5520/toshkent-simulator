@@ -853,12 +853,119 @@ def m_veranda():
     return m
 
 
+def m_campus_gate():
+    """School / kindergarten gate (348): two brick pillars with stepped caps, a 5 m opening with two steel
+    bar leaves swung open into the yard (-z) so the yard reads as open, a top beam with a blue name plate
+    and a lamp, plus a wicket door beside the left pillar. x along the fence, +z = street. Leaves take the
+    instance colour."""
+    m = Mod("cgate")
+    BR = (0.95, 0.9, 0.84, 0)
+    H = 2.6
+    for x in (-2.85, 2.85):
+        m.box(x - 0.3, 0.0, -0.3, x + 0.3, H, 0.3, "brick", BR, skip=("bottom",))
+        m.box(x - 0.36, H, -0.36, x + 0.36, H + 0.12, 0.36, "steps", (0.85, 0.83, 0.78, 0))
+        m.box(x - 0.24, H + 0.12, -0.24, x + 0.24, H + 0.32, 0.24, "brick", BR)
+        m.box(x - 0.3, H + 0.32, -0.3, x + 0.3, H + 0.4, 0.3, "steps", (0.85, 0.83, 0.78, 0))
+    # top beam between the pillars + name plate both faces
+    m.box(-2.55, 2.9, -0.06, 2.55, 3.05, 0.06, "enamel", PAINT)
+    for z, sgn in ((0.075, 1), (-0.075, -1)):
+        pl = [(-1.3, 3.1, z), (1.3, 3.1, z), (1.3, 3.6, z), (-1.3, 3.6, z)]
+        m.poly(pl if sgn > 0 else pl[::-1], "enamel", (0.1, 0.35, 0.7, 0))
+        bd = [(-1.22, 3.16, z + 0.004 * sgn), (1.22, 3.16, z + 0.004 * sgn), (1.22, 3.54, z + 0.004 * sgn), (-1.22, 3.54, z + 0.004 * sgn)]
+        m.poly(bd if sgn > 0 else bd[::-1], "enamel", (0.14, 0.42, 0.8, 0))
+        for k in range(7):        # white "lettering" strokes (no real text)
+            x0 = -1.0 + k * 0.3
+            ln = [(x0, 3.28, z + 0.008 * sgn), (x0 + 0.2, 3.28, z + 0.008 * sgn), (x0 + 0.2, 3.42, z + 0.008 * sgn), (x0, 3.42, z + 0.008 * sgn)]
+            m.poly(ln if sgn > 0 else ln[::-1], "plastic_white", (0.96, 0.96, 0.94, 0))
+    m.box(-0.06, 3.05, -0.06, 0.06, 3.1, 0.06, "enamel", PAINT)
+    for x in (-1.3, 1.3):
+        m.box(x - 0.04, 3.05, -0.04, x + 0.04, 3.1, 0.04, "enamel", PAINT)
+    m.box(-0.12, 3.62, 0.0, 0.12, 3.72, 0.22, "aluminium", (0.6, 0.6, 0.58, 0))      # lamp
+    m.glass(-0.1, 3.6, 0.1, 3.62, 0.22, kind=kit.GLASS_LAMP, seed=0.5)
+
+    def leaf_open(x_h, sign, deg):
+        """Leaf hinged at x_h, 2.5 m long towards the centre, rotated deg into the yard."""
+        sub = Mod("tmp")
+        L = 2.45
+        x0, x1 = (0.0, L) if sign > 0 else (-L, 0.0)
+        tube(sub, x0, 0.08, x1, 2.0, 0.0, w=0.06, d=0.06)
+        sub.box(x0, 0.95, -0.025, x1, 1.0, 0.025, "enamel", PAINT)
+        n = 14
+        for i in range(1, n):
+            xb = x0 + (x1 - x0) * i / n
+            sub.box(xb - 0.012, 0.14, -0.012, xb + 0.012, 1.94, 0.012, "rail_steel", PAINT)
+            sub.box(xb - 0.025, 1.94, -0.025, xb + 0.025, 2.1, 0.025, "enamel", PAINT)   # spear tips
+        c, s_ = math.cos(math.radians(deg * sign)), math.sin(math.radians(deg * sign))
+        i0 = len(m.v)
+        for (x, y, z) in sub.v:
+            m.v.append((x_h + x * c + z * s_, y, -x * s_ + z * c))
+        for (idx, mat, uvs, col) in sub.f:
+            m.f.append(([i + i0 for i in idx], mat, uvs, col))
+    leaf_open(-2.55, 1, 70)
+    leaf_open(2.55, -1, 70)
+    # wicket (kalitka) beside the left pillar, in the fence line
+    tube(m, -4.15, 0.05, -3.15, 2.0, 0.0, w=0.05, d=0.05)
+    for i in range(1, 6):
+        xb = -4.15 + i / 6
+        m.box(xb - 0.01, 0.1, -0.01, xb + 0.01, 1.95, 0.01, "rail_steel", PAINT)
+    m.box(-4.25, 0.0, -0.08, -4.15, 2.2, 0.08, "enamel", PAINT)
+    return m
+
+
+def m_clinic():
+    """Polyclinic / clinic entrance (350), set against a facade: porch with steps, wheelchair ramp with
+    handrails, glass double door in an aluminium frame, flat canopy on two posts with a coloured fascia
+    (instance colour: green = state polyclinic, blue = private clinic) with white lettering strokes, and a
+    lit cross sign on top. Origin = wall face at ground, x along the wall, +z = outward."""
+    m = Mod("clinic")
+    ST = (0.82, 0.8, 0.76, 0)
+    W = (0.96, 0.96, 0.95, 0)
+    m.box(-2.3, 0.0, 0.0, 2.2, 0.3, 1.8, "steps", ST, skip=("bottom", "back"))
+    m.box(-1.4, 0.0, 1.8, 1.0, 0.2, 2.15, "steps", ST, skip=("bottom", "back"))
+    m.box(-1.4, 0.0, 2.15, 1.0, 0.1, 2.5, "steps", ST, skip=("bottom", "back"))
+    # ramp along +x side, going out from the porch edge to the ground
+    rz0, rz1, ry = 0.2, 4.2, 0.3
+    m.quad((2.2, ry, rz0), (2.2, 0.01, rz1), (3.3, 0.01, rz1), (3.3, ry, rz0), "steps", ST)
+    m.quad((3.3, ry, rz0), (3.3, 0.01, rz1), (3.3, 0.0, rz1), (3.3, 0.0, rz0), "steps", ST)
+    m.quad((3.3, 0.0, rz0), (3.3, ry, rz0), (2.2, ry, rz0), (2.2, 0.0, rz0), "steps", ST)
+    for x in (2.25, 3.25):
+        for z in (0.4, 2.2, 4.0):
+            y0 = ry * (1 - (z - rz0) / (rz1 - rz0))
+            m.box(x - 0.02, y0, z - 0.02, x + 0.02, y0 + 0.9, z + 0.02, "aluminium", (0.8, 0.8, 0.8, 0), skip=("bottom",))
+        a, b = (x, ry + 0.9, rz0), (x, 0.9, rz1)
+        m.quad((x - 0.025, a[1], a[2]), (x - 0.025, b[1], b[2]), (x + 0.025, b[1] + 0.04, b[2]), (x + 0.025, a[1] + 0.04, a[2]), "aluminium", (0.8, 0.8, 0.8, 0))
+        m.quad((x + 0.025, a[1] + 0.04, a[2]), (x + 0.025, b[1] + 0.04, b[2]), (x - 0.025, b[1], b[2]), (x - 0.025, a[1], a[2]), "aluminium", (0.8, 0.8, 0.8, 0))
+    # glass double door with frame + transom
+    AL = (0.75, 0.76, 0.76, 0)
+    m.box(-0.95, 0.3, 0.0, 0.95, 2.75, 0.05, "aluminium", AL, skip=("back",))
+    m.glass(-0.85, 0.35, -0.03, 2.3, 0.06, kind=kit.GLASS_SHOP, seed=0.3)
+    m.glass(0.03, 0.35, 0.85, 2.3, 0.06, kind=kit.GLASS_SHOP, seed=0.7)
+    m.glass(-0.85, 2.38, 0.85, 2.68, 0.06, kind=kit.GLASS_SHOP, seed=0.5)
+    for x in (-0.12, 0.12):
+        m.box(x - 0.015, 1.0, 0.06, x + 0.015, 1.5, 0.1, "aluminium", (0.9, 0.9, 0.9, 0))
+    # canopy
+    m.box(-2.6, 2.8, 0.0, 2.6, 2.95, 2.45, "enamel", W, skip=("back",))
+    m.box(-2.6, 2.6, 2.45, 2.6, 2.98, 2.5, "enamel", PAINT)
+    for k in range(9):
+        x0 = -1.6 + k * 0.36
+        m.poly([(x0, 2.7, 2.505), (x0 + 0.24, 2.7, 2.505), (x0 + 0.24, 2.88, 2.505), (x0, 2.88, 2.505)], "plastic_white", W)
+    for x in (-2.45, 2.45):
+        m.cyl(x, 0.3 if abs(x) < 2.3 else 0.0, 2.8, 2.25, 0.07, "enamel", W, seg=8)
+    # cross sign on the canopy, both faces lit (lamp glass)
+    m.box(-2.35, 2.95, 1.0, -1.65, 3.65, 1.12, "enamel", W)
+    for z, sg in ((1.125, 1), (0.995, -1)):
+        for (x0, y0, x1, y1) in ((-2.1, 3.06, -1.9, 3.54), (-2.24, 3.2, -1.76, 3.4)):
+            q = [(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)]
+            m.poly(q if sg > 0 else q[::-1], "enamel", (0.1, 0.65, 0.3, 0))
+    return m
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     out = argv[0] if argv else "assets/bldkit/mh.glb"
     bpy.ops.wm.read_factory_settings(use_empty=True)
     import houses
-    mods = [m_gate(v) for v in range(4)] + [m_gate(v, True) for v in range(4)] + [m_gate_wood(), m_post(), m_suri(), m_firewood(), m_tap(), m_gate_canopy()] + [m_wall(v) for v in range(4)] + [m_gas_bend(), m_wall_green(0), m_wall_green(1), m_emeter(), m_tandir(), m_flowerbed(), m_shamiyona(), m_pitch(), m_flag(), m_veranda()] + houses.house_mods()
+    mods = [m_gate(v) for v in range(4)] + [m_gate(v, True) for v in range(4)] + [m_gate_wood(), m_post(), m_suri(), m_firewood(), m_tap(), m_gate_canopy()] + [m_wall(v) for v in range(4)] + [m_gas_bend(), m_wall_green(0), m_wall_green(1), m_emeter(), m_tandir(), m_flowerbed(), m_shamiyona(), m_pitch(), m_flag(), m_veranda(), m_campus_gate(), m_clinic()] + houses.house_mods()
     mats = kit.make_mats()
     tris = 0
     for i, m in enumerate(mods):

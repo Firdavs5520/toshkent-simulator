@@ -431,6 +431,40 @@ static func _build_char(opts: Dictionary) -> Node3D:
 	root.set_meta("limbs", [])
 	return root
 
+static var _canopy: ArrayMesh
+## Soyabon gumbazi: 8 qovurg'a, ular orasida mato biroz cho'kadi va cheti ichkariga botadi (ANI 1205).
+static func _umbrella_canopy() -> ArrayMesh:
+	if _canopy != null:
+		return _canopy
+	const R := 0.52
+	const H := 0.18
+	const SEG := 48
+	const RINGS := 7
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pts := []
+	for ri in RINGS + 1:
+		var s := float(ri) / RINGS
+		var row := []
+		for ai in SEG + 1:
+			var a := TAU * ai / SEG
+			var pan := pow(sin(a * 4.0), 2)     # 0 qovurg'ada, 1 panel o'rtasida
+			var r := R * s * (1.0 - 0.07 * pan * s)
+			var y := 0.1 - H * s * s * (1.0 + 0.25 * s) - 0.03 * pan * s
+			row.append(Vector3(cos(a) * r, y, sin(a) * r))
+		pts.append(row)
+	for ri in RINGS:
+		for ai in SEG:
+			var a: Vector3 = pts[ri][ai]
+			var b: Vector3 = pts[ri][ai + 1]
+			var c: Vector3 = pts[ri + 1][ai]
+			var d: Vector3 = pts[ri + 1][ai + 1]
+			for v in [a, c, b, b, c, d]:
+				st.add_vertex(v)
+	st.generate_normals()
+	_canopy = st.commit()
+	return _canopy
+
 ## Qo'ldagi buyum: "phone", "bag", "box", "bottle", "cup", "card"..., "book", "umbrella". Bir marta yaratiladi, keyin yoqib/o'chiriladi.
 static func prop(model: Node3D, kind: String, on: bool) -> void:
 	var props: Dictionary = model.get_meta("props", {})
@@ -527,6 +561,72 @@ static func prop(model: Node3D, kind: String, on: bool) -> void:
 					pg.position = Vector3(sx * 0.066, 0.0, 0.01)
 					pg.rotation.y = -sx * 0.12
 					mi.add_child(pg)
+			"stamp":
+				# muhr: musht ichida tik dasta, pastida rezina asos (O_Muhr); joy soyabon dastasi bilan bir xil
+				var c := CylinderMesh.new()
+				c.top_radius = 0.016
+				c.bottom_radius = 0.019
+				c.height = 0.09
+				c.radial_segments = 10
+				mi.mesh = c
+				m.albedo_color = Color(0.3, 0.18, 0.1)
+				mi.transform = Transform3D(Vector3(-0.959, 0.199, -0.203), Vector3(-0.257, -0.302, 0.918), Vector3(0.121, 0.932, 0.34), Vector3(-0.003, 0.049, 0.008))
+				mi.translate_object_local(Vector3(0, -0.01, 0))
+				var sb := MeshInstance3D.new()
+				var sbm := BoxMesh.new()
+				sbm.size = Vector3(0.05, 0.022, 0.05)
+				sb.mesh = sbm
+				var sbmat := StandardMaterial3D.new()
+				sbmat.albedo_color = Color(0.18, 0.2, 0.35)
+				sb.material_override = sbmat
+				sb.position = Vector3(0, -0.055, 0)
+				mi.add_child(sb)
+			"scoop":
+				# ziravor qoshig'i: barmoqlar bo'ylab dasta, uchida kichik kosacha (O_Ziravor)
+				var c := CylinderMesh.new()
+				c.top_radius = 0.005
+				c.bottom_radius = 0.006
+				c.height = 0.14
+				c.radial_segments = 6
+				mi.mesh = c
+				m.albedo_color = Color(0.75, 0.75, 0.78)
+				m.metallic = 0.8
+				mi.position = Vector3(0.0, 0.08, 0.025)
+				var bw := MeshInstance3D.new()
+				var bwm := CylinderMesh.new()
+				bwm.top_radius = 0.028
+				bwm.bottom_radius = 0.02
+				bwm.height = 0.018
+				bwm.radial_segments = 10
+				bw.mesh = bwm
+				bw.material_override = m
+				bw.position = Vector3(0, 0.08, 0)
+				bw.rotation.x = PI / 2
+				mi.add_child(bw)
+			"ladle":
+				# oshpaz kapgiri: musht ichidan qozonga qarab 1 m dasta, uchida yassi kapgir (O_OshKapgir)
+				var c := CylinderMesh.new()
+				c.top_radius = 0.012
+				c.bottom_radius = 0.012
+				c.height = 1.0
+				c.radial_segments = 8
+				mi.mesh = c
+				m.albedo_color = Color(0.72, 0.72, 0.74)
+				m.metallic = 0.85
+				m.roughness = 0.35
+				mi.transform = Transform3D(Vector3(0.974, -0.171, -0.15), Vector3(0.098, 0.911, -0.399), Vector3(0.205, 0.374, 0.904), Vector3(-0.003, 0.049, 0.008))
+				mi.translate_object_local(Vector3(0, 0.4, 0))
+				var lb := MeshInstance3D.new()
+				var lbm := CylinderMesh.new()
+				lbm.top_radius = 0.075
+				lbm.bottom_radius = 0.06
+				lbm.height = 0.02
+				lbm.radial_segments = 14
+				lb.mesh = lbm
+				lb.material_override = m
+				lb.position = Vector3(0, 0.5, 0)
+				lb.rotation.x = 0.4
+				mi.add_child(lb)
 			"umbrella":
 				# soyabon: dasta musht ichidan boshning ustiga (O_SoyabonWalk, O_SoyabonTur)
 				var c := CylinderMesh.new()
@@ -540,27 +640,52 @@ static func prop(model: Node3D, kind: String, on: bool) -> void:
 				mi.transform = Transform3D(Vector3(-0.959, 0.199, -0.203), Vector3(-0.257, -0.302, 0.918), Vector3(0.121, 0.932, 0.34), Vector3(-0.003, 0.049, 0.008))
 				mi.translate_object_local(Vector3(0, 0.39, 0))
 				var cv := MeshInstance3D.new()
-				var cm := CylinderMesh.new()
-				cm.top_radius = 0.015
-				cm.bottom_radius = 0.52
-				cm.height = 0.2
-				cm.radial_segments = 14
-				cm.cap_bottom = false
-				cv.mesh = cm
+				cv.mesh = _umbrella_canopy()
 				var um := StandardMaterial3D.new()
 				um.albedo_color = [Color(0.05, 0.05, 0.07), Color(0.08, 0.12, 0.3), Color(0.45, 0.08, 0.1), Color(0.2, 0.3, 0.25)][randi() % 4]
-				um.roughness = 0.5
+				um.roughness = 0.45
 				um.cull_mode = BaseMaterial3D.CULL_DISABLED
 				cv.material_override = um
 				cv.position = Vector3(0, 0.42, 0)
 				mi.add_child(cv)
+				# uchidagi metall shpil va pastdagi yog'och dasta
+				for part in [[0.006, 0.07, Vector3(0, 0.55, 0), Color(0.6, 0.6, 0.62)], [0.016, 0.13, Vector3(0, -0.43, 0), Color(0.32, 0.2, 0.12)]]:
+					var pi := MeshInstance3D.new()
+					var pc := CylinderMesh.new()
+					pc.top_radius = part[0]
+					pc.bottom_radius = part[0]
+					pc.height = part[1]
+					pc.radial_segments = 8
+					pi.mesh = pc
+					var pmat := StandardMaterial3D.new()
+					pmat.albedo_color = part[3]
+					pmat.roughness = 0.5
+					pi.material_override = pmat
+					pi.position = part[2]
+					mi.add_child(pi)
 		mi.material_override = m
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		att.add_child(mi)
 		props[kind] = att
+		if kind == "scoop":
+			# ziravor paketi chap qo'lda (O_Ziravor)
+			var al := BoneAttachment3D.new()
+			al.bone_name = "hand_l"
+			sk.add_child(al)
+			var pk := MeshInstance3D.new()
+			var pb := BoxMesh.new()
+			pb.size = Vector3(0.11, 0.15, 0.05)
+			pk.mesh = pb
+			var pkm := StandardMaterial3D.new()
+			pkm.albedo_color = Color(0.93, 0.9, 0.82)
+			pkm.roughness = 0.8
+			pk.material_override = pkm
+			pk.position = Vector3(0.0, 0.09, 0.04)
+			al.add_child(pk)
+			props["scoop_l"] = al
 		model.set_meta("props", props)
 	for k in props:
-		(props[k] as Node3D).visible = (k == kind)
+		(props[k] as Node3D).visible = (k == kind or k == kind + "_l")
 
 ## Bir martalik animatsiya uzunligi (soniya), bo'lmasa 0.
 static func anim_len(model: Node3D, anim: String) -> float:

@@ -129,6 +129,7 @@ func build() -> void:
 	await _yield()
 	_place_landmarks()
 	_campus_plan()
+	_clinic_plan()
 	landmarks = preload("res://scripts/osm_landmarks.gd").new()
 	landmarks.build(self)
 	stats["landmarks"] = landmarks.stats
@@ -1700,6 +1701,17 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 							wk.ribbon(sl, -cw / 2.0 - sw, -cw / 2.0 - 0.2, Y_WALK)
 							cm.ribbon(sl, -cw / 2.0 - 0.2, -cw / 2.0, Y_WALK + 0.01)
 							cm.wall(sl, -cw / 2.0, Y_ROAD, Y_WALK + 0.01, false)
+			# berk ko'cha (138): yo'l yarim doira bo'lib tugaydi, bordyur va trotuar aylanib o'tadi
+			for endi in 2:
+				var nd: int = graph.e_a[e] if endi == 0 else graph.e_b[e]
+				if (endi == 0 and pi != 0) or (endi == 1 and pi != npieces - 1) or graph.node_edges[nd].size() != 1 or md > 0.0 or f == 0 or bk == 0:
+					continue      # bir tomonlama yo'l uchi odatda OSM uzilishi (ikkinchi qatnov qismi yonida): yumaloqlamaymiz
+				var tip: Vector2 = full[full.size() - 1] if endi == 1 else full[0]
+				var ow: Vector2 = (tip - (full[full.size() - 2] if endi == 1 else full[1])).normalized()
+				var near_o: Dictionary = graph.nearest_road(tip + ow * (cw / 2.0 + sw + 0.5), cw / 2.0 + sw + 1.0)
+				if not near_o.is_empty() and int(near_o["edge"]) != e:
+					continue      # uchida boshqa yo'l bor: halqa uning ustiga tushmasin
+				_dead_end_cap(line, endi == 1, cw, sw, cls, road, walk_old if cls == 3 else walk, curb_bw if cls >= 4 or (cls == 0 and rank <= 2) else curb)
 			# ko'cha chiroqlari: katta ko'chalarda har 32 m
 			if rank >= 2:
 				var d := 14.0
@@ -3529,6 +3541,8 @@ func _tile_walls(node: Node3D, k: String, lines: Array) -> void:
 			var ang := atan2(b.y - a.y, b.x - a.x)
 			var A := Vector3(a.x, 0, a.y); var B := Vector3(b.x, 0, b.y)
 			if kind == "fence":
+				if _at_campus_gate(mid):
+					continue
 				fm.fence_panel(a, b, 0.25, ht)
 				wm.box_prism(mid, ang, L + 0.05, 0.22, 0.0, 0.3, Color(0.7, 0.69, 0.66))
 				wm.box_prism(a, ang, 0.1, 0.1, 0.0, ht + 0.1, Color(0.2, 0.22, 0.21))
@@ -3589,6 +3603,7 @@ func _tile_walls(node: Node3D, k: String, lines: Array) -> void:
 
 ## Maktab va bog'cha hududlari (Shayxontohur): maktabga sport maydoni + bayroq, bog'chaga ayvon + qumdon/arg'imchoq.
 ## Joylar yuklanishda bir marta hisoblanadi (daraxtlar ular ustida o'smasin), plitka qurilganda chiziladi.
+var _campus_gates: Array = []   # [nuqta, panjara bo'ylab o'q] - _tile_walls panjarani shu yerda kesadi
 var _campus_spots := {}   # tile key -> [[nom, Transform3D, Color]]  (nom "mh/..." = bld_kit, boshqasi = Props)
 const KG_PAINT := [Color(0.98, 0.85, 0.45), Color(0.7, 0.88, 0.6), Color(0.98, 0.72, 0.7), Color(0.65, 0.82, 0.95), Color(0.99, 0.78, 0.6)]
 
@@ -3676,6 +3691,37 @@ func _campus_plan() -> void:
 			var a2: Vector2 = spot[1]
 			var z2 := Vector2(-a2.y, a2.x)
 			return a2 if z2.dot(bc - spot[0]) >= 0.0 else -a2
+		# darvoza: chegara bo'yidagi, ko'chaga 30 m ichida va binolardan bo'sh joy; asosiy binoga eng yaqini.
+		# panjara shu joyda ochiladi (_tile_walls -> _at_campus_gate)
+		var cands: Array = []
+		for ei in poly.size():
+			var e0 := poly[ei]; var e1 := poly[(ei + 1) % poly.size()]
+			if e0.distance_to(e1) < 9.0:
+				continue
+			for f: float in [0.25, 0.5, 0.75]:
+				cands.append([e0.lerp(e1, f), (e1 - e0).normalized()])
+		cands.sort_custom(func(x, y): return bc.distance_squared_to(x[0]) < bc.distance_squared_to(y[0]))
+		for cd in cands.slice(0, 24):
+			var g: Vector2 = cd[0]
+			var nrg: Dictionary = graph.nearest_road(g, 30.0, 0)
+			if nrg.is_empty():
+				continue
+			var d: Vector2 = cd[1]
+			var n := Vector2(-d.y, d.x)
+			if n.dot(Vector2(nrg["point"]) - g) < 0.0:
+				n = -n
+			var gax := Vector2(n.y, -n.x)
+			var clear := true
+			for u: float in [-4.6, -2.3, 0.0, 2.3, 3.6]:
+				for v: float in [-3.0, 0.0, 3.0]:
+					if clear and _in_obbs(g + gax * u + n * v, obbs, 0.4):
+						clear = false
+			if not clear:
+				continue
+			_campus_add("mh/cgate", g, gax, 1.0, GATE_COLS[absi(hs / 11) % GATE_COLS.size()] if kind == "kg" else Color(0.92, 0.92, 0.9))
+			_campus_gates.append([g, gax])
+			obbs.append([g.x - n.x * 4.0, g.y - n.y * 4.0, gax.angle(), 10.0, 8.0])   # darvoza oldi bo'sh qolsin
+			break
 		var near := c
 		if kind == "school":
 			var pref := c; var pax := ax
@@ -3720,13 +3766,65 @@ func _campus_plan() -> void:
 				_campus_add("mh/flag", q, Vector2.from_angle(float(hs % 628) / 100.0), 1.0, Color(1, 1, 1, 0.5))
 
 
+func _at_campus_gate(p: Vector2) -> bool:
+	for g in _campus_gates:
+		var q: Vector2 = p - g[0]
+		var u: float = q.dot(g[1])
+		if u > -4.4 and u < 3.3 and absf(q.cross(g[1])) < 1.5:
+			return true
+	return false
+
+
+## Poliklinika / klinika (350): POI ga eng yaqin bino fasadiga, ko'cha tomoniga kirish (ayvon, pandus, eshik, xoch).
+func _clinic_plan() -> void:
+	var used := {}
+	for poi in doc["pois"]:
+		if not poi["kind"] in ["clinic", "doctors", "hospital"]:
+			continue
+		var pp := Vector2(poi["p"][0], poi["p"][1])
+		if not HOUSE_KIT_AREA.has_point(pp) or not play_rect.has_point(pp):
+			continue
+		var best: Array = []
+		var bd := 25.0
+		for tx in range(floori((pp.x - 30.0) / TILE), floori((pp.x + 30.0) / TILE) + 1):
+			for tz in range(floori((pp.y - 30.0) / TILE), floori((pp.y + 30.0) / TILE) + 1):
+				for bi in doc["tiles"].get("%d,%d" % [tx, tz], {}).get("b", []):
+					var b: Array = doc["buildings"][bi]
+					var o: Array = b[6]
+					var dd := 0.0 if _in_obbs(pp, [o], 0.0) else pp.distance_to(Vector2(o[0], o[1]))
+					if dd < bd and float(b[2]) >= 3.5 and float(o[3]) >= 8.0 and float(o[4]) >= 8.0 and not used.has(bi):
+						bd = dd; best = [bi, o]
+		if best.is_empty():
+			continue
+		var o: Array = best[1]
+		var c := Vector2(o[0], o[1])
+		var nr: Dictionary = graph.nearest_road(c, 80.0, 0)
+		if nr.is_empty():
+			continue
+		var to_r := Vector2(nr["point"]) - c
+		var a := float(o[2])
+		var ax := Vector2(cos(a), sin(a)); var ay := Vector2(-ax.y, ax.x)
+		var sides := [[ax, float(o[3]) * 0.5, float(o[4])], [-ax, float(o[3]) * 0.5, float(o[4])], [ay, float(o[4]) * 0.5, float(o[3])], [-ay, float(o[4]) * 0.5, float(o[3])]]
+		var pick: Array = []
+		for sd in sides:
+			if sd[2] >= 7.0 and (pick.is_empty() or (sd[0] as Vector2).dot(to_r) > (pick[0] as Vector2).dot(to_r)):
+				pick = sd
+		if pick.is_empty():
+			continue
+		var n: Vector2 = pick[0]
+		used[best[0]] = true
+		var nm := str(poi.get("name", "")).to_lower()
+		var state := nm.contains("поликлиник") or nm.contains("poliklinika") or nm.contains("oilaviy") or nm.contains("семейн") or nm.contains("рмо")
+		_campus_add("mh/clinic", c + n * (float(pick[1]) + 0.02), Vector2(n.y, -n.x), 1.0, Color(0.15, 0.55, 0.32) if state else Color(0.16, 0.4, 0.75))
+
+
 func _campus_add(key: String, c: Vector2, ax: Vector2, s: float, col: Color) -> void:
 	var tk := tile_key(c)
 	if not _campus_spots.has(tk):
 		_campus_spots[tk] = []
 	var t := Transform3D(Basis(Vector3(ax.x, 0, ax.y) * s, Vector3.UP, Vector3(-ax.y, 0, ax.x) * s), Vector3(c.x, 0, c.y))
 	_campus_spots[tk].append([key, t, col])
-	var r: float = {"mh/pitch": 18.0, "mh/veranda": 4.5, "mh/flag": 1.5}.get(key, 3.0) * s
+	var r: float = {"mh/pitch": 18.0, "mh/veranda": 4.5, "mh/flag": 1.5, "mh/cgate": 5.0, "mh/clinic": 4.0}.get(key, 3.0) * s
 	_tree_clear.append([c, r])
 
 
@@ -3750,6 +3848,10 @@ func _tile_campus(node: Node3D, k: String) -> void:
 				faces.append_array(_box_faces(c - z2 * 1.43, ang, 6.0, 0.15, 2.7))
 				for sx: float in [-1.0, 1.0]:
 					faces.append_array(_box_faces(c + x2 * 2.93 * sx, ang, 0.15, 3.0, 2.7))
+			elif it[0] == "mh/cgate":
+				var x2 := Vector2(t.basis.x.x, t.basis.x.z)
+				for sx: float in [-2.85, 2.85]:
+					faces.append_array(_box_faces(c + x2 * sx, ang, 0.6, 0.6, 2.6))
 			elif it[0] == "mh/flag":
 				faces.append_array(_box_faces(c, ang, 1.4, 1.4, 0.4))
 		else:
@@ -4062,6 +4164,33 @@ func _lamps_init() -> void:
 
 var _pud_w := 0.0
 var _pud_t := 0
+
+
+## Berk ko'cha uchi: qatnov qismi yarim doira (radius = yarim kenglik), bordyur halqasi va trotuar halqasi.
+func _dead_end_cap(line: PackedVector2Array, at_end: bool, cw: float, sw: float, cls: int, road: _Mesh, walk: _Mesh, curb: _Mesh) -> void:
+	var n := line.size()
+	var P: Vector2 = line[n - 1] if at_end else line[0]
+	var o: Vector2 = (line[n - 1] - line[n - 2]).normalized() if at_end else (line[0] - line[1]).normalized()
+	var rt := Vector2(-o.y, o.x)
+	var R := cw / 2.0
+	var half := PackedVector2Array()
+	var arc := PackedVector2Array()
+	for i in 13:
+		var a := PI * float(i) / 12.0
+		var dir := rt * cos(a) + o * sin(a)
+		half.append(P + dir * R)
+		arc.append(P + dir * (R + 0.1))
+	half.append(P)
+	var idx := Geometry2D.triangulate_polygon(half)
+	if idx.size() >= 3:
+		road.tris(half, idx, Y_ROAD, cls)
+	# halqa yo'nalishi: offset musbat tashqariga qarab ketsin
+	if (RoadGraph.offset_line(arc, 1.0)[6] - P).length() < R + 0.1:
+		arc.reverse()           # musbat offset tashqariga qarasin
+	if sw > 0.0:           # trotuarsiz mahalla ko'chasi: faqat yumaloq yo'l
+		curb.ribbon(arc, -0.1, 0.1, Y_WALK + 0.01)
+		curb.wall(arc, -0.1, Y_ROAD, Y_WALK + 0.01, true)
+		walk.ribbon(arc, 0.1, sw - 0.1, Y_WALK)
 
 
 func set_wet(w: float) -> void:
