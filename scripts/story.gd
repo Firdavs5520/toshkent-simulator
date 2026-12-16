@@ -66,7 +66,7 @@ const MISSIONS := [
 		"stages": [[Vector2(240, 120), "Poyga: 1-nuqta", 0.0, 0.0, false], [Vector2(480, 360), "Poyga: 2-nuqta", 0.0, 0.0, false], [Vector2(240, -120), "Poyga: marraga!", 0.0, 0.0, false]],
 		"timer": 75.0, "outro": [["Jasur", "Ular hali ham marrani qidiryapti! Bratan, sen afsonasan. Faqat onamga aytma, u meni poygachi deb o'ylamasin."]], "pay": 400000},
 	{"t": "Bozordagi janjal", "giver": "Sotuvchi", "at": "Chorsu bozori",
-		"intro": [["Sotuvchi", "Aka, aka! Ikki yigit bitta rasta uchun urishyapti! Biri \"otam turgan joy\" deydi, biri \"bobom\". Qovunlarim qo'rqib ketdi!"]],
+		"intro": [["Sotuvchi", "Aka! Ikki sotuvchi bitta rasta uchun urishyapti! Biri \"otam turgan joy\" deydi, biri \"bobom\". Qovunlarim qo'rqib ketdi!"]],
 		"choice": ["Gaplashib yarashtirish (100 000 so'm)", "Militsiya chaqirish"], "stages": [], "outro": [], "pay": 0},
 	{"t": "Jasurning mashinasi", "giver": "Jasur", "at": "Yunusobod",
 		"intro": [["Jasur", "Mashinam yo'lda qoldi. Benzin bor, kayfiyat bor, faqat dvigatel yo'q. Meni ustaxonaga olib bor."]],
@@ -347,11 +347,11 @@ func ask(q_lines: Array, a: String, b: String, cb: Callable) -> void:
 		var last: Array = q_lines.back() if not q_lines.is_empty() else []
 		name_l.text = String(last[0]).to_upper() if last.size() > 1 else "TANLOV"
 		role_l.text = ""
-		text_l.text = String(last[1]) if last.size() > 1 else "Nima qilasiz?"
+		text_l.text = Lang.g(String(last[1])) if last.size() > 1 else "Nima qilasiz?"
 		text_l.visible_ratio = 1.0
 		for i in 2:
 			var idx := i
-			var opt: String = [a, b][i]
+			var opt: String = Lang.g([a, b][i])
 			var btn := Glass.Bubble.new(Glass.choice_icon(opt, i), _short(opt), i + 1, i == 0)
 			btn.tooltip_text = opt
 			btn.pressed.connect(func():
