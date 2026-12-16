@@ -195,7 +195,7 @@ func _stall(p: Vector3, out: Vector3, row: Array) -> void:
 	elif row[0] == "gosht":
 		# qassob to'nkasi va peshtaxtada go'sht bo'laklari
 		_box(root, Vector3(0, 0.96, -0.3), Vector3(0.5, 0.1, 0.4), wood)
-		_pile(root, "gosht")
+		_meat(root)
 	else:
 		_pile(root, String(row[0]))
 	_tarps.append(_tarp(root))
@@ -459,6 +459,89 @@ func _box(parent: Node3D, pos: Vector3, size: Vector3, mt: Material) -> MeshInst
 	parent.add_child(mi)
 	return mi
 
+## Go'sht rastasi: peshtaxtada yog'li bo'laklar, tepada ilgakda osilgan son va qovurg'alar.
+func _meat(parent: Node3D) -> void:
+	var red := StandardMaterial3D.new()
+	red.albedo_color = Color(0.55, 0.1, 0.09)
+	red.roughness = 0.45
+	var fat := StandardMaterial3D.new()
+	fat.albedo_color = Color(0.93, 0.88, 0.8)
+	fat.roughness = 0.6
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = Color(0.6, 0.61, 0.63)
+	steel.metallic = 0.8
+	steel.roughness = 0.35
+	# peshtaxtadagi bo'laklar: oval qizil kesim, bir chetida oq yog' hoshiyasi (biroz pastroq, kattaroq)
+	for i in 9:
+		var r := _rng.randf_range(0.07, 0.11)
+		var pos := Vector3(-1.3 + i * 0.3 + _rng.randf_range(-0.06, 0.06), 0.935, 0.25 + _rng.randf_range(-0.1, 0.15))
+		var c := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = r
+		cm.bottom_radius = r
+		cm.height = 0.035
+		cm.radial_segments = 9
+		c.mesh = cm
+		var mt := red.duplicate() as StandardMaterial3D
+		mt.albedo_color = red.albedo_color.lerp(Color(0.68, 0.18, 0.16), _rng.randf())
+		c.material_override = mt
+		c.position = pos
+		c.scale = Vector3(1.5, 1.0, 1.0)
+		c.rotation = Vector3(_rng.randf_range(-0.06, 0.06), _rng.randf() * TAU, 0)
+		c.visibility_range_end = 60.0
+		parent.add_child(c)
+		var f := MeshInstance3D.new()
+		var fm := CylinderMesh.new()
+		fm.top_radius = r * 1.06
+		fm.bottom_radius = r * 1.06
+		fm.height = 0.03
+		fm.radial_segments = 9
+		f.mesh = fm
+		f.material_override = fat
+		f.position = Vector3(r * 0.12, -0.004, r * 0.1)
+		c.add_child(f)
+	# ilgak temiri va osilgan sonlar: sotuvchining orqasida, boshini to'smaydi
+	var rz := -1.35
+	for sx in [-1.5, 1.5]:
+		_box(parent, Vector3(sx, 1.1, rz), Vector3(0.05, 2.0, 0.05), steel)
+	_box(parent, Vector3(0, 2.08, rz), Vector3(3.1, 0.04, 0.04), steel)
+	for x in [-1.05, -0.6, 0.75]:
+		var xx: float = x + _rng.randf_range(-0.08, 0.08)
+		_box(parent, Vector3(xx, 1.98, rz), Vector3(0.012, 0.18, 0.012), steel)
+		# son: tepasi yo'g'on (yog' qatlami bilan), pastga ingichkalashadi, uchida oq suyak
+		var h := _rng.randf_range(0.55, 0.7)
+		var leg := MeshInstance3D.new()
+		var lm := CylinderMesh.new()
+		lm.top_radius = _rng.randf_range(0.12, 0.15)
+		lm.bottom_radius = 0.045
+		lm.height = h
+		lm.radial_segments = 10
+		leg.mesh = lm
+		leg.material_override = red
+		leg.position = Vector3(xx, 1.9 - h * 0.5, rz)
+		leg.scale = Vector3(1.0, 1.0, 0.7)
+		leg.visibility_range_end = 120.0
+		parent.add_child(leg)
+		var cap := MeshInstance3D.new()
+		var cpm := CylinderMesh.new()
+		cpm.top_radius = lm.top_radius * 1.04
+		cpm.bottom_radius = lm.top_radius * 0.8
+		cpm.height = h * 0.3
+		cpm.radial_segments = 10
+		cap.mesh = cpm
+		cap.material_override = fat
+		cap.position = Vector3(0, h * 0.35, 0.02)
+		cap.scale = Vector3(1.0, 1.0, 0.9)
+		leg.add_child(cap)
+		var bone := MeshInstance3D.new()
+		var bm := SphereMesh.new()
+		bm.radius = 0.035
+		bm.height = 0.07
+		bone.mesh = bm
+		bone.material_override = fat
+		bone.position = Vector3(0, -h * 0.5, 0)
+		leg.add_child(bone)
+
 ## Mahsulot uyumi: notekis, har bir dona boshqacha (MultiMesh)
 func _pile(parent: Node3D, kind: String) -> void:
 	var mesh := SphereMesh.new()
@@ -493,12 +576,6 @@ func _pile(parent: Node3D, kind: String) -> void:
 			mesh.height = 0.07
 			col = Color(0.78, 0.52, 0.24)
 			count = 18
-		"gosht":
-			mesh.radius = 0.09
-			mesh.height = 0.16
-			col = Color(0.5, 0.09, 0.08)
-			sc = Vector3(1.5, 0.75, 0.9)
-			count = 14
 	mesh.radial_segments = 12
 	mesh.rings = 6
 	var mt := StandardMaterial3D.new()

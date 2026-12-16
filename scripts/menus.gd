@@ -3010,11 +3010,18 @@ func _shop(id: String) -> void:
 			for f in films:
 				var fn: String = f[0]
 				var fp: int = main.econ.price(int(f[1]))
-				_row(vb, "%s · %s so'm · 1,5 soat" % [fn, UI.fmt(fp)], func():
-					if _pay(fp, "Kino: " + fn):
-						st.hour = fmod(float(st.hour) + 1.5, 24.0)
-						main.style.bump(12.0, "yaxshi film")
-						_close())
+				_row(vb, "%s · %s so'm · chipta" % [fn, UI.fmt(fp)], func():
+					if _pay(fp, "Kino chiptasi: " + fn):
+						_close()
+						if main.interiors != null and main.interiors.inside == "kino":
+							main.interiors.buy_ticket(fn, fp)
+						else:
+							st.hour = fmod(float(st.hour) + 1.5, 24.0)
+							main.style.bump(12.0, "yaxshi film"))
+			if main.interiors != null and main.interiors.inside == "kino":
+				_row(vb, "Popkorn va kola · %s so'm" % UI.fmt(main.econ.price(15000)), func():
+					if main.life.eat(15000, 12.0, 4.0, "Popkorn va kola"):
+						main.hud.toast("Popkorn qo'lingizda · zalga o'ting", UI.GOLD))
 			if main.acts.holiday != "":
 				_row(vb, "Bayram konserti (%s) · %s so'm" % [main.acts.holiday, UI.fmt(main.econ.price(120000))], func():
 					if _pay(main.econ.price(120000), "Konsert"):
