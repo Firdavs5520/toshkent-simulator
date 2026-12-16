@@ -145,7 +145,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 133. [Q] 111-118 bandlar: chorraha turlari (aylanma, T, Y, ko'p tarmoqli), har biriga to'g'ri chiziqlar — XAR
 134. [Q] 146-147 bandlar: tungi yo'l ko'rinishi (ho'l asfalt aksi, chiroq dog'lari) — XAR
 135. [T] Two-way ko'cha ikki OSM chizig'i bo'lsa ular orasidagi yerda bo'sh tirqish qolishini tuzatish — XAR (bajarildi)
-136. [T] Yo'l va trotuar orasida 2-5 sm "pog'ona" bo'shliqlari (mashina g'ildiragi tushib qoladi) — XAR
+136. [T] Yo'l va trotuar orasida 2-5 sm "pog'ona" bo'shliqlari (mashina g'ildiragi tushib qoladi) — XAR (qisman)
 137. [T] Ko'prik va kanal ustidagi yo'llarda yo'l sathi uzilishi — XAR
 138. [T] Yo'l tugagan joyda (dead end) to'satdan kesilgan chekka — dumaloq tugash — XAR (bajarildi)
 139. [T] Juda qisqa OSM bo'laklarida chiziqlar noto'g'ri yo'nalish — XAR
