@@ -490,6 +490,19 @@ func daily_clips() -> Array:
 			({"t": 0.0} as Dictionary).merged(umb),
 			{"t": 3.0, "hyaw": 12.0, "hpitch": -6.0},
 			{"t": 6.0, "hyaw": 0.0, "hpitch": 0.0}]},
+		# Sartarosh: chap qo'lda taroq sochni ko'taradi, o'ng qo'l qaychi bilan qirqadi (barmoqlar ochilib-yopiladi)
+		{"name": "O_Qaychi", "len": 2.4, "loop": true, "keys": [
+			{"t": 0.0, "rw": 1.0, "lw": 1.0, "r": Vector3(-0.06, 1.3, 0.42), "rdir": Vector3(0.3, 0.2, 1), "rn": Vector3(0, -1, 0), "rgrip": 0.45,
+				"l": Vector3(0.1, 1.34, 0.44), "ldir": Vector3(-0.3, 0.3, 1), "ln": Vector3(0, -1, 0), "lgrip": 0.4, "lean": 16.0, "hpitch": 20.0, "hyaw": 0.0},
+			{"t": 0.25, "rgrip": 0.9, "r": Vector3(-0.04, 1.31, 0.44)},
+			{"t": 0.5, "rgrip": 0.45},
+			{"t": 0.75, "rgrip": 0.9, "r": Vector3(-0.01, 1.33, 0.45)},
+			{"t": 1.0, "rgrip": 0.45},
+			{"t": 1.3, "l": Vector3(0.13, 1.37, 0.41), "hyaw": -7.0, "r": Vector3(-0.08, 1.29, 0.43)},
+			{"t": 1.55, "rgrip": 0.9},
+			{"t": 1.8, "rgrip": 0.45, "r": Vector3(-0.05, 1.28, 0.44)},
+			{"t": 2.05, "rgrip": 0.9},
+			{"t": 2.4, "rgrip": 0.45, "r": Vector3(-0.06, 1.3, 0.42), "l": Vector3(0.1, 1.34, 0.44), "hyaw": 0.0}]},
 	]
 
 ## Ish harakatlari (ANI 1193, 1195, 1196, 1215): muhr bosish, tarozi, ziravor, osh aralashtirish.

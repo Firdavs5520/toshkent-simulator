@@ -135,11 +135,11 @@ func barber_sat(s: Dictionary) -> void:
 	var u: Node3D = it.npcs.get("Usta")
 	var cp: Vector3 = s["p"] - it.origin
 	svc["usta_home"] = u.position if u else Vector3.ZERO
-	it._walk(u, cp + Vector3(0.6, 0, -0.25), func():
+	it._walk(u, cp + Vector3(0.42, 0, -0.22), func():
 		if svc.get("stage", "") != "seat" or not it.seated:
 			return
 		if u and is_instance_valid(u):
-			u.rotation.y = atan2(-0.6, 0.25)
+			u.rotation.y = atan2(-0.42, 0.22)
 		it._say("Usta", "Qanday qilamiz? Tanlang, ko'zguda ko'rsataman.")
 		m.menus.barber_order = order
 		m.menus.open_shop("sartarosh")
@@ -173,7 +173,8 @@ func _cut(kind: String, value: String) -> void:
 	m.cam.look_at(cp + Vector3(0, 1.08, 0), Vector3.UP)
 	m.cam.reset_physics_interpolation()
 	if u and is_instance_valid(u):
-		Humanoid.play(u, "M_Work" if Humanoid.has_anim(u, "M_Work") else "M_IdleShift")
+		Humanoid.play(u, "O_Qaychi" if Humanoid.has_anim(u, "O_Qaychi") else "M_IdleShift")
+		Humanoid.prop(u, "scissors", true)
 	if kind == "hair":
 		preload("res://scripts/hero_mesh.gd").request_hair(value)
 	if m.snd != null:
@@ -202,6 +203,7 @@ func _cut(kind: String, value: String) -> void:
 	else:
 		apply.call()
 	if u and is_instance_valid(u):
+		Humanoid.prop(u, "scissors", false)
 		Humanoid.play(u, "Idle")
 	it._say("Usta", "Tayyor! Ko'zguga qarang. Kassada to'lab ketasiz.")
 	await it._wait(2.5)
