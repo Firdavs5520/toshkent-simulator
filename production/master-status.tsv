@@ -179,6 +179,7 @@
 1100	bajarildi	PR (ko'targichda ost)
 1076	bajarildi	PR (zarba joyida kuzov botadi, normal egiladi, fon ipida; saqlanadi)
 1077	qisman	PR (fara/chiroq sinadi, old oyna yoriladi, bo'yoq tirnaladi; bamper osilishi, eshik tiqilishi keyin)
+138	bajarildi	PR yollar-7: berk kocha uchi yarim doira + bordyur/trotuar halqasi
 1145	qisman	ANI: O_JavonOl, O_KassagaQoy (do'konga ulash: game thread)
 1151	qisman	ANI: O_Tutqich (avtobus tutqichi); validator = O_CardTap
 1152	qisman	ANI: O_Eskalator (metroga ulash kerak)
