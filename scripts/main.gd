@@ -5924,11 +5924,13 @@ func _inter_test() -> void:
 	interiors._sim_talk()
 	_flush_dialog()
 	_press_inter("+998")
+	_press_inter("Start")
 	_press_inter("Imzolash")
 	_press_inter("Naqd")
+	await get_tree().create_timer(0.3).timeout
 	_flush_dialog()
-	print("INTERTEST sim=", state.sim, " number=", state.phone_number)
-	ok = ok and state.sim
+	print("INTERTEST sim=", state.sim, " number=", state.phone_number, " tarif=", state.stats.get("tarif", ""))
+	ok = ok and state.sim and String(state.stats.get("tarif", "")) == "Start"
 	interiors.leave_now()
 	# Avtomaktab
 	_place_on_foot(city.poi_nodes["school"] + Vector3(2, 0.3, 0))

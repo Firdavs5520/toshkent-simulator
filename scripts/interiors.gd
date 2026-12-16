@@ -1850,12 +1850,41 @@ func sim_numbers() -> void:
 		var oo: Array = o
 		vb.add_child(UI.btn("%s%s" % [oo[0], "   ★ chiroyli" if int(oo[1]) > 0 else ""], func():
 			_close_panel()
-			sim_contract(String(oo[0]), int(oo[1])), 20))
+			sim_tariff(String(oo[0]), int(oo[1])), 20))
 	vb.add_child(UI.btn("Keyinroq (Esc)", _close_panel, 16))
 
-func sim_contract(number: String, extra: int) -> void:
-	_sign_panel("Abonent shartnomasi", "Raqam: %s\nTarif \"Start\": oyiga 30 000 so'm, 10 GB internet, 300 daqiqa.\nShartnoma pasport ma'lumotlaringizga rasmiylashtirildi." % number, func(_s: Array):
-		_pay_panel("SIM karta", int(main.menus.PRICE_SIM) + extra, "SIM karta", func(): give_sim(number)))
+const SIM_TARIFFS := [["Start", 30000, "10 GB internet, 300 daqiqa"], ["Faol", 55000, "30 GB internet, cheksiz qo'ng'iroq"], ["Cheksiz", 90000, "cheksiz internet va qo'ng'iroq"]]
+
+## Tarif tanlash (oylik to'lov telefon hisobidan yechiladi). MR 1244
+func sim_tariff(number: String, extra: int) -> void:
+	_say("Konsultant", "Qaysi tarif? Ko'p yursangiz \"Faol\" qulay.")
+	var vb := _open_panel("Tarif tanlash", 620, 420)
+	for t in SIM_TARIFFS:
+		var tt: Array = t
+		vb.add_child(UI.btn("%s · oyiga %s so'm · %s" % [tt[0], UI.fmt(main.econ.price(int(tt[1]))), tt[2]], func():
+			_close_panel()
+			sim_contract(number, extra, tt), 18))
+	vb.add_child(UI.btn("Ortga (Esc)", _close_panel, 16))
+
+func sim_contract(number: String, extra: int, tariff: Array = SIM_TARIFFS[0]) -> void:
+	_sign_panel("Abonent shartnomasi", "Raqam: %s\nTarif \"%s\": oyiga %s so'm, %s.\nShartnoma pasport ma'lumotlaringizga rasmiylashtirildi." % [number, tariff[0], UI.fmt(main.econ.price(int(tariff[1]))), tariff[2]], func(_s: Array):
+		_pay_panel("SIM karta", int(main.menus.PRICE_SIM) + extra, "SIM karta", func(): _sim_install(number, tariff)))
+
+## Konsultant telefoningizni olib SIM ni o'rnatadi, tarmoqni tekshiradi, qaytaradi.
+func _sim_install(number: String, tariff: Array) -> void:
+	main.state.stats["tarif"] = String(tariff[0])
+	var c: Node3D = npcs.get("Konsultant")
+	_say("Konsultant", "Telefoningizni bering, SIM ni o'zim qo'yib beraman.")
+	if c:
+		Humanoid.prop(c, "phone", true)
+		Humanoid.play(c, "M_Phone" if Humanoid.has_anim(c, "M_Phone") else "M_Button")
+	await _wait(0.05 if instant else 3.0)
+	if c and is_instance_valid(c):
+		Humanoid.prop(c, "", false)
+	if inside != "sim":
+		return
+	_say("Konsultant", "Tarmoq ushlayapti, 4G. Mana telefoningiz.")
+	give_sim(number)
 
 func give_sim(number: String) -> void:
 	var st = main.state
