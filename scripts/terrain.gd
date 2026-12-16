@@ -49,6 +49,17 @@ static func at(p: Vector2) -> float:
 	return h(p.x, p.y)
 
 
+## Yorug'lik uchun yer normali (5 m markaziy farq). Qiyalik EXAG marta kuchaytiriladi: haqiqiy 1-3% qiyalik (median 1.7%)
+## soyada deyarli ko'rinmaydi, relyef o'qilsin deb. Relyef o'chiq bo'lsa UP.
+const EXAG := 4.0
+static func normal(x: float, z: float) -> Vector3:
+	if not on:
+		return Vector3.UP
+	var dx := (h(x + 5.0, z) - h(x - 5.0, z)) / 10.0 * EXAG
+	var dz := (h(x, z + 5.0) - h(x, z - 5.0)) / 10.0 * EXAG
+	return Vector3(-dx, 1.0, -dz).normalized()
+
+
 ## Ko'pburchakni step x step kataklarga bo'ladi (relyefga egilishi uchun). Relyef o'chiq bo'lsa o'zi qaytadi.
 static func pieces(poly: PackedVector2Array, step: float) -> Array:
 	if not Terrain.on:
