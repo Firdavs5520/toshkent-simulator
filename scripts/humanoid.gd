@@ -405,7 +405,7 @@ static func _build_char(opts: Dictionary) -> Node3D:
 		hf.position = Vector3(0, fit[0] - 0.211 * k, fit[2] - 0.0075 * k)   # cho'qqi va markaz aynan joyiga
 		hf.scale = Vector3.ONE * k
 		head.add_child(hf)
-		if hat == "romol" or hat == "doppi":
+		if hat == "romol" or hat == "doppi" or hat == "telpak":
 			# ro'mol sochni yopadi; do'ppi kiyganlar (asosan keksalar) sochini kalta oldirgan
 			for c in sk.get_children():
 				if c is MeshInstance3D and "Hair" in String(c.name):
@@ -627,6 +627,37 @@ static func prop(model: Node3D, kind: String, on: bool) -> void:
 				lb.position = Vector3(0, 0.5, 0)
 				lb.rotation.x = 0.4
 				mi.add_child(lb)
+			"tasbeh":
+				# tasbeh: 33 donali halqa barmoqlar orasidan osilib turadi, pastida popuk
+				var mm := MultiMesh.new()
+				mm.transform_format = MultiMesh.TRANSFORM_3D
+				var bead := SphereMesh.new()
+				bead.radius = 0.0055
+				bead.height = 0.011
+				bead.radial_segments = 6
+				bead.rings = 3
+				mm.mesh = bead
+				mm.instance_count = 33
+				for i in 33:
+					var a := TAU * i / 33.0
+					mm.set_instance_transform(i, Transform3D(Basis(), Vector3(sin(a) * 0.035, 0.085 - cos(a) * 0.06, 0.0)))
+				var mmi := MultiMeshInstance3D.new()
+				mmi.multimesh = mm
+				m.albedo_color = [Color(0.32, 0.16, 0.08), Color(0.08, 0.07, 0.06), Color(0.55, 0.42, 0.25)][randi() % 3]
+				m.roughness = 0.45
+				mmi.material_override = m
+				mi.position = Vector3(0.0, 0.0, 0.02)
+				mi.add_child(mmi)
+				var ps := MeshInstance3D.new()
+				var pc := CylinderMesh.new()
+				pc.top_radius = 0.004
+				pc.bottom_radius = 0.009
+				pc.height = 0.04
+				pc.radial_segments = 6
+				ps.mesh = pc
+				ps.material_override = m
+				ps.position = Vector3(0, 0.165, 0)
+				mmi.add_child(ps)
 			"knife":
 				# oshpichoq: dasta mushtda, tig' oldinga-pastga taxta tomon (O_Kesish)
 				var b := BoxMesh.new()
@@ -942,6 +973,8 @@ static func _accessories(root: Node3D, head: Node3D, opts: Dictionary, hair: Col
 		v.rotation.x = 0.12
 		v.material_override = km
 		head.add_child(v)
+	elif hat == "telpak":
+		head.add_child(Headwear.telpak(opts.get("hat_col", Color(0.12, 0.09, 0.07))))
 	elif hat == "romol":
 		head.add_child(Headwear.romol(opts.get("hat_col", Color(0.75, 0.2, 0.3)), int(opts.get("romol_pat", 0))))
 	if opts.get("glasses", false):
@@ -1029,11 +1062,23 @@ static func random_look(rng: RandomNumberGenerator) -> Array:
 	var brng := RandomNumberGenerator.new()
 	brng.seed = rng.randi()
 	o["body"] = BodyShape.roll(brng, age, fem, float(o["girth"]))
+	if season == "Qish" and not o.has("hat") and brng.randf() < 0.5:
+		if fem:
+			o["hat"] = "romol"   # qishda ro'mol ko'proq
+			o["hat_col"] = [Color(0.15, 0.15, 0.16), Color(0.35, 0.12, 0.14), Color(0.2, 0.22, 0.3)][brng.randi() % 3]
+			o["romol_pat"] = brng.randi() % 5
+		else:
+			o["hat"] = "telpak"
+			o["hat_col"] = [Color(0.12, 0.09, 0.07), Color(0.3, 0.22, 0.15), Color(0.08, 0.08, 0.08)][brng.randi() % 3]
 	# ko'pchilik: haqiqiy kiyimli realistik odamlar (Mixamo), do'ppi/ro'mol ham ularga kiydiriladi.
 	if rng.randf() < CHAR_SHARE:
 		var pool: Array = CHARS_F if fem else CHARS_M
 		if low_mem:
 			pool = pool.slice(0, 4)   # kam xotirada kamroq turli model
+		if season == "Qish":
+			pool = pool.filter(func(c): return not SUMMER_CHARS.has(c))
+		elif season == "Yoz":
+			pool = pool.filter(func(c): return not WARM_CHARS.has(c))
 		if o.has("hat"):
 			pool = pool.filter(func(c): return not CAP_CHARS.has(c))
 		if not pool.is_empty():
@@ -1041,6 +1086,8 @@ static func random_look(rng: RandomNumberGenerator) -> Array:
 			o["height"] = (rng.randf_range(0.94, 1.0) if fem else rng.randf_range(0.97, 1.05)) * (0.97 if age == 2 else 1.0)
 			# bir xil model bo'lsa ham kiyim rangi boshqacha (1236): ustki va pastki kiyim, soch
 			o["tint_top"] = CLOTH_TINTS[brng.randi() % CLOTH_TINTS.size()]
+			if season == "Qish":
+				o["tint_top"] = (o["tint_top"] as Color) * 0.72   # qishki kiyim to'qroq
 			o["tint_low"] = CLOTH_TINTS[brng.randi() % CLOTH_TINTS.size()]
 			o["tint_hair"] = HAIR_TINTS[brng.randi() % HAIR_TINTS.size()]
 			o["tint_skin"] = SKIN_TINTS[brng.randi() % SKIN_TINTS.size()]
@@ -1081,6 +1128,10 @@ static func random_look(rng: RandomNumberGenerator) -> Array:
 const CHARS_M := ["ch01", "ch06", "ch08", "ch18", "ch21", "ch23", "ch31", "ch33", "ch38", "ch42"]
 const CHARS_F := ["ch02", "ch07", "ch13", "ch26", "ch27", "ch37"]
 const CHAR_SHARE := 0.88
+## Fasl (main yuklanishda o'rnatadi): qishda kalta shim/futbolka yo'q, yozda sviter/xudi kam.
+static var season := ""
+const SUMMER_CHARS := ["ch01", "ch02", "ch38", "ch42"]
+const WARM_CHARS := ["ch08", "ch31"]
 ## Bolaga mos modellar (yosh yuz, krossovka; poshnali tufli, kal bosh, soqol yo'q)
 const KID_M := ["ch21", "ch31", "ch08"]
 const KID_F := ["ch02", "ch13", "ch37"]

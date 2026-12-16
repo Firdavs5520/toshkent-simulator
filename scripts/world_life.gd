@@ -47,13 +47,18 @@ func rush_k() -> float:
 # ---------- fasllar (356, 357) ----------
 
 func season() -> String:
-	var d: int = (int(main.state.day) - 1) % 40
-	return ["Bahor", "Yoz", "Kuz", "Qish"][d / 10]
+	return season_of(int(main.state.day))
+
+## O'yin kuni -> fasl (har fasl 10 kun).
+static func season_of(day: int) -> String:
+	return ["Bahor", "Yoz", "Kuz", "Qish"][posmod(day - 1, 40) / 10]
 
 func _update_season() -> void:
 	var s := season()
 	var tint: Color = {"Bahor": Color(1.08, 1.0, 1.02), "Yoz": Color(1, 1, 1), "Kuz": Color(1.55, 0.95, 0.35), "Qish": Color(0.75, 0.72, 0.65)}[s]
 	main.city.set_season(tint)
+	if main.peds != null and main.peds.has_method("reseason") and Humanoid.season != s:
+		main.peds.reseason(s)
 	if main.city.has_method("set_ariq_season"):
 		main.city.set_ariq_season(s)
 

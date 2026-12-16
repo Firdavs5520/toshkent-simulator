@@ -30,9 +30,12 @@ func _init_pos(p: Dictionary) -> void:
 
 
 func _respawn(p: Dictionary, c: Vector2, rmin: float, rmax: float) -> void:
+	var gate := _school_gate(p, c, rmin, rmax)
 	for attempt in 25:
 		var ang := _rng.randf() * TAU
 		var q := c + Vector2(cos(ang), sin(ang)) * _rng.randf_range(rmin, rmax)
+		if gate != Vector2.INF and attempt < 12:
+			q = gate + Vector2(cos(ang), sin(ang)) * _rng.randf_range(4.0, 35.0)   # maktab darvozasi atrofida
 		var near: Dictionary = graph.nearest_road(q, 80.0, 1)
 		if near.is_empty():
 			continue
@@ -51,10 +54,30 @@ func _respawn(p: Dictionary, c: Vector2, rmin: float, rmax: float) -> void:
 		p["cross"] = PackedVector2Array()
 		p["cs"] = 0.0
 		if p.has("node"):
+			if p.get("stale", false) and p["st"] == "walk":
+				_dress(p)   # fasl almashgan: uzoqda, ko'rinmay turib yangi kiyimda qaytadi
 			(p["node"] as Node3D).position = ped_pos(p)
 			if p.has("life") and p["st"] != "talk":
 				new_life(p)
+			_family(p, c)
 		return
+
+
+## Maktab vaqti (7:00-8:30 kirish, 12:30-14:00 chiqish): o'quvchi bolalar ko'pincha yaqin maktab darvozasi
+## yonida paydo bo'ladi. Darvozalar osm_city._campus_gates dan (Shayxontohur maktablari). Yo'q bo'lsa INF.
+func _school_gate(p: Dictionary, c: Vector2, rmin: float, rmax: float) -> Vector2:
+	if not p.get("kid", false) or main == null or main.state == null or _rng.randf() > 0.7:
+		return Vector2.INF
+	var h := float(main.state.hour)
+	if not school_time() or not ((h >= 7.0 and h < 8.5) or (h >= 12.5 and h < 14.0)):
+		return Vector2.INF
+	var gates: Array = city.get("_campus_gates") if city.get("_campus_gates") != null else []
+	var ok: Array = []
+	for g in gates:
+		var d := c.distance_to(g[0])
+		if d >= rmin * 0.8 and d <= rmax + 30.0:
+			ok.append(g[0])
+	return ok[_rng.randi() % ok.size()] if not ok.is_empty() else Vector2.INF
 
 
 func ped_pos(p: Dictionary) -> Vector3:
@@ -83,6 +106,8 @@ func _face(p: Dictionary, d: float) -> float:
 
 
 func _advance(p: Dictionary, delta: float, pp: Vector3) -> void:
+	if p.has("follow") and _follow(p):
+		return
 	var here := ped_pos(p)
 	if Vector2(here.x, here.z).distance_to(Vector2(pp.x, pp.z)) > KEEP_R:
 		# bir fizika kadrida ko'pi bilan bitta piyoda qayta joylanadi
@@ -141,3 +166,57 @@ func _advance(p: Dictionary, delta: float, pp: Vector3) -> void:
 		var via := mid.lerp(corner, 0.15)
 		p["cross"] = PackedVector2Array([from, via, to])
 		p["cs"] = 0.0
+
+
+## Kechqurun oila (qoida 15): bola ko'rinmas joyda qayta paydo bo'lsa, uzoqdagi kattaning yonida yuradi.
+func _family(p: Dictionary, c: Vector2) -> void:
+	if p.has("follow"):
+		(peds[int(p["follow"])] as Dictionary).erase("led")
+		p.erase("follow")
+	var h: float = float(main.state.hour) if main != null and main.state != null else 12.0
+	if not p.get("kid", false):
+		return
+	# bog'cha yoshidagilar doim kattalar bilan (7-21); maktab yoshidagilar kechqurun oila bilan
+	var small := int(p.get("life", {}).get("years", 10)) < 7
+	if (small and (h < 7.0 or h > 21.0 or _rng.randf() > 0.95)) or (not small and (h < 16.5 or h > 21.0 or _rng.randf() > 0.75)):
+		return
+	for k in 12:
+		var i := _rng.randi() % peds.size()
+		var q: Dictionary = peds[i]
+		if q == p or q.has("follow") or q.has("led") or q.get("kid", false) or int(q.get("age", 1)) == 0 or q["st"] != "walk":
+			continue
+		var qp := ped_pos(q)
+		var d := Vector2(qp.x, qp.z).distance_to(c)
+		if d < 120.0 or d > 220.0:   # ikkalasi ham ko'rinmas joyda birlashadi
+			continue
+		p["follow"] = i
+		q["led"] = true
+		p["spd"] = q["spd"]
+		p["follow_new"] = true
+		_follow(p)
+		if p.has("node"):
+			(p["node"] as Node3D).position = ped_pos(p)
+		return
+
+
+## Ergashuvchi bola kattaning yo'lidan 0.9 m orqada, yonida yuradi. false = ajraldi (o'zi yuradi).
+func _follow(p: Dictionary) -> bool:
+	var q: Dictionary = peds[int(p["follow"])]
+	var fresh: bool = p.get("follow_new", false)   # birinchi kadr: bola endi kattaning yoniga ko'chiriladi
+	p.erase("follow_new")
+	if not q.has("led") or (not fresh and ped_pos(q).distance_to(ped_pos(p)) > 4.0):
+		p.erase("follow")
+		q.erase("led")
+		return false
+	if q["st"] != "walk":
+		_go(p, "act", "M_IdleShift", maxf(float(q["t"]), 0.5))   # katta to'xtasa, bola ham kutadi
+		return true
+	p["t"] = 30.0   # o'zicha to'xtab telefon o'ynamaydi
+	for k in ["line", "dir", "side", "cs"]:
+		p[k] = q[k]
+	p["cross"] = q.get("cross", PackedVector2Array())
+	p["along"] = float(q["along"]) - float(q["dir"]) * 0.9
+	if not (p["cross"] as PackedVector2Array).is_empty():
+		p["cs"] = maxf(float(q["cs"]) - 0.9, 0.0)
+	p["pass"] = 0.7
+	return true

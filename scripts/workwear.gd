@@ -8,6 +8,7 @@ const JOBS := {
 	"farrosh": [Color(1.0, 0.42, 0.06), true],    # ko'cha supuruvchi: to'q sariq signal kurtka
 	"quruvchi": [Color(1.0, 0.78, 0.08), true],   # quruvchi: sariq jilet
 	"kuryer": [Color(0.32, 0.72, 0.22), false],   # yetkazib beruvchi: yashil kurtka (brendsiz)
+	"oquvchi": [Color(0.84, 0.86, 0.89), false],  # maktab formasi (1235): oq ko'ylak, shim/yubka to'q (humanoid kid tint_low)
 }
 
 static var _shader: Shader
