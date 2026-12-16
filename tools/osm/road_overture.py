@@ -16,8 +16,11 @@ from shapely import wkb, STRtree, LineString, Point
 from PIL import Image, ImageDraw
 
 LAT0, LON0 = 41.31110, 69.27970
-KX = 111320.0 * math.cos(math.radians(LAT0))
-KZ = 110540.0
+# WGS84 ellipsoidi bo'yicha 1 gradus = necha metr (avval shar formulasi: N-S 0.47%, E-W 0.15% qisqa edi)
+_A, _E2 = 6378137.0, 0.0066943799901413165
+_W = math.sqrt(1 - _E2 * math.sin(math.radians(LAT0)) ** 2)
+KX = math.pi * _A * math.cos(math.radians(LAT0)) / (180 * _W)
+KZ = math.pi * _A * (1 - _E2) / (180 * _W ** 3)
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 

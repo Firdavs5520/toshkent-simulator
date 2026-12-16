@@ -6,8 +6,11 @@ import osmium
 
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
 LAT0, LON0 = 41.3111, 69.2797
-KX = 111320.0 * math.cos(math.radians(LAT0))
-KZ = 110540.0
+# WGS84 ellipsoidi bo'yicha 1 gradus = necha metr (avval shar formulasi: N-S 0.47%, E-W 0.15% qisqa edi)
+_A, _E2 = 6378137.0, 0.0066943799901413165
+_W = math.sqrt(1 - _E2 * math.sin(math.radians(LAT0)) ** 2)
+KX = math.pi * _A * math.cos(math.radians(LAT0)) / (180 * _W)
+KZ = math.pi * _A * (1 - _E2) / (180 * _W ** 3)
 
 BBOX = (69.17, 41.262, 69.312, 41.356)   # build_city.py bilan bir xil
 # OSM da izi yo'q yoki noto'g'ri: qo'lda (tools/bldkit, 2026-12-13). Qayta yig'ishda shular saqlanadi.
