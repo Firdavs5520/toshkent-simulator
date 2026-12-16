@@ -802,7 +802,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 766. [T] AI mashinalar to'xtab qolib, qayta jo'namasligi (deadlock) — XAR
 767. [T] AI mashinalar havoda paydo bo'lishi (spawn) o'yinchi ko'z oldida — XAR
 768. [Q] Spawn faqat ko'rinmaydigan joyda, 80 m dan uzoqda — XAR
-769. [Q] Velosipedchilar va samokatchilar yo'l chetida — XAR
+769. [Q] Velosipedchilar va samokatchilar yo'l chetida — XAR (qisman)
 770. [Q] Kuryerlar mopedda shoshib (40-band) — XAR
 771. [Q] Eshak arava (eski shaharda, juda kam) — XAR
 772. [Q] AI o'yinchi mashinasiga urilsa to'xtab, haydovchi tushib janjal qiladi — XAR
@@ -1240,7 +1240,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1174. [Q] Savdolashish ishoralari (qo'l silkish, "yo'q" ishorasi) — ANI (qisman)
 1175. [Q] Shaxmat va nard o'ynash — ANI (qisman)
 1176. [Q] Futbol o'ynash (bolalar) — ANI (qisman)
-1177. [Q] Velosiped haydash — ANI (qisman)
+1177. [Q] Velosiped haydash — ANI (bajarildi)
 1178. [Q] Mopedda yurish — ANI (qisman)
 1179. [Q] Yuz animatsiyasi: ko'z pirpiratish, gapirganda lab harakati (vizemalar) — ANI
 1180. [Q] Qo'l barmoqlari: narsani ushlaganda to'g'ri holat — ANI
