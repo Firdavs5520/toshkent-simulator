@@ -112,6 +112,8 @@ var _annex: Array = []        # joriy xonaning yon qanotlari (ANNEX dan)
 var entrances := {}      # id -> {"door": Vector3, "n": Vector3, "node": Node3D}
 var metro: Node3D = null      # metro bekati (metro_station.gd), faqat ichkarida
 var metro_idx := 0            # qaysi bekatga kiryapmiz (city.metro indeksi)
+var _close_st := 0            # yopilish: 0 yo'q, 1 ogohlantirildi, 2 chiroq o'chdi (chiqarilmoqda)
+var _close_t := 0.0
 
 ## Kirish rangi va peshlavha rangi (har joyning o'z ko'rinishi).
 const ENT_STYLE := {
@@ -246,6 +248,9 @@ func _do_enter(id: String) -> void:
 	cafe.clear()
 	queue.clear()
 	cinema_screens.clear()
+	doc_rooms.clear()
+	police_office = {}
+	_close_st = 0
 	flow = ServiceFlows.new(self) if ServiceFlows.handles(id) else null
 	_build(id)
 	if flow:
@@ -423,6 +428,33 @@ func _sl_process(delta: float) -> void:
 		return
 	if inside == "dxm":
 		_dxm_tick(delta)
+	_close_tick(delta)
+
+## Yopilish vaqti: 15 daqiqa oldin ogohlantirish, keyin chiroqlar o'chadi va xodim kuzatib qo'yadi.
+func _close_tick(delta: float) -> void:
+	if inside == "" or inside == "home" or _busy or room == null:
+		return
+	var h1: float = float(ROOMS[inside]["h"][1])
+	if float(ROOMS[inside]["h"][0]) <= 0.0 and h1 >= 24.0:
+		return
+	if _close_st == 0 and is_open(inside) and float(main.state.hour) >= h1 - 0.25:
+		_close_st = 1
+		main.hud.toast("15 daqiqadan keyin yopiladi", Color(1, 0.75, 0.35))
+	elif _close_st < 2 and not is_open(inside) and not lock:
+		_close_st = 2
+		_close_t = 5.0
+		_close_panel()
+		for l in room.find_children("*", "Light3D", true, false):
+			create_tween().tween_property(l, "light_energy", (l as Light3D).light_energy * 0.12, 1.2)
+		if main.snd != null:
+			main.snd.play("ui_back", -8.0)
+		main.hud.toast("Yopildik! Chiroqlar o'chdi, ertaga %02d:00 da kutamiz" % int(ROOMS[inside]["h"][0]), Color(1, 0.6, 0.3))
+	elif _close_st == 2:
+		_close_t -= delta
+		if _close_t <= 0.0:
+			_close_st = 3
+			_busy = true
+			_fade(func(): _do_leave())
 
 func _unhandled_input(e: InputEvent) -> void:
 	if panel_open and e.is_action_pressed("menu"):
@@ -940,6 +972,8 @@ func _cinema_start(s: Dictionary) -> void:
 
 # ---------- navbat (kassa, tandir): oldingizdagi xaridorlar birma-bir xizmat olib ketadi ----------
 
+var doc_rooms: Array = []
+var police_office := {}    # tergovchi xonasi: {npc, chair} (ariza berish, service_flows)   # kasalxona shifokor xonalari: [{npc, chair}] (1-xona terapevt, 2-xona jarroh)
 var cinema_screens: Array = []   # [{light, label, pos, yaw}] kino zallari ekrani
 var ticket := {}                   # kinoga chipta: {film, price}
 var queue: Array = []        # [{node, pos}] oldinda turganlar, birinchisi kassada
@@ -1572,6 +1606,10 @@ func _dxm_pay() -> void:
 		main.story.say([["Xodima", "To'lov qabul qilindi, kvitansiya chiqdi. Endi kameraga qarang: suratga olamiz."],
 			["Xodima", "Ko'zoynak yo'q, bosh kiyim yo'q, jilmaymang. Tayyormisiz?"]], take_photo))
 
+## Kassa cheki telefonga SMS bo'lib keladi (naqd bozor/tandirda chek yo'q, real hayotdagidek).
+func _receipt(what: String, sum: int) -> void:
+	main.state.message(title(inside) if inside != "" else "Kassa", "Chek: %s — %s so'm. Rahmat!" % [what, UI.fmt(sum)])
+
 ## Umumiy to'lov paneli: karta yoki naqd. on_ok to'lov o'tganda chaqiriladi.
 func _pay_panel(head: String, sum: int, reason: String, on_ok: Callable) -> void:
 	var vb := _open_panel(head, 560, 400)
@@ -1589,6 +1627,8 @@ func _pay_panel(head: String, sum: int, reason: String, on_ok: Callable) -> void
 			main.state.add_money(-sum, reason)
 			Sound.ui("cash", -6.0)
 			main.hud.toast(("Karta: " if hw.begins_with("Bank") else "Naqd: ") + "%s so'm to'landi" % UI.fmt(sum), UI.NEON)
+			if _paid_card:
+				_receipt(reason, sum)
 			_close_panel()
 			on_ok.call(), 18))
 	vb.add_child(UI.btn("Keyinroq (Esc)", _close_panel, 16))
@@ -1846,12 +1886,41 @@ func sim_numbers() -> void:
 		var oo: Array = o
 		vb.add_child(UI.btn("%s%s" % [oo[0], "   ★ chiroyli" if int(oo[1]) > 0 else ""], func():
 			_close_panel()
-			sim_contract(String(oo[0]), int(oo[1])), 20))
+			sim_tariff(String(oo[0]), int(oo[1])), 20))
 	vb.add_child(UI.btn("Keyinroq (Esc)", _close_panel, 16))
 
-func sim_contract(number: String, extra: int) -> void:
-	_sign_panel("Abonent shartnomasi", "Raqam: %s\nTarif \"Start\": oyiga 30 000 so'm, 10 GB internet, 300 daqiqa.\nShartnoma pasport ma'lumotlaringizga rasmiylashtirildi." % number, func(_s: Array):
-		_pay_panel("SIM karta", int(main.menus.PRICE_SIM) + extra, "SIM karta", func(): give_sim(number)))
+const SIM_TARIFFS := [["Start", 30000, "10 GB internet, 300 daqiqa"], ["Faol", 55000, "30 GB internet, cheksiz qo'ng'iroq"], ["Cheksiz", 90000, "cheksiz internet va qo'ng'iroq"]]
+
+## Tarif tanlash (oylik to'lov telefon hisobidan yechiladi). MR 1244
+func sim_tariff(number: String, extra: int) -> void:
+	_say("Konsultant", "Qaysi tarif? Ko'p yursangiz \"Faol\" qulay.")
+	var vb := _open_panel("Tarif tanlash", 620, 420)
+	for t in SIM_TARIFFS:
+		var tt: Array = t
+		vb.add_child(UI.btn("%s · oyiga %s so'm · %s" % [tt[0], UI.fmt(main.econ.price(int(tt[1]))), tt[2]], func():
+			_close_panel()
+			sim_contract(number, extra, tt), 18))
+	vb.add_child(UI.btn("Ortga (Esc)", _close_panel, 16))
+
+func sim_contract(number: String, extra: int, tariff: Array = SIM_TARIFFS[0]) -> void:
+	_sign_panel("Abonent shartnomasi", "Raqam: %s\nTarif \"%s\": oyiga %s so'm, %s.\nShartnoma pasport ma'lumotlaringizga rasmiylashtirildi." % [number, tariff[0], UI.fmt(main.econ.price(int(tariff[1]))), tariff[2]], func(_s: Array):
+		_pay_panel("SIM karta", int(main.menus.PRICE_SIM) + extra, "SIM karta", func(): _sim_install(number, tariff)))
+
+## Konsultant telefoningizni olib SIM ni o'rnatadi, tarmoqni tekshiradi, qaytaradi.
+func _sim_install(number: String, tariff: Array) -> void:
+	main.state.stats["tarif"] = String(tariff[0])
+	var c: Node3D = npcs.get("Konsultant")
+	_say("Konsultant", "Telefoningizni bering, SIM ni o'zim qo'yib beraman.")
+	if c:
+		Humanoid.prop(c, "phone", true)
+		Humanoid.play(c, "M_Phone" if Humanoid.has_anim(c, "M_Phone") else "M_Button")
+	await _wait(0.05 if instant else 3.0)
+	if c and is_instance_valid(c):
+		Humanoid.prop(c, "", false)
+	if inside != "sim":
+		return
+	_say("Konsultant", "Tarmoq ushlayapti, 4G. Mana telefoningiz.")
+	give_sim(number)
 
 func give_sim(number: String) -> void:
 	var st = main.state
@@ -1986,14 +2055,38 @@ func _build_food(id: String, w: float, d: float) -> void:
 			_cyl(0.85, 0.7, Vector3(cx - 0.6, 0.85, d - 0.9), _m(Color(0.12, 0.12, 0.13), 0.5, 0.5), true, null, 0.6)
 			_cyl(0.8, 0.05, Vector3(cx - 0.6, 1.2, d - 0.9), _m(Color(0.85, 0.55, 0.25), 0.8))
 			_box(Vector3(1.0, 0.5, 1.0), Vector3(cx - 0.6, 0.25, d - 0.9), _m(Color(0.55, 0.5, 0.45), 0.9))
+			# zal qozoni oldida oshpaz kapgir bilan osh suzadi (ANI O_OshKapgir)
+			var qo := _npc(Vector3(cx - 0.6 - 1.05, 0, d - 0.9), PI / 2.0, "M_IdleShift", "", Color(0.96, 0.96, 0.95))
+			if Humanoid.has_anim(qo, "O_OshKapgir"):
+				Humanoid.play(qo, "O_OshKapgir")
+				Humanoid.prop(qo, "ladle", true)
 		"kabob":
 			_box(Vector3(2.2, 0.85, 0.5), Vector3(cx, 0.425, d - 0.7), _m(Color(0.2, 0.2, 0.22), 0.5, 0.6))
 			_box(Vector3(2.0, 0.04, 0.4), Vector3(cx, 0.86, d - 0.7), _m(Color(1.0, 0.35, 0.08), 0.6, 0.0, "", 1.0, 3.0), false)
+			# sixlar: po'lat six, ustida go'sht va dumba bo'laklari navbatma-navbat
+			var meat := _m(Color(0.42, 0.2, 0.1), 0.75)
+			var fat := _m(Color(0.88, 0.8, 0.62), 0.6)
+			var steel_s := _m(Color(0.7, 0.7, 0.72), 0.3, 0.9)
 			for i in 6:
-				_box(Vector3(0.03, 0.03, 0.5), Vector3(cx - 0.8 + float(i) * 0.32, 0.92, d - 0.7), _m(Color(0.45, 0.22, 0.1), 0.7), false)
+				var sx := cx - 0.8 + float(i) * 0.32
+				_box(Vector3(0.008, 0.008, 0.62), Vector3(sx, 0.92, d - 0.7), steel_s, false)
+				for j in 5:
+					_box(Vector3(0.045, 0.04, 0.05), Vector3(sx, 0.925, d - 0.86 + float(j) * 0.075), fat if j % 2 == 1 else meat, false)
 			_light(Vector3(cx, 1.2, d - 0.7), 0.8, 4.0, Color(1.0, 0.5, 0.2))
+			# mangal tutuni (kulrang) va ustidagi tutun so'rgich
+			_steam(Vector3(cx - 0.5, 1.0, d - 0.7), 28, Color(0.5, 0.5, 0.53, 0.55))
+			_steam(Vector3(cx + 0.5, 1.0, d - 0.7), 28, Color(0.5, 0.5, 0.53, 0.55))
+			_box(Vector3(2.4, 0.5, 0.7), Vector3(cx, 2.7, d - 0.65), _m(Color(0.6, 0.6, 0.62), 0.35, 0.8), false)
+			_npc(Vector3(cx, 0, d - 0.2), PI, "M_Work", "", Color(0.96, 0.96, 0.95))
 		"somsa":
 			_tandir(Vector3(-w / 2.0 + 1.3, 0, d - 1.4))
+			# somsapaz tandir og'zidan issiq somsani uzib oladi (ANI O_Tandir)
+			var tz := Vector3(-w / 2.0 + 1.3, 0, d - 1.4)
+			var sp := tz + Vector3(1.0, 0, -0.2)
+			var sb := _npc(sp, atan2(tz.x - sp.x, tz.z - sp.z), "M_Work", "", Color(0.96, 0.96, 0.95))
+			if Humanoid.has_anim(sb, "O_Tandir"):
+				Humanoid.play(sb, "O_Tandir")
+			_steam(tz + Vector3(0, 1.1, 0), 14)
 			_tandir(Vector3(-w / 2.0 + 3.0, 0, d - 1.1))
 			# xamir stoli: zuvala, o'qlov, tayyor somsalar patnisda
 			var tb := Vector3(-w / 2.0 + 2.2, 0, d - 3.0)
@@ -2499,6 +2592,10 @@ func sit(s: Dictionary) -> void:
 		return
 	if String(s["kind"]) == "cinema":
 		_cinema_start(s)
+	if String(s["kind"]) == "patient" and flow:
+		flow.patient_sat(s)
+	if String(s["kind"]) == "witness" and flow:
+		flow.witness_sat(s)
 		return
 	if inside in ["choyxona", "osh", "kabob"] and cafe.get("stage", "") == "":
 		_call_waiter()
@@ -2667,8 +2764,10 @@ func pay_bill(tip: int) -> void:
 		st.energy = maxf(0.0, float(st.energy) - 15.0)
 		st.hunger = minf(100.0, float(st.hunger) + float(it[2]))
 		main.hud.toast("Pul yetmadi: bir soat idish yuvib berdingiz", Color(1, 0.7, 0.35))
-	elif service + tip > 0:
-		st.add_money(-(service + tip), "Xizmat haqi va choychaqa")
+	else:
+		if service + tip > 0:
+			st.add_money(-(service + tip), "Xizmat haqi va choychaqa")
+		_receipt("%s + xizmat%s" % [it[0], " + choychaqa" if tip > 0 else ""], price + service + tip)
 	Sound.ui("cash", -6.0)
 	_say("Ofitsiant", "Rahmat! Yana keling." if tip == 0 else "Katta rahmat, aka! Yana keling!")
 	_clear_plate()
@@ -2711,6 +2810,7 @@ func counter_order(it: Array) -> void:
 	main.state.add_money(-price, String(it[0]))
 	Sound.ui("cash", -6.0)
 	var no := 10 + _rng.randi() % 80
+	_receipt("%s (buyurtma %d)" % [it[0], no], price)
 	cafe = {"stage": "cooking", "dish": it, "no": no, "paid": true}
 	main._capture_mouse()
 	_say("Kassir", "Buyurtma #%d. Ekranni kuzating." % no)
@@ -2811,7 +2911,7 @@ func _build_service(id: String, w: float, d: float) -> void:
 				var s := _barber_chair(Vector3(x, 0, d - 1.5), 0.0)
 				if i != 1:
 					_seat_guest(s, ["M_Sit"])
-					var bb := _npc(Vector3(x + 0.42, 0, d - 1.72), atan2(-0.42, 0.22), "O_Qaychi", "", Color(0.95, 0.95, 0.95), "scissors")
+					var bb := _npc(Vector3(x + 0.45, 0, d - 1.95), atan2(-0.45, 0.45), "O_Qaychi", "", Color(0.95, 0.95, 0.95), "scissors")
 					if not Humanoid.has_anim(bb, "O_Qaychi"):
 						Humanoid.play(bb, "M_IdleShift")
 				else:
@@ -2947,6 +3047,8 @@ func _talk(id: String) -> void:
 		_service(id)
 
 func _talk_label(id: String, who: String) -> String:
+	if flow and String(flow.svc.get("stage", "")) in ["pack", "weigh"]:
+		return ""   # pochta: qadoqlash/tarozi nuqtasi o'z yozuvini ko'rsatadi
 	if flow and String(flow.svc.get("stage", "")) == "pay":
 		return "E: Kassada to'lash"
 	return "E: %s bilan gaplashish" % who
@@ -3406,13 +3508,19 @@ func _furnish(id: String, kind: String, mode: String, deep: float, z0: float, z1
 			_box(Vector3(0.25, 0.02, 0.45), desk + Vector3(-float(_ax["sx"]) * 0.1, 0.78, -0.2), _m(Color(0.15, 0.15, 0.16), 0.4), false)
 			var ch := desk + Vector3(-float(_ax["sx"]) * 0.75, 0, 0)
 			_chair(ch, _yaw_in(), Color(0.15, 0.15, 0.17))
+			var tn: Node3D = null
 			if staff:
-				_npc(ch + Vector3(0, -0.03, 0), _yaw_in(), "M_Type", "", Color(0.2, 0.3, 0.5) if id != "police" else Color(0.22, 0.3, 0.45))
+				tn = _npc(ch + Vector3(0, -0.03, 0), _yaw_in(), "M_Type", "", Color(0.2, 0.3, 0.5) if id != "police" else Color(0.22, 0.3, 0.45))
 			# shkaf va papkalar, mehmon stuli
 			_box(Vector3(0.45, 2.0, 1.2), _P(deep - 0.25, 1.0, z0 + 0.75), wood)
 			for k in 12:
 				_box(Vector3(0.3, 0.3, 0.07), _P(deep - 0.28, 0.4 + float(k / 6) * 0.5 + 0.5, z0 + 0.3 + float(k % 6) * 0.15), _m(CLOTH[k % CLOTH.size()], 0.7), false)
-			_chair(_P(deep - 2.2, 0, zc + 0.4), _yaw_out() + PI, Color(0.3, 0.3, 0.32))
+			# mehmon stuli: stolning yon uchida, xodimga qarab (yonma-yon emas)
+			var gp := desk + Vector3(0, 0, 1.15)
+			var gyaw := atan2(ch.x - gp.x, ch.z - gp.z)
+			var gch := _chair(gp, gyaw, Color(0.3, 0.3, 0.32), Vector3.INF, "witness" if id == "police" else "chair")
+			if id == "police" and tn != null:
+				police_office = {"npc": tn, "chair": gch}
 			_plant(_P(0.5, 0, z1 - 0.5))
 			if kind == "print":
 				_box(Vector3(0.8, 0.6, 0.6), _P(0.9, 0.5, z0 + 0.6), _m(Color(0.85, 0.85, 0.87), 0.4))
@@ -3475,6 +3583,7 @@ func _furnish(id: String, kind: String, mode: String, deep: float, z0: float, z1
 				for k in int((ln - 1.6) / 0.25):
 					_box(Vector3(0.6, 0.025, 0.025), _P(deep - 0.4, 1.0, z0 + 0.8 + float(k) * 0.25), _m(Color(0.45, 0.22, 0.1), 0.7), false)
 				_box(Vector3(0.9, 0.6, ln - 1.0), _P(deep - 0.45, 2.6, zc), steel, false)
+				_steam(_P(deep - 0.4, 1.1, zc), 20, Color(0.5, 0.5, 0.53, 0.55))
 			else:
 				for k in 2:
 					_box(Vector3(0.6, 0.12, 0.5), _P(deep - 0.4, 0.96, zc - 0.6 + float(k) * 1.2), _m(Color(0.85, 0.6, 0.15), 0.3), false)
@@ -3544,7 +3653,10 @@ func _furnish(id: String, kind: String, mode: String, deep: float, z0: float, z1
 			_box(Vector3(0.05, 0.3, 0.45), desk + Vector3(float(_ax["sx"]) * 0.25, 0.98, 0), _m(Color(0.08, 0.08, 0.09), 0.3), false)
 			var ch := desk + Vector3(-float(_ax["sx"]) * 0.7, 0, 0)
 			_chair(ch, _yaw_in(), Color(0.95, 0.95, 0.95))
-			_npc(ch + Vector3(0, -0.03, 0), _yaw_in(), "M_Type", "", Color(0.93, 0.95, 0.96))
+			var dn := _npc(ch + Vector3(0, -0.03, 0), _yaw_in(), "M_Type", "", Color(0.93, 0.95, 0.96))
+			# bemor stuli: stolning yo'lak tomonida, shifokorga qarab (kasalxona jarayoni, service_flows)
+			var pc := desk + Vector3(0, 0, 1.0)
+			doc_rooms.append({"npc": dn, "chair": _chair(pc, PI, Color(0.3, 0.6, 0.62), Vector3.INF, "patient")})
 			# kushetka, parda, ko'z jadvali, qo'l yuvgich
 			_box(Vector3(0.7, 0.6, 1.8), _P(deep - 0.5, 0.3, z1 - 1.0), _m(Color(0.6, 0.8, 0.85), 0.6))
 			_box(Vector3(0.5, 0.1, 0.35), _P(deep - 0.5, 0.65, z1 - 0.3), white, false)
@@ -3719,7 +3831,7 @@ func _corridor_details(sx: float, u_c0: float, d: float, door_z: float) -> void:
 	_box(Vector3(1.2, 0.004, 1.6), Vector3(sx * (u_c0 + 0.9), 0.003, mz + 0.4), _m(Color(0.7, 0.75, 0.8, 0.25), 0.02, 0.2), false)
 
 ## Qozon va tandir ustida bug'.
-func _steam(pos: Vector3, amount := 18) -> void:
+func _steam(pos: Vector3, amount := 18, tint := Color(1, 1, 1, 0.22)) -> void:
 	if main.settings and int(main.settings.data.get("quality", 2)) < 1:
 		return
 	var pt := GPUParticles3D.new()
@@ -3751,7 +3863,7 @@ func _steam(pos: Vector3, amount := 18) -> void:
 	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	sm.vertex_color_use_as_albedo = true
-	sm.albedo_color = Color(1, 1, 1, 0.22)
+	sm.albedo_color = tint
 	var g := Gradient.new()
 	g.set_color(0, Color(1, 1, 1, 1))
 	g.set_color(1, Color(1, 1, 1, 0))

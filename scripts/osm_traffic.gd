@@ -476,6 +476,10 @@ func _sl_physics_process(delta: float) -> void:
 						if bi != c.get("last_stop", -1) and mp.distance_to(city.bus_stops[bi]) < 9.0:
 							c["wait"] = 4.0
 							c["last_stop"] = bi
+		# avariya sahnasi (crash_scene.gd): urilgan mashina YPX kelguncha joyida turadi
+		if float(c.get("hold", 0.0)) > 0.0:
+			c["hold"] = float(c["hold"]) - delta
+			target = 0.0
 		c["spd"] = move_toward(c["spd"], target, (12.0 if target < c["spd"] else 4.0) * delta)
 		var step: float = c["spd"] * delta
 		if in_turn:

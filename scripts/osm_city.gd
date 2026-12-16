@@ -802,7 +802,8 @@ void fragment() {
 		if (mod(sa, 2.0) > 0.5 && v > 0.8 && v < 4.4) marks += step(fract(xm / 1.1), 0.5) * step(0.4, xm) * step(xm, W - 0.4);
 		if (mod(sb, 2.0) > 0.5 && v < L - 0.8 && v > L - 4.4) marks += step(fract(xm / 1.1), 0.5) * step(0.4, xm) * step(xm, W - 0.4);
 		// yo'nalish strelkalari: svetofor oldidan 24-30 m da, har qatorda (ko'p qatorli ko'chalarda)
-		if (n - c >= 2.0 || c >= 2.0) {
+		// juda qisqa bo'lakda (< 34 m) strelka zebra/chorrahaga yoki qarama-qarshi uchdagisiga tushadi (139)
+		if ((n - c >= 2.0 || c >= 2.0) && L >= 34.0) {
 			float lx = (fract(UV.x) - 0.5) * lw;
 			float ae = L - v - 24.0;            // oxiriga boruvchilar (xm > c*lw)
 			float as_ = v - 24.0;               // boshiga boruvchilar (xm < c*lw)
@@ -4678,10 +4679,11 @@ func _walk_runs(line: PackedVector2Array, off_mid: float, off_in: float, off_out
 		ok[i] = 0 if bad else 1
 	var start := -1.0
 	for i in n + 1:
+		# chegaradagi yarim qadam boshqa yo'l ustiga chiqib qolardi (140 hisobotidagi 32 nuqta): 0.3 m bilan to'xtaymiz
 		if ok[i] == 1 and start < 0.0:
-			start = maxf(0.0, (i - 0.5) * step) if i > 0 else 0.0
+			start = maxf(0.0, i * step - 0.3) if i > 0 else 0.0
 		elif ok[i] == 0 and start >= 0.0:
-			var en := (i - 0.5) * step
+			var en := (i - 1) * step + 0.3
 			if en - start > 1.2:
 				out.append(Vector2(start, en))
 			start = -1.0

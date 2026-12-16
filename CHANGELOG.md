@@ -1,5 +1,24 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.67 (2026-12-16)
+- SIM do'konida tarif tanlaysiz (Start, Faol, Cheksiz), maslahatchi SIM kartani telefoningizga o'zi qo'yib beradi.
+- Osh markazida zaldagi qozon oldida oshpaz kapgir bilan osh suzadi, tandir somsada somsapaz tandirdan somsa uzadi.
+- Chorsu: har rastada tarozi, sotib olganda tovar tortiladi va og'irligi ko'rinadi.
+- Yopilish vaqti: 15 daqiqa oldin ogohlantiriladi, yopilganda chiroqlar o'chadi va sizni kuzatib qo'yishadi.
+- Karta bilan har to'lovdan keyin chek telefoningizga SMS bo'lib keladi (kafe, kassa, xizmatlar).
+- Ichkarida kamera devorga kirmaydi va tor xonalarda yaqinroq turadi; sartaroshxonada usta mijozga kirib qolmaydi.
+- Ayollar atlas va adras ko'ylaklarda; trotuar uchlari va qisqa yo'llardagi strelkalar tuzatildi.
+
+## v0.9.66 (2026-12-16)
+- Pochta: sovg'ani stolda qutiga qadoqlaysiz, tarozida tortasiz, manzilni tanlab karta bilan to'laysiz, trek raqami SMS bo'lib keladi. Bir necha kundan keyin onangiz javob posilka yuboradi, pochtachi uni javondan olib chiqib beradi. Kommunal to'lovni ham shu yerda qilasiz.
+- Kasalxona: qabulxonada ro'yxatdan o'tasiz, tablo raqamingizni chaqiradi, xonada shifokor ko'radi, retsept telefoningizga keladi, dorini dorixona oynasidan olasiz.
+- Militsiya: arizani tergovchi xonasida o'tirib yozasiz, muhr bosiladi, raqami SMS bo'lib keladi. Jarimalar kassada, jarima maydonchasi uchun ruxsatnoma guvohnoma bilan beriladi.
+- Guzar choyxonasi: keksalar suhbatlashadi, so'rida shaxmat o'ynashadi, mehmon poyabzalini yechib so'riga chiqadi.
+- Kabobxonada mangal ustida sixlarda go'sht, mangalchi va tutun.
+- Uyga kirganda poyabzal yechasiz, uyg'onganda kerishasiz. Chorsuda aravakash haqiqiy aravani itaradi.
+- Yoqilg'i va metan shoxobchalari, texnik ko'rik va sug'urta, mashinada ezilish, tirnalish va oynada darz.
+- Shayxontohurda qassobxona, avto ustaxona, panel uylar ortida garajlar va kranli qurilish maydonlari. O'tkinchilar salom beradi.
+
 ## v0.9.65 (2026-12-16)
 - Kinoteatr: kassada chipta va popkorn olasiz, zalda bo'sh o'rindiqqa o'tirasiz, chiroqlar so'nadi va ekranda o'zimizning qisqa film boradi (drama, komediya yoki jangari). Film tugagach chiroq yonadi, kayfiyat ko'tariladi.
 - Kassalar va tandir oldida navbat: oldingizdagi xaridorlar birma-bir xizmat olib ketadi, keyin sotuvchi sizni chaqiradi.

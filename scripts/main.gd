@@ -56,6 +56,7 @@ const UI = preload("res://scripts/ui_kit.gd")
 const RouteLine = preload("res://scripts/route_line.gd")
 const BusTablo = preload("res://scripts/bus_tablo.gd")
 const FuelStation = preload("res://scripts/fuel_station.gd")
+const CrashScene = preload("res://scripts/crash_scene.gd")
 const Radial = preload("res://scripts/radial.gd")
 const Lang = preload("res://scripts/lang.gd")
 
@@ -95,6 +96,7 @@ var _tab_down := false
 var _tab_t := 0.0
 var route_line  # yo'lda yorug' GPS chizig'i (45)
 var fuel_st     # yoqilg'i quyish shoxobchalari (1084, 1085)
+var crash       # avariya sahnasi: YPX, sxema, sug'urta, evakuator (1089, 1090)
 var tablo       # avtobus bekatlari: kelish tablosi va jadval (64)
 var street      # ko'cha manzaralari (supuruvchi, o'quvchilar, kursidagilar, kuryerlar)
 var crime
@@ -302,6 +304,9 @@ func _boot() -> void:
 	fuel_st.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(fuel_st)
 	fuel_st.setup(self)
+	crash = CrashScene.new()
+	add_child(crash)
+	crash.setup(self)
 	route_line = RouteLine.new()
 	route_line.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(route_line)
@@ -404,6 +409,9 @@ func _boot() -> void:
 	elif "--intertest" in args:
 		await _inter_test()
 		get_tree().quit()
+	elif "--npcgap" in args:
+		await _npc_gap_test()
+		get_tree().quit()
 	elif "--maptest" in args:
 		await _map_test()
 		get_tree().quit()
@@ -484,6 +492,8 @@ func _boot() -> void:
 		_fest_shots()
 	elif "--stopshots" in args:
 		_stop_shots()
+	elif "--crashtest" in args:
+		_crash_test.call_deferred()
 	elif "--fuelshots" in args:
 		_fuel_shots()
 	elif "--bustest" in args:
@@ -2137,7 +2147,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		if _poi_near != "" and interiors.has_room(_poi_near) and mode == "foot":
 			interiors.enter(_poi_near)
 			return
-		if life.pay_gang() or econ.change_tire() or (fuel_st != null and fuel_st.interact()) or (bazaar != null and bazaar.interact()) or (street != null and street.interact()) or acts.interact() or transport.interact() or places.interact() or crime.interact() or world.interact() or story.interact() or (peds != null and peds.interact()):
+		if life.pay_gang() or econ.change_tire() or (fuel_st != null and fuel_st.interact()) or (crash != null and crash.interact()) or (bazaar != null and bazaar.interact()) or (street != null and street.interact()) or acts.interact() or transport.interact() or places.interact() or crime.interact() or world.interact() or story.interact() or (peds != null and peds.interact()):
 			return
 		if _poi_near != "":
 			menus.open_shop(_poi_near)
@@ -2218,6 +2228,8 @@ func apply_impact(s: float) -> void:
 		_break_lamp(s)
 		if CarDamage.add_hit(car.model, car_hit_zone(), s, _parts_of(state.car)):
 			CarDamage.apply(car.model, state.parts[state.car])
+		if crash != null:
+			crash.on_impact(s)
 	jobs.on_hit(s)
 	world.on_crash(s)
 	_crash_fx(s)
@@ -2466,6 +2478,8 @@ func _check_poi() -> void:
 			_poi_near = pz["id"]
 			prompt = interiors.door_prompt(_poi_near) if interiors.has_room(_poi_near) else "E: " + POI_ACTIONS.get(pz["id"], pz["name"])
 			break
+	if prompt == "" and crash != null:
+		prompt = crash.prompt(pp)
 	if prompt == "" and fuel_st != null:
 		prompt = fuel_st.prompt(pp)
 	if prompt == "" and bazaar != null:
@@ -2568,12 +2582,20 @@ func _camera(delta: float) -> void:
 		# yelka ortidan kamera: biroz o'ngda, yugurganda biroz uzoqlashadi
 		var right := Vector3(cos(cam_yaw), 0, -sin(cam_yaw))
 		var run_k: float = clampf(float(foot.speed) / 6.0, 0.0, 1.0)
-		var pivot: Vector3 = foot.get_global_transform_interpolated().origin + Vector3.UP * 1.55 - right * 0.5
-		var off := Vector3(-sin(cam_yaw) * cos(cam_pitch), -sin(cam_pitch), -cos(cam_yaw) * cos(cam_pitch)) * (3.3 + run_k * 0.6)
+		var head: Vector3 = foot.get_global_transform_interpolated().origin + Vector3.UP * 1.55
+		# yelka siljishi ham devorga kirmasin (tor yo'lak, devor yonida)
+		var pivot: Vector3 = _cam_clip(head, head - right * 0.5, foot.get_rid())
+		# ichkarida xonalar tor: kamera yaqinroq (1266)
+		var dist: float = (2.4 + run_k * 0.3) if interiors != null and interiors.inside != "" else (3.3 + run_k * 0.6)
+		var off := Vector3(-sin(cam_yaw) * cos(cam_pitch), -sin(cam_pitch), -cos(cam_yaw) * cos(cam_pitch)) * dist
 		var want2 := pivot + off
 		want2.y = maxf(want2.y, 0.4)
 		want2 = _cam_clip(pivot, want2, foot.get_rid())
-		cam.position = cam.position.lerp(want2, minf(1.0, delta * 12.0))
+		# devor yaqinlashsa darhol ichkariga (lerp devor orqali o'tib ketmasin, 1264), uzoqlashganda silliq
+		if want2.distance_to(pivot) < cam.position.distance_to(pivot):
+			cam.position = want2
+		else:
+			cam.position = cam.position.lerp(want2, minf(1.0, delta * 12.0))
 		cam.look_at(pivot, Vector3.UP)
 
 ## Ekran effektlari (3D ustida, interfeys ostida): tezlikda harakat xiralashuvi, vinyetka, yengil don.
@@ -2649,10 +2671,22 @@ func _crash_fx(strength: float) -> void:
 		get_tree().create_timer(0.35, true, false, true).timeout.connect(func(): Engine.time_scale = 1.0)
 
 ## Kamera devor yoki bino orqasiga o'tib ketmasin (177): nurdan to'siqgacha.
+var _cam_sphere := SphereShape3D.new()
+## Kamera to'sig'i: shar (0.2 m) bilan suriladi, nur yupqa devor chetidan o'tib ketmasin; shar boshidanoq tegsa nurga qaytadi.
 func _cam_clip(from: Vector3, to: Vector3, ignore: RID) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	_cam_sphere.radius = 0.2
+	var sp := PhysicsShapeQueryParameters3D.new()
+	sp.shape = _cam_sphere
+	sp.transform = Transform3D(Basis(), from)
+	sp.motion = to - from
+	sp.exclude = [ignore]
+	var r: PackedFloat32Array = space.cast_motion(sp)
+	if r.size() == 2 and r[0] > 0.0:
+		return to if r[0] >= 1.0 else from + (to - from) * maxf(0.0, r[0] - 0.02)
 	var q := PhysicsRayQueryParameters3D.create(from, to)
 	q.exclude = [ignore]
-	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	var hit := space.intersect_ray(q)
 	if hit.is_empty():
 		return to
 	var hp: Vector3 = hit["position"]
@@ -4229,6 +4263,64 @@ func _bus_test() -> void:
 	get_tree().quit()
 
 ## Yoqilg'i shoxobchalari testi: qurilishi, kolonkaga to'xtash, buyurtma, kassa, quyish (1084, 1085).
+## Avariya sahnasi sinovi: trafik mashinasi oldida turib "urilish", YPX, sxema, hukm (aybdor va aybsiz).
+func _crash_test() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.money = 3000000
+	_update_env(true)
+	await get_tree().create_timer(4.0).timeout
+	var shots := DisplayServer.get_name() != "headless"
+	for case in ["front", "rear"]:
+		var c: Dictionary = {}
+		for k in 200:
+			for t in traffic.cars:
+				var n: Node3D = t["node"]
+				if String(t["extra"]) == "" and n.visible and n.global_position.distance_to(player_pos()) < 120.0:
+					c = t
+					break
+			if not c.is_empty():
+				break
+			await get_tree().process_frame
+		if c.is_empty():
+			print("CRASH no traffic car")
+			break
+		var on: Node3D = c["node"]
+		var fw: Vector3 = on.global_transform.basis.z
+		car.reset_to(on.global_position - fw * 5.0, atan2(fw.x, fw.z))
+		if case == "rear":
+			car.reset_to(on.global_position + fw * 5.0, atan2(-fw.x, -fw.z))
+		if mode == "foot":   # oldingi holatdan piyoda qolgan: yangi joydan uzoqda "qochish" bo'lib ketmasin
+			_place_on_foot(car.global_position + car.global_transform.basis.x * 2.2 + Vector3(0, 0.3, 0))
+		var m0: int = int(state.money)
+		var u0: int = state.unpaid.size()
+		crash.start(c, 15.0, case)
+		await get_tree().create_timer(1.0).timeout
+		var moved: float = on.global_position.distance_to(crash.spot)
+		_exit_car()
+		await get_tree().create_timer(0.6).timeout
+		_place_on_foot(crash.driver.global_position + (car.global_position - crash.driver.global_position).normalized() * 1.5 + Vector3(0, 0.3, 0))
+		await get_tree().process_frame
+		print("CRASH %s stage=%s prompt=%s info=%s" % [case, crash.stage, crash.prompt(player_pos()), crash.info()])
+		crash._call_ypx()
+		crash._t = crash.POLICE_WAIT - 1.0
+		await get_tree().create_timer(13.5).timeout
+		if shots:
+			free_cam = true
+			cam.global_position = crash.spot + Vector3(7, 4.5, 7)
+			cam.look_at(crash.spot, Vector3.UP)
+			cam.reset_physics_interpolation()
+			await get_tree().create_timer(1.0).timeout
+			await _shot("/tmp/crash_%s.png" % case)
+			free_cam = false
+		await get_tree().create_timer(10.0).timeout
+		print("CRASH %s stage=%s held_d=%.2f money=%d unpaid+%d msg=%s" % [case, crash.stage, moved, int(state.money) - m0, state.unpaid.size() - u0, state.messages[0]["text"]])
+		if crash.active():
+			crash._finish()
+		await get_tree().create_timer(2.0).timeout
+	print("CRASH DONE")
+	get_tree().quit()
+
 func _fuel_shots() -> void:
 	start_game(3, true)
 	state.tut = 5
@@ -5854,6 +5946,55 @@ func _shx_report() -> void:
 	print("SHXCHECK player ", fp, " in=", pr.has_point(Vector2(fp.x, fp.z)), " district=", story.district(Vector2(fp.x, fp.z)))
 
 ## Sinov: ichki xonalar (DXM to'liq pasport jarayoni, SIM, avtomaktab, kafe, kassa, xizmat, ish vaqti).
+## Har xonaga kirib, odamlar bir-biriga kirib qolmaganini tekshiradi (oraliq < 0.45 m).
+func _npc_gap_test() -> void:
+	force_new_start = true
+	start_game(2, true)
+	force_new_start = false
+	interiors.instant = true
+	interiors.place_entrances(true)
+	state.money = 3000000
+	interiors.no_auto_enter = true
+	state.hour = 12.0
+	var bad := 0
+	for id in interiors.ROOMS:
+		if id in ["metro", "home"]:
+			continue
+		var door: Vector3 = city.poi_nodes.get(id, Vector3(0, 0, 0))
+		_place_on_foot(door + Vector3(2, 0.3, 0))
+		interiors.enter(id)
+		await get_tree().create_timer(0.6).timeout
+		if interiors.inside != id:
+			print("NPCGAP ", id, " not entered")
+			continue
+		var ps: Array = []
+		for sk in interiors.room.find_children("*", "Skeleton3D", true, false):
+			var p: Node3D = sk.get_parent() as Node3D
+			if p and p.is_visible_in_tree():
+				ps.append(p)
+		var near: Array = []
+		for i in ps.size():
+			for j in range(i + 1, ps.size()):
+				var a: Vector3 = ps[i].global_position
+				var b: Vector3 = ps[j].global_position
+				if Vector2(a.x - b.x, a.z - b.z).length() < 0.45 and absf(a.y - b.y) < 1.0:
+					near.append("%s~%s @(%.1f,%.1f)" % [ps[i].name, ps[j].name, a.x - interiors.origin.x, a.z - interiors.origin.z])
+		bad += near.size()
+		# kamera: eshik devoriga orqa qilib turganda kamera devordan tashqariga chiqmasin
+		foot.position = interiors.origin + Vector3(0.3, 0.12, 0.45)
+		foot.velocity = Vector3.ZERO
+		cam_yaw = 0.0
+		cam_pitch = 0.25
+		for k in 20:
+			await get_tree().process_frame
+		var cz: float = cam.global_position.z - interiors.origin.z
+		if cz < 0.05:
+			bad += 1
+		print("NPCGAP ", id, " people=", ps.size(), " overlaps=", near.size(), " ", near, " camz=%.2f" % cz)
+		interiors.leave_now()
+		await get_tree().create_timer(0.2).timeout
+	print("NPCGAP DONE bad=", bad)
+
 func _inter_test() -> void:
 	force_new_start = true
 	start_game(2, true)
@@ -5924,11 +6065,13 @@ func _inter_test() -> void:
 	interiors._sim_talk()
 	_flush_dialog()
 	_press_inter("+998")
+	_press_inter("Start")
 	_press_inter("Imzolash")
 	_press_inter("Naqd")
+	await get_tree().create_timer(0.3).timeout
 	_flush_dialog()
-	print("INTERTEST sim=", state.sim, " number=", state.phone_number)
-	ok = ok and state.sim
+	print("INTERTEST sim=", state.sim, " number=", state.phone_number, " tarif=", state.stats.get("tarif", ""))
+	ok = ok and state.sim and String(state.stats.get("tarif", "")) == "Start"
 	interiors.leave_now()
 	# Avtomaktab
 	_place_on_foot(city.poi_nodes["school"] + Vector3(2, 0.3, 0))
@@ -6029,6 +6172,104 @@ func _inter_test() -> void:
 	print("INTERTEST kino screens=", interiors.cinema_screens.size(), " no_ticket_refused=", no_ticket, " watched=", int(state.stats.get("kino", 0)) - k0, " seated=", interiors.seated)
 	ok = ok and no_ticket and int(state.stats.get("kino", 0)) == k0 + 1 and not interiors.seated
 	interiors.leave_now()
+	# pochta: qadoqlash -> tarozi -> manzil -> to'lov -> trek SMS; 3 kundan keyin onadan posilka olish
+	_place_on_foot(city.poi_nodes.get("post", door) + Vector3(2, 0.3, 0))
+	state.hour = 11.0
+	var pas0: bool = state.passport
+	state.passport = true
+	interiors.enter("post")
+	var pf = interiors.flow
+	var ps0: int = int(state.stats.get("posts_sent", 0))
+	var fr0: int = int(state.fridge)
+	pf.svc["stage"] = "pack"
+	await pf._post_pack()
+	var st_w: String = pf.svc.get("stage", "")
+	await pf._post_weigh()
+	interiors._close_panel()
+	pf.svc["stage"] = "pay"
+	pf.svc["city"] = "Samarqand"
+	pf.svc["price"] = 30000
+	pf._post_talk()
+	for i in 60:
+		if int(state.stats.get("posts_sent", 0)) > ps0:
+			break
+		await get_tree().create_timer(0.05).timeout
+	var due: int = int(state.stats.get("parcel_due", 0))
+	state.day = due
+	pf._post_receive()
+	for i in 200:
+		if int(state.fridge) > fr0:
+			break
+		await get_tree().create_timer(0.05).timeout
+	print("INTERTEST post weigh_stage=", st_w, " sent=", int(state.stats.get("posts_sent", 0)) - ps0, " due_ok=", due > 0, " got=", int(state.fridge) - fr0, " lock=", interiors.lock)
+	ok = ok and st_w == "weigh" and int(state.stats.get("posts_sent", 0)) == ps0 + 1 and int(state.fridge) == fr0 + 2 and not interiors.lock
+	interiors.leave_now()
+	# kasalxona: ro'yxat -> tablo -> 1-xona bemor stuli -> ko'rik -> retsept -> dorixona
+	_place_on_foot(city.poi_nodes.get("hospital", door) + Vector3(2, 0.3, 0))
+	state.hour = 10.0
+	interiors.enter("hospital")
+	var hf = interiors.flow
+	var sick0: int = int(state.sick)
+	state.sick = 1
+	await hf._hosp_register("cold")
+	var h_call: String = hf.svc.get("stage", "")
+	if interiors.doc_rooms.size() > 0:
+		interiors.sit(interiors.doc_rooms[0]["chair"])
+	for i in 100:
+		if hf.svc.get("stage", "") == "pharm":
+			break
+		await get_tree().create_timer(0.05).timeout
+	var h_rx: String = hf.svc.get("stage", "")
+	hf._hosp_pharm()
+	for i in 60:
+		if int(state.sick) == 0:
+			break
+		await get_tree().create_timer(0.05).timeout
+	print("INTERTEST hospital docs=", interiors.doc_rooms.size(), " called=", h_call, " rx=", h_rx, " cured=", int(state.sick) == 0, " seated=", interiors.seated)
+	ok = ok and h_call == "call" and h_rx == "pharm" and int(state.sick) == 0 and not interiors.seated
+	state.sick = sick0
+	interiors.leave_now()
+	# militsiya: ariza -> tergovchi xonasi -> yozish, muhr -> raqam SMS; jarimalarni kassada to'lash
+	_place_on_foot(city.poi_nodes.get("police", door) + Vector3(2, 0.3, 0))
+	interiors.enter("police")
+	var plf = interiors.flow
+	var rp0: int = int(state.stats.get("reports", 0))
+	plf.svc = {"id": "police", "stage": "report", "rep": plf.REPORTS[0]}
+	if not interiors.police_office.is_empty():
+		interiors.sit(interiors.police_office["chair"])
+	for i in 100:
+		if int(state.stats.get("reports", 0)) > rp0:
+			break
+		await get_tree().create_timer(0.05).timeout
+	var un0: Array = state.unpaid.duplicate(true)
+	state.unpaid = [{"text": "Tezlik", "sum": 100000, "due": state.day + 5}]
+	var mo0: int = int(state.money)
+	plf._pay("Leytenant", econ.fines_total(), "IIB: jarima", "test", func(): state.unpaid.clear())
+	for i in 60:
+		if state.unpaid.is_empty():
+			break
+		await get_tree().create_timer(0.05).timeout
+	print("INTERTEST police office=", not interiors.police_office.is_empty(), " report=", int(state.stats.get("reports", 0)) - rp0, " fines_paid=", state.unpaid.is_empty(), " money-=", mo0 - int(state.money), " seated=", interiors.seated)
+	ok = ok and int(state.stats.get("reports", 0)) == rp0 + 1 and state.unpaid.is_empty() and not interiors.seated
+	state.unpaid = un0
+	state.passport = pas0
+	interiors.leave_now()
+	# yopilish: 15 daqiqa oldin ogohlantirish, keyin chiroq o'chadi va chiqarib yuboriladi
+	state.hour = 20.8
+	_place_on_foot(city.poi_nodes.get("somsa", door) + Vector3(2, 0.3, 0))
+	interiors.enter("somsa")
+	await get_tree().create_timer(0.2).timeout
+	var c_warn: int = interiors._close_st
+	state.hour = 21.05
+	await get_tree().create_timer(0.3).timeout
+	var c_dark: int = interiors._close_st
+	for i in 160:
+		if interiors.inside == "":
+			break
+		await get_tree().create_timer(0.05).timeout
+	print("INTERTEST closing warn=", c_warn, " dark=", c_dark, " out=", interiors.inside == "")
+	ok = ok and c_warn == 1 and c_dark == 2 and interiors.inside == ""
+	interiors.leave_now()
 	# ish vaqti
 	state.hour = 22.0
 	var d0: int = state.day
@@ -6055,6 +6296,68 @@ func _inter_test() -> void:
 	print("INTERTEST RESULT ", "OK" if ok else "FAIL")
 
 ## Sartarosh, kiyim do'koni, sport zal: qadamma-qadam jarayon (service_flows.gd), to'lov kassada, chek SMS.
+## Pochta/kasalxona/militsiya jarayoni o'rtasidan rasm: tarozida quti, shifokor ko'rigi, tergovchiga ariza.
+func _flow_shot(id: String) -> void:
+	var fl = interiors.flow
+	if fl == null:
+		return
+	var pas0: bool = state.passport
+	state.passport = true
+	interiors.instant = false
+	var a := Vector3.ZERO
+	var b := Vector3.ZERO
+	match id:
+		"post":
+			fl.svc = {"id": "post", "stage": "weigh", "kg": 2.35}
+			Humanoid.prop(foot.model, "box", true)
+			var cz := float(interiors.ROOMS["post"]["d"]) - 2.2
+			foot.position = interiors.origin + Vector3(1.4, 0.05, cz - 0.9)
+			foot.facing = 0.0
+			foot.model.rotation.y = 0.0
+			fl._scale_lbl.text = "2.35 kg"
+			a = foot.position
+			b = interiors.origin + Vector3(0.0, 0.0, cz + 0.7)
+		"hospital":
+			fl.svc = {"id": "hospital", "stage": "call", "kind": "cold", "ticket": "A-14", "room": "1-xona"}
+			state.sick = 1
+			var ch: Dictionary = interiors.doc_rooms[0]["chair"]
+			interiors.sit(ch)
+			a = ch["p"]
+			b = (interiors.doc_rooms[0]["npc"] as Node3D).global_position
+		"police":
+			fl.svc = {"id": "police", "stage": "report", "rep": fl.REPORTS[0]}
+			var ch: Dictionary = interiors.police_office["chair"]
+			interiors.sit(ch)
+			a = ch["p"]
+			b = (interiors.police_office["npc"] as Node3D).global_position
+	await get_tree().create_timer(3.2).timeout
+	var mid := (a + b) * 0.5
+	var dir := (b - a)
+	dir.y = 0.0
+	dir = dir.normalized()
+	var perp := dir.cross(Vector3.UP)
+	free_cam = true
+	# xodim yelkasi ortidan o'yinchiga qarab
+	cam.global_position = b + dir * 0.85 + perp * 0.45 + Vector3(0, 1.6, 0)
+	cam.look_at(mid - dir * 0.3 + Vector3(0, 0.85, 0), Vector3.UP)
+	if id == "post":
+		cam.global_position = mid + perp * 1.25 - dir * 0.4 + Vector3(0, 1.55, 0)
+		cam.look_at(mid + Vector3(0, 0.9, 0), Vector3.UP)
+	cam.reset_physics_interpolation()
+	for i in 10:
+		await get_tree().process_frame
+	await _shot("/tmp/inter_%s_jarayon.png" % id)
+	for i in 120:
+		if not interiors.seated:
+			break
+		await get_tree().create_timer(0.1).timeout
+	interiors.stand()
+	Humanoid.prop(foot.model, "", false)
+	interiors.instant = true
+	state.passport = pas0
+	state.sick = 0
+	free_cam = false
+
 func _flow_test() -> bool:
 	var HeroS = preload("res://scripts/hero.gd")
 	var hero0: Dictionary = state.hero
@@ -6186,6 +6489,8 @@ func _inter_shots() -> void:
 		for i in 12:
 			await get_tree().process_frame
 		await _shot("/tmp/inter_%s_b.png" % id)
+		if id in ["hospital", "police", "post"]:
+			await _flow_shot(id)
 		if pv and id == "tuning":
 			# ko'targich ko'tariladi, ta'mir: vaqt o'tadi, holat 100, SMS (car_places.gd)
 			state.health[state.car] = 60.0
