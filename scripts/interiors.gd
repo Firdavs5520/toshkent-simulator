@@ -243,6 +243,7 @@ func _do_enter(id: String) -> void:
 	seats.clear()
 	npcs.clear()
 	cafe.clear()
+	queue.clear()
 	flow = ServiceFlows.new(self) if ServiceFlows.handles(id) else null
 	_build(id)
 	if flow:
@@ -334,6 +335,7 @@ func _do_leave() -> void:
 	seats.clear()
 	npcs.clear()
 	cafe.clear()
+	queue.clear()
 	_board = null
 	var was := inside
 	inside = ""
@@ -863,6 +865,56 @@ func _walk(n: Node3D, to_local: Vector3, then := Callable(), spd := 1.3) -> void
 
 func _say(who: String, text: String) -> void:
 	main.hud.overhear(who, text, 4.0)
+
+# ---------- navbat (kassa, tandir): oldingizdagi xaridorlar birma-bir xizmat olib ketadi ----------
+
+var queue: Array = []        # [{node, pos}] oldinda turganlar, birinchisi kassada
+var _queue_busy := false
+const QUEUE_SERVE_T := 3.0
+
+## Kassa oldida 0..pts.size() ta xaridor (soat va omadga qarab). pts[0] kassaga eng yaqin.
+func _make_queue(pts: Array, yaw: float) -> void:
+	var n := _rng.randi() % (pts.size() + 1)
+	for k in n:
+		queue.append({"node": _npc(pts[k], yaw, "M_IdleShift"), "pos": pts[k]})
+
+## Navbat bo'lsa: kutish, har biri xizmat olib chiqib ketadi, qolganlar oldinga suriladi; keyin then.
+func _wait_queue(then: Callable, leave_anim := "Walk", leave_prop := "") -> void:
+	if queue.is_empty():
+		then.call()
+		return
+	if _queue_busy:
+		main.hud.toast("Navbatdasiz: oldingizda %d kishi" % queue.size(), Color(0.85, 0.85, 0.85))
+		return
+	_queue_busy = true
+	main.hud.toast("Navbat: oldingizda %d kishi, kuting" % queue.size(), Color(0.85, 0.85, 0.85))
+	var id := inside
+	while not queue.is_empty():
+		await _wait(QUEUE_SERVE_T)
+		if inside != id:
+			_queue_busy = false
+			return
+		var f: Dictionary = queue.pop_front()
+		var m: Node3D = f["node"]
+		if is_instance_valid(m):
+			_walk(m, Vector3(0, 0, 0.6), func(): if is_instance_valid(m): m.queue_free())
+			if Humanoid.has_anim(m, leave_anim):
+				Humanoid.play(m, leave_anim)
+				if leave_prop != "":
+					Humanoid.prop(m, leave_prop, true)
+		for k in queue.size():
+			var pts: Vector3 = f["pos"] if k == 0 else queue[k - 1]["pos"]
+			var q: Dictionary = queue[k]
+			q["pos_next"] = pts
+		for q in queue:
+			var to: Vector3 = q["pos_next"]
+			var qn: Node3D = q["node"]
+			var yaw: float = qn.rotation.y if is_instance_valid(qn) else 0.0
+			_walk(qn, to, func(): if is_instance_valid(qn): qn.rotation.y = yaw)
+			q["pos"] = to
+	_queue_busy = false
+	_say("Sotuvchi", "Keyingisi! Marhamat.")
+	then.call()
 
 func _wait(t: float) -> void:
 	await get_tree().create_timer(0.02 if instant else t).timeout
@@ -1893,6 +1945,7 @@ func _build_food(id: String, w: float, d: float) -> void:
 	else:
 		npcs["Kassir"] = _npc(Vector3(cx, 0, d - 1.3), PI, "M_IdleShift", "", Color(0.85, 0.15, 0.12) if id == "fastfud" else Color(0.95, 0.95, 0.92))
 		_spot(Vector3(cx, 0, d - 2.8), 1.4, _counter_text, _counter_cb)
+		_make_queue([Vector3(cx + 0.6, 0, d - 2.5), Vector3(cx + 0.7, 0, d - 3.3), Vector3(cx + 0.8, 0, d - 4.1)], 0.0)
 	# stollar
 	var nx := int((w - 5.5) / 3.2)
 	var nz := int((d - 5.0) / 2.8)
@@ -2566,8 +2619,9 @@ func _counter_cb() -> void:
 			Sound.ui("ui_click", -6.0)
 			main.hud.toast("Patnis qo'lingizda: bo'sh stolga o'tiring", UI.CYAN)
 			return
-	_menu_panel(inside, counter_order)
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_wait_queue(func():
+		_menu_panel(inside, counter_order)
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE)
 
 ## Kassada: darhol to'lanadi, raqam beriladi, tayyor bo'lsa chaqiriladi.
 func counter_order(it: Array) -> void:
