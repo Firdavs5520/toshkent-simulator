@@ -191,10 +191,11 @@ func make(c: Dictionary) -> Animation:
 		var hyaw: float = at(keys, t, "hyaw", 0.0)     # bosh chap/o'ng
 		var hpitch: float = at(keys, t, "hpitch", 0.0) # bosh past(+)/tepa(-)
 		var tw: float = at(keys, t, "twist", 0.0)      # ko'krak burilishi
+		var sd: float = at(keys, t, "side", 0.0)       # yonga og'ish (+ chapga)
 		var right := Vector3(-1, 0, 0)
 		for bn in ["spine_01", "spine_02", "spine_03"]:
 			var g := fk(loc, pel)
-			rot_global(loc, g, idx[bn], Quaternion(right, deg_to_rad(-(lean + bow * 0.5) / 3.0)) * Quaternion(Vector3.UP, deg_to_rad(tw / 3.0)))
+			rot_global(loc, g, idx[bn], Quaternion(Vector3(0, 0, 1), deg_to_rad(-sd / 3.0)) * Quaternion(right, deg_to_rad(-(lean + bow * 0.5) / 3.0)) * Quaternion(Vector3.UP, deg_to_rad(tw / 3.0)))
 		# yetish yordami (MR 1222): nishon qo'l yetmaydigan darajada oldinda-pastda bo'lsa, gavda qo'shimcha egiladi
 		if not c.get("noreach", false) and not OS.has_environment("NO_REACH"):
 			for _it in 24:
@@ -335,7 +336,7 @@ func clips() -> Array:
 			{"t": 1.1, "r": Vector3(-0.08, 1.24, 0.26), "rdir": Vector3(0.6, 0.7, 0.2), "rn": Vector3(0, 0.2, -1), "lean": 0.0, "hpitch": 26.0},
 			{"t": 2.0, "rw": 1.0, "r": Vector3(-0.08, 1.24, 0.26), "hpitch": 25.0},
 			{"t": 2.6, "rw": 0.0, "r": rest_r, "rdir": down, "rn": Vector3(1, 0, 0), "hpitch": 0.0}]},
-	] + sit_clips() + greet_clips() + daily_clips() + work_clips() + shop_clips() + home_clips() + craft_clips() + life_clips() + car_clips() + yard_clips()
+	] + sit_clips() + greet_clips() + daily_clips() + work_clips() + shop_clips() + home_clips() + craft_clips() + life_clips() + car_clips() + yard_clips() + play_clips()
 
 ## Chordona: so'ri ustida oyoqlarni chalishtirib o'tirish. Odam ildizi so'ri yuzasida (y=0).
 ## Tos M_Sit dan 0.37 m past; stol klipidagi qo'l nishonlari ham shuncha pastga (xontaxta ~0.37 m).
@@ -845,4 +846,39 @@ func yard_clips() -> Array:
 			{"t": 1.5, "r": Vector3(-0.255, 0.414, 0.36), "rgrip": 0.4},
 			{"t": 2.1, "r": Vector3(-0.255, 0.586, 0.36), "rdir": Vector3(0.269, 0.008, 1), "rn": Vector3(0.94, -0.342, 0), "rgrip": 1.0, "lean": 30.0},
 			{"t": 2.4, "rw": 1.0, "r": Vector3(-0.255, 0.586, 0.36)}]},
+	]
+
+
+## So'rida yonboshlash, bolalar futboli, qutini aravaga ortish (MR 1189 1176 1212).
+func play_clips() -> Array:
+	var ldn := Vector3(0, -1, 0)
+	return [
+		# Choyxonada so'rida yonboshlab dam olish: chordona oyoqlar, gavda chapga og'ib chap kaft yostiqqa tiraladi
+		({"name": "O_Yonbosh", "len": 10.0, "loop": true, "base": "M_Sit", "keys": [
+			({"t": 0.0, "side": 18.0, "lean": -6.0, "lw": 1.0, "l": Vector3(0.42, 0.13, -0.02), "ldir": Vector3(0.2, -0.2, 1), "ln": ldn, "lgrip": 0.15,
+				"lpole": Vector3(0.9, 0.5, -0.6),
+				"rw": 1.0, "r": Vector3(-0.27, 0.22, 0.2), "rdir": Vector3(-0.2, -0.6, 1), "rn": ldn, "rgrip": 0.2, "rpole": Vector3(-0.8, 0.45, -0.3), "hyaw": 0.0} as Dictionary).merged(legs()),
+			{"t": 3.0, "hyaw": 20.0, "hpitch": 4.0},
+			{"t": 5.0, "hyaw": 20.0},
+			{"t": 7.5, "hyaw": -12.0, "hpitch": -2.0, "side": 20.0},
+			{"t": 10.0, "hyaw": 0.0, "hpitch": 0.0, "side": 18.0}]} as Dictionary),
+		# Bola to'pni tepadi: chap oyoq tayanch, o'ng oyoq orqadan oldinga siltanadi, qo'llar muvozanat
+		{"name": "O_Tepish", "len": 1.3, "loop": false, "keys": [
+			{"t": 0.0, "rf": Vector3(-0.09, 0.125, -0.12), "rk": Vector3(-0.1, 0.5, 0.6), "rfd": Vector3(0, 0, 1),
+				"lf": Vector3(0.09, 0.125, -0.12), "lk": Vector3(0.1, 0.5, 0.6), "lfd": Vector3(0, 0, 1),
+				"rw": 0.0, "lw": 0.0, "r": Vector3(-0.3, 0.98, -0.1), "l": Vector3(0.32, 1.1, 0.25), "hpitch": 16.0},
+			{"t": 0.35, "rf": Vector3(-0.1, 0.35, -0.38), "rfd": Vector3(0, -0.6, 1), "lf": Vector3(0.1, 0.125, 0.05), "lean": 6.0,
+				"rw": 1.0, "lw": 1.0, "r": Vector3(-0.28, 1.05, 0.25), "l": Vector3(0.38, 1.12, -0.05), "rdir": Vector3(0, -1, 0.3), "ldir": Vector3(0.3, -1, 0), "rn": Vector3(1, 0, 0), "ln": Vector3(-1, 0, 0)},
+			{"t": 0.6, "rf": Vector3(-0.08, 0.2, 0.3), "rfd": Vector3(0, -0.5, 1), "lean": -4.0, "r": Vector3(-0.34, 1.0, -0.12), "l": Vector3(0.34, 1.12, 0.28)},
+			{"t": 0.8, "rf": Vector3(-0.07, 0.42, 0.45), "rfd": Vector3(0, 0.2, 1), "lean": -8.0, "hpitch": 4.0},
+			{"t": 1.3, "rf": Vector3(-0.09, 0.125, 0.12), "rfd": Vector3(0, 0, 1), "lean": 0.0, "rw": 0.0, "lw": 0.0, "hpitch": 10.0}]},
+		# Qutini aravaga/yuk mashinasiga ortish: ikki qo'lda quti, ko'tarib oldinga qo'yadi, keyin qo'yib yuboradi
+		{"name": "O_YukOrt", "len": 3.0, "loop": false, "keys": [
+			{"t": 0.0, "rw": 1.0, "lw": 1.0, "r": Vector3(-0.19, 1.04, 0.3), "l": Vector3(0.19, 1.04, 0.3),
+				"rdir": Vector3(0.1, 0, 1), "ldir": Vector3(-0.1, 0, 1), "rn": Vector3(1, 0, 0), "ln": Vector3(-1, 0, 0), "rgrip": 0.4, "lgrip": 0.4, "hpitch": 10.0},
+			{"t": 0.8, "r": Vector3(-0.19, 1.2, 0.4), "l": Vector3(0.19, 1.2, 0.4), "lean": 4.0},
+			{"t": 1.6, "r": Vector3(-0.19, 1.02, 0.46), "l": Vector3(0.19, 1.02, 0.46), "hpitch": 24.0},
+			{"t": 2.0, "r": Vector3(-0.19, 1.0, 0.47), "l": Vector3(0.19, 1.0, 0.47), "rgrip": 0.4, "lgrip": 0.4},
+			{"t": 2.3, "rgrip": 0.0, "lgrip": 0.0, "rw": 1.0, "lw": 1.0},
+			{"t": 3.0, "rw": 0.0, "lw": 0.0, "hpitch": 0.0, "r": Vector3(-0.22, 0.95, 0.06), "l": Vector3(0.22, 0.95, 0.06)}]},
 	]

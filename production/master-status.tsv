@@ -303,3 +303,6 @@
 1264	bajarildi	v0.9.67: kamera shar bilan to'siqni sezadi, yelka siljishi ham kesiladi, devor yaqinlashsa darhol ichkariga (21 xonada --npcgap camz>0)
 1265	bajarildi	v0.9.67: --npcgap 21 xonada odamlar orasi >=0.45 m tekshiruvi; sartaroshxona usta/mijoz tuzatildi (bad=0)
 1266	bajarildi	v0.9.67: ichkarida kamera yaqinroq (2.4 m), tor xonalarda devorga yopishmaydi
+1189	qisman	O_Yonbosh: so'rida chordona, gavda chapga og'ib chap kaft yostiqda; choyxonaga ulash kerak
+1176	qisman	O_Tepish: bola to'pni tepadi (oyoq IK); to'p fizikasi va mahalla maydoniga ulash kerak
+1212	qisman	O_YukOrt + quti prop: qutini aravaga ortish (2.3 s da propni olib qo'yish); bozor/yuk mashinasiga ulash kerak

@@ -7,9 +7,9 @@ const CLIPS := ["O_Salom", "O_GiveDoc", "O_TakeCard", "O_CardTap", "O_Finger", "
 	"O_Chordona", "O_ChoyQuy", "O_ChoyQuyC", "O_EatSpoon", "O_EatSpoonC", "O_NonSindir", "O_NonSindirC", "O_Choy", "O_ChoyC", "O_Fotiha", "O_FotihaC",
 	"O_SalomKeksa", "O_QolBerish", "O_Chaqir", "O_Yoq", "O_Savdo",
 	"O_QolIshqa", "O_PeshonaArt", "O_Kitob", "O_KitobSit", "O_SoyabonWalk", "O_SoyabonTur",
-	"O_Muhr", "O_Tarozi", "O_Ziravor", "O_OshKapgir", "O_JavonOl", "O_KassagaQoy", "O_Tutqich", "O_Eskalator", "O_Kesish", "O_Supur", "O_KirYoy", "O_Yuvinish", "O_NonQuchoq", "O_Tandir", "O_Qassob", "O_GilamQoq", "O_Darvoza", "O_Patnis", "O_Suhbat", "O_AravaItar", "O_PoyabzalYech", "O_Chozilish", "O_BenzinQuy", "O_KapotQara", "O_OynaArt", "O_Hassa", "O_Nard", "O_NardC", "O_SomsaOl", "O_ChelakOl", "O_ChelakKot", "O_Gildirak"]
+	"O_Muhr", "O_Tarozi", "O_Ziravor", "O_OshKapgir", "O_JavonOl", "O_KassagaQoy", "O_Tutqich", "O_Eskalator", "O_Kesish", "O_Supur", "O_KirYoy", "O_Yuvinish", "O_NonQuchoq", "O_Tandir", "O_Qassob", "O_GilamQoq", "O_Darvoza", "O_Patnis", "O_Suhbat", "O_AravaItar", "O_PoyabzalYech", "O_Chozilish", "O_BenzinQuy", "O_KapotQara", "O_OynaArt", "O_Hassa", "O_Nard", "O_NardC", "O_SomsaOl", "O_ChelakOl", "O_ChelakKot", "O_Gildirak", "O_Yonbosh", "O_Tepish", "O_YukOrt"]
 const LOOPS := ["O_Sign", "O_PhotoPose", "O_WaitBoard", "O_Chordona", "O_EatSpoon", "O_EatSpoonC", "O_Choy", "O_ChoyC", "O_Chaqir", "O_QolIshqa", "O_Kitob", "O_KitobSit", "O_SoyabonWalk", "O_SoyabonTur",
-	"O_Tarozi", "O_Ziravor", "O_OshKapgir", "O_Tutqich", "O_Eskalator", "O_Kesish", "O_Supur", "O_KirYoy", "O_Yuvinish", "O_NonQuchoq", "O_Tandir", "O_Qassob", "O_GilamQoq", "O_Patnis", "O_Suhbat", "O_AravaItar", "O_BenzinQuy", "O_KapotQara", "O_OynaArt", "O_Hassa", "O_Nard", "O_NardC", "O_SomsaOl", "O_ChelakKot", "O_Gildirak"]
+	"O_Tarozi", "O_Ziravor", "O_OshKapgir", "O_Tutqich", "O_Eskalator", "O_Kesish", "O_Supur", "O_KirYoy", "O_Yuvinish", "O_NonQuchoq", "O_Tandir", "O_Qassob", "O_GilamQoq", "O_Patnis", "O_Suhbat", "O_AravaItar", "O_BenzinQuy", "O_KapotQara", "O_OynaArt", "O_Hassa", "O_Nard", "O_NardC", "O_SomsaOl", "O_ChelakKot", "O_Gildirak", "O_Yonbosh"]
 const TABLE_TOP := 0.75      # kafe stoli (interiors.gd _chair table y 0.78)
 const XONTAXTA := 0.37       # so'ri yuzasidan xontaxta (city.gd choyxona)
 const COUNTER_TOP := 1.145   # DXM peshtaxtasi (interiors.gd _build_dxm)
@@ -139,5 +139,12 @@ func _init() -> void:
 	check(cb.y < 0.47 and cb.z > 0.38, "chelak: qo'l ariqqa tushadi y %.2f z %.2f" % [cb.y, cb.z])
 	var sm := hand_at(p, "O_SomsaOl", 1.5)
 	check(sm.z > 0.43, "somsa: qo'l tandir og'zida z %.2f" % sm.z)
+	# yonboshlash, to'p tepish, quti ortish (ANI 1189, 1176, 1212)
+	var yl := hand_at(p, "O_Yonbosh", 2.0, "hand_l")
+	check(yl.y < 0.2 and yl.x > 0.35, "yonbosh: chap kaft yostiqda %s" % yl)
+	var kf := hand_at(p, "O_Tepish", 0.8, "foot_r")
+	check(kf.z > 0.35 and kf.y > 0.3, "tepish: o'ng oyoq oldinga siltanadi %s" % kf)
+	var yb := hand_at(p, "O_YukOrt", 2.0)
+	check(yb.z > 0.42 and absf(yb.y - 1.0) < 0.05, "yuk: quti aravaga qo'yiladi y %.2f z %.2f" % [yb.y, yb.z])
 	print("RESULT fails=%d" % fails)
 	quit()
