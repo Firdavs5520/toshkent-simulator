@@ -183,6 +183,7 @@
 1151	qisman	ANI: O_Tutqich (avtobus tutqichi); validator = O_CardTap
 1152	qisman	ANI: O_Eskalator (metroga ulash kerak)
 1147	qisman	ANI: Mixamo M_Phone/M_PhonePace/M_Text bor
+130	bajarildi	PR yollar-8: 3 xil trotuar (bruschatka, eski asfalt, singan beton plita)
 1159	qisman	ANI: O_Kesish + "knife" (aralashtirish = O_OshKapgir)
 1160	qisman	ANI: O_Supur + "broom" (gilam qoqish keyin)
 1161	qisman	ANI: O_KirYoy (arqon 1.75)
@@ -196,4 +197,6 @@
 1217	qisman	ANI: O_Patnis (patnis ko'tarib yurish) + prop tray; choyxona/restoran ofitsiantiga ulash qoldi
 888	qisman	v0.9.62 (OYN): NPC yo'lovchilar o'tiradi va O_Tutqich bilan turadi; o'yinchi o'tiradi, turib ushlash yo'q
 893	bajarildi	v0.9.62 (OYN): transport._bus_passengers 4-8 o'tirgan/gaplashgan + 0-2 turgan
+131	bajarildi	PR 108: ariq suvi fasl bo'yicha (bahor to'la, yoz o'rta, kuz quruq, qish muz)
+132	bajarildi	PR 108: ariq tubida xazon barg, plastik/qog'oz axlat, suv o'ti
 1194	qisman	ANI: O_Qassob ulandi - Chorsu bozorida yangi go'sht rastasi (to'nka, go'sht, chopqili qassob, savdolashish 95 000/kg)
