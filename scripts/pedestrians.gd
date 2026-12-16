@@ -98,6 +98,7 @@ func new_life(p: Dictionary) -> void:
 	p["life"] = life
 	p["name"] = life["name"]
 	p["bumps"] = 0
+	p.erase("hi")   # yangi odam: yana salomlashishi mumkin
 	if p.has("node"):
 		Workwear.dress(p["node"], String(life["job"]))   # farrosh, quruvchi, kuryer ish kiyimida
 	_set_goal(p)
@@ -124,7 +125,8 @@ func _set_goal(p: Dictionary) -> void:
 	life["goal"] = PedLife.goal(life, h, _rng)
 	p["goal_t"] = _rng.randf_range(40.0, 90.0)
 	p["spd"] = float(p.get("spd0", p["spd"])) * PedLife.speed_k(life)
-	if p["carry"] == "" and life["goal"] in ["bozor", "non"] and _rng.randf() < 0.5 and p.has("node"):
+	var bag_k := 0.5 if life["goal"] in ["bozor", "non"] else (0.3 if life["goal"] == "ish" else 0.0)   # ishga ketayotganda sumka
+	if p["carry"] == "" and _rng.randf() < bag_k and p.has("node") and not p.get("kid", false):
 		p["carry"] = "bag"
 		var n: Node3D = p["node"]
 		n.set_meta("walk", "M_BagWalk")
@@ -335,6 +337,9 @@ func _sl_physics_process(delta: float) -> void:
 			_go(p, "react", "M_Yell" if _rng.randf() < 0.4 else "M_LookBehind", 2.0)
 			p["cool"] = 8.0
 			node.rotation.y = atan2(pp.x - cur.x, pp.z - cur.z)
+		# yonidan sekin o'tayotgan o'yinchiga salom (qoida 15): keksalar qo'l ko'ksida, bolalar qo'l silkitadi
+		if not in_car and st == "walk" and dist < 3.2 and dist > 1.1 and p["cool"] <= 0.0 and not p.has("hi") and _greets(p, node, cur, pp):
+			continue
 		match st:
 			"scared":
 				if p["t"] <= 0.0:
@@ -362,7 +367,10 @@ func _sl_physics_process(delta: float) -> void:
 					else:
 						_go(p, "chat", TALKS[_rng.randi() % TALKS.size()], _rng.randf_range(2.5, 5.0))
 			"walk":
-				if p["t"] <= 0.0 and p["carry"] != "box":
+				# ishga/darsga shoshayotganlar yo'lda to'xtab qolmaydi
+				if p["t"] <= 0.0 and p["carry"] != "box" and String(p.get("life", {}).get("goal", "")) in ["ish", "oqish", "buyurtma"]:
+					p["t"] = _rng.randf_range(8.0, 16.0)
+				elif p["t"] <= 0.0 and p["carry"] != "box":
 					var a: Array = ACTS[_rng.randi() % ACTS.size()]
 					_go(p, "act", a[0], _rng.randf_range(5.0, 12.0), a[1])
 					st = "act"
@@ -380,6 +388,45 @@ func _sl_physics_process(delta: float) -> void:
 			Humanoid.anim_lod(node, dist > 40.0, delta)
 		if vis and near and p["st"] == "walk":
 			Humanoid.play(node, "Walk", p["spd"] / 1.3)
+
+const HI_OLD_M := ["Assalomu alaykum, bolam.", "Vaalaykum... ha, assalomu alaykum, o'g'lim.", "Salomat bo'ling, bolam."]
+const HI_OLD_F := ["Yaxshimisiz, bolam? Omon bo'ling.", "Assalomu alaykum, bolam.", "Salomat bo'ling, qizim-o'g'lim."]
+const HI_MID := ["Assalomu alaykum!", "Yaxshimisiz, aka?", "Salom, ishlar yaxshimi?"]
+const HI_KID := ["Salom!", "Assalomu alaykum, amaki!", "Salom, aka!"]
+const HI_RU := ["Здравствуйте!", "Добрый день!"]
+
+## Yo'lda yuzma-yuz kelgan odam o'yinchi bilan salomlashadi (har odam bir marta). true = salomlashdi.
+func _greets(p: Dictionary, node: Node3D, cur: Vector3, pp: Vector3) -> bool:
+	var to := Vector2(pp.x - cur.x, pp.z - cur.z).normalized()
+	var fw := Vector2(sin(node.rotation.y), cos(node.rotation.y))
+	if fw.dot(to) < 0.55:
+		return false   # orqasi o'girilgan yoki yon tomonda: ko'rmaydi
+	var spd := 0.0
+	if main.foot != null and "velocity" in main.foot:
+		var v: Vector3 = main.foot.velocity
+		spd = Vector2(v.x, v.z).length()
+	if spd > 3.0:
+		return false   # yugurib o'tsa salomga vaqt yo'q
+	p["hi"] = true
+	var age := int(p.get("age", 1))
+	var kid: bool = p.get("kid", false)
+	var chance: float = 0.35 if kid else ([0.15, 0.25, 0.6][clampi(age, 0, 2)])
+	if _rng.randf() > chance:
+		return false
+	var lines: Array = HI_KID if kid else (HI_OLD_F if p.get("fem", false) else HI_OLD_M) if age == 2 else HI_MID
+	if String(p.get("life", {}).get("tongue", "uz")) == "ru":
+		lines = HI_RU
+	var an := "M_Wave" if kid else "O_SalomKeksa"
+	if not Humanoid.has_anim(node, an):
+		an = "M_Wave"
+	_break_pair(p)
+	Humanoid.set_active(node, true)
+	_go(p, "react", an, 1.8 if an == "M_Wave" else 3.2)
+	node.rotation.y = atan2(pp.x - cur.x, pp.z - cur.z)
+	p["cool"] = 4.0
+	if main.hud != null and main.hud.has_method("overhear"):
+		main.hud.overhear(String(p.get("name", "O'tkinchi")), String(lines[_rng.randi() % lines.size()]), 2.6)
+	return true
 
 func _bumped(p: Dictionary, node: Node3D, cur: Vector3, pp: Vector3) -> void:
 	var spd := 0.0
