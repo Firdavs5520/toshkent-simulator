@@ -34,16 +34,20 @@ func _init() -> void:
 	for s in sets:
 		var v := s.split(",")
 		mi.material_override = C._ground_mat(float(v[0]), float(v[1]), Color(float(v[2]), float(v[3]), float(v[4])))
-		for view in 2:
+		for view in 3:
 			if view == 0:
 				cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 				cam.size = 120.0
 				cam.position = Vector3(0, 60, 0)
 				cam.rotation = Vector3(-PI / 2.0, 0, 0)
-			else:
+			elif view == 1:
 				cam.projection = Camera3D.PROJECTION_PERSPECTIVE
 				cam.position = Vector3(0, 1.7, 60)
 				cam.rotation = Vector3(-0.12, 0, 0)
+			else:
+				# piyoda oyog'i ostiga qaraydi: shag'al/yoriq tafsiloti
+				cam.position = Vector3(3, 1.7, 30)
+				cam.rotation = Vector3(-0.75, 0, 0)
 			for f in 6:
 				await process_frame
 			await RenderingServer.frame_post_draw
@@ -51,9 +55,9 @@ func _init() -> void:
 			im.resize(480, 480 if view == 0 else 270)
 			tiles.append(im)
 	var W := 480 * sets.size()
-	var sheet := Image.create(W, 750, false, Image.FORMAT_RGBA8)
+	var sheet := Image.create(W, 1020, false, Image.FORMAT_RGBA8)
 	for i in tiles.size():
-		sheet.blit_rect(tiles[i], Rect2i(Vector2i.ZERO, tiles[i].get_size()), Vector2i((i / 2) * 480, 0 if i % 2 == 0 else 480))
+		sheet.blit_rect(tiles[i], Rect2i(Vector2i.ZERO, tiles[i].get_size()), Vector2i((i / 3) * 480, [0, 480, 750][i % 3]))
 	sheet.save_png(out)
 	print("GT DONE ", out)
 	quit()
