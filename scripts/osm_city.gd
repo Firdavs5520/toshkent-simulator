@@ -1250,6 +1250,19 @@ uniform float dryness = 0.4;
 uniform float dirt = 0.2;
 uniform vec3 tint : source_color = vec3(1.0);
 varying vec3 wp;
+vec2 h2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
+// Voronoy: x = eng yaqin nuqtagacha, y = ikkinchisigacha, z = katak tasodifiy soni
+vec3 vor(vec2 x) {
+	vec2 n = floor(x); vec2 f = fract(x);
+	float d1 = 8.0; float d2 = 8.0; vec2 id = n;
+	for (int j = -1; j <= 1; j++) { for (int i = -1; i <= 1; i++) {
+		vec2 g = vec2(float(i), float(j));
+		vec2 r = g + h2(n + g) - f;
+		float d = dot(r, r);
+		if (d < d1) { d2 = d1; d1 = d; id = n + g; } else if (d < d2) { d2 = d; }
+	} }
+	return vec3(sqrt(d1), sqrt(d2), h2(id + 7.3).x);
+}
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
 	vec2 u1 = wp.xz / 3.5;
@@ -1264,6 +1277,9 @@ void fragment() {
 	// uzoqdan/tepadan (piksel > ~8 sm) mayda tafsilot o'rtacha rangga o'tadi; yaqinda to'liq tekstura
 	float px = length(fwidth(wp.xz));
 	float k = mix(0.6, 0.05, smoothstep(0.04, 0.3, px));
+	// yaqinda (piksel < ~1-5 sm): teksturaning o'z rangi va to'liq tafsiloti
+	float near = 1.0 - smoothstep(0.008, 0.05, px);
+	k = max(k, near);
 	// rang faqat o'rtacha (yuqori mip) dan; tekstura faqat yorug'lik tafsiloti beradi, shunda rangli plitka naqshi ko'rinmaydi
 	vec3 ga = textureLod(g_alb, vec2(0.5), 12.0).rgb;
 	vec3 da = textureLod(d_alb, vec2(0.5), 12.0).rgb;
@@ -1275,6 +1291,9 @@ void fragment() {
 	vec3 g = ga * mix(1.0, lg, k);
 	vec3 d = da * mix(1.0, ld, k);
 	vec3 t = ta * mix(1.0, lt, k);
+	g = mix(g, texture(g_alb, u1).rgb, near * 0.7);
+	d = mix(d, texture(d_alb, u1).rgb, near * 0.7);
+	t = mix(t, texture(t_alb, u1 * 1.3).rgb, near * 0.7);
 	// quruq o't: somon-kulrang (teksturaning o'zi to'q sariq)
 	d = mix(d, vec3(dot(d, vec3(0.33))) * vec3(0.98, 1.04, 0.78), 0.45);
 	// Toshkent lyossi: och kulrang-jigarrang tuproq (bog'/park emas joylarda asosiy rang)
@@ -1288,12 +1307,42 @@ void fragment() {
 	vec3 c = mix(g, d * vec3(1.05, 1.0, 0.9), wd);
 	c = mix(c, t, wt);
 	c *= mix(0.95, 1.04, m3) * tint;
+	float rough_add = 0.0;
+	if (near > 0.001) {
+		// ochiq tuproqda shag'al: 4-12 sm toshlar, quruq o't orasida kamroq
+		float bare = clamp(wt + wd * 0.35, 0.0, 1.0);
+		vec3 pv = vor(wp.xz / 0.11);
+		float prad = mix(0.14, 0.34, fract(pv.z * 13.7));
+		float peb = step(pv.z, 0.03 + 0.14 * bare) * (1.0 - smoothstep(prad - 0.06, prad, pv.x));
+		vec3 pc = mix(c, mix(vec3(0.42, 0.39, 0.34), vec3(0.55, 0.51, 0.45), fract(pv.z * 31.1)) * tint, 0.45);
+		// tosh soyasi: siljitilgan nuqtada tosh bor-u bu yerda yo'q bo'lsa, quyoshga teskari tomonda soya
+		vec3 pv2 = vor((wp.xz - vec2(0.014, 0.01)) / 0.11);
+		float prad2 = mix(0.14, 0.34, fract(pv2.z * 13.7));
+		float peb2 = step(pv2.z, 0.03 + 0.14 * bare) * (1.0 - smoothstep(prad2 - 0.06, prad2, pv2.x));
+		c *= 1.0 - max(peb2 - peb, 0.0) * 0.35 * near * bare;
+		c = mix(c, pc * (0.85 + 0.3 * (1.0 - pv.x / max(prad, 0.01))), peb * near * bare);
+		// quruq o't tuplari: o't bor joyda 30-50 sm li to'p-to'p o'simlik, tuproq ustida siyrak
+		vec3 tv = vor(wp.xz / 0.32 + vec2(3.1, 1.7));
+		float tden = 0.18 * wd + 0.12 * (1.0 - wd) * (1.0 - wt);
+		float tx = tv.x + (texture(macro, wp.xz / 0.25).r - 0.5) * 0.25;
+		float tuft = step(tv.z, tden) * (1.0 - smoothstep(0.12, 0.4, tx));
+		float tl = dot(texture(d_alb, wp.xz / 0.45).rgb, vec3(0.333)) / max(dot(da, vec3(0.333)), 0.01);
+		vec3 tc = mix(vec3(0.3, 0.32, 0.18), vec3(0.5, 0.46, 0.3), fract(tv.z * 17.3)) * tl * tint;
+		c = mix(c, tc, tuft * near * 0.75);
+		c *= 1.0 - (1.0 - smoothstep(0.3, 0.55, tx)) * step(tv.z, tden) * 0.12 * near;
+		// quruq zichlangan tuproq yoriqlari (40-70 sm li bo'laklar)
+		vec3 cv = vor(wp.xz / 0.55 + vec2(m3 * 0.6));
+		float crack = (1.0 - smoothstep(0.008, 0.03, cv.y - cv.x)) * smoothstep(0.65, 0.95, wt) * smoothstep(0.6, 0.9, dryness + m2 * 0.3)
+			* smoothstep(0.42, 0.62, texture(macro, wp.xz / 1.7).r);
+		c *= 1.0 - crack * 0.28 * near;
+		rough_add = peb * near * -0.15;
+	}
 	ALBEDO = c;
 	vec3 n = mix(mix(texture(g_nrm, u1).rgb, texture(g_nrm, u2).rgb, 0.5), mix(texture(d_nrm, u1).rgb, texture(d_nrm, u2).rgb, 0.5), max(wd, wt));
 	NORMAL_MAP = n;
 	// normal ham uzoqda so'nadi: tepadan ko'rinadigan uchburchak naqsh shu edi
 	NORMAL_MAP_DEPTH = 1.2 * k;
-	ROUGHNESS = 0.97;
+	ROUGHNESS = 0.97 + rough_add;
 }
 """
 	var mt := ShaderMaterial.new()
