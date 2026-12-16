@@ -139,9 +139,9 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 127. [Q] 49-band: yo'l bo'ylab mayda yoriqlar to'ri (alligator) eski ko'chalarda — XAR (bajarildi)
 128. [Q] 53-75 bandlar: yo'l belgilari partiyasi — OSM dagi barcha belgilar to'liq, o'z chizgan teksturamiz — XAR (bajarildi)
 129. [Q] 76-80 bandlar: bordyur balandligi ko'cha turiga qarab (prospekt 18 sm, mahalla 8 sm, ba'zan yo'q) — XAR
-130. [Q] 82-86 bandlar: trotuar plitasi turlari (yangi bruschatka, eski asfalt, singan plita) — XAR
-131. [Q] 92-band: ariq suvi mavsumga qarab (bahor to'la, kuz quruq) — XAR
-132. [Q] 94-96 bandlar: ariq tubidagi barg, axlat, suv o'ti — XAR
+130. [Q] 82-86 bandlar: trotuar plitasi turlari (yangi bruschatka, eski asfalt, singan plita) — XAR (bajarildi)
+131. [Q] 92-band: ariq suvi mavsumga qarab (bahor to'la, kuz quruq) — XAR (bajarildi)
+132. [Q] 94-96 bandlar: ariq tubidagi barg, axlat, suv o'ti — XAR (bajarildi)
 133. [Q] 111-118 bandlar: chorraha turlari (aylanma, T, Y, ko'p tarmoqli), har biriga to'g'ri chiziqlar — XAR
 134. [Q] 146-147 bandlar: tungi yo'l ko'rinishi (ho'l asfalt aksi, chiroq dog'lari) — XAR
 135. [T] Two-way ko'cha ikki OSM chizig'i bo'lsa ular orasidagi yerda bo'sh tirqish qolishini tuzatish — XAR
@@ -366,12 +366,12 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 345. [Q] Birinchi qavati do'kon bo'lgan uylar: vitrina, yozuv, jalyuzi — BIN (bajarildi)
 346. [Q] Do'kon peshlavhalari (8 tur bor) — Shayxontohurdagi har do'konga mos nom (o'ylab topilgan) — BIN (bajarildi)
 347. [Q] Kechasi do'kon jalyuzilari yopiq, ba'zilari ochiq (24/7) — BIN (bajarildi)
-348. [Q] Shayxontohurdagi maktab binolari (OSM school) — sport maydoni, devor, darvoza — BIN (qisman)
+348. [Q] Shayxontohurdagi maktab binolari (OSM school) — sport maydoni, devor, darvoza — BIN (bajarildi)
 349. [Q] Bog'chalar — rangli devor, o'yin maydonchasi — BIN (bajarildi)
-350. [Q] Poliklinika va oilaviy shifokor punkti binolari — BIN
-351. [Q] Mahalla fuqarolar yig'ini binosi (har mahallada), oldida bayroq — BIN
-352. [Q] Kichik mahalla masjidlari (har mahallada): gumbaz, minora, tahoratxona — BIN
-353. [Q] Choyxona binolari (guzarlarda) — ayvon, so'ri, samovar tutuni — BIN
+350. [Q] Poliklinika va oilaviy shifokor punkti binolari — BIN (qisman)
+351. [Q] Mahalla fuqarolar yig'ini binosi (har mahallada), oldida bayroq — BIN (bajarildi)
+352. [Q] Kichik mahalla masjidlari (har mahallada): gumbaz, minora, tahoratxona — BIN (bajarildi)
+353. [Q] Choyxona binolari (guzarlarda) — ayvon, so'ri, samovar tutuni — BIN (bajarildi)
 354. [Q] Hammom (eski shahar) — gumbazli tom, mo'ri — BIN
 355. [Q] Novvoyxonalar — tandir og'zi ko'chaga qaragan — BIN
 356. [Q] Qassobxona va go'sht do'konlari — BIN
@@ -927,12 +927,12 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 885. [Q] Avtobusga chiqish: o'yinchi bekatda kutadi, avtobus to'xtaydi, eshikdan kiradi — XAR (qisman)
 886. [Q] To'lov: transport kartasi (validatorga tegizish) yoki naqd haydovchiga — "circle+E" yo'q — XAR
 887. [Q] Transport kartasini olish va to'ldirish: metro kassasi yoki kiosk — XAR
-888. [Q] Avtobusda o'tirish yoki turib tutqichni ushlash animatsiyasi — XAR
+888. [Q] Avtobusda o'tirish yoki turib tutqichni ushlash animatsiyasi — XAR (qisman)
 889. [Q] Avtobus ichidan kamera: deraza tashqarisida shahar o'tadi — XAR
 890. [Q] Bekat e'loni ovozi ("Keyingi bekat: Chorsu") — XAR
 891. [Q] Kerakli bekatda tushish: tugma bosish (to'xtash so'rovi), eshik ochiladi — XAR (bajarildi)
 892. [Q] Avtobusda vaqtni tezlashtirish (uzoq yo'lda) ixtiyoriy — XAR
-893. [Q] Avtobus ichida boshqa yo'lovchilar (o'tirgan, turgan, gaplashgan) — XAR
+893. [Q] Avtobus ichida boshqa yo'lovchilar (o'tirgan, turgan, gaplashgan) — XAR (bajarildi)
 894. [Q] Tirbandlikda avtobus ham turib qoladi — XAR (bajarildi)
 895. [Q] Avtobus haydovchisi bo'lib ishlash (keyinroq ish sifatida) — XAR
 896. [Q] Avtobus ichida mayda voqealar: joy bo'shatish (keksaga), cho'ntakkesar (ixtiyoriy) — XAR
@@ -1182,7 +1182,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1119. [Q] Kiyim boshlang'ich to'plami (viloyatdan kelgan yigit uslubi) — QAH (bajarildi)
 1120. [Q] Ism, familiya, otasining ismi va tug'ilgan sana — DXM jarayonida ishlatiladi — QAH (bajarildi)
 1121. [Q] Tug'ilgan joy ro'yxati (viloyatlar) — hikoyaga ta'sir — QAH (bajarildi)
-1122. [Q] Ovoz turi tanlash (kelajakda ovozli gaplar uchun) — QAH (olindi:QAH)
+1122. [Q] Ovoz turi tanlash (kelajakda ovozli gaplar uchun) — QAH (bajarildi)
 1123. [Q] Tayyor shablonlar (6 ta) va "tasodifiy" tugma — QAH (qisman)
 1124. [Q] Yaratilgan qahramon pasport surati uchun yuz (DXM suratida ko'rinadi) — QAH (bajarildi)
 1125. [Q] Qahramon keyin sartaroshda, kiyim do'konida o'zgaradi — QAH (bajarildi)
@@ -1192,11 +1192,11 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1129. [T] Ba'zi soch turmaklari boshdan oshib ketishi (clipping) — QAH (qisman)
 1130. [K] Har slayder chekka qiymatlarida animatsiyalar buzilmasligi — QAH (qisman)
 1131. [Q] Qahramon ma'lumoti saqlanadi va yuklanadi (save tizimi bilan) — QAH (bajarildi)
-1132. [Q] Ayol qahramon varianti (keyinroq, hikoya mosligi bilan) — QAH (olindi:QAH)
+1132. [Q] Ayol qahramon varianti (keyinroq, hikoya mosligi bilan) — QAH (bajarildi)
 1133. [Q] Yuz shtrixlari: xol, chandiq, ajinlar (yoshga qarab) — QAH (bajarildi)
 1134. [Q] Ko'z rangi va qosh qalinligi — QAH (bajarildi)
 1135. [Q] Tish va tabassum (sahnalarda ko'rinadi) — QAH (bajarildi)
-1136. [Q] Qahramon yaratishda yorug'lik: studiya va ko'cha (oldindan ko'rish) — QAH (qisman)
+1136. [Q] Qahramon yaratishda yorug'lik: studiya va ko'cha (oldindan ko'rish) — QAH (bajarildi)
 1137. [Q] Tanlangan kiyim va soch o'yin boshida qarindosh uyida oynada ko'rinadi — QAH (olindi:QAH)
 1138. [Q] Qahramonni keyin o'zgartirish faqat sartarosh, kiyim do'koni, sport zali orqali (realistik) — QAH (bajarildi)
 1139. [Q] Gavda sport zalida o'zgaradi (asta-sekin) — QAH (bajarildi)
@@ -1220,11 +1220,11 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1154. [Q] Ta'zim va hurmat ishoralari keksalarga — ANI (qisman)
 1155. [Q] Namoz o'qish (bor) — masjidda, hurmatli kamera — ANI (qisman)
 1156. [Q] Poyabzal yechish va kiyish (masjid, uyga kirish) — ANI
-1157. [Q] Dush qabul qilish (kamera xonadan tashqarida), yuvinish — ANI
+1157. [Q] Dush qabul qilish (kamera xonadan tashqarida), yuvinish — ANI (qisman)
 1158. [Q] Uxlash: yotoqqa yotish, turish, cho'zilish — ANI
-1159. [Q] Oshxonada ovqat pishirish: kesish, aralashtirish, qozon osish — ANI
-1160. [Q] Supurish, gilam qoqish — ANI
-1161. [Q] Kir yoyish — ANI
+1159. [Q] Oshxonada ovqat pishirish: kesish, aralashtirish, qozon osish — ANI (qisman)
+1160. [Q] Supurish, gilam qoqish — ANI (qisman)
+1161. [Q] Kir yoyish — ANI (qisman)
 1162. [Q] Ko'tarish va olib yurish: sumka, quti, qop — ANI (qisman)
 1163. [Q] Arava itarish — ANI
 1164. [Q] Yugurish, sakrash, to'siqdan oshish (bor) — moslash — ANI (qisman)
@@ -1253,17 +1253,17 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1187. [Q] Animatsiya kutubxonasi ro'yxati (nomi, manba, litsenziya) tools/ da — ANI (qisman)
 1188. [O] Xom Mixamo fayllarini repoga qo'shmaslik (faqat bake) — mavjud xomlarini tekshirish — ANI
 1189. [Q] Choyxonada so'rida yonboshlab o'tirish — ANI
-1190. [Q] Non ko'tarish (bir nechta non bag'riga bosib) — ANI
-1191. [Q] Tandirga non yopish (novvoy NPC) — ANI
+1190. [Q] Non ko'tarish (bir nechta non bag'riga bosib) — ANI (qisman)
+1191. [Q] Tandirga non yopish (novvoy NPC) — ANI (qisman)
 1192. [Q] Somsa tandirdan cho'p bilan olish — ANI
 1193. [Q] Oshpaz qozonda osh aralashtirish (katta kapgir) — ANI (qisman)
-1194. [Q] Qassob go'sht chopishi — ANI
+1194. [Q] Qassob go'sht chopishi — ANI (qisman)
 1195. [Q] Sotuvchi tarozida tortishi — ANI (qisman)
 1196. [Q] Ziravorni qoshiqda paketga solish — ANI (qisman)
-1197. [Q] Gilam qoqish (hovlida) — ANI
+1197. [Q] Gilam qoqish (hovlida) — ANI (qisman)
 1198. [Q] Ariqdan chelak bilan suv olish — ANI
-1199. [Q] Darvozani ochish va yopish (ikki tavaqali) — ANI
-1200. [Q] Supurgi bilan supurish (ko'cha supuruvchi) — ANI
+1199. [Q] Darvozani ochish va yopish (ikki tavaqali) — ANI (qisman)
+1200. [Q] Supurgi bilan supurish (ko'cha supuruvchi) — ANI (qisman)
 1201. [Q] Bolalar quvlashmachoq o'ynashi — ANI
 1202. [Q] Keksalar hassaga suyanib yurishi — ANI
 1203. [Q] Ayollar sumka ko'tarib yurishi (ikki qo'lda) — ANI
@@ -1280,7 +1280,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1214. [Q] Kompyuterda yozish (ofis, DXM xodimi — Sit To Type bor) — ANI
 1215. [Q] Hujjatni muhrlash (xodim) — ANI (qisman)
 1216. [Q] Kassir pul sanashi (Counting bor) — ANI
-1217. [Q] Ofitsiant patnis ko'tarib yurishi — ANI
+1217. [Q] Ofitsiant patnis ko'tarib yurishi — ANI (qisman)
 1218. [Q] Choy quyish (choynakdan piyolaga uch marta qaytarish odati) — ANI (qisman)
 1219. [Q] Animatsiya tezligi va qadam uzunligi har gavda o'lchamiga moslash (oyoq sirpanmasin) — ANI
 1220. [Q] Yurish uslublari: shoshqaloq, sokin, keksa, bola, charchagan — ANI
@@ -1297,10 +1297,10 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1228. [Q] Yosh: o'smir, yigit, o'rta yosh, keksa — yurish ham farq qiladi — ODM (olindi:ODM)
 1229. [Q] Kiyim to'plamlari: ishchi, talaba, ofis, bozorchi, keksa (chopon, do'ppi), ayollar (ro'mol, atlas ko'ylak) — ODM (olindi:ODM)
 1230. [Q] Milliy kiyimlar (roadmap 121): do'ppi, chopon, belbog', atlas, adras — ODM (olindi:ODM)
-1231. [Q] Mavsumiy kiyimlar: qishda kurtka, telpak; yozda futbolka — ODM (olindi:ODM)
-1232. [Q] Kasb kiyimlari: militsiya (bor), shifokor, oshpaz, quruvchi, supuruvchi (to'q sariq jilet) — ODM (olindi:ODM)
+1231. [Q] Mavsumiy kiyimlar: qishda kurtka, telpak; yozda futbolka — ODM (bajarildi)
+1232. [Q] Kasb kiyimlari: militsiya (bor), shifokor, oshpaz, quruvchi, supuruvchi (to'q sariq jilet) — ODM (bajarildi)
 1233. [Q] Sochlar va bosh kiyimlar xilma-xilligi — ODM (olindi:ODM)
-1234. [Q] Aksessuarlar: sumka, telefon, ko'zoynak, tasbeh, soyabon — ODM (olindi:ODM)
+1234. [Q] Aksessuarlar: sumka, telefon, ko'zoynak, tasbeh, soyabon — ODM (bajarildi)
 1235. [Q] Bolalar modellari (maktab formasi) — ODM (olindi:ODM)
 1236. [T] Bir xil yuzli odamlar yonma-yon paydo bo'lishi — ODM (bajarildi)
 1237. [K] 100 odam rasmida takrorlanish foizi — ODM (bajarildi)

@@ -55,10 +55,13 @@ var _junction_of_node := {}    # tugun -> chorraha yozuvi
 var road_mat: ShaderMaterial
 var walk_old_mat: StandardMaterial3D
 var walk_mat: StandardMaterial3D
+var walk_slab_mat: ShaderMaterial   # eski beton plita trotuar: singan, yo'q, cho'kkan plitalar (master 130)
 var curb_mat: StandardMaterial3D
 var median_mat: StandardMaterial3D
 var bank_mat: StandardMaterial3D
 var water_mat: StandardMaterial3D
+var ariq_water_mat: ShaderMaterial   # ariq suvi: fasl bo'yicha sathi (master 131)
+var ariq_bed_mat: ShaderMaterial     # ariq tubi: barg, axlat, suv o'ti (master 132)
 var rail_mat: StandardMaterial3D
 var gravel_mat: StandardMaterial3D
 var area_mats := {}
@@ -129,6 +132,7 @@ func build() -> void:
 	await _yield()
 	_place_landmarks()
 	_campus_plan()
+	_clinic_plan()
 	landmarks = preload("res://scripts/osm_landmarks.gd").new()
 	landmarks.build(self)
 	stats["landmarks"] = landmarks.stats
@@ -313,6 +317,46 @@ func _materials() -> void:
 	walk_old_mat.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
 	walk_old_mat.detail_albedo = noise_color(0.04, Color(0.72, 0.7, 0.66), Color(1.0, 1.0, 1.0), 256)
 	walk_old_mat.detail_uv_layer = BaseMaterial3D.DETAIL_UV_1
+	walk_slab_mat = ShaderMaterial.new()
+	var ssh := Shader.new()
+	ssh.code = """
+shader_type spatial;
+varying vec3 wp;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+float hk(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+float vn(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hk(i), hk(i + vec2(1, 0)), f.x), mix(hk(i + vec2(0, 1)), hk(i + vec2(1, 1)), f.x), f.y); }
+void fragment() {
+	vec2 g = wp.xz / 0.5;
+	vec2 id = floor(g);
+	vec2 f = fract(g);
+	float h = hk(id + 3.7);
+	vec3 con = vec3(0.5, 0.49, 0.46) * (0.82 + 0.25 * h) * (0.9 + 0.2 * vn(wp.xz * 7.0));
+	con *= 0.85 + 0.15 * vn(wp.xz / 3.0);                       // yillar dog'i
+	float j = 1.0 - step(0.03, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)));
+	vec3 dirt = vec3(0.42, 0.34, 0.25) * (0.8 + 0.3 * vn(wp.xz * 5.0));
+	vec3 col = con;
+	float rough = 0.9;
+	if (h < 0.05) {                                               // plita yo'q: tuproq va mayda tosh
+		col = dirt * (0.75 + 0.25 * smoothstep(0.0, 0.15, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y))));
+		rough = 1.0;
+	} else {
+		if (h > 0.9) col *= 0.78;                                 // cho'kkan, namli plita
+		if (h > 0.78 && h < 0.9) {                                // yorilgan plita
+			float k = hk(id + 9.1);
+			float cr = abs(f.y - (0.15 + 0.7 * k) - (0.5 - k) * f.x + 0.03 * sin(f.x * 31.0 + k * 9.0));
+			col *= 1.0 - 0.65 * (1.0 - smoothstep(0.0, 0.012, cr));
+		}
+		if (h > 0.6 && h < 0.66) col *= 1.0 - 0.3 * smoothstep(0.55, 0.0, min(f.x, f.y));   // singan burchak
+		col = mix(col, vec3(0.16, 0.14, 0.11), j);
+		col = mix(col, vec3(0.22, 0.29, 0.11) * (0.7 + 0.4 * vn(wp.xz * 11.0)), j * step(0.62, vn(wp.xz * 0.9 + 4.0)) * 0.8);   // choklarda o't
+	}
+	ALBEDO = col;
+	ROUGHNESS = rough;
+	NORMAL_MAP = vec3(0.5 + 0.25 * (step(f.x, 0.04) - step(0.96, f.x)), 0.5 + 0.25 * (step(f.y, 0.04) - step(0.96, f.y)), 1.0);
+}
+"""
+	walk_slab_mat.shader = ssh
 	walk_mat = StandardMaterial3D.new()
 	walk_mat.albedo_texture = _brick_paver_tex()
 	walk_mat.uv1_triplanar = true
@@ -353,6 +397,7 @@ func _materials() -> void:
 	water_mat.uv1_triplanar = true
 	water_mat.uv1_world_triplanar = true
 	water_mat.uv1_scale = Vector3(0.12, 0.12, 0.12)
+	_ariq_mats()
 	rail_mat = m(Color(0.45, 0.43, 0.42), 0.35, 0.9)
 	gravel_mat = StandardMaterial3D.new()
 	gravel_mat.albedo_texture = noise_color(0.4, Color(0.36, 0.33, 0.3), Color(0.52, 0.49, 0.45), 256)
@@ -1592,6 +1637,7 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 	road.custom = true
 	var walk := _Mesh.new()
 	var walk_old := _Mesh.new()   # eski asfalt trotuar (Shayxontohur mahalla ko'chalari)
+	var walk_slab := _Mesh.new()  # eski beton plita trotuar (130)
 	var curb := _Mesh.new()
 	var curb_bw := _Mesh.new()     # katta ko'chalarda oq-qora bo'yalgan bordyur (4)
 	var med := _Mesh.new()
@@ -1675,7 +1721,9 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 						if cls != 0:
 							# Shayxontohur: oq-qora bordyur faqat o'rta va katta ko'chada (15); mahallada eski asfalt trotuar
 							cm = curb_bw if cls >= 4 else curb
-							if cls == 3 or (cls == 4 and (e % 3) == 0):
+							if (cls == 4 and (e % 3) == 1) or (cls == 3 and (e % 5) == 2):
+								wk = walk_slab
+							elif cls == 3 or (cls == 4 and (e % 3) == 0):
 								wk = walk_old
 						if cls == 5:
 							# prospektda trotuar chetida past yashil-oq panjara (1): chorraha va bekat oldida ochiq
@@ -1756,7 +1804,7 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 					pave.tris(cp, ci, Y_ROAD - 0.012)
 		if j["sig"]:
 			_signals_for(j, poles, sig_x)
-	var parts := [[road, road_mat, true], [jm, road_mat, true], [walk, walk_mat, true], [walk_old, walk_old_mat, true], [pave, walk_mat, true], [curb, curb_mat, true], [curb_bw, _curb_bw_mat(), true], [med, median_mat, true]]
+	var parts := [[road, road_mat, true], [jm, road_mat, true], [walk, walk_mat, true], [walk_old, walk_old_mat, true], [walk_slab, walk_slab_mat, true], [pave, walk_mat, true], [curb, curb_mat, true], [curb_bw, _curb_bw_mat(), true], [med, median_mat, true]]
 	for p in parts:
 		var mi := _add_mesh(node, (p[0] as _Mesh).commit(), p[1], false)
 		if mi:
@@ -2293,6 +2341,32 @@ func _kit_house(kb, faces: PackedVector3Array, kind: int, lv: int, h: float,
 	return true
 
 
+## Mahalla masjidi (MR 352): o'zimiz yasagan mh/masjid (tools/bldkit/mahalla.py m_masjid, 16 x 12 m, +z = old)
+## Shayxontohurdagi o'rtacha diniy binolar o'rniga, old tomoni eng yaqin ko'chaga qaraydi.
+## Juda katta (jome') yoki juda kichik izlar eski yo'l bilan qoladi.
+func _kit_mosque(kb, faces: PackedVector3Array, kind: int, obb: Array) -> bool:
+	if kb == null or kind != KIND_RELIGIOUS or not kit.meshes.has("mh/masjid"):
+		return false
+	var c := Vector2(float(obb[0]), float(obb[1]))
+	var L := float(obb[3]); var W := float(obb[4])
+	if not HOUSE_KIT_AREA.has_point(c) or L < 11.0 or W < 8.0 or L > 34.0 or W > 28.0:
+		return false
+	var s := clampf(minf(L / 16.0, W / 12.0), 0.75, 1.3)
+	var x2 := Vector2(cos(float(obb[2])), sin(float(obb[2])))
+	var z2 := Vector2(-x2.y, x2.x)
+	var r: Dictionary = graph.nearest_road(c, 60.0, 0)
+	if not r.is_empty() and ((r["point"] as Vector2) - c).dot(z2) < 0.0:
+		x2 = -x2; z2 = -z2
+	var x3 := Vector3(x2.x, 0, x2.y)
+	kb.set_cell(c)
+	kb.put("mh/masjid", Transform3D(Basis(x3 * s, Vector3.UP * s, x3.cross(Vector3.UP) * s), Vector3(c.x, 0, c.y)), Color(1, 1, 1, 0))
+	var ang := atan2(x2.y, x2.x)
+	faces.append_array(_box_faces(c + z2 * (-2.0 * s), ang, 10.0 * s, 7.0 * s, 6.5 * s))      # namozxona
+	faces.append_array(_box_faces(c + (x2 * 6.6 + z2 * 4.4) * s, ang, 2.0 * s, 2.0 * s, 16.0 * s))   # minora
+	faces.append_array(_box_faces(c + (x2 * -6.65 + z2 * -3.95) * s, ang, 2.5 * s, 3.9 * s, 3.0 * s))  # tahoratxona
+	return true
+
+
 func _tile_buildings(node: Node3D, list: Array) -> void:
 	var walls := {}       # material -> _Mesh
 	var roofs := _Mesh.new()
@@ -2318,6 +2392,8 @@ func _tile_buildings(node: Node3D, list: Array) -> void:
 		var obb: Array = b[6]
 		if h >= 4.0 and minf(float(obb[3]), float(obb[4])) >= 5.0 and _rectness(poly, obb) > 0.85:
 			_occ_box(occ_v, occ_i, obb, h * 0.92)
+		if _kit_mosque(kb, faces, kind, obb):
+			continue
 		if _kit_house(kb, faces, kind, int(b[3]), h, poly, obb, seed_v):
 			continue
 		if _kit_building(kb, roofs, faces, kind, int(b[3]), poly, obb, seed_v):
@@ -3168,6 +3244,138 @@ func _junction_cls(n: int) -> int:
 	return bc
 
 
+## Ariq suvi va tubi (master 131, 132). Suv sathi fasl bo'yicha: bahor to'la, yoz o'rtacha, kuz quruq,
+## qish sayoz va muzlagan. Tubda loyqa, xazon barglar (kuzda ko'p), plastik idish/qog'oz parchalari,
+## oqim bo'ylab cho'zilgan suv o'ti. UV.x ko'ndalang (0..eni), UV.y oqim bo'ylab metr.
+const ARIQ_SEASON := {
+	"Bahor": {"fill": 1.0, "ice": 0.0, "leaves": 0.18, "algae": 0.65},
+	"Yoz": {"fill": 0.55, "ice": 0.0, "leaves": 0.22, "algae": 1.0},
+	"Kuz": {"fill": 0.0, "ice": 0.0, "leaves": 1.0, "algae": 0.25},
+	"Qish": {"fill": 0.3, "ice": 1.0, "leaves": 0.5, "algae": 0.1},
+}
+const ARIQ_COMMON := """
+float ah(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+float an(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(ah(i), ah(i + vec2(1, 0)), f.x), mix(ah(i + vec2(0, 1)), ah(i + vec2(1, 1)), f.x), f.y); }
+"""
+
+func _ariq_mats() -> void:
+	if ariq_water_mat != null:
+		return
+	var ws := Shader.new()
+	ws.code = """shader_type spatial;
+render_mode blend_mix, cull_disabled, depth_draw_opaque;
+uniform float fill = 0.6;
+uniform float ice = 0.0;
+varying vec3 wp;
+""" + ARIQ_COMMON + """
+void vertex() {
+	VERTEX.y += mix(-0.018, 0.09, fill);
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+void fragment() {
+	if (fill < 0.02) { discard; }
+	float t = TIME * (0.5 + 0.9 * fill) * (1.0 - ice);
+	vec2 q = vec2(UV.x * 3.0, UV.y * 1.2 - t * 1.6);
+	float e = 0.06;
+	float h0 = an(q) + 0.5 * an(q * 2.3 + vec2(7.0, -t));
+	float hx = an(q + vec2(e, 0)) + 0.5 * an((q + vec2(e, 0)) * 2.3 + vec2(7.0, -t));
+	float hy = an(q + vec2(0, e)) + 0.5 * an((q + vec2(0, e)) * 2.3 + vec2(7.0, -t));
+	float amp = mix(0.35, 0.05, ice);
+	vec3 wn = normalize(vec3(-(hx - h0) / e * amp, 1.0, -(hy - h0) / e * amp));
+	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
+	vec3 murk = mix(vec3(0.17, 0.2, 0.15), vec3(0.2, 0.24, 0.2), an(wp.xz * 0.4));
+	// ko'pik: oqim chetlarida va mayda uyurmalarda
+	float edge = smoothstep(0.08, 0.0, min(UV.x, abs(UV.x - 0.36)));
+	float foam = smoothstep(0.78, 0.95, h0 * 0.7 + edge * 0.5) * (1.0 - ice) * fill;
+	vec3 icec = mix(vec3(0.5, 0.56, 0.58), vec3(0.72, 0.76, 0.78), an(wp.xz * 3.0));
+	ALBEDO = mix(mix(murk, vec3(0.75, 0.74, 0.68), foam), icec, ice);
+	ROUGHNESS = mix(0.04, 0.35, ice);
+	SPECULAR = 0.6;
+	ALPHA = mix(mix(0.5, 0.82, fill), 0.78, ice);
+}
+"""
+	ariq_water_mat = ShaderMaterial.new()
+	ariq_water_mat.shader = ws
+	var bs := Shader.new()
+	bs.code = """shader_type spatial;
+render_mode cull_disabled;
+uniform float fill = 0.6;
+uniform float leaves = 0.2;
+uniform float algae = 0.6;
+varying vec3 wp;
+""" + ARIQ_COMMON + """
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec2 u = vec2(UV.x, UV.y);
+	float sk = an(wp.xz * 1.7) * 0.6 + an(wp.xz * 7.0) * 0.4;
+	vec3 c = mix(vec3(0.42, 0.39, 0.34), vec3(0.54, 0.5, 0.43), sk);     // loyqa + beton
+	// suv bor joyda loy qorayadi, quruq ariqda yorilgan och loyqa
+	float dry = 1.0 - smoothstep(0.0, 0.15, fill);
+	float crack = smoothstep(0.03, 0.0, abs(an(wp.xz * 9.0) - 0.5)) * dry;
+	c = mix(c * 0.62, mix(c * 1.12, vec3(0.5, 0.46, 0.38), 0.3), dry);
+	c *= 1.0 - crack * 0.22;
+	float rough = mix(0.5, 1.0, dry);
+	// suv o'ti: oqim bo'ylab cho'zilgan yashil iplar (o'rtada ko'p)
+	float ctr = 1.0 - smoothstep(0.05, 0.18, abs(UV.x - 0.18));
+	float al = an(vec2(UV.x * 26.0, UV.y * 1.3)) * an(wp.xz * 0.35 + 3.1);
+	float am = smoothstep(0.32, 0.5, al) * algae * (0.4 + 0.6 * ctr);
+	vec3 alc = mix(vec3(0.13, 0.25, 0.08), vec3(0.3, 0.33, 0.12), an(wp.xz * 5.0));
+	alc = mix(alc, vec3(0.35, 0.3, 0.2), dry);   // qurigan suv o'ti jigarrang
+	c = mix(c, alc, am);
+	// xazon barglar: 0.12 m katakchalarda tasodifiy aylangan bargcha
+	vec2 g = vec2(UV.x * 8.0, UV.y * 8.0);
+	vec2 gi = floor(g);
+	float lh = ah(gi + floor(wp.xz * 0.05) * 17.0);
+	if (lh < leaves * 0.55) {
+		vec2 f = fract(g) - 0.5;
+		float a = ah(gi * 1.7) * 6.283;
+		vec2 r = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * f;
+		float leaf = 1.0 - smoothstep(0.85, 1.0, (r.x * r.x) / 0.09 + (r.y * r.y) / 0.025);
+		float vein = smoothstep(0.02, 0.0, abs(r.y)) * step(abs(r.x), 0.25);
+		float k = ah(gi + 5.0);
+		vec3 lc = k < 0.4 ? vec3(0.62, 0.38, 0.1) : (k < 0.7 ? vec3(0.55, 0.47, 0.15) : vec3(0.36, 0.22, 0.1));
+		lc = mix(lc, lc * 0.55, 1.0 - dry);   // ho'l barg to'qroq
+		c = mix(c, lc * (1.0 - vein * 0.3), leaf);
+		rough = mix(rough, 0.7, leaf);
+	}
+	// axlat: siyrak plastik idish, qog'oz, qopqoq (0.4 m katak)
+	vec2 tg = vec2(UV.x * 2.5, UV.y * 2.5);
+	vec2 ti = floor(tg);
+	float th = ah(ti * 3.1 + floor(wp.xz * 0.03) * 11.0);
+	if (th > 0.965) {
+		vec2 f = fract(tg) - 0.5;
+		float a = ah(ti) * 6.283;
+		vec2 r = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * f;
+		float k = ah(ti + 9.0);
+		float m = k < 0.45 ? step(abs(r.x), 0.2) * step(abs(r.y), 0.07)       // butilka
+			: (k < 0.8 ? step(abs(r.x), 0.12) * step(abs(r.y), 0.1)          // qog'oz
+			: 1.0 - step(0.05, length(r)));                                     // qopqoq
+		vec3 tc = k < 0.45 ? vec3(0.55, 0.72, 0.78) : (k < 0.8 ? vec3(0.8, 0.78, 0.72) : vec3(0.75, 0.2, 0.12));
+		c = mix(c, tc, m);
+		rough = mix(rough, 0.3, m);
+	}
+	ALBEDO = c;
+	ROUGHNESS = rough;
+}
+"""
+	ariq_bed_mat = ShaderMaterial.new()
+	ariq_bed_mat.shader = bs
+	set_ariq_season("Yoz")
+
+
+## Fasl almashganda (world_life._update_season) chaqiriladi.
+func set_ariq_season(s: String) -> void:
+	var a: Dictionary = ARIQ_SEASON.get(s, ARIQ_SEASON["Yoz"])
+	if ariq_water_mat == null:
+		return
+	ariq_water_mat.set_shader_parameter("fill", a["fill"])
+	ariq_water_mat.set_shader_parameter("ice", a["ice"])
+	ariq_bed_mat.set_shader_parameter("fill", a["fill"])
+	ariq_bed_mat.set_shader_parameter("leaves", a["leaves"])
+	ariq_bed_mat.set_shader_parameter("algae", a["algae"])
+
+
 ## tuproq chekka, bir tomonda beton labli ariq (suvi oqadi), ariq ustida taxta ko'prikchalar (33, 31).
 func _is_old_lane(e: int) -> bool:
 	return graph.e_rank[e] == 0 and graph.e_sw[e] == 0.0 and absf(graph.e_lw[e] - 2.45) < 0.01
@@ -3180,6 +3388,7 @@ func _tile_old_lanes(node: Node3D, k: String, td: Dictionary) -> void:
 	var verge := _Mesh.new()
 	var lip := _Mesh.new()
 	var water := _Mesh.new()
+	var bed := _Mesh.new()
 	var planks: Array = []
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(k) + 77
@@ -3215,11 +3424,13 @@ func _tile_old_lanes(node: Node3D, k: String, td: Dictionary) -> void:
 			verge.ribbon(line, hw, hw + 2.4, Y_ROAD - 0.02)
 			verge.ribbon(line, -hw - 2.4, lo - 0.14, Y_ROAD - 0.02)
 			verge.ribbon(line, hi + 0.14, -hw, Y_ROAD - 0.02)
-		water.ribbon(line, lo, hi, Y_ROAD - 0.06)
-		lip.ribbon(line, lo - 0.14, lo, Y_ROAD + 0.07)
-		lip.ribbon(line, hi, hi + 0.14, Y_ROAD + 0.07)
-		lip.wall(line, lo, Y_ROAD - 0.06, Y_ROAD + 0.07, true)
-		lip.wall(line, hi, Y_ROAD - 0.06, Y_ROAD + 0.07, false)
+		# tub maydon qatlamlaridan (Y_AREA..0.055) yuqorida, aks holda yer ostida qoladi
+		water.ribbon(line, lo, hi, Y_ROAD)
+		bed.ribbon(line, lo, hi, Y_ROAD - 0.025)
+		lip.ribbon(line, lo - 0.14, lo, Y_ROAD + 0.12)
+		lip.ribbon(line, hi, hi + 0.14, Y_ROAD + 0.12)
+		lip.wall(line, lo, Y_ROAD - 0.025, Y_ROAD + 0.12, true)
+		lip.wall(line, hi, Y_ROAD - 0.025, Y_ROAD + 0.12, false)
 		# taxta ko'prikchalar (darvozalar ro'parasida): har 9-16 m
 		var d := a0 + r.randf_range(3.0, 8.0)
 		while d < a1 - 2.0:
@@ -3228,10 +3439,11 @@ func _tile_old_lanes(node: Node3D, k: String, td: Dictionary) -> void:
 			var rt := Vector2(-dir.y, dir.x)
 			var c: Vector2 = (sp[0] as Vector2) + rt * sd * (hw + 0.8)
 			var bs := Basis(Vector3.UP, atan2(dir.x, dir.y) + r.randf_range(-0.08, 0.08))
-			planks.append(Transform3D(bs, Vector3(c.x, Y_ROAD + 0.1, c.y)))
+			planks.append(Transform3D(bs, Vector3(c.x, Y_ROAD + 0.155, c.y)))
 			d += r.randf_range(9.0, 16.0)
 	_add_mesh(node, verge.commit(), verge_mat, false)
-	_add_mesh(node, water.commit(), water_mat, false)
+	_add_mesh(node, water.commit(), ariq_water_mat, false)
+	_add_mesh(node, bed.commit(), ariq_bed_mat, false)
 	_add_mesh(node, lip.commit(), bank_mat, false)
 	_mm(node, planks, plank_mesh, StreetKit.mats()["wood"], true)
 
@@ -3244,6 +3456,7 @@ func _tile_street_ariqs(node: Node3D, k: String, td: Dictionary) -> void:
 		return
 	var lip := _Mesh.new()
 	var water := _Mesh.new()
+	var bed := _Mesh.new()
 	var planks: Array = []
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(k) + 913
@@ -3283,21 +3496,24 @@ func _tile_street_ariqs(node: Node3D, k: String, td: Dictionary) -> void:
 			for rl: PackedVector2Array in runs:
 				var lo := minf(sd * (o0 + 0.14), sd * (o0 + 0.5))
 				var hi := maxf(sd * (o0 + 0.14), sd * (o0 + 0.5))
-				water.ribbon(rl, lo, hi, Y_ROAD - 0.06)
-				lip.ribbon(rl, lo - 0.14, lo, Y_ROAD + 0.07)
-				lip.ribbon(rl, hi, hi + 0.14, Y_ROAD + 0.07)
-				lip.wall(rl, lo, Y_ROAD - 0.06, Y_ROAD + 0.07, true)
-				lip.wall(rl, hi, Y_ROAD - 0.06, Y_ROAD + 0.07, false)
+				# tub maydon qatlamlaridan (Y_AREA..0.055) yuqorida, aks holda yer ostida qoladi
+				water.ribbon(rl, lo, hi, Y_ROAD)
+				bed.ribbon(rl, lo, hi, Y_ROAD - 0.025)
+				lip.ribbon(rl, lo - 0.14, lo, Y_ROAD + 0.12)
+				lip.ribbon(rl, hi, hi + 0.14, Y_ROAD + 0.12)
+				lip.wall(rl, lo, Y_ROAD - 0.025, Y_ROAD + 0.12, true)
+				lip.wall(rl, hi, Y_ROAD - 0.025, Y_ROAD + 0.12, false)
 				if cls == 3 and rl.size() >= 4:
 					var i := r.randi_range(1, 4)
 					while i < rl.size() - 1:
 						var dir := (rl[i + 1] - rl[i]).normalized()
 						var rt := Vector2(-dir.y, dir.x)
 						var c: Vector2 = rl[i] + rt * sd * (o0 + 0.32)
-						planks.append(Transform3D(Basis(Vector3.UP, atan2(dir.x, dir.y) + r.randf_range(-0.08, 0.08)), Vector3(c.x, Y_ROAD + 0.1, c.y)))
+						planks.append(Transform3D(Basis(Vector3.UP, atan2(dir.x, dir.y) + r.randf_range(-0.08, 0.08)), Vector3(c.x, Y_ROAD + 0.155, c.y)))
 						i += r.randi_range(3, 6)
 	if not water.v.is_empty():
-		_add_mesh(node, water.commit(), water_mat, false)
+		_add_mesh(node, water.commit(), ariq_water_mat, false)
+		_add_mesh(node, bed.commit(), ariq_bed_mat, false)
 		_add_mesh(node, lip.commit(), bank_mat, false)
 		_mm(node, planks, plank_mesh, StreetKit.mats()["wood"], true)
 
@@ -3774,13 +3990,136 @@ func _at_campus_gate(p: Vector2) -> bool:
 	return false
 
 
+## POI ga yaqin binoning ko'cha tomondagi fasadi: [markaz, fasad bo'ylab o'q, tashqi normal, atrofdagi obblar] yoki [].
+func _facade_spot(pp: Vector2, rad: float, hmin: float, hmax: float, lmin: float, lmax: float, used: Dictionary) -> Array:
+	var best: Array = []
+	var bd := rad
+	var obbs: Array = []
+	for tx in range(floori((pp.x - rad) / TILE), floori((pp.x + rad) / TILE) + 1):
+		for tz in range(floori((pp.y - rad) / TILE), floori((pp.y + rad) / TILE) + 1):
+			for bi in doc["tiles"].get("%d,%d" % [tx, tz], {}).get("b", []):
+				var b: Array = doc["buildings"][bi]
+				var o: Array = b[6]
+				obbs.append(o)
+				var dd := 0.0 if _in_obbs(pp, [o], 0.0) else pp.distance_to(Vector2(o[0], o[1]))
+				var L := maxf(float(o[3]), float(o[4])); var W := minf(float(o[3]), float(o[4]))
+				if dd < bd and float(b[2]) >= hmin and float(b[2]) <= hmax and L >= lmin and L <= lmax and W >= 7.0 and not used.has(bi):
+					bd = dd; best = [bi, o]
+	if best.is_empty():
+		return []
+	var o: Array = best[1]
+	var c := Vector2(o[0], o[1])
+	var nr: Dictionary = graph.nearest_road(c, 80.0, 0)
+	if nr.is_empty():
+		return []
+	var to_r := Vector2(nr["point"]) - c
+	var a := float(o[2])
+	var ax := Vector2(cos(a), sin(a)); var ay := Vector2(-ax.y, ax.x)
+	var sides := [[ax, float(o[3]) * 0.5, float(o[4])], [-ax, float(o[3]) * 0.5, float(o[4])], [ay, float(o[4]) * 0.5, float(o[3])], [-ay, float(o[4]) * 0.5, float(o[3])]]
+	var pick: Array = []
+	for sd in sides:
+		if sd[2] >= 7.0 and (pick.is_empty() or (sd[0] as Vector2).dot(to_r) > (pick[0] as Vector2).dot(to_r)):
+			pick = sd
+	if pick.is_empty():
+		return []
+	var n: Vector2 = pick[0]
+	used[best[0]] = true
+	return [c + n * (float(pick[1]) + 0.02), Vector2(n.y, -n.x), n, obbs]
+
+
+## Poliklinika / klinika (350): POI ga eng yaqin bino fasadiga, ko'cha tomoniga kirish (ayvon, pandus, eshik, xoch).
+## Mahalla idorasi (351): mahalla POI atrofidagi past binoga ayvonli kirish, nom taxtasi, oldida bayroq.
+func _clinic_plan() -> void:
+	var used := {}
+	var choys: Array = []   # bir guzarda bitta choyxona
+	for poi in doc["pois"]:
+		var pp := Vector2(poi["p"][0], poi["p"][1])
+		if not HOUSE_KIT_AREA.has_point(pp) or not play_rect.has_point(pp):
+			continue
+		var nm := str(poi.get("name", "")).to_lower()
+		if poi["kind"] in ["clinic", "doctors", "hospital"]:
+			var f := _facade_spot(pp, 25.0, 3.5, 999.0, 8.0, 999.0, used)
+			if f.is_empty():
+				continue
+			var state := nm.contains("поликлиник") or nm.contains("poliklinika") or nm.contains("oilaviy") or nm.contains("семейн") or nm.contains("рмо")
+			_campus_add("mh/clinic", f[0], f[1], 1.0, Color(0.15, 0.55, 0.32) if state else Color(0.16, 0.4, 0.75))
+		elif (poi["kind"] == "neighbourhood" and nm.contains("mahalla")) or (poi["kind"] == "community_centre" and nm.contains("махал")):
+			var f := _facade_spot(pp, 110.0, 2.5, 9.0, 9.0, 35.0, used)
+			if f.is_empty():
+				continue
+			_campus_add("mh/mfy", f[0], f[1], 1.0, Color.WHITE)
+			var n: Vector2 = f[2]
+			for side: float in [3.8, -3.8]:
+				var q: Vector2 = f[0] + n * 4.5 + f[1] * side
+				var nq: Dictionary = graph.nearest_road(q, 30.0, 0)
+				var off_road: bool = nq.is_empty() or absf(float(nq["off"])) > graph.carriage_width(nq["edge"]) / 2.0 + graph.e_sw[nq["edge"]] + 1.0
+				if off_road and not _in_obbs(q, f[3], 1.0):
+					_campus_add("mh/flag", q, f[1], 1.0, Color(1, 1, 1, 0.5))
+					break
+			var near := false
+			for q: Vector2 in choys:
+				near = near or q.distance_to(f[0]) < 150.0
+			var cs := [] if near else _choy_spot(f[0], f[3])
+			if not cs.is_empty():
+				_campus_add("mh/choyxona", cs[0], cs[1], 1.0, Color(1, 1, 1, 0))
+				choys.append(f[0])
+
+
+func _off_road(q: Vector2, pad: float) -> bool:
+	var nq: Dictionary = graph.nearest_road(q, 30.0, 0)
+	return nq.is_empty() or absf(float(nq["off"])) > graph.carriage_width(nq["edge"]) / 2.0 + graph.e_sw[nq["edge"]] + pad
+
+
+## Guzar choyxonasi (353): mahalla idorasi yonida ko'chaga qaragan 15 x 11 m bo'sh joy (binolar, devorlar,
+## yo'l, boshqa qo'yilgan narsalardan xoli); [markaz, x o'qi] yoki [].
+func _choy_spot(c0: Vector2, obbs: Array) -> Array:
+	var segs: Array = []
+	for tx in range(floori((c0.x - 80.0) / TILE), floori((c0.x + 80.0) / TILE) + 1):
+		for tz in range(floori((c0.y - 80.0) / TILE), floori((c0.y + 80.0) / TILE) + 1):
+			for li in doc["tiles"].get("%d,%d" % [tx, tz], {}).get("l", []):
+				var l: Dictionary = doc["lines"][li]
+				if l["k"] in ["mwall", "wall", "fence"]:
+					var pts := P(l["pts"])
+					for i in pts.size() - 1:
+						if pts[i].distance_to(pts[i + 1]) < 80.0 and pts[i].distance_to(c0) < 120.0:
+							segs.append([pts[i], pts[i + 1]])
+	for r: float in [12.0, 18.0, 24.0, 30.0, 38.0, 46.0, 55.0]:
+		var n_a := int(TAU * r / 6.0)
+		for i in n_a:
+			var c: Vector2 = c0 + Vector2.from_angle(TAU * i / n_a) * r
+			var nr: Dictionary = graph.nearest_road(c, 25.0, 0)
+			if nr.is_empty():
+				continue
+			var fz: Vector2 = ((nr["point"] as Vector2) - c).normalized()
+			var ax := Vector2(fz.y, -fz.x)
+			var ok := true
+			for gx in 6:
+				for gz in 5:
+					var q: Vector2 = c + ax * (-7.5 + gx * 3.0) + fz * (-5.5 + gz * 2.75)
+					if not _off_road(q, 1.5) or _in_obbs(q, obbs, 1.0):
+						ok = false; break
+					for sg in segs:
+						if Geometry2D.get_closest_point_to_segment(q, sg[0], sg[1]).distance_to(q) < 1.2:
+							ok = false; break
+					for tc in _tree_clear:
+						if float(tc[1]) >= 1.5 and (tc[0] as Vector2).distance_to(q) < float(tc[1]) + 1.0:
+							ok = false; break
+					if not ok:
+						break
+				if not ok:
+					break
+			if ok:
+				return [c, ax]
+	return []
+
+
 func _campus_add(key: String, c: Vector2, ax: Vector2, s: float, col: Color) -> void:
 	var tk := tile_key(c)
 	if not _campus_spots.has(tk):
 		_campus_spots[tk] = []
 	var t := Transform3D(Basis(Vector3(ax.x, 0, ax.y) * s, Vector3.UP, Vector3(-ax.y, 0, ax.x) * s), Vector3(c.x, 0, c.y))
 	_campus_spots[tk].append([key, t, col])
-	var r: float = {"mh/pitch": 18.0, "mh/veranda": 4.5, "mh/flag": 1.5, "mh/cgate": 5.0}.get(key, 3.0) * s
+	var r: float = {"mh/pitch": 18.0, "mh/veranda": 4.5, "mh/flag": 1.5, "mh/cgate": 5.0, "mh/clinic": 4.0, "mh/mfy": 4.0, "mh/choyxona": 8.5}.get(key, 3.0) * s
 	_tree_clear.append([c, r])
 
 
@@ -3810,6 +4149,12 @@ func _tile_campus(node: Node3D, k: String) -> void:
 					faces.append_array(_box_faces(c + x2 * sx, ang, 0.6, 0.6, 2.6))
 			elif it[0] == "mh/flag":
 				faces.append_array(_box_faces(c, ang, 1.4, 1.4, 0.4))
+			elif it[0] == "mh/choyxona":   # oshxona, orqa devor, so'rilar
+				var x2 := Vector2(t.basis.x.x, t.basis.x.z)
+				var z2 := Vector2(t.basis.z.x, t.basis.z.z)
+				for bx: Array in [[-4.5, -3.3, 5.0, 3.4, 3.3], [2.5, -4.88, 9.0, 0.3, 3.3], [-4.4, 2.6, 2.4, 2.0, 0.85],
+						[0.0, 2.6, 2.4, 2.0, 0.85], [4.4, 2.6, 2.4, 2.0, 0.85], [4.4, -2.4, 2.4, 2.0, 0.85], [2.05, -4.4, 3.9, 0.7, 1.3]]:
+					faces.append_array(_box_faces(c + x2 * float(bx[0]) + z2 * float(bx[1]), ang, bx[2], bx[3], bx[4]))
 		else:
 			if props == null:
 				props = Props.new()

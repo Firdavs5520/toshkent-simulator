@@ -24,6 +24,8 @@ const ROWS := [
 	["anor", "ANOR · QO'QON\nDonasi qizil, narxi ham"],
 	["tarvuz", "TARVUZ · 2 kg dan\nTaroziga ishonmang, menga ishoning"],
 	["non", "NON · SOMSA\nSomsa tugadi. Non bor. Kayfiyat bor"],
+	["gosht", "MOL GO'SHTI · QO'Y GO'SHTI\nSuyagini ham hisoblab beraman"],
+	# 11 ta rasta bor (16 burchakdan janubiy 5 tasi bo'sh): pastdagilar faqat ROWS uzaysa chiqadi
 	["pomidor", "BODRING-POMIDOR\nSalatga hamma narsa shu yerda"],
 	["ziravor", "ZIRAVORLAR · zira, qalampir, zarchava\nOshga solsangiz, qo'shnilar keladi"],
 	["ziravor", "ZIRAVOR · KISHMISH · NOXAT\nHidiga pul olmayman"],
@@ -190,6 +192,10 @@ func _stall(p: Vector3, out: Vector3, row: Array) -> void:
 	_box(root, Vector3(0, 0.91, 0), Vector3(3.3, 0.02, 1.4), cloth)
 	if row[0] == "ziravor":
 		_spices(root)
+	elif row[0] == "gosht":
+		# qassob to'nkasi va peshtaxtada go'sht bo'laklari
+		_box(root, Vector3(0, 0.96, -0.3), Vector3(0.5, 0.1, 0.4), wood)
+		_pile(root, "gosht")
 	else:
 		_pile(root, String(row[0]))
 	_tarps.append(_tarp(root))
@@ -221,6 +227,8 @@ func _stall(p: Vector3, out: Vector3, row: Array) -> void:
 		sk.mesh = cm
 		sk.material_override = sack
 		sk.position = Vector3(_rng.randf_range(-1.6, 1.6), 0.35, -0.95 + _rng.randf_range(-0.2, 0.1))
+		if row[0] == "gosht" and absf(sk.position.x) < 0.9:
+			sk.position.x = 0.9 * signf(sk.position.x + 0.001) + sk.position.x * 0.5   # qassob turgan joyda qop bo'lmasin
 		sk.rotation = Vector3(_rng.randf_range(-0.2, 0.2), _rng.randf() * TAU, _rng.randf_range(-0.15, 0.15))
 		sk.visibility_range_end = 120.0
 		root.add_child(sk)
@@ -232,7 +240,7 @@ func _stall(p: Vector3, out: Vector3, row: Array) -> void:
 	board.modulate = Color(0.1, 0.1, 0.12)
 	board.outline_size = 0
 	board.position = Vector3(-1.2, 1.55, 0.72)
-	board.rotation = Vector3(0, PI, _rng.randf_range(-0.07, 0.07))   # xaridor tomonidan to'g'ri o'qilsin
+	board.rotation = Vector3(0, 0, _rng.randf_range(-0.07, 0.07))   # Label3D +Z ga qaraydi: xaridor (+Z) to'g'ri o'qiydi
 	board.width = 620
 	board.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var bg := StandardMaterial3D.new()
@@ -250,12 +258,15 @@ func _stall(p: Vector3, out: Vector3, row: Array) -> void:
 	var an: String = anims[_rng.randi() % anims.size()]
 	if an == "M_Point":
 		an = "M_HandRaise"
-	# ish harakati (ANI 1195, 1196): ziravorchi qoshiqda paketga soladi, qolganlar tarozida tortadi
-	var work := "O_Ziravor" if row[0] == "ziravor" else "O_Tarozi"
-	if _rng.randf() < 0.4:
+	# ish harakati (ANI 1195, 1196, 1194): ziravorchi qoshiqda paketga soladi, qassob chopadi, qolganlar tarozida tortadi
+	var work: String = {"ziravor": "O_Ziravor", "gosht": "O_Qassob"}.get(row[0], "O_Tarozi")
+	if _rng.randf() < (0.7 if work == "O_Qassob" else 0.4):
 		an = work
 	if work == "O_Ziravor":
 		Humanoid.prop(n, "scoop", true)
+	elif work == "O_Qassob":
+		Humanoid.prop(n, "cleaver", true)
+		n.position = Vector3(0, 0, -0.78)   # chopqi to'nkaga yetsin
 	Humanoid.play(n, an)
 	people.append({"node": n, "anims": [an, "M_Wave", "M_Count", "O_Chaqir", work], "lines": SELLER_LINES, "who": "Sotuvchi", "bubble": null, "t": _rng.randf_range(2, 9), "said": 0.0})
 	stalls.append({"root": root, "kind": String(row[0]), "seller": n})
@@ -334,6 +345,7 @@ const GOODS := {
 	"qovun": ["Qovun", "donasi", 18000, 30.0, 0.0], "tarvuz": ["Tarvuz", "donasi", 22000, 30.0, 5.0],
 	"anor": ["Anor", "kilosi", 25000, 15.0, 5.0], "pomidor": ["Pomidor", "kilosi", 12000, 10.0, 0.0],
 	"non": ["Patir non", "donasi", 6000, 20.0, 0.0], "ziravor": ["Osh ziravori", "100 grami", 9000, 0.0, 0.0],
+	"gosht": ["Mol go'shti", "kilosi", 95000, 25.0, 5.0],
 }
 const HAGGLE_OK := ["Mayli, siz uchun %s!", "Bo'pti, %s, faqat boshqalarga aytmang!", "Xo'p, %s. Baraka bersin!"]
 const HAGGLE_NO := ["Arzon bo'lmaydi, uka, o'zim zo'rg'a olib kelyapman.", "Bu narxda hech kim bermaydi, aylanib keling!",
@@ -481,6 +493,12 @@ func _pile(parent: Node3D, kind: String) -> void:
 			mesh.height = 0.07
 			col = Color(0.78, 0.52, 0.24)
 			count = 18
+		"gosht":
+			mesh.radius = 0.09
+			mesh.height = 0.16
+			col = Color(0.5, 0.09, 0.08)
+			sc = Vector3(1.5, 0.75, 0.9)
+			count = 14
 	mesh.radial_segments = 12
 	mesh.rings = 6
 	var mt := StandardMaterial3D.new()

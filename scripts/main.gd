@@ -255,6 +255,8 @@ func _boot() -> void:
 	add_child(traffic)
 	traffic.setup(city, self, float(settings.data["traffic"]))
 	await _frames(1)   # Windows "javob bermayapti" demasin
+	# fasl almashsa world_life peds.reseason() chaqiradi: odamlar uzoqda qayta paydo bo'lganda kiyim almashtiradi
+	Humanoid.season = WorldLife.season_of(int(state.day))
 	peds = OsmPeds.new() if real_map else Peds.new()
 	add_child(peds)
 	peds.setup(city, self, int(140 * float(settings.data["traffic"])))
@@ -408,6 +410,9 @@ func _boot() -> void:
 	elif "--animshots" in args:
 		await load("res://tools/anim/dxm_anim_shots.gd").run(self)
 		get_tree().quit()
+	elif "--bazaarshots" in args:
+		await load("res://tools/qa/bazaar_shots.gd").run(self)
+		get_tree().quit()
 	elif "--flowshots" in args:
 		await load("res://tools/qa/service_flow_shots.gd").run(self)
 		get_tree().quit()
@@ -437,6 +442,8 @@ func _boot() -> void:
 		_person_shots()
 	elif "--crowdshots" in args:
 		_crowd_shots()
+	elif "--familyshots" in args:
+		_family_shots()
 	elif "--charshots" in args:
 		_char_shots()
 	elif "--lookshots" in args:
@@ -2500,7 +2507,7 @@ func _camera(delta: float) -> void:
 		var ci := bsr.riding.find_child("cam_inside", true, false) as Node3D
 		if ci != null:
 			cam.global_transform = ci.global_transform
-			cam.rotate_object_local(Vector3.UP, _in_yaw)
+			cam.rotate_object_local(Vector3.UP, PI + _in_yaw)   # cam_inside orqaga qaragan: yo'lovchi oldinga qaraydi
 			cam.rotate_object_local(Vector3.RIGHT, _in_pitch)
 			cam.fov = 70.0
 			return
@@ -4162,6 +4169,10 @@ func _bus_test() -> void:
 		cam.look_at(door.global_position + Vector3(0, 1.0, 0), Vector3.UP)
 		await get_tree().create_timer(0.3).timeout
 		await _shot("/tmp/bus_1_bekat.png")
+	var pax := 0
+	for sn in bus.find_children("seat_*", "", true, false):
+		pax += sn.get_child_count()
+	print("BUSTEST pax ", pax, " seats ", bus.find_children("seat_*", "", true, false).size(), " names ", bus.find_children("seat*", "", true, false).slice(0, 3).map(func(x): return x.name))
 	print("BUSTEST door prompt: ", transport.prompt(foot.global_position))
 	var m0 := int(state.money)
 	print("BUSTEST board ", transport.interact(), " riding=", bs.riding != null, " pay_due ", transport._rb_pay, " prompt: ", transport.prompt(foot.global_position))
@@ -4171,6 +4182,13 @@ func _bus_test() -> void:
 		free_cam = false
 		await get_tree().create_timer(1.5).timeout
 		await _shot("/tmp/bus_2_ichida.png")
+		free_cam = true
+		var ci := bus.find_child("cam_inside", true, false) as Node3D
+		cam.global_transform = ci.global_transform
+		cam.rotate_object_local(Vector3.UP, -0.6)
+		await get_tree().create_timer(0.3).timeout
+		await _shot("/tmp/bus_2b_orqa.png")
+		free_cam = false
 	Engine.time_scale = 4.0
 	var alighted := [false, ""]
 	bs.player_alighted.connect(func(_p, nm): alighted[0] = true; alighted[1] = nm)
@@ -5203,6 +5221,54 @@ func _crowd_shots() -> void:
 	print("CROWD ok")
 	get_tree().quit()
 
+## Kechki oila tekshiruvi (--familyshots --osm): bola kattaning ortidan yuradimi, rasm /tmp/family_N.png.
+func _family_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 18.5
+	_update_env(true)
+	_exit_car()
+	await get_tree().create_timer(2.0).timeout
+	if not peds.has_method("_family"):
+		print("FAMILY skip (osm emas)")
+		get_tree().quit()
+		return
+	var kid: Dictionary = {}
+	for p in peds.peds:
+		if p.get("kid", false):
+			kid = p
+			break
+	if kid.is_empty():   # bola chiqmagan bo'lsa birini bolaga aylantiramiz
+		kid = peds.peds[0]
+		kid["kid"] = true
+	var best := -1
+	var bd := 1e9
+	for i in peds.peds.size():
+		var q: Dictionary = peds.peds[i]
+		if q != kid and int(q.get("age", 1)) != 0 and q["st"] == "walk":
+			var d: float = peds.ped_pos(q).distance_to(foot.position)
+			if d < bd:
+				bd = d
+				best = i
+	kid["follow"] = best
+	peds.peds[best]["led"] = true
+	kid["follow_new"] = true
+	peds._follow(kid)
+	free_cam = true
+	foot.visible = false
+	hud.visible = false
+	for k in 3:
+		await get_tree().create_timer(1.5).timeout
+		var q: Dictionary = peds.peds[best]
+		var a: Vector3 = peds.ped_pos(q)
+		var f: Vector3 = (peds.ped_pos(kid) - a)
+		cam.position = a + Vector3(f.z, 0, -f.x).normalized() * 3.5 + Vector3(0, 1.6, 0)
+		cam.look_at(a + Vector3(0, 0.9, 0), Vector3.UP)
+		hud.visible = false
+		await _shot("/tmp/family_%d.png" % k)
+		print("FAMILY k=%d gap=%.2f follow=%s" % [k, f.length(), kid.has("follow")])
+	get_tree().quit()
+
 ## Yangi odam modeli tekshiruvi.
 func _person_shots() -> void:
 	start_game(3, true)
@@ -6020,6 +6086,17 @@ func _flow_test() -> bool:
 	print("INTERTEST flow gym after_pay=", gst, " paid=", m0 - state.money, " muscle ", mu0, "->", state.hero["body"]["muscle"], " stage='", interiors.flow.svc.get("stage", ""), "'")
 	ok = ok and gst == "paid" and float(state.hero["body"]["muscle"]) > mu0 and m0 - state.money == econ.price(60000)
 	interiors.leave_now()
+	# qiz qahramon: ayol tanasi, ot dumi, kurtka bilan quriladi
+	var fh: Dictionary = HeroS.default_hero()
+	HeroS.set_sex(fh, 1)
+	fh["hair"] = "ot_dumi"
+	fh["top"] = "kurtka"
+	var t0 := Time.get_ticks_msec()
+	foot.set_hero(fh)
+	var parts: Dictionary = foot.model.get_meta("hero_parts", {}) if foot.model else {}
+	var fem_ok := parts.has("top") and parts.has("hair") and parts.has("cards")
+	print("INTERTEST flow female parts=", parts.keys(), " build_ms=", Time.get_ticks_msec() - t0, " ota=", fh["ota"])
+	ok = ok and fem_ok
 	state.hero = hero0
 	foot.set_hero(hero0)
 	return ok

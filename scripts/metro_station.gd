@@ -299,11 +299,23 @@ func _ride(a: Vector3, b: Vector3, next: String) -> void:
 	f.position = I.origin + a
 	f.facing = 0.0 if b.z > a.z else PI
 	f.model.rotation.y = f.facing
-	Humanoid.play(f.model, "Idle")
+	# o'ng qo'l eskalator tutqichida (ANI 1151 klip), bo'lmasa oddiy turish
+	Humanoid.play(f.model, "O_Eskalator" if Humanoid.has_anim(f.model, "O_Eskalator") else "Idle")
 	f.reset_physics_interpolation()
+	# o'ng tomonda oldinda turgan 1-2 kishi ham tutqichni ushlab tushadi/chiqadi
+	var dz: float = signf(b.z - a.z)
+	for k in 1 + _rng.randi() % 2:
+		var off := Vector3(0, 0, dz * (1.6 + 1.4 * k))
+		var m: Node3D = I._npc(a + off, f.facing, "O_Eskalator")
+		var tn := m.create_tween()
+		tn.tween_property(m, "position", b + off, 0.3 if I.instant else 9.0)
+		tn.tween_callback(func(): Humanoid.play(m, "Walk"))
+		tn.tween_property(m, "position", b + off * 4.0, 0.2 if I.instant else 4.0)
+		tn.tween_callback(m.queue_free)
 	var tw := create_tween()
 	tw.tween_property(f, "position", I.origin + b, 0.3 if I.instant else 9.0)
 	tw.tween_callback(func():
+		Humanoid.play(f.model, "Idle")
 		I.lock = false
 		stage = next)
 

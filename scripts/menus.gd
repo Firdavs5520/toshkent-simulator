@@ -3328,8 +3328,12 @@ func _fit_cam() -> void:
 ## Sartarosh: Ko'zgu qahramonining turmagi va soqolini o'zgartirish (pullik, darhol ko'rinadi).
 func _barber_styles(vb: Control) -> void:
 	var st = main.state
-	preload("res://scripts/hero_mesh.gd").warm_hair(Hero.HAIRS.map(func(a): return a[0]))
-	for part in [["hair", Hero.HAIRS, "Yangi turmak", 60000], ["beard", Hero.BEARDS, "Soqol shakli", 40000]]:
+	var hs: Array = Hero.hairs(st.hero)
+	preload("res://scripts/hero_mesh.gd").warm_hair(hs.map(func(a): return a[0]), int(st.hero.get("sex", 0)) == 1)
+	var parts := [["hair", hs, "Yangi turmak", 60000]]
+	if int(st.hero.get("sex", 0)) == 0:
+		parts.append(["beard", Hero.BEARDS, "Soqol shakli", 40000])
+	for part in parts:
 		var k: String = part[0]
 		var items: Array = part[1]
 		var price: int = main.econ.price(part[3])

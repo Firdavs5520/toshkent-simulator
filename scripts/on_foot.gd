@@ -35,6 +35,7 @@ func _ready() -> void:
 ## Qahramonni o'rnatadi va modelni qayta quradi (yangi o'yin, Ko'zgu, yuklash).
 func set_hero(h: Dictionary) -> void:
 	hero = Hero.sanitize(h) if not h.is_empty() else {}
+	preload("res://scripts/lang.gd").female = int(hero.get("sex", 0)) == 1
 	set_look(_look[0], _look[1], _look[2], _look[3], _look[4], _look[5])
 
 ## Tashqi ko'rinish: kiyim ranglari, bosh kiyim ("doppi", "kepka" yoki ""), soch uzunligi 0..1, soqol.

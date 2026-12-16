@@ -912,14 +912,334 @@ def m_campus_gate():
     return m
 
 
+def m_clinic():
+    """Polyclinic / clinic entrance (350), set against a facade: porch with steps, wheelchair ramp with
+    handrails, glass double door in an aluminium frame, flat canopy on two posts with a coloured fascia
+    (instance colour: green = state polyclinic, blue = private clinic) with white lettering strokes, and a
+    lit cross sign on top. Origin = wall face at ground, x along the wall, +z = outward."""
+    m = Mod("clinic")
+    ST = (0.82, 0.8, 0.76, 0)
+    W = (0.96, 0.96, 0.95, 0)
+    m.box(-2.3, 0.0, 0.0, 2.2, 0.3, 1.8, "steps", ST, skip=("bottom", "back"))
+    m.box(-1.4, 0.0, 1.8, 1.0, 0.2, 2.15, "steps", ST, skip=("bottom", "back"))
+    m.box(-1.4, 0.0, 2.15, 1.0, 0.1, 2.5, "steps", ST, skip=("bottom", "back"))
+    # ramp along +x side, going out from the porch edge to the ground
+    rz0, rz1, ry = 0.2, 4.2, 0.3
+    m.quad((2.2, ry, rz0), (2.2, 0.01, rz1), (3.3, 0.01, rz1), (3.3, ry, rz0), "steps", ST)
+    m.quad((3.3, ry, rz0), (3.3, 0.01, rz1), (3.3, 0.0, rz1), (3.3, 0.0, rz0), "steps", ST)
+    m.quad((3.3, 0.0, rz0), (3.3, ry, rz0), (2.2, ry, rz0), (2.2, 0.0, rz0), "steps", ST)
+    for x in (2.25, 3.25):
+        for z in (0.4, 2.2, 4.0):
+            y0 = ry * (1 - (z - rz0) / (rz1 - rz0))
+            m.box(x - 0.02, y0, z - 0.02, x + 0.02, y0 + 0.9, z + 0.02, "aluminium", (0.8, 0.8, 0.8, 0), skip=("bottom",))
+        a, b = (x, ry + 0.9, rz0), (x, 0.9, rz1)
+        m.quad((x - 0.025, a[1], a[2]), (x - 0.025, b[1], b[2]), (x + 0.025, b[1] + 0.04, b[2]), (x + 0.025, a[1] + 0.04, a[2]), "aluminium", (0.8, 0.8, 0.8, 0))
+        m.quad((x + 0.025, a[1] + 0.04, a[2]), (x + 0.025, b[1] + 0.04, b[2]), (x - 0.025, b[1], b[2]), (x - 0.025, a[1], a[2]), "aluminium", (0.8, 0.8, 0.8, 0))
+    # glass double door with frame + transom
+    AL = (0.75, 0.76, 0.76, 0)
+    m.box(-0.95, 0.3, 0.0, 0.95, 2.75, 0.05, "aluminium", AL, skip=("back",))
+    m.glass(-0.85, 0.35, -0.03, 2.3, 0.06, kind=kit.GLASS_SHOP, seed=0.3)
+    m.glass(0.03, 0.35, 0.85, 2.3, 0.06, kind=kit.GLASS_SHOP, seed=0.7)
+    m.glass(-0.85, 2.38, 0.85, 2.68, 0.06, kind=kit.GLASS_SHOP, seed=0.5)
+    for x in (-0.12, 0.12):
+        m.box(x - 0.015, 1.0, 0.06, x + 0.015, 1.5, 0.1, "aluminium", (0.9, 0.9, 0.9, 0))
+    # canopy
+    m.box(-2.6, 2.8, 0.0, 2.6, 2.95, 2.45, "enamel", W, skip=("back",))
+    m.box(-2.6, 2.6, 2.45, 2.6, 2.98, 2.5, "enamel", PAINT)
+    for k in range(9):
+        x0 = -1.6 + k * 0.36
+        m.poly([(x0, 2.7, 2.505), (x0 + 0.24, 2.7, 2.505), (x0 + 0.24, 2.88, 2.505), (x0, 2.88, 2.505)], "plastic_white", W)
+    for x in (-2.45, 2.45):
+        m.cyl(x, 0.3 if abs(x) < 2.3 else 0.0, 2.8, 2.25, 0.07, "enamel", W, seg=8)
+    # cross sign on the canopy, both faces lit (lamp glass)
+    m.box(-2.35, 2.95, 1.0, -1.65, 3.65, 1.12, "enamel", W)
+    for z, sg in ((1.125, 1), (0.995, -1)):
+        for (x0, y0, x1, y1) in ((-2.1, 3.06, -1.9, 3.54), (-2.24, 3.2, -1.76, 3.4)):
+            q = [(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)]
+            m.poly(q if sg > 0 else q[::-1], "enamel", (0.1, 0.65, 0.3, 0))
+    return m
+
+
+def m_mfy():
+    """Mahalla fuqarolar yig'ini (mahalla office, 351) front, set against a facade: stepped porch, ayvon on
+    two carved octagonal wooden columns with a tile frieze, carved double wooden door, blue name plate with
+    a gold frame and emblem above it, a notice board and a bench. Origin = wall face at ground, +z = out."""
+    m = Mod("mfy")
+    ST = (0.84, 0.82, 0.78, 0)
+    WD = (0.62, 0.42, 0.26, 0)
+    m.box(-2.6, 0.0, 0.0, 2.6, 0.25, 2.1, "steps", ST, skip=("bottom", "back"))
+    m.box(-1.2, 0.0, 2.1, 1.2, 0.12, 2.45, "steps", ST, skip=("bottom", "back"))
+    for x in (-2.25, 2.25):
+        m.box(x - 0.2, 0.25, 1.75, x + 0.2, 0.45, 2.15, "marble", (0.9, 0.88, 0.84, 0), skip=("bottom",))   # stone base
+        m.cyl(x, 0.45, 3.0, 1.95, 0.13, "paint_brown", WD, seg=8)
+        for y in (0.9, 1.6, 2.3):     # carved rings
+            m.cyl(x, y, y + 0.06, 1.95, 0.155, "paint_brown", (0.5, 0.33, 0.2, 0), seg=8)
+        m.box(x - 0.25, 3.0, 1.7, x + 0.25, 3.12, 2.2, "paint_brown", WD)                     # capital
+    m.box(-2.8, 3.12, 0.0, 2.8, 3.32, 2.35, "plaster", (0.95, 0.94, 0.9, 0), skip=("back",))     # ayvon roof
+    m.box(-2.85, 3.32, -0.02, 2.85, 3.4, 2.4, "steps", ST, skip=("back",))
+    TC = [(0.1, 0.45, 0.7, 0), (0.15, 0.65, 0.7, 0)]
+    for k in range(18):       # tile frieze on the ayvon front
+        x0 = -2.7 + k * 0.3
+        c = TC[k % 2]
+        q = [(x0 + 0.15, 3.14, 2.356), (x0 + 0.29, 3.22, 2.356), (x0 + 0.15, 3.30, 2.356), (x0 + 0.01, 3.22, 2.356)]
+        m.poly(q, "glazed", c)
+    # carved double door
+    m.box(-0.85, 0.25, 0.0, 0.85, 2.55, 0.06, "paint_brown", (0.45, 0.3, 0.18, 0), skip=("back",))
+    for x0 in (-0.78, 0.03):
+        for (y0, y1) in ((0.35, 1.25), (1.35, 2.45)):
+            m.box(x0 + 0.08, y0, 0.06, x0 + 0.67, y1, 0.09, "paint_brown", WD)
+            m.box(x0 + 0.2, y0 + 0.12, 0.09, x0 + 0.55, y1 - 0.12, 0.105, "paint_brown", (0.55, 0.37, 0.22, 0))
+    m.box(-0.05, 1.1, 0.09, 0.05, 1.4, 0.13, "gold", (1, 0.85, 0.5, 0))
+    # name plate above the door
+    m.box(-1.5, 2.62, 0.0, 1.5, 3.08, 0.05, "gold", (1, 0.85, 0.5, 0), skip=("back",))
+    m.poly([(-1.44, 2.67, 0.052), (1.44, 2.67, 0.052), (1.44, 3.03, 0.052), (-1.44, 3.03, 0.052)], "enamel", (0.08, 0.3, 0.62, 0))
+    m.cyl(-1.18, 2.68, 3.02, 0.053, 0.0, "gold", (1, 0.85, 0.5, 0), seg=10, caps=False)
+    seg = 12
+    m.poly([(-1.18 + 0.15 * math.cos(math.tau * i / seg), 2.85 + 0.15 * math.sin(math.tau * i / seg), 0.056) for i in range(seg)], "gold", (1, 0.85, 0.5, 0))
+    for k in range(7):
+        x0 = -0.9 + k * 0.33
+        m.poly([(x0, 2.78, 0.056), (x0 + 0.24, 2.78, 0.056), (x0 + 0.24, 2.92, 0.056), (x0, 2.92, 0.056)], "plastic_white", (0.96, 0.96, 0.94, 0))
+    # notice board left, bench right
+    m.box(-2.3, 1.0, 0.0, -1.3, 1.8, 0.06, "paint_brown", (0.5, 0.35, 0.22, 0), skip=("back",))
+    m.box(-2.24, 1.06, 0.06, -1.36, 1.74, 0.07, "plaster", (0.75, 0.62, 0.45, 0))
+    for (x0, y0, w, h) in ((-2.18, 1.4, 0.25, 0.3), (-1.88, 1.48, 0.22, 0.22), (-1.6, 1.12, 0.2, 0.28), (-2.1, 1.1, 0.3, 0.22)):
+        m.poly([(x0, y0, 0.075), (x0 + w, y0, 0.075), (x0 + w, y0 + h, 0.075), (x0, y0 + h, 0.075)], "plastic_white", (0.95, 0.95, 0.92, 0))
+    for x in (1.3, 2.2):
+        m.box(x - 0.05, 0.25, 0.3, x + 0.05, 0.68, 0.7, "rail_steel", (0.3, 0.32, 0.3, 0), skip=("bottom",))
+    m.box(1.15, 0.68, 0.28, 2.35, 0.73, 0.72, "paint_brown", WD)
+    m.box(1.15, 0.73, 0.28, 2.35, 1.15, 0.33, "paint_brown", WD)
+    return m
+
+
+def _lathe(m, cx, cz, y, prof, mat, col, seg=16):
+    """Surface of revolution from (radius, height) pairs, bottom to top; outward faces."""
+    rings = [[(cx + r * math.cos(math.tau * i / seg), y + hh, cz + r * math.sin(math.tau * i / seg)) for i in range(seg)] for (r, hh) in prof]
+    for k in range(len(rings) - 1):
+        A, B = rings[k], rings[k + 1]
+        for i in range(seg):
+            j = (i + 1) % seg
+            if prof[k + 1][0] < 1e-4:
+                m.poly([A[j], A[i], B[i]], mat, col)
+            else:
+                m.poly([A[j], A[i], B[i], B[j]], mat, col)
+
+
+def _arch_win(m, x0, x1, y0, y1, z, out):
+    """Pointed-arch window on a wall face at z (out = +1 faces +z, -1 faces -z): brick frame + glass."""
+    w = x1 - x0
+    xm = (x0 + x1) / 2
+    gl = kit.GLASS_WIN
+    m.glass(x0 + 0.08, y0, x1 - 0.08, y1, z + out * 0.02, kind=gl, seed=(x0 * 7.1) % 1) if out > 0 else None
+    pts = [(x0, y1, z + out * 0.04), (xm, y1 + w * 0.7, z + out * 0.04), (x1, y1, z + out * 0.04)]
+    m.poly(pts if out > 0 else pts[::-1], "glazed", (0.15, 0.55, 0.65, 0))
+    for xx in (x0 - 0.08, x1):
+        m.box(xx, y0 - 0.1, z - 0.02 if out > 0 else z - 0.06, xx + 0.08, y1, z + 0.06 if out > 0 else z + 0.02, "brick", (0.9, 0.82, 0.72, 0))
+    m.box(x0 - 0.12, y0 - 0.16, z - 0.02 if out > 0 else z - 0.08, x1 + 0.12, y0 - 0.04, z + 0.08 if out > 0 else z + 0.02, "steps", (0.86, 0.84, 0.8, 0))
+
+
+def m_masjid():
+    """Small mahalla mosque (352), modelled from scratch: stone plinth, buff brick prayer hall with
+    pointed-arch windows and a carved door, a turquoise dome on a drum with a gold crescent, a front ayvon on
+    six carved wooden columns with a tile frieze, a brick minaret with tile bands, a gallery and a lantern
+    dome, and a whitewashed tahoratxona (ablution house) with a row of taps. Footprint 16 x 12 m,
+    x = long axis, +z = front (street)."""
+    m = Mod("masjid")
+    BR = (0.95, 0.88, 0.78, 0)
+    ST = (0.84, 0.82, 0.78, 0)
+    TQ = (0.12, 0.58, 0.64, 0)
+    BL = (0.1, 0.32, 0.65, 0)
+    GD = (1, 0.85, 0.5, 0)
+    WD = (0.62, 0.42, 0.26, 0)
+    m.box(-8.0, 0.0, -6.0, 8.0, 0.45, 6.0, "steps", ST, skip=("bottom",))
+    m.box(-2.0, 0.0, 6.0, 2.0, 0.25, 6.5, "steps", ST, skip=("bottom",))
+    Y = 0.45
+    # prayer hall x -5..5, z -5.5..1.5, walls to 6.2 with a brick cornice
+    m.box(-5.0, Y, -5.5, 5.0, 6.2, 1.5, "brick", BR, skip=("bottom",))
+    m.box(-5.15, 6.2, -5.65, 5.15, 6.45, 1.65, "steps", ST)
+    for k in range(34):       # tile band under the cornice, front face
+        x0 = -4.95 + k * 0.29
+        m.poly([(x0, 5.85, 1.505), (x0 + 0.22, 5.85, 1.505), (x0 + 0.22, 6.1, 1.505), (x0, 6.1, 1.505)], "glazed", TQ if k % 2 else BL)
+    for x in (-3.6, -2.0, 2.0, 3.6):
+        _arch_win(m, x - 0.45, x + 0.45, 1.6, 3.6, 1.5, 1)
+    for z in (-3.8, -1.0):
+        for sx in (-1, 1):       # side windows (glass only on front-facing helper; sides get frames + tiles)
+            xw = 5.0 * sx
+            m.box(xw - 0.04 if sx > 0 else xw - 0.02, 1.6, z - 0.45, xw + 0.02 if sx > 0 else xw + 0.04, 3.6, z + 0.45, "glazed", (0.1, 0.18, 0.25, 0))
+    # carved door
+    m.box(-0.9, Y, 1.5, 0.9, 3.0, 1.56, "paint_brown", (0.45, 0.3, 0.18, 0), skip=("back",))
+    for x0 in (-0.82, 0.04):
+        for (y0, y1) in ((0.6, 1.6), (1.75, 2.85)):
+            m.box(x0 + 0.08, y0, 1.56, x0 + 0.7, y1, 1.6, "paint_brown", WD)
+    m.poly([(-1.1, 3.0, 1.57), (0.0, 3.7, 1.57), (1.1, 3.0, 1.57)], "glazed", TQ)
+    # drum + dome + crescent
+    m.cyl(0.0, 6.45, 7.6, -2.0, 3.0, "brick", BR, seg=16, caps=False)
+    for i in range(8):       # drum windows
+        a = math.tau * (i + 0.5) / 8
+        cxw, czw = 3.02 * math.cos(a), -2.0 + 3.02 * math.sin(a)
+        tx, tz = -math.sin(a) * 0.25, math.cos(a) * 0.25
+        m.poly([(cxw - tx, 6.7, czw - tz), (cxw + tx, 6.7, czw + tz), (cxw + tx, 7.35, czw + tz), (cxw - tx, 7.35, czw - tz)][::-1], "glazed", (0.1, 0.18, 0.25, 0))
+    m.cyl(0.0, 7.6, 7.8, -2.0, 3.15, "steps", ST, seg=16)
+    _lathe(m, 0.0, -2.0, 7.8, [(3.05, 0), (3.1, 0.7), (2.9, 1.5), (2.45, 2.2), (1.75, 2.75), (0.9, 3.1), (0.0, 3.25)], "glazed", TQ)
+    m.cyl(0.0, 11.0, 11.8, -2.0, 0.05, "gold", GD, seg=6)
+    m.cyl(0.0, 11.2, 11.38, -2.0, 0.14, "gold", GD, seg=8)
+    for sg in (1, -1):        # crescent, both faces
+        seg = 8
+        outer = [(0.32 * math.cos(-math.pi / 2 + math.pi * i / seg) , 12.05 + 0.32 * math.sin(-math.pi / 2 + math.pi * i / seg)) for i in range(seg + 1)]
+        inner = [(0.12 + 0.26 * math.cos(-math.pi / 2 + math.pi * i / seg), 12.05 + 0.26 * math.sin(-math.pi / 2 + math.pi * i / seg)) for i in range(seg + 1)]
+        for i in range(seg):
+            q = [(outer[i][0], outer[i][1], -2.0 + sg * 0.01), (outer[i + 1][0], outer[i + 1][1], -2.0 + sg * 0.01), (inner[i + 1][0], inner[i + 1][1], -2.0 + sg * 0.01), (inner[i][0], inner[i][1], -2.0 + sg * 0.01)]
+            m.poly(q if sg > 0 else q[::-1], "gold", GD)
+            m.poly(q[::-1] if sg > 0 else q, "gold", GD)
+    # front ayvon z 1.5..5.6 on six carved columns
+    for x in (-4.6, -2.75, -0.92, 0.92, 2.75, 4.6):
+        m.box(x - 0.2, Y, 5.0, x + 0.2, Y + 0.25, 5.4, "marble", (0.9, 0.88, 0.84, 0), skip=("bottom",))
+        m.cyl(x, Y + 0.25, 4.6, 5.2, 0.14, "paint_brown", WD, seg=8)
+        for y in (1.4, 2.4, 3.4):
+            m.cyl(x, y, y + 0.07, 5.2, 0.17, "paint_brown", (0.5, 0.33, 0.2, 0), seg=8)
+        m.box(x - 0.28, 4.6, 4.95, x + 0.28, 4.75, 5.45, "paint_brown", WD)
+    m.box(-5.1, 4.75, 1.5, 5.1, 5.05, 5.7, "plaster", (0.95, 0.94, 0.9, 0), skip=("back",))
+    m.box(-5.15, 5.05, 1.5, 5.15, 5.15, 5.75, "steps", ST, skip=("back",))
+    for k in range(34):
+        x0 = -5.0 + k * 0.295
+        m.poly([(x0 + 0.15, 4.78, 5.705), (x0 + 0.29, 4.9, 5.705), (x0 + 0.15, 5.02, 5.705), (x0 + 0.01, 4.9, 5.705)], "glazed", TQ if k % 2 else BL)
+    m.poly([(-5.0, 4.749, 1.5), (5.0, 4.749, 1.5), (5.0, 4.749, 5.6), (-5.0, 4.749, 5.6)][::-1], "wood_boards", (0.7, 0.5, 0.32, 0))   # ceiling
+    # minaret at the front right corner
+    mx, mz = 6.6, 4.4
+    m.box(mx - 1.1, Y, mz - 1.1, mx + 1.1, 3.4, mz + 1.1, "brick", BR, skip=("bottom",))
+    m.box(mx - 1.2, 3.4, mz - 1.2, mx + 1.2, 3.6, mz + 1.2, "steps", ST)
+    _lathe(m, mx, mz, 3.6, [(0.95, 0), (0.85, 8.4)], "brick", BR, seg=12)
+    for yb in (6.0, 9.2):
+        _lathe(m, mx, mz, yb, [(0.92, 0), (0.9, 0.5)], "glazed", TQ, seg=12)
+    m.cyl(mx, 12.0, 12.35, mz, 1.35, "steps", ST, seg=12)
+    for i in range(12):       # gallery railing posts
+        a = math.tau * i / 12
+        px, pz = mx + 1.28 * math.cos(a), mz + 1.28 * math.sin(a)
+        m.box(px - 0.03, 12.35, pz - 0.03, px + 0.03, 13.0, pz + 0.03, "rail_steel", (0.85, 0.85, 0.82, 0))
+    _lathe(m, mx, mz, 12.97, [(1.33, 0), (1.33, 0.06)], "rail_steel", (0.85, 0.85, 0.82, 0), seg=12)
+    _lathe(m, mx, mz, 12.35, [(0.75, 0), (0.75, 1.7)], "glazed", (0.12, 0.2, 0.28, 0), seg=12)
+    m.cyl(mx, 14.05, 14.2, mz, 0.95, "steps", ST, seg=12)
+    _lathe(m, mx, mz, 14.2, [(0.85, 0), (0.8, 0.5), (0.55, 0.95), (0.0, 1.2)], "glazed", TQ, seg=12)
+    m.cyl(mx, 15.35, 16.1, mz, 0.04, "gold", GD, seg=6)
+    m.cyl(mx, 15.6, 15.75, mz, 0.11, "gold", GD, seg=8)
+    # tahoratxona at the back left, door + taps on its front
+    W = (0.96, 0.95, 0.92, 0)
+    m.box(-7.9, Y, -5.9, -5.4, 3.1, -2.0, "plaster", W, skip=("bottom",))
+    m.box(-8.0, 3.1, -6.0, -5.3, 3.25, -1.8, "steps", ST)
+    m.box(-7.35, Y, -2.0, -6.45, 2.5, -1.96, "door_steel", (0.2, 0.42, 0.36, 0), skip=("back",))
+    m.box(-7.9, 0.8, -1.98, -5.45, 0.95, -1.7, "marble", (0.9, 0.88, 0.84, 0))    # basin ledge
+    for x in (-7.6, -7.0, -6.4, -5.8):
+        m.box(x - 0.02, 1.25, -2.0, x + 0.02, 1.32, -1.82, "aluminium", (0.8, 0.8, 0.8, 0))
+        m.box(x - 0.025, 1.18, -1.86, x + 0.025, 1.3, -1.8, "aluminium", (0.8, 0.8, 0.8, 0))
+    return m
+
+
+
+def _suri_plat(m, cx, cz, kc0):
+    """Choyxona so'risi (no trellis): 2.4 x 2.0 platform, rails on three sides, carpet, kurpachas, xontaxta."""
+    WD = (0.62, 0.42, 0.26, 0)
+    H = 0.5
+    x0, x1, z0, z1 = cx - 1.2, cx + 1.2, cz - 1.0, cz + 1.0
+    for x in (x0 + 0.06, x1 - 0.06):
+        for z in (z0 + 0.06, z1 - 0.06):
+            m.box(x - 0.05, 0.35, z - 0.05, x + 0.05, 0.35 + H, z + 0.05, "paint_brown", WD)
+    Y = 0.35 + H
+    m.box(x0, Y - 0.12, z0, x1, Y, z1, "paint_brown", WD)
+    m.box(x0 + 0.06, Y, z0 + 0.06, x1 - 0.06, Y + 0.02, z1 - 0.06, "plaster", (0.55, 0.12, 0.1, 0), skip=("bottom",))
+    m.box(x0 + 0.3, Y + 0.02, z0 + 0.3, x1 - 0.3, Y + 0.024, z1 - 0.3, "plaster", (0.62, 0.3, 0.14, 0), skip=("bottom",))
+    for (a0, b0, a1, b1) in ((x0, z0, x1, z0 + 0.06), (x0, z0, x0 + 0.06, z1), (x1 - 0.06, z0, x1, z1)):   # rails back + sides
+        m.box(a0, Y, b0, a1, Y + 0.38, b1, "paint_brown", (0.5, 0.33, 0.2, 0))
+    kc = [(0.75, 0.15, 0.2), (0.15, 0.3, 0.65), (0.9, 0.7, 0.2), (0.2, 0.5, 0.35)]
+    for i in range(4):
+        x = x0 + 0.16 + i * 0.53
+        m.box(x, Y + 0.02, z0 + 0.1, x + 0.48, Y + 0.1, z0 + 0.6, "plaster", (*kc[(i + kc0) % 4], 0), skip=("bottom",))
+        m.box(x + 0.04, Y + 0.1, z0 + 0.08, x + 0.44, Y + 0.4, z0 + 0.22, "plaster", (*kc[(i + kc0 + 1) % 4], 0))
+    m.box(cx - 0.4, Y + 0.02, cz - 0.15, cx + 0.4, Y + 0.3, cz + 0.4, "paint_brown", (0.45, 0.28, 0.16, 0))
+    m.box(cx - 0.38, Y + 0.3, cz - 0.13, cx + 0.38, Y + 0.305, cz + 0.38, "plaster", (0.92, 0.88, 0.8, 0), skip=("bottom",))
+    m.cyl(cx - 0.15, Y + 0.305, Y + 0.335, cz + 0.12, 0.15, "plaster", (0.85, 0.62, 0.32, 0), seg=10)          # non
+    m.cyl(cx + 0.2, Y + 0.305, Y + 0.42, cz + 0.05, 0.06, "plastic_white", (0.25, 0.45, 0.75, 0), seg=8)       # choynak
+    for (px, pz) in ((0.05, 0.3), (0.25, 0.28), (-0.3, -0.05)):
+        m.cyl(cx + px, Y + 0.305, Y + 0.35, cz + pz, 0.035, "plastic_white", (0.2, 0.42, 0.78, 0), seg=8)   # piyola
+
+
+def m_choyxona():
+    """Mahalla choyxonasi (353), modelled from scratch: stone floor, a deep ayvon (14 x 10 m) on carved
+    wooden columns with a painted ceiling and a tile frieze, a brick kitchen with a stove, a black qozon and
+    a stovepipe, a counter with a brass samovar and teapots, four so'ri platforms with carpets, kurpachas and
+    a dasturxon. +z = front (street)."""
+    m = Mod("choyxona")
+    ST = (0.84, 0.82, 0.78, 0)
+    BR = (0.95, 0.88, 0.78, 0)
+    WD = (0.62, 0.42, 0.26, 0)
+    BRASS = (0.92, 0.72, 0.45, 0)
+    Y = 0.35
+    m.box(-7.0, 0.0, -5.0, 7.0, Y, 5.0, "steps", ST, skip=("bottom",))
+    m.box(-1.5, 0.0, 5.0, 1.5, 0.18, 5.45, "steps", ST, skip=("bottom",))
+    # kitchen block (left back) + back wall
+    m.box(-7.0, Y, -5.0, -2.0, 3.3, -1.6, "brick", BR, skip=("bottom",))
+    m.box(-2.0, Y, -5.0, 7.0, 3.3, -4.75, "brick", BR, skip=("bottom",))
+    m.box(-7.1, 3.3, -5.1, -1.9, 3.45, -1.5, "steps", ST)
+    m.glass(-5.9, 1.3, -4.3, 2.4, -1.58, kind=kit.GLASS_WIN, seed=0.3)                    # serving window
+    m.box(-6.0, 1.18, -1.6, -4.2, 1.3, -1.3, "steps", ST)
+    m.box(-3.6, Y, -1.6, -2.5, 2.5, -1.56, "paint_brown", (0.45, 0.3, 0.18, 0), skip=("back",))   # kitchen door
+    for k in range(4):            # back wall arch niches with tile panels
+        x = -0.8 + k * 2.0
+        m.poly([(x, 0.9, -4.745), (x + 1.2, 0.9, -4.745), (x + 1.2, 2.4, -4.745), (x + 0.6, 2.85, -4.745), (x, 2.4, -4.745)], "glazed", (0.12, 0.5, 0.62, 0) if k % 2 else (0.1, 0.32, 0.65, 0))
+        m.poly([(x + 0.12, 1.02, -4.74), (x + 1.08, 1.02, -4.74), (x + 1.08, 2.32, -4.74), (x + 0.6, 2.68, -4.74), (x + 0.12, 2.32, -4.74)], "plaster", (0.96, 0.94, 0.88, 0))
+    # stove + qozon + stovepipe (right of kitchen, against the back wall)
+    m.box(-1.8, Y, -4.75, -0.3, 1.0, -3.6, "brick", (0.8, 0.6, 0.5, 0), skip=("bottom",))
+    _lathe(m, -1.05, -4.17, 1.0, [(0.55, 0.0), (0.6, 0.08), (0.5, 0.32), (0.3, 0.42), (0.0, 0.43)], "rail_steel", (0.12, 0.12, 0.12, 0), seg=14)
+    m.cyl(-0.55, 1.0, 4.6, -4.55, 0.12, "rail_steel", (0.25, 0.25, 0.25, 0), seg=8)
+    m.cyl(-0.55, 4.6, 4.75, -4.55, 0.2, "rail_steel", (0.2, 0.2, 0.2, 0), seg=8)
+    # counter with samovar and teapots
+    m.box(0.3, Y, -4.75, 4.2, 1.25, -4.05, "paint_brown", WD, skip=("bottom",))
+    m.box(0.25, 1.25, -4.8, 4.25, 1.3, -4.0, "marble", (0.9, 0.88, 0.84, 0))
+    _lathe(m, 1.2, -4.4, 1.3, [(0.16, 0.0), (0.1, 0.1), (0.24, 0.18), (0.26, 0.5), (0.2, 0.62), (0.08, 0.66), (0.06, 0.8), (0.0, 0.82)], "aluminium", BRASS, seg=14)
+    m.box(1.38, 1.62, -4.42, 1.55, 1.66, -4.38, "aluminium", BRASS)                       # tap
+    for i in range(5):
+        m.cyl(2.0 + i * 0.4, 1.3, 1.48, -4.4, 0.08, "plastic_white", (0.2, 0.42, 0.78, 0) if i % 2 else (0.95, 0.95, 0.93, 0), seg=8)
+    for i in range(4):            # shelf with piyolas on the back wall
+        m.box(0.4 + i * 0.95, 2.0, -4.75, 1.2 + i * 0.95, 2.04, -4.55, "paint_brown", WD)
+    # columns: front row z 4.5, middle row z 0.5
+    for z in (4.5, 0.5):
+        for x in (-6.6, -2.2, 2.2, 6.6):
+            if z == 0.5 and x < -2.0:
+                continue
+            m.box(x - 0.2, Y, z - 0.2, x + 0.2, Y + 0.25, z + 0.2, "marble", (0.9, 0.88, 0.84, 0), skip=("bottom",))
+            m.cyl(x, Y + 0.25, 3.5, z, 0.14, "paint_brown", WD, seg=8)
+            for yy in (1.0, 1.8, 2.6):
+                m.cyl(x, yy, yy + 0.06, z, 0.165, "paint_brown", (0.5, 0.33, 0.2, 0), seg=8)
+            m.box(x - 0.3, 3.5, z - 0.22, x + 0.3, 3.62, z + 0.22, "paint_brown", WD)
+    # beams + painted ceiling + roof
+    for x in (-6.6, -2.2, 2.2, 6.6):
+        m.box(x - 0.12, 3.62, -5.0, x + 0.12, 3.8, 5.0, "paint_brown", (0.5, 0.33, 0.2, 0))
+    m.box(-7.0, 3.62, 4.3, 7.0, 3.8, 4.7, "paint_brown", (0.5, 0.33, 0.2, 0))
+    PC = [(0.12, 0.5, 0.62, 0), (0.75, 0.2, 0.15, 0), (0.1, 0.32, 0.65, 0)]
+    for k in range(7):            # painted ceiling panels (underside)
+        x0 = -7.0 + k * 2.0
+        m.poly([(x0 + 0.1, 3.79, -4.9), (x0 + 1.9, 3.79, -4.9), (x0 + 1.9, 3.79, 4.9), (x0 + 0.1, 3.79, 4.9)], "glazed", PC[k % 3])
+    m.box(-7.3, 3.8, -5.2, 7.3, 4.05, 5.3, "plaster", (0.95, 0.94, 0.9, 0))   # bottom kept: eave soffit, sky must not show
+    m.box(-7.35, 4.05, -5.25, 7.35, 4.15, 5.35, "steps", ST)
+    TC = [(0.1, 0.45, 0.7, 0), (0.15, 0.65, 0.7, 0)]
+    for k in range(48):           # tile frieze along the front eave
+        x0 = -7.2 + k * 0.3
+        m.poly([(x0 + 0.15, 3.83, 5.306), (x0 + 0.29, 3.92, 5.306), (x0 + 0.15, 4.01, 5.306), (x0 + 0.01, 3.92, 5.306)], "glazed", TC[k % 2])
+    # four so'ri
+    for i, (cx, cz) in enumerate(((-4.4, 2.6), (0.0, 2.6), (4.4, 2.6), (4.4, -2.4))):
+        _suri_plat(m, cx, cz, i)
+    return m
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     out = argv[0] if argv else "assets/bldkit/mh.glb"
     bpy.ops.wm.read_factory_settings(use_empty=True)
     import houses
-    mods = [m_gate(v) for v in range(4)] + [m_gate(v, True) for v in range(4)] + [m_gate_wood(), m_post(), m_suri(), m_firewood(), m_tap(), m_gate_canopy()] + [m_wall(v) for v in range(4)] + [m_gas_bend(), m_wall_green(0), m_wall_green(1), m_emeter(), m_tandir(), m_flowerbed(), m_shamiyona(), m_pitch(), m_flag(), m_veranda(), m_campus_gate()] + houses.house_mods()
+    mods = [m_gate(v) for v in range(4)] + [m_gate(v, True) for v in range(4)] + [m_gate_wood(), m_post(), m_suri(), m_firewood(), m_tap(), m_gate_canopy()] + [m_wall(v) for v in range(4)] + [m_gas_bend(), m_wall_green(0), m_wall_green(1), m_emeter(), m_tandir(), m_flowerbed(), m_shamiyona(), m_pitch(), m_flag(), m_veranda(), m_campus_gate(), m_clinic(), m_mfy(), m_masjid(), m_choyxona()] + houses.house_mods()
     mats = kit.make_mats()
     tris = 0
+    for m in mods:
+        if m.name in ("masjid", "choyxona"):   # big walls: tile the 4 m atlas regions instead of streaking
+            houses.tile_uv(m)
     for i, m in enumerate(mods):
         o = kit.to_bpy(m, mats)
         o.location = (i * 14.0, 0, 0)

@@ -1331,7 +1331,7 @@ func open_form() -> void:
 	# Ko'zgu da kiritilgan ism, sana va joy anketaga o'tadi (o'yinchi tekshiradi va tasdiqlaydi)
 	var hh: Dictionary = main.state.hero
 	if not dx.has("form") and not hh.is_empty():
-		f = {"fam": hh["fam"], "ism": hh["ism"], "ota": hh["ota"], "day": hh["day"], "mon": hh["mon"], "year": hh["year"], "sex": 0,
+		f = {"fam": hh["fam"], "ism": hh["ism"], "ota": hh["ota"], "day": hh["day"], "mon": hh["mon"], "year": hh["year"], "sex": int(hh.get("sex", 0)),
 			"place": clampi(int(hh["place"]), 0, BIRTH_PLACES.size() - 1)}
 	var vb := _open_panel("Ariza-anketa · Biometrik pasport", 640, 640)
 	_at_counter(_win_x(2) + 0.7)
@@ -2449,12 +2449,21 @@ func order(it: Array) -> void:
 		if inside == "" or not seated:
 			return
 		cafe["stage"] = "serving"
-		_walk(wt, here, func():
+		_serve_walk(wt, here, func():
+			if is_instance_valid(wt):
+				Humanoid.prop(wt, "tray", false)
 			if inside == "" or not seated:
 				return
 			cafe["plate"] = _plate(_seat["table"] - origin, inside)
 			_say("Ofitsiant", "Marhamat, yoqimli ishtaha!")
 			_eat()))
+
+## Taomni patnisda olib borish (ANI O_Patnis + "tray"); _walk boshlagan Walk ustidan qo'yiladi.
+func _serve_walk(wt: Node3D, to: Vector3, then: Callable) -> void:
+	_walk(wt, to, then)
+	if is_instance_valid(wt) and Humanoid.has_anim(wt, "O_Patnis"):
+		Humanoid.play(wt, "O_Patnis")
+		Humanoid.prop(wt, "tray", true)
 
 func _eat() -> void:
 	cafe["stage"] = "eat"
@@ -2577,6 +2586,11 @@ func counter_order(it: Array) -> void:
 		return
 	cafe["stage"] = "ready"
 	Sound.ui("msg", -6.0)
+	# kassir tayyor ovqatni peshtaxtaga qo'yadi (ANI klipi), keyin odatiy turish
+	var ks: Node3D = npcs.get("Kassir")
+	if is_instance_valid(ks) and Humanoid.has_anim(ks, "O_KassagaQoy"):
+		Humanoid.play(ks, "O_KassagaQoy")
+		get_tree().create_timer(2.5).timeout.connect(func(): if is_instance_valid(ks): Humanoid.play(ks, "M_IdleShift"))
 	_say("Kassir", "%d-buyurtma tayyor!" % no)
 
 # ----- Xizmat joylari (pochta, kasalxona, militsiya, kiyim, sartarosh, sport, kino) -----
@@ -2757,6 +2771,8 @@ func _dress(id: String, w: float, d: float) -> void:
 							_box(Vector3(0.34, 0.04, 0.3), Vector3(-w / 2.0 + 0.35, 0.64 + float(k) * 0.45 + float(f) * 0.045, 3.05 + float(j) * 0.45), _m(gc.lightened(float(f) * 0.06), 0.95), false)
 			_npc(Vector3(2.5, 0, 6.2), PI, idles[_rng.randi() % idles.size()])
 			_npc(Vector3(w / 2.0 - 0.9, 0, 3.0), PI / 2.0, "M_LookAround")
+			# xaridor devor javonidan buklangan kiyim olib ko'radi
+			_npc(Vector3(-w / 2.0 + 1.0, 0, 4.4), -PI / 2.0, "O_JavonOl")
 		"sport":
 			for i in 3:
 				_bench_press(Vector3(3.5 + float(i) * 1.9, 0, d - 3.2))
@@ -3341,7 +3357,11 @@ func _furnish(id: String, kind: String, mode: String, deep: float, z0: float, z1
 			for k in 2:
 				if k == 0 and kind == "kitchen_qozon":
 					continue   # o'choq oldida qozonchilar turadi
-				_npc(_P(deep * 0.45 + (0.75 if k == 0 else -0.75), 0, zc - 0.5 + float(k) * 1.0), _yaw_in() if k == 0 else _yaw_out(), "M_IdleShift", "", Color(0.96, 0.96, 0.95))
+				if k == 1:
+					# ish stoliga qarab pichoq bilan sabzi/go'sht to'g'raydi (ANI O_Kesish, stol 0.9 m)
+					_npc(_P(deep * 0.45 - 0.75, 0, zc + 0.5), _yaw_in(), "O_Kesish", "", Color(0.96, 0.96, 0.95), "knife")
+					continue
+				_npc(_P(deep * 0.45 + 0.75, 0, zc - 0.5), _yaw_in(), "M_IdleShift", "", Color(0.96, 0.96, 0.95))
 		"dough", "dish", "sort", "wash":
 			_box(Vector3(0.9, 0.85, ln - 1.2), _P(deep - 0.6, 0.425, zc), wood if kind != "dish" else steel)
 			for k in int((ln - 1.4) / 0.3):

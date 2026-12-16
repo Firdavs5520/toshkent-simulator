@@ -283,6 +283,10 @@ static func build(shirt: Color, pants: Color, skin := Color(0.82, 0.62, 0.48), h
 				var em := StandardMaterial3D.new()
 				em.albedo_color = hair.darkened(0.2)
 				em.roughness = 1.0
+				if female:    # ayol qoshi meshida kipriklar ham bor: tekstura shaffofligi kerak
+					em.albedo_texture = load("res://assets/people/T_Hair_2_BaseColor.png")
+					em.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+					em.cull_mode = BaseMaterial3D.CULL_DISABLED
 				mi.material_override = em
 			elif String(mi.name).contains("Regular"):
 				if not _body_mesh.has(key):
@@ -314,7 +318,7 @@ static func build(shirt: Color, pants: Color, skin := Color(0.82, 0.62, 0.48), h
 	if bm:
 		bm.set_shader_parameter("hair_col", hair if hl > 0.01 else skin.darkened(0.15))
 		bm.set_shader_parameter("beard", float(opts.get("beard", 0.12 if not female else 0.0)))
-	if female and hl > 0.01 and opts.get("hat", "") != "romol":   # sochni ro'mol yopadi
+	if female and hl > 0.01 and opts.get("hat", "") != "romol" and not opts.has("hero"):   # sochni ro'mol yopadi
 		var hm := StandardMaterial3D.new()
 		hm.albedo_color = hair
 		hm.roughness = 0.8
@@ -401,7 +405,7 @@ static func _build_char(opts: Dictionary) -> Node3D:
 		hf.position = Vector3(0, fit[0] - 0.211 * k, fit[2] - 0.0075 * k)   # cho'qqi va markaz aynan joyiga
 		hf.scale = Vector3.ONE * k
 		head.add_child(hf)
-		if hat == "romol" or hat == "doppi":
+		if hat == "romol" or hat == "doppi" or hat == "telpak":
 			# ro'mol sochni yopadi; do'ppi kiyganlar (asosan keksalar) sochini kalta oldirgan
 			for c in sk.get_children():
 				if c is MeshInstance3D and "Hair" in String(c.name):
@@ -473,7 +477,7 @@ static func prop(model: Node3D, kind: String, on: bool) -> void:
 		if sk == null:
 			return
 		var att := BoneAttachment3D.new()
-		att.bone_name = "spine_03" if kind == "box" else "hand_r"
+		att.bone_name = "spine_03" if kind in ["box", "nonlar"] else "hand_r"
 		sk.add_child(att)
 		var mi := MeshInstance3D.new()
 		var m := StandardMaterial3D.new()
@@ -623,6 +627,162 @@ static func prop(model: Node3D, kind: String, on: bool) -> void:
 				lb.position = Vector3(0, 0.5, 0)
 				lb.rotation.x = 0.4
 				mi.add_child(lb)
+			"tasbeh":
+				# tasbeh: 33 donali halqa barmoqlar orasidan osilib turadi, pastida popuk
+				var mm := MultiMesh.new()
+				mm.transform_format = MultiMesh.TRANSFORM_3D
+				var bead := SphereMesh.new()
+				bead.radius = 0.0055
+				bead.height = 0.011
+				bead.radial_segments = 6
+				bead.rings = 3
+				mm.mesh = bead
+				mm.instance_count = 33
+				for i in 33:
+					var a := TAU * i / 33.0
+					mm.set_instance_transform(i, Transform3D(Basis(), Vector3(sin(a) * 0.035, 0.085 - cos(a) * 0.06, 0.0)))
+				var mmi := MultiMeshInstance3D.new()
+				mmi.multimesh = mm
+				m.albedo_color = [Color(0.32, 0.16, 0.08), Color(0.08, 0.07, 0.06), Color(0.55, 0.42, 0.25)][randi() % 3]
+				m.roughness = 0.45
+				mmi.material_override = m
+				mi.position = Vector3(0.0, 0.0, 0.02)
+				mi.add_child(mmi)
+				var ps := MeshInstance3D.new()
+				var pc := CylinderMesh.new()
+				pc.top_radius = 0.004
+				pc.bottom_radius = 0.009
+				pc.height = 0.04
+				pc.radial_segments = 6
+				ps.mesh = pc
+				ps.material_override = m
+				ps.position = Vector3(0, 0.165, 0)
+				mmi.add_child(ps)
+			"knife":
+				# oshpichoq: dasta mushtda, tig' oldinga-pastga taxta tomon (O_Kesish)
+				var b := BoxMesh.new()
+				b.size = Vector3(0.022, 0.11, 0.026)
+				mi.mesh = b
+				m.albedo_color = Color(0.25, 0.15, 0.08)
+				mi.transform = Transform3D(Vector3(0.98, -0.19, 0.061), Vector3(0.2, 0.945, -0.258), Vector3(-0.009, 0.265, 0.964), Vector3(-0.003, 0.049, 0.008))
+				var bl := MeshInstance3D.new()
+				var blm := BoxMesh.new()
+				blm.size = Vector3(0.003, 0.18, 0.035)
+				bl.mesh = blm
+				var blmat := StandardMaterial3D.new()
+				blmat.albedo_color = Color(0.78, 0.79, 0.8)
+				blmat.metallic = 0.9
+				blmat.roughness = 0.25
+				bl.material_override = blmat
+				bl.position = Vector3(0, 0.145, -0.004)
+				mi.add_child(bl)
+			"nonlar":
+				# bag'irdagi 4 ta tandir noni: ko'krak oldida tik turgan dumaloq nonlar (O_NonQuchoq)
+				var c := CylinderMesh.new()
+				c.top_radius = 0.13
+				c.bottom_radius = 0.13
+				c.height = 0.035
+				c.radial_segments = 16
+				mi.mesh = c
+				m.albedo_color = Color(0.78, 0.52, 0.26)
+				m.roughness = 0.95
+				mi.position = Vector3(0.0, -0.12, 0.2)
+				mi.rotation.x = PI / 2
+				for i in 3:
+					var n2 := MeshInstance3D.new()
+					n2.mesh = c
+					n2.material_override = m
+					n2.position = Vector3(0.005 * (i - 1), 0.04 * (i + 1), 0.012 * (i + 1))
+					mi.add_child(n2)
+			"cleaver":
+				# qassob chopqisi: oshpichoq dastasi, keng va og'ir tig' (O_Qassob)
+				var b := BoxMesh.new()
+				b.size = Vector3(0.026, 0.12, 0.03)
+				mi.mesh = b
+				m.albedo_color = Color(0.22, 0.13, 0.07)
+				mi.transform = Transform3D(Vector3(0.98, -0.19, 0.061), Vector3(0.2, 0.945, -0.258), Vector3(-0.009, 0.265, 0.964), Vector3(-0.003, 0.049, 0.008))
+				var cl := MeshInstance3D.new()
+				var clm := BoxMesh.new()
+				clm.size = Vector3(0.005, 0.17, 0.09)
+				cl.mesh = clm
+				var clmat := StandardMaterial3D.new()
+				clmat.albedo_color = Color(0.62, 0.63, 0.65)
+				clmat.metallic = 0.85
+				clmat.roughness = 0.4
+				cl.material_override = clmat
+				cl.position = Vector3(0, 0.14, -0.03)
+				mi.add_child(cl)
+			"beater":
+				# gilam qoqgich: musht ichidan oldinga 0.7 m tol dasta, uchida to'qilgan kurakcha (O_GilamQoq)
+				var c := CylinderMesh.new()
+				c.top_radius = 0.011
+				c.bottom_radius = 0.013
+				c.height = 0.7
+				c.radial_segments = 6
+				mi.mesh = c
+				m.albedo_color = Color(0.62, 0.48, 0.28)
+				mi.transform = Transform3D(Vector3(-0.988, 0.038, -0.15), Vector3(-0.021, 0.927, 0.374), Vector3(0.154, 0.373, -0.915), Vector3(-0.003, 0.049, 0.008))
+				mi.translate_object_local(Vector3(0, 0.3, 0))
+				var pd := MeshInstance3D.new()
+				var pdm := TorusMesh.new()
+				pdm.inner_radius = 0.075
+				pdm.outer_radius = 0.095
+				pd.mesh = pdm
+				pd.material_override = m
+				pd.position = Vector3(0, 0.42, 0)
+				pd.rotation.z = PI / 2
+				pd.scale = Vector3(1, 1, 0.7)
+				mi.add_child(pd)
+			"tray":
+				# ofitsiant patnisi: kaft ustida yassi dumaloq laganda ikki piyola choy (O_Patnis)
+				var c := CylinderMesh.new()
+				c.top_radius = 0.2
+				c.bottom_radius = 0.19
+				c.height = 0.015
+				c.radial_segments = 20
+				mi.mesh = c
+				m.albedo_color = Color(0.75, 0.74, 0.7)
+				m.metallic = 0.7
+				m.roughness = 0.3
+				mi.transform = Transform3D(Vector3(0.053, 0.523, -0.851), Vector3(-0.991, -0.078, -0.11), Vector3(-0.124, 0.849, 0.514), Vector3(-0.033, 0.046, 0.005))
+				var pm := CylinderMesh.new()
+				pm.top_radius = 0.042
+				pm.bottom_radius = 0.026
+				pm.height = 0.05
+				pm.radial_segments = 12
+				var pmat := StandardMaterial3D.new()
+				pmat.albedo_color = Color(0.92, 0.93, 0.95)
+				for v in [Vector3(0.07, 0.033, 0.04), Vector3(-0.06, 0.033, -0.05)]:
+					var cup := MeshInstance3D.new()
+					cup.mesh = pm
+					cup.material_override = pmat
+					cup.position = v
+					mi.add_child(cup)
+			"broom":
+				# supurgi: uzun dasta o'ng mushtdan polga, tepasi chap qo'lda; uchida bog'langan supurgi (O_Supur)
+				var c := CylinderMesh.new()
+				c.top_radius = 0.013
+				c.bottom_radius = 0.013
+				c.height = 1.25
+				c.radial_segments = 6
+				mi.mesh = c
+				m.albedo_color = Color(0.5, 0.35, 0.2)
+				mi.transform = Transform3D(Vector3(0.925, -0.203, 0.321), Vector3(0.373, 0.317, -0.872), Vector3(0.075, 0.926, 0.369), Vector3(-0.003, 0.049, 0.008))
+				mi.translate_object_local(Vector3(0, 0.22, 0))
+				var bh := MeshInstance3D.new()
+				var bhm := CylinderMesh.new()
+				bhm.top_radius = 0.03
+				bhm.bottom_radius = 0.13
+				bhm.height = 0.32
+				bhm.radial_segments = 10
+				bh.mesh = bhm
+				var bhmat := StandardMaterial3D.new()
+				bhmat.albedo_color = Color(0.72, 0.6, 0.35)
+				bhmat.roughness = 1.0
+				bh.material_override = bhmat
+				bh.position = Vector3(0, 0.74, 0)
+				bh.scale = Vector3(1, 1, 0.35)
+				mi.add_child(bh)
 			"umbrella":
 				# soyabon: dasta musht ichidan boshning ustiga (O_SoyabonWalk, O_SoyabonTur)
 				var c := CylinderMesh.new()
@@ -813,6 +973,8 @@ static func _accessories(root: Node3D, head: Node3D, opts: Dictionary, hair: Col
 		v.rotation.x = 0.12
 		v.material_override = km
 		head.add_child(v)
+	elif hat == "telpak":
+		head.add_child(Headwear.telpak(opts.get("hat_col", Color(0.12, 0.09, 0.07))))
 	elif hat == "romol":
 		head.add_child(Headwear.romol(opts.get("hat_col", Color(0.75, 0.2, 0.3)), int(opts.get("romol_pat", 0))))
 	if opts.get("glasses", false):
@@ -900,11 +1062,23 @@ static func random_look(rng: RandomNumberGenerator) -> Array:
 	var brng := RandomNumberGenerator.new()
 	brng.seed = rng.randi()
 	o["body"] = BodyShape.roll(brng, age, fem, float(o["girth"]))
+	if season == "Qish" and not o.has("hat") and brng.randf() < 0.5:
+		if fem:
+			o["hat"] = "romol"   # qishda ro'mol ko'proq
+			o["hat_col"] = [Color(0.15, 0.15, 0.16), Color(0.35, 0.12, 0.14), Color(0.2, 0.22, 0.3)][brng.randi() % 3]
+			o["romol_pat"] = brng.randi() % 5
+		else:
+			o["hat"] = "telpak"
+			o["hat_col"] = [Color(0.12, 0.09, 0.07), Color(0.3, 0.22, 0.15), Color(0.08, 0.08, 0.08)][brng.randi() % 3]
 	# ko'pchilik: haqiqiy kiyimli realistik odamlar (Mixamo), do'ppi/ro'mol ham ularga kiydiriladi.
 	if rng.randf() < CHAR_SHARE:
 		var pool: Array = CHARS_F if fem else CHARS_M
 		if low_mem:
 			pool = pool.slice(0, 4)   # kam xotirada kamroq turli model
+		if season == "Qish":
+			pool = pool.filter(func(c): return not SUMMER_CHARS.has(c))
+		elif season == "Yoz":
+			pool = pool.filter(func(c): return not WARM_CHARS.has(c))
 		if o.has("hat"):
 			pool = pool.filter(func(c): return not CAP_CHARS.has(c))
 		if not pool.is_empty():
@@ -912,6 +1086,8 @@ static func random_look(rng: RandomNumberGenerator) -> Array:
 			o["height"] = (rng.randf_range(0.94, 1.0) if fem else rng.randf_range(0.97, 1.05)) * (0.97 if age == 2 else 1.0)
 			# bir xil model bo'lsa ham kiyim rangi boshqacha (1236): ustki va pastki kiyim, soch
 			o["tint_top"] = CLOTH_TINTS[brng.randi() % CLOTH_TINTS.size()]
+			if season == "Qish":
+				o["tint_top"] = (o["tint_top"] as Color) * 0.72   # qishki kiyim to'qroq
 			o["tint_low"] = CLOTH_TINTS[brng.randi() % CLOTH_TINTS.size()]
 			o["tint_hair"] = HAIR_TINTS[brng.randi() % HAIR_TINTS.size()]
 			o["tint_skin"] = SKIN_TINTS[brng.randi() % SKIN_TINTS.size()]
@@ -952,6 +1128,10 @@ static func random_look(rng: RandomNumberGenerator) -> Array:
 const CHARS_M := ["ch01", "ch06", "ch08", "ch18", "ch21", "ch23", "ch31", "ch33", "ch38", "ch42"]
 const CHARS_F := ["ch02", "ch07", "ch13", "ch26", "ch27", "ch37"]
 const CHAR_SHARE := 0.88
+## Fasl (main yuklanishda o'rnatadi): qishda kalta shim/futbolka yo'q, yozda sviter/xudi kam.
+static var season := ""
+const SUMMER_CHARS := ["ch01", "ch02", "ch38", "ch42"]
+const WARM_CHARS := ["ch08", "ch31"]
 ## Bolaga mos modellar (yosh yuz, krossovka; poshnali tufli, kal bosh, soqol yo'q)
 const KID_M := ["ch21", "ch31", "ch08"]
 const KID_F := ["ch02", "ch13", "ch37"]

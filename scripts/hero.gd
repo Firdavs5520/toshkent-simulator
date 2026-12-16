@@ -16,6 +16,11 @@ const EYE_COLS := [["Qo'ng'ir", Color(0.36, 0.2, 0.09)], ["To'q qo'ng'ir", Color
 const HAIRS := [["kalta", "Kalta"], ["klassik", "Klassik"], ["fade", "Feyd"], ["tepasi_uzun", "Tepasi uzun"], ["jingalak", "Jingalak"], ["uzun", "Uzun"],
 	["harbiy", "Harbiycha"], ["yon_taroq", "Yonga taralgan"], ["orqaga", "Orqaga taralgan"], ["andercut", "Andercut"], ["kirpi", "Kirpi"],
 	["oldinga", "Oldinga taralgan"], ["jingalak_kalta", "Kalta jingalak"], ["tolqin", "To'lqinli"], ["kal", "Taqir"]]
+const HAIRS_F := [["kare", "Kare"], ["yelkagacha", "Yelkagacha"], ["uzun_tekis", "Uzun tekis"], ["uzun_jingalak", "Uzun jingalak"],
+	["ot_dumi", "Ot dumi"], ["tugun", "Tugun"], ["kalta", "Kalta"]]
+## Jinsga mos turmaklar ro'yxati.
+static func hairs(h: Dictionary) -> Array:
+	return HAIRS_F if int(h.get("sex", 0)) == 1 else HAIRS
 const BEARDS := [["yoq", "Yo'q"], ["moylov", "Mo'ylov"], ["echki", "Echki soqol"], ["kalta", "Kalta soqol"], ["qalin", "Qalin soqol"]]
 const TOPS := [["futbolka", "Futbolka"], ["polo", "Polo"], ["koylak", "Ko'ylak"], ["sviter", "Sviter"], ["xudi", "Xudi"], ["kurtka", "Kurtka"]]
 const BOTTOMS := [["jinsi", "Jinsi shim"], ["klassik", "Klassik shim"], ["sport", "Sport shim"], ["shorti", "Shorti"]]
@@ -35,6 +40,7 @@ const PLACES := ["Toshkent sh., Chilonzor tumani", "Toshkent sh., Yunusobod tuma
 	"Buxoro viloyati", "Qashqadaryo viloyati", "Surxondaryo viloyati", "Xorazm viloyati", "Qoraqalpog'iston Respublikasi"]
 const NAMES := ["Sardor", "Jasurbek", "Bekzod", "Doniyor", "Javohir", "Otabek", "Sherzod", "Ulug'bek", "Azizbek", "Shoxruh", "Farrux", "Islom", "Akmal", "Temur", "Asadbek"]
 const FAMS := ["Karimov", "Rahimov", "Tursunov", "Yusupov", "Ergashev", "Qodirov", "Nazarov", "Saidov", "Xolmatov", "Abdullayev", "Mirzayev", "Usmonov", "Rasulov", "Sobirov"]
+const NAMES_F := ["Malika", "Dilnoza", "Madina", "Nilufar", "Sevara", "Shahnoza", "Kamola", "Mohira", "Feruza", "Munisa", "Zarina", "Gulnoza", "Dildora", "Laylo", "Iroda"]
 const OTAS := ["Akmal", "Bahodir", "Rustam", "Anvar", "Shuhrat", "Olim", "Farhod", "Ravshan", "Ilhom", "Zafar", "Nodir", "Erkin", "Hamid", "Jamshid"]
 
 ## Yangi qahramon (odatiy ko'rinish).
@@ -46,7 +52,7 @@ static func default_hero() -> Dictionary:
 	for b in BODY:
 		body[b[0]] = 0.0
 	return {"v": 1, "fam": "Karimov", "ism": "Sardor", "ota": "Akmal o'g'li", "day": 14, "mon": 3, "year": 2005, "place": 4,
-		"face": face, "body": body, "skin": 3, "skin_k": 0.0, "eye": 0, "hair": "klassik", "hair_col": 0, "beard": "yoq", "stubble": 0.25, "mark": 0,
+		"face": face, "body": body, "skin": 3, "skin_k": 0.0, "eye": 0, "hair": "klassik", "hair_col": 0, "beard": "yoq", "stubble": 0.25, "mark": 0, "sex": 0, "voice": 1,
 		"age": 0.1, "top": "futbolka", "top_col": 0, "bot": "jinsi", "bot_col": 3, "shoe": "krossovka", "shoe_col": 0}
 
 ## Tayyor obrazlar: [nom, o'zgarishlar]. Qolgani default_hero dan.
@@ -65,6 +71,7 @@ const PRESETS := [
 
 static func preset(i: int, base: Dictionary) -> Dictionary:
 	var h := base.duplicate(true)
+	set_sex(h, 0)    # tayyor obrazlar hozircha yigitlar
 	var p: Dictionary = PRESETS[i][1]
 	for f in HeroMesh.FACE:
 		h["face"][f[0]] = 0.0
@@ -88,10 +95,14 @@ static func randomize(base: Dictionary, rng: RandomNumberGenerator) -> Dictionar
 	h["skin"] = rng.randi_range(1, 6)
 	h["skin_k"] = rng.randf_range(-0.4, 0.4)
 	h["eye"] = [0, 0, 1, 1, 2, 3, 4][rng.randi() % 7]
-	h["hair"] = HAIRS[rng.randi() % (HAIRS.size() - 1)][0]
+	var hs := hairs(h)
+	h["hair"] = hs[rng.randi() % (hs.size() - 1)][0]
 	h["hair_col"] = [0, 0, 0, 1, 1, 2, 3][rng.randi() % 7]
 	h["beard"] = BEARDS[rng.randi() % BEARDS.size()][0] if rng.randf() < 0.55 else "yoq"
 	h["stubble"] = rng.randf_range(0.0, 0.6)
+	if int(h.get("sex", 0)) == 1:
+		h["beard"] = "yoq"
+		h["stubble"] = 0.0
 	h["age"] = rng.randf_range(0.0, 0.5)
 	h["top"] = TOPS[rng.randi() % TOPS.size()][0]
 	h["bot"] = BOTTOMS[rng.randi() % 3][0]
@@ -102,12 +113,38 @@ static func randomize(base: Dictionary, rng: RandomNumberGenerator) -> Dictionar
 	return h
 
 static func random_name(h: Dictionary, rng: RandomNumberGenerator) -> void:
-	h["ism"] = NAMES[rng.randi() % NAMES.size()]
-	h["fam"] = FAMS[rng.randi() % FAMS.size()]
-	h["ota"] = OTAS[rng.randi() % OTAS.size()] + " o'g'li"
+	var fem := int(h.get("sex", 0)) == 1
+	h["ism"] = (NAMES_F if fem else NAMES)[rng.randi() % NAMES.size()]
+	h["fam"] = FAMS[rng.randi() % FAMS.size()] + ("a" if fem else "")
+	h["ota"] = OTAS[rng.randi() % OTAS.size()] + (" qizi" if fem else " o'g'li")
+
+## Jinsni almashtiradi: ism, familiya, otasining ismi va soqol mos keladi.
+static func set_sex(h: Dictionary, sex: int) -> void:
+	if int(h.get("sex", 0)) == sex:
+		return
+	h["sex"] = sex
+	var fem := sex == 1
+	var fam := String(h["fam"])
+	if fem and not fam.ends_with("a"):
+		h["fam"] = fam + "a"
+	elif not fem and fam.ends_with("va"):
+		h["fam"] = fam.left(fam.length() - 1)
+	var ota := String(h["ota"]).replace(" o'g'li", "").replace(" qizi", "")
+	h["ota"] = ota + (" qizi" if fem else " o'g'li")
+	var i := (NAMES if fem else NAMES_F).find(String(h["ism"]))
+	h["ism"] = (NAMES_F if fem else NAMES)[maxi(i, 0)]
+	if fem:
+		h["beard"] = "yoq"
+		h["stubble"] = 0.0
+		h["hair"] = "yelkagacha"
+	else:
+		h["hair"] = "klassik"
+		h["stubble"] = 0.25
 
 ## Saqlangan lug'atni tekshiradi: noma'lum kalit/uslub bo'lsa odatiy qiymat (buzilgan saqlash qotirmasin).
 ## Yuzdagi belgi: xol yoki chandiq (teri shaderida chiziladi, body_shader "mark").
+## Ovoz turi: kelajakdagi ovozli gaplar shu tembrda yoziladi (hozircha saqlanadi).
+const VOICES := [["past", "Past, yo'g'on"], ["orta", "O'rtacha"], ["baland", "Baland, yosh"], ["xirildoq", "Xirildoq"]]
 const MARKS := [["yoq", "Yo'q"], ["xol_chap", "Xol: chap yonoq"], ["xol_ong", "Xol: o'ng yonoq"], ["xol_lab", "Xol: lab ustida"],
 	["chandiq_qosh", "Chandiq: qosh"], ["chandiq_yonoq", "Chandiq: yonoq"]]
 
@@ -127,7 +164,7 @@ static func sanitize(h) -> Dictionary:
 			d[k] = String(v).substr(0, 32)
 		elif (typeof(d[k]) == TYPE_INT or typeof(d[k]) == TYPE_FLOAT) and (typeof(v) == TYPE_INT or typeof(v) == TYPE_FLOAT):
 			d[k] = v if typeof(d[k]) == TYPE_FLOAT else int(v)
-	for pair in [["hair", HAIRS], ["beard", BEARDS], ["top", TOPS], ["bot", BOTTOMS], ["shoe", SHOES]]:
+	for pair in [["hair", HAIRS + HAIRS_F], ["beard", BEARDS], ["top", TOPS], ["bot", BOTTOMS], ["shoe", SHOES]]:
 		var ok := false
 		for it in pair[1]:
 			if it[0] == d[pair[0]]:
@@ -146,6 +183,11 @@ static func sanitize(h) -> Dictionary:
 	d["hair_col"] = clampi(int(d["hair_col"]), 0, HAIR_COLS.size() - 1)
 	d["eye"] = clampi(int(d["eye"]), 0, EYE_COLS.size() - 1)
 	d["mark"] = clampi(int(d["mark"]), 0, MARKS.size() - 1)
+	d["sex"] = clampi(int(d["sex"]), 0, 1)
+	d["voice"] = clampi(int(d["voice"]), 0, VOICES.size() - 1)
+	if d["sex"] == 1:
+		d["beard"] = "yoq"
+		d["stubble"] = 0.0
 	for k in ["top_col", "bot_col", "shoe_col"]:
 		d[k] = clampi(int(d[k]), 0, CLOTH_COLS.size() - 1)
 	return d
@@ -162,7 +204,7 @@ static func hair_col(h: Dictionary) -> Color:
 
 ## Humanoid.build uchun opts.
 static func opts(h: Dictionary) -> Dictionary:
-	return {"hero": h, "hair_len": 0.0 if h["hair"] == "kal" else 0.4, "beard": float(h["stubble"]) * 0.75, "long_sleeve": true,
+	return {"hero": h, "female": int(h.get("sex", 0)) == 1, "hair_len": 0.0 if h["hair"] == "kal" else 0.4, "beard": float(h["stubble"]) * 0.75, "long_sleeve": true,
 		"body": body_dict(h["body"])}
 
 ## Gavda surgichlari -> body_shape.gd lug'ati.
@@ -503,7 +545,8 @@ static func dress(root: Node3D, sk: Skeleton3D, h: Dictionary) -> void:
 				brows = c
 	if body_mi == null:
 		return
-	var B := HeroMesh.base(body_mi.mesh, sk, body_mi.skin)
+	var fem := int(h.get("sex", 0)) == 1
+	var B := HeroMesh.base(body_mi.mesh, sk, body_mi.skin, fem)
 	body_mi.mesh = HeroMesh.body(B, h["top"], h["bot"], h["shoe"])
 	var bm: ShaderMaterial = body_mi.material_override
 	if bm:
@@ -515,17 +558,19 @@ static func dress(root: Node3D, sk: Skeleton3D, h: Dictionary) -> void:
 	var heads := [body_mi]
 	if eyes:
 		var src_mat := eyes.mesh.surface_get_material(0) as BaseMaterial3D
-		eyes.mesh = HeroMesh.part("eyes", eyes.mesh)
+		eyes.mesh = HeroMesh.part("eyes", eyes.mesh, fem)
 		var em := ShaderMaterial.new()
 		em.shader = eye_shader()
-		if src_mat:
-			em.set_shader_parameter("tex", src_mat.albedo_texture)
+		var et: Texture2D = src_mat.albedo_texture if src_mat else null
+		if et == null:    # ayol ko'zi materialida tekstura yo'q
+			et = load("res://assets/people/T_Eye_Brown.png")
+		em.set_shader_parameter("tex", et)
 		em.set_shader_parameter("iris", EYE_COLS[int(h["eye"])][1])
 		eyes.material_override = em
 		heads.append(eyes)
 	if brows:
 		var mat := brows.material_override
-		brows.mesh = HeroMesh.part("brows", brows.mesh)
+		brows.mesh = HeroMesh.part("brows", brows.mesh, fem)
 		brows.material_override = mat
 		heads.append(brows)
 	var parts := {}

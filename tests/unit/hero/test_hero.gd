@@ -4,6 +4,7 @@ extends SceneTree
 
 const Hero = preload("res://scripts/hero.gd")
 const Creator = preload("res://scripts/creator.gd")
+const HeroMesh = preload("res://scripts/hero_mesh.gd")
 
 var fails := 0
 
@@ -48,5 +49,25 @@ func _init() -> void:
 	check(Creator.name_ok("O'tkir") and not Creator.name_ok("A") and not Creator.name_ok("Иван") and not Creator.name_ok("x1"), "ism tekshiruvi")
 	var o := Hero.opts(d)
 	check(o.has("hero") and o.has("body") and o["body"]["muscle"] >= 0.0, "Humanoid opts")
+	# qiz qahramon: erkak fazosiga akslantirish qaytariladigan, jins almashsa ism/soqol mos
+	var worst := 0.0
+	for q in [Vector3(0.0, 1.656, 0.07), Vector3(0.4, 1.418, -0.05), Vector3(-0.11, 0.5, 0.0), Vector3(0.14, 1.0, 0.1), Vector3(0.05, 1.76, -0.1)]:
+		worst = maxf(worst, (HeroMesh.from_m(HeroMesh.to_m(q)) - q).length())
+	check(worst < 0.0005, "to_m/from_m qaytadi (%.5f)" % worst)
+	check(absf(HeroMesh.to_m(Vector3(0, 1.656, 0)).y - 1.6986) < 0.0005, "ayol ko'zi erkak ko'zi balandligida")
+	var fh := d.duplicate(true)
+	fh["beard"] = "qalin"
+	Hero.set_sex(fh, 1)
+	check(fh["sex"] == 1 and fh["beard"] == "yoq" and String(fh["ota"]).ends_with("qizi") and String(fh["fam"]).ends_with("a"), "qizga o'tish")
+	check(Hero.NAMES_F.has(fh["ism"]) and _valid(Hero.sanitize(fh)), "qiz ismi va toza")
+	check(Hero.opts(fh)["female"] == true, "opts female")
+	Hero.set_sex(fh, 0)
+	check(String(fh["ota"]).ends_with("o'g'li") and fh["fam"] == d["fam"], "yigitga qaytish")
+	var L = preload("res://scripts/lang.gd")
+	L.female = true
+	check(L.g("Kel, uka, o'tir.") == "Kel, singlim, o'tir." and L.g("Bratan, rekord!") == "Singlim, rekord!", "qizga murojaat")
+	check(L.g("Botir aka, Shimol yigitlari") == "Botir aka, Shimol yigitlari", "ism va boshqa so'zlar tegilmaydi")
+	L.female = false
+	check(L.g("Kel, uka") == "Kel, uka", "yigitda o'zgarmaydi")
 	print("RESULT fails=%d" % fails)
 	quit()
