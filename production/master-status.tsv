@@ -243,3 +243,7 @@
 1269	qisman	yopiq vaqtda kirib bo'lmaydi (kutish taklifi); ichki chiroq o'chishi yo'q
 1250	qisman	v0.9.65: kassa oldida 0-3 kishilik navbat (interiors._make_queue/_wait_queue); tandirdan olish sahnasi yo'q
 1260	qisman	v0.9.64-65: nonvoy tandirda, navbat, xaridor non quchoqlab chiqadi; hid zarrachasi yo'q
+1255	bajarildi	v0.9.65: sartarosh kreslosi, oynada natija kamerasi, navbatdagi mijozlar
+1256	bajarildi	v0.9.65: sport zali asboblari, murabbiy, ko'nikma o'sishi
+1257	bajarildi	v0.9.65: kassada chipta+popkorn, zalda o'rindiq, chiroq so'nadi, o'z qisqa filmimiz, chiqish
+1268	bajarildi	v0.9.65: har eshikda ish vaqti lavhasi

@@ -1,5 +1,12 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.65 (2026-12-16)
+- Kinoteatr: kassada chipta va popkorn olasiz, zalda bo'sh o'rindiqqa o'tirasiz, chiroqlar so'nadi va ekranda o'zimizning qisqa film boradi (drama, komediya yoki jangari). Film tugagach chiroq yonadi, kayfiyat ko'tariladi.
+- Kassalar va tandir oldida navbat: oldingizdagi xaridorlar birma-bir xizmat olib ketadi, keyin sotuvchi sizni chaqiradi.
+- Shayxontohurda hammom, novvoyxona peshtoqlari va jome masjidlari.
+- Ikki tomonlama ko'chalarda o'rtada bordyurli ajratuvchi yo'lak.
+- Uzun sochlar endi oldinga to'g'ri tushadi.
+
 ## v0.9.64 (2026-12-16)
 - Mahallada kunduzi uy oldida ayollar kir yoyadi, ba'zilar arqonga osilgan gilamni qoqadi, chang ko'tariladi. Ertalab supuruvchi opa haqiqiy supurgi bilan supuradi.
 - Tandirxonada nonvoy tandir og'ziga non yopadi, xaridor issiq nonlarni quchoqlab chiqib ketadi.
