@@ -274,7 +274,10 @@ func _stall(p: Vector3, out: Vector3, row: Array) -> void:
 		n.position = Vector3(0, 0, -0.78)   # chopqi to'nkaga yetsin
 	Humanoid.play(n, an)
 	people.append({"node": n, "anims": [an, "M_Wave", "M_Count", "O_Chaqir", work], "lines": SELLER_LINES, "who": "Sotuvchi", "bubble": null, "t": _rng.randf_range(2, 9), "said": 0.0})
-	stalls.append({"root": root, "kind": String(row[0]), "seller": n})
+	var st_d := {"root": root, "kind": String(row[0]), "seller": n}
+	if String(GOODS.get(String(row[0]), ["", ""])[1]) != "donasi":
+		st_d["scale"] = _scale(root)
+	stalls.append(st_d)
 
 ## Shahar detali 56: ziravor uyumlari: tog'oralarda rangli konuslar (qizil qalampir, sariq
 ## zarchava, jigarrang zira, to'q sariq paprika, yashil reyhon), ustida mayda chang.
@@ -430,6 +433,13 @@ func _buy() -> void:
 		main.hud.toast("Pul yetmaydi", Color(1, 0.5, 0.35))
 		return
 	st.add_money(-pr, "Chorsu: " + String(g[0]))
+	var sl = _haggle["stall"].get("scale")
+	if sl != null and is_instance_valid(sl):
+		# tarozida tortib beradi: kilo tovar 0.95-1.15 kg, ziravor 100 g atrofida
+		var kg := _rng.randf_range(0.95, 1.15) if String(g[1]) == "kilosi" else _rng.randf_range(0.098, 0.112)
+		(sl as Label3D).text = "%.2f" % kg if kg >= 0.5 else "%.3f" % kg
+		Humanoid.play(_haggle["stall"]["seller"], "O_Tarozi" if Humanoid.has_anim(_haggle["stall"]["seller"], "O_Tarozi") else "M_Count")
+		main.hud.toast("Tarozida: %s kg" % ("%.2f" % kg if kg >= 0.5 else "%.3f" % kg), Color(0.75, 0.9, 1.0))
 	if main.snd != null:
 		main.snd.play("coins", -6.0)
 	st.hunger = minf(100.0, float(st.hunger) + float(g[3]))
@@ -463,6 +473,38 @@ func _box(parent: Node3D, pos: Vector3, size: Vector3, mt: Material) -> MeshInst
 	mi.visibility_range_end = 160.0
 	parent.add_child(mi)
 	return mi
+
+## Bozor tarozisi: oq emal kosa, temir oyoq, siferblat (xaridor tomonga qaragan raqamli ko'rsatkich).
+func _scale(root: Node3D) -> Label3D:
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = Color(0.82, 0.83, 0.85)
+	steel.metallic = 0.5
+	steel.roughness = 0.4
+	var base := Vector3(1.3, 0.92, -0.3)
+	_box(root, base + Vector3(0, 0.06, 0), Vector3(0.3, 0.12, 0.26), steel)
+	var bowl := MeshInstance3D.new()
+	var bm := CylinderMesh.new()
+	bm.top_radius = 0.2
+	bm.bottom_radius = 0.13
+	bm.height = 0.06
+	bowl.mesh = bm
+	bowl.material_override = steel
+	bowl.position = base + Vector3(0, 0.15, 0)
+	bowl.visibility_range_end = 120.0
+	root.add_child(bowl)
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color(0.06, 0.08, 0.08)
+	_box(root, base + Vector3(0, 0.08, 0.135), Vector3(0.2, 0.07, 0.01), dark)
+	var l := Label3D.new()
+	l.text = "0.00"
+	l.font_size = 30
+	l.pixel_size = 0.0022
+	l.modulate = Color(0.4, 1.0, 0.5)
+	l.outline_size = 0
+	l.position = base + Vector3(0, 0.08, 0.142)
+	l.visibility_range_end = 25.0
+	root.add_child(l)
+	return l
 
 ## Go'sht rastasi: peshtaxtada yog'li bo'laklar, tepada ilgakda osilgan son va qovurg'alar.
 func _meat(parent: Node3D) -> void:
