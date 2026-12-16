@@ -63,6 +63,12 @@ const Lang = preload("res://scripts/lang.gd")
 var city
 var nav
 var pending_hero: Dictionary = {}   # Ko'zgu sozlamasidan, yangi o'yin boshlanishida state.hero ga
+## "Faqat xarita" rejimi (Firdavs, 2026-12-16): Start bosilsa faqat tayyor xarita qatlamlari ko'rinadi
+## (osm_city.layers), o'yin tizimlari o'chiq (kod va ma'lumot joyida), erkin uchish/yurish kamerasi.
+## Xarita threadi yangi qatlamni tugatganda MAP_LAYERS oshiriladi. Sinov rejimlarida (--autotest...) o'chiq.
+const MAP_LAYERS := 2
+var map_only := false
+var mapcam
 var real_map := false      # true: shahar OpenStreetMap dan (osm_city.gd), nav = city.graph
 var traffic
 var assist        # haydash yordamchilari (driving_assist.gd)
@@ -209,7 +215,12 @@ func _boot() -> void:
 	# ketma-ket 3 marta ochilmasa o'tamiz, keyingi muvaffaqiyatli ochilishda yana haqiqiy xarita
 	if real_map and settings.safe_mode and int(settings.failed_boots) >= 3 and not "--osm" in OS.get_cmdline_user_args():
 		real_map = false
+	var bargs := OS.get_cmdline_user_args()
+	map_only = "--maponly" in bargs or (bool(settings.data.get("map_only", true)) and not _has_test_arg(bargs))
+	map_only = map_only and real_map
 	city = OsmCity.new() if real_map else City.new()
+	if map_only:
+		city.layers = MAP_LAYERS
 	city.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(city)
 	if real_map and city.has_method("reserve"):
@@ -255,23 +266,28 @@ func _boot() -> void:
 	await _frames(1)
 	traffic = OsmTraffic.new() if real_map else Traffic.new()
 	add_child(traffic)
-	traffic.setup(city, self, float(settings.data["traffic"]))
+	if map_only: _off(traffic)   # faqat xarita: o'chiq tizim sozlanmaydi
+	else: traffic.setup(city, self, float(settings.data["traffic"]))
 	await _frames(1)   # Windows "javob bermayapti" demasin
 	# fasl almashsa world_life peds.reseason() chaqiradi: odamlar uzoqda qayta paydo bo'lganda kiyim almashtiradi
 	Humanoid.season = WorldLife.season_of(int(state.day))
 	peds = OsmPeds.new() if real_map else Peds.new()
 	add_child(peds)
-	peds.setup(city, self, int(140 * float(settings.data["traffic"])))
+	if map_only: _off(peds)
+	else: peds.setup(city, self, int(140 * float(settings.data["traffic"])))
 	await _frames(1)   # Windows "javob bermayapti" demasin
 	police = Police.new()
 	add_child(police)
-	police.setup(self)
+	if map_only: _off(police)
+	else: police.setup(self)
 	prison = preload("res://scripts/prison.gd").new()
 	add_child(prison)
-	prison.setup(self)
+	if map_only: _off(prison)
+	else: prison.setup(self)
 	melee = preload("res://scripts/melee.gd").new()
 	add_child(melee)
-	melee.setup(self)
+	if map_only: _off(melee)
+	else: melee.setup(self)
 	weather = Weather.new()
 	weather.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(weather)
@@ -284,11 +300,13 @@ func _boot() -> void:
 	radio.setup(self)
 	jobs = Jobs.new()
 	add_child(jobs)
-	jobs.setup(self)
+	if map_only: _off(jobs)
+	else: jobs.setup(self)
 	life = Life.new()
 	life.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(life)
-	life.setup(self)
+	if map_only: _off(life)
+	else: life.setup(self)
 	econ = Economy.new()
 	add_child(econ)
 	econ.setup(self)
@@ -299,22 +317,27 @@ func _boot() -> void:
 	await _frames(1)   # Windows "javob bermayapti" demasin
 	tablo = BusTablo.new()
 	add_child(tablo)
-	tablo.setup(self)
+	if map_only: _off(tablo)
+	else: tablo.setup(self)
 	fuel_st = FuelStation.new()
 	fuel_st.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(fuel_st)
-	fuel_st.setup(self)
+	if map_only: _off(fuel_st)
+	else: fuel_st.setup(self)
 	crash = CrashScene.new()
 	add_child(crash)
-	crash.setup(self)
+	if map_only: _off(crash)
+	else: crash.setup(self)
 	route_line = RouteLine.new()
 	route_line.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(route_line)
-	route_line.setup(self)
+	if map_only: _off(route_line)
+	else: route_line.setup(self)
 	street = StreetScenes.new()
 	street.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(street)
-	street.setup(self)
+	if map_only: _off(street)
+	else: street.setup(self)
 	await _frames(1)   # Windows "javob bermayapti" demasin
 	story = Story.new()
 	story.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -323,30 +346,37 @@ func _boot() -> void:
 	acts = Activities.new()
 	acts.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(acts)
-	acts.setup(self)
+	if map_only: _off(acts)
+	else: acts.setup(self)
 	style = Lifestyle.new()
 	add_child(style)
-	style.setup(self)
+	if map_only: _off(style)
+	else: style.setup(self)
 	transport = Transport.new()
 	transport.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(transport)
-	transport.setup(self)
+	if map_only: _off(transport)
+	else: transport.setup(self)
 	places = Places.new()
 	places.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(places)
-	places.setup(self)
+	if map_only: _off(places)
+	else: places.setup(self)
 	await _frames(1)   # Windows "javob bermayapti" demasin
 	interiors = Interiors.new()
 	add_child(interiors)
-	interiors.setup(self)
+	if map_only: _off(interiors)
+	else: interiors.setup(self)
 	await _frames(1)   # Windows "javob bermayapti" demasin
 	decor = Decor.new()
 	add_child(decor)
-	decor.setup(city, self)
+	if map_only: _off(decor)
+	else: decor.setup(city, self)
 	await _frames(1)   # Windows "javob bermayapti" demasin
 	bazaar = Bazaar.new()
 	add_child(bazaar)
-	bazaar.setup(self)
+	if map_only: _off(bazaar)
+	else: bazaar.setup(self)
 	# "Uy va garaj" nuqtasi mahalla uyi ichiga tushmasin: o'sha uy, daraxt va mashinalar olinadi
 	if real_map and city.poi_nodes.has("home"):
 		var hp: Vector3 = city.poi_nodes["home"]
@@ -354,7 +384,8 @@ func _boot() -> void:
 	crime = Crime.new()
 	crime.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(crime)
-	crime.setup(self)
+	if map_only: _off(crime)
+	else: crime.setup(self)
 	safety = Safety.new()
 	add_child(safety)
 	safety.setup(self)
@@ -386,8 +417,14 @@ func _boot() -> void:
 	add_child(phone)
 	phone.setup(self)
 	settings.apply()
+	if map_only:
+		mapcam = preload("res://scripts/map_cam.gd").new()
+		add_child(mapcam)
+		mapcam.setup(self)
+		_map_only_apply()
 	menus.show_loading(0.65, Lang.t("Grafika tayyorlanmoqda"))
-	await _warmup()
+	if not map_only:   # faqat xarita: odam/mashina/yomg'ir isinishi kerak emas
+		await _warmup()
 	menus.show_loading(1.0, "Tayyor")
 	await _frames(1)
 	booted = true
@@ -411,6 +448,9 @@ func _boot() -> void:
 		get_tree().quit()
 	elif "--npcgap" in args:
 		await _npc_gap_test()
+		get_tree().quit()
+	elif "--mapshots" in args:
+		await _map_only_shots()
 		get_tree().quit()
 	elif "--maptest" in args:
 		await _map_test()
@@ -1566,9 +1606,66 @@ func start_game(slot: int, fresh: bool) -> void:
 			hud.visible = true
 			_snap_camera()
 			story.begin_first())
+	if map_only:
+		state.hour = 10.0
+		_update_env(true)
+		mode = "foot"
+		car.driving = false
+		var sp: Vector2 = city.spawn if "spawn" in city else Vector2.ZERO
+		_map_only_apply()
+		mapcam.begin(Vector3(sp.x, 0.3, sp.y))
+
+## "Faqat xarita" rejimi rasmlari: Start bosilgandagi holat, uchish kadrlari va piyoda.
+func _map_only_shots() -> void:
+	start_game(3, true)
+	await get_tree().create_timer(4.0).timeout
+	print("MAPONLY map_only=%s layers=%d flying=%s traffic_on=%s hud=%s" % [map_only, int(city.get("layers")), mapcam.flying if mapcam else false,
+		traffic.process_mode != Node.PROCESS_MODE_DISABLED, hud.visible])
+	await _shot("/tmp/maponly_0start.png")
+	var sp: Vector2 = city.spawn
+	var views := [[Vector3(0, 60, 70), -0.7, 0.0], [Vector3(30, 8, 10), -0.25, 1.2], [Vector3(-120, 25, -60), -0.35, -2.2], [Vector3(80, 3, -40), -0.08, 0.6]]
+	for i in views.size():
+		var v: Array = views[i]
+		cam.global_position = Vector3(sp.x, 0, sp.y) + (v[0] as Vector3)
+		mapcam.yaw = float(v[2])
+		mapcam.pitch = float(v[1])
+		city.set_focus(Vector3(cam.global_position.x, 0, cam.global_position.z))
+		await get_tree().create_timer(5.0).timeout
+		await _shot("/tmp/maponly_%d.png" % (i + 1))
+	mapcam.toggle()
+	await get_tree().create_timer(3.0).timeout
+	print("MAPONLY walk flying=%s foot=%s" % [mapcam.flying, foot.visible])
+	await _shot("/tmp/maponly_walk.png")
+
+## Sinov/skrinshot argumenti bormi ("--osm" dan boshqa har qanday "--" argument).
+static func _has_test_arg(args: PackedStringArray) -> bool:
+	for a in args:
+		if String(a).begins_with("--") and not a in ["--osm", "--maponly", "--mapshots"]:
+			return true
+	return false
+
+## "Faqat xarita": xaritadan boshqa hamma tizim to'xtatiladi va yashiriladi (hech narsa o'chirilmaydi).
+func _map_only_apply() -> void:
+	for n in [traffic, peds, police, prison, melee, jobs, life, world, tablo, fuel_st, crash, route_line, street,
+			story, acts, style, transport, places, interiors, decor, bazaar, crime, radars, assist, car, phone]:
+		if n == null or not is_instance_valid(n):
+			continue
+		(n as Node).process_mode = Node.PROCESS_MODE_DISABLED
+		if n is Node3D:
+			(n as Node3D).visible = false
+	for c in [drive_hud, radial]:
+		if c != null and is_instance_valid(c):
+			(c as CanvasItem).visible = false
+			(c as Node).process_mode = Node.PROCESS_MODE_DISABLED
+	if hud != null:
+		hud.visible = false
+	if mapcam != null:
+		mapcam._hint.visible = running
 
 ## Intro faqat oddiy o'yinda (sinov va skrinshot rejimlarida emas, `--introshots` bundan mustasno).
 func _intro_allowed() -> bool:
+	if map_only:
+		return false
 	var args := OS.get_cmdline_user_args()
 	if "--introshots" in args or "--obzor" in args:
 		return true
@@ -2103,6 +2200,10 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if not running:
 		return
+	if map_only:
+		if e.is_action_pressed("enter_car") and mapcam != null:
+			mapcam.toggle()
+		return
 	if e.is_action_released("phone") and (_tab_down or radial.visible):
 		_tab_down = false
 		if radial.visible:
@@ -2300,7 +2401,7 @@ func _sl_physics_process(delta: float) -> void:
 				foot.position.z = clampf(foot.position.z, prison_pos().y - 32.0, prison_pos().y + 32.0)
 		elif interiors.frozen():
 			foot.velocity = Vector3.ZERO
-		else:
+		elif foot.process_mode != Node.PROCESS_MODE_DISABLED:   # o'chirilgan tana fizika olamida yo'q
 			foot.walk(delta, inp, cam_yaw)
 
 func _process(delta: float) -> void:
@@ -2457,7 +2558,15 @@ func _edge_check(p: Vector2) -> void:
 			_place_on_foot(Vector3(back.x, 0.3, back.y))
 		_snap_camera()
 
+## Faqat xarita rejimi: tizimni sozlamasdan o'chiradi (main havolasi qoladi, so'rovlar Nil ga urilmasin).
+func _off(n: Node) -> void:
+	if "main" in n:
+		n.set("main", self)
+	n.process_mode = Node.PROCESS_MODE_DISABLED
+
 func _check_poi() -> void:
+	if map_only:
+		return
 	var pp := player_pos()
 	var p2 := Vector2(pp.x, pp.z)
 	_poi_near = ""

@@ -39,6 +39,10 @@ const LANDMARKS := {
 var doc: Dictionary = {}
 ## build() davomida true: qurilish kadrlarga bo'lingan, oraliqda _process ishlamasin.
 var building := false
+## Xarita qatlamlari ("faqat xarita" rejimi, main.MAP_LAYERS): 1 yer/suv/ariqlar, 2 yo'llar va o'tish joylari,
+## 3 binolar/obidalar/devorlar, 6 daraxt va ko'kalamzor, 7 ko'cha jihozlari/bekatlar/belgilar,
+## 10 jonli qatlam (turgan mashinalar, qushlar, avtobuslar). 99 = hammasi.
+var layers := 99
 var F := PackedFloat32Array()
 var graph
 var focus := Vector3.ZERO      # main.gd har kadr o'yinchi joyini beradi
@@ -130,15 +134,18 @@ func build() -> void:
 	_materials()
 	_osm_ground()
 	await _yield()
-	_place_landmarks()
+	if layers >= 3:
+		_place_landmarks()
 	_campus_plan()
 	_clinic_plan()
 	_qurilish_plan()
 	landmarks = preload("res://scripts/osm_landmarks.gd").new()
-	landmarks.build(self)
+	if layers >= 3:
+		landmarks.build(self)
 	stats["landmarks"] = landmarks.stats
 	await _yield()
-	_build_plazas()
+	if layers >= 7:
+		_build_plazas()
 	_map_data_osm()
 	_build_cross_grid()
 	_build_sign_grid()
@@ -155,7 +162,8 @@ func build() -> void:
 	build_map_texture()
 	await _yield()
 	t0 = Time.get_ticks_msec()
-	_far_lod()
+	if layers >= 3:
+		_far_lod()
 	stats["far_ms"] = Time.get_ticks_msec() - t0
 	await _yield()
 	focus = Vector3(spawn.x, 0, spawn.y)
@@ -163,6 +171,10 @@ func build() -> void:
 	_update_tiles(true)
 	stats["near_ms"] = Time.get_ticks_msec() - t0
 	await _yield()
+	if layers < 10:
+		building = false
+		print("[osm] qatlamlar=%d " % layers, stats)
+		return
 	t0 = Time.get_ticks_msec()
 	parked = preload("res://scripts/osm_parked.gd").new()
 	parked.name = "Parked"
@@ -1543,21 +1555,25 @@ func _fill_tile(node: Node3D, k: String) -> void:
 		return
 	if shx_only:
 		td = _clip_tile(td)
-	_tile_roads(node, k, td.get("e", []), td.get("j", []))
-	_tile_buildings(node, td.get("b", []))
-	_tile_trees(node, k, td)
-	_tile_stops(node, k)
-	_tile_crossings(node, k)
-	_tile_signs(node, k, td)
-	_tile_street_names(node, k, td)
-	_tile_walls(node, k, td.get("l", []))
-	_tile_campus(node, k)
-	_tile_old_lanes(node, k, td)
+	if layers >= 2:
+		_tile_roads(node, k, td.get("e", []), td.get("j", []))
+		_tile_crossings(node, k)
+		_tile_old_lanes(node, k, td)
+	if layers >= 3:
+		_tile_buildings(node, td.get("b", []))
+		_tile_walls(node, k, td.get("l", []))
+		_tile_campus(node, k)
+		_tile_yards(node, k, td)
+	if layers >= 6:
+		_tile_trees(node, k, td)
+		_tile_ground_life(node, k, td)
+	if layers >= 7:
+		_tile_stops(node, k)
+		_tile_signs(node, k, td)
+		_tile_street_names(node, k, td)
+		_tile_gas_pipes(node, k, td.get("l", []))
+		_tile_street_items(node, k)
 	_tile_street_ariqs(node, k, td)
-	_tile_gas_pipes(node, k, td.get("l", []))
-	_tile_street_items(node, k)
-	_tile_ground_life(node, k, td)
-	_tile_yards(node, k, td)
 
 
 ## Yo'llar: har qirra qatnov qismlari (o'rtada bo'lak bo'lsa ikkita), trotuarlar, bordyurlar,
