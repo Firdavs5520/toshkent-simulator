@@ -3764,47 +3764,71 @@ func _at_campus_gate(p: Vector2) -> bool:
 	return false
 
 
+## POI ga yaqin binoning ko'cha tomondagi fasadi: [markaz, fasad bo'ylab o'q, tashqi normal, atrofdagi obblar] yoki [].
+func _facade_spot(pp: Vector2, rad: float, hmin: float, hmax: float, lmin: float, lmax: float, used: Dictionary) -> Array:
+	var best: Array = []
+	var bd := rad
+	var obbs: Array = []
+	for tx in range(floori((pp.x - rad) / TILE), floori((pp.x + rad) / TILE) + 1):
+		for tz in range(floori((pp.y - rad) / TILE), floori((pp.y + rad) / TILE) + 1):
+			for bi in doc["tiles"].get("%d,%d" % [tx, tz], {}).get("b", []):
+				var b: Array = doc["buildings"][bi]
+				var o: Array = b[6]
+				obbs.append(o)
+				var dd := 0.0 if _in_obbs(pp, [o], 0.0) else pp.distance_to(Vector2(o[0], o[1]))
+				var L := maxf(float(o[3]), float(o[4])); var W := minf(float(o[3]), float(o[4]))
+				if dd < bd and float(b[2]) >= hmin and float(b[2]) <= hmax and L >= lmin and L <= lmax and W >= 7.0 and not used.has(bi):
+					bd = dd; best = [bi, o]
+	if best.is_empty():
+		return []
+	var o: Array = best[1]
+	var c := Vector2(o[0], o[1])
+	var nr: Dictionary = graph.nearest_road(c, 80.0, 0)
+	if nr.is_empty():
+		return []
+	var to_r := Vector2(nr["point"]) - c
+	var a := float(o[2])
+	var ax := Vector2(cos(a), sin(a)); var ay := Vector2(-ax.y, ax.x)
+	var sides := [[ax, float(o[3]) * 0.5, float(o[4])], [-ax, float(o[3]) * 0.5, float(o[4])], [ay, float(o[4]) * 0.5, float(o[3])], [-ay, float(o[4]) * 0.5, float(o[3])]]
+	var pick: Array = []
+	for sd in sides:
+		if sd[2] >= 7.0 and (pick.is_empty() or (sd[0] as Vector2).dot(to_r) > (pick[0] as Vector2).dot(to_r)):
+			pick = sd
+	if pick.is_empty():
+		return []
+	var n: Vector2 = pick[0]
+	used[best[0]] = true
+	return [c + n * (float(pick[1]) + 0.02), Vector2(n.y, -n.x), n, obbs]
+
+
 ## Poliklinika / klinika (350): POI ga eng yaqin bino fasadiga, ko'cha tomoniga kirish (ayvon, pandus, eshik, xoch).
+## Mahalla idorasi (351): mahalla POI atrofidagi past binoga ayvonli kirish, nom taxtasi, oldida bayroq.
 func _clinic_plan() -> void:
 	var used := {}
 	for poi in doc["pois"]:
-		if not poi["kind"] in ["clinic", "doctors", "hospital"]:
-			continue
 		var pp := Vector2(poi["p"][0], poi["p"][1])
 		if not HOUSE_KIT_AREA.has_point(pp) or not play_rect.has_point(pp):
 			continue
-		var best: Array = []
-		var bd := 25.0
-		for tx in range(floori((pp.x - 30.0) / TILE), floori((pp.x + 30.0) / TILE) + 1):
-			for tz in range(floori((pp.y - 30.0) / TILE), floori((pp.y + 30.0) / TILE) + 1):
-				for bi in doc["tiles"].get("%d,%d" % [tx, tz], {}).get("b", []):
-					var b: Array = doc["buildings"][bi]
-					var o: Array = b[6]
-					var dd := 0.0 if _in_obbs(pp, [o], 0.0) else pp.distance_to(Vector2(o[0], o[1]))
-					if dd < bd and float(b[2]) >= 3.5 and float(o[3]) >= 8.0 and float(o[4]) >= 8.0 and not used.has(bi):
-						bd = dd; best = [bi, o]
-		if best.is_empty():
-			continue
-		var o: Array = best[1]
-		var c := Vector2(o[0], o[1])
-		var nr: Dictionary = graph.nearest_road(c, 80.0, 0)
-		if nr.is_empty():
-			continue
-		var to_r := Vector2(nr["point"]) - c
-		var a := float(o[2])
-		var ax := Vector2(cos(a), sin(a)); var ay := Vector2(-ax.y, ax.x)
-		var sides := [[ax, float(o[3]) * 0.5, float(o[4])], [-ax, float(o[3]) * 0.5, float(o[4])], [ay, float(o[4]) * 0.5, float(o[3])], [-ay, float(o[4]) * 0.5, float(o[3])]]
-		var pick: Array = []
-		for sd in sides:
-			if sd[2] >= 7.0 and (pick.is_empty() or (sd[0] as Vector2).dot(to_r) > (pick[0] as Vector2).dot(to_r)):
-				pick = sd
-		if pick.is_empty():
-			continue
-		var n: Vector2 = pick[0]
-		used[best[0]] = true
 		var nm := str(poi.get("name", "")).to_lower()
-		var state := nm.contains("поликлиник") or nm.contains("poliklinika") or nm.contains("oilaviy") or nm.contains("семейн") or nm.contains("рмо")
-		_campus_add("mh/clinic", c + n * (float(pick[1]) + 0.02), Vector2(n.y, -n.x), 1.0, Color(0.15, 0.55, 0.32) if state else Color(0.16, 0.4, 0.75))
+		if poi["kind"] in ["clinic", "doctors", "hospital"]:
+			var f := _facade_spot(pp, 25.0, 3.5, 999.0, 8.0, 999.0, used)
+			if f.is_empty():
+				continue
+			var state := nm.contains("поликлиник") or nm.contains("poliklinika") or nm.contains("oilaviy") or nm.contains("семейн") or nm.contains("рмо")
+			_campus_add("mh/clinic", f[0], f[1], 1.0, Color(0.15, 0.55, 0.32) if state else Color(0.16, 0.4, 0.75))
+		elif (poi["kind"] == "neighbourhood" and nm.contains("mahalla")) or (poi["kind"] == "community_centre" and nm.contains("махал")):
+			var f := _facade_spot(pp, 110.0, 2.5, 9.0, 9.0, 35.0, used)
+			if f.is_empty():
+				continue
+			_campus_add("mh/mfy", f[0], f[1], 1.0, Color.WHITE)
+			var n: Vector2 = f[2]
+			for side: float in [3.8, -3.8]:
+				var q: Vector2 = f[0] + n * 4.5 + f[1] * side
+				var nq: Dictionary = graph.nearest_road(q, 30.0, 0)
+				var off_road: bool = nq.is_empty() or absf(float(nq["off"])) > graph.carriage_width(nq["edge"]) / 2.0 + graph.e_sw[nq["edge"]] + 1.0
+				if off_road and not _in_obbs(q, f[3], 1.0):
+					_campus_add("mh/flag", q, f[1], 1.0, Color(1, 1, 1, 0.5))
+					break
 
 
 func _campus_add(key: String, c: Vector2, ax: Vector2, s: float, col: Color) -> void:
@@ -3813,7 +3837,7 @@ func _campus_add(key: String, c: Vector2, ax: Vector2, s: float, col: Color) -> 
 		_campus_spots[tk] = []
 	var t := Transform3D(Basis(Vector3(ax.x, 0, ax.y) * s, Vector3.UP, Vector3(-ax.y, 0, ax.x) * s), Vector3(c.x, 0, c.y))
 	_campus_spots[tk].append([key, t, col])
-	var r: float = {"mh/pitch": 18.0, "mh/veranda": 4.5, "mh/flag": 1.5, "mh/cgate": 5.0, "mh/clinic": 4.0}.get(key, 3.0) * s
+	var r: float = {"mh/pitch": 18.0, "mh/veranda": 4.5, "mh/flag": 1.5, "mh/cgate": 5.0, "mh/clinic": 4.0, "mh/mfy": 4.0}.get(key, 3.0) * s
 	_tree_clear.append([c, r])
 
 
