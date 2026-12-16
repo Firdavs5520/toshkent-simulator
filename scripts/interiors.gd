@@ -1229,9 +1229,50 @@ func _build_dxm(w: float, d: float) -> void:
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	for p in [Vector3(-w / 2.0 + 0.8, 0, d - 0.8), Vector3(w / 2.0 - 0.8, 0, d - 0.8), Vector3(-w / 2.0 + 0.8, 0, 0.8), Vector3(w / 2.0 - 0.8, 0, 3.8)]:
 		_plant(p)
+	_dxm_dress(w, d)
 	# kuler
 	_box(Vector3(0.35, 1.0, 0.35), Vector3(-w / 2.0 + 0.4, 0.5, 4.4), _m(Color(0.92, 0.92, 0.94), 0.4))
 	_cyl(0.15, 0.42, Vector3(-w / 2.0 + 0.4, 1.21, 4.4), _m(Color(0.55, 0.75, 0.95, 0.6), 0.1))
+
+## DXM zali bezaklari: bayroq, devor soati, tartib plakatlari, varaqalar stendi, poldagi navbat chizig'i. MR 1272
+func _dxm_dress(w: float, d: float) -> void:
+	var dark := _m(Color(0.12, 0.13, 0.15), 0.4, 0.3)
+	# bayroq ustunda (asosiy yozuv chap tomonida)
+	var fx := -w / 2.0 + 0.75
+	_cyl(0.025, 2.6, Vector3(fx, 1.3, d - 2.0), _m(Color(0.8, 0.7, 0.35), 0.3, 0.8))
+	_cyl(0.22, 0.05, Vector3(fx, 0.025, d - 2.0), dark, false)
+	var stripes := [[Color(0.0, 0.6, 0.85), 0.2], [Color(0.85, 0.1, 0.1), 0.02], [Color.WHITE, 0.2], [Color(0.85, 0.1, 0.1), 0.02], [Color(0.1, 0.65, 0.3), 0.2]]
+	var fy := 2.55
+	for st in stripes:
+		var hh: float = st[1]
+		fy -= hh / 2.0
+		var fl := _box(Vector3(0.95, hh, 0.012), Vector3(fx + 0.48, fy, d - 2.0), _m(st[0], 0.8), false)
+		fl.rotation.z = 0.06
+		fy -= hh / 2.0
+	# devor soati (tablo ustida)
+	var ck := _cyl(0.28, 0.05, Vector3(-w / 2.0 + 0.05, 3.7, 8.6), _m(Color(0.97, 0.97, 0.96), 0.4), false)
+	ck.rotation.z = PI / 2.0
+	_box(Vector3(0.01, 0.2, 0.02), Vector3(-w / 2.0 + 0.09, 3.76, 8.6), dark, false)
+	_box(Vector3(0.01, 0.02, 0.15), Vector3(-w / 2.0 + 0.09, 3.7, 8.66), dark, false)
+	# o'ng devorda pasport olish tartibi (5 qadam) plakati
+	_box(Vector3(0.05, 1.5, 2.4), Vector3(w / 2.0 - 0.05, 2.2, 12.2), _m(Color(0.1, 0.3, 0.42), 0.6), false)
+	var steps := _sign("PASPORT OLISH TARTIBI\n\n1. Navbat chiptasi\n2. Ariza-anketa\n3. Davlat boji\n4. Surat va barmoq izi\n5. Imzo, ertasi kuni karta",
+		Vector3(w / 2.0 - 0.09, 2.2, 12.2), 26, Color.WHITE, -PI / 2.0, false)
+	steps.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	steps.width = 560
+	# varaqalar stendi (kirish yonida)
+	var rk := Node3D.new()
+	rk.position = Vector3(w / 2.0 - 1.2, 0, 2.2)
+	rk.rotation.y = -PI / 2.0
+	room.add_child(rk)
+	_box(Vector3(0.6, 1.3, 0.05), Vector3(0, 0.65, 0), _m(Color(0.8, 0.8, 0.82), 0.3, 0.7), true, rk)
+	for r in 3:
+		for c in 2:
+			_box(Vector3(0.22, 0.28, 0.02), Vector3(-0.14 + float(c) * 0.28, 0.6 + float(r) * 0.3, 0.04), _m(Color.from_hsv(0.55 + float(r * 2 + c) * 0.07, 0.4, 0.95), 0.6), false, rk)
+	# poldagi navbat chizig'i 3-oyna oldida
+	var tape := _m(Color(0.95, 0.75, 0.1), 0.6)
+	_box(Vector3(2.0, 0.006, 0.06), Vector3(_win_x(2), 0.012, d - 3.6), tape, false)
+	_sign("SHU YERDA KUTING", Vector3(_win_x(2), 0.016, d - 3.8), 26, Color(0.75, 0.55, 0.05), 0.0, false).rotation.x = -PI / 2.0
 
 ## Oynalar zaldan qaraganda chapdan o'ngga: 1, 2, 3, 4.
 static func _win_x(i: int) -> float:
@@ -1899,7 +1940,10 @@ func _build_sim(w: float, d: float) -> void:
 	_shell(w, d, Color(0.96, 0.96, 0.95), green, "white", Color.WHITE, 1.0, Color(0.97, 0.98, 1.0))
 	_box(Vector3(w, 0.5, 0.05), Vector3(0, 3.6, d - 0.05), _m(green, 0.5, 0.0, "", 1.0, 0.6), false)
 	_sign("Aloqa+", Vector3(0, 3.6, d - 0.09), 110, Color.WHITE)
-	_sign("4G hamma joyda · Har oy bonus", Vector3(-w / 2.0 + 0.1, 2.4, d / 2.0), 44, green.darkened(0.2), PI / 2.0, false)
+	# shior derazalardan yuqorida, yashil lentada (avval deraza ustiga tushardi)
+	_box(Vector3(0.04, 0.42, d - 1.0), Vector3(-w / 2.0 + 0.03, 3.55, d / 2.0), _m(green, 0.5, 0.0, "", 1.0, 0.4), false)
+	_sign("4G hamma joyda · Har oy bonus", Vector3(-w / 2.0 + 0.07, 3.55, d / 2.0), 40, Color.WHITE, PI / 2.0, false)
+	_sim_dress(w, d, green)
 	var cnt := _m(Color(0.95, 0.95, 0.96), 0.3)
 	_box(Vector3(4.0, 1.05, 0.7), Vector3(0, 0.525, d - 2.0), cnt)
 	_box(Vector3(4.1, 0.06, 0.8), Vector3(0, 1.08, d - 2.0), _m(green, 0.3), false)
@@ -1911,14 +1955,65 @@ func _build_sim(w: float, d: float) -> void:
 		var x := -2.6 + float(i) * 5.2
 		_box(Vector3(2.2, 0.9, 1.0), Vector3(x, 0.45, 4.2), _m(Color(0.85, 0.86, 0.88), 0.3, 0.1))
 		for k in 5:
-			var ph := _box(Vector3(0.09, 0.01, 0.17), Vector3(x - 0.8 + float(k) * 0.4, 0.91, 4.2), _m(Color(0.1, 0.1, 0.12), 0.2, 0.6), false)
-			ph.rotation.y = 0.1
-			_box(Vector3(0.08, 0.005, 0.15), Vector3(x - 0.8 + float(k) * 0.4, 0.918, 4.2), _m(Color.from_hsv(float(k) / 5.0, 0.5, 1.0), 0.2, 0.0, "", 1.0, 1.0), false).rotation.y = 0.1
+			for side in [-1.0, 1.0]:
+				# tik turgan telefon maketi: tagkursi, qora korpus, yorug' ekran, xavfsizlik simi
+				var st := Node3D.new()
+				st.position = Vector3(x - 0.8 + float(k) * 0.4, 0.9, 4.2 + side * 0.25)
+				st.rotation.y = 0.0 if side < 0.0 else PI
+				room.add_child(st)
+				_box(Vector3(0.12, 0.02, 0.1), Vector3(0, 0.01, 0), _m(Color(0.75, 0.76, 0.78), 0.3, 0.6), false, st)
+				var body := _box(Vector3(0.08, 0.16, 0.01), Vector3(0, 0.1, 0.0), _m(Color(0.08, 0.08, 0.1), 0.2, 0.6), false, st)
+				body.rotation.x = 0.3
+				var scr := _box(Vector3(0.07, 0.145, 0.004), Vector3(0, 0.1, -0.007), _m(Color.from_hsv(fmod(float(k) / 5.0 + (0.5 if side > 0.0 else 0.0), 1.0), 0.55, 1.0), 0.2, 0.0, "", 1.0, 1.1), false, st)
+				scr.rotation.x = 0.3
+				_cyl(0.004, 0.12, Vector3(0.03, 0.012, 0.05), _m(Color(0.2, 0.2, 0.22), 0.5), false, st).rotation.x = PI / 2.0
+			_sign(["Lochin S", "Yulduz 5", "Tez A2", "Sharq X", "Nur Mini"][k] + "\n%s" % UI.fmt([1890000, 2450000, 1290000, 3900000, 990000][k]), Vector3(x - 0.8 + float(k) * 0.4, 0.95, 4.2 - 0.47), 14, Color(0.15, 0.2, 0.22), PI, false)
 	_npc(Vector3(2.4, 0, 3.4), 0.0, "M_Phone", "", Color(0, 0, 0, 0), "phone")
 	_plant(Vector3(w / 2.0 - 0.7, 0, d - 0.7))
 	_plant(Vector3(-w / 2.0 + 0.7, 0, d - 0.7))
 	for i in 3:
 		_chair(Vector3(-w / 2.0 + 1.0, 0, 1.6 + float(i) * 0.6), PI / 2.0, green)
+
+## SIM do'koni bezaklari: aksessuar devori, tarif plakatlari, ekran, terminal, X-banner. MR 1274
+func _sim_dress(w: float, d: float, green: Color) -> void:
+	var dark := _m(Color(0.12, 0.13, 0.15), 0.4, 0.3)
+	var white := _m(Color(0.97, 0.97, 0.97), 0.4)
+	# orqa devor: peshtaxta ikki yonida teshikli panel va ilingan aksessuarlar
+	for sx in [-1.0, 1.0]:
+		var cx: float = sx * 3.6
+		_box(Vector3(2.4, 1.9, 0.04), Vector3(cx, 2.05, d - 0.08), _m(Color(0.9, 0.9, 0.88), 0.6), false)
+		_box(Vector3(2.4, 0.2, 0.06), Vector3(cx, 3.08, d - 0.1), _m(green, 0.5, 0.0, "", 1.0, 0.3), false)
+		_sign("AKSESSUARLAR" if sx < 0.0 else "G'ILOFLAR", Vector3(cx, 3.08, d - 0.14), 30, Color.WHITE)
+		for r in 4:
+			for c in 6:
+				var hx: float = cx - 1.0 + float(c) * 0.4
+				var hy := 1.35 + float(r) * 0.42
+				_cyl(0.006, 0.08, Vector3(hx, hy + 0.12, d - 0.14), _m(Color(0.6, 0.6, 0.62), 0.3, 0.8), false).rotation.x = PI / 2.0
+				var hue := fmod(float(r * 6 + c) * 0.137 + (0.3 if sx > 0.0 else 0.0), 1.0)
+				# qadoq: rangli quti, oldida shaffof oyna o'rnida oq yorliq
+				_box(Vector3(0.22, 0.3, 0.05), Vector3(hx, hy, d - 0.15), _m(Color.from_hsv(hue, 0.45, 0.85), 0.5), false)
+				_box(Vector3(0.14, 0.12, 0.005), Vector3(hx, hy + 0.03, d - 0.178), white, false)
+	# peshtaxtada to'lov terminali va SIM kartalar qutisi
+	_box(Vector3(0.1, 0.04, 0.18), Vector3(-0.9, 1.13, d - 2.1), dark, false)
+	_box(Vector3(0.08, 0.005, 0.07), Vector3(-0.9, 1.153, d - 2.14), _m(Color(0.3, 0.9, 0.5), 0.2, 0.0, "", 1.0, 1.2), false)
+	_box(Vector3(0.3, 0.08, 0.15), Vector3(-0.3, 1.15, d - 1.85), _m(green.darkened(0.2), 0.4), false)
+	# peshtaxta ustida ekran: tariflar
+	_box(Vector3(1.6, 0.92, 0.06), Vector3(0, 2.45, d - 0.1), dark, false)
+	var tv := _sign("TARIFLAR\nStart · 30 000\nFaol · 55 000\nCheksiz · 90 000", Vector3(0, 2.45, d - 0.14), 30, Color(0.55, 1.0, 0.75))
+	tv.font = UI.body_font(700)
+	# o'ng devorda uchta tarif plakati (derazalar orasida)
+	for i in 3:
+		var pz := d / 2.0 - 0.7 + float(i) * 0.7
+		_box(Vector3(0.03, 0.85, 0.6), Vector3(w / 2.0 - 0.03, 2.1, pz), _m(Color.from_hsv(0.42 + float(i) * 0.05, 0.6, 0.55), 0.5), false)
+		_sign(["START", "FAOL", "CHEKSIZ"][i] + "\n" + ["10 GB", "30 GB", "∞"][i], Vector3(w / 2.0 - 0.06, 2.15, pz), 22, Color.WHITE, -PI / 2.0, false)
+	# kirishda X-banner
+	var xb := Node3D.new()
+	xb.position = Vector3(2.2, 0, 1.3)
+	xb.rotation.y = -0.5
+	room.add_child(xb)
+	_box(Vector3(0.6, 1.6, 0.02), Vector3(0, 1.0, 0), _m(green, 0.5), false, xb)
+	_sign("YANGI\nRAQAM\n5 daqiqada", Vector3(0, 1.2, -0.02), 16, Color.WHITE, PI, false, xb)
+	_box(Vector3(0.4, 0.03, 0.3), Vector3(0, 0.02, 0), dark, false, xb)
 
 func _sim_talk() -> void:
 	var st = main.state
@@ -3601,9 +3696,25 @@ func _furnish(id: String, kind: String, mode: String, deep: float, z0: float, z1
 			if staff:
 				tn = _npc(ch + Vector3(0, -0.03, 0), _yaw_in(), "M_Type", "", Color(0.2, 0.3, 0.5) if id != "police" else Color(0.22, 0.3, 0.45))
 			# shkaf va papkalar, mehmon stuli
-			_box(Vector3(0.45, 2.0, 1.2), _P(deep - 0.25, 1.0, z0 + 0.75), wood)
-			for k in 12:
-				_box(Vector3(0.3, 0.3, 0.07), _P(deep - 0.28, 0.4 + float(k / 6) * 0.5 + 0.5, z0 + 0.3 + float(k % 6) * 0.15), _m(CLOTH[k % CLOTH.size()], 0.7), false)
+			# ochiq javon: orqa, yon, 4 tokcha; papkalar ko'rinib turadi
+			_box(Vector3(0.04, 2.0, 1.2), _P(deep - 0.03, 1.0, z0 + 0.75), wood)
+			for dz in [0.17, 1.33]:
+				_box(Vector3(0.45, 2.0, 0.04), _P(deep - 0.25, 1.0, z0 + dz), wood)
+			for k in 5:
+				_box(Vector3(0.45, 0.03, 1.2), _P(deep - 0.25, 0.05 + float(k) * 0.48, z0 + 0.75), wood, false)
+			for k in 21:
+				var row := k / 7
+				var fz := z0 + 0.3 + float(k % 7) * 0.13
+				var fh := 0.3 + 0.04 * float((k * 5) % 3)
+				_box(Vector3(0.3, fh, 0.08), _P(deep - 0.24, 0.53 + float(row) * 0.48 + fh / 2.0, fz), _m(CLOTH[(k * 3) % CLOTH.size()], 0.7), false)
+			# stolda qog'ozlar, ruchka; devorda ramkali hujjat
+			for k in 3:
+				var pp := _box(Vector3(0.22, 0.006 + 0.01 * float(k), 0.3), desk + Vector3(float(_ax["sx"]) * 0.05, 0.78 + 0.008 * float(k), 0.35 + 0.02 * float(k)), white, false)
+				pp.rotation.y = 0.15 * float(k - 1)
+			_cyl(0.005, 0.14, desk + Vector3(0.0, 0.79, 0.6), _m(Color(0.1, 0.2, 0.6), 0.3), false).rotation.x = PI / 2.0
+			# ramka deraza yonida (deraza zc ± 0.8 oralig'ida)
+			_box(Vector3(0.02, 0.5, 0.4), _P(deep - 0.01, 1.75, z1 - 0.45), _m(Color(0.35, 0.25, 0.15), 0.5), false)
+			_box(Vector3(0.012, 0.42, 0.32), _P(deep - 0.02, 1.75, z1 - 0.45), _m(Color(0.96, 0.95, 0.9), 0.6), false)
 			# mehmon stuli: stolning yon uchida, xodimga qarab (yonma-yon emas)
 			var gp := desk + Vector3(0, 0, 1.15)
 			var gyaw := atan2(ch.x - gp.x, ch.z - gp.z)

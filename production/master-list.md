@@ -802,7 +802,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 766. [T] AI mashinalar to'xtab qolib, qayta jo'namasligi (deadlock) — XAR
 767. [T] AI mashinalar havoda paydo bo'lishi (spawn) o'yinchi ko'z oldida — XAR
 768. [Q] Spawn faqat ko'rinmaydigan joyda, 80 m dan uzoqda — XAR
-769. [Q] Velosipedchilar va samokatchilar yo'l chetida — XAR
+769. [Q] Velosipedchilar va samokatchilar yo'l chetida — XAR (qisman)
 770. [Q] Kuryerlar mopedda shoshib (40-band) — XAR
 771. [Q] Eshak arava (eski shaharda, juda kam) — XAR
 772. [Q] AI o'yinchi mashinasiga urilsa to'xtab, haydovchi tushib janjal qiladi — XAR
@@ -1183,14 +1183,14 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1120. [Q] Ism, familiya, otasining ismi va tug'ilgan sana — DXM jarayonida ishlatiladi — QAH (bajarildi)
 1121. [Q] Tug'ilgan joy ro'yxati (viloyatlar) — hikoyaga ta'sir — QAH (bajarildi)
 1122. [Q] Ovoz turi tanlash (kelajakda ovozli gaplar uchun) — QAH (bajarildi)
-1123. [Q] Tayyor shablonlar (6 ta) va "tasodifiy" tugma — QAH (qisman)
+1123. [Q] Tayyor shablonlar (6 ta) va "tasodifiy" tugma — QAH (bajarildi)
 1124. [Q] Yaratilgan qahramon pasport surati uchun yuz (DXM suratida ko'rinadi) — QAH (bajarildi)
 1125. [Q] Qahramon keyin sartaroshda, kiyim do'konida o'zgaradi — QAH (bajarildi)
 1126. [Q] Qahramon yaratish ekrani dizayni: shisha panellar, ikat chiziq, Unbounded/Manrope — QAH (bajarildi)
 1127. [Q] Kamera: yuzga yaqinlashish, butun gavda, aylantirish — QAH (bajarildi)
 1128. [T] Qahramon terisi va kiyim chegarasida tirqish — QAH (qisman)
 1129. [T] Ba'zi soch turmaklari boshdan oshib ketishi (clipping) — QAH (qisman)
-1130. [K] Har slayder chekka qiymatlarida animatsiyalar buzilmasligi — QAH (qisman)
+1130. [K] Har slayder chekka qiymatlarida animatsiyalar buzilmasligi — QAH (bajarildi)
 1131. [Q] Qahramon ma'lumoti saqlanadi va yuklanadi (save tizimi bilan) — QAH (bajarildi)
 1132. [Q] Ayol qahramon varianti (keyinroq, hikoya mosligi bilan) — QAH (bajarildi)
 1133. [Q] Yuz shtrixlari: xol, chandiq, ajinlar (yoshga qarab) — QAH (bajarildi)
@@ -1213,7 +1213,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1147. [Q] Telefonni olish, qarash, qulog'iga tutish — ANI (qisman)
 1148. [Q] Eshik ochish ichkariga va tashqariga (kutubxonada bor) — bake va moslash — ANI
 1149. [Q] Mashinaga minish/tushish (bor) — eshik ochilishi bilan sinxron — ANI (qisman)
-1150. [Q] Mashina haydash: rul burish, uzatma almashtirish, signal — ANI
+1150. [Q] Mashina haydash: rul burish, uzatma almashtirish, signal — ANI (qisman)
 1151. [Q] Avtobusda tutqichni ushlab turish, validatorga karta tegizish — ANI (bajarildi)
 1152. [Q] Eskalatorda turish — ANI (bajarildi)
 1153. [Q] Salomlashish: qo'l berish, qo'lni ko'ksiga qo'yish (o'zbekcha) — ANI (qisman)
@@ -1240,7 +1240,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1174. [Q] Savdolashish ishoralari (qo'l silkish, "yo'q" ishorasi) — ANI (qisman)
 1175. [Q] Shaxmat va nard o'ynash — ANI (qisman)
 1176. [Q] Futbol o'ynash (bolalar) — ANI (qisman)
-1177. [Q] Velosiped haydash — ANI (qisman)
+1177. [Q] Velosiped haydash — ANI (bajarildi)
 1178. [Q] Mopedda yurish — ANI (qisman)
 1179. [Q] Yuz animatsiyasi: ko'z pirpiratish, gapirganda lab harakati (vizemalar) — ANI
 1180. [Q] Qo'l barmoqlari: narsani ushlaganda to'g'ri holat — ANI
@@ -1264,7 +1264,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1198. [Q] Ariqdan chelak bilan suv olish — ANI (qisman)
 1199. [Q] Darvozani ochish va yopish (ikki tavaqali) — ANI (qisman)
 1200. [Q] Supurgi bilan supurish (ko'cha supuruvchi) — ANI (qisman)
-1201. [Q] Bolalar quvlashmachoq o'ynashi — ANI
+1201. [Q] Bolalar quvlashmachoq o'ynashi — ANI (qisman)
 1202. [Q] Keksalar hassaga suyanib yurishi — ANI (qisman)
 1203. [Q] Ayollar sumka ko'tarib yurishi (ikki qo'lda) — ANI
 1204. [Q] Telefonda gaplashib yurish (qo'l qulog'ida) — ANI
@@ -1341,9 +1341,9 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1269. [Q] Yopiq vaqtda eshik qulf, ichkarida chiroq o'chiq — OYN (bajarildi)
 1270. [Q] Har to'lovdan keyin chek telefonga (bor joylarda) — hammasida tekshirish — OYN (bajarildi)
 1271. [K] DXM: Shayxontohurdagi real joyga ko'chirilgan va eshigi real binoda — OYN (bajarildi)
-1272. [K] DXM: ichkari rasmlari 1-10 baho (8 dan past bo'lsa tuzatish) — OYN
+1272. [K] DXM: ichkari rasmlari 1-10 baho (8 dan past bo'lsa tuzatish) — OYN (bajarildi)
 1273. [K] SIM do'koni: Shayxontohurdagi real joyga ko'chirilgan va eshigi real binoda — OYN (bajarildi)
-1274. [K] SIM do'koni: ichkari rasmlari 1-10 baho (8 dan past bo'lsa tuzatish) — OYN
+1274. [K] SIM do'koni: ichkari rasmlari 1-10 baho (8 dan past bo'lsa tuzatish) — OYN (bajarildi)
 1275. [K] Avtomaktab: Shayxontohurdagi real joyga ko'chirilgan va eshigi real binoda — OYN (bajarildi)
 1276. [K] Avtomaktab: ichkari rasmlari 1-10 baho (8 dan past bo'lsa tuzatish) — OYN
 1277. [K] Choyxona Chinor: Shayxontohurdagi real joyga ko'chirilgan va eshigi real binoda — OYN (bajarildi)

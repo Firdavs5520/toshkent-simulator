@@ -39,6 +39,10 @@ const LANDMARKS := {
 var doc: Dictionary = {}
 ## build() davomida true: qurilish kadrlarga bo'lingan, oraliqda _process ishlamasin.
 var building := false
+## Xarita qatlamlari ("faqat xarita" rejimi, main.MAP_LAYERS): 1 yer/suv/ariqlar, 2 yo'llar va o'tish joylari,
+## 3 binolar/obidalar/devorlar, 6 daraxt va ko'kalamzor, 7 ko'cha jihozlari/bekatlar/belgilar,
+## 10 jonli qatlam (turgan mashinalar, qushlar, avtobuslar). 99 = hammasi.
+var layers := 99
 var F := PackedFloat32Array()
 var graph
 var focus := Vector3.ZERO      # main.gd har kadr o'yinchi joyini beradi
@@ -126,6 +130,7 @@ func build() -> void:
 	for j in doc["junctions"]:
 		if int(j["n"]) >= 0:
 			_junction_of_node[int(j["n"])] = j
+	_separate_twins()
 	stats["load_ms"] = Time.get_ticks_msec() - t0
 	await _yield()
 	for rs in _reserved:
@@ -133,15 +138,18 @@ func build() -> void:
 	_materials()
 	_osm_ground()
 	await _yield()
-	_place_landmarks()
+	if layers >= 3:
+		_place_landmarks()
 	_campus_plan()
 	_clinic_plan()
 	_qurilish_plan()
 	landmarks = preload("res://scripts/osm_landmarks.gd").new()
-	landmarks.build(self)
+	if layers >= 3:
+		landmarks.build(self)
 	stats["landmarks"] = landmarks.stats
 	await _yield()
-	_build_plazas()
+	if layers >= 7:
+		_build_plazas()
 	_map_data_osm()
 	_build_cross_grid()
 	_build_sign_grid()
@@ -158,7 +166,8 @@ func build() -> void:
 	build_map_texture()
 	await _yield()
 	t0 = Time.get_ticks_msec()
-	_far_lod()
+	if layers >= 3:
+		_far_lod()
 	stats["far_ms"] = Time.get_ticks_msec() - t0
 	await _yield()
 	focus = Vector3(spawn.x, 0, spawn.y)
@@ -166,6 +175,10 @@ func build() -> void:
 	_update_tiles(true)
 	stats["near_ms"] = Time.get_ticks_msec() - t0
 	await _yield()
+	if layers < 10:
+		building = false
+		print("[osm] qatlamlar=%d " % layers, stats)
+		return
 	t0 = Time.get_ticks_msec()
 	parked = preload("res://scripts/osm_parked.gd").new()
 	parked.name = "Parked"
@@ -1546,21 +1559,25 @@ func _fill_tile(node: Node3D, k: String) -> void:
 		return
 	if shx_only:
 		td = _clip_tile(td)
-	_tile_roads(node, k, td.get("e", []), td.get("j", []))
-	_tile_buildings(node, td.get("b", []))
-	_tile_trees(node, k, td)
-	_tile_stops(node, k)
-	_tile_crossings(node, k)
-	_tile_signs(node, k, td)
-	_tile_street_names(node, k, td)
-	_tile_walls(node, k, td.get("l", []))
-	_tile_campus(node, k)
-	_tile_old_lanes(node, k, td)
+	if layers >= 2:
+		_tile_roads(node, k, td.get("e", []), td.get("j", []))
+		_tile_crossings(node, k)
+		_tile_old_lanes(node, k, td)
+	if layers >= 3:
+		_tile_buildings(node, td.get("b", []))
+		_tile_walls(node, k, td.get("l", []))
+		_tile_campus(node, k)
+		_tile_yards(node, k, td)
+	if layers >= 6:
+		_tile_trees(node, k, td)
+		_tile_ground_life(node, k, td)
+	if layers >= 7:
+		_tile_stops(node, k)
+		_tile_signs(node, k, td)
+		_tile_street_names(node, k, td)
+		_tile_gas_pipes(node, k, td.get("l", []))
+		_tile_street_items(node, k)
 	_tile_street_ariqs(node, k, td)
-	_tile_gas_pipes(node, k, td.get("l", []))
-	_tile_street_items(node, k)
-	_tile_ground_life(node, k, td)
-	_tile_yards(node, k, td)
 
 
 ## Yo'llar: har qirra qatnov qismlari (o'rtada bo'lak bo'lsa ikkita), trotuarlar, bordyurlar,
@@ -1700,10 +1717,21 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 				fa = (1.0 if zebra and _zebra_ok(full, s0 + 1.5, e) and _zebra_real(full, s0 + 2.5, cls) else 0.0) + (2.0 if a_sig else 0.0)
 			if pi == npieces - 1 and b_j:
 				fb = (1.0 if zebra and _zebra_ok(full, s1 - 1.5, e) and _zebra_real(full, s1 - 2.5, cls) else 0.0) + (2.0 if b_sig else 0.0)
+			# boshqa kengroq ko'chaning qatnov qismi ustiga tushgan qisqa OSM bo'lagi (chorraha og'zidagi ulagich):
+			# ikki lenta bir balandlikda z-fighting bilan chiziqlarni mayda bo'laklarga to'zitardi. Bunday bo'lak
+			# chiziqsiz va 1 sm pastda chiziladi, ustidagi asosiy ko'cha ko'rinadi.
+			# ustma-ust tushgan lentalarda kengrog'i ustida turadi (z-fighting chiziqlarni to'zitardi): 0..6 mm past
+			var yr := Y_ROAD - 0.006 * (1.0 - clampf(cw / 18.0, 0.0, 1.0)) - 0.0004 * float(e % 3)
+			var lined_p := lined
+			if _under_road(mid, e, cw):
+				yr = Y_ROAD - 0.01
+				lined_p = false
+				fa = 0.0
+				fb = 0.0
 			if md > 0.0 and f > 0 and bk > 0:
 				# chap qatnov qismi (b -> a), o'ng (a -> b)
-				road.road_ribbon(line, -cw / 2.0, -md / 2.0, Y_ROAD, bk, bk, lw, lined, plen_real, fa if fa < 2.0 else fa, fb, cls)
-				road.road_ribbon(line, md / 2.0, cw / 2.0, Y_ROAD, f, 0, lw, lined, plen_real, fa, fb, cls)
+				road.road_ribbon(line, -cw / 2.0, -md / 2.0, yr, bk, bk, lw, lined_p, plen_real, fa if fa < 2.0 else fa, fb, cls)
+				road.road_ribbon(line, md / 2.0, cw / 2.0, yr, f, 0, lw, lined_p, plen_real, fa, fb, cls)
 				if md >= 3.0:
 					med.ribbon(line, -md / 2.0 + 0.25, md / 2.0 - 0.25, 0.26)
 				curb.ribbon(line, -md / 2.0, -md / 2.0 + 0.25, 0.27)
@@ -1711,7 +1739,7 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 				if md < 3.0:
 					curb.ribbon(line, -md / 2.0 + 0.25, md / 2.0 - 0.25, 0.27)
 			else:
-				road.road_ribbon(line, -cw / 2.0, cw / 2.0, Y_ROAD, f + bk, bk, lw, lined, plen_real, fa, fb, cls)
+				road.road_ribbon(line, -cw / 2.0, cw / 2.0, yr, f + bk, bk, lw, lined_p, plen_real, fa, fb, cls)
 				if cls == 5 and f >= 2 and bk >= 2 and md == 0.0:
 					# o'rtadagi qo'sh chiziq ustida past panjara; chorraha oldidan 6 m ochiq qoladi
 					var off := (float(bk) - float(f)) * lw * 0.5
@@ -1811,7 +1839,7 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 		var idx := Geometry2D.triangulate_polygon(poly)
 		if idx.is_empty():
 			continue
-		jm.tris(poly, idx, Y_ROAD - 0.002, _junction_cls(int(j["n"])))
+		jm.tris(poly, idx, Y_ROAD - 0.007, _junction_cls(int(j["n"])))
 		var corner := _junction_corners(int(j["n"]))
 		if corner.size() >= 3:
 			# burchak plitkasi = qobiq minus barcha qatnov qismlari (yo'l ustida plitka qolmasin, z-fighting bo'lmasin)
@@ -4459,6 +4487,63 @@ func _rectness(poly: PackedVector2Array, obb: Array) -> float:
 
 
 ## Daraxt qatnov qismi yoki trotuar ustida emasmi (ikki qismli ko'chalarda qo'shni qism ham tekshiriladi).
+## Ikki bir tomonlama OSM chizig'i bilan chizilgan ko'chalar: OSM chiziqlari bizning qatnov kengligimizdan
+## yaqinroq bo'lsa ikki lenta ustma-ust tushib z-fighting chiqaradi (chiziqlar mayda bo'laklarga to'ziydi).
+## Har chiziq o'ngga (tashqariga) ustma-ustlikning yarmicha suriladi (ko'pi bilan 2 m): ikkalasi o'rtada tegadi.
+## Qirra nuqtalari o'zi suriladi, shuning uchun transport, piyoda, GPS ham shu chiziq bo'ylab yuradi.
+func _separate_twins() -> void:
+	var shifts := {}
+	for e in graph.e_len.size():
+		if graph.e_out(e) or int(graph.e_bk[e]) != 0 or int(graph.e_f[e]) == 0 or float(graph.e_len[e]) < 15.0:
+			continue
+		var cw: float = graph.carriage_width(e)
+		var best := 0.0
+		for fr in [0.25, 0.5, 0.75]:
+			var sp: Array = RoadGraph.sample(graph.e_pts[e], float(graph.e_len[e]) * fr)
+			var q: Vector2 = sp[0]
+			var dir: Vector2 = sp[1]
+			for e2 in graph.edges_near(q, cw + 14.0):
+				if e2 == e or int(graph.e_bk[e2]) != 0 or int(graph.e_f[e2]) == 0:
+					continue
+				var ln: PackedVector2Array = graph.e_pts[e2]
+				for k in ln.size() - 1:
+					var ab := ln[k + 1] - ln[k]
+					var l2 := ab.length_squared()
+					if l2 < 0.0001:
+						continue
+					var t := clampf((q - ln[k]).dot(ab) / l2, 0.0, 1.0)
+					var c := ln[k] + ab * t
+					var D := q.distance_to(c)
+					if D < 2.0 or ab.normalized().dot(dir) > -0.6 or dir.cross(c - q) > 0.0:
+						continue      # bir xil yo'nalish, deyarli bir chiziq yoki o'ng tomonda: egizak emas
+					var ov: float = (cw + graph.carriage_width(e2)) / 2.0 - D
+					best = maxf(best, ov)
+		if best > 0.2:
+			shifts[e] = minf(best / 2.0 + 0.05, 2.0)
+	for e in shifts:
+		graph.e_pts[e] = RoadGraph.offset_line(graph.e_pts[e], float(shifts[e]))
+	stats["twin_shift"] = shifts.size()
+
+
+## p boshqa, eni cw dan kam bo'lmagan ko'chaning qatnov qismi ichidami (skip qirrasidan tashqari).
+func _under_road(p: Vector2, skip: int, cw: float) -> bool:
+	for e in graph.edges_near(p, 25.0):
+		if e == skip or graph.carriage_width(e) < cw or (graph.carriage_width(e) == cw and e > skip):
+			continue     # teng enda faqat bittasi (katta raqamlisi) pastga tushadi
+		var lim: float = graph.carriage_width(e) / 2.0
+		var line: PackedVector2Array = graph.e_pts[e]
+		for k in line.size() - 1:
+			var a := line[k]
+			var ab := line[k + 1] - a
+			var L2 := ab.length_squared()
+			if L2 < 0.0001:
+				continue
+			var t := clampf((p - a).dot(ab) / L2, 0.0, 1.0)
+			if p.distance_to(a + ab * t) < lim:
+				return true
+	return false
+
+
 func _tree_on_road(p: Vector2, walk := true, skip := -1) -> bool:
 	for e in graph.edges_near(p, 25.0):
 		if e == skip:
