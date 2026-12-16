@@ -3317,6 +3317,11 @@ func _fit_cam() -> void:
 	var f := Vector3(sin(main.foot.facing), 0, cos(main.foot.facing))
 	var side := f.cross(Vector3.UP).normalized()
 	var p: Vector3 = main.foot.global_position
+	if fit_cabin:
+		# kabina ichida: kamera parda o'rnidan, kabina devorlari kadrga tushmasin
+		main.cam.global_position = p + f * 1.75 - side * 0.3 + Vector3(0, 1.45, 0)
+		main.cam.look_at(p + Vector3(0, 1.05, 0), Vector3.UP)
+		return
 	main.cam.global_position = p + f * 2.1 + side * 0.6 + Vector3(0, 1.4, 0)
 	main.cam.look_at(p + side * 0.55 + Vector3(0, 1.05, 0), Vector3.UP)
 

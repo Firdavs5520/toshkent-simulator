@@ -69,6 +69,19 @@ func _run() -> void:
 		check(slide < 0.003, "%s: oyoq tagi joyida (%.4f m)" % [n, slide])
 		check(drop > -0.001, "%s: tos pastga tushmaydi (%.4f m)" % [n, drop])
 		check(worst < 10.0, "%s: tayanch oyoq to'g'ri (eng katta bukilish %.1f gradus)" % [n, worst])
+	# barmoqlar bo'shatiladi: musht tinch holatga yaqinlashadi, qo'l va oyoq o'zgarmaydi
+	var wa: Animation = lib.get_animation("Walk") if lib.has_animation("Walk") else null
+	if wa != null:
+		var wb: Animation = SF.relax_hands(wa, sk)
+		var ma := _maps(wa)
+		var mb := _maps(wb)
+		var fb := sk.find_bone("index_02_r")
+		if ma[0].has("index_02_r") and fb >= 0:
+			var rq := sk.get_bone_rest(fb).basis.get_rotation_quaternion()
+			var qa: Quaternion = wa.rotation_track_interpolate(ma[0]["index_02_r"], 0.3)
+			var qb: Quaternion = wb.rotation_track_interpolate(mb[0]["index_02_r"], 0.3)
+			check(qb.angle_to(rq) < qa.angle_to(rq) - 0.05, "Walk: barmoq bo'shashgan (%.2f -> %.2f rad)" % [qa.angle_to(rq), qb.angle_to(rq)])
+		check(_g(sk, wa, ma, "foot_l", 0.3, {}).distance_to(_g(sk, wb, mb, "foot_l", 0.3, {})) < 0.001, "Walk: oyoq o'zgarmaydi")
 	tmp.free()
 	print("RESULT fails=%d" % fails)
 	quit(1 if fails > 0 else 0)

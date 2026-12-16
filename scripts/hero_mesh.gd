@@ -21,8 +21,10 @@ const FACE := [
 	["eye_size", "Ko'z kattaligi"], ["eye_gap", "Ko'zlar oralig'i"], ["eye_tilt", "Ko'z qiyaligi"],
 	["brow_h", "Qosh balandligi"], ["brow_d", "Qosh qirrasi"],
 	["mouth_w", "Og'iz kengligi"], ["lips", "Lab qalinligi"], ["ears", "Quloq"],
+	["brow_t", "Qosh qalinligi"], ["smile", "Tabassum"],
 ]
 
+const BROW_Y := 1.707          # qosh meshida bundan pasti kipriklar
 static var _base := {}            # tana massivlari, payvand guruhlari, suyak sinflari
 static var _shells := {}          # uslub kaliti -> ArrayMesh
 static var _parts := {}           # "eyes"/"brows" -> ArrayMesh (blend shape bilan)
@@ -84,6 +86,11 @@ static func warp(p: Vector3, f: String) -> Vector3:
 		"lips":
 			var g := _g(p, Vector3(0, 1.615, 0.09), Vector3(0.024, 0.009, 0.015))
 			return Vector3(0, (p.y - 1.615) * 0.6, 0.003) * g
+		"smile":
+			# lab burchaklari yuqoriga va orqaga, yonoq biroz ko'tariladi
+			var mc := _g(Vector3(ax, p.y, p.z), Vector3(0.022, 1.615, 0.085), Vector3(0.011, 0.009, 0.02))
+			var ch := _g(Vector3(ax, p.y, p.z), Vector3(0.038, 1.632, 0.072), Vector3(0.016, 0.014, 0.025))
+			return Vector3(sx * 0.004, 0.0075, -0.003) * mc + Vector3(0, 0.003, 0.002) * ch
 		"ears":
 			var ec := Vector3(0.082 * sx, 1.69, -0.012)
 			var de := (p - ec) * 0.22
@@ -621,7 +628,8 @@ static func _shape(q: Vector3, p0: Vector3, c: int, mode: String, spec: Dictiona
 	return q
 
 ## Massivga yuz blend shape'larini qo'shib ArrayMesh qaytaradi.
-static func _with_shapes(a: Array, per: int, shapes := true) -> ArrayMesh:
+## brows: qosh meshi (qosh qalinligi faqat unga ta'sir qiladi: tasma o'rta chizig'idan cho'ziladi).
+static func _with_shapes(a: Array, per: int, shapes := true, brows := false) -> ArrayMesh:
 	var am := ArrayMesh.new()
 	var fmt := 0
 	if a[Mesh.ARRAY_CUSTOM0] != null:
@@ -630,13 +638,30 @@ static func _with_shapes(a: Array, per: int, shapes := true) -> ArrayMesh:
 		fmt |= Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
 	var bs := []
 	if shapes:
-		am.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_RELATIVE
+		# NORMALIZED + asl normallar: RELATIVE'dagi nol normal-delta siqilgan (octahedral)
+		# formatda nol bo'lmay qoladi va yuz yorug'ligini buzadi
+		am.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
 		var pv: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 		var head := false
 		for p in pv:
 			if p.y > 1.5:
 				head = true
 				break
+		var mid := {}
+		if head and brows:
+			# har 4 mm x bo'lagi uchun qosh tasmasining o'rta balandligi
+			var sum := {}
+			for p in pv:
+				if p.y < BROW_Y:
+					continue   # kipriklar (shu meshda) qimirlamaydi
+				var bk := int(floor(p.x / 0.004))
+				sum[bk] = (sum.get(bk, Vector2.ZERO) as Vector2) + Vector2(p.y, 1.0)
+			for bk in sum:
+				# qo'shni bo'laklar bilan silliqlash: o'rta chiziq zinapoya bo'lmasin
+				var acc := Vector2.ZERO
+				for o in [-1, 0, 1]:
+					acc += sum.get(bk + o, Vector2.ZERO)
+				mid[bk] = acc.x / acc.y
 		if head:
 			for f in FACE:
 				am.add_blend_shape(StringName(f[0]))
@@ -646,16 +671,17 @@ static func _with_shapes(a: Array, per: int, shapes := true) -> ArrayMesh:
 				q.resize(pv.size())
 				for i in pv.size():
 					var p := pv[i]
-					q[i] = warp(p, f[0]) if p.y > 1.5 else Vector3.ZERO
-				# RELATIVE rejimda Godot farqni (delta) kutadi
+					if f[0] == "brow_t":
+						var bm = mid.get(int(floor(p.x / 0.004)))
+						q[i] = Vector3(0, (p.y - float(bm)) * 0.55, 0) if brows and bm != null and p.y >= BROW_Y else Vector3.ZERO
+					else:
+						q[i] = warp(p, f[0]) if p.y > 1.5 else Vector3.ZERO
+				for i in pv.size():
+					q[i] += pv[i]
 				sa[Mesh.ARRAY_VERTEX] = q
-				var zn := PackedVector3Array()
-				zn.resize(pv.size())
-				sa[Mesh.ARRAY_NORMAL] = zn
+				sa[Mesh.ARRAY_NORMAL] = a[Mesh.ARRAY_NORMAL]
 				if a[Mesh.ARRAY_TANGENT] != null:
-					var zt := PackedFloat32Array()
-					zt.resize((a[Mesh.ARRAY_TANGENT] as PackedFloat32Array).size())
-					sa[Mesh.ARRAY_TANGENT] = zt
+					sa[Mesh.ARRAY_TANGENT] = a[Mesh.ARRAY_TANGENT]
 				bs.append(sa)
 	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, bs, {}, fmt)
 	return am
@@ -782,7 +808,7 @@ static func part(name: String, src: Mesh) -> ArrayMesh:
 		return _parts[name]
 	var a: Array = src.surface_get_arrays(0)
 	var per := (a[Mesh.ARRAY_BONES] as PackedInt32Array).size() / (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
-	var m := _with_shapes(a, per)
+	var m := _with_shapes(a, per, true, name == "brows")
 	m.surface_set_material(0, src.surface_get_material(0))
 	_parts[name] = m
 	return m

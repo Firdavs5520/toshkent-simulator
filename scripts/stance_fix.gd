@@ -6,6 +6,7 @@ extends RefCounted
 const TARGET_BEND := 7.0     # to'g'riroq oyoqning tizza burchagi (gradus)
 const MAX_RAISE := 0.08      # tos ko'tarilishi chegarasi (m)
 const FPS := 30.0
+const RELAX := 0.45          # barmoqlar: 0 = klipdagidek, 1 = to'liq tekis (tinch holat)
 const LEGS := [["thigh_l", "calf_l", "foot_l"], ["thigh_r", "calf_r", "foot_r"]]
 
 ## a: tahrirlanadigan klip; sk: tinch holatli skelet (UAL bazasi); prefix: trek yo'li ("Armature/Skeleton3D").
@@ -82,32 +83,11 @@ static func apply(a: Animation, sk: Skeleton3D, prefix: String) -> Animation:
 		out.append(res)
 	# yangi klip: oyoq va tos treklari hisoblangan, qolganlari 30 fps da namunalanadi
 	# (siqilgan klipdan kalitlarni o'chirib bo'lmaydi, shuning uchun nusxa)
-	var b := Animation.new()
-	b.length = a.length
-	b.loop_mode = a.loop_mode
 	var mine := {}
 	for l in LEGS:
 		for bn in l:
 			mine[bn] = true
-	for t in a.get_track_count():
-		var ty := a.track_get_type(t)
-		var bn := String(a.track_get_path(t).get_subname(0))
-		if (ty == Animation.TYPE_ROTATION_3D and mine.has(bn)) or (ty == Animation.TYPE_POSITION_3D and bn == "pelvis"):
-			continue
-		var k := b.add_track(ty)
-		b.track_set_path(k, a.track_get_path(t))
-		if ty == Animation.TYPE_ROTATION_3D:
-			for tm in times:
-				b.rotation_track_insert_key(k, tm, a.rotation_track_interpolate(t, tm))
-		elif ty == Animation.TYPE_POSITION_3D:
-			for tm in times:
-				b.position_track_insert_key(k, tm, a.position_track_interpolate(t, tm))
-		elif ty == Animation.TYPE_SCALE_3D:
-			for tm in times:
-				b.scale_track_insert_key(k, tm, a.scale_track_interpolate(t, tm))
-		else:
-			for i in a.track_get_key_count(t):
-				b.track_insert_key(k, a.track_get_key_time(t, i), a.track_get_key_value(t, i))
+	var b := _copy(a, times, mine, sk)
 	for l in LEGS:
 		for bn in l:
 			var k := b.add_track(Animation.TYPE_ROTATION_3D)
@@ -120,6 +100,50 @@ static func apply(a: Animation, sk: Skeleton3D, prefix: String) -> Animation:
 		b.position_track_insert_key(pt, times[i], out[i]["pelvis_pos"])
 	b.set_meta("raise", total / maxf(times.size(), 1.0))
 	return b
+
+## Mushtdek siqilgan barmoqlarni bo'sh kaftga yaqinlashtiradi (yurish kliplari uchun; oyoqqa tegmaydi).
+static func relax_hands(a: Animation, sk: Skeleton3D) -> Animation:
+	var n := int(ceil(a.length * FPS)) + 1
+	var times := []
+	for i in n:
+		times.append(minf(i / FPS, a.length))
+	return _copy(a, times, {}, sk)
+
+
+## Siqilgan klipning siqilmagan nusxasi (skip = qayta yoziladigan aylanish treklari, pelvis pozitsiyasi bilan).
+## Barmoq aylanishlari tinch holatga RELAX ulushda tortiladi: odam qo'lini musht qilib turmaydi.
+static func _copy(a: Animation, times: Array, skip: Dictionary, sk: Skeleton3D) -> Animation:
+	var b := Animation.new()
+	b.length = a.length
+	b.loop_mode = a.loop_mode
+	for t in a.get_track_count():
+		var ty := a.track_get_type(t)
+		var bn := String(a.track_get_path(t).get_subname(0))
+		if (ty == Animation.TYPE_ROTATION_3D and skip.has(bn)) or (ty == Animation.TYPE_POSITION_3D and bn == "pelvis" and not skip.is_empty()):
+			continue
+		var k := b.add_track(ty)
+		b.track_set_path(k, a.track_get_path(t))
+		if ty == Animation.TYPE_ROTATION_3D:
+			var fb := sk.find_bone(bn) if _finger(bn) else -1
+			var rq := sk.get_bone_rest(fb).basis.get_rotation_quaternion() if fb >= 0 else Quaternion.IDENTITY
+			for tm in times:
+				var q := a.rotation_track_interpolate(t, tm)
+				b.rotation_track_insert_key(k, tm, q.slerp(rq, RELAX) if fb >= 0 else q)
+		elif ty == Animation.TYPE_POSITION_3D:
+			for tm in times:
+				b.position_track_insert_key(k, tm, a.position_track_interpolate(t, tm))
+		elif ty == Animation.TYPE_SCALE_3D:
+			for tm in times:
+				b.scale_track_insert_key(k, tm, a.scale_track_interpolate(t, tm))
+		else:
+			for i in a.track_get_key_count(t):
+				b.track_insert_key(k, a.track_get_key_time(t, i), a.track_get_key_value(t, i))
+	return b
+
+
+static func _finger(bn: String) -> bool:
+	return bn.begins_with("index_") or bn.begins_with("middle_") or bn.begins_with("ring_") or bn.begins_with("pinky_") or bn.begins_with("thumb_02") or bn.begins_with("thumb_03")
+
 
 static func _local(sk: Skeleton3D, a: Animation, rot: Dictionary, pos: Dictionary, b: int, time: float) -> Transform3D:
 	var rest := sk.get_bone_rest(b)
