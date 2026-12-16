@@ -372,13 +372,8 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 351. [Q] Mahalla fuqarolar yig'ini binosi (har mahallada), oldida bayroq — BIN (bajarildi)
 352. [Q] Kichik mahalla masjidlari (har mahallada): gumbaz, minora, tahoratxona — BIN (bajarildi)
 353. [Q] Choyxona binolari (guzarlarda) — ayvon, so'ri, samovar tutuni — BIN (bajarildi)
-<<<<<<< HEAD
 354. [Q] Hammom (eski shahar) — gumbazli tom, mo'ri — BIN (bajarildi)
 355. [Q] Novvoyxonalar — tandir og'zi ko'chaga qaragan — BIN (bajarildi)
-=======
-354. [Q] Hammom (eski shahar) — gumbazli tom, mo'ri — BIN
-355. [Q] Novvoyxonalar — tandir og'zi ko'chaga qaragan — BIN
->>>>>>> origin/main
 356. [Q] Qassobxona va go'sht do'konlari — BIN
 357. [Q] Avtomobil ustaxonalari (garajlar qatori) — ochiq darvoza, mashina ko'tarilgan — BIN
 358. [Q] Garajlar qatori (temir garajlar, rangli eshiklar) panel uylar orqasida — BIN
