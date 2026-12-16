@@ -269,6 +269,7 @@ func run(m) -> void:
 				["piyoda", Q3 + N3 * 9.0 + Vector3(0, 1.65, 0), Q3 + D3 * 35.0 + Vector3(0, 0.3, 0)],
 				["yon", Q3 + N3 * 22.0 + Vector3(0, 4.0, 0), Q3 - N3 * 4.0],
 				["osmon", Q3 - D3 * 45.0 + N3 * 30.0 + Vector3(0, 55.0, 0), Q3 + D3 * 20.0],
+				["uzoq", Q3 - D3 * 160.0 + N3 * 40.0 + Vector3(0, 7.0, 0), Q3 + D3 * 120.0],
 			]
 		elif pts[pi].size() > 3:
 			var Q: Vector2 = pts[pi][1]
@@ -416,6 +417,33 @@ func run(m) -> void:
 					views.append(["ariq_" + sn, A3 - D3 * 0.9 - R3 * 0.3 + Vector3(0, 1.4, 0), A3 + D3 * 0.9, sn])
 				views.append(["ariq_uzoq", A3 - D3 * 6.0 - R3 * 2.5 + Vector3(0, 1.7, 0), A3 + D3 * 10.0, "Yoz"])
 				print("[tour] ariq edge ", be, " at ", a5)
+		if "--tourslope" in OS.get_cmdline_user_args() and pi == 0:   # relyef: eng tik ko'cha (pastdan, yondan) + Chorsudan sharqqa
+			var best := -1; var bs := 0.0
+			var pr = city.get("play_rect")
+			for e7 in g.e_pts.size():
+				var l7: PackedVector2Array = g.e_pts[e7]
+				if l7.size() < 2 or (pr is Rect2 and not (pr as Rect2).has_point(l7[0])):
+					continue
+				var a7 := l7[0]; var b7 := l7[l7.size() - 1]
+				var L7 := a7.distance_to(b7)
+				if L7 < 90.0 or L7 < 0.85 * g._plen(l7):   # uzun va deyarli to'g'ri
+					continue
+				var s7 := absf(Terrain.at(b7) - Terrain.at(a7)) / L7
+				if s7 > bs:
+					bs = s7; best = e7
+			if best >= 0:
+				var l8: PackedVector2Array = g.e_pts[best]
+				var lo := l8[0]; var hi := l8[l8.size() - 1]
+				if Terrain.at(lo) > Terrain.at(hi):
+					var t8 := lo; lo = hi; hi = t8
+				var d8 := (hi - lo).normalized(); var n8 := Vector2(-d8.y, d8.x)
+				var mid := (lo + hi) * 0.5
+				var Lo3 := Vector3(lo.x, 0, lo.y); var Hi3 := Vector3(hi.x, 0, hi.y); var D8 := Vector3(d8.x, 0, d8.y)
+				var N8 := Vector3(n8.x, 0, n8.y); var M3 := Vector3(mid.x, 0, mid.y)
+				views = [["tik_pastdan", Lo3 - D8 * 25.0 + Vector3(0, 1.4, 0), Hi3 + Vector3(0, 1.0, 0)],
+					["tik_yondan", M3 + N8 * 90.0 + Vector3(0, 1.5, 0), M3 + Vector3(0, 1.0, 0)],
+					["chorsu_sharqqa", Vector3(4097, 2.5, 928), Vector3(2400, 0, 1600)]]
+				print("[tour] slope edge %d %.1f%% lo %s hi %s dh %.1f" % [best, bs * 100.0, lo, hi, Terrain.at(hi) - Terrain.at(lo)])
 		if "--tourjunc" in OS.get_cmdline_user_args():     # eng yaqin 3+ tarmoqli chorraha: yuqoridan va haydovchi ko'zidan (118)
 			var bj := Vector2(INF, INF)
 			for j6 in city.doc["junctions"]:
@@ -453,8 +481,11 @@ func run(m) -> void:
 				main.hud.visible = false
 				main.free_cam = true
 				continue
-			cam.global_position = v[1]
-			cam.look_at(v[2], Vector3.UP)
+			# relyef: kamera va nishon balandligi o'sha joydagi yer ustidan
+			var cp: Vector3 = v[1]; var tp: Vector3 = v[2]
+			cp.y += Terrain.h(cp.x, cp.z); tp.y += Terrain.h(tp.x, tp.z)
+			cam.global_position = cp
+			cam.look_at(tp, Vector3.UP)
 			if v.size() == 4 and (v[3] is float):
 				cam.rotation = Vector3(-PI / 2.0, PI, 0.0)   # to'g'ri pastga, shimol (+Z) tepada, sharq (-X) o'ngda
 				cam.projection = Camera3D.PROJECTION_ORTHOGONAL

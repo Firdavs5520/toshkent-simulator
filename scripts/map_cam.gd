@@ -28,6 +28,7 @@ func begin(at: Vector3) -> void:
 	main.free_cam = true
 	main.foot.visible = false
 	main.foot.process_mode = Node.PROCESS_MODE_DISABLED
+	at.y += Terrain.h(at.x, at.z)  # relyef: yer balandligi ustida
 	main.foot.position = at
 	main.cam.global_position = at + Vector3(0, 18.0, 22.0)
 	yaw = 0.0
@@ -51,6 +52,7 @@ func toggle() -> void:
 		if main.safety != null and main.safety.has_method("free_point"):
 			var q: Vector2 = main.safety.free_point(Vector2(c.x, c.z))
 			p = Vector3(q.x, 0.3, q.y)
+		p.y += Terrain.h(p.x, p.z)
 		main._place_on_foot(p)
 		main.free_cam = false
 		main._snap_camera()
@@ -90,7 +92,7 @@ func _process(delta: float) -> void:
 	if Input.is_physical_key_pressed(KEY_C): v.y -= 1.0
 	var sp := speed * (4.0 if Input.is_physical_key_pressed(KEY_SHIFT) else 1.0)
 	var p: Vector3 = main.cam.global_position + v.normalized() * sp * delta
-	p.y = clampf(p.y, 1.2, 600.0)
+	p.y = clampf(p.y, Terrain.h(p.x, p.z) + 1.2, 600.0)
 	# tumandan chiqib ketmaslik: o'yin maydoni (Shayxontohur) chegarasi
 	var r = main.city.get("play_rect")
 	if r is Rect2:
@@ -100,6 +102,6 @@ func _process(delta: float) -> void:
 	main.cam.global_position = p
 	main.cam.rotation = Vector3(pitch, yaw, 0)
 	# plitkalar va LOD kamera atrofida yuklanadi (o'yinchi o'rni ham kamera ostida)
-	main.foot.position = Vector3(p.x, 0.3, p.z)
+	main.foot.position = Vector3(p.x, 0.3 + Terrain.h(p.x, p.z), p.z)
 	if main.city.has_method("set_focus"):
 		main.city.set_focus(Vector3(p.x, 0, p.z))

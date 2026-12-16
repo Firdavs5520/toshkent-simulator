@@ -119,6 +119,11 @@ func build() -> void:
 	roof_mat = m(Color(0.47, 0.46, 0.44))
 	var t0 := Time.get_ticks_msec()
 	_load()
+	# shortcut: relyef hozircha faqat xarita rejimida (qatlamlar < 99); mashina/odamlar hali y=0 da, ular ham
+	# Terrain.h ga o'tganda shartni olib tashlash kerak. `--terrain` bilan to'liq o'yinda ham yoqiladi.
+	if layers < 99 or "--terrain" in OS.get_cmdline_user_args():
+		Terrain.load_once()
+	stats["terrain"] = Terrain.on
 	await _yield()
 	graph = RoadGraph.new()
 	graph.setup(doc, F)
@@ -237,6 +242,15 @@ func _turn_flags(e: int, at_b: bool) -> int:
 		# o'yin tekisligi (x g'arb, z shimol): cross < 0 = chapga
 		out |= 1 if din.cross(dout) < 0.0 else 2
 	return out
+
+
+## Ko'pburchakni step metrli katak to'riga bo'ladi (relyefga yopishishi uchun mayda bo'laklar).
+func _grid_pieces(poly: PackedVector2Array, step: float) -> Array:
+	return Terrain.pieces(poly, step)
+
+
+static func _rect_poly(r: Rect2) -> PackedVector2Array:
+	return PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
 
 
 ## Chorraha asfalti hozirgi yo'l grafidan: har tarmoq tugundan kesim nuqtasigacha o'z enida, ular orasidagi
@@ -1332,11 +1346,12 @@ func _areas_global() -> void:
 		if a["k"] == "island":
 			y = Y_ROAD + 0.04
 		var arr: PackedVector3Array = groups[gk][0]
-		for poly: PackedVector2Array in pieces:
-			var idx := Geometry2D.triangulate_polygon(poly)
-			for i in idx:
-				arr.append(Vector3(poly[i].x, y, poly[i].y))
-			tris += idx.size() / 3
+		for poly0b: PackedVector2Array in pieces:
+			for poly: PackedVector2Array in _grid_pieces(poly0b, 24.0):
+				var idx := Geometry2D.triangulate_polygon(poly)
+				for i in idx:
+					arr.append(Vector3(poly[i].x, y + Terrain.at(poly[i]), poly[i].y))
+				tris += idx.size() / 3
 		groups[gk][0] = arr
 	for gk in groups:
 		var verts: PackedVector3Array = groups[gk][0]
@@ -1400,6 +1415,7 @@ func _water_global() -> void:
 		var cs := CollisionShape3D.new()
 		var sh := ConcavePolygonShape3D.new()
 		sh.backface_collision = true
+		_lift_faces(cfaces)
 		sh.set_faces(cfaces)
 		cs.shape = sh
 		static_body.add_child(cs)
@@ -1488,25 +1504,45 @@ func _ground_with_canals(c: Vector2, sz: Vector2, gm: Material) -> void:
 	R.position = (R.position / 64.0).floor() * 64.0
 	R.end = (R.end / 64.0).ceil() * 64.0
 	var full := Rect2(c - sz * 0.5, sz)
+	var outer := _Mesh.new()   # tuman tashqarisi: 128 m katakli, relyefga ergashadi (tekis tekislik zinapoya qilardi)
 	for rr in [Rect2(full.position, Vector2(full.size.x, R.position.y - full.position.y)),
 			Rect2(Vector2(full.position.x, R.end.y), Vector2(full.size.x, full.end.y - R.end.y)),
 			Rect2(Vector2(full.position.x, R.position.y), Vector2(R.position.x - full.position.x, R.size.y)),
 			Rect2(Vector2(R.end.x, R.position.y), Vector2(full.end.x - R.end.x, R.size.y))]:
 		if rr.size.x > 0.0 and rr.size.y > 0.0:
-			plane(Vector3(rr.get_center().x, 0, rr.get_center().y), rr.size, gm)
+			if Terrain.on:
+				for sq: PackedVector2Array in _grid_pieces(_rect_poly(rr), 128.0):
+					outer.tris(sq, Geometry2D.triangulate_polygon(sq), 0.0)
+			else:
+				plane(Vector3(rr.get_center().x, 0, rr.get_center().y), rr.size, gm)
+	if not outer.v.is_empty():
+		_add_mesh(self, outer.commit(), gm, false)
 	var gmesh := _Mesh.new()
+	var step := 16.0 if Terrain.on else 64.0
+	var faces := PackedVector3Array()
 	var x := R.position.x
 	while x < R.end.x - 1.0:
 		var z := R.position.y
 		while z < R.end.y - 1.0:
-			var sq := PackedVector2Array([Vector2(x, z), Vector2(x + 64.0, z), Vector2(x + 64.0, z + 64.0), Vector2(x, z + 64.0)])
+			var sq := PackedVector2Array([Vector2(x, z), Vector2(x + step, z), Vector2(x + step, z + step), Vector2(x, z + step)])
 			for piece: PackedVector2Array in _cut_canals(sq):
 				var idx := Geometry2D.triangulate_polygon(piece)
 				if not idx.is_empty():
 					gmesh.tris(piece, idx, 0.0)
-			z += 64.0
-		x += 64.0
+					if Terrain.on:
+						for i in idx:
+							faces.append(Vector3(piece[i].x, Terrain.at(piece[i]), piece[i].y))
+			z += step
+		x += step
 	_add_mesh(self, gmesh.commit(), gm, false)
+	if not faces.is_empty():
+		# relyefli yer to'qnashuvi (piyoda yurganda yerga tushadi; WorldBoundary -0.6 eng past joydan pastda)
+		var gs := ConcavePolygonShape3D.new()
+		gs.set_faces(faces)
+		gs.backface_collision = true
+		var gc := CollisionShape3D.new()
+		gc.shape = gs
+		static_body.add_child(gc)
 
 
 ## Kanal o'zani: tepada 45 sm beton bordyur, ichkariga qiya beton qirg'oq, pastda suv. Bordyur bo'ylab ko'rinmas
@@ -1871,9 +1907,24 @@ func tree_near(p: Vector2, r: float) -> bool:
 					return true
 	return false
 
+## To'qnashuv uchburchaklari ham relyefga (har nuqta o'z joyidagi yer balandligiga) ko'tariladi.
+static func _lift_faces(faces: PackedVector3Array) -> void:
+	if not Terrain.on:
+		return
+	for i in faces.size():
+		var q := faces[i]
+		faces[i] = Vector3(q.x, q.y + Terrain.h(q.x, q.z), q.z)
+
+
+## Relyef balandligi (o'yin koordinatasi x, z): boshqa tizimlar (kamera, o'yinchi, mashina) shu yerga qo'yadi.
+func height_at(p: Vector2) -> float:
+	return Terrain.at(p)
+
+
 func _attach_faces(node: Node3D) -> void:
 	var faces: PackedVector3Array = node.get_meta("faces", PackedVector3Array())
 	if not faces.is_empty():
+		_lift_faces(faces)
 		var body := StaticBody3D.new()
 		var cs := CollisionShape3D.new()
 		var sh := ConcavePolygonShape3D.new()
@@ -2172,7 +2223,7 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 						var hb := Basis(Vector3.UP, atan2(face.x, face.y))
 						poles.append(Transform3D(hb, Vector3(at.x, 4.25, at.y)))
 						heads.append(Transform3D(hb, Vector3(at.x, 4.25, at.y)))
-						lamps_out.append(Vector3(at.x, 0, at.y))
+						lamps_out.append(Vector3(at.x, Terrain.at(at), at.y))
 					d += 32.0
 	# chorrahalar
 	var jm := _Mesh.new()
@@ -2462,6 +2513,12 @@ func _sub(line: PackedVector2Array, a: float, b: float) -> PackedVector2Array:
 	return out
 
 
+## Nusxa o'rnini yer balandligiga ko'taradi (relyef o'chiq bo'lsa o'zgarmaydi).
+static func _th(t: Transform3D) -> Transform3D:
+	t.origin.y += Terrain.h(t.origin.x, t.origin.z)
+	return t
+
+
 func _mm(parent: Node, xf: Array, mesh: Mesh, mt: Material, shadows := false) -> MultiMeshInstance3D:
 	if xf.is_empty():
 		return null
@@ -2470,7 +2527,10 @@ func _mm(parent: Node, xf: Array, mesh: Mesh, mt: Material, shadows := false) ->
 	mm.mesh = mesh
 	mm.instance_count = xf.size()
 	for i in xf.size():
-		mm.set_instance_transform(i, xf[i])
+		var t: Transform3D = xf[i]
+		if Terrain.on:
+			t.origin.y += Terrain.h(t.origin.x, t.origin.z)   # ustun, chiroq, belgi: yer balandligida
+		mm.set_instance_transform(i, t)
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
 	mi.material_override = mt
@@ -2939,7 +2999,7 @@ func _tile_buildings(node: Node3D, list: Array) -> void:
 		var xs: Array = mx[mk]
 		mm.instance_count = xs.size()
 		for i in xs.size():
-			mm.set_instance_transform(i, xs[i])
+			mm.set_instance_transform(i, _th(xs[i]))
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
 		mmi.visibility_range_end = LOAD_R + 300.0
@@ -3515,7 +3575,7 @@ func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 				mm.mesh = TreeKit.mesh(sp, variant, lod)
 				mm.instance_count = ids.size()
 				for j in ids.size():
-					mm.set_instance_transform(j, g[0][ids[j]])
+					mm.set_instance_transform(j, _th(g[0][ids[j]]))
 					mm.set_instance_custom_data(j, g[1][ids[j]])
 				var mi := MultiMeshInstance3D.new()
 				mi.multimesh = mm
@@ -4821,7 +4881,7 @@ func _tile_bushes(node: Node3D, bushes: Array[Vector2], rects: Array, r: RandomN
 	mm.mesh = crown_far[1]
 	mm.instance_count = xs.size()
 	for i in xs.size():
-		mm.set_instance_transform(i, xs[i])
+		mm.set_instance_transform(i, _th(xs[i]))
 		mm.set_instance_color(i, cols[i])
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
@@ -5691,13 +5751,21 @@ class _Mesh:
 	## Hovli jihozlari (stop_mat) uchun qopqoqlar teskari aylanadi: tekshirilgan, aks holda ustki yuzalar ko'rinmaydi.
 	var flip_caps := false
 
+	## Relyef: har nuqta yer balandligiga ko'tariladi (lift). fixed_h NAN emas bo'lsa butun shakl bitta
+	## balandlikda (bino, quti: tomi qiyshaymasin).
+	var lift := true
+	var fixed_h := NAN
+
 	func _push(p: Vector3, nr: Vector3, t: Vector2, c := Color.WHITE, t2 := Vector2.ZERO, c0 := Vector4.ZERO) -> void:
+		if lift and Terrain.on:
+			p.y += fixed_h if not is_nan(fixed_h) else Terrain.h(p.x, p.z)
 		v.append(p); n.append(nr); uv.append(t); col.append(c)
 		if custom:
 			uv2.append(t2)
 			cu.append_array([c0.x, c0.y, c0.z, c0.w])
 
 	func ribbon(line: PackedVector2Array, l: float, r: float, y: float, c := Color.WHITE) -> void:
+		line = _dens(line)
 		var L := RoadGraph.offset_line(line, l)
 		var R := RoadGraph.offset_line(line, r)
 		var acc := 0.0
@@ -5713,6 +5781,7 @@ class _Mesh:
 	## Qiya lenta: chap chet (l, yl), o'ng chet (r, yr) balandligi har xil (kanal qirg'og'i). UV.x = qiyalik bo'ylab metr
 	## (l chetidan), UV.y = chiziq bo'ylab metr. Normal yuqoriga qaragan tomonga.
 	func slope(line: PackedVector2Array, l: float, yl: float, r: float, yr: float) -> void:
+		line = _dens(line)
 		var L := RoadGraph.offset_line(line, l)
 		var R := RoadGraph.offset_line(line, r)
 		var w := Vector2(r - l, yr - yl).length()
@@ -5730,6 +5799,7 @@ class _Mesh:
 			acc += seg
 
 	func road_ribbon(line: PackedVector2Array, l: float, r: float, y: float, lanes: int, back: int, lw: float, lined: bool, total: float, za: float, zb: float, cls := 0) -> void:
+		line = _dens(line)
 		var L := RoadGraph.offset_line(line, l)
 		var R := RoadGraph.offset_line(line, r)
 		var acc := 0.0
@@ -5775,6 +5845,7 @@ class _Mesh:
 
 	## Vertikal devor chiziq bo'ylab (bordyur, kanal qirg'og'i). face_right: normal o'ngga.
 	func wall(line: PackedVector2Array, off: float, y0: float, y1: float, face_right: bool) -> void:
+		line = _dens(line)
 		var P := RoadGraph.offset_line(line, off)
 		for i in P.size() - 1:
 			var d := (P[i + 1] - P[i]).normalized()
@@ -5787,6 +5858,21 @@ class _Mesh:
 
 	## Bino devorlari: tashqi tomonga qaragan, UV = (perimetr / ux, balandlik / vy).
 	func prism(poly: PackedVector2Array, y0: float, y1: float, c: Color, ux: float, vy: float, top := true) -> void:
+		var was := fixed_h
+		if is_nan(fixed_h) and Terrain.on and lift:
+			if _ground_level(poly, y1):
+				# bordyur, trotuar, past to'siq: har nuqta o'z yeri ustida (uzun shakl qiyalikka egiladi)
+				var dp := _dens(poly + PackedVector2Array([poly[0]]))
+				dp.remove_at(dp.size() - 1)
+				_prism_(dp, y0, y1, c, ux, vy, false)
+				if top:
+					cap(poly, y1, c)
+				return
+			fixed_h = Terrain.at(_cen(poly))
+		_prism_(poly, y0, y1, c, ux, vy, top)
+		fixed_h = was
+
+	func _prism_(poly: PackedVector2Array, y0: float, y1: float, c: Color, ux: float, vy: float, top := true) -> void:
 		var cnt := poly.size()
 		var area := 0.0
 		for i in cnt:
@@ -5816,6 +5902,27 @@ class _Mesh:
 			cap(poly, y1, c)
 
 	func cap(poly: PackedVector2Array, y: float, c: Color) -> void:
+		var was := fixed_h
+		if is_nan(fixed_h) and Terrain.on and lift:
+			if _ground_level(poly, y):
+				# yo'l, trotuar, maydon yuzasi: 8 m kataklarga bo'linib yerga egiladi
+				for pc in Terrain.pieces(poly, 8.0):
+					_cap_(pc, y, c)
+				return
+			fixed_h = Terrain.at(_cen(poly))
+		_cap_(poly, y, c)
+		fixed_h = was
+
+	## Yer sathidagi (y < 1 m) va 6 m dan katta shakl: qattiq jism emas, relyefga egiladi.
+	static func _ground_level(poly: PackedVector2Array, y: float) -> bool:
+		if y >= 1.0 or poly.size() < 3:
+			return false
+		var bb := Rect2(poly[0], Vector2.ZERO)
+		for q in poly:
+			bb = bb.expand(q)
+		return maxf(bb.size.x, bb.size.y) > 6.0
+
+	func _cap_(poly: PackedVector2Array, y: float, c: Color) -> void:
 		var idx := Geometry2D.triangulate_polygon(poly)
 		if idx.is_empty():
 			# OSM shakli ba'zan takroriy/bir chiziqdagi nuqtali yoki o'zini kesadi: tozalab qayta urinamiz,
@@ -5854,6 +5961,13 @@ class _Mesh:
 			_push(q[0], N, Vector2(q[1].x, q[1].y / maxf(h, 0.1)))
 
 	func box_prism(c: Vector2, ang: float, L: float, W: float, y0: float, y1: float, col_: Color) -> void:
+		var was := fixed_h
+		if is_nan(fixed_h) and Terrain.on and lift:
+			fixed_h = Terrain.at(c)
+		_box_prism_(c, ang, L, W, y0, y1, col_)
+		fixed_h = was
+
+	func _box_prism_(c: Vector2, ang: float, L: float, W: float, y0: float, y1: float, col_: Color) -> void:
 		var ax := Vector2(cos(ang), sin(ang))
 		var ay := Vector2(-ax.y, ax.x)
 		var poly := PackedVector2Array([c - ax * L / 2 - ay * W / 2, c + ax * L / 2 - ay * W / 2, c + ax * L / 2 + ay * W / 2, c - ax * L / 2 + ay * W / 2])
@@ -5861,6 +5975,13 @@ class _Mesh:
 
 	## Mahalla uyi tomi: OBB ustida to'rt nishabli tunuka tom.
 	func hip_roof(obb: Array, h: float, c: Color) -> void:
+		var was := fixed_h
+		if is_nan(fixed_h) and Terrain.on and lift:
+			fixed_h = Terrain.at(Vector2(obb[0], obb[1]))
+		_hip_roof_(obb, h, c)
+		fixed_h = was
+
+	func _hip_roof_(obb: Array, h: float, c: Color) -> void:
 		var cx := float(obb[0]); var cz := float(obb[1]); var ang := float(obb[2])
 		var L := float(obb[3]) + 0.8; var W := float(obb[4]) + 0.8
 		var ax := Vector2(cos(ang), sin(ang)); var ay := Vector2(-ax.y, ax.x)
@@ -5884,6 +6005,13 @@ class _Mesh:
 
 	## Gumbaz (masjid, madrasa): baraban ustida yarim shar.
 	func dome(c: Vector2, h: float, r: float) -> void:
+		var was := fixed_h
+		if is_nan(fixed_h) and Terrain.on and lift:
+			fixed_h = Terrain.at(c)
+		_dome_(c, h, r)
+		fixed_h = was
+
+	func _dome_(c: Vector2, h: float, r: float) -> void:
 		var seg := 16
 		var rings := 6
 		var drum := r * 0.35
@@ -5902,6 +6030,25 @@ class _Mesh:
 				var q11 := top + (d1 * cos(e1) + Vector3.UP * sin(e1) * 1.15) * r
 				for q in [q00, q11, q10, q00, q01, q11]:
 					_push(q, (q - top).normalized(), Vector2.ZERO)
+
+	## Relyefga yopishishi uchun uzun to'g'ri bo'laklar <= 8 m ga bo'linadi (uchlari o'zgarmaydi).
+	static func _dens(line: PackedVector2Array, step := 8.0) -> PackedVector2Array:
+		if not Terrain.on or line.size() < 2:
+			return line
+		var o := PackedVector2Array([line[0]])
+		for i in line.size() - 1:
+			var a := line[i]
+			var b := line[i + 1]
+			var k := ceili(a.distance_to(b) / step)
+			for t in range(1, k + 1):
+				o.append(a.lerp(b, float(t) / k))
+		return o
+
+	static func _cen(poly: PackedVector2Array) -> Vector2:
+		var c := Vector2.ZERO
+		for q in poly:
+			c += q
+		return c / maxf(1.0, poly.size())
 
 	func commit() -> ArrayMesh:
 		if v.is_empty():
@@ -6063,6 +6210,7 @@ func _disc(c: Vector2, r: float, y: float, mt: Material, seg: int) -> MeshInstan
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.material_override = mt
+	mi.position.y = Terrain.at(c)
 	return mi
 
 
@@ -6079,7 +6227,7 @@ func _ring(c: Vector2, r0: float, r1: float, y: float, mt: Material) -> MeshInst
 		var q := [c + d0 * r0, c + d1 * r0, c + d1 * r1, c + d0 * r1]
 		for j in [0, 2, 1, 0, 3, 2]:
 			var v: Vector2 = q[j]
-			st.add_vertex(Vector3(v.x, y, v.y))
+			st.add_vertex(Vector3(v.x, y + Terrain.at(v), v.y))
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.material_override = mt
@@ -6522,35 +6670,42 @@ void fragment() {
 		var bs := Basis(Vector3(d.x, 0, d.y), Vector3.UP, Vector3(-d.y, 0, d.x))
 		var wall := CollisionShape3D.new()
 		var bx := BoxShape3D.new()
-		bx.size = Vector3(L + 2.0, 40.0, 2.0)
+		var gy := Terrain.at(mid)  # relyef: devor va tuman yer balandligidan
+		bx.size = Vector3(L + 2.0, 160.0, 2.0)
 		wall.shape = bx
-		wall.transform = Transform3D(bs, Vector3(mid.x, 19.0, mid.y))
+		wall.transform = Transform3D(bs, Vector3(mid.x, gy + 40.0, mid.y))
 		static_body.add_child(wall)
 		var qm := QuadMesh.new()
-		qm.size = Vector2(L + 160.0, 80.0)
+		qm.size = Vector2(L + 160.0, 140.0)
 		var mi := MeshInstance3D.new()
 		mi.mesh = qm
 		mi.material_override = haze
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.transform = Transform3D(bs, Vector3(mid.x, 39.0, mid.y))
+		mi.transform = Transform3D(bs, Vector3(mid.x, gy + 45.0, mid.y))
 		mi.name = "DistrictHaze%d" % i
 		add_child(mi)
 
 
 ## Ko'pburchak yuzasi (y balandlikda, tepaga qaragan).
 func _flat_poly(poly: PackedVector2Array, y: float, mt: Material) -> MeshInstance3D:
-	var idx := Geometry2D.triangulate_polygon(poly)
-	if idx.is_empty():
-		return null
+	# relyef: katta maydon 16 m bo'laklarga bo'linadi, har uchi yer balandligida
+	var pieces: Array = _grid_pieces(poly, 16.0) if Terrain.on else [poly]
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for t in range(0, idx.size(), 3):
-		var a := poly[idx[t]]; var b := poly[idx[t + 1]]; var c := poly[idx[t + 2]]
-		if (b - a).cross(c - a) < 0.0:
-			var tmp := b; b = c; c = tmp
-		for q in [a, b, c]:
-			st.set_normal(Vector3.UP)
-			st.add_vertex(Vector3(q.x, y, q.y))
+	var any := false
+	for pc in pieces:
+		var pp: PackedVector2Array = pc
+		var idx := Geometry2D.triangulate_polygon(pp)
+		for t in range(0, idx.size(), 3):
+			var a := pp[idx[t]]; var b := pp[idx[t + 1]]; var c := pp[idx[t + 2]]
+			if (b - a).cross(c - a) < 0.0:
+				var tmp := b; b = c; c = tmp
+			for q in [a, b, c]:
+				st.set_normal(Vector3.UP)
+				st.add_vertex(Vector3(q.x, y + Terrain.at(q), q.y))
+			any = true
+	if not any:
+		return null
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.material_override = mt
