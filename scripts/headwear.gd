@@ -258,3 +258,60 @@ static func _pattern(kind: int) -> Texture2D:
 	var t := ImageTexture.create_from_image(img)
 	_pats[kind] = t
 	return t
+
+
+static var _fur: Texture2D
+static var _fur_n: Texture2D
+
+## Qishki mo'ynali telpak: tepasi biroz tor silindr, yumshoq mo'yna (shovqin tekstura, xira).
+static func telpak(col: Color) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = "Telpak"
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.094
+	cm.bottom_radius = 0.106
+	cm.height = 0.115
+	cm.radial_segments = 32
+	cm.rings = 2
+	mi.mesh = cm
+	if _fur == null:
+		var nt := NoiseTexture2D.new()
+		nt.width = 128
+		nt.height = 128
+		nt.seamless = true
+		var fn := FastNoiseLite.new()
+		fn.frequency = 0.12
+		fn.fractal_octaves = 4
+		nt.noise = fn
+		_fur = nt
+		var nn := NoiseTexture2D.new()
+		nn.width = 128
+		nn.height = 128
+		nn.seamless = true
+		nn.as_normal_map = true
+		nn.bump_strength = 12.0
+		var fn2 := FastNoiseLite.new()
+		fn2.frequency = 0.25
+		nn.noise = fn2
+		_fur_n = nn
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col * 1.6
+	m.albedo_texture = _fur
+	m.uv1_scale = Vector3(6, 3, 1)
+	m.normal_enabled = true
+	m.normal_texture = _fur_n
+	m.normal_scale = 1.5
+	m.roughness = 1.0
+	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	mi.material_override = m
+	mi.position = Vector3(0, D_BOTTOM + 0.035, -0.004)   # pastki cheti peshonada, do'ppidan pastroq
+	var dome := MeshInstance3D.new()   # tepasi yumaloq, quti emas
+	var sm := SphereMesh.new()
+	sm.radius = 0.094
+	sm.height = 0.05
+	sm.is_hemisphere = true
+	dome.mesh = sm
+	dome.position.y = 0.0575 - 0.008
+	dome.material_override = m
+	mi.add_child(dome)
+	return mi

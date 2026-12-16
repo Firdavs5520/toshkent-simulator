@@ -644,6 +644,7 @@ void fragment() {
 	float pud_out = 0.0;     // ko'lmak bo'ladigan past joy
 	float marks = 0.0;
 	float yellow = 0.0;
+	float endf = 1.0;     // 0 chorraha chegarasida .. 1 ko'cha ichida (118)
 	if (n > 0.5) {
 		bool lined = u2y >= 99.5;
 		float c = lined ? u2y - 100.0 : u2y;
@@ -660,6 +661,9 @@ void fragment() {
 		if (cls > 4.5 && cls < 5.5) age = sec_r * 0.45;          // prospekt: yangi qora asfalt
 		else if (cls > 3.5 && cls < 4.5) age = 0.35 + 0.65 * sec_r;
 		else if (cls > 1.5) age = 0.65 + 0.35 * sec_r;            // mahalla, tor ko'cha: eski
+		// chorraha chegarasida chok ko'rinmasin (118): uchlarda yosh chorrahaniki bilan bir xil (0.55) ga o'tadi
+		endf = smoothstep(3.0, 18.0, min(v, L - v));
+		age = mix(0.55, age, endf);
 		base *= mix(0.78, 1.12, age);
 		base = mix(base, base * vec3(1.0, 0.98, 0.94), age * 0.4);
 		float sf = fract(v / 55.0);
@@ -667,7 +671,7 @@ void fragment() {
 		base = mix(base, vec3(0.08), seam * 0.7);
 		// g'ildirak izlari: tosh ochilgan, och va silliq yo'laklar
 		float trk = smoothstep(0.11, 0.03, abs(lane - 0.27)) + smoothstep(0.11, 0.03, abs(lane - 0.73));
-		base = mix(base, base * 1.1 + 0.015, trk * (0.35 + 0.4 * age));
+		base = mix(base, base * 1.1 + 0.015, trk * (0.35 + 0.4 * age) * endf);
 		// yamoqlar: notekis chetli ta'mirlangan joylar (yangi qora asfalt), chetida bitum
 		float pn = nz(wp.xz * 0.21 + 5.0) * 0.7 + nz(wp.xz * 0.9 + 2.0) * 0.3;
 		float pz = step(0.62, nz(wp.xz * 0.017 + 9.0));
@@ -847,9 +851,14 @@ void fragment() {
 			}
 		}
 	}
+	if (n < 0.5 && (cls < 0.5 || (cls > 1.5 && cls < 5.5))) {
+		// chorraha: yo'l uchlari bilan bir xil yosh (0.55) va tus, aks holda chegarasida rang choki chiqadi (118)
+		base *= mix(0.78, 1.12, 0.55);
+		base = mix(base, base * vec3(1.0, 0.98, 0.94), 0.22);
+	}
 	// yoriqlar (faqat eski joylarda; mahalla va tor ko'chalarda hamma joyda)
 	float old_a = smoothstep(0.5, 0.7, nz(wp.xz * 0.011 + 7.0));
-	if (cls > 1.5 && cls < 3.5) old_a = max(old_a, 0.8);
+	if (cls > 1.5 && cls < 3.5) old_a = max(old_a, 0.8 * endf);
 	if (cls > 4.5 && cls < 5.5) old_a *= 0.3;
 	float cr = 1.0 - smoothstep(0.0, 0.018, abs(nz(wp.xz * 0.09) - 0.5));
 	base *= 1.0 - 0.3 * cr * old_a;
@@ -944,7 +953,7 @@ void fragment() {
 	}
 	if (n < 0.5 && cls > 3.5 && cls < 5.5) {
 		// katta chorraha o'rtasi: tormoz va moydan qoraygan, silliqlangan
-		base *= 1.0 - 0.2 * smoothstep(0.45, 0.8, vn(wp.xz / 2.5 + 4.0)) * (0.6 + 0.4 * nz(wp.xz * 0.4));
+		base *= 1.0 - 0.12 * smoothstep(0.45, 0.8, vn(wp.xz / 2.5 + 4.0)) * (0.6 + 0.4 * nz(wp.xz * 0.4));
 	}
 	// ko'lmak: quruqda loyqa och dog' (chekkasi qoraroq halqa), yomg'irda qorong'i oyna
 	float silt = pud_out * (1.0 - wet);

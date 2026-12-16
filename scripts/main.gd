@@ -252,6 +252,8 @@ func _boot() -> void:
 	add_child(traffic)
 	traffic.setup(city, self, float(settings.data["traffic"]))
 	await _frames(1)   # Windows "javob bermayapti" demasin
+	# fasl almashsa world_life peds.reseason() chaqiradi: odamlar uzoqda qayta paydo bo'lganda kiyim almashtiradi
+	Humanoid.season = WorldLife.season_of(int(state.day))
 	peds = OsmPeds.new() if real_map else Peds.new()
 	add_child(peds)
 	peds.setup(city, self, int(140 * float(settings.data["traffic"])))
@@ -433,6 +435,8 @@ func _boot() -> void:
 		_person_shots()
 	elif "--crowdshots" in args:
 		_crowd_shots()
+	elif "--familyshots" in args:
+		_family_shots()
 	elif "--charshots" in args:
 		_char_shots()
 	elif "--lookshots" in args:
@@ -3191,7 +3195,12 @@ func _street_shots() -> void:
 	free_cam = true
 	await get_tree().create_timer(2.0).timeout
 	street._t = 999.0
-	for kind in ["sweep", "kids", "stool", "courier"]:
+	var kinds: Array = ["sweep", "kids", "stool", "courier", "yard", "yard", "yard"]
+	if OS.get_environment("STREET_ONLY") != "":
+		kinds = Array(OS.get_environment("STREET_ONLY").split(","))
+	var shot_i := 0
+	for kind in kinds:
+		shot_i += 1
 		var sc: Dictionary = {}
 		for i in 12:
 			sc = await street._spawn(kind, foot.global_position)
@@ -3209,13 +3218,13 @@ func _street_shots() -> void:
 		var tgt := n.global_position
 		if kind == "kids":
 			tgt = (sc["kids"][0]["node"] as Node3D).global_position
-		var f := n.global_transform.basis.z if kind in ["sweep", "stool"] else Vector3(1, 0, 0)
+		var f := n.global_transform.basis.z if kind in ["sweep", "stool", "yard"] else Vector3(1, 0, 0)
 		if kind == "courier":
 			f = n.global_transform.basis.x
 		cam.global_position = tgt + f * 5.5 + Vector3(0, 1.7, 0)
 		cam.look_at(tgt + Vector3(0, 0.9, 0), Vector3.UP)
 		await get_tree().create_timer(0.4).timeout
-		await _shot("/tmp/street_%s.png" % kind)
+		await _shot("/tmp/street_%s_%d.png" % [kind, shot_i])
 		print("STREETSHOT ", kind, " OK ", tgt)
 		for ch in n.get_children():
 			if ch.has_meta("ap"):
@@ -5143,6 +5152,54 @@ func _crowd_shots() -> void:
 	hud.visible = false
 	await _shot("/tmp/crowd_side.png")
 	print("CROWD ok")
+	get_tree().quit()
+
+## Kechki oila tekshiruvi (--familyshots --osm): bola kattaning ortidan yuradimi, rasm /tmp/family_N.png.
+func _family_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = 18.5
+	_update_env(true)
+	_exit_car()
+	await get_tree().create_timer(2.0).timeout
+	if not peds.has_method("_family"):
+		print("FAMILY skip (osm emas)")
+		get_tree().quit()
+		return
+	var kid: Dictionary = {}
+	for p in peds.peds:
+		if p.get("kid", false):
+			kid = p
+			break
+	if kid.is_empty():   # bola chiqmagan bo'lsa birini bolaga aylantiramiz
+		kid = peds.peds[0]
+		kid["kid"] = true
+	var best := -1
+	var bd := 1e9
+	for i in peds.peds.size():
+		var q: Dictionary = peds.peds[i]
+		if q != kid and int(q.get("age", 1)) != 0 and q["st"] == "walk":
+			var d: float = peds.ped_pos(q).distance_to(foot.position)
+			if d < bd:
+				bd = d
+				best = i
+	kid["follow"] = best
+	peds.peds[best]["led"] = true
+	kid["follow_new"] = true
+	peds._follow(kid)
+	free_cam = true
+	foot.visible = false
+	hud.visible = false
+	for k in 3:
+		await get_tree().create_timer(1.5).timeout
+		var q: Dictionary = peds.peds[best]
+		var a: Vector3 = peds.ped_pos(q)
+		var f: Vector3 = (peds.ped_pos(kid) - a)
+		cam.position = a + Vector3(f.z, 0, -f.x).normalized() * 3.5 + Vector3(0, 1.6, 0)
+		cam.look_at(a + Vector3(0, 0.9, 0), Vector3.UP)
+		hud.visible = false
+		await _shot("/tmp/family_%d.png" % k)
+		print("FAMILY k=%d gap=%.2f follow=%s" % [k, f.length(), kid.has("follow")])
 	get_tree().quit()
 
 ## Yangi odam modeli tekshiruvi.

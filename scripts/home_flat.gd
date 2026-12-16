@@ -255,6 +255,7 @@ static func _bath(st) -> void:
 	I._cyl(0.012, 0.18, Vector3(-2.3, 1.0, 0.1), chrome)
 	I._box(Vector3(0.5, 0.7, 0.03), Vector3(-2.3, 1.55, 0.02), I._m(Color(0.66, 0.72, 0.76), 0.08, 0.65), false)
 	I._box(Vector3(0.5, 0.03, 0.12), Vector3(-2.3, 1.15, 0.08), white, false)
+	I._spot(Vector3(-2.3, 0, 0.8), 0.6, "E: Yuz yuvish", _wash_face)
 	# unitaz
 	I._cyl(0.2, 0.42, Vector3(-4.35, 0.21, 2.25), white, true, null, 0.16)
 	I._box(Vector3(0.42, 0.04, 0.5), Vector3(-4.35, 0.44, 2.2), white, false)
@@ -545,9 +546,23 @@ static func _laundry(by_hand: bool) -> void:
 			st.energy = maxf(0.0, float(st.energy) - 6.0))
 
 static func _clean() -> void:
-	await _busy_do(Vector3(0.3, 0, 5.6), 0.0, "M_Dig", 3.5, func():
+	var m: Node3D = I.main.foot.model
+	var own := Humanoid.has_anim(m, "O_Supur")
+	if own:
+		Humanoid.prop(m, "broom", true)
+	await _busy_do(Vector3(0.3, 0, 5.6), 0.0, "O_Supur" if own else "M_Dig", 3.5, func():
+		if own and is_instance_valid(m):
+			Humanoid.prop(m, "broom", false)
 		_say_toast(I.main.style.clean_home(false))
 		I.main.save_game())
+
+## Rakovinada yuz yuvish (ANI O_Yuvinish, rakovina 0.85 m): biroz tetiklashtiradi.
+static func _wash_face() -> void:
+	var st = I.main.state
+	_loop("water_loop", -14.0, 2.0)
+	await _busy_do(Vector3(-2.3, 0, 0.75), PI, "O_Yuvinish", 2.5, func():
+		st.energy = minf(100.0, float(st.energy) + 3.0)
+		_say_toast("Yuzingizni yuvdingiz, ko'zingiz ochildi"))
 
 static func _tea() -> void:
 	_sfx("plate", -10.0)

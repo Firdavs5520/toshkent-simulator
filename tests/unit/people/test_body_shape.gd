@@ -84,5 +84,18 @@ func _run() -> void:
 	check(adj == 0, "bir xil tayyor model ketma-ket chiqmaydi (%d)" % adj)
 	check(dup <= 5, "100 odamda to'liq bir xil ko'rinish 5%% dan kam (%d%%)" % dup)
 	check(heights.size() >= 12, "kamida 12 xil bo'y-oyoq nisbati (%d)" % heights.size())
+	# qishda kalta shim/futbolka yo'q, ko'pchilik bosh kiyimda (1231)
+	Humanoid.season = "Qish"
+	var wr := RandomNumberGenerator.new()
+	wr.seed = 11
+	var summer := 0
+	var hats := 0
+	for i in 100:
+		var o: Dictionary = Humanoid.random_look(wr)[4]
+		summer += 1 if Humanoid.SUMMER_CHARS.has(o.get("char", "")) else 0
+		hats += 1 if o.has("hat") else 0
+	Humanoid.season = ""
+	check(summer == 0, "qishda yozgi kiyimli model yo'q (%d)" % summer)
+	check(hats >= 45, "qishda kamida 45%% bosh kiyimda (%d)" % hats)
 	print("RESULT fails=%d" % fails)
 	quit()

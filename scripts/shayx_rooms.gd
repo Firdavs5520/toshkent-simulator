@@ -353,7 +353,8 @@ static func _nonvoy(w: float, d: float) -> void:
 		fl.position = c + Vector3(0, 1.9, 0)
 		I.room.add_child(fl)
 	# nonvoy tandir oldida (non yopayotgandek), shogird xamir yoyadi
-	I._npc(Vector3(-2.2, 0, d - 3.8), 0.0, "M_Work", "Nonvoy")
+	# O_Tandir: tandir og'zi ~0.9-1.1 m oldinda (bu yerda og'iz d-2.72 da)
+	I._npc(Vector3(-2.2, 0, d - 3.8), 0.0, "O_Tandir", "Nonvoy")
 	var table: Material = I._m(Color(0.55, 0.38, 0.22), 0.6, 0.0, "wood", 1.6)
 	I._box(Vector3(2.4, 0.85, 1.0), Vector3(2.6, 0.425, d - 5.0), table)
 	I._box(Vector3(2.2, 0.03, 0.8), Vector3(2.6, 0.865, d - 5.0), I._m(Color(0.96, 0.95, 0.9), 0.9), false)
@@ -368,6 +369,15 @@ static func _nonvoy(w: float, d: float) -> void:
 		I._cyl(0.2, 0.05, p, I._m(Color(0.85, 0.6, 0.3), 0.8), false)
 		I._cyl(0.08, 0.052, p + Vector3(0, 0.003, 0), I._m(Color(0.95, 0.85, 0.65), 0.8), false)
 	I._light(Vector3(0, 3.6, d * 0.5), 1.0, 10.0, Color(1.0, 0.88, 0.7), true)
+	# xaridor issiq nonlarni quchoqlab eshik tomon ketadi (ANI O_NonQuchoq + "nonlar")
+	var buyer: Node3D = I._npc(Vector3(1.2, 0, 2.6), PI, "O_NonQuchoq", "", Color(0, 0, 0, 0), "nonlar")
+	var bt := buyer.create_tween().set_loops()
+	bt.tween_property(buyer, "position", Vector3(1.2, 0, 0.8), 0.1 if I.instant else 3.0)
+	bt.tween_callback(func(): buyer.visible = false)
+	bt.tween_interval(6.0)
+	bt.tween_callback(func():
+		buyer.position = Vector3(1.2, 0, 2.6)
+		buyer.visible = true)
 	I._spot(Vector3(0, 0, 2.5), 1.3, func(): return "E: Non olish: patir 6 000, obi non 4 000", _buy_bread)
 
 static func _buy_bread() -> void:
