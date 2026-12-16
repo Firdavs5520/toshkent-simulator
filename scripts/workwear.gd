@@ -12,39 +12,6 @@ const JOBS := {
 }
 
 static var _shader: Shader
-static var _hair_shader: Shader
-
-## Bo'yalgan (pushti, ko'k) sochni tabiiy rangga o'tkazish: teksturaning yorug'ligi saqlanadi, rangi col.
-const HAIR_CODE := """
-shader_type spatial;
-render_mode cull_disabled;
-uniform vec4 col : source_color = vec4(0.1, 0.07, 0.05, 1.0);
-uniform sampler2D tex : source_color, filter_linear_mipmap;
-uniform float cut = 0.4;
-void fragment() {
-	vec4 t = texture(tex, UV);
-	float l = dot(t.rgb, vec3(0.299, 0.587, 0.114));
-	ALBEDO = col.rgb * (0.55 + l * 0.9);
-	ROUGHNESS = 0.55;
-	SPECULAR = 0.35;
-	ALPHA = t.a;
-	ALPHA_SCISSOR_THRESHOLD = cut;
-}
-"""
-
-static func natural_hair(mi: MeshInstance3D, c: Color) -> void:
-	var src := mi.get_active_material(0) as BaseMaterial3D
-	if src == null:
-		return
-	if _hair_shader == null:
-		_hair_shader = Shader.new()
-		_hair_shader.code = HAIR_CODE
-	var m := ShaderMaterial.new()
-	m.shader = _hair_shader
-	m.set_shader_parameter("col", c)
-	m.set_shader_parameter("tex", src.albedo_texture)
-	m.set_shader_parameter("cut", src.alpha_scissor_threshold)
-	mi.material_override = m
 
 const CODE := """
 shader_type spatial;

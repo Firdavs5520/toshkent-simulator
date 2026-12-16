@@ -1356,6 +1356,8 @@ static func random_look(rng: RandomNumberGenerator) -> Array:
 			elif age == 2 and not fem and brng.randf() < 0.35 and pool.has("ch23") and pool.has("ch33"):
 				_recent_chars.pop_back()
 				o["char"] = "ch23" if brng.randf() < 0.5 else "ch33"
+				if not _recent_chars.is_empty() and o["char"] == _recent_chars.back():
+					o["char"] = "ch33" if o["char"] == "ch23" else "ch23"   # yonma-yon bir xil chiqmasin
 				_recent_chars.append(o["char"])
 				o["chopon"] = brng.randi() % 4
 	return [shirt, pants, skin, hair, o]
@@ -1363,7 +1365,7 @@ static func random_look(rng: RandomNumberGenerator) -> Array:
 ## Realistik shahar odamlari (assets/people/chars/<nom>.scn). Multfilm/kostyumlilari olib tashlangan.
 const CHARS_M := ["ch01", "ch06", "ch08", "ch18", "ch21", "ch23", "ch31", "ch33", "ch38", "ch42"]
 const CHARS_F := ["ch02", "ch07", "ch13", "ch26", "ch27", "ch37"]
-const CHAR_SHARE := 0.88
+const CHAR_SHARE := 1.0   # yasalgan (multfilmdek) gavda endi ishlatilmaydi: hammasi haqiqiy kiyimli modellar
 ## Fasl (main yuklanishda o'rnatadi): qishda kalta shim/futbolka yo'q, yozda sviter/xudi kam.
 static var season := ""
 const SUMMER_CHARS := ["ch01", "ch02", "ch38", "ch42"]
@@ -1412,11 +1414,6 @@ static func _tint_char(sk: Skeleton3D, opts: Dictionary) -> void:
 				mi.visible = false   # soqolini olgan
 				continue
 			t = opts.get("tint_hair", Color.WHITE)
-			if n.contains("Hair") and DYED_HAIR.has(String(opts.get("char", ""))):
-				# modelning o'z sochi pushti/ko'k: tabiiy qora-jigarrangga
-				var nat: Array = [Color(0.06, 0.045, 0.035), Color(0.14, 0.09, 0.06), Color(0.24, 0.16, 0.1)]
-				Workwear.natural_hair(mi, nat[absi(hash(t)) % nat.size()])
-				continue
 		elif n.contains("Body") and mi.mesh.get_surface_count() == 1:
 			t = opts.get("tint_skin", Color.WHITE)   # teri rangi (bitta yuzali tana)
 		else:
@@ -1429,8 +1426,6 @@ static func _tint_char(sk: Skeleton3D, opts: Dictionary) -> void:
 		m = m.duplicate()
 		m.albedo_color = m.albedo_color * t
 		mi.material_override = m
-## Sochi o'zi bo'yalgan (pushti, ko'k) modellar: shahar odamiga tabiiy rang beriladi
-const DYED_HAIR := ["ch02", "ch26"]
 ## 8 GB va kam xotirali kompyuterlarda true (main o'rnatadi)
 static var low_mem := false
 ## O'yinchi uchun kiyim to'plamlari: [nom, ko'rinish]
