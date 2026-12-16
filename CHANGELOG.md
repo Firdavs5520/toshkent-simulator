@@ -1,5 +1,9 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.73 (2026-12-16)
+- Tepadan qaraganda qum rangi yo'q: Sebzor yo'llari haqiqiy asfalt bo'laklari bilan, yo'l chetidagi kulrang tor yo'lak, tekis trotuarlar.
+- Chorrahalar shakli tozalandi.
+
 ## v0.9.72 (2026-12-16)
 - Yo'llar xarita ma'lumotiga aniqroq mos: burilishlar silliq yoy bilan, yonma-yon bir tomonlama yo'llar bir-biriga kirib ketmaydi.
 - Chorrahalar asfalti yo'l ma'lumotidan qayta yasaldi, bordyur burchaklari yumaloq.
