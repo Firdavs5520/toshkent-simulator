@@ -42,6 +42,25 @@ func _process(delta: float) -> void:
 func hp() -> float:
 	return float(main.state.hp)
 
+var _limp := false
+var _walk0 := ""
+var _idle0 := ""
+## Og'ir jarohatda oqsoqlanib yuradi va bukchayib turadi (Mixamo M_InjWalk/M_InjIdle), tuzalganda asl yurish qaytadi.
+func _set_limp(on: bool) -> void:
+	var m: Node3D = main.foot.model
+	if m == null or not Humanoid.has_anim(m, "M_InjWalk"):
+		return
+	_limp = on
+	if on:
+		_walk0 = String(m.get_meta("walk", "Walk"))
+		_idle0 = String(m.get_meta("idle", "Idle"))
+		m.set_meta("walk", "M_InjWalk")
+		if Humanoid.has_anim(m, "M_InjIdle"):
+			m.set_meta("idle", "M_InjIdle")
+	else:
+		m.set_meta("walk", _walk0 if _walk0 != "" else "Walk")
+		m.set_meta("idle", _idle0 if _idle0 != "" else "Idle")
+
 func injured() -> bool:
 	return hp() < INJURED
 
@@ -55,6 +74,8 @@ func _sl_process(delta: float) -> void:
 	if h < REGEN_CAP and h >= INJURED * 0.5:
 		main.state.hp = minf(REGEN_CAP, h + REGEN * delta)
 	main.foot.run_mult = 0.55 if injured() else 1.0
+	if injured() != _limp:
+		_set_limp(injured())
 	if _fight:
 		_step_fight(delta)
 
@@ -235,6 +256,11 @@ func knock_out() -> void:
 	if hpos != Vector2.ZERO:
 		main._place_on_foot(Vector3(hpos.x, 0.3, hpos.y) + Vector3(2.0, 0, 2.0))
 	main.hud.toast("Kasalxonada uyg'ondingiz (-%s so'm)" % main.fmt(bill), Color(0.62, 0.88, 1.0))
+	# yerdan sekin turadi (M_GetUp), keyin boshqaruv qaytadi
+	if Humanoid.has_anim(main.foot.model, "M_GetUp"):
+		var gl: float = maxf(1.5, Humanoid.anim_len(main.foot.model, "M_GetUp"))
+		main.foot.act("M_GetUp", gl)
+		await get_tree().create_timer(gl).timeout
 	_ko = false
 
 ## Kasalxonada davolanish (menyudan): to'liq tuzaladi.

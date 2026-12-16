@@ -48,6 +48,8 @@ const StanceFix = preload("res://scripts/stance_fix.gd")
 const Headwear = preload("res://scripts/headwear.gd")
 ## Tizzasi to'g'rilanadigan turish kliplari (yurish/o'tirish emas)
 ## Yurish: faqat barmoqlar bo'shatiladi (musht qilib yurmaydi)
+## O'zimizning yurish asosidagi kliplar (M_BagWalk ustida): bo'y o'lchamiga qarab tezligi moslanadi (MR 1219).
+const OWN_WALKS := ["O_NonQuchoq", "O_Patnis", "O_AravaItar", "O_Hassa", "O_ChelakKot"]
 const HAND_CLIPS := ["Walk", "Walk_Formal", "M_HappyWalk", "M_SadWalk", "M_FemWalk", "M_OldWalk"]
 const STANCE_CLIPS := ["Idle", "Idle_Talking", "M_Idle", "M_IdleShift", "M_Bored", "M_Phone", "M_LookAround", "M_Text", "M_OldIdle"]
 const OWN := "res://assets/people/own_lib.res"   # o'zimiz yasagan kliplar (tools/anim/author_clips.gd), O_ bilan
@@ -482,7 +484,7 @@ static func prop(model: Node3D, kind: String, on: bool) -> void:
 		if sk == null:
 			return
 		var att := BoneAttachment3D.new()
-		att.bone_name = "spine_03" if kind in ["box", "nonlar"] else ("root" if kind == "arava" else "hand_r")
+		att.bone_name = "spine_03" if kind in ["box", "nonlar"] else ("root" if kind in ["arava", "velosiped", "moped", "rul"] else "hand_r")
 		sk.add_child(att)
 		var mi := MeshInstance3D.new()
 		var m := StandardMaterial3D.new()
@@ -950,6 +952,112 @@ static func prop(model: Node3D, kind: String, on: bool) -> void:
 				sock.position = Vector3(0, 0.14, 0.0)
 				sock.rotation = Vector3(PI / 2, 0, 0)
 				mi.add_child(sock)
+			"quti":
+				# karton quti ikki kaft orasida (O_YukOrt): o'ng qo'lga ilinadi, chap qo'l tomonga 0.19 m
+				var b := BoxMesh.new()
+				b.size = Vector3(0.3, 0.34, 0.28)
+				mi.mesh = b
+				m.albedo_color = Color(0.72, 0.56, 0.36)
+				m.roughness = 0.95
+				mi.transform = Transform3D(Vector3(0.096, 0.17, -0.981), Vector3(-0.991, -0.079, -0.11), Vector3(-0.096, 0.982, 0.161), Vector3(-0.003, 0.049, 0.008))
+				mi.translate_object_local(Vector3(0, 0.19, 0))
+				var tape := MeshInstance3D.new()
+				var tm2 := BoxMesh.new()
+				tm2.size = Vector3(0.302, 0.06, 0.282)
+				tape.mesh = tm2
+				var tmat := StandardMaterial3D.new()
+				tmat.albedo_color = Color(0.8, 0.72, 0.5)
+				tape.material_override = tmat
+				mi.add_child(tape)
+			"velosiped":
+				# velosiped (O_Velosiped): skelet fazosida root suyagiga; egar 0.78, rul 1.0, g'ildirak radiusi 0.33
+				var rb := sk.find_bone("root")
+				mi.transform = sk.get_bone_global_rest(rb).affine_inverse()
+				m.albedo_color = Color(0.12, 0.35, 0.6)
+				m.metallic = 0.5
+				m.roughness = 0.4
+				var bb := Vector3(0, 0.3, 0.2)
+				var st := Vector3(0, 0.72, -0.02)
+				var ht := Vector3(0, 0.85, 0.5)
+				var fh := Vector3(0, 0.33, 0.75)
+				var rh := Vector3(0, 0.33, -0.33)
+				for seg in [[bb, st], [st, ht], [bb, ht], [ht, fh], [bb, rh], [st, rh], [ht, Vector3(0, 1.0, 0.47)], [Vector3(-0.27, 1.0, 0.47), Vector3(0.27, 1.0, 0.47)], [st, Vector3(0, 0.76, -0.04)]]:
+					mi.add_child(_tube(seg[0], seg[1], 0.016, m))
+				var tyre := StandardMaterial3D.new()
+				tyre.albedo_color = Color(0.06, 0.06, 0.06)
+				tyre.roughness = 0.9
+				for hub in [fh, rh]:
+					var w := MeshInstance3D.new()
+					var tm := TorusMesh.new()
+					tm.inner_radius = 0.3
+					tm.outer_radius = 0.34
+					tm.rings = 24
+					w.mesh = tm
+					w.material_override = tyre
+					w.position = hub
+					w.rotation.z = PI / 2
+					mi.add_child(w)
+				var ring := MeshInstance3D.new()
+				var rm := CylinderMesh.new()
+				rm.top_radius = 0.1
+				rm.bottom_radius = 0.1
+				rm.height = 0.01
+				ring.mesh = rm
+				ring.material_override = tyre
+				ring.position = bb + Vector3(-0.05, 0, 0)
+				ring.rotation.z = PI / 2
+				mi.add_child(ring)
+				var sad := MeshInstance3D.new()
+				var sm := BoxMesh.new()
+				sm.size = Vector3(0.14, 0.05, 0.26)
+				sad.mesh = sm
+				sad.material_override = tyre
+				sad.position = Vector3(0, 0.78, -0.04)
+				mi.add_child(sad)
+			"moped":
+				# skuter-moped: FAQAT ko'rib chiqish uchun oddiy maket (o'yinda haqiqiy moped modeli kerak), O_Moped; skelet fazosida root suyagiga; oyoq taxtasi 0.2, o'rindiq 0.64, rul 0.98
+				var rb := sk.find_bone("root")
+				mi.transform = sk.get_bone_global_rest(rb).affine_inverse()
+				m.albedo_color = Color(0.85, 0.82, 0.72)
+				m.roughness = 0.35
+				var dark := StandardMaterial3D.new()
+				dark.albedo_color = Color(0.07, 0.07, 0.08)
+				dark.roughness = 0.85
+				for bx in [[Vector3(0.36, 0.04, 0.5), Vector3(0, 0.18, 0.2), m], [Vector3(0.32, 0.32, 0.62), Vector3(0, 0.42, -0.3), m],
+						[Vector3(0.3, 0.09, 0.58), Vector3(0, 0.62, -0.18), dark], [Vector3(0.42, 0.62, 0.06), Vector3(0, 0.56, 0.55), m]]:
+					var bmi := MeshInstance3D.new()
+					var bm := BoxMesh.new()
+					bm.size = bx[0]
+					bmi.mesh = bm
+					bmi.material_override = bx[2]
+					bmi.position = bx[1]
+					if bx[1].z > 0.5:
+						bmi.rotation.x = -0.25
+					mi.add_child(bmi)
+				mi.add_child(_tube(Vector3(0, 0.3, 0.64), Vector3(0, 0.98, 0.5), 0.025, dark))
+				mi.add_child(_tube(Vector3(-0.33, 0.98, 0.45), Vector3(0.33, 0.98, 0.45), 0.016, dark))
+				for hub in [Vector3(0, 0.22, 0.75), Vector3(0, 0.22, -0.42)]:
+					var w := MeshInstance3D.new()
+					var wm := CylinderMesh.new()
+					wm.top_radius = 0.22
+					wm.bottom_radius = 0.22
+					wm.height = 0.1
+					wm.radial_segments = 18
+					w.mesh = wm
+					w.material_override = dark
+					w.position = hub
+					w.rotation.z = PI / 2
+					mi.add_child(w)
+			"rul":
+				# rul halqasi: FAQAT ko'rib chiqish uchun (o'yinda mashinaning o'z ruli bor); O_Rul, O_Uzatma, O_Signal tekshiruvi
+				var rb := sk.find_bone("root")
+				var tm := TorusMesh.new()
+				tm.inner_radius = 0.175
+				tm.outer_radius = 0.205
+				tm.rings = 24
+				mi.mesh = tm
+				m.albedo_color = Color(0.08, 0.08, 0.09)
+				mi.transform = sk.get_bone_global_rest(rb).affine_inverse() * Transform3D(Basis(Vector3(1, 0, 0), PI / 2 - 0.42), Vector3(0, 0.89, 0.39))
 			"rag":
 				# moyka lattasi: kaftdagi g'ijim mikrofibra (O_OynaArt)
 				var b := BoxMesh.new()
@@ -1068,7 +1176,7 @@ static func play(model: Node3D, anim: String, spd := 1.0) -> void:
 	if not ap.has_animation(anim):
 		return
 	# uzun oyoqli odam kamroq qadam bosadi: oyoq yerda sirpanmasin (body_shape.gd)
-	if model.has_meta("stride") and (anim.contains("Walk") or anim.contains("Jog") or anim.contains("Sprint") or anim.contains("Run") or anim.contains("Carry")):
+	if model.has_meta("stride") and (anim.contains("Walk") or anim.contains("Jog") or anim.contains("Sprint") or anim.contains("Run") or anim.contains("Carry") or anim in OWN_WALKS):
 		spd /= float(model.get_meta("stride"))
 	if ap.current_animation != anim:
 		ap.play(anim, 0.2)
@@ -1339,6 +1447,8 @@ static func random_look(rng: RandomNumberGenerator) -> Array:
 			elif age == 2 and not fem and brng.randf() < 0.35 and pool.has("ch23") and pool.has("ch33"):
 				_recent_chars.pop_back()
 				o["char"] = "ch23" if brng.randf() < 0.5 else "ch33"
+				if not _recent_chars.is_empty() and o["char"] == _recent_chars.back():
+					o["char"] = "ch33" if o["char"] == "ch23" else "ch23"   # yonma-yon bir xil chiqmasin
 				_recent_chars.append(o["char"])
 				o["chopon"] = brng.randi() % 4
 	return [shirt, pants, skin, hair, o]
@@ -1346,7 +1456,7 @@ static func random_look(rng: RandomNumberGenerator) -> Array:
 ## Realistik shahar odamlari (assets/people/chars/<nom>.scn). Multfilm/kostyumlilari olib tashlangan.
 const CHARS_M := ["ch01", "ch06", "ch08", "ch18", "ch21", "ch23", "ch31", "ch33", "ch38", "ch42"]
 const CHARS_F := ["ch02", "ch07", "ch13", "ch26", "ch27", "ch37"]
-const CHAR_SHARE := 0.88
+const CHAR_SHARE := 1.0   # yasalgan (multfilmdek) gavda endi ishlatilmaydi: hammasi haqiqiy kiyimli modellar
 ## Fasl (main yuklanishda o'rnatadi): qishda kalta shim/futbolka yo'q, yozda sviter/xudi kam.
 static var season := ""
 const SUMMER_CHARS := ["ch01", "ch02", "ch38", "ch42"]
@@ -1395,11 +1505,6 @@ static func _tint_char(sk: Skeleton3D, opts: Dictionary) -> void:
 				mi.visible = false   # soqolini olgan
 				continue
 			t = opts.get("tint_hair", Color.WHITE)
-			if n.contains("Hair") and DYED_HAIR.has(String(opts.get("char", ""))):
-				# modelning o'z sochi pushti/ko'k: tabiiy qora-jigarrangga
-				var nat: Array = [Color(0.06, 0.045, 0.035), Color(0.14, 0.09, 0.06), Color(0.24, 0.16, 0.1)]
-				Workwear.natural_hair(mi, nat[absi(hash(t)) % nat.size()])
-				continue
 		elif n.contains("Body") and mi.mesh.get_surface_count() == 1:
 			t = opts.get("tint_skin", Color.WHITE)   # teri rangi (bitta yuzali tana)
 		else:
@@ -1412,8 +1517,6 @@ static func _tint_char(sk: Skeleton3D, opts: Dictionary) -> void:
 		m = m.duplicate()
 		m.albedo_color = m.albedo_color * t
 		mi.material_override = m
-## Sochi o'zi bo'yalgan (pushti, ko'k) modellar: shahar odamiga tabiiy rang beriladi
-const DYED_HAIR := ["ch02", "ch26"]
 ## 8 GB va kam xotirali kompyuterlarda true (main o'rnatadi)
 static var low_mem := false
 ## O'yinchi uchun kiyim to'plamlari: [nom, ko'rinish]
@@ -1452,3 +1555,20 @@ static func preload_chars() -> void:
 		var path := "res://assets/people/chars/%s.scn" % n
 		if not _scenes.has(path) and ResourceLoader.exists(path):
 			_scenes[path] = load(path)
+
+
+## Ikki nuqta orasidagi ingichka quvur (velosiped ramasi kabi propslar uchun).
+static func _tube(a: Vector3, b: Vector3, r: float, mat: Material) -> MeshInstance3D:
+	var t := MeshInstance3D.new()
+	var c := CylinderMesh.new()
+	c.top_radius = r
+	c.bottom_radius = r
+	c.height = a.distance_to(b)
+	c.radial_segments = 6
+	t.mesh = c
+	t.material_override = mat
+	var y := (b - a).normalized()
+	var x := y.cross(Vector3(0, 0, 1)) if absf(y.z) < 0.9 else y.cross(Vector3(1, 0, 0))
+	x = x.normalized()
+	t.transform = Transform3D(Basis(x, y, x.cross(y)), (a + b) * 0.5)
+	return t

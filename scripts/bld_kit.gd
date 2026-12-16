@@ -10,7 +10,7 @@ const NEAR := 230.0           # modullar shu masofagacha ko'rinadi, undan nari p
 const SMALL := 110.0          # konditsioner, antenna, quvur
 const LO_D := 90.0            # shu masofadan nari modullarning yengil (_lo) varianti
 const CELL := 64.0            # MultiMesh bo'laklari: ko'rinish masofasi va kesish bino guruhi bo'yicha ishlashi uchun
-const KITS := ["p5", "p9", "b4", "mh"]   # mh = mahalla: darvoza, ustun, so'ri (tools/bldkit/mahalla.py)
+const KITS := ["p5", "p9", "b4", "m9", "mh"]   # mh = mahalla: darvoza, ustun, so'ri (tools/bldkit/mahalla.py)
 
 var meshes := {}              # "p5/win_wood" -> Mesh
 var dims := {}                # "p5" -> {BW, FH, PL, PAR}
@@ -394,7 +394,9 @@ static func hf(a: int, b: int = 0, c: int = 0) -> float:
 ## Panel uy fasadi. poly: izi (dunyo XZ), lv: qavatlar, seed_v: bino urug'i, tint: panel rangi.
 ## road_side: tashqi normal bo'yicha yo'lga qaragan qirralar uchun funksiya (Callable(Vector2 nuqta, Vector2 normal) -> float masofa).
 ## Qaytaradi: haqiqiy balandlik (parapet tepasi), tom balandligi.
-func add_panel(batch: Batch, kit: String, poly_in: PackedVector2Array, lv: int, seed_v: int, tint: Color, road_dist: Callable) -> Vector2:
+func add_panel(batch: Batch, kit: String, poly_in: PackedVector2Array, lv: int, seed_v: int, tint_in: Color, road_dist: Callable, aband := false) -> Vector2:
+	aband = aband and meshes.has(kit + "/win_aband_broken")
+	var tint := tint_in * (0.8 if aband else 1.0)   # tashlandiq (360): xira, changli
 	seed_v = seed_v & 0xffffff
 	var D: Dictionary = dims[kit]
 	var BW: float = D["BW"]; var FH: float = D["FH"]; var PL: float = D["PL"]; var PAR: float = D["PAR"]
@@ -440,11 +442,12 @@ func add_panel(batch: Batch, kit: String, poly_in: PackedVector2Array, lv: int, 
 			best = e["rd"]; ent_e = ei
 		if e["rd"] < road_best:
 			road_best = e["rd"]; road_e = ei
-	var shops_ok: bool = road_e >= 0 and road_e != ent_e and road_best < 28.0 and hf(seed_v, 11) < 0.55
+	var shops_ok: bool = not aband and road_e >= 0 and road_e != ent_e and road_best < 28.0 and hf(seed_v, 11) < 0.55
 	var stride := 2 + h32(seed_v, 3) % 2
 	var phase := h32(seed_v, 4) % stride
 	var orn := hf(seed_v, 5) < 0.4 and not (lv >= 4 and hf(seed_v, 14) < 0.7)
 	var gf_bars := hf(seed_v, 6)
+	var modern := kit == "m9"   # yangi majmua: deraza turi va balkon ustun bo'yicha bir xil (vertikal chiziqlar)
 	for ei in edges.size():
 		var e: Dictionary = edges[ei]
 		var L: float = e["L"]
@@ -463,10 +466,10 @@ func add_panel(batch: Batch, kit: String, poly_in: PackedVector2Array, lv: int, 
 		var is_road: bool = shops_ok and ei == road_e
 		var nobalc: bool = e["rd"] < 6.0 and L < longest * 0.6
 		# uzoq LOD: shu qirraning prizma devori, UV2 da shader uchun bino qoidalari
-		var flags := (1 if blank_edge else 0) | (2 if ei == ent_e and not blank_edge else 0) | (4 if is_road else 0) | (8 if nobalc else 0)
+		var flags := (1 if blank_edge else 0) | (2 if ei == ent_e and not blank_edge else 0) | (4 if is_road else 0) | (8 if nobalc else 0) | (24 if aband else 0)
 		var nent_l := maxi(1, roundi(L / float(D.get("ENT", 16.5))))
 		batch.lod_quad(kit, a, a + d * L, out, top + PAR + 0.04, float(cnt),
-			Vector2(float(cnt + 1024 * lv + 16384 * nent_l), float(flags + 32 * int(e["i"]))),
+			Vector2(float(cnt + 1024 * lv + 65536 * nent_l), float(flags + 32 * int(e["i"]))),
 			Color(tint.r, tint.g, tint.b, float(seed_v) / 16777216.0))
 		for c in cnt:
 			var u := (float(c) + 0.5) * BW * sx
@@ -474,7 +477,7 @@ func add_panel(batch: Batch, kit: String, poly_in: PackedVector2Array, lv: int, 
 			var col_key := h32(seed_v, e["i"], c)
 			var two := not blank_edge and hf(col_key, 1) < 0.3
 			var balc_col := not blank_edge and not ents.has(c) and (c + phase) % stride == 0 and c > 0 and c < cnt - 1
-			if blank_edge or nobalc:
+			if blank_edge or nobalc or aband:
 				balc_col = false
 			for f in lv:
 				var y := 0.0 if f == 0 else PL + f * FH
@@ -482,11 +485,13 @@ func add_panel(batch: Batch, kit: String, poly_in: PackedVector2Array, lv: int, 
 				var r := h32(col_key, f, 7)
 				var cust := Color(tint.r, tint.g, tint.b, hf(r, 2))
 				var key := ""
-				var style := _win_style(hf(r, 3))
+				var style := _win_style(hf(col_key if modern else r, 3))
 				if blank_edge:
 					key = ("blank_gf" if f == 0 else ("blank_orn" if orn and f >= 1 and f < lv - 1 and (c % 2 == 0) else "blank"))
 				elif ents.has(c):
 					key = "entrance" if f == 0 else "stair"
+				elif aband:   # bo'sh uy: singan yoki taxta qoqilgan derazalar
+					key = "win_aband_%s%s" % ["board" if hf(r, 3) < (0.7 if f == 0 else 0.35) else "broken", "_gf" if f == 0 else ""]
 				elif f == 0:
 					if is_road and c > 0 and c < cnt - 1 and hf(col_key, 9) < 0.7:
 						key = "shop%d" % (h32(col_key, 10) % 3)
@@ -499,7 +504,7 @@ func add_panel(batch: Batch, kit: String, poly_in: PackedVector2Array, lv: int, 
 						else:
 							key = "win_%s_gf%s" % [style, "_bars" if bars else ""]
 				elif balc_col:
-					var bk := hf(h32(col_key, f, 21), 1)
+					var bk := hf(h32(col_key, 0 if modern else f, 21), 1)
 					var kind := "open" if bk < 0.33 else ("alu" if bk < 0.7 else "diy")
 					key = "balc_%s%s" % [kind, "_top" if f == lv - 1 and kind != "open" else ""]
 					# ochiq balkonlarning yarmida kir yoyilgan
@@ -511,9 +516,9 @@ func add_panel(batch: Batch, kit: String, poly_in: PackedVector2Array, lv: int, 
 					key = "win_%s" % style
 				batch.put(kit + "/" + key, t, cust)
 				# konditsioner / antenna: deraza yonida, ba'zi xonadonlarda
-				if not blank_edge and not ents.has(c) and f >= 1 and not balc_col:
+				if not blank_edge and not ents.has(c) and f >= 1 and not balc_col and not aband:
 					var q := hf(r, 5)
-					if q < 0.34:
+					if q < (0.12 if modern else 0.34):
 						var side := -1.0 if hf(r, 6) < 0.5 else 1.0
 						var ax := Vector3(d.x, 0, d.y)
 						var at := t.origin + ax * side * (BW * sx * 0.5 - 0.55) + Vector3.UP * 0.35
