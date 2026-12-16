@@ -1,5 +1,8 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.82 (2026-12-16)
+- Kanal bo'yida nam, qoraroq tuproq; tepalik va pastliklarda yengil relyef soyasi.
+
 ## v0.9.81 (2026-12-16)
 - Park, maysa, butazor va mahalla yerlari chegarasi to'g'ri chiziq emas, tabiiy notekis o'tadi.
 
