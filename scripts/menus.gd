@@ -2900,12 +2900,12 @@ func _shop(id: String) -> void:
 						_refresh())
 			else:
 				_text(vb, "Siz qidiruvda emassiz.", 18, Color(0.5, 1, 0.6))
-			if st.impounded:
+			if st.impounded and not bool(st.impound_permit):
 				var ip: int = main.econ.price(200000)
-				_row(vb, "Jarima maydonchasidan mashinani olish: %s so'm" % UI.fmt(ip), func():
+				_row(vb, "Jarima maydonchasi ruxsatnomasi: %s so'm" % UI.fmt(ip), func():
 					if _pay(ip, "Jarima maydonchasi"):
-						st.impounded = false
-						_toast("Mashinangiz tayyor, maydonchada turibdi")
+						st.impound_permit = true
+						_toast("Ruxsatnoma olindi: maydonchada qorovulga ko'rsating")
 						_refresh())
 			if not st.unpaid.is_empty():
 				_row(vb, "Kamera jarimalarini to'lash (%d ta)" % st.unpaid.size(), func():
