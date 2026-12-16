@@ -1,5 +1,8 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.78 (2026-12-16)
+- Yer yaqindan qaraganda tirikroq: mayda toshlar, yoriqlar va o't tuplari.
+
 ## v0.9.77 (2026-12-16)
 - Kanal va ariq suvi endi osmon ko'k emas, haqiqiydek loyqa zaytun rangida.
 
