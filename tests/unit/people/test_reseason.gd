@@ -29,9 +29,25 @@ func _run() -> void:
 	check(b != a and b.position.is_equal_approx(Vector3(3, 0, 4)), "yangi model eski joyda")
 	check(not p.has("stale") and p.has("life"), "yangi hayot, belgi olib tashlandi")
 	Humanoid.season = ""
-	# bola doim maktab o'quvchisi (1235), yoshi 7-15
-	var k := {"st": "walk", "carry": "", "kid": true, "age": 0, "spd": 1.2}
+	# bola: maktab vaqtida o'quvchi (1235), boshqa paytda oddiy bola; kichigi bog'cha yoshida
+	var fake := {"state": {"day": 2, "hour": 8.0}}   # 2-kun dushanba, bahor, ertalab
+	peds.main = fake
+	var k := {"st": "walk", "carry": "", "kid": true, "age": 0, "spd": 1.2, "kh": 0.72}
 	peds.new_life(k)
-	check(k["life"]["job"] == "oquvchi" and int(k["life"]["years"]) <= 15, "bola maktab o'quvchisi")
+	check(k["life"]["job"] == "oquvchi" and int(k["life"]["years"]) >= 7, "o'qish kuni ertalab: maktab o'quvchisi")
+	fake["state"]["hour"] = 19.0
+	peds.new_life(k)
+	check(k["life"]["job"] == "bola", "kechqurun formasiz")
+	fake["state"] = {"day": 8, "hour": 8.0}   # yakshanba
+	peds.new_life(k)
+	check(k["life"]["job"] == "bola", "yakshanba formasiz")
+	fake["state"] = {"day": 12, "hour": 8.0}   # yoz ta'tili
+	peds.new_life(k)
+	check(k["life"]["job"] == "bola", "yozgi ta'tilda formasiz")
+	fake["state"] = {"day": 2, "hour": 8.0}
+	k["kh"] = 0.63
+	peds.new_life(k)
+	check(k["life"]["job"] == "bola" and int(k["life"]["years"]) < 7, "kichkina bola bog'cha yoshida")
+	peds.main = null
 	print("RESULT fails=%d" % fails)
 	quit(1 if fails > 0 else 0)

@@ -6,6 +6,7 @@ const SpikeLog = preload("res://scripts/spike_log.gd")
 
 const Humanoid = preload("res://scripts/humanoid.gd")
 const Workwear = preload("res://scripts/workwear.gd")
+const WorldLife = preload("res://scripts/world_life.gd")
 
 var city
 var main
@@ -57,6 +58,7 @@ func _dress(p: Dictionary) -> void:
 	p["age"] = int(lk[4]["age"])
 	p["fem"] = bool(lk[4].get("female", false))
 	p["kid"] = bool(lk[4].get("kid", false))
+	p["kh"] = float(lk[4].get("height", 1.0))
 	p["spd0"] = p["spd"]
 	p["carry"] = ""
 	p.erase("stale")
@@ -86,17 +88,35 @@ func reseason(s: String) -> void:
 ## Yangi odam (9): ism, kasb, qayerlik, kayfiyat va hozirgi maqsadi.
 func new_life(p: Dictionary) -> void:
 	var life := PedLife.roll(_rng, int(p.get("age", 1)), bool(p.get("fem", false)))
-	if p.get("kid", false):   # bola doim maktab o'quvchisi (kuryer yoki dasturchi bo'lmaydi)
-		life["job"] = "oquvchi"
-		life["job_n"] = "maktab o'quvchisi"
-		life["work"] = "maktab"
-		life["years"] = _rng.randi_range(7, 15)
+	if p.get("kid", false):   # bola: kichigi (bo'yi past) bog'cha yoshida, kattasi maktab o'quvchisi
+		var small := float(p.get("kh", 0.7)) < 0.67
+		life["years"] = _rng.randi_range(4, 6) if small else _rng.randi_range(7, 15)
+		var pupil := not small and school_time() and not _has_shorts(p.get("node"))
+		life["job"] = "oquvchi" if pupil else "bola"   # forma faqat o'qish kuni va soatida
+		life["job_n"] = "maktab o'quvchisi" if pupil else "bola"
+		life["work"] = "maktab" if pupil else "uy"
 	p["life"] = life
 	p["name"] = life["name"]
 	p["bumps"] = 0
 	if p.has("node"):
 		Workwear.dress(p["node"], String(life["job"]))   # farrosh, quruvchi, kuryer ish kiyimida
 	_set_goal(p)
+
+## O'qish vaqti: yakshanba emas, yozgi ta'til emas, 6:30-15:00 (maktabga yo'lda ham).
+func school_time() -> bool:
+	if main == null or main.state == null:
+		return false
+	var d := int(main.state.day)
+	var h := float(main.state.hour)
+	return (d + 5) % 7 != 6 and WorldLife.season_of(d) != "Yoz" and h >= 6.5 and h < 15.0
+
+static func _has_shorts(model) -> bool:
+	if model == null:
+		return false
+	for mi in (model as Node).find_children("*Shorts*", "MeshInstance3D", true, false):
+		if (mi as MeshInstance3D).visible:
+			return true
+	return false
 
 func _set_goal(p: Dictionary) -> void:
 	var life: Dictionary = p["life"]

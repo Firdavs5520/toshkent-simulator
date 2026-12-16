@@ -69,7 +69,7 @@ func _school_gate(p: Dictionary, c: Vector2, rmin: float, rmax: float) -> Vector
 	if not p.get("kid", false) or main == null or main.state == null or _rng.randf() > 0.7:
 		return Vector2.INF
 	var h := float(main.state.hour)
-	if not ((h >= 7.0 and h < 8.5) or (h >= 12.5 and h < 14.0)):
+	if not school_time() or not ((h >= 7.0 and h < 8.5) or (h >= 12.5 and h < 14.0)):
 		return Vector2.INF
 	var gates: Array = city.get("_campus_gates") if city.get("_campus_gates") != null else []
 	var ok: Array = []
@@ -174,7 +174,11 @@ func _family(p: Dictionary, c: Vector2) -> void:
 		(peds[int(p["follow"])] as Dictionary).erase("led")
 		p.erase("follow")
 	var h: float = float(main.state.hour) if main != null and main.state != null else 12.0
-	if not p.get("kid", false) or h < 16.5 or h > 21.0 or _rng.randf() > 0.75:
+	if not p.get("kid", false):
+		return
+	# bog'cha yoshidagilar doim kattalar bilan (7-21); maktab yoshidagilar kechqurun oila bilan
+	var small := int(p.get("life", {}).get("years", 10)) < 7
+	if (small and (h < 7.0 or h > 21.0 or _rng.randf() > 0.95)) or (not small and (h < 16.5 or h > 21.0 or _rng.randf() > 0.75)):
 		return
 	for k in 12:
 		var i := _rng.randi() % peds.size()

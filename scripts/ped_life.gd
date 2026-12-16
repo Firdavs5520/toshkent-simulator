@@ -69,7 +69,7 @@ const RU_GOALS := {
 	"bozor": "На Чорсу иду, говорят, морковь подешевела.", "non": "За лепёшками вышел, пока горячие.",
 	"masjid": "В мечеть иду, сынок.", "sayr": "Просто гуляю, погода хорошая.",
 	"buyurtma": "Заказ везу, клиент ждёт!", "mehmon": "К родственникам в гости идём."}
-const RU_JOBS := {"talaba": "студент", "oquvchi": "школьник", "kuryer": "курьер", "sotuvchi": "продавец", "dasturchi": "программист",
+const RU_JOBS := {"talaba": "студент", "oquvchi": "школьник", "bola": "ребёнок", "kuryer": "курьер", "sotuvchi": "продавец", "dasturchi": "программист",
 	"oqituvchi": "учитель", "haydovchi": "таксист", "quruvchi": "строитель", "hamshira": "медсестра", "bank": "в банке",
 	"oshpaz": "повар", "ofis": "в офисе", "usta": "мастер", "farrosh": "дворник"}
 const RU_TIPS := [
@@ -142,7 +142,7 @@ static func lines(life: Dictionary) -> Array:
 	if life["job"] == "nafaqa":
 		who += " Nafaqadaman, nevaralarim bilan ovoraman."
 	else:
-		who += " %s bo'lib ishlayman." % String(life["job_n"]).capitalize() if not (life["job"] in ["talaba", "oquvchi"]) else " %sman." % String(life["job_n"]).capitalize()
+		who += " %s bo'lib ishlayman." % String(life["job_n"]).capitalize() if not (life["job"] in ["talaba", "oquvchi", "bola"]) else " %sman." % String(life["job_n"]).capitalize()
 	if tg == "mix":
 		who = "Короче, " + who.substr(0, 1).to_lower() + who.substr(1)
 	return [[nm, life["hello"]], [nm, who], [nm, g[0]]]
