@@ -40,9 +40,12 @@ func _run() -> void:
 		ok(pd.has("crack"), "strong front hit cracks glass")
 		print("dents=", pd["dents"], " crack=", pd.get("crack"), " glass bb=", CD.body_aabb(model, true), " body bb=", CD.body_aabb(model, false))
 		CD.apply(model, pd)
-		for k in 30:
+		var z1 := z0
+		for k in 600:   # fon ishi sekin mashinada (CI) ko'proq kadr olishi mumkin
 			await process_frame
-		var z1 := _sum(model)
+			z1 = _sum(model)
+			if z1 < z0 - 0.01:
+				break
 		ok(z1 < z0 - 0.01, "front dent pushes vertices back (%.3f -> %.3f)" % [z0, z1])
 		ok(g.is_empty() or g[0].get_node_or_null("Crack") != null, "crack overlay added")
 		if shot:

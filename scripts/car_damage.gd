@@ -92,9 +92,10 @@ static func apply(model: Node3D, pd: Dictionary) -> void:
 		var arrs: Array = []
 		for si in orig.get_surface_count():
 			arrs.append([orig.surface_get_primitive_type(si) if orig is ArrayMesh else Mesh.PRIMITIVE_TRIANGLES, orig.surface_get_arrays(si), orig.surface_get_material(si)])
+		# fon ipida faqat cho'qqilar hisobi; ArrayMesh asosiy ipda yig'iladi (RenderingServer fon ipidan xavfsiz emas)
 		var job := func():
-			var nm := deform(arrs, xf, near)
-			_set_mesh.call_deferred(mi, nm, orig)
+			deform(arrs, xf, near)
+			_set_mesh.call_deferred(mi, arrs, orig)
 		WorkerThreadPool.add_task(job, false, "car dent")
 	for g in _meshes(model, true):
 		var old: Node = g.get_node_or_null("Crack")
@@ -112,9 +113,13 @@ static func apply(model: Node3D, pd: Dictionary) -> void:
 			cr.material_override = sm
 			g.add_child(cr)
 
-static func _set_mesh(mi: MeshInstance3D, nm: Mesh, orig: Mesh) -> void:
+static func _set_mesh(mi: MeshInstance3D, arrs: Array, orig: Mesh) -> void:
 	# kutilayotgan paytda ta'mir bo'lgan bo'lsa (asl meshga qaytgan), eski natijani qo'ymaymiz
 	if is_instance_valid(mi) and mi.has_meta("dmg_orig") and mi.get_meta("dmg_orig") == orig:
+		var nm := ArrayMesh.new()
+		for si in arrs.size():
+			nm.add_surface_from_arrays(arrs[si][0], arrs[si][1])
+			nm.surface_set_material(si, arrs[si][2])
 		mi.mesh = nm
 		var sc: MeshInstance3D = mi.get_node_or_null("Scuff")
 		if sc:
@@ -148,9 +153,9 @@ static func _scuff(mi: MeshInstance3D, inv: Transform3D, dents: Array) -> void:
 
 ## Asl meshdan botiqli nusxa (fon ipida chaqirsa bo'ladi: sahnaga tegmaydi). xf: mesh -> model lokal.
 ## arrs: [[primitive, arrays, material], ...] har surface uchun.
-static func deform(arrs: Array, xf: Transform3D, dents: Array) -> ArrayMesh:
+## Botiqlar bo'yicha cho'qqi va normallarni arrs ichida o'zgartiradi (fon ipida xavfsiz: RenderingServer chaqirilmaydi).
+static func deform(arrs: Array, xf: Transform3D, dents: Array) -> void:
 	var inv := xf.affine_inverse()
-	var nm := ArrayMesh.new()
 	for si in arrs.size():
 		var arr: Array = arrs[si][1]
 		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
@@ -183,9 +188,6 @@ static func deform(arrs: Array, xf: Transform3D, dents: Array) -> ArrayMesh:
 		arr[Mesh.ARRAY_VERTEX] = vs
 		if has_n:
 			arr[Mesh.ARRAY_NORMAL] = ns
-		nm.add_surface_from_arrays(arrs[si][0], arr)
-		nm.surface_set_material(si, arrs[si][2])
-	return nm
 
 ## Kuzov (yoki shisha) meshlari qutisi, model lokal koordinatada.
 static func body_aabb(model: Node3D, glass: bool) -> AABB:
