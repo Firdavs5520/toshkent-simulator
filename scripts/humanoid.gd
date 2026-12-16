@@ -1182,18 +1182,49 @@ static func play(model: Node3D, anim: String, spd := 1.0) -> void:
 		ap.play(anim, 0.2)
 	ap.speed_scale = spd
 
-## Harakat tezligiga (m/s) qarab yurish, yugurish yoki turish.
+## Yurish kliplarining tabiiy tezligi (m/s, ch42 bo'yida) va chap oyoq eng oldinda bo'lgan faza (0..1).
+## O'lchov: tools/anim/measure_gait.gd. Klip shu tezlikda o'ynasa oyoq yerda sirpanmaydi.
+const GAIT := {"Walk": [0.80, 0.0], "Walk_Formal": [0.79, 0.0], "Jog_Fwd": [4.79, 0.917], "Sprint": [6.70, 0.854],
+	"M_FemWalk": [0.97, 0.167], "M_HappyWalk": [1.21, 0.188], "M_SadWalk": [0.63, 0.0], "M_OldWalk": [0.30, 0.0],
+	"M_InjWalk": [0.96, 0.0], "M_BagWalk": [0.80, 0.0]}
+
+## Tezlikka (m/s) qarab [klip turi, speed_scale]. cur = hozirgi tur: chegarada titrab almashmasin (hysteresis).
+## speed_scale = tezlik / klipning tabiiy tezligi, ya'ni oyoq qadami tana tezligiga teng.
+static func gait_for(speed: float, cur: String, walk_clip := "Walk") -> Array:
+	var kind := "Idle"
+	if speed >= 0.15:
+		kind = "Walk"
+		if speed > (1.7 if cur in ["Jog_Fwd", "Sprint"] else 2.0):
+			kind = "Jog_Fwd"
+		if speed > (5.2 if cur == "Sprint" else 5.6):
+			kind = "Sprint"
+	match kind:
+		"Idle":
+			return ["Idle", 1.0]
+		"Walk":
+			return ["Walk", clampf(speed / float(GAIT.get(walk_clip, [0.8])[0]), 0.35, 2.6)]
+		"Jog_Fwd":
+			return ["Jog_Fwd", clampf(speed / 4.79, 0.45, 1.25)]
+	return ["Sprint", clampf(speed / 6.70, 0.6, 1.3)]
+
+## Harakat tezligiga (m/s) qarab yurish, yugurish yoki turish. Klip almashganda yangi klip
+## oyoqlar turgan fazadan boshlanadi (chap oyoq oldinda bo'lsa, yangisida ham), qadam uzilmaydi.
 static func locomote(model: Node3D, speed: float, air := false) -> void:
+	var ap: AnimationPlayer = model.get_meta("ap", null)
+	if ap == null:
+		return
 	if air:
 		play(model, "Jump", 1.0)
-	elif speed < 0.3:
-		play(model, "Idle", 1.0)
-	elif speed < 2.6:
-		play(model, "Walk", clampf(speed / 1.4, 0.6, 1.6))
-	elif speed < 5.0:
-		play(model, "Jog_Fwd", clampf(speed / 3.6, 0.8, 1.4))
-	else:
-		play(model, "Sprint", clampf(speed / 6.0, 0.8, 1.4))
+		return
+	var old := String(ap.current_animation)
+	var op := ap.current_animation_position / maxf(ap.current_animation_length, 0.001) if old != "" else 0.0
+	var wc := String(model.get_meta("walk", "Walk"))
+	var cur := "Walk" if old == wc else old
+	var g := gait_for(speed, cur, wc)
+	play(model, g[0], g[1])
+	var now := String(ap.current_animation)
+	if now != old and GAIT.has(old) and GAIT.has(now):
+		ap.seek(fposmod(op - float(GAIT[old][1]) + float(GAIT[now][1]), 1.0) * ap.current_animation_length)
 
 ## Uzoqdagi odamlarning animatsiyasini to'xtatib, protsessorni tejash.
 ## Animatsiya LOD: uzoqda (far=true) AnimationPlayer har kadr o'zi yangilanmaydi, chaqiruvchi

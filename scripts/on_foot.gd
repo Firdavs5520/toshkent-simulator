@@ -11,11 +11,17 @@ var phase := 0.0
 var facing := 0.0
 var speed := 0.0
 var run_mult := 1.0
+var lean := Vector2.ZERO   # x: oldinga egilish, y: burilishga yonboshlash (radian)
+var air_t := 0.0
 var act_t := 0.0     # bir martalik harakat (musht, zarba) davomida yurish animatsiyasi to'xtaydi
 ## Xarita chegarasi (eski shahar 495 m; real xaritada main kattalashtiradi)
 var bound := 495.0
-const WALK := 2.2
+## Oddiy yurish 1.25 m/s (odamning haqiqiy tezligi), yugurish 6.5 m/s. Yurish 2.2 bo'lganda oyoqlar
+## yerda sirpanardi (Walk klipi 0.8 m/s, Humanoid.GAIT).
+const WALK := 1.25
 const RUN := 6.5
+const ACCEL := 5.0    # m/s²: yugurishga 1.3 s da chiqadi (keskin emas)
+const DECEL := 9.0    # m/s²: yugurishdan 0.7 s da to'xtaydi
 const JUMP := 4.6
 const GRAV := 14.0
 
@@ -136,11 +142,22 @@ func walk(delta: float, inp: Dictionary, cam_yaw: float) -> void:
 	if inp["left"]:
 		dir -= right
 	var target := 0.0
+	var f0 := facing
 	if dir.length() > 0.01:
 		dir = dir.normalized()
 		target = RUN * run_mult if inp["run"] else WALK
-		facing = lerp_angle(facing, atan2(dir.x, dir.z), minf(1.0, delta * 10.0))
-	speed = move_toward(speed, target, 20.0 * delta)
+		var want := atan2(dir.x, dir.z)
+		# tez yugurganda keskin burilib bo'lmaydi: burilish tezligi 12 rad/s dan 4 rad/s gacha kamayadi,
+		# orqaga qaytishda avval sekinlashadi (joyida aylanib qolmaydi)
+		facing = rotate_toward(facing, want, delta * lerpf(12.0, 4.0, clampf(speed / RUN, 0.0, 1.0)))
+		if absf(angle_difference(facing, want)) > 2.0 and speed > 2.5:
+			target = minf(target, 1.5)
+	var sp0 := speed
+	speed = move_toward(speed, target, (ACCEL if target > speed else DECEL) * delta)
+	# egilish: burilishda markazga (tan = v*w/g), tezlashganda oldinga, to'xtaganda orqaga
+	var w := angle_difference(f0, facing) / maxf(delta, 0.0001)
+	var want_lean := Vector2(clampf((speed - sp0) / maxf(delta, 0.0001) * 0.012, -0.06, 0.08), clampf(-atan(speed * w / 9.8), -0.22, 0.22))
+	lean = lean.lerp(want_lean, minf(1.0, delta * 8.0))
 	var hv := Vector3(sin(facing), 0, cos(facing)) * speed
 	velocity.x = hv.x
 	velocity.z = hv.z
@@ -151,14 +168,16 @@ func walk(delta: float, inp: Dictionary, cam_yaw: float) -> void:
 	move_and_slide()
 	position.x = clampf(position.x, -bound, bound)
 	position.z = clampf(position.z, -bound, bound)
-	model.rotation.y = facing
+	model.rotation = Vector3(lean.x, facing, lean.y)
 	if is_on_floor() and speed > 0.5 and Sound.inst:
 		Sound.inst.foot_dist(speed * delta, speed > WALK + 0.5)
 	phase += delta * speed * 3.2
 	if act_t > 0.0:
 		act_t -= delta
 	else:
-		Humanoid.locomote(model, speed, not is_on_floor() and velocity.y > 0.5)
+		# zina/bordyurda bir kadr yerdan uzilish sakrash emas: 0.15 s havoda bo'lsa sakrash klipi
+		air_t = 0.0 if is_on_floor() else air_t + delta
+		Humanoid.locomote(model, speed, air_t > 0.15 or velocity.y > 0.5)
 
 ## Bir martalik animatsiya (musht, zarba olish): t soniya yurish animatsiyasini bosmaydi.
 func act(anim: String, t: float) -> void:
