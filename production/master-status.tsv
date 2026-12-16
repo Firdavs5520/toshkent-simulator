@@ -282,6 +282,12 @@
 1256	bajarildi	v0.9.65: sport zali asboblari, murabbiy, ko'nikma o'sishi
 1257	bajarildi	v0.9.65: kassada chipta+popkorn, zalda o'rindiq, chiroq so'nadi, o'z qisqa filmimiz, chiqish
 1268	bajarildi	v0.9.65: har eshikda ish vaqti lavhasi
+1175	qisman	O_Nard/O_NardC: zar silkitib tashlash, tosh surish (stol va so'ri); o'yinga ulash kerak
+1192	qisman	O_SomsaOl + kosov cho'p: tandirdan somsa ko'chirish; novvoyxonaga ulash kerak
+1198	qisman	O_ChelakOl (tiz cho'kib ariqdan) + O_ChelakKot (ko'tarib yurish) + chelak prop; hovliga ulash kerak
+1209	qisman	O_Gildirak + balon kalit: tiz cho'kib gaykani burash; ustaxonaga ulash kerak
+1222	qisman	author_clips yetish yordami: nishon oldinda-pastda bo'lsa gavda o'zi egiladi (Qassob, Supur, Kapot va b. endi tegadi)
+1214	bajarildi	M_Type DXM, metro, bank, politsiya, ofis xodimlarida o'ynaydi
 1261	bajarildi	v0.9.66: keksalar tik turib suhbat (O_Suhbat), so'rida shaxmat o'yini, mehmon poyabzal yechib chiqadi
 1248	bajarildi	v0.9.66: zalda mangal sixlarida go'sht/dumba, mangalchi, tutun + so'rgich; buyurtma va ofitsiant kutish bor
 1251	bajarildi	v0.9.66: pochta: ID tekshiruv, qadoqlash stoli, tarozi, manzil+narx, karta to'lov, trek SMS; onadan javob posilka (pochtachi javondan oladi); kommunal to'lov kassada
