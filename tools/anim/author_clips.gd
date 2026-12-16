@@ -308,7 +308,7 @@ func clips() -> Array:
 			{"t": 1.1, "r": Vector3(-0.08, 1.24, 0.26), "rdir": Vector3(0.6, 0.7, 0.2), "rn": Vector3(0, 0.2, -1), "lean": 0.0, "hpitch": 26.0},
 			{"t": 2.0, "rw": 1.0, "r": Vector3(-0.08, 1.24, 0.26), "hpitch": 25.0},
 			{"t": 2.6, "rw": 0.0, "r": rest_r, "rdir": down, "rn": Vector3(1, 0, 0), "hpitch": 0.0}]},
-	] + sit_clips() + greet_clips() + daily_clips() + work_clips() + shop_clips()
+	] + sit_clips() + greet_clips() + daily_clips() + work_clips() + shop_clips() + home_clips()
 
 ## Chordona: so'ri ustida oyoqlarni chalishtirib o'tirish. Odam ildizi so'ri yuzasida (y=0).
 ## Tos M_Sit dan 0.37 m past; stol klipidagi qo'l nishonlari ham shuncha pastga (xontaxta ~0.37 m).
@@ -594,4 +594,50 @@ func shop_clips() -> Array:
 			{"t": 3.5, "hyaw": -22.0, "hpitch": 6.0},
 			{"t": 5.0, "hyaw": 12.0, "hpitch": -2.0},
 			{"t": 7.0, "rw": 1.0, "r": Vector3(-0.32, 0.98, 0.16), "hyaw": 0.0, "hpitch": -4.0}]},
+	]
+
+## Uy ishlari (ANI 1157, 1159, 1160, 1161): kesish, supurish, kir yoyish, yuz yuvish.
+func home_clips() -> Array:
+	var fist := {"rdir": Vector3(0.25, 0.1, 1.0), "rn": Vector3(1, 0, 0), "rgrip": 1.0}
+	var ldn := Vector3(-0.3, -1, 0)
+	return [
+		# Oshxonada pichoqda kesish: chap qo'l sabzini ushlaydi va asta suriladi, o'ng qo'l tez-tez to'g'raydi (stol 0.9)
+		{"name": "O_Kesish", "len": 2.0, "loop": true, "keys": [
+			({"t": 0.0, "rw": 1.0, "r": Vector3(-0.13, 1.03, 0.36), "lw": 1.0, "l": Vector3(0.07, 0.97, 0.38), "ldir": Vector3(-0.6, -0.4, 0.7), "ln": ldn, "lgrip": 0.35,
+				"hpitch": 32.0, "lean": 14.0} as Dictionary).merged(fist),
+			{"t": 0.25, "r": Vector3(-0.12, 0.97, 0.38)},
+			{"t": 0.5, "r": Vector3(-0.12, 1.03, 0.37)},
+			{"t": 0.75, "r": Vector3(-0.11, 0.97, 0.39)},
+			{"t": 1.0, "r": Vector3(-0.11, 1.03, 0.38), "l": Vector3(0.08, 0.97, 0.39)},
+			{"t": 1.25, "r": Vector3(-0.1, 0.97, 0.4)},
+			{"t": 1.5, "r": Vector3(-0.1, 1.03, 0.39)},
+			{"t": 1.75, "r": Vector3(-0.11, 0.97, 0.38)},
+			{"t": 2.0, "rw": 1.0, "r": Vector3(-0.13, 1.03, 0.36), "l": Vector3(0.07, 0.97, 0.38)}]},
+		# Supurgi bilan supurish: chap qo'l dastaning tepasida, o'ng qo'l pastroqda, o'ngdan chapga siltab
+		{"name": "O_Supur", "len": 1.8, "loop": true, "keys": [
+			({"t": 0.0, "rw": 1.0, "r": Vector3(-0.2, 0.9, 0.3), "lw": 1.0, "l": Vector3(-0.1, 1.12, 0.22), "ldir": Vector3(-0.2, 0.1, 1), "ln": Vector3(-1, 0, 0), "lgrip": 1.0,
+				"hpitch": 26.0, "lean": 18.0, "twist": -8.0} as Dictionary).merged(fist),
+			{"t": 0.8, "r": Vector3(0.02, 0.88, 0.34), "l": Vector3(0.08, 1.1, 0.24), "twist": 8.0},
+			{"t": 1.8, "rw": 1.0, "r": Vector3(-0.2, 0.9, 0.3), "l": Vector3(-0.1, 1.12, 0.22), "twist": -8.0}]},
+		# Kir yoyish: tog'oradan ho'l kiyimni oladi, silkitadi, ikki qo'llab arqonga (1.75) osadi
+		{"name": "O_KirYoy", "len": 5.0, "loop": true, "keys": [
+			{"t": 0.0, "rw": 1.0, "lw": 1.0, "r": Vector3(-0.1, 0.98, 0.42), "l": Vector3(0.1, 0.98, 0.42), "rdir": Vector3(0.2, -0.6, 0.8), "ldir": Vector3(-0.2, -0.6, 0.8),
+				"rn": Vector3(0.2, -1, 0), "ln": ldn, "rgrip": 0.8, "lgrip": 0.8, "lean": 24.0, "hpitch": 30.0},
+			{"t": 1.0, "r": Vector3(-0.12, 1.2, 0.34), "l": Vector3(0.12, 1.2, 0.34), "lean": 4.0, "hpitch": 4.0},
+			{"t": 1.3, "r": Vector3(-0.14, 1.12, 0.36), "l": Vector3(0.14, 1.12, 0.36)},
+			{"t": 1.6, "r": Vector3(-0.14, 1.24, 0.34), "l": Vector3(0.14, 1.24, 0.34)},
+			{"t": 2.6, "r": Vector3(-0.22, 1.72, 0.32), "l": Vector3(0.22, 1.72, 0.32), "rdir": Vector3(0, 1, 0.3), "ldir": Vector3(0, 1, 0.3), "rn": Vector3(0, 0, 1), "ln": Vector3(0, 0, 1), "hpitch": -22.0, "lean": 0.0},
+			{"t": 3.4, "r": Vector3(-0.24, 1.72, 0.33), "l": Vector3(0.24, 1.72, 0.33), "rgrip": 0.3, "lgrip": 0.3},
+			{"t": 4.2, "r": Vector3(-0.2, 1.1, 0.3), "l": Vector3(0.2, 1.1, 0.3), "rdir": Vector3(0.2, -0.6, 0.8), "ldir": Vector3(-0.2, -0.6, 0.8), "rn": Vector3(0.2, -1, 0), "ln": ldn, "hpitch": 10.0, "lean": 10.0},
+			{"t": 5.0, "rw": 1.0, "r": Vector3(-0.1, 0.98, 0.42), "l": Vector3(0.1, 0.98, 0.42), "rgrip": 0.8, "lgrip": 0.8, "lean": 24.0, "hpitch": 30.0}]},
+		# Yuz yuvish (rakovina 0.85): kaftlarga suv olib yuzga sepadi, uch marta
+		{"name": "O_Yuvinish", "len": 3.6, "loop": true, "keys": [
+			{"t": 0.0, "rw": 1.0, "lw": 1.0, "r": Vector3(-0.05, 1.0, 0.42), "l": Vector3(0.05, 1.0, 0.42), "rdir": Vector3(0.4, -0.3, 0.9), "ldir": Vector3(-0.4, -0.3, 0.9),
+				"rn": Vector3(0.5, 0.8, 0), "ln": Vector3(-0.5, 0.8, 0), "rgrip": 0.4, "lgrip": 0.4, "lean": 30.0, "hpitch": 24.0},
+			{"t": 0.5, "r": Vector3(-0.05, 0.98, 0.44), "l": Vector3(0.05, 0.98, 0.44)},
+			{"t": 1.1, "r": Vector3(-0.05, 1.32, 0.3), "l": Vector3(0.05, 1.32, 0.3), "rdir": Vector3(0.3, 0.9, 0.1), "ldir": Vector3(-0.3, 0.9, 0.1), "rn": Vector3(0.2, 0, -1), "ln": Vector3(-0.2, 0, -1), "hpitch": 34.0},
+			{"t": 1.5, "r": Vector3(-0.06, 1.38, 0.27), "l": Vector3(0.06, 1.38, 0.27)},
+			{"t": 2.1, "r": Vector3(-0.05, 1.0, 0.42), "l": Vector3(0.05, 1.0, 0.42), "rdir": Vector3(0.4, -0.3, 0.9), "ldir": Vector3(-0.4, -0.3, 0.9), "rn": Vector3(0.5, 0.8, 0), "ln": Vector3(-0.5, 0.8, 0), "hpitch": 24.0},
+			{"t": 2.7, "r": Vector3(-0.05, 1.32, 0.3), "l": Vector3(0.05, 1.32, 0.3), "rdir": Vector3(0.3, 0.9, 0.1), "ldir": Vector3(-0.3, 0.9, 0.1), "rn": Vector3(0.2, 0, -1), "ln": Vector3(-0.2, 0, -1), "hpitch": 34.0},
+			{"t": 3.6, "rw": 1.0, "r": Vector3(-0.05, 1.0, 0.42), "l": Vector3(0.05, 1.0, 0.42), "rdir": Vector3(0.4, -0.3, 0.9), "ldir": Vector3(-0.4, -0.3, 0.9), "rn": Vector3(0.5, 0.8, 0), "ln": Vector3(-0.5, 0.8, 0), "hpitch": 24.0}]},
 	]

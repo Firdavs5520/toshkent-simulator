@@ -623,6 +623,49 @@ static func prop(model: Node3D, kind: String, on: bool) -> void:
 				lb.position = Vector3(0, 0.5, 0)
 				lb.rotation.x = 0.4
 				mi.add_child(lb)
+			"knife":
+				# oshpichoq: dasta mushtda, tig' oldinga-pastga taxta tomon (O_Kesish)
+				var b := BoxMesh.new()
+				b.size = Vector3(0.022, 0.11, 0.026)
+				mi.mesh = b
+				m.albedo_color = Color(0.25, 0.15, 0.08)
+				mi.transform = Transform3D(Vector3(0.98, -0.19, 0.061), Vector3(0.2, 0.945, -0.258), Vector3(-0.009, 0.265, 0.964), Vector3(-0.003, 0.049, 0.008))
+				var bl := MeshInstance3D.new()
+				var blm := BoxMesh.new()
+				blm.size = Vector3(0.003, 0.18, 0.035)
+				bl.mesh = blm
+				var blmat := StandardMaterial3D.new()
+				blmat.albedo_color = Color(0.78, 0.79, 0.8)
+				blmat.metallic = 0.9
+				blmat.roughness = 0.25
+				bl.material_override = blmat
+				bl.position = Vector3(0, 0.145, -0.004)
+				mi.add_child(bl)
+			"broom":
+				# supurgi: uzun dasta o'ng mushtdan polga, tepasi chap qo'lda; uchida bog'langan supurgi (O_Supur)
+				var c := CylinderMesh.new()
+				c.top_radius = 0.013
+				c.bottom_radius = 0.013
+				c.height = 1.25
+				c.radial_segments = 6
+				mi.mesh = c
+				m.albedo_color = Color(0.5, 0.35, 0.2)
+				mi.transform = Transform3D(Vector3(0.925, -0.203, 0.321), Vector3(0.373, 0.317, -0.872), Vector3(0.075, 0.926, 0.369), Vector3(-0.003, 0.049, 0.008))
+				mi.translate_object_local(Vector3(0, 0.22, 0))
+				var bh := MeshInstance3D.new()
+				var bhm := CylinderMesh.new()
+				bhm.top_radius = 0.03
+				bhm.bottom_radius = 0.13
+				bhm.height = 0.32
+				bhm.radial_segments = 10
+				bh.mesh = bhm
+				var bhmat := StandardMaterial3D.new()
+				bhmat.albedo_color = Color(0.72, 0.6, 0.35)
+				bhmat.roughness = 1.0
+				bh.material_override = bhmat
+				bh.position = Vector3(0, 0.74, 0)
+				bh.scale = Vector3(1, 1, 0.35)
+				mi.add_child(bh)
 			"umbrella":
 				# soyabon: dasta musht ichidan boshning ustiga (O_SoyabonWalk, O_SoyabonTur)
 				var c := CylinderMesh.new()

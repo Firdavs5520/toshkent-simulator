@@ -59,7 +59,7 @@ func _init() -> void:
 			ap.seek(ln * float(i) / float(n - 1) * 0.999, true)
 			ap.pause()
 			var pk := ""
-			for pre in [["O_Kitob", "book"], ["O_Soyabon", "umbrella"], ["O_Muhr", "stamp"], ["O_Ziravor", "scoop"], ["O_OshKapgir", "ladle"]]:
+			for pre in [["O_Kitob", "book"], ["O_Soyabon", "umbrella"], ["O_Muhr", "stamp"], ["O_Ziravor", "scoop"], ["O_OshKapgir", "ladle"], ["O_Kesish", "knife"], ["O_Supur", "broom"]]:
 				if nm.begins_with(pre[0]):
 					pk = pre[1]
 			Humanoid.prop(p, pk, pk != "")
