@@ -65,8 +65,38 @@ func run(m) -> void:
 			if not ob.is_empty():
 				pts.append([String(it[0]), Vector2(float(ob[0]), float(ob[1])), float(ob[3])])
 		only = -1
+	if "--dualcheck" in OS.get_cmdline_user_args():     # ikki bir tomonlama chiziqli prospektlar orasidagi tirqish (135)
+		var hist := {}
+		var fo2 := FileAccess.open("/tmp/tour/dualcheck.txt", FileAccess.WRITE)
+		for e in g.e_len.size():
+			if g.e_out(e) or int(g.e_bk[e]) != 0 or float(g.e_len[e]) < 40.0 or city.road_cls(e) < 4:
+				continue
+			var sp7: Array = RoadGraph.sample(g.e_pts[e], float(g.e_len[e]) * 0.5)
+			var q7: Vector2 = sp7[0]
+			var d7: Vector2 = sp7[1]
+			var lf := -Vector2(-d7.y, d7.x)
+			var hw7: float = float(g.carriage_width(e)) / 2.0
+			var x := hw7 + 0.3
+			var hit := -1.0
+			while x < hw7 + 45.0:
+				if city._tree_on_road(q7 + lf * x, false, e):
+					hit = x - hw7
+					break
+				x += 0.5
+			var bucket := "yo'q" if hit < 0.0 else ("<1" if hit < 1.0 else ("1-4" if hit < 4.0 else ("4-10" if hit < 10.0 else "10+")))
+			hist[bucket] = int(hist.get(bucket, 0)) + 1
+			fo2.store_line("%d\t%.1f\t%.1f,%.1f\tsw=%.1f\t%s" % [e, hit, q7.x, q7.y, float(g.e_sw[e]), g.e_name[e]])
+		fo2.store_line("HIST " + str(hist))
+		fo2.close()
+		print("[dualcheck] ", hist)
+		if "--checkonly" in OS.get_cmdline_user_args():
+			get_tree().quit()
+			return
 	if "--roadcheck" in OS.get_cmdline_user_args():     # trotuar boshqa yo'lning qatnov qismida: hamma qirralar bo'yicha
 		var cells := _roadcheck(city, g)
+		if "--checkonly" in OS.get_cmdline_user_args():     # faqat hisobot, rasm yo'q
+			get_tree().quit()
+			return
 		pts = []
 		for c in cells.slice(0, 12):
 			pts.append(["trotuar_xato_%d" % int(c[0]), c[1], -1.0, c[2]])
@@ -441,7 +471,17 @@ func _roadcheck(city, g) -> Array:
 	var cells := {}
 	var total := 0
 	var checked := 0
+	# yo'l turi bo'yicha (140): [qirralar, metr, tekshirilgan, xato]; Shayxontohurda tashqaridagi qirralar sanalmaydi
+	var by_cls := {}
+	var trees_bad := 0
 	for e in g.e_len.size():
+		if g.e_out(e):
+			continue
+		var ck0: int = city.road_cls(e)
+		if not by_cls.has(ck0):
+			by_cls[ck0] = [0, 0.0, 0, 0]
+		by_cls[ck0][0] += 1
+		by_cls[ck0][1] += float(g.e_len[e])
 		var sw: float = g.e_sw[e]
 		if sw <= 0.0:
 			continue
@@ -466,8 +506,10 @@ func _roadcheck(city, g) -> Array:
 					continue
 				var q: Vector2 = RoadGraph.sample(P, d)[0]
 				checked += 1
+				by_cls[ck0][2] += 1
 				if city._tree_on_road(q, false, e):
 					total += 1
+					by_cls[ck0][3] += 1
 					var ck := Vector2i(floori(q.x / 30.0), floori(q.y / 30.0))
 					if not cells.has(ck):
 						cells[ck] = [0, q, String(g.e_name[e])]
@@ -477,6 +519,17 @@ func _roadcheck(city, g) -> Array:
 	arr.sort_custom(func(a, b): return a[0] > b[0])
 	var fo := FileAccess.open("/tmp/tour/roadcheck.txt", FileAccess.WRITE)
 	fo.store_line("trotuar nuqtalari: %d, qatnov qismida: %d (%.2f%%), joylar: %d" % [checked, total, 100.0 * total / maxf(checked, 1), arr.size()])
+	for tp in city.tree_points:
+		if city.play_rect.has_point(tp) and city._tree_on_road(tp, false):
+			trees_bad += 1
+	fo.store_line("daraxtlar qatnov qismida: %d / %d" % [trees_bad, city.tree_points.size()])
+	var names := {0: "umumiy", 1: "hovli yo'li", 2: "tor ko'cha", 3: "mahalla", 4: "o'rta ko'cha", 5: "prospekt", 6: "beton plita", 7: "tosh yo'l"}
+	fo.store_line("yo'l turi | qirralar | km | trotuar nuqtalari | xato | xato %")
+	var ks: Array = by_cls.keys()
+	ks.sort()
+	for k in ks:
+		var b: Array = by_cls[k]
+		fo.store_line("%s | %d | %.1f | %d | %d | %.2f%%" % [names.get(k, str(k)), b[0], b[1] / 1000.0, b[2], b[3], 100.0 * b[3] / maxf(b[2], 1)])
 	for c in arr.slice(0, 60):
 		fo.store_line("%d nuqta  %s  %s" % [c[0], c[1], c[2]])
 	fo.close()
