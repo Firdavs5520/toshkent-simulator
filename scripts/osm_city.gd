@@ -60,6 +60,8 @@ var road_mat: ShaderMaterial
 var walk_old_mat: StandardMaterial3D
 var walk_mat: StandardMaterial3D
 const APRON_W := 1.6
+## Yer maydonlari (park, maysa, mahalla, qurilish) chetidan tashqariga notekis o'tish kengligi, m
+const AREA_FRINGE := 3.0
 var apron_mat: ShaderMaterial
 var walk_slab_mat: ShaderMaterial   # eski beton plita trotuar: singan, yo'q, cho'kkan plitalar (master 130)
 var curb_mat: StandardMaterial3D
@@ -1302,7 +1304,11 @@ uniform vec3 tint : source_color = vec3(1.0);
 uniform float mown = 0.0;
 uniform float ruts = 0.0;
 uniform float paths = 0.0;
+uniform float fw = 3.0;
 varying vec3 wp;
+#ifdef FRINGE
+varying float fd;
+#endif
 vec2 h2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
 // Voronoy: x = eng yaqin nuqtagacha, y = ikkinchisigacha, z = katak tasodifiy soni
 vec3 vor(vec2 x) {
@@ -1316,7 +1322,12 @@ vec3 vor(vec2 x) {
 	} }
 	return vec3(sqrt(d1), sqrt(d2), h2(id + 7.3).x);
 }
-void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void vertex() {
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+#ifdef FRINGE
+	fd = COLOR.r > 0.5 ? UV.x : fw - UV.x;
+#endif
+}
 void fragment() {
 	vec2 u1 = wp.xz / 3.5;
 	vec2 u2 = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * wp.xz / 13.0;
@@ -1417,6 +1428,14 @@ void fragment() {
 	// normal ham uzoqda so'nadi: tepadan ko'rinadigan uchburchak naqsh shu edi
 	NORMAL_MAP_DEPTH = 1.2 * k;
 	ROUGHNESS = 0.97 + rough_add;
+#ifdef FRINGE
+	// maydon cheti: to'g'ri chiziq o'rniga notekis, 0.3..3 m ichkariga kirib-chiqadigan chegara
+	float f1 = texture(macro, wp.xz / 9.1 + vec2(0.13, 0.41)).r;
+	float f2 = texture(macro, wp.xz / 1.3 + vec2(0.61, 0.27)).r;
+	// pastki chegara 0.6 m: kichik reach da chet uzuq-uzuq nuqtalarga bo'linib ketardi
+	float reach = fw * (0.2 + 0.8 * smoothstep(0.3, 0.72, f1)) + 0.35 * (f2 - 0.5);
+	ALPHA = 1.0 - smoothstep(reach * 0.2, reach, fd);
+#endif
 }
 """
 	var mt := ShaderMaterial.new()
@@ -1440,6 +1459,24 @@ void fragment() {
 	for k in extra:
 		mt.set_shader_parameter(k, extra[k])
 	return mt
+
+
+var _fringe_shader: Shader
+var _fringe_mats := {}
+
+## Maydon materialining chet nusxasi: shu rang/naqsh, lekin tashqariga qarab notekis so'nadi (FRINGE).
+func _fringe_mat(mt: ShaderMaterial) -> ShaderMaterial:
+	if _fringe_mats.has(mt):
+		return _fringe_mats[mt]
+	if _fringe_shader == null:
+		_fringe_shader = Shader.new()
+		_fringe_shader.code = _ground_shader_res.code.replace("render_mode cull_disabled;",
+			"render_mode cull_disabled, depth_draw_never, blend_mix;\n#define FRINGE")
+	var f: ShaderMaterial = mt.duplicate()
+	f.shader = _fringe_shader
+	f.set_shader_parameter("fw", AREA_FRINGE)
+	_fringe_mats[mt] = f
+	return f
 
 
 func _osm_ground() -> void:
@@ -1471,6 +1508,7 @@ func _osm_ground() -> void:
 ## Hamma maydonlar (park, maydon, suv, qabriston...) 512 m li guruhlarda, bir marta.
 func _areas_global() -> void:
 	var groups := {}
+	var fringes := {}
 	var tris := 0
 	for a in doc["areas"]:
 		var mk: String = a["k"] + ":" + a.get("s", "")
@@ -1502,6 +1540,13 @@ func _areas_global() -> void:
 					arr.append(Vector3(poly[i].x, y + (Terrain.at(poly[i]) - TERR_SAG * 0.66 if Terrain.on else 0.0), poly[i].y))
 				tris += idx.size() / 3
 		groups[gk][0] = arr
+		if mt is ShaderMaterial and mt.shader == _ground_shader_res and a["k"] != "island":
+			if not fringes.has(gk):
+				var fm := _Mesh.new()
+				fringes[gk] = [fm, _fringe_mat(mt)]
+			_area_fringe(fringes[gk][0], poly0, y - (TERR_SAG * 0.66 if Terrain.on else 0.0) + 0.006)
+	for gk in fringes:
+		_add_mesh(self, fringes[gk][0].commit(), fringes[gk][1], false)
 	for gk in groups:
 		var verts: PackedVector3Array = groups[gk][0]
 		var nr := PackedVector3Array()
@@ -1519,6 +1564,47 @@ func _areas_global() -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 	stats["area_tris"] = tris
+
+
+## Maydon chegarasi bo'ylab tashqariga AREA_FRINGE lenta; kanal yo'lagiga tushadigan qirralar o'tkazib yuboriladi.
+func _area_fringe(m: _Mesh, poly: PackedVector2Array, y: float) -> void:
+	var n := poly.size()
+	# offset_line ning + tomoni tashqarigami: eng uzun qirra o'rtasidan 5 sm siljitib tekshiriladi
+	var li := 0
+	for i in n:
+		if poly[i].distance_squared_to(poly[(i + 1) % n]) > poly[li].distance_squared_to(poly[(li + 1) % n]):
+			li = i
+	var e := PackedVector2Array([poly[li], poly[(li + 1) % n]])
+	var out := not Geometry2D.is_point_in_polygon((RoadGraph.offset_line(e, 0.05)[0] + RoadGraph.offset_line(e, 0.05)[1]) * 0.5, poly)
+	var run := PackedVector2Array()
+	for i in n + 1:
+		var a := poly[i % n]
+		var ok := i < n
+		if ok:
+			var b := poly[(i + 1) % n]
+			var mid := (a + b) * 0.5
+			var nr := (b - a).orthogonal().normalized() * 1.5
+			for cc in _canal_corr:
+				if cc[1].grow(3.0).has_point(mid) and (Geometry2D.is_point_in_polygon(mid + nr, cc[0]) or Geometry2D.is_point_in_polygon(mid - nr, cc[0])):
+					ok = false
+					break
+		if run.is_empty() and ok:
+			run.append(a)
+		if ok:
+			run.append(poly[(i + 1) % n])
+		elif run.size() >= 2:
+			if out:
+				m.ribbon(run, 0.0, AREA_FRINGE, y, Color(1, 1, 1))
+			else:
+				m.ribbon(run, -AREA_FRINGE, 0.0, y, Color(0, 0, 0))
+			run = PackedVector2Array()
+		else:
+			run = PackedVector2Array()
+	if run.size() >= 2:
+		if out:
+			m.ribbon(run, 0.0, AREA_FRINGE, y, Color(1, 1, 1))
+		else:
+			m.ribbon(run, -AREA_FRINGE, 0.0, y, Color(0, 0, 0))
 
 
 ## Kanallar (Anhor, Bo'zsuv, Salor), ariqlar va temir yo'llar: butun shahar bo'yicha, bir marta.
