@@ -2112,9 +2112,8 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 						if cls != 0:
 							# Shayxontohur: oq-qora bordyur faqat o'rta va katta ko'chada (15); mahallada eski asfalt trotuar
 							cm = curb_bw if cls >= 4 else curb
-							if (cls == 4 and (e % 3) == 1) or (cls == 3 and (e % 5) == 2):
-								wk = walk_slab
-							elif cls == 3 or (cls == 4 and (e % 3) == 0):
+							# singan plita trotuar (130) tepadan qum dog'li yirtiq chiziq bo'lib ko'rinardi: endi tekis eski asfalt
+							if cls == 3 or (cls == 4 and (e % 3) != 2):
 								wk = walk_old
 						if cls == 5:
 							# prospektda trotuar chetida past yashil-oq panjara (1): chorraha va bekat oldida ochiq
@@ -3715,6 +3714,8 @@ func road_cls(e: int) -> int:
 			c = 7
 		elif sf.begins_with("concrete"):
 			c = 6
+		elif sf == "asphalt":
+			c = 2 if graph.e_rank[e] <= 0 else 0   # o'rta/katta ko'cha turi pastda darajasidan olinadi
 	if c != 0:
 		_cls_cache[e] = c
 		return c
@@ -3731,7 +3732,7 @@ func road_cls(e: int) -> int:
 			# nomsiz = hovli/xizmat yo'li: yarmi tuproq-shag'al (5); nomli tor ko'cha: eski asfalt, beton plita yoki tosh (4, 45)
 			if graph.e_name[e] == "":
 				# tuproq faqat mahalla tor ko'chasida; ko'p qavatli uylar hovlisidagi xizmat yo'llari asfalt (Chorsu)
-				c = 1 if h < 40 and _is_old_lane(e) else 2
+				c = 2   # tuproq faqat OSM surface=unpaved/dirt bo'lsa (yuqorida): Yandexda Sebzor torlari ham asfalt
 			else:
 				c = 2   # plita/tosh faqat OSM surface yozilgan bo'lsa (yuqorida); tasodifiy qoplama Yandexdagi asfaltga mos emas
 	_cls_cache[e] = c
@@ -3923,12 +3924,12 @@ func _tile_old_lanes(node: Node3D, k: String, td: Dictionary) -> void:
 		var lo := minf(i0 * sd, i1 * sd)
 		var hi := maxf(i0 * sd, i1 * sd)
 		if sd > 0.0:
-			verge.ribbon(line, -hw - 2.4, -hw, Y_ROAD - 0.02)
+			verge.ribbon(line, -hw - 1.3, -hw, Y_ROAD - 0.02)
 			verge.ribbon(line, hw, lo - 0.14, Y_ROAD - 0.02)
-			verge.ribbon(line, hi + 0.14, hw + 2.4, Y_ROAD - 0.02)
+			verge.ribbon(line, hi + 0.14, hw + 1.3, Y_ROAD - 0.02)
 		else:
-			verge.ribbon(line, hw, hw + 2.4, Y_ROAD - 0.02)
-			verge.ribbon(line, -hw - 2.4, lo - 0.14, Y_ROAD - 0.02)
+			verge.ribbon(line, hw, hw + 1.3, Y_ROAD - 0.02)
+			verge.ribbon(line, -hw - 1.3, lo - 0.14, Y_ROAD - 0.02)
 			verge.ribbon(line, hi + 0.14, -hw, Y_ROAD - 0.02)
 		# tub maydon qatlamlaridan (Y_AREA..0.055) yuqorida, aks holda yer ostida qoladi
 		water.ribbon(line, lo, hi, Y_ROAD)
@@ -3947,7 +3948,7 @@ func _tile_old_lanes(node: Node3D, k: String, td: Dictionary) -> void:
 			var bs := Basis(Vector3.UP, atan2(dir.x, dir.y) + r.randf_range(-0.08, 0.08))
 			planks.append(Transform3D(bs, Vector3(c.x, Y_ROAD + 0.155, c.y)))
 			d += r.randf_range(9.0, 16.0)
-	_add_mesh(node, verge.commit(), verge_mat, false)
+	_add_mesh(node, verge.commit(), walk_old_mat, false)   # kulrang eski asfalt chekka (Yandex: qum yo'q)
 	_add_mesh(node, water.commit(), ariq_water_mat, false)
 	_add_mesh(node, bed.commit(), ariq_bed_mat, false)
 	_add_mesh(node, lip.commit(), bank_mat, false)
