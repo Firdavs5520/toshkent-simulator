@@ -115,6 +115,9 @@
 1226	bajarildi	people PR (skelet, rang, takror test)
 1236	bajarildi	people PR (skelet, rang, takror test)
 1237	bajarildi	people PR (skelet, rang, takror test)
+1231	bajarildi	people PR (qishki telpak, fasl bo'yicha model)
+1232	bajarildi	PR 95 (farrosh, quruvchi, kuryer)
+1234	bajarildi	people PR (tasbeh; sumka, telefon, ko'zoynak, soyabon oldin bor edi)
 1227	olindi:ODM	people thread
 1228	olindi:ODM	people thread
 1229	olindi:ODM	people thread
@@ -178,11 +181,10 @@
 1083	bajarildi	PR (ustaxona burchagida: balans, yamash, narx)
 1099	bajarildi	PR (polirovka yaltirashi)
 1100	bajarildi	PR (ko'targichda ost)
-1231	bajarildi	people PR (qishki telpak, fasl bo'yicha model)
-1232	bajarildi	PR 95 (farrosh, quruvchi, kuryer)
 138	bajarildi	PR yollar-7: berk kocha uchi yarim doira + bordyur/trotuar halqasi
 1145	qisman	ANI: O_JavonOl, O_KassagaQoy (do'konga ulash: game thread)
 1151	qisman	ANI: O_Tutqich (avtobus tutqichi); validator = O_CardTap
 1152	qisman	ANI: O_Eskalator (metroga ulash kerak)
 1147	qisman	ANI: Mixamo M_Phone/M_PhonePace/M_Text bor
-1234	bajarildi	people PR (tasbeh; sumka, telefon, ko'zoynak, soyabon oldin bor edi)
+888	qisman	v0.9.62 (OYN): NPC yo'lovchilar o'tiradi va O_Tutqich bilan turadi; o'yinchi o'tiradi, turib ushlash yo'q
+893	bajarildi	v0.9.62 (OYN): transport._bus_passengers 4-8 o'tirgan/gaplashgan + 0-2 turgan

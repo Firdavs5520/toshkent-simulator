@@ -912,12 +912,60 @@ def m_campus_gate():
     return m
 
 
+def m_clinic():
+    """Polyclinic / clinic entrance (350), set against a facade: porch with steps, wheelchair ramp with
+    handrails, glass double door in an aluminium frame, flat canopy on two posts with a coloured fascia
+    (instance colour: green = state polyclinic, blue = private clinic) with white lettering strokes, and a
+    lit cross sign on top. Origin = wall face at ground, x along the wall, +z = outward."""
+    m = Mod("clinic")
+    ST = (0.82, 0.8, 0.76, 0)
+    W = (0.96, 0.96, 0.95, 0)
+    m.box(-2.3, 0.0, 0.0, 2.2, 0.3, 1.8, "steps", ST, skip=("bottom", "back"))
+    m.box(-1.4, 0.0, 1.8, 1.0, 0.2, 2.15, "steps", ST, skip=("bottom", "back"))
+    m.box(-1.4, 0.0, 2.15, 1.0, 0.1, 2.5, "steps", ST, skip=("bottom", "back"))
+    # ramp along +x side, going out from the porch edge to the ground
+    rz0, rz1, ry = 0.2, 4.2, 0.3
+    m.quad((2.2, ry, rz0), (2.2, 0.01, rz1), (3.3, 0.01, rz1), (3.3, ry, rz0), "steps", ST)
+    m.quad((3.3, ry, rz0), (3.3, 0.01, rz1), (3.3, 0.0, rz1), (3.3, 0.0, rz0), "steps", ST)
+    m.quad((3.3, 0.0, rz0), (3.3, ry, rz0), (2.2, ry, rz0), (2.2, 0.0, rz0), "steps", ST)
+    for x in (2.25, 3.25):
+        for z in (0.4, 2.2, 4.0):
+            y0 = ry * (1 - (z - rz0) / (rz1 - rz0))
+            m.box(x - 0.02, y0, z - 0.02, x + 0.02, y0 + 0.9, z + 0.02, "aluminium", (0.8, 0.8, 0.8, 0), skip=("bottom",))
+        a, b = (x, ry + 0.9, rz0), (x, 0.9, rz1)
+        m.quad((x - 0.025, a[1], a[2]), (x - 0.025, b[1], b[2]), (x + 0.025, b[1] + 0.04, b[2]), (x + 0.025, a[1] + 0.04, a[2]), "aluminium", (0.8, 0.8, 0.8, 0))
+        m.quad((x + 0.025, a[1] + 0.04, a[2]), (x + 0.025, b[1] + 0.04, b[2]), (x - 0.025, b[1], b[2]), (x - 0.025, a[1], a[2]), "aluminium", (0.8, 0.8, 0.8, 0))
+    # glass double door with frame + transom
+    AL = (0.75, 0.76, 0.76, 0)
+    m.box(-0.95, 0.3, 0.0, 0.95, 2.75, 0.05, "aluminium", AL, skip=("back",))
+    m.glass(-0.85, 0.35, -0.03, 2.3, 0.06, kind=kit.GLASS_SHOP, seed=0.3)
+    m.glass(0.03, 0.35, 0.85, 2.3, 0.06, kind=kit.GLASS_SHOP, seed=0.7)
+    m.glass(-0.85, 2.38, 0.85, 2.68, 0.06, kind=kit.GLASS_SHOP, seed=0.5)
+    for x in (-0.12, 0.12):
+        m.box(x - 0.015, 1.0, 0.06, x + 0.015, 1.5, 0.1, "aluminium", (0.9, 0.9, 0.9, 0))
+    # canopy
+    m.box(-2.6, 2.8, 0.0, 2.6, 2.95, 2.45, "enamel", W, skip=("back",))
+    m.box(-2.6, 2.6, 2.45, 2.6, 2.98, 2.5, "enamel", PAINT)
+    for k in range(9):
+        x0 = -1.6 + k * 0.36
+        m.poly([(x0, 2.7, 2.505), (x0 + 0.24, 2.7, 2.505), (x0 + 0.24, 2.88, 2.505), (x0, 2.88, 2.505)], "plastic_white", W)
+    for x in (-2.45, 2.45):
+        m.cyl(x, 0.3 if abs(x) < 2.3 else 0.0, 2.8, 2.25, 0.07, "enamel", W, seg=8)
+    # cross sign on the canopy, both faces lit (lamp glass)
+    m.box(-2.35, 2.95, 1.0, -1.65, 3.65, 1.12, "enamel", W)
+    for z, sg in ((1.125, 1), (0.995, -1)):
+        for (x0, y0, x1, y1) in ((-2.1, 3.06, -1.9, 3.54), (-2.24, 3.2, -1.76, 3.4)):
+            q = [(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)]
+            m.poly(q if sg > 0 else q[::-1], "enamel", (0.1, 0.65, 0.3, 0))
+    return m
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     out = argv[0] if argv else "assets/bldkit/mh.glb"
     bpy.ops.wm.read_factory_settings(use_empty=True)
     import houses
-    mods = [m_gate(v) for v in range(4)] + [m_gate(v, True) for v in range(4)] + [m_gate_wood(), m_post(), m_suri(), m_firewood(), m_tap(), m_gate_canopy()] + [m_wall(v) for v in range(4)] + [m_gas_bend(), m_wall_green(0), m_wall_green(1), m_emeter(), m_tandir(), m_flowerbed(), m_shamiyona(), m_pitch(), m_flag(), m_veranda(), m_campus_gate()] + houses.house_mods()
+    mods = [m_gate(v) for v in range(4)] + [m_gate(v, True) for v in range(4)] + [m_gate_wood(), m_post(), m_suri(), m_firewood(), m_tap(), m_gate_canopy()] + [m_wall(v) for v in range(4)] + [m_gas_bend(), m_wall_green(0), m_wall_green(1), m_emeter(), m_tandir(), m_flowerbed(), m_shamiyona(), m_pitch(), m_flag(), m_veranda(), m_campus_gate(), m_clinic()] + houses.house_mods()
     mats = kit.make_mats()
     tris = 0
     for i, m in enumerate(mods):

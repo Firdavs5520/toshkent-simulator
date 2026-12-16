@@ -1,5 +1,12 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.62 (2026-12-16)
+- Avtobusda yo'lovchilar: 4-8 kishi o'rindiqlarda o'tiradi yoki gaplashadi, 0-2 kishi tutqichni ushlab tik turadi. Ichkarida ko'rinish endi oldinga qaraydi.
+- Davlat xizmatlari markazida xodim arizangizga muhr bosadi; oshxonalarda past g'isht o'choq, oshpaz kapgir bilan oshni aralashtiradi.
+- Odamlar: ish kiyimlari, keksalarga chopon, gulli ro'mol, bo'shashgan qo'llar. Ko'zgu: qosh, tabassum, xol va chandiqlar, sartaroshda qaychi.
+- Yo'llar: har bir qator uchun burilish strelkalari, yamoqlar, darzlar. Maktab va bog'chalarga darvozalar.
+- Mashinalar: avtoservis va moyka ichkarisi haqiqiy joylarda, turgan mashinalarga har kuni chang qo'nadi.
+
 ## v0.9.61 (2026-12-14)
 - Yo'llar: chuqurcha va lyuklar mashinani silkitadi (o'z ovozlarimiz), yomg'irdan keyin ko'lmaklar sekin quriydi, lyuk qopqoqlarida TOSHKENT yozuvi.
 - Do'konlarda jalyuzi: kechasi tushiriladi, ba'zi do'konlar 24 soat ochiq.
