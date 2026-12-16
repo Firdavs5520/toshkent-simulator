@@ -59,6 +59,8 @@ var _junction_of_node := {}    # tugun -> chorraha yozuvi
 var road_mat: ShaderMaterial
 var walk_old_mat: StandardMaterial3D
 var walk_mat: StandardMaterial3D
+const APRON_W := 1.6
+var apron_mat: ShaderMaterial
 var walk_slab_mat: ShaderMaterial   # eski beton plita trotuar: singan, yo'q, cho'kkan plitalar (master 130)
 var curb_mat: StandardMaterial3D
 var median_mat: StandardMaterial3D
@@ -1013,7 +1015,7 @@ void fragment() {
 		base *= 1.0 - 0.38 * alg * az;
 	}
 	float rough = 0.9;
-	vec3 dirt = vec3(0.5, 0.4, 0.28) * (0.8 + 0.3 * vn(wp.xz / 6.0)) * (0.9 + 0.2 * texture(agg, wp.xz * 0.7).r * 2.0);
+	vec3 dirt = vec3(0.45, 0.41, 0.34) * (0.8 + 0.3 * vn(wp.xz / 6.0)) * (0.9 + 0.2 * texture(agg, wp.xz * 0.7).r * 2.0);
 	// --- yo'l turlari (Shayxontohur) ---
 	if (cls > 1.5 && cls < 3.5) {
 		// yoriqlarda o't (36), ustma-ust yotqizilgan qatlamlar: chekkada pastki eski qatlam ko'rinadi (37)
@@ -1234,6 +1236,50 @@ func _far_tex() -> ImageTexture:
 
 const TEX := "res://assets/textures/"
 var ground_mat: Material
+## Trotuar/bordyur tashqi chetidan yerga o'tish lentasi: chetda nam-qoramtir tuproq va chang, tashqariga
+## notekis chegara bilan so'nadi (yer va trotuar orasidagi chizg'ich bilan chizilgandek qattiq chiziq yo'qoladi).
+## COLOR.r = 1: UV.x trotuardan boshlanadi; 0: teskari.
+func _apron_mat() -> ShaderMaterial:
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode cull_disabled, depth_draw_never, blend_mix;
+uniform sampler2D macro : filter_linear, repeat_enable;
+uniform float w = 1.6;
+varying vec3 wp;
+varying float flip;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; flip = COLOR.r; }
+void fragment() {
+	float d = flip > 0.5 ? UV.x : w - UV.x;
+	float n1 = texture(macro, wp.xz / 7.3).r;
+	float n2 = texture(macro, wp.xz / 1.1 + 0.37).r;
+	float n3 = texture(macro, wp.xz / 0.21 + 0.71).r;
+	float reach = 0.25 + 0.75 * n1 + 0.3 * (n2 - 0.5);
+	float a = 1.0 - smoothstep(reach * 0.25, reach + 0.25 * (n3 - 0.5), d);
+	vec3 dust = mix(vec3(0.43, 0.4, 0.34), vec3(0.52, 0.48, 0.41), n2);
+	// bordyur tagida 15 sm qoramtir tuproq (soya, nam, axlat)
+	dust *= mix(0.72, 1.0, smoothstep(0.03, 0.2, d)) * (0.88 + 0.24 * n3);
+	ALBEDO = dust;
+	ALPHA = clamp(a, 0.0, 1.0) * 0.7;
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.2;
+}
+"""
+	var mt := ShaderMaterial.new()
+	mt.shader = sh
+	var nt := NoiseTexture2D.new()
+	nt.seamless = true
+	nt.width = 256
+	nt.height = 256
+	var fn := FastNoiseLite.new()
+	fn.frequency = 0.02
+	fn.fractal_octaves = 3
+	nt.noise = fn
+	mt.set_shader_parameter("macro", nt)
+	mt.set_shader_parameter("w", APRON_W)
+	return mt
+
+
 var _ground_shader_res: Shader
 
 ## Yer: o't / quruq o't + tuproq / tuproq teksturalari dunyo koordinatasida (3.5 m va 13 m qadamda ikki marta,
@@ -2173,6 +2219,7 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 	road.custom = true
 	var walk := _Mesh.new()
 	var walk_old := _Mesh.new()   # eski asfalt trotuar (Shayxontohur mahalla ko'chalari)
+	var apron := _Mesh.new()      # trotuar tashqi chetidan yerga o'tish: chang, tuproq, notekis chet
 	var walk_slab := _Mesh.new()  # eski beton plita trotuar (130)
 	var curb := _Mesh.new()
 	var curb_bw := _Mesh.new()     # katta ko'chalarda oq-qora bo'yalgan bordyur (4)
@@ -2295,10 +2342,12 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 								var U := Vector3(0, 1.2, 0)
 								ffaces.append_array([A, B, B + U, A, B + U, A + U])
 						if side > 0.0:
+							apron.ribbon(sl, cw / 2.0 + sw, cw / 2.0 + sw + APRON_W, Y_AREA + 0.02, Color(1, 1, 1))
 							wk.ribbon(sl, cw / 2.0 + 0.2, cw / 2.0 + sw, Y_WALK)
 							cm.ribbon(sl, cw / 2.0, cw / 2.0 + 0.2, Y_WALK + 0.01)
 							cm.wall(sl, cw / 2.0, Y_ROAD, Y_WALK + 0.01, true)
 						else:
+							apron.ribbon(sl, -cw / 2.0 - sw - APRON_W, -cw / 2.0 - sw, Y_AREA + 0.02, Color(0, 0, 0))
 							wk.ribbon(sl, -cw / 2.0 - sw, -cw / 2.0 - 0.2, Y_WALK)
 							cm.ribbon(sl, -cw / 2.0 - 0.2, -cw / 2.0, Y_WALK + 0.01)
 							cm.wall(sl, -cw / 2.0, Y_ROAD, Y_WALK + 0.01, false)
@@ -2358,7 +2407,9 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 					pave.tris(cp, ci, Y_ROAD - 0.012)
 		if j["sig"]:
 			_signals_for(j, poles, sig_x)
-	var parts := [[road, road_mat, true], [jm, road_mat, true], [walk, walk_mat, true], [walk_old, walk_old_mat, true], [walk_slab, walk_slab_mat, true], [pave, walk_mat, true], [curb, curb_mat, true], [curb_bw, _curb_bw_mat(), true], [med, median_mat, true]]
+	if apron_mat == null:
+		apron_mat = _apron_mat()
+	var parts := [[apron, apron_mat, true], [road, road_mat, true], [jm, road_mat, true], [walk, walk_mat, true], [walk_old, walk_old_mat, true], [walk_slab, walk_slab_mat, true], [pave, walk_mat, true], [curb, curb_mat, true], [curb_bw, _curb_bw_mat(), true], [med, median_mat, true]]
 	for p in parts:
 		var mi := _add_mesh(node, (p[0] as _Mesh).commit(), p[1], false)
 		if mi:
@@ -4065,6 +4116,7 @@ func _tile_old_lanes(node: Node3D, k: String, td: Dictionary) -> void:
 		verge_mat = _ground_mat(0.92, 0.9, Color(1.03, 0.97, 0.88))
 		plank_mesh = BoxMesh.new()
 		plank_mesh.size = Vector3(1.0, 0.07, 1.5)
+	var apron := _Mesh.new()
 	var verge := _Mesh.new()
 	var lip := _Mesh.new()
 	var water := _Mesh.new()
@@ -4104,6 +4156,8 @@ func _tile_old_lanes(node: Node3D, k: String, td: Dictionary) -> void:
 			verge.ribbon(line, hw, hw + 1.3, Y_ROAD - 0.02)
 			verge.ribbon(line, -hw - 1.3, lo - 0.14, Y_ROAD - 0.02)
 			verge.ribbon(line, hi + 0.14, -hw, Y_ROAD - 0.02)
+		apron.ribbon(line, hw + 1.3, hw + 1.3 + APRON_W, Y_AREA + 0.02, Color(1, 1, 1))
+		apron.ribbon(line, -hw - 1.3 - APRON_W, -hw - 1.3, Y_AREA + 0.02, Color(0, 0, 0))
 		# tub maydon qatlamlaridan (Y_AREA..0.055) yuqorida, aks holda yer ostida qoladi
 		water.ribbon(line, lo, hi, Y_ROAD)
 		bed.ribbon(line, lo, hi, Y_ROAD - 0.025)
@@ -4121,6 +4175,9 @@ func _tile_old_lanes(node: Node3D, k: String, td: Dictionary) -> void:
 			var bs := Basis(Vector3.UP, atan2(dir.x, dir.y) + r.randf_range(-0.08, 0.08))
 			planks.append(Transform3D(bs, Vector3(c.x, Y_ROAD + 0.155, c.y)))
 			d += r.randf_range(9.0, 16.0)
+	if apron_mat == null:
+		apron_mat = _apron_mat()
+	_add_mesh(node, apron.commit(), apron_mat, false)
 	_add_mesh(node, verge.commit(), walk_old_mat, false)   # kulrang eski asfalt chekka (Yandex: qum yo'q)
 	_add_mesh(node, water.commit(), ariq_water_mat, false)
 	_add_mesh(node, bed.commit(), ariq_bed_mat, false)
