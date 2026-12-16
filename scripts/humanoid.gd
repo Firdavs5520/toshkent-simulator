@@ -395,6 +395,8 @@ static func _build_char(opts: Dictionary) -> Node3D:
 	_tint_char(sk, opts)
 	if opts.has("chopon"):
 		Workwear.chopon(root, int(opts["chopon"]))
+	if opts.has("atlas"):
+		Workwear.atlas(root, int(opts["atlas"]))
 	if opts.get("hat", "") != "" or opts.get("glasses", false):
 		var hat: String = opts.get("hat", "")
 		var fit: Array = _head_fit(path, sk)
@@ -1222,6 +1224,13 @@ static func random_look(rng: RandomNumberGenerator) -> Array:
 				kb["calf"] = float(kb["calf"]) * 0.96
 				kb["weight"] = minf(float(kb["weight"]), 0.0)
 				kb["slouch"] = 0.0
+			# ayollarning bir qismi atlas/adras ko'ylakda (1230); qishda palto kiyiladi
+			elif fem and age >= 1 and season != "Qish" and brng.randf() < 0.3:
+				o["atlas"] = brng.randi() % 4
+				if not o.has("hat") and brng.randf() < 0.5:   # atlasga ko'pincha ro'mol o'raladi
+					o["hat"] = "romol"
+					o["hat_col"] = ([Color(0.9, 0.88, 0.82), Color(0.15, 0.15, 0.16), Color(0.75, 0.2, 0.3)] as Array)[brng.randi() % 3]
+					o["romol_pat"] = brng.randi() % 5
 			# keksa erkaklarning bir qismi chopon va belbog'da (1230): kostyumli modelga kiydiriladi
 			elif age == 2 and not fem and brng.randf() < 0.35 and pool.has("ch23") and pool.has("ch33"):
 				_recent_chars.pop_back()
