@@ -146,8 +146,12 @@
 345	bajarildi	PR 82: vitrina+peshlavha + jalyuzi qutisi va relslar
 346	bajarildi	signs.png 8 xil o'ylab topilgan nom, do'konlarga tasodifiy
 347	bajarildi	PR 82: kechasi jalyuzi tushadi, ~18% do'kon 24/7 ochiq
-348	qisman	PR 89: maktab sport maydoni + bayroq (darvoza hali yo'q)
+348	bajarildi	PR 89+103: sport maydoni, bayroq, maktab darvozasi
 349	bajarildi	PR 89: bog'cha ayvoni, qumdon, arg'imchoq
+350	qisman	PR 105: poliklinika kirishi (ayvon, pandus, xoch); alohida bino yo'q
+351	bajarildi	PR 107: mahalla idorasi kirishi, nom taxtasi, bayroq
+352	bajarildi	PR 110: o'z masjid modeli, tumandagi 6 ta o'rtacha masjid
+353	bajarildi	PR 110: guzar choyxonasi (so'ri, samovar, qozon), 12 ta
 1051	bajarildi	PR (notekis yo'lda kuzov silkinishi: tosh yo'l, tuproq, chuqurlar)
 1052	bajarildi	PR (taksi yo'lovchi 75 kg, yuk 600 kg: tezlanish/tormoz/og'ish)
 1064	bajarildi	tekshirildi: model y=0, og'ish 5 darajagacha cheklangan, ag'darilmaydi
@@ -183,6 +187,7 @@
 1151	qisman	ANI: O_Tutqich (avtobus tutqichi); validator = O_CardTap
 1152	qisman	ANI: O_Eskalator (metroga ulash kerak)
 1147	qisman	ANI: Mixamo M_Phone/M_PhonePace/M_Text bor
+130	bajarildi	PR yollar-8: 3 xil trotuar (bruschatka, eski asfalt, singan beton plita)
 1159	qisman	ANI: O_Kesish + "knife" (aralashtirish = O_OshKapgir)
 1160	qisman	ANI: O_Supur + "broom" (gilam qoqish keyin)
 1161	qisman	ANI: O_KirYoy (arqon 1.75)
@@ -196,6 +201,8 @@
 1217	qisman	ANI: O_Patnis (patnis ko'tarib yurish) + prop tray; choyxona/restoran ofitsiantiga ulash qoldi
 888	qisman	v0.9.62 (OYN): NPC yo'lovchilar o'tiradi va O_Tutqich bilan turadi; o'yinchi o'tiradi, turib ushlash yo'q
 893	bajarildi	v0.9.62 (OYN): transport._bus_passengers 4-8 o'tirgan/gaplashgan + 0-2 turgan
+131	bajarildi	PR 108: ariq suvi fasl bo'yicha (bahor to'la, yoz o'rta, kuz quruq, qish muz)
+132	bajarildi	PR 108: ariq tubida xazon barg, plastik/qog'oz axlat, suv o'ti
 1194	qisman	ANI: O_Qassob ulandi - Chorsu bozorida yangi go'sht rastasi (to'nka, go'sht, chopqili qassob, savdolashish 95 000/kg)
 1172	qisman	ANI: O_Suhbat (bosh irg'ash, qo'l bilan tushuntirish, kulish); suhbatdagi NPC larga ulash qoldi
 1163	qisman	ANI: O_AravaItar (M_BagWalk ustida) + prop arava (ikki g'ildirakli bozor aravasi); bozor aravakashiga ulash qoldi
