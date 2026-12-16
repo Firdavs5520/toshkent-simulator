@@ -1,0 +1,145 @@
+extends RefCounted
+## Kasb kiyimi (master 1232): tayyor personaj ustki kiyimini ish kiyimiga aylantiradi.
+## Asl teksturaning burmalari saqlanadi (yorqinligi), rangi kasbniki; signal kiyimda ko'krak va
+## bel balandligida kumush nur qaytaruvchi chiziqlar (yeng ham shu balandlikda, haqiqiysi kabi).
+
+## kasb -> [rang, chiziqlar bormi]
+const JOBS := {
+	"farrosh": [Color(1.0, 0.42, 0.06), true],    # ko'cha supuruvchi: to'q sariq signal kurtka
+	"quruvchi": [Color(1.0, 0.78, 0.08), true],   # quruvchi: sariq jilet
+	"kuryer": [Color(0.32, 0.72, 0.22), false],   # yetkazib beruvchi: yashil kurtka (brendsiz)
+}
+
+static var _shader: Shader
+
+const CODE := """
+shader_type spatial;
+uniform vec4 col : source_color = vec4(1.0, 0.4, 0.05, 1.0);
+uniform sampler2D tex : source_color, filter_linear_mipmap;
+uniform float bands = 1.0;
+uniform float y1 = 1.0;
+uniform float y2 = 1.2;
+uniform float bw = 0.04;
+uniform float ikat = 0.0;          // >0: chopon yo'llari (tana atrofida burchak bo'yicha, tik)
+uniform vec4 col2 : source_color = vec4(0.6, 0.15, 0.12, 1.0);
+varying vec3 mp;
+varying vec3 mn;
+void vertex() {
+	mp = VERTEX;
+	mn = NORMAL;
+}
+void fragment() {
+	vec3 t = texture(tex, UV).rgb;
+	// burmalar: piksel yorug'ligi / mato o'rtacha yorug'ligi (eng kichik mip) -> to'q mato ham to'q chiqmaydi
+	vec3 avg = textureLod(tex, UV, 12.0).rgb;
+	float lum = clamp(dot(t, vec3(0.299, 0.587, 0.114)) / max(dot(avg, vec3(0.299, 0.587, 0.114)), 0.04), 0.6, 1.2);
+	vec3 base = col.rgb;
+	if (ikat > 0.0) {
+		// tik yo'llar: old/orqada x bo'yicha, yonlarda z bo'yicha (normalga qarab aralashadi)
+		float w = smoothstep(0.35, 0.65, abs(mn.x) / (abs(mn.x) + abs(mn.z) + 1e-4));
+		float u = mix(mp.x, mp.z, w) * ikat;
+		float aa = max(fwidth(u), 1e-3);                 // yumshoq chegara: tishli chiqmaydi
+		float s1 = abs(fract(u) - 0.5);                  // 0 = yo'l o'rtasi
+		base = mix(col.rgb, col2.rgb, 1.0 - smoothstep(0.18 - aa, 0.18 + aa, s1));
+		float s2 = abs(fract(u + 0.5) - 0.5);
+		base = mix(base, vec3(0.78, 0.7, 0.48), (1.0 - smoothstep(0.03 - aa, 0.03 + aa, s2)) * 0.7);
+	}
+	vec3 c = base * lum;
+	float b = bands * max(step(abs(mp.y - y1), bw), step(abs(mp.y - y2), bw));
+	ALBEDO = mix(c, vec3(0.78, 0.8, 0.82), b);
+	METALLIC = b * 0.6;
+	ROUGHNESS = mix(0.78, 0.3, b);
+}
+"""
+
+## model: Humanoid.build natijasi (tayyor personaj); job: PedLife kasb kodi. Boshqa kasbda
+## (odam qayta tug'ilganda) avvalgi kiyimi qaytariladi.
+static func dress(model: Node3D, job: String) -> bool:
+	if not model.has_meta("char"):
+		return false
+	if not JOBS.has(job):
+		for mi in model.get_meta("ww_meshes", []):
+			mi.material_override = mi.get_meta("ww_prev")
+		model.remove_meta("ww_meshes")
+		return false
+	var sk: Skeleton3D = model.find_child("Skeleton3D", true, false)
+	if sk == null or sk.find_bone("pelvis") < 0 or sk.find_bone("spine_03") < 0:
+		return false
+	if _shader == null:
+		_shader = Shader.new()
+		_shader.code = CODE
+	var pel := sk.get_bone_global_rest(sk.find_bone("pelvis")).origin.y
+	var chest := sk.get_bone_global_rest(sk.find_bone("spine_03")).origin.y
+	var span := chest - pel
+	var spec: Array = JOBS[job]
+	var done := false
+	for c in sk.get_children():
+		var mi := c as MeshInstance3D
+		if mi == null:
+			continue
+		var n := String(mi.name)
+		if not (n.contains("Shirt") or n.contains("Hoodie") or n.contains("Sweater") or n.contains("Suit") or n.contains("Cloth")):
+			continue
+		if not mi.has_meta("ww_prev"):
+			mi.set_meta("ww_prev", mi.material_override)
+		var src := mi.get_active_material(0) as BaseMaterial3D
+		if mi.material_override is ShaderMaterial:   # allaqachon ish kiyimida: asl teksturani saqlaymiz
+			src = null
+		var m := ShaderMaterial.new()
+		m.shader = _shader
+		m.set_shader_parameter("col", spec[0])
+		var tx: Texture2D = src.albedo_texture if src != null else (mi.material_override as ShaderMaterial).get_shader_parameter("tex")
+		m.set_shader_parameter("tex", tx)
+		m.set_shader_parameter("bands", 1.0 if spec[1] else 0.0)
+		m.set_shader_parameter("y1", pel + span * 0.55)
+		m.set_shader_parameter("y2", pel + span * 1.05)
+		m.set_shader_parameter("bw", span * 0.06)
+		mi.material_override = m
+		done = true
+	if done:
+		var list: Array = []
+		for c in sk.get_children():
+			if c is MeshInstance3D and c.has_meta("ww_prev"):
+				list.append(c)
+		model.set_meta("ww_meshes", list)
+	return done
+
+
+## Chopon ranglari: [asosiy, yo'l rangi]
+const CHOPON := [[Color(0.1, 0.13, 0.3), Color(0.45, 0.12, 0.14)], [Color(0.08, 0.22, 0.16), Color(0.5, 0.36, 0.12)],
+	[Color(0.3, 0.07, 0.1), Color(0.12, 0.14, 0.32)], [Color(0.12, 0.12, 0.14), Color(0.36, 0.3, 0.2)]]
+
+## Keksa erkak (1230): kostyum pidjagi -> yo'l-yo'l chopon, kamar -> belbog'. kind = CHOPON indeksi.
+static func chopon(model: Node3D, kind: int) -> bool:
+	var sk: Skeleton3D = model.find_child("Skeleton3D", true, false)
+	if sk == null:
+		return false
+	if _shader == null:
+		_shader = Shader.new()
+		_shader.code = CODE
+	var spec: Array = CHOPON[posmod(kind, CHOPON.size())]
+	var done := false
+	for c in sk.get_children():
+		var mi := c as MeshInstance3D
+		if mi == null:
+			continue
+		var n := String(mi.name)
+		if n.contains("Suit"):
+			var src := mi.get_active_material(0) as BaseMaterial3D
+			var m := ShaderMaterial.new()
+			m.shader = _shader
+			m.set_shader_parameter("col", spec[0])
+			m.set_shader_parameter("col2", spec[1])
+			m.set_shader_parameter("tex", src.albedo_texture if src != null else null)
+			m.set_shader_parameter("bands", 0.0)
+			m.set_shader_parameter("ikat", 9.0)   # ~11 sm qadam: keng yo'l + ingichka oltin ip
+			mi.material_override = m
+			done = true
+		elif n.contains("Belt"):
+			var bm := StandardMaterial3D.new()
+			bm.albedo_color = Color(0.55, 0.42, 0.2) if kind % 2 == 0 else Color(0.62, 0.62, 0.6)
+			bm.roughness = 0.9
+			mi.material_override = bm
+		elif n.contains("Tie"):
+			mi.visible = false   # choponga galstuk taqilmaydi
+	return done

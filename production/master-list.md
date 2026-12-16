@@ -129,14 +129,14 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 117. [Q] 214-band: Copernicus DEM bo'yicha relyef — Chorsu 433 m, Taxtapul 458 m nishablik — XAR
 118. [Q] 6-band: chorrahalarda yo'l yuzasi birlashuvi (choklar ko'rinmasin) — XAR
 119. [Q] 12-band: lyuk qopqoqlari (yumaloq, kvadrat), yo'l sathidan biroz past/baland — XAR (bajarildi)
-120. [Q] 13-band: yo'l chetidagi yomg'ir panjaralari (drain) ostida qorong'ilik — XAR
+120. [Q] 13-band: yo'l chetidagi yomg'ir panjaralari (drain) ostida qorong'ilik — XAR (bajarildi)
 121. [Q] 21-band: chorrahada to'xtash chizig'i va "STOP" yozuvi o'zbekcha — XAR (bajarildi)
-122. [Q] 22-band: burilish strelkalari bo'yalgan (o'chgan/yangi) — XAR
+122. [Q] 22-band: burilish strelkalari bo'yalgan (o'chgan/yangi) — XAR (bajarildi)
 123. [Q] 24-band: tunda yo'l chiziqlarining nur qaytarishi (fara yorug'ida) — XAR (bajarildi)
 124. [Q] 46-band: chuqurlar (pothole) — mashina urilganda silkinish va ovoz — XAR (bajarildi)
-125. [Q] 47-band: yamoq asfalt to'rtburchaklari, chekkasi qora bitum chizig'i — XAR
+125. [Q] 47-band: yamoq asfalt to'rtburchaklari, chekkasi qora bitum chizig'i — XAR (bajarildi)
 126. [Q] 48-band: yomg'irdan keyin chuqurlarda ko'lmak, asta quriydi — XAR (bajarildi)
-127. [Q] 49-band: yo'l bo'ylab mayda yoriqlar to'ri (alligator) eski ko'chalarda — XAR
+127. [Q] 49-band: yo'l bo'ylab mayda yoriqlar to'ri (alligator) eski ko'chalarda — XAR (bajarildi)
 128. [Q] 53-75 bandlar: yo'l belgilari partiyasi — OSM dagi barcha belgilar to'liq, o'z chizgan teksturamiz — XAR (bajarildi)
 129. [Q] 76-80 bandlar: bordyur balandligi ko'cha turiga qarab (prospekt 18 sm, mahalla 8 sm, ba'zan yo'q) — XAR
 130. [Q] 82-86 bandlar: trotuar plitasi turlari (yangi bruschatka, eski asfalt, singan plita) — XAR
@@ -366,8 +366,8 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 345. [Q] Birinchi qavati do'kon bo'lgan uylar: vitrina, yozuv, jalyuzi — BIN (bajarildi)
 346. [Q] Do'kon peshlavhalari (8 tur bor) — Shayxontohurdagi har do'konga mos nom (o'ylab topilgan) — BIN (bajarildi)
 347. [Q] Kechasi do'kon jalyuzilari yopiq, ba'zilari ochiq (24/7) — BIN (bajarildi)
-348. [Q] Shayxontohurdagi maktab binolari (OSM school) — sport maydoni, devor, darvoza — BIN
-349. [Q] Bog'chalar — rangli devor, o'yin maydonchasi — BIN
+348. [Q] Shayxontohurdagi maktab binolari (OSM school) — sport maydoni, devor, darvoza — BIN (qisman)
+349. [Q] Bog'chalar — rangli devor, o'yin maydonchasi — BIN (bajarildi)
 350. [Q] Poliklinika va oilaviy shifokor punkti binolari — BIN
 351. [Q] Mahalla fuqarolar yig'ini binosi (har mahallada), oldida bayroq — BIN
 352. [Q] Kichik mahalla masjidlari (har mahallada): gumbaz, minora, tahoratxona — BIN
@@ -1100,7 +1100,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 
 1047. [Z] Fizika 4/10 → 7/10: Pacejka shinalar sozlamalari har model uchun (yangi modellar bilan) — HAY (qisman)
 1048. [Q] Har model uchun og'irlik, kuch, uzatmalar, tormoz qiymatlari (CHAR jadvali) — yangi modellar — HAY
-1049. [Q] Shina turi: yozgi, qishki, eski — tutish farqi — HAY (qisman)
+1049. [Q] Shina turi: yozgi, qishki, eski — tutish farqi — HAY (bajarildi)
 1050. [Q] Yo'l qoplamasi bo'yicha tutish (asfalt, tosh, tuproq, ho'l, qor, muz) — HAY (bajarildi)
 1051. [Q] Chuqur va bumplardan o'tganda podveska harakati — HAY (bajarildi)
 1052. [Q] Yuk yoki yo'lovchi soni og'irlikka ta'sir qiladi — HAY (bajarildi)
@@ -1134,10 +1134,10 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1077. [Q] Qismlar shikasti: fara sinadi, bamper osiladi, oyna yoriladi, eshik ochilmaydi — HAY (qisman)
 1078. [Q] Dvigatel shikasti: tutun, kuch kamayadi, o'chib qoladi — HAY (bajarildi)
 1079. [Q] Shina yorilishi va zapaska almashtirish (bor) — animatsiya bilan — HAY (qisman)
-1080. [Q] Ustaxona ichki joyi: mashinani ko'targich, usta, ehtiyot qismlar, narx kelishish — HAY
-1081. [Q] Ustaxonada ta'mir qadamlari: diagnostika, narx, kutish, tayyor SMS — HAY
-1082. [Q] Moyka ichki joyi: navbat, yuvish jarayoni (ko'pik, suv), narx taxtasi — HAY
-1083. [Q] Vulkanizatsiya ichi: shina balanslash, yamash, narx — HAY
+1080. [Q] Ustaxona ichki joyi: mashinani ko'targich, usta, ehtiyot qismlar, narx kelishish — HAY (qisman)
+1081. [Q] Ustaxonada ta'mir qadamlari: diagnostika, narx, kutish, tayyor SMS — HAY (bajarildi)
+1082. [Q] Moyka ichki joyi: navbat, yuvish jarayoni (ko'pik, suv), narx taxtasi — HAY (qisman)
+1083. [Q] Vulkanizatsiya ichi: shina balanslash, yamash, narx — HAY (bajarildi)
 1084. [Q] Benzin shoxobchasi: kolonkaga to'xtash, qopqoq ochish, quyish, kassada to'lash — HAY
 1085. [Q] Metan shoxobchasi: navbat, hammaning tushib turishi (xavfsizlik), quyish — HAY
 1086. [Q] Moy almashtirish (bor) — ustaxonada modellashtirilgan jarayon — HAY (qisman)
@@ -1146,15 +1146,15 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1089. [Q] Avariyada YPX chaqirish, sxema chizish, aybdorni aniqlash — HAY
 1090. [Q] Evakuator xizmati: chaqirish, mashinani olib ketish, jarima maydonchasi — HAY
 1091. [Q] Jarima maydonchasidan mashinani olish (to'lov, hujjat) — HAY
-1092. [Q] Mashina tozaligi kun sayin chang bilan oshadi — HAY
+1092. [Q] Mashina tozaligi kun sayin chang bilan oshadi — HAY (bajarildi)
 1093. [Q] Avtomobil kaliti, signalizatsiya (bor) — model ichida tugma — HAY (qisman)
 1094. [Q] Garaj: mashinani qo'yish, ta'mir qilish, tuning (o'z uyida) — HAY
 1095. [Q] Tuning ustaxonasi: disklar, tonirovka, spoyler (brendsiz), rang — HAY
 1096. [K] Har shikast turini avtotestda tekshirish (urilish → qism holati → ta'mir) — HAY
 1097. [Q] Benzin turi tanlash (80, 92, 95, metan) — mashinaga mosi — HAY
 1098. [Q] Benzin shoxobchasida yoqilg'i quyuvchi xodim (Toshkentga xos) — HAY
-1099. [Q] Moykada mashina yuvilgandan keyin yaltirash — HAY
-1100. [Q] Ustaxonada mashinaning ostini ko'rish (ko'targichda) — HAY
+1099. [Q] Moykada mashina yuvilgandan keyin yaltirash — HAY (bajarildi)
+1100. [Q] Ustaxonada mashinaning ostini ko'rish (ko'targichda) — HAY (bajarildi)
 
 ## R. Radar, YPX, jarimalar (1101-1112, navbat 5)
 

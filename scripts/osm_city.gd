@@ -628,6 +628,19 @@ void fragment() {
 		float pz = step(0.62, nz(wp.xz * 0.017 + 9.0));
 		float inpatch = smoothstep(0.66, 0.68, pn) * pz;
 		base = mix(base, ag * 0.72, inpatch);
+		// to'rtburchak yamoqlar (125): kesib qayta asfaltlangan, chetida qora bitum chizig'i
+		if (cls > 1.5 && cls < 4.5) {
+			float rc = floor(v / 23.0);
+			float rh = hk(vec2(rc, floor(UV.x)) + floor(wp.xz / 197.0) * 5.0);
+			if (rh < 0.3 + 0.25 * age) {
+				vec2 rcen = vec2((floor(UV.x) + 0.25 + 0.5 * hk(vec2(rc, 4.2))) * lw, (rc + 0.3 + 0.4 * rh / 0.55) * 23.0);
+				vec2 rhs = vec2(0.4 + 0.6 * hk(vec2(rc, 8.1)), 0.6 + 1.0 * hk(vec2(rc, 2.6)));
+				vec2 rq = abs(vec2(xm, v) - rcen) - rhs;
+				float rin = step(max(rq.x, rq.y), 0.0);
+				base = mix(base, ag * mix(0.62, 0.85, hk(vec2(rc, 6.6))), rin);
+				base = mix(base, vec3(0.05, 0.05, 0.055), (1.0 - smoothstep(0.0, 0.04, abs(max(rq.x, rq.y)))) * 0.85);
+			}
+		}
 		float pedge = (smoothstep(0.645, 0.665, pn) - smoothstep(0.675, 0.7, pn)) * pz;
 		// yoriqlarni to'ldirgan qora bitum chiziqlari (eski bo'laklarda ko'p)
 		float seal = (1.0 - smoothstep(0.0, 0.01, abs(nz(wp.xz * 0.05 + 3.3) - 0.5))) * step(0.5, nz(wp.xz * 0.013 + 1.7)) * step(0.45, age);
@@ -707,6 +720,9 @@ void fragment() {
 		if (cls > 3.5 && cls < 5.5) {
 			float gz = min(abs(v - 7.0), abs(L - 7.0 - v));
 			float gx = min(abs(xm - 0.3), abs(W - 0.3 - xm));
+			// panjara atrofi: suv oqib kelgan qorong'i nam dog', loyqa (120)
+			base *= 1.0 - 0.35 * (1.0 - smoothstep(0.0, 1.0, max(gz / 0.9, gx / 0.5)));
+			pud_out = max(pud_out, (1.0 - smoothstep(0.3, 1.0, max(gz / 0.9, gx / 0.5))) * 0.7);
 			if (gz < 0.4 && gx < 0.2) {
 				float slot = step(0.45, fract(v * 12.0)) * step(0.025, 0.2 - gx);
 				base = mix(vec3(0.11, 0.105, 0.1), vec3(0.02), slot);
@@ -744,9 +760,24 @@ void fragment() {
 			if (sb > 1.5 && xm > c * lw && n - c >= 2.0 && ae > 0.0 && ae < 5.0) aa = ae;
 			if (sa > 1.5 && xm < c * lw && c >= 2.0 && as_ > 0.0 && as_ < 5.0) aa = as_;
 			if (aa > 0.0) {
+				// haydovchi tomonidan: chap qatorda chapga, o'ng qatorda to'g'ri+o'ngga, o'rtada to'g'ri (122)
+				bool fwd_l = xm > c * lw;
+				float dx = lx * (fwd_l ? 1.0 : -1.0);
+				float nl = fwd_l ? n - c : c;
+				float li = fwd_l ? floor(UV.x) - c : c - 1.0 - floor(UV.x);
 				float shaft = step(abs(lx), 0.09) * step(1.3, aa);
 				float head = step(aa, 1.3) * step(abs(lx), 0.45 * aa / 1.3);
-				marks += max(shaft, head);
+				float arr = max(shaft, head);
+				if (li < 0.5) {
+					float t = (-dx - 0.33) / 0.42;
+					arr = shaft * step(1.36, aa) + step(abs(aa - 1.45), 0.09) * step(-0.33, dx) * step(dx, 0.09)
+						+ step(0.0, t) * step(t, 1.0) * step(abs(aa - 1.45), 0.42 * (1.0 - t));
+				} else if (li > nl - 1.5) {
+					float t = (dx - 0.3) / 0.36;
+					arr = max(arr, step(abs(aa - 2.9), 0.08) * step(0.0, dx) * step(dx, 0.3)
+						+ step(0.0, t) * step(t, 1.0) * step(abs(aa - 2.9), 0.34 * (1.0 - t)));
+				}
+				marks += clamp(arr, 0.0, 1.0);
 			}
 		}
 		if (sa > 1.5 && v > 5.0 && v < 5.45 && xm < c * lw) marks += 1.0;
@@ -777,6 +808,24 @@ void fragment() {
 	if (cls > 4.5 && cls < 5.5) old_a *= 0.3;
 	float cr = 1.0 - smoothstep(0.0, 0.018, abs(nz(wp.xz * 0.09) - 0.5));
 	base *= 1.0 - 0.3 * cr * old_a;
+	// timsoh terisi yoriqlari (127): eski ko'chada dog'-dog' bo'lib mayda katakli to'r (Voronoi)
+	float az = smoothstep(0.58, 0.68, vn(wp.xz / 7.0 + 13.0)) * old_a * (cls > 4.5 && cls < 5.5 ? 0.0 : 1.0);
+	if (az > 0.01 && n > 0.5) {
+		vec2 g = wp.xz / 0.32;
+		vec2 gi = floor(g);
+		float f1 = 9.0;
+		float f2 = 9.0;
+		for (int yy = -1; yy <= 1; yy++) {
+			for (int xx = -1; xx <= 1; xx++) {
+				vec2 o = vec2(float(xx), float(yy));
+				vec2 pt = o + vec2(hk(gi + o), hk(gi + o + 17.0)) - fract(g);
+				float dd2 = dot(pt, pt);
+				if (dd2 < f1) { f2 = f1; f1 = dd2; } else if (dd2 < f2) { f2 = dd2; }
+			}
+		}
+		float alg = 1.0 - smoothstep(0.0, 0.09, sqrt(f2) - sqrt(f1));
+		base *= 1.0 - 0.38 * alg * az;
+	}
 	float rough = 0.9;
 	vec3 dirt = vec3(0.5, 0.4, 0.28) * (0.8 + 0.3 * vn(wp.xz / 6.0)) * (0.9 + 0.2 * texture(agg, wp.xz * 0.7).r * 2.0);
 	// --- yo'l turlari (Shayxontohur) ---

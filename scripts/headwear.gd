@@ -115,7 +115,8 @@ static func _bodom_tex() -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 ## Ro'mol: boshga yopishib turadi, yuz ochiq, iyak ostidan bo'yin-yelkaga tushadi, orqada tugun.
-static func romol(col: Color) -> Node3D:
+## pat: 0 tekis (mato to'qimasi), 1 nuqtali, 2 ikat to'lqin, 3 mayda gul, 4 hoshiyali.
+static func romol(col: Color, pat := 0) -> Node3D:
 	if _romol == null:
 		var seg := 40
 		# qatorlar: [y, rx, rz] tepadan pastga
@@ -128,14 +129,22 @@ static func romol(col: Color) -> Node3D:
 		prof.append([-0.10, 0.098, 0.112])
 		prof.append([-0.15, 0.122, 0.128])
 		var verts := PackedVector3Array()
-		for r in prof:
+		var uvs := PackedVector2Array()
+		var arc := 0.0
+		for j in prof.size():
+			var r: Array = prof[j]
+			if j > 0:   # v = profil bo'ylab yoy uzunligi: naqsh cho'zilmaydi
+				var q: Array = prof[j - 1]
+				arc += Vector2(float(r[0]) - float(q[0]), (float(r[1]) + float(r[2])) * 0.5 - (float(q[1]) + float(q[2])) * 0.5).length()
 			for i in seg + 1:
 				var t := TAU * i / seg
 				verts.append(Vector3(sin(t) * r[1], r[0], cos(t) * r[2] - 0.006))
+				uvs.append(Vector2(float(i) / seg * 8.0, arc / 0.075))   # 8 takror aylanada ~ 7 sm katak
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		for v in verts:
-			st.add_vertex(v)
+		for k in verts.size():
+			st.set_uv(uvs[k])
+			st.add_vertex(verts[k])
 		for j in prof.size() - 1:
 			for i in seg:
 				var a := j * (seg + 1) + i
@@ -156,10 +165,14 @@ static func romol(col: Color) -> Node3D:
 		_romol = st.commit()
 	var root := Node3D.new()
 	root.name = "Romol"
-	var m := StandardMaterial3D.new()
-	m.albedo_color = col
-	m.roughness = 0.88
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var m := ShaderMaterial.new()
+	if _rm_shader == null:
+		_rm_shader = Shader.new()
+		_rm_shader.code = RM_CODE
+	m.shader = _rm_shader
+	m.set_shader_parameter("base", col)
+	m.set_shader_parameter("acc", _accent(col))
+	m.set_shader_parameter("pat", _pattern(pat))
 	var s := MeshInstance3D.new()
 	s.mesh = _romol
 	s.material_override = m
@@ -185,3 +198,63 @@ static func romol(col: Color) -> Node3D:
 		tl.material_override = m
 		root.add_child(tl)
 	return root
+
+
+static var _rm_shader: Shader
+static var _pats := {}
+
+const RM_CODE := """
+shader_type spatial;
+render_mode cull_disabled;
+uniform vec4 base : source_color;
+uniform vec4 acc : source_color;
+uniform sampler2D pat : filter_linear_mipmap, repeat_enable;
+void fragment() {
+	vec2 p = texture(pat, UV).rg;   // r = naqsh, g = to'qima yorug'ligi
+	ALBEDO = mix(base.rgb, acc.rgb, p.r) * (0.9 + 0.1 * p.g);
+	ROUGHNESS = 0.9;
+	SPECULAR = 0.3;
+}
+"""
+
+## Naqsh rangi: oq/och mato uchun to'q, to'q mato uchun och (oq yoki oltin).
+static func _accent(c: Color) -> Color:
+	if c.get_luminance() > 0.6:
+		return Color(0.55, 0.12, 0.16)
+	return Color(0.93, 0.9, 0.82) if c.r < 0.7 else Color(0.95, 0.82, 0.45)
+
+
+## 128x128 takrorlanuvchi niqob: R = naqsh (0..1), G = ip to'qimasi. Har naqsh bir marta yasaladi.
+static func _pattern(kind: int) -> Texture2D:
+	kind = clampi(kind, 0, 4)
+	if _pats.has(kind):
+		return _pats[kind]
+	var n := 128
+	var img := Image.create(n, n, false, Image.FORMAT_RG8)
+	for y in n:
+		for x in n:
+			var weave := 0.5 + 0.5 * sin(x * 1.6) * sin(y * 1.6)
+			var v := 0.0
+			match kind:
+				1:   # nuqtalar shaxmat tartibda
+					for c: Vector2 in [Vector2(32, 32), Vector2(96, 96)]:
+						var d := Vector2(x, y).distance_to(c)
+						v = maxf(v, clampf((9.0 - d) / 2.0, 0.0, 1.0))
+				2:   # ikat: aylanma yo'llar, chetlari "yoyilgan" (ip bo'yog'i oqqan kabi)
+					var w := sin((y / float(n)) * TAU * 2.0 + sin((x / float(n)) * TAU) * 0.35)
+					var jag := 0.18 * sin(x * 0.9 + y * 0.2) * sin(x * 0.37)
+					v = clampf((w - 0.35 + jag) * 3.0, 0.0, 1.0)
+				3:   # mayda to'rt bargli gul
+					for c: Vector2 in [Vector2(32, 32), Vector2(96, 96)]:
+						var q := Vector2(x, y) - c
+						var ang := atan2(q.y, q.x)
+						var rr := 13.0 * absf(cos(ang * 2.0))
+						v = maxf(v, clampf((rr - q.length()) / 2.0, 0.0, 1.0))
+				4:   # ikki ingichka hoshiya chizig'i (v bo'ylab)
+					var yy := float(y % 64)
+					v = clampf(1.0 - absf(yy - 6.0) / 3.0, 0.0, 1.0) + clampf(1.0 - absf(yy - 15.0) / 1.2, 0.0, 1.0)
+			img.set_pixel(x, y, Color(v, weave, 0.0))
+	img.generate_mipmaps()
+	var t := ImageTexture.create_from_image(img)
+	_pats[kind] = t
+	return t
