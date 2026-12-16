@@ -1341,9 +1341,9 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1269. [Q] Yopiq vaqtda eshik qulf, ichkarida chiroq o'chiq — OYN (bajarildi)
 1270. [Q] Har to'lovdan keyin chek telefonga (bor joylarda) — hammasida tekshirish — OYN (bajarildi)
 1271. [K] DXM: Shayxontohurdagi real joyga ko'chirilgan va eshigi real binoda — OYN (bajarildi)
-1272. [K] DXM: ichkari rasmlari 1-10 baho (8 dan past bo'lsa tuzatish) — OYN
+1272. [K] DXM: ichkari rasmlari 1-10 baho (8 dan past bo'lsa tuzatish) — OYN (bajarildi)
 1273. [K] SIM do'koni: Shayxontohurdagi real joyga ko'chirilgan va eshigi real binoda — OYN (bajarildi)
-1274. [K] SIM do'koni: ichkari rasmlari 1-10 baho (8 dan past bo'lsa tuzatish) — OYN
+1274. [K] SIM do'koni: ichkari rasmlari 1-10 baho (8 dan past bo'lsa tuzatish) — OYN (bajarildi)
 1275. [K] Avtomaktab: Shayxontohurdagi real joyga ko'chirilgan va eshigi real binoda — OYN (bajarildi)
 1276. [K] Avtomaktab: ichkari rasmlari 1-10 baho (8 dan past bo'lsa tuzatish) — OYN
 1277. [K] Choyxona Chinor: Shayxontohurdagi real joyga ko'chirilgan va eshigi real binoda — OYN (bajarildi)

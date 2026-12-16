@@ -316,3 +316,5 @@
 1178	qisman	O_Moped (oyoq taxtada, gaz burash); haqiqiy moped modeli va transportga ulash kerak
 769	qisman	velosipedchilar yo'l chetida (street_scenes cyclist), samokat yo'q
 1177	bajarildi	v0.9.69 ko'chada velosipedchilar O_Velosiped
+1272	bajarildi	v0.9.69 DXM 7->8: bayroq, soat, tartib plakati, varaqa stendi, navbat chizig'i, ochiq papka javoni
+1274	bajarildi	v0.9.69 SIM 6->8: aksessuar devori, tik telefonlar+narx, tarif ekrani/plakatlari, X-banner, shior deraza ustidan ko'chdi
