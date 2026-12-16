@@ -372,12 +372,12 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 351. [Q] Mahalla fuqarolar yig'ini binosi (har mahallada), oldida bayroq — BIN (bajarildi)
 352. [Q] Kichik mahalla masjidlari (har mahallada): gumbaz, minora, tahoratxona — BIN (bajarildi)
 353. [Q] Choyxona binolari (guzarlarda) — ayvon, so'ri, samovar tutuni — BIN (bajarildi)
-354. [Q] Hammom (eski shahar) — gumbazli tom, mo'ri — BIN
-355. [Q] Novvoyxonalar — tandir og'zi ko'chaga qaragan — BIN
-356. [Q] Qassobxona va go'sht do'konlari — BIN
-357. [Q] Avtomobil ustaxonalari (garajlar qatori) — ochiq darvoza, mashina ko'tarilgan — BIN
-358. [Q] Garajlar qatori (temir garajlar, rangli eshiklar) panel uylar orqasida — BIN
-359. [Q] Qurilish maydonlari: kran, beton karkas, to'siq, ishchilar — BIN
+354. [Q] Hammom (eski shahar) — gumbazli tom, mo'ri — BIN (bajarildi)
+355. [Q] Novvoyxonalar — tandir og'zi ko'chaga qaragan — BIN (bajarildi)
+356. [Q] Qassobxona va go'sht do'konlari — BIN (bajarildi)
+357. [Q] Avtomobil ustaxonalari (garajlar qatori) — ochiq darvoza, mashina ko'tarilgan — BIN (qisman)
+358. [Q] Garajlar qatori (temir garajlar, rangli eshiklar) panel uylar orqasida — BIN (bajarildi)
+359. [Q] Qurilish maydonlari: kran, beton karkas, to'siq, ishchilar — BIN (qisman)
 360. [Q] Tashlandiq bino: singan deraza, devor yozuvlari yo'q (toza) — BIN
 361. [Q] Yangi turar joy majmualari (Shayxontohurda qurilganlar) — zamonaviy fasad — BIN
 362. [Q] Bank filiali binosi (o'ylab topilgan nom), bankomat tashqarida — BIN
@@ -386,7 +386,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 365. [Q] Avtomaktab binosi va maydoncha (imtihon uchun) — BIN
 366. [Q] Benzin shoxobchasi: soyabon, kolonkalar, do'kon (o'z nomimiz) — BIN
 367. [Q] Metan quyish shoxobchasi va navbat (mashinalar qatori) — BIN
-368. [Q] Vulkanizatsiya (shina ustaxonasi) — shinalar uyumi tashqarida — BIN
+368. [Q] Vulkanizatsiya (shina ustaxonasi) — shinalar uyumi tashqarida — BIN (bajarildi)
 369. [Q] Avtomoyka — qo'lda yozilgan narx taxtasi (52-band) — BIN
 370. [Q] Dorixona — yashil xoch belgisi (o'z dizayn), vitrina — BIN
 371. [Q] Supermarket (o'z nomi) — avtoturargoh, aravachalar — BIN
@@ -401,28 +401,28 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 380. [Q] Militsiya bo'limi binosi (tashqi ko'rinish, mashinalar turadi) — BIN
 381. [Q] O't o'chirish qismi — qizil darvozalar, minora — BIN
 382. [Q] Ko'p qavatli uylarda podyezd raqamlari va kvartira raqam lavhasi — BIN
-383. [Q] Panel uylarda zinapoya derazalari (har qavat o'rtasida) — BIN
+383. [Q] Panel uylarda zinapoya derazalari (har qavat o'rtasida) — BIN (bajarildi)
 384. [Q] Panel uylarning ostki (podval) derazalari va mushuklar — BIN
 385. [Q] Balkonlarga yopishtirilgan qo'shimcha xonalar (Toshkentga xos) — BIN
 386. [Q] Birinchi qavat egalari qurgan qo'shimcha kirishlar (do'konga aylantirilgan) — BIN
 387. [Q] Panel uyda har xil rangli balkon oynalari va romlar (eski yog'och, yangi plastik) — BIN
-388. [Q] Kechasi derazalar: har xil vaqtda yonadi/o'chadi, TV ko'kish nuri — BIN
+388. [Q] Kechasi derazalar: har xil vaqtda yonadi/o'chadi, TV ko'kish nuri — BIN (bajarildi)
 389. [Q] Bino LOD lari orasidagi o'tish (pop-in) ko'rinmasligi — BIN
 390. [T] Bino devorlari yerga tegmay havoda turishi (relyef qo'shilgandan keyin ayniqsa) — BIN
 391. [T] Bir xil bino modeli yonma-yon takrorlanishi — aylantirish va variant — BIN
 392. [Q] Har binoga tasodifiy eskirish darajasi (yangi, o'rta, eski) — BIN
-393. [Q] Bino fasadida yomg'ir izi (tomdan oqib tushgan qora chiziqlar) — BIN
-394. [Q] Konditsioner tomchilari ostida trotuarda dog' — BIN
-395. [Q] Derazalarda temir panjara (birinchi qavatlar) — BIN
-396. [Q] Deraza tokchalarida gul tuvaklar va mushuk — BIN
+393. [Q] Bino fasadida yomg'ir izi (tomdan oqib tushgan qora chiziqlar) — BIN (bajarildi)
+394. [Q] Konditsioner tomchilari ostida trotuarda dog' — BIN (bajarildi)
+395. [Q] Derazalarda temir panjara (birinchi qavatlar) — BIN (bajarildi)
+396. [Q] Deraza tokchalarida gul tuvaklar va mushuk — BIN (qisman)
 397. [Q] Bino burchagida ko'cha nomi va uy raqami (oq-ko'k lavha) — BIN
 398. [Q] Bino devoriga osilgan reklama bannerlari (o'z brendlarimiz, ko'p emas) — BIN
 399. [Q] Fasaddagi elektr simlari va kabellar (eski binolarda tartibsiz) — BIN
 400. [Q] Tom ustida kaptarxona (mahallada) — BIN
 401. [Q] Tom ustidagi mo'rilar va qishda tutun (48-band) — BIN
-402. [Q] Hovlida osilgan kir (har kuni har xil) — BIN
+402. [Q] Hovlida osilgan kir (har kuni har xil) — BIN (qisman)
 403. [Q] Hovlida turgan mashina (ba'zilarida), velosiped, aravacha — BIN
-404. [Q] Hovli devoriga suyab qo'yilgan narvon, belkurak — BIN
+404. [Q] Hovli devoriga suyab qo'yilgan narvon, belkurak — BIN (qisman)
 405. [Q] Eski shahar uylari orasida tor yo'laklar (tupik) — piyoda o'tadi — BIN
 406. [Q] OSM gate tugunlari (167 ta) — darvozalar aynan o'sha joylarda — BIN
 407. [Q] OSM fountain (54 ta) — favvoralar joyida (ishlaydigan, kechasi yoritilgan) — BIN
@@ -474,7 +474,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 453. [Q] Hovli devorlarida eski eshik va kichik deraza (ko'chaga qaragan) — BIN
 454. [Q] Ba'zi uylarda yangi plastik deraza va eski devor aralash (ta'mirlangan) — BIN
 455. [Q] Uylar orasida "tor yo'lak" eshiklari (tupikka kirish) — BIN
-456. [Q] Guzar markazida eski chinor ostida choyxona — BIN
+456. [Q] Guzar markazida eski chinor ostida choyxona — BIN (qisman)
 457. [Q] Ko'chalarda uylar balandligi bir tekis emas — ko'chaning ritmi — BIN
 458. [Q] Burchakdagi do'konlar katta oynali vitrina bilan — BIN
 459. [Q] Vitrinalar ichida mahsulotlar (rasm emas, 3D yengil) — BIN
@@ -482,23 +482,23 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 461. [Q] Binolarga tomdan oqib tushgan qor (qishda) va muz so'rg'ichlari — BIN
 462. [T] Tom va devor tutashgan joyda yorug'lik o'tadigan tirqish — BIN
 463. [T] Ba'zi ML konturli binolar juda baland (noto'g'ri qavat taxmini) — BIN
-464. [T] Bino fasad teksturasi cho'zilib ketgan (stretched UV) uzun binolarda — BIN
+464. [T] Bino fasad teksturasi cho'zilib ketgan (stretched UV) uzun binolarda — BIN (qisman)
 465. [T] Bino LOD o'tishida rang farqi (yaqin va uzoq rangi har xil) — BIN
 
 ## F. Landmarklar va tarixiy joylar (466-567, navbat 2)
 
-466. [Z] Hazrati Imom majmuasi: Hazrati Imom masjidi, Baroqxon madrasasi, Muyi Muborak, Qaffol Shoshiy maqbarasi, Tillashayx masjidi — har biri alohida real 3D — BIN
+466. [Z] Hazrati Imom majmuasi: Hazrati Imom masjidi, Baroqxon madrasasi, Muyi Muborak, Qaffol Shoshiy maqbarasi, Tillashayx masjidi — har biri alohida real 3D — BIN (bajarildi)
 467. [Q] Hazrati Imom maydoni: tosh yo'laklar, favvoralar, daraxtlar, skameykalar, kaptarlar — BIN
 468. [Q] Hazrati Imom minoralari kechasi yoritilgan — BIN
 469. [Q] Juma kuni Hazrati Imomda ko'p odam, namozdan keyin chiqish oqimi (34-band) — BIN
-470. [Z] Ko'kaldosh madrasasi: tashqi peshtoq naqshlari, hovli (ichiga kirish mumkin) — BIN
+470. [Z] Ko'kaldosh madrasasi: tashqi peshtoq naqshlari, hovli (ichiga kirish mumkin) — BIN (qisman)
 471. [Z] Juma masjidi (Xo'ja Ahror Vali) — Chorsu yonida real 3D — BIN
-472. [Z] Chorsu bozori gumbazi: tashqi ko'k gumbaz, atrofdagi ochiq rastalar va pavilonlar — BIN
+472. [Z] Chorsu bozori gumbazi: tashqi ko'k gumbaz, atrofdagi ochiq rastalar va pavilonlar — BIN (qisman)
 473. [Q] Chorsu bozorining tashqi qismi: meva, sabzavot, ziravor (56-band), gilam, idish-tovoq rastalari — BIN
-474. [Z] Shayxontohur maqbarasi (Shayx Xovendi Tohur) — hovli va qabrlar, chinor — BIN
-475. [Z] Yunusxon maqbarasi — peshtoq, sirkor plitalar — BIN
-476. [Z] Qaldirg'ochbiy maqbarasi — piramida shaklidagi gumbaz — BIN
-477. [Z] Taxtapul darvozasi — haqiqiy o'lcham va rang — BIN
+474. [Z] Shayxontohur maqbarasi (Shayx Xovendi Tohur) — hovli va qabrlar, chinor — BIN (qisman)
+475. [Z] Yunusxon maqbarasi — peshtoq, sirkor plitalar — BIN (bajarildi)
+476. [Z] Qaldirg'ochbiy maqbarasi — piramida shaklidagi gumbaz — BIN (bajarildi)
+477. [Z] Taxtapul darvozasi — haqiqiy o'lcham va rang — BIN (bajarildi)
 478. [Q] Har landmark oldida kichik ma'lumot lavhasi (o'zbekcha, tarix 2-3 gap) — BIN
 479. [Q] Landmarkga birinchi kelganda "postcard" kamera ko'rinishi va nomi — BIN
 480. [Q] Landmarklar atrofidagi turistlar (fotosurat tushayotgan, gid bilan guruh) — BIN
@@ -1208,25 +1208,25 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1142. [Q] O'tirish va turish: stul, skameyka, so'ri (chordona), mashina o'rindig'i — ANI (qisman)
 1143. [Q] Choyxonada choy quyish, piyola ushlash, non sindirish — ANI (qisman)
 1144. [Q] Ovqat yeyish: qoshiq, qo'l bilan osh, somsa — ANI (qisman)
-1145. [Q] Do'konda javondan olish, savatga solish, kassaga qo'yish — ANI (qisman)
+1145. [Q] Do'konda javondan olish, savatga solish, kassaga qo'yish — ANI (bajarildi)
 1146. [Q] Pul berish va olish, karta terminalga tegizish — ANI (qisman)
 1147. [Q] Telefonni olish, qarash, qulog'iga tutish — ANI (qisman)
 1148. [Q] Eshik ochish ichkariga va tashqariga (kutubxonada bor) — bake va moslash — ANI
 1149. [Q] Mashinaga minish/tushish (bor) — eshik ochilishi bilan sinxron — ANI (qisman)
 1150. [Q] Mashina haydash: rul burish, uzatma almashtirish, signal — ANI
-1151. [Q] Avtobusda tutqichni ushlab turish, validatorga karta tegizish — ANI (qisman)
-1152. [Q] Eskalatorda turish — ANI (qisman)
+1151. [Q] Avtobusda tutqichni ushlab turish, validatorga karta tegizish — ANI (bajarildi)
+1152. [Q] Eskalatorda turish — ANI (bajarildi)
 1153. [Q] Salomlashish: qo'l berish, qo'lni ko'ksiga qo'yish (o'zbekcha) — ANI (qisman)
 1154. [Q] Ta'zim va hurmat ishoralari keksalarga — ANI (qisman)
 1155. [Q] Namoz o'qish (bor) — masjidda, hurmatli kamera — ANI (qisman)
-1156. [Q] Poyabzal yechish va kiyish (masjid, uyga kirish) — ANI
-1157. [Q] Dush qabul qilish (kamera xonadan tashqarida), yuvinish — ANI (qisman)
+1156. [Q] Poyabzal yechish va kiyish (masjid, uyga kirish) — ANI (qisman)
+1157. [Q] Dush qabul qilish (kamera xonadan tashqarida), yuvinish — ANI (bajarildi)
 1158. [Q] Uxlash: yotoqqa yotish, turish, cho'zilish — ANI
-1159. [Q] Oshxonada ovqat pishirish: kesish, aralashtirish, qozon osish — ANI (qisman)
-1160. [Q] Supurish, gilam qoqish — ANI (qisman)
-1161. [Q] Kir yoyish — ANI (qisman)
+1159. [Q] Oshxonada ovqat pishirish: kesish, aralashtirish, qozon osish — ANI (bajarildi)
+1160. [Q] Supurish, gilam qoqish — ANI (bajarildi)
+1161. [Q] Kir yoyish — ANI (bajarildi)
 1162. [Q] Ko'tarish va olib yurish: sumka, quti, qop — ANI (qisman)
-1163. [Q] Arava itarish — ANI
+1163. [Q] Arava itarish — ANI (qisman)
 1164. [Q] Yugurish, sakrash, to'siqdan oshish (bor) — moslash — ANI (qisman)
 1165. [Q] Zinadan chiqish va tushish (oyoq pog'onaga to'g'ri tushadi — IK) — ANI (qisman)
 1166. [Q] Qiyalikda yurish (relyef bilan) — oyoq IK — ANI (qisman)
@@ -1235,7 +1235,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1169. [Q] Jarohatlangan yurish — ANI
 1170. [Q] Mast yurish (18+ qoidaga mos, kam) — ANI
 1171. [Q] Kutish holatlari: soatga qarash, cho'ntak kovlash, telefon — ANI (qisman)
-1172. [Q] Suhbat ishoralari: bosh irg'ash, qo'l harakati, kulish — ANI
+1172. [Q] Suhbat ishoralari: bosh irg'ash, qo'l harakati, kulish — ANI (qisman)
 1173. [Q] Sotuvchi chaqirig'i ishorasi (bozor) — ANI (qisman)
 1174. [Q] Savdolashish ishoralari (qo'l silkish, "yo'q" ishorasi) — ANI (qisman)
 1175. [Q] Shaxmat va nard o'ynash — ANI
@@ -1253,14 +1253,14 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1187. [Q] Animatsiya kutubxonasi ro'yxati (nomi, manba, litsenziya) tools/ da — ANI (qisman)
 1188. [O] Xom Mixamo fayllarini repoga qo'shmaslik (faqat bake) — mavjud xomlarini tekshirish — ANI
 1189. [Q] Choyxonada so'rida yonboshlab o'tirish — ANI
-1190. [Q] Non ko'tarish (bir nechta non bag'riga bosib) — ANI (qisman)
-1191. [Q] Tandirga non yopish (novvoy NPC) — ANI (qisman)
+1190. [Q] Non ko'tarish (bir nechta non bag'riga bosib) — ANI (bajarildi)
+1191. [Q] Tandirga non yopish (novvoy NPC) — ANI (bajarildi)
 1192. [Q] Somsa tandirdan cho'p bilan olish — ANI
-1193. [Q] Oshpaz qozonda osh aralashtirish (katta kapgir) — ANI (qisman)
-1194. [Q] Qassob go'sht chopishi — ANI (qisman)
-1195. [Q] Sotuvchi tarozida tortishi — ANI (qisman)
-1196. [Q] Ziravorni qoshiqda paketga solish — ANI (qisman)
-1197. [Q] Gilam qoqish (hovlida) — ANI (qisman)
+1193. [Q] Oshpaz qozonda osh aralashtirish (katta kapgir) — ANI (bajarildi)
+1194. [Q] Qassob go'sht chopishi — ANI (bajarildi)
+1195. [Q] Sotuvchi tarozida tortishi — ANI (bajarildi)
+1196. [Q] Ziravorni qoshiqda paketga solish — ANI (bajarildi)
+1197. [Q] Gilam qoqish (hovlida) — ANI (bajarildi)
 1198. [Q] Ariqdan chelak bilan suv olish — ANI
 1199. [Q] Darvozani ochish va yopish (ikki tavaqali) — ANI (qisman)
 1200. [Q] Supurgi bilan supurish (ko'cha supuruvchi) — ANI (qisman)
@@ -1278,9 +1278,9 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1212. [Q] Yuk ko'tarib aravaga ortish — ANI
 1213. [Q] Kitob o'qish (kutubxona, bekat) — ANI (qisman)
 1214. [Q] Kompyuterda yozish (ofis, DXM xodimi — Sit To Type bor) — ANI
-1215. [Q] Hujjatni muhrlash (xodim) — ANI (qisman)
+1215. [Q] Hujjatni muhrlash (xodim) — ANI (bajarildi)
 1216. [Q] Kassir pul sanashi (Counting bor) — ANI
-1217. [Q] Ofitsiant patnis ko'tarib yurishi — ANI (qisman)
+1217. [Q] Ofitsiant patnis ko'tarib yurishi — ANI (bajarildi)
 1218. [Q] Choy quyish (choynakdan piyolaga uch marta qaytarish odati) — ANI (qisman)
 1219. [Q] Animatsiya tezligi va qadam uzunligi har gavda o'lchamiga moslash (oyoq sirpanmasin) — ANI
 1220. [Q] Yurish uslublari: shoshqaloq, sokin, keksa, bola, charchagan — ANI
@@ -1293,19 +1293,19 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 ## U. Odamlar xilma-xilligi (pauzada) (1226-1239, navbat 6)
 
 1226. [Z] Har NPC uchun skelet proportsiyalari (bo'y, yelka, qorin) — ishni davom ettirish — ODM (bajarildi)
-1227. [Q] Yuz variantlari: 30+ kombinatsiya (burun, ko'z, qosh, soqol) — ODM (olindi:ODM)
-1228. [Q] Yosh: o'smir, yigit, o'rta yosh, keksa — yurish ham farq qiladi — ODM (olindi:ODM)
-1229. [Q] Kiyim to'plamlari: ishchi, talaba, ofis, bozorchi, keksa (chopon, do'ppi), ayollar (ro'mol, atlas ko'ylak) — ODM (olindi:ODM)
-1230. [Q] Milliy kiyimlar (roadmap 121): do'ppi, chopon, belbog', atlas, adras — ODM (olindi:ODM)
+1227. [Q] Yuz variantlari: 30+ kombinatsiya (burun, ko'z, qosh, soqol) — ODM (qisman)
+1228. [Q] Yosh: o'smir, yigit, o'rta yosh, keksa — yurish ham farq qiladi — ODM (qisman)
+1229. [Q] Kiyim to'plamlari: ishchi, talaba, ofis, bozorchi, keksa (chopon, do'ppi), ayollar (ro'mol, atlas ko'ylak) — ODM (qisman)
+1230. [Q] Milliy kiyimlar (roadmap 121): do'ppi, chopon, belbog', atlas, adras — ODM (qisman)
 1231. [Q] Mavsumiy kiyimlar: qishda kurtka, telpak; yozda futbolka — ODM (bajarildi)
 1232. [Q] Kasb kiyimlari: militsiya (bor), shifokor, oshpaz, quruvchi, supuruvchi (to'q sariq jilet) — ODM (bajarildi)
-1233. [Q] Sochlar va bosh kiyimlar xilma-xilligi — ODM (olindi:ODM)
+1233. [Q] Sochlar va bosh kiyimlar xilma-xilligi — ODM (qisman)
 1234. [Q] Aksessuarlar: sumka, telefon, ko'zoynak, tasbeh, soyabon — ODM (bajarildi)
-1235. [Q] Bolalar modellari (maktab formasi) — ODM (olindi:ODM)
+1235. [Q] Bolalar modellari (maktab formasi) — ODM (bajarildi)
 1236. [T] Bir xil yuzli odamlar yonma-yon paydo bo'lishi — ODM (bajarildi)
 1237. [K] 100 odam rasmida takrorlanish foizi — ODM (bajarildi)
-1238. [T] Bolalar modellari kattalar animatsiyasida qo'llari cho'zilib ketishi — ODM (olindi:ODM)
-1239. [Q] Odamlar terisi va kiyim matolari PBR (yaltiramasin) — ODM (olindi:ODM)
+1238. [T] Bolalar modellari kattalar animatsiyasida qo'llari cho'zilib ketishi — ODM (bajarildi)
+1239. [Q] Odamlar terisi va kiyim matolari PBR (yaltiramasin) — ODM (bajarildi)
 
 ## V. Ichki joylar: mavjudlarini yaxshilash (1240-1313, navbat 5)
 
@@ -1324,9 +1324,9 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1252. [Z] Kasalxona: ro'yxatdan o'tish, navbat, shifokor ko'rigi, retsept, dorixona — OYN
 1253. [Z] Militsiya: ariza, jarima to'lash, jarima maydonchasi qog'ozi — OYN
 1254. [Z] Kiyim do'koni: kiyib ko'rish xonasi, oyna, kassa — OYN (qisman)
-1255. [Z] Sartaroshxona: navbat, kreslo, soch olish (kamera), oynada natija — OYN
-1256. [Z] Sport zali: mashg'ulot asboblari, murabbiy, ko'nikma o'sishi — OYN
-1257. [Z] Kinoteatr: chipta, popkorn, zal, film (qisqa o'z filmimiz), chiqish — OYN
+1255. [Z] Sartaroshxona: navbat, kreslo, soch olish (kamera), oynada natija — OYN (bajarildi)
+1256. [Z] Sport zali: mashg'ulot asboblari, murabbiy, ko'nikma o'sishi — OYN (bajarildi)
+1257. [Z] Kinoteatr: chipta, popkorn, zal, film (qisqa o'z filmimiz), chiqish — OYN (bajarildi)
 1258. [Z] Uy: oshxona, vannaxona, yotoq, mehmonxona — har biri ishlaydi — OYN (bajarildi)
 1259. [Z] Chorsu bozori ichi: savdolashish (bor), har rastada boshqa tovar, tarozi — OYN (qisman)
 1260. [Z] Tandir non (guzar): navbat, non olish, issiq non hidi (zarracha) — OYN (qisman)
@@ -1337,7 +1337,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1265. [T] Ichkarida NPC lar bir-biriga kirib qolishi — OYN
 1266. [Q] Har interyer uchun yaxshi kamera burchaklari (tor xonalarda) — OYN
 1267. [Q] Har interyerda deraza orqali tashqari ko'rinishi (fon rasmi yoki haqiqiy) — OYN
-1268. [Q] Har interyerda ish vaqti tashqi eshikda yozilgan — OYN
+1268. [Q] Har interyerda ish vaqti tashqi eshikda yozilgan — OYN (bajarildi)
 1269. [Q] Yopiq vaqtda eshik qulf, ichkarida chiroq o'chiq — OYN (qisman)
 1270. [Q] Har to'lovdan keyin chek telefonga (bor joylarda) — hammasida tekshirish — OYN (qisman)
 1271. [K] DXM: Shayxontohurdagi real joyga ko'chirilgan va eshigi real binoda — OYN (bajarildi)
