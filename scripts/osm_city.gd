@@ -1248,6 +1248,10 @@ shader_type spatial;
 render_mode cull_disabled, depth_draw_never, blend_mix;
 uniform sampler2D macro : filter_linear, repeat_enable;
 uniform float w = 1.6;
+uniform float rs = 1.0;     // reach ko'paytmasi (kanal bo'yi nam tuprog'i uchun keng)
+uniform vec3 c0 : source_color = vec3(0.43, 0.4, 0.34);
+uniform vec3 c1 : source_color = vec3(0.52, 0.48, 0.41);
+uniform float amax = 0.7;
 varying vec3 wp;
 varying float flip;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; flip = COLOR.r; }
@@ -1256,13 +1260,13 @@ void fragment() {
 	float n1 = texture(macro, wp.xz / 7.3).r;
 	float n2 = texture(macro, wp.xz / 1.1 + 0.37).r;
 	float n3 = texture(macro, wp.xz / 0.21 + 0.71).r;
-	float reach = 0.25 + 0.75 * n1 + 0.3 * (n2 - 0.5);
-	float a = 1.0 - smoothstep(reach * 0.25, reach + 0.25 * (n3 - 0.5), d);
-	vec3 dust = mix(vec3(0.43, 0.4, 0.34), vec3(0.52, 0.48, 0.41), n2);
+	float reach = (0.25 + 0.75 * n1 + 0.3 * (n2 - 0.5)) * rs;
+	float a = 1.0 - smoothstep(reach * 0.25, reach + 0.25 * rs * (n3 - 0.5), d);
+	vec3 dust = mix(c0, c1, n2);
 	// bordyur tagida 15 sm qoramtir tuproq (soya, nam, axlat)
 	dust *= mix(0.72, 1.0, smoothstep(0.03, 0.2, d)) * (0.88 + 0.24 * n3);
 	ALBEDO = dust;
-	ALPHA = clamp(a, 0.0, 1.0) * 0.7;
+	ALPHA = clamp(a, 0.0, 1.0) * amax;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.2;
 }
@@ -1306,6 +1310,7 @@ uniform float ruts = 0.0;
 uniform float paths = 0.0;
 uniform float fw = 3.0;
 varying vec3 wp;
+varying vec3 wn;
 #ifdef FRINGE
 varying float fd;
 #endif
@@ -1324,6 +1329,7 @@ vec3 vor(vec2 x) {
 }
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wn = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;
 #ifdef FRINGE
 	fd = COLOR.r > 0.5 ? UV.x : fw - UV.x;
 #endif
@@ -1422,6 +1428,9 @@ void fragment() {
 		c *= 1.0 - crack * 0.28 * near;
 		rough_add = peb * near * -0.15;
 	}
+	// relyef soyasi (kartadagi kabi): quyosh tomonga (main.gd sun -48/35) qaragan qiyalik ochroq, teskarisi to'qroq.
+	// Peshin quyoshi tik turganda yorug'lik o'zi qiyalikni deyarli ko'rsatmaydi.
+	c *= 1.0 + clamp(dot(wn.xz, vec2(0.57, 0.82)) * 1.6, -0.18, 0.18);
 	ALBEDO = c;
 	vec3 n = mix(mix(texture(g_nrm, u1).rgb, texture(g_nrm, u2).rgb, 0.5), mix(texture(d_nrm, u1).rgb, texture(d_nrm, u2).rgb, 0.5), max(wd, wt));
 	NORMAL_MAP = n;
@@ -1552,6 +1561,9 @@ func _areas_global() -> void:
 		var nr := PackedVector3Array()
 		nr.resize(verts.size())
 		nr.fill(Vector3.UP)
+		if Terrain.on:
+			for i in verts.size():
+				nr[i] = Terrain.normal(verts[i].x, verts[i].z)
 		var arrs := []
 		arrs.resize(Mesh.ARRAY_MAX)
 		arrs[Mesh.ARRAY_VERTEX] = verts
@@ -1618,6 +1630,7 @@ func _water_global() -> void:
 	var cbank := _Mesh.new()
 	var ccope := _Mesh.new()
 	var cfaces := PackedVector3Array()
+	var damp := _Mesh.new()
 	_canal_corridors()
 	for l in doc["lines"]:
 		var line := P(l["pts"])
@@ -1627,6 +1640,9 @@ func _water_global() -> void:
 		var w := float(l["w"])
 		if k == "water" and _is_canal(l):
 			_canal_trench(line, w, cwater, cbank, ccope, cfaces)
+			# kanal bo'yida 5 m gacha nam, qoramtir tuproq (suv sizib chiqadi)
+			damp.ribbon(line, w / 2.0 + 0.45, w / 2.0 + 0.45 + 5.0, Y_AREA + 0.025, Color(1, 1, 1))
+			damp.ribbon(line, -w / 2.0 - 0.45 - 5.0, -w / 2.0 - 0.45, Y_AREA + 0.025, Color(0, 0, 0))
 		elif k == "water":
 			var bw := 1.2 if w > 3.0 else 0.35
 			water.ribbon(line, -w / 2.0, w / 2.0, Y_WATER - 0.6 if w > 3.0 else Y_WATER)
@@ -1650,6 +1666,14 @@ func _water_global() -> void:
 	_add_mesh(self, cwater.commit(), canal_water_mat, false)
 	_add_mesh(self, cbank.commit(), canal_bank_mat, false)
 	_add_mesh(self, ccope.commit(), bank_mat, false)
+	var dm := _apron_mat()
+	dm.set_shader_parameter("w", 5.0)
+	dm.set_shader_parameter("rs", 3.6)
+	# nam tuproq + suv bo'yidagi qalinroq, to'qroq o't
+	dm.set_shader_parameter("c0", Color(0.2, 0.22, 0.13))
+	dm.set_shader_parameter("c1", Color(0.27, 0.29, 0.17))
+	dm.set_shader_parameter("amax", 0.72)
+	_add_mesh(self, damp.commit(), dm, false)
 	if not cfaces.is_empty():
 		var cs := CollisionShape3D.new()
 		var sh := ConcavePolygonShape3D.new()
@@ -6015,6 +6039,8 @@ class _Mesh:
 	func _push(p: Vector3, nr: Vector3, t: Vector2, c := Color.WHITE, t2 := Vector2.ZERO, c0 := Vector4.ZERO) -> void:
 		if lift and Terrain.on:
 			p.y += fixed_h if not is_nan(fixed_h) else Terrain.h(p.x, p.z)
+			if nr == Vector3.UP and is_nan(fixed_h):
+				nr = Terrain.normal(p.x, p.z)
 		v.append(p); n.append(nr); uv.append(t); col.append(c)
 		if custom:
 			uv2.append(t2)
