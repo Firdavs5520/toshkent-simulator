@@ -123,6 +123,10 @@ func _pay(who: String, sum: int, shop: String, what: String, done: Callable) -> 
 	if m.snd != null:
 		m.snd.play("ui_click", -8.0)
 	await it._wait(1.4)
+	# kassir kassada sanaydi, chek chiqadi
+	if npc and is_instance_valid(npc) and Humanoid.has_anim(npc, "M_Count"):
+		Humanoid.play(npc, "M_Count")
+		await it._wait(1.0)
 	st.add_money(-sum, shop)
 	st.message(shop, "Chek: %s — %s so'm. Karta orqali to'landi. Rahmat!" % [what, UI.fmt(sum)])
 	if npc and is_instance_valid(npc):

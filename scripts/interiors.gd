@@ -114,6 +114,7 @@ var metro: Node3D = null      # metro bekati (metro_station.gd), faqat ichkarida
 var metro_idx := 0            # qaysi bekatga kiryapmiz (city.metro indeksi)
 var _close_st := 0            # yopilish: 0 yo'q, 1 ogohlantirildi, 2 chiroq o'chdi (chiqarilmoqda)
 var _close_t := 0.0
+var focus: Node3D = null       # suratga olish uchun asosiy ishchi (oshpaz, somsapaz)
 
 ## Kirish rangi va peshlavha rangi (har joyning o'z ko'rinishi).
 const ENT_STYLE := {
@@ -251,6 +252,7 @@ func _do_enter(id: String) -> void:
 	doc_rooms.clear()
 	police_office = {}
 	_close_st = 0
+	focus = null
 	flow = ServiceFlows.new(self) if ServiceFlows.handles(id) else null
 	_build(id)
 	if flow:
@@ -759,14 +761,35 @@ static func _view_tex(night: bool) -> ImageTexture:
 		var c := top.lerp(hor, clampf(float(y) / (Hh * 0.62), 0.0, 1.0))
 		for x in W:
 			img.set_pixel(x, y, c)
+	# uzoqda masjid gumbazi va minora (Hazrati Imom tomon), feruza gumbaz
+	var mx := rg.randi_range(int(W * 0.25), int(W * 0.75))
+	var mb := int(Hh * 0.68)
+	var dome := Color(0.2, 0.62, 0.66).lerp(hor, 0.3) if not night else Color(0.06, 0.08, 0.12)
+	var brick := Color(0.78, 0.62, 0.44).lerp(hor, 0.35) if not night else Color(0.08, 0.08, 0.11)
+	for yy in range(mb - 150, mb):
+		for xx in range(mx - 40, mx + 40):
+			if xx < 0 or xx >= W or yy < 0:
+				continue
+			var c := Color(-1, 0, 0)
+			if yy > mb - 60:
+				c = brick                                             # baraban
+			elif Vector2(xx - mx, (yy - (mb - 60)) * 1.1).length() < 34.0:
+				c = dome
+			if c.r >= 0.0:
+				img.set_pixel(xx, yy, c)
+	for yy in range(mb - 156, mb):
+		for xx in range(mx + 50, mx + 66):
+			if xx >= 0 and xx < W and yy >= 0 and (absi(xx - (mx + 58)) < 5 or (absi(xx - (mx + 58)) < 8 and yy < mb - 146)):
+				img.set_pixel(xx, yy, brick)
 	# uzoqdagi panel uylar (xira) va yaqinroqdagilar
 	for layer in 2:
 		var x := -rg.randi_range(0, 40)
 		var base := int(Hh * (0.68 if layer == 0 else 0.74))
 		while x < W:
-			var bw := rg.randi_range(50, 110) if layer == 0 else rg.randi_range(70, 150)
-			var bh := rg.randi_range(60, 120) if layer == 0 else rg.randi_range(90, 170)
-			var wall := Color(0.72, 0.72, 0.7) if layer == 0 else Color(0.8, 0.77, 0.7).lerp(Color(0.85, 0.85, 0.82), rg.randf())
+			# Shayxontohur: past mahalla uylari (g'isht, oq suvoq), uzoqda bir-ikki panel uy
+			var bw := rg.randi_range(50, 110) if layer == 0 else rg.randi_range(60, 120)
+			var bh := rg.randi_range(28, 70) if layer == 0 else rg.randi_range(36, 70)
+			var wall: Color = Color(0.72, 0.72, 0.7) if layer == 0 else [Color(0.72, 0.48, 0.34), Color(0.88, 0.85, 0.78), Color(0.8, 0.66, 0.5)][rg.randi() % 3]
 			if night:
 				wall = Color(0.07, 0.07, 0.1) if layer == 0 else Color(0.1, 0.1, 0.13)
 			elif layer == 0:
@@ -848,6 +871,20 @@ func _npc(local: Vector3, yaw: float, anim: String, who := "", shirt := Color(0,
 		Humanoid.prop(p, prop, true)
 	if who != "":
 		npcs[who] = p
+	return p
+
+## Oshpaz/novvoy: kattalar yoshidagi erkak, oq ish kiyimida (tasodifiy ko'rinish bilan ayol yoki kostyumli chiqib qolmasin).
+func _cook(local: Vector3, yaw: float, anim: String) -> Node3D:
+	var lk: Array = Humanoid.random_look(_rng)
+	for k in 80:
+		if int(lk[4].get("age", 1)) == 1 and not lk[4].get("female", false):
+			break
+		lk = Humanoid.random_look(_rng)
+	var p: Node3D = Humanoid.build(Color(0.96, 0.96, 0.95), lk[1], lk[2], lk[3], lk[4])
+	room.add_child(p)
+	p.position = local
+	p.rotation.y = yaw
+	Humanoid.play(p, anim if Humanoid.has_anim(p, anim) else "Idle")
 	return p
 
 ## Bo'sh o'rindiqqa mehmon o'tqazadi.
@@ -1606,6 +1643,31 @@ func _dxm_pay() -> void:
 		main.story.say([["Xodima", "To'lov qabul qilindi, kvitansiya chiqdi. Endi kameraga qarang: suratga olamiz."],
 			["Xodima", "Ko'zoynak yo'q, bosh kiyim yo'q, jilmaymang. Tayyormisiz?"]], take_photo))
 
+## Osh yuzasi: guruch donalari, sabzi tolalari, no'xat (bir marta yasaladi).
+static var _osh_t: ImageTexture
+static func _osh_tex() -> ImageTexture:
+	if _osh_t:
+		return _osh_t
+	var img := Image.create(64, 64, false, Image.FORMAT_RGB8)
+	var rg := RandomNumberGenerator.new()
+	rg.seed = 77
+	for y in 64:
+		for x in 64:
+			var r := rg.randf()
+			var c := Color(0.93, 0.8, 0.55) if r < 0.55 else (Color(0.95, 0.5, 0.15) if r < 0.85 else (Color(0.78, 0.62, 0.3) if r < 0.95 else Color(0.45, 0.28, 0.14)))
+			img.set_pixel(x, y, c.darkened(rg.randf() * 0.12))
+	_osh_t = ImageTexture.create_from_image(img)
+	return _osh_t
+
+## Kassir pulni sanaydi (M_Count) va yana navbatdagini kutadi.
+func _count_cash(k) -> void:
+	if k == null or not is_instance_valid(k) or not Humanoid.has_anim(k, "M_Count"):
+		return
+	Humanoid.play(k, "M_Count")
+	await _wait(1.6)
+	if is_instance_valid(k):
+		Humanoid.play(k, "M_IdleShift")
+
 ## Kassa cheki telefonga SMS bo'lib keladi (naqd bozor/tandirda chek yo'q, real hayotdagidek).
 func _receipt(what: String, sum: int) -> void:
 	main.state.message(title(inside) if inside != "" else "Kassa", "Chek: %s — %s so'm. Rahmat!" % [what, UI.fmt(sum)])
@@ -2053,13 +2115,23 @@ func _build_food(id: String, w: float, d: float) -> void:
 	match id:
 		"osh":
 			_cyl(0.85, 0.7, Vector3(cx - 0.6, 0.85, d - 0.9), _m(Color(0.12, 0.12, 0.13), 0.5, 0.5), true, null, 0.6)
-			_cyl(0.8, 0.05, Vector3(cx - 0.6, 1.2, d - 0.9), _m(Color(0.85, 0.55, 0.25), 0.8))
+			var osh_m := StandardMaterial3D.new()
+			osh_m.albedo_texture = _osh_tex()
+			osh_m.uv1_scale = Vector3(3, 3, 3)
+			osh_m.roughness = 0.55
+			_cyl(0.8, 0.05, Vector3(cx - 0.6, 1.2, d - 0.9), osh_m)
+			# ustida bo'lak go'sht va bosh sarimsoq (osh tayyor)
+			for k in 5:
+				var ga := float(k) * TAU / 5.0
+				_box(Vector3(0.12, 0.05, 0.09), Vector3(cx - 0.6 + cos(ga) * 0.3, 1.245, d - 0.9 + sin(ga) * 0.3), _m(Color(0.36, 0.2, 0.1), 0.7), false).rotation.y = ga
+			_cyl(0.06, 0.06, Vector3(cx - 0.6, 1.25, d - 0.9), _m(Color(0.9, 0.85, 0.72), 0.6))
 			_box(Vector3(1.0, 0.5, 1.0), Vector3(cx - 0.6, 0.25, d - 0.9), _m(Color(0.55, 0.5, 0.45), 0.9))
 			# zal qozoni oldida oshpaz kapgir bilan osh suzadi (ANI O_OshKapgir)
-			var qo := _npc(Vector3(cx - 0.6 - 1.05, 0, d - 0.9), PI / 2.0, "M_IdleShift", "", Color(0.96, 0.96, 0.95))
+			var qo := _cook(Vector3(cx - 0.6 - 1.05, 0, d - 0.9), PI / 2.0, "M_IdleShift")
 			if Humanoid.has_anim(qo, "O_OshKapgir"):
 				Humanoid.play(qo, "O_OshKapgir")
 				Humanoid.prop(qo, "ladle", true)
+			focus = qo
 		"kabob":
 			_box(Vector3(2.2, 0.85, 0.5), Vector3(cx, 0.425, d - 0.7), _m(Color(0.2, 0.2, 0.22), 0.5, 0.6))
 			_box(Vector3(2.0, 0.04, 0.4), Vector3(cx, 0.86, d - 0.7), _m(Color(1.0, 0.35, 0.08), 0.6, 0.0, "", 1.0, 3.0), false)
@@ -2077,15 +2149,20 @@ func _build_food(id: String, w: float, d: float) -> void:
 			_steam(Vector3(cx - 0.5, 1.0, d - 0.7), 28, Color(0.5, 0.5, 0.53, 0.55))
 			_steam(Vector3(cx + 0.5, 1.0, d - 0.7), 28, Color(0.5, 0.5, 0.53, 0.55))
 			_box(Vector3(2.4, 0.5, 0.7), Vector3(cx, 2.7, d - 0.65), _m(Color(0.6, 0.6, 0.62), 0.35, 0.8), false)
-			_npc(Vector3(cx, 0, d - 0.2), PI, "M_Work", "", Color(0.96, 0.96, 0.95))
+			_cook(Vector3(cx, 0, d - 0.2), PI, "M_Work")
 		"somsa":
 			_tandir(Vector3(-w / 2.0 + 1.3, 0, d - 1.4))
 			# somsapaz tandir og'zidan issiq somsani uzib oladi (ANI O_Tandir)
 			var tz := Vector3(-w / 2.0 + 1.3, 0, d - 1.4)
 			var sp := tz + Vector3(1.0, 0, -0.2)
-			var sb := _npc(sp, atan2(tz.x - sp.x, tz.z - sp.z), "M_Work", "", Color(0.96, 0.96, 0.95))
-			if Humanoid.has_anim(sb, "O_Tandir"):
+			var sb := _cook(sp, atan2(tz.x - sp.x, tz.z - sp.z), "M_Work")
+			# kosov (uzun temir cho'p) bilan tandir devoridan somsa ko'chiradi (ANI O_SomsaOl); yo'q bo'lsa qo'l bilan
+			if Humanoid.has_anim(sb, "O_SomsaOl"):
+				Humanoid.play(sb, "O_SomsaOl")
+				Humanoid.prop(sb, "kosov", true)
+			elif Humanoid.has_anim(sb, "O_Tandir"):
 				Humanoid.play(sb, "O_Tandir")
+			focus = sb
 			_steam(tz + Vector3(0, 1.1, 0), 14)
 			_tandir(Vector3(-w / 2.0 + 3.0, 0, d - 1.1))
 			# xamir stoli: zuvala, o'qlov, tayyor somsalar patnisda
@@ -2520,10 +2597,14 @@ func _tandir(c: Vector3) -> void:
 	fire.light_energy = 0.9
 	fire.omni_range = 3.0
 	room.add_child(fire)
+	# tayyor somsalar tandir yonidagi patnisda (tandir ichida yopishgani tashqaridan ko'rinmaydi)
+	var tray := c + Vector3(0.55, 0.31, 0.55)
+	_cyl(0.2, 0.015, tray, _m(Color(0.75, 0.75, 0.78), 0.3, 0.8), false)
 	for k in 6:
 		var a := TAU * float(k) / 6.0
-		var sp := _ball(0.06, c + Vector3(cos(a) * 0.5, 0.95, sin(a) * 0.5), _m(Color(0.88, 0.6, 0.3), 0.7))
-		sp.scale = Vector3(1.3, 0.8, 1.0)
+		var sp := _ball(0.045, tray + Vector3(cos(a) * 0.11, 0.035, sin(a) * 0.11), _m(Color(0.85, 0.55, 0.25), 0.7))
+		sp.scale = Vector3(1.4, 0.6, 1.0)
+		sp.rotation.y = a
 	_box(Vector3(1.6, 0.6, 1.6), c + Vector3(0, 0.0, 0), _m(Color(0.55, 0.5, 0.45), 0.9), false)
 
 ## Stolga taom: likop va ustida ovqat (turi joyga qarab).
@@ -2814,6 +2895,7 @@ func counter_order(it: Array) -> void:
 	cafe = {"stage": "cooking", "dish": it, "no": no, "paid": true}
 	main._capture_mouse()
 	_say("Kassir", "Buyurtma #%d. Ekranni kuzating." % no)
+	_count_cash(npcs.get("Kassir"))
 	await _wait(4.0)
 	if inside == "" or cafe.get("no", -1) != no:
 		return
@@ -3145,7 +3227,9 @@ func place_entrances(force := false) -> void:
 		var q: Vector2 = main.city.real_pois[id]
 		if not force and Vector2(pp.x, pp.z).distance_to(q) > 300.0:
 			continue
-		var e := _find_facade(q, obbs)
+		var e := _find_facade(q, obbs, Vector2(float(ROOMS[id]["w"]), float(ROOMS[id]["d"])))
+		if e.is_empty():
+			e = _find_facade(q, obbs)
 		if e.is_empty():
 			continue
 		entrances[id] = e
@@ -3182,13 +3266,18 @@ static func _obbs_near(q: Vector2, obbs: Array) -> Array:
 			out.append_array(_obb_grid.get(c + Vector2i(dx, dz), []))
 	return out
 
-static func _find_facade(q: Vector2, obbs: Array) -> Dictionary:
+## need = xona zalining o'lchami (w, d): bino undan ancha kichik bo'lmasin (1263: ichkari tashqaridan katta ko'rinmasin).
+static func _find_facade(q: Vector2, obbs: Array, need := Vector2.ZERO) -> Dictionary:
 	var best := {}
 	var bd := 60.0
+	var big := maxf(need.x, need.y) * 0.8
+	var small := minf(need.x, need.y) * 0.8
 	for o in _obbs_near(q, obbs):
 		var hl: float = float(o[3])
 		var hw: float = float(o[4])
 		if hl < 5.0 or hw < 4.0:
+			continue
+		if maxf(hl, hw) * 2.0 < big or minf(hl, hw) * 2.0 < small:
 			continue
 		var cx: float = float(o[0])
 		var cz: float = float(o[1])
@@ -3219,7 +3308,7 @@ static func _find_facade(q: Vector2, obbs: Array) -> Dictionary:
 		if d < bd:
 			bd = d
 			var n := Vector3(nu * c - nv * sn, 0, nu * sn + nv * c).normalized()
-			best = {"door": Vector3(ex, 0, ez), "n": n}
+			best = {"door": Vector3(ex, 0, ez), "n": n, "bsize": Vector2(hl * 2.0, hw * 2.0)}
 	return best
 
 func _build_entrance(id: String, e: Dictionary) -> Node3D:
