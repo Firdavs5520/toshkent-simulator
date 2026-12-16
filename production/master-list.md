@@ -376,7 +376,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 355. [Q] Novvoyxonalar — tandir og'zi ko'chaga qaragan — BIN (bajarildi)
 356. [Q] Qassobxona va go'sht do'konlari — BIN (bajarildi)
 357. [Q] Avtomobil ustaxonalari (garajlar qatori) — ochiq darvoza, mashina ko'tarilgan — BIN (qisman)
-358. [Q] Garajlar qatori (temir garajlar, rangli eshiklar) panel uylar orqasida — BIN
+358. [Q] Garajlar qatori (temir garajlar, rangli eshiklar) panel uylar orqasida — BIN (bajarildi)
 359. [Q] Qurilish maydonlari: kran, beton karkas, to'siq, ishchilar — BIN
 360. [Q] Tashlandiq bino: singan deraza, devor yozuvlari yo'q (toza) — BIN
 361. [Q] Yangi turar joy majmualari (Shayxontohurda qurilganlar) — zamonaviy fasad — BIN

@@ -2612,6 +2612,8 @@ func _panel_details(mesh: _Mesh, obb: Array, levels: int, cell: Vector2, seed_v:
 
 ## Panel uylar hovlisi: bolalar maydonchasi (arg'imchoq, tepalik, qumdon, o'rindiq), temir garajlar qatori,
 ## axlat konteynerlari maydonchasi. Har panel uyning orqa tomonida, bo'sh joy bo'lsa.
+const GARAJ_COLS := [Color(0.3, 0.46, 0.3), Color(0.24, 0.4, 0.62), Color(0.5, 0.66, 0.76), Color(0.5, 0.34, 0.22),
+	Color(0.62, 0.26, 0.2), Color(0.58, 0.59, 0.56), Color(0.78, 0.65, 0.32), Color(0.84, 0.84, 0.8)]
 const PLAY_COLS := [Color(0.85, 0.2, 0.15), Color(0.95, 0.75, 0.1), Color(0.15, 0.45, 0.8), Color(0.2, 0.62, 0.3)]
 
 func _tile_yards(node: Node3D, k: String, td: Dictionary) -> void:
@@ -2624,6 +2626,7 @@ func _tile_yards(node: Node3D, k: String, td: Dictionary) -> void:
 	if props == null:
 		props = Props.new()
 	var props_ok: bool = props.has("pg_swing_double")
+	var gb = kit.new_batch() if kit.ok else null
 	# shu plitkaning eski nuqtalari (qayta yuklanganda) o'chiriladi
 	for yc in _yard_tile_cells.get(k, []):
 		var arr: Array = _yard_pts.get(yc, [])
@@ -2692,6 +2695,24 @@ func _tile_yards(node: Node3D, k: String, td: Dictionary) -> void:
 					_playground_props(placed, rubg if seed_v % 3 == 0 else rub, p, ax, seed_v)
 				else:
 					_playground(mesh, p, ang, seed_v)
+			elif what == 2 and kit.ok and kit.meshes.has("mh/garaj0"):
+				# o'z garajlar qatori (358): yonma-yon 3.2 m kataklar, eshiklar uy tomonga, har biri o'z rangida
+				var n := 4 + seed_v % 5
+				var fd := -ay      # eshiklar yo'l tomonga (mashina kiradigan tomon)
+				var gr: Dictionary = graph.nearest_road(p, 60.0, 0)
+				if not gr.is_empty() and (Vector2(gr["point"]) - p).dot(ay) > 0.0:
+					fd = ay
+				var x3 := Vector3(fd.y, 0.0, -fd.x)
+				for gi in n:
+					var gp := p + ax * (float(gi) - float(n - 1) / 2.0) * 3.2
+					var hv: float = kit.hf(seed_v, gi, 358)
+					var var_i := 2 if hv < 0.12 else (1 if hv < 0.4 else 0)
+					var sy: float = 0.97 + 0.06 * kit.hf(seed_v, gi, 359)
+					var df := gp + fd * 2.8
+					gb.set_cell(df)
+					gb.put("mh/garaj%d" % var_i, Transform3D(Basis(x3, Vector3.UP * sy, x3.cross(Vector3.UP)), Vector3(df.x, 0.0, df.y)),
+						GARAJ_COLS[int(kit.hf(seed_v, gi, 360) * GARAJ_COLS.size()) % GARAJ_COLS.size()])
+					faces.append_array(_box_faces(gp, ang, 3.2, 5.6, 2.45))
 			elif what == 2:
 				var n := 4 + seed_v % 5
 				for gi in n:
@@ -2717,6 +2738,8 @@ func _tile_yards(node: Node3D, k: String, td: Dictionary) -> void:
 					mesh.box_prism(p, ang, 6.0, 2.6, 0.0, 0.12, Color(0.6, 0.59, 0.56))
 					faces.append_array(_box_faces(p, ang, 6.0, 2.6, 1.35))
 			break
+	if gb != null and not gb.xf.is_empty():
+		kit.emit(gb, node, 320.0)
 	node.set_meta("faces", faces)
 	if yard_mat == null:
 		yard_mat = stop_mat.duplicate()

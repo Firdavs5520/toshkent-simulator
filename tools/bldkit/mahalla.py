@@ -1583,12 +1583,91 @@ def m_ustaxona():
     return m
 
 
+def m_garaj(v):
+    """Garajlar qatori bay (358): one 3.2 m bay of a row behind panel blocks, so bays put side by side make a
+    continuous row. v0 = painted steel box, v1 = brick box with a rusty door, v2 = steel box with the right leaf
+    swung open (dark inside, shelves, tyres). Door leaves (and the steel body) take the instance paint
+    (COLOR.a = 1). Shed roof of bitumen sloping back with a drip edge. Origin = door face centre at ground,
+    x along the row, +z = out (door side), body to -z."""
+    m = Mod("garaj%d" % v)
+    W, D, HF, HB = 1.6, 5.6, 2.45, 2.2
+    PAINT = (1.0, 1.0, 1.0, 1)
+    BODY = (0.86, 0.86, 0.86, 1) if v != 1 else (0.95, 0.9, 0.84, 0)
+    bmat = "paint_white" if v != 1 else "brick"
+    # body: side walls (shared look between bays), back wall, front frame above/around the door
+    m.poly([(W, 0.0, 0.0), (W, 0.0, -D), (W, HB, -D), (W, HF, 0.0)], bmat, BODY)
+    m.poly([(-W, 0.0, -D), (-W, 0.0, 0.0), (-W, HF, 0.0), (-W, HB, -D)], bmat, BODY)
+    m.poly([(W, 0.0, -D), (-W, 0.0, -D), (-W, HB, -D), (W, HB, -D)], bmat, BODY)
+    m.poly([(-W, 2.12, 0.0), (W, 2.12, 0.0), (W, HF, 0.0), (-W, HF, 0.0)], bmat, BODY)
+    for x0, x1 in ((-W, -1.38), (1.38, W)):
+        m.poly([(x0, 0.0, 0.0), (x1, 0.0, 0.0), (x1, 2.12, 0.0), (x0, 2.12, 0.0)], bmat, BODY)
+    # roof: bitumen slab with front overhang + drip edge, a patch and a stone holding the sheet down
+    RF = (0.6, 0.6, 0.6, 0)
+    m.poly([(-W - 0.04, HF + 0.06, 0.3), (W + 0.04, HF + 0.06, 0.3), (W + 0.04, HB + 0.06, -D - 0.1), (-W - 0.04, HB + 0.06, -D - 0.1)], "bitumen", RF)
+    m.poly([(-W - 0.04, HF, 0.3), (-W - 0.04, HB, -D - 0.1), (W + 0.04, HB, -D - 0.1), (W + 0.04, HF, 0.3)], "rail_steel", (0.35, 0.35, 0.35, 0))
+    m.box(-W - 0.04, HF - 0.08, 0.26, W + 0.04, HF + 0.07, 0.32, "rail_steel", (0.4, 0.4, 0.4, 0), skip=("bottom",))
+    if v != 2:
+        m.poly([(-0.9, HF + 0.065, -1.2), (0.3, HF + 0.065 - 0.06, -1.9), (0.1, HF + 0.065 - 0.12, -2.9), (-1.1, HF + 0.065 - 0.06, -2.2)], "bitumen", (0.42, 0.42, 0.42, 0))
+        m.box(0.7, HF + 0.02, -3.0, 0.95, HF + 0.12, -2.75, "plaster", (0.7, 0.68, 0.64, 0), skip=("bottom",))
+    # door frame (angle steel) and threshold
+    FR = (0.3, 0.3, 0.3, 0)
+    m.box(-1.42, 0.0, 0.0, 1.42, 0.08, 0.06, "rail_steel", FR, skip=("bottom", "back"))
+    m.box(-1.42, 2.06, 0.0, 1.42, 2.14, 0.05, "rail_steel", FR, skip=("back",))
+    for x in (-1.42, 1.34):
+        m.box(x, 0.0, 0.0, x + 0.08, 2.14, 0.05, "rail_steel", FR, skip=("back", "bottom"))
+    m.box(-1.5, 0.0, 0.0, 1.5, 0.12, 0.45, "plaster", (0.62, 0.61, 0.58, 0), skip=("bottom", "back"))   # concrete sill
+    # leaves: left closed always; right closed or swung 95 deg out
+    def leaf(x0, x1, z, wicket):
+        m.poly([(x0, 0.1, z), (x1, 0.1, z), (x1, 2.04, z), (x0, 2.04, z)], "paint_white", PAINT)
+        for y in (0.55, 1.45):   # stiffener ribs
+            m.box(x0 + 0.05, y, z, x1 - 0.05, y + 0.05, z + 0.025, "paint_white", PAINT, skip=("back",))
+        for y in (0.3, 1.8):     # hinges
+            hx = x0 - 0.02 if x0 < 0 else x1 + 0.02
+            m.box(hx - 0.03, y, z, hx + 0.03, y + 0.12, z + 0.05, "rail_steel", FR, skip=("back",))
+        if wicket:
+            m.poly([(x0 + 0.25, 0.25, z + 0.027), (x0 + 0.95, 0.25, z + 0.027), (x0 + 0.95, 1.9, z + 0.027), (x0 + 0.25, 1.9, z + 0.027)], "paint_white", (0.88, 0.88, 0.88, 1))
+    leaf(-1.34, 0.0, 0.02, True)
+    if v == 2:
+        # open leaf standing out at the hinge side, both faces painted
+        x = 1.34
+        m.poly([(x, 0.1, 0.03), (x, 0.1, 1.37), (x, 2.04, 1.37), (x, 2.04, 0.03)], "paint_white", PAINT)
+        m.poly([(x + 0.02, 0.1, 1.37), (x + 0.02, 0.1, 0.03), (x + 0.02, 2.04, 0.03), (x + 0.02, 2.04, 1.37)], "paint_white", PAINT)
+        # dark interior: floor, back, inner walls visible through the opening, shelf, tyres, a canister
+        DK = (0.1, 0.1, 0.1, 0)
+        m.poly([(-W + 0.06, 0.02, -0.01), (W - 0.06, 0.02, -0.01), (W - 0.06, 0.02, -D + 0.1), (-W + 0.06, 0.02, -D + 0.1)], "plaster", (0.22, 0.21, 0.2, 0))
+        m.poly([(-W + 0.06, 0.0, -D + 0.1), (W - 0.06, 0.0, -D + 0.1), (W - 0.06, HB - 0.05, -D + 0.1), (-W + 0.06, HB - 0.05, -D + 0.1)], "plaster", DK)
+        m.poly([(W - 0.06, 0.0, -D + 0.1), (W - 0.06, 0.0, -0.01), (W - 0.06, 2.1, -0.01), (W - 0.06, HB - 0.05, -D + 0.1)], "plaster", (0.14, 0.14, 0.14, 0))
+        X0 = -W + 0.06
+        m.poly([(X0, 0.0, -0.01), (X0, 0.0, -D + 0.1), (X0, 2.1, -D + 0.1), (X0, 2.1, -0.01)], "plaster", (0.12, 0.12, 0.12, 0))
+        m.poly([(0.0, 0.1, 0.0), (-1.34, 0.1, 0.0), (-1.34, 2.04, 0.0), (0.0, 2.04, 0.0)], "paint_white", (0.5, 0.5, 0.5, 1))   # inside of the closed leaf
+        m.poly([(-W + 0.06, 2.1, -D + 0.1), (W - 0.06, 2.1, -D + 0.1), (W - 0.06, 2.1, -0.01), (-W + 0.06, 2.1, -0.01)], "plaster", (0.08, 0.08, 0.08, 0))
+        for y in (0.9, 1.5):
+            m.box(1.0, y, -4.8, 1.5, y + 0.04, -2.0, "wood_boards", (0.45, 0.32, 0.2, 0))
+        for k in range(3):
+            _tyre(m, 0.7, 0.13 + k * 0.21, -4.6, r=0.3, w=0.2, axis="y")
+        m.box(1.05, 0.02, -1.2, 1.35, 0.45, -0.95, "enamel", (0.2, 0.45, 0.2, 0))
+    else:
+        leaf(0.0, 1.34, 0.02, False)
+        m.box(-0.05, 0.1, 0.02, 0.05, 2.04, 0.05, "rail_steel", FR, skip=("back",))   # overlap strip
+        m.box(-0.12, 1.0, 0.05, 0.12, 1.06, 0.07, "rail_steel", FR)                  # hasp
+        m.box(-0.05, 0.86, 0.07, 0.05, 1.0, 0.11, "aluminium", (0.55, 0.5, 0.35, 0))  # padlock
+    # painted bay number + rust streaks under the hinges and along the bottom
+    m.poly([(-1.0, 1.62, 0.05), (-0.62, 1.62, 0.05), (-0.62, 1.84, 0.05), (-1.0, 1.84, 0.05)], "paint_white", (0.95, 0.95, 0.92, 0))
+    RU = (0.4, 0.27, 0.18, 0)
+    rh = 0.28 if v == 1 else 0.14     # rust creeping up from the wet bottom edge of the leaves
+    xe = 1.3 if v != 2 else 0.0
+    m.poly([(-1.3, 0.1, 0.048), (xe, 0.1, 0.048), (xe, 0.1 + rh * 0.7, 0.048), (-1.3, 0.1 + rh, 0.048)], "paint_brown", RU)
+    if v != 2:
+        m.poly([(-0.03, 0.75, 0.115), (0.03, 0.75, 0.115), (0.02, 0.86, 0.115), (-0.02, 0.86, 0.115)], "paint_brown", RU)   # under the padlock
+    return m
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     out = argv[0] if argv else "assets/bldkit/mh.glb"
     bpy.ops.wm.read_factory_settings(use_empty=True)
     import houses
-    mods = [m_gate(v) for v in range(4)] + [m_gate(v, True) for v in range(4)] + [m_gate_wood(), m_post(), m_suri(), m_firewood(), m_tap(), m_gate_canopy()] + [m_wall(v) for v in range(4)] + [m_gas_bend(), m_wall_green(0), m_wall_green(1), m_emeter(), m_tandir(), m_flowerbed(), m_shamiyona(), m_pitch(), m_flag(), m_veranda(), m_campus_gate(), m_clinic(), m_mfy(), m_masjid(), m_choyxona(), m_hammom(), m_novvoy(), m_jome(), m_qassob(), m_ustaxona()] + houses.house_mods()
+    mods = [m_gate(v) for v in range(4)] + [m_gate(v, True) for v in range(4)] + [m_gate_wood(), m_post(), m_suri(), m_firewood(), m_tap(), m_gate_canopy()] + [m_wall(v) for v in range(4)] + [m_gas_bend(), m_wall_green(0), m_wall_green(1), m_emeter(), m_tandir(), m_flowerbed(), m_shamiyona(), m_pitch(), m_flag(), m_veranda(), m_campus_gate(), m_clinic(), m_mfy(), m_masjid(), m_choyxona(), m_hammom(), m_novvoy(), m_jome(), m_qassob(), m_ustaxona()] + [m_garaj(v) for v in range(3)] + houses.house_mods()
     mats = kit.make_mats()
     tris = 0
     for m in mods:
