@@ -1142,9 +1142,9 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1085. [Q] Metan shoxobchasi: navbat, hammaning tushib turishi (xavfsizlik), quyish — HAY (qisman)
 1086. [Q] Moy almashtirish (bor) — ustaxonada modellashtirilgan jarayon — HAY (qisman)
 1087. [Q] Texnik ko'rik: markaz, tekshiruv qadamlari, guvohnoma — HAY (bajarildi)
-1088. [Q] Sug'urta: bo'lim, shartnoma, avariyada to'lov — HAY (qisman)
-1089. [Q] Avariyada YPX chaqirish, sxema chizish, aybdorni aniqlash — HAY
-1090. [Q] Evakuator xizmati: chaqirish, mashinani olib ketish, jarima maydonchasi — HAY
+1088. [Q] Sug'urta: bo'lim, shartnoma, avariyada to'lov — HAY (bajarildi)
+1089. [Q] Avariyada YPX chaqirish, sxema chizish, aybdorni aniqlash — HAY (bajarildi)
+1090. [Q] Evakuator xizmati: chaqirish, mashinani olib ketish, jarima maydonchasi — HAY (qisman)
 1091. [Q] Jarima maydonchasidan mashinani olish (to'lov, hujjat) — HAY
 1092. [Q] Mashina tozaligi kun sayin chang bilan oshadi — HAY (bajarildi)
 1093. [Q] Avtomobil kaliti, signalizatsiya (bor) — model ichida tugma — HAY (qisman)
@@ -1240,8 +1240,8 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1174. [Q] Savdolashish ishoralari (qo'l silkish, "yo'q" ishorasi) — ANI (qisman)
 1175. [Q] Shaxmat va nard o'ynash — ANI (qisman)
 1176. [Q] Futbol o'ynash (bolalar) — ANI (qisman)
-1177. [Q] Velosiped haydash — ANI
-1178. [Q] Mopedda yurish — ANI
+1177. [Q] Velosiped haydash — ANI (qisman)
+1178. [Q] Mopedda yurish — ANI (qisman)
 1179. [Q] Yuz animatsiyasi: ko'z pirpiratish, gapirganda lab harakati (vizemalar) — ANI
 1180. [Q] Qo'l barmoqlari: narsani ushlaganda to'g'ri holat — ANI
 1181. [Q] Kiyim va soch harakati (cloth/hair) — chopon, ro'mol — ANI
@@ -1294,8 +1294,8 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 
 1226. [Z] Har NPC uchun skelet proportsiyalari (bo'y, yelka, qorin) — ishni davom ettirish — ODM (bajarildi)
 1227. [Q] Yuz variantlari: 30+ kombinatsiya (burun, ko'z, qosh, soqol) — ODM (qisman)
-1228. [Q] Yosh: o'smir, yigit, o'rta yosh, keksa — yurish ham farq qiladi — ODM (qisman)
-1229. [Q] Kiyim to'plamlari: ishchi, talaba, ofis, bozorchi, keksa (chopon, do'ppi), ayollar (ro'mol, atlas ko'ylak) — ODM (qisman)
+1228. [Q] Yosh: o'smir, yigit, o'rta yosh, keksa — yurish ham farq qiladi — ODM (bajarildi)
+1229. [Q] Kiyim to'plamlari: ishchi, talaba, ofis, bozorchi, keksa (chopon, do'ppi), ayollar (ro'mol, atlas ko'ylak) — ODM (bajarildi)
 1230. [Q] Milliy kiyimlar (roadmap 121): do'ppi, chopon, belbog', atlas, adras — ODM (bajarildi)
 1231. [Q] Mavsumiy kiyimlar: qishda kurtka, telpak; yozda futbolka — ODM (bajarildi)
 1232. [Q] Kasb kiyimlari: militsiya (bor), shifokor, oshpaz, quruvchi, supuruvchi (to'q sariq jilet) — ODM (bajarildi)
@@ -1336,7 +1336,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1264. [T] Ichkarida kamera devor ichiga kirib ketishi — OYN (bajarildi)
 1265. [T] Ichkarida NPC lar bir-biriga kirib qolishi — OYN (bajarildi)
 1266. [Q] Har interyer uchun yaxshi kamera burchaklari (tor xonalarda) — OYN (bajarildi)
-1267. [Q] Har interyerda deraza orqali tashqari ko'rinishi (fon rasmi yoki haqiqiy) — OYN
+1267. [Q] Har interyerda deraza orqali tashqari ko'rinishi (fon rasmi yoki haqiqiy) — OYN (bajarildi)
 1268. [Q] Har interyerda ish vaqti tashqi eshikda yozilgan — OYN (bajarildi)
 1269. [Q] Yopiq vaqtda eshik qulf, ichkarida chiroq o'chiq — OYN (bajarildi)
 1270. [Q] Har to'lovdan keyin chek telefonga (bor joylarda) — hammasida tekshirish — OYN (bajarildi)
