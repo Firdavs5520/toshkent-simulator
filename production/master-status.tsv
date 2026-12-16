@@ -274,6 +274,11 @@
 1269	qisman	yopiq vaqtda kirib bo'lmaydi (kutish taklifi); ichki chiroq o'chishi yo'q
 1250	qisman	v0.9.65: kassa oldida 0-3 kishilik navbat (interiors._make_queue/_wait_queue); tandirdan olish sahnasi yo'q
 1260	qisman	v0.9.64-65: nonvoy tandirda, navbat, xaridor non quchoqlab chiqadi; hid zarrachasi yo'q
+1158	qisman	ANI: O_Chozilish (uyg'onib cho'zilish, esnash); M_Sleep karavotda bor, yotish/turish o'tishi qoldi; home_flat _sleep tugaganda o'ynatish kerak
+1210	qisman	ANI: O_BenzinQuy + prop nozzle; zapravkaga ulash qoldi
+1208	qisman	ANI: O_KapotQara (qanotga tayanib motorga qarash); ustaxona/buzilishga ulash qoldi
+1211	qisman	ANI: O_OynaArt + prop rag; moykaga ulash qoldi
+1202	qisman	ANI: O_Hassa (M_BagWalk ustida) + prop hassa; keksa piyodalarga ulash qoldi
 1255	bajarildi	v0.9.65: sartarosh kreslosi, oynada natija kamerasi, navbatdagi mijozlar
 1256	bajarildi	v0.9.65: sport zali asboblari, murabbiy, ko'nikma o'sishi
 1257	bajarildi	v0.9.65: kassada chipta+popkorn, zalda o'rindiq, chiroq so'nadi, o'z qisqa filmimiz, chiqish
