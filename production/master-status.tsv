@@ -270,7 +270,6 @@
 1285	bajarildi	v0.9.57+: SHXCHECK outside=[] (hamma joy play_rect ichida), place_entrances eshikni real fasadga qo'yadi
 1249	bajarildi	v0.9.6+v0.9.63: kassa, raqam bilan chaqirish, kassir ovqatni qo'yadi
 1258	bajarildi	home_flat: oshxona, vannaxona (dush, yuz yuvish), yotoq, mehmonxona ishlaydi
-1269	qisman	yopiq vaqtda kirib bo'lmaydi (kutish taklifi); ichki chiroq o'chishi yo'q
 1260	qisman	v0.9.64-65: nonvoy tandirda, navbat, xaridor non quchoqlab chiqadi; hid zarrachasi yo'q
 1158	qisman	ANI: O_Chozilish (uyg'onib cho'zilish, esnash); M_Sleep karavotda bor, yotish/turish o'tishi qoldi; home_flat _sleep tugaganda o'ynatish kerak
 1210	qisman	ANI: O_BenzinQuy + prop nozzle; zapravkaga ulash qoldi
@@ -291,3 +290,5 @@
 1250	bajarildi	v0.9.67: tandir somsa: kassa navbati, somsapaz tandirdan somsa uzadi (O_Tandir), bug'
 1254	bajarildi	v0.9.67: kiyim: kiyinish xonasi (parda, oyna, oynaga qaragan kamera), tanlash, kassada karta to'lov, chek SMS
 1259	bajarildi	v0.9.67: Chorsu: har rastada o'z tovari, tarozi tortib ko'rsatadi (kg), savdolashish, karta/naqd to'lov
+1269	bajarildi	v0.9.67: yopiq vaqtda eshik qulf (kutish taklifi); ichkarida 15 daqiqa oldin ogohlantirish, yopilganda chiroqlar o'chadi va chiqarib yuboriladi (INTERTEST closing)
+1270	bajarildi	v0.9.67: kartali to'lovlarning hammasida chek SMS (xizmatlar, DXM/to'lov paneli, kafe hisobi, fast-fud/somsa kassasi); bozor/tandir/guzar naqd, chek yo'q

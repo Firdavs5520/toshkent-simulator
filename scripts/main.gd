@@ -6113,6 +6113,22 @@ func _inter_test() -> void:
 	state.unpaid = un0
 	state.passport = pas0
 	interiors.leave_now()
+	# yopilish: 15 daqiqa oldin ogohlantirish, keyin chiroq o'chadi va chiqarib yuboriladi
+	state.hour = 20.8
+	_place_on_foot(city.poi_nodes.get("somsa", door) + Vector3(2, 0.3, 0))
+	interiors.enter("somsa")
+	await get_tree().create_timer(0.2).timeout
+	var c_warn: int = interiors._close_st
+	state.hour = 21.05
+	await get_tree().create_timer(0.3).timeout
+	var c_dark: int = interiors._close_st
+	for i in 160:
+		if interiors.inside == "":
+			break
+		await get_tree().create_timer(0.05).timeout
+	print("INTERTEST closing warn=", c_warn, " dark=", c_dark, " out=", interiors.inside == "")
+	ok = ok and c_warn == 1 and c_dark == 2 and interiors.inside == ""
+	interiors.leave_now()
 	# ish vaqti
 	state.hour = 22.0
 	var d0: int = state.day

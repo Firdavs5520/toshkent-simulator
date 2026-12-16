@@ -112,6 +112,8 @@ var _annex: Array = []        # joriy xonaning yon qanotlari (ANNEX dan)
 var entrances := {}      # id -> {"door": Vector3, "n": Vector3, "node": Node3D}
 var metro: Node3D = null      # metro bekati (metro_station.gd), faqat ichkarida
 var metro_idx := 0            # qaysi bekatga kiryapmiz (city.metro indeksi)
+var _close_st := 0            # yopilish: 0 yo'q, 1 ogohlantirildi, 2 chiroq o'chdi (chiqarilmoqda)
+var _close_t := 0.0
 
 ## Kirish rangi va peshlavha rangi (har joyning o'z ko'rinishi).
 const ENT_STYLE := {
@@ -248,6 +250,7 @@ func _do_enter(id: String) -> void:
 	cinema_screens.clear()
 	doc_rooms.clear()
 	police_office = {}
+	_close_st = 0
 	flow = ServiceFlows.new(self) if ServiceFlows.handles(id) else null
 	_build(id)
 	if flow:
@@ -425,6 +428,33 @@ func _sl_process(delta: float) -> void:
 		return
 	if inside == "dxm":
 		_dxm_tick(delta)
+	_close_tick(delta)
+
+## Yopilish vaqti: 15 daqiqa oldin ogohlantirish, keyin chiroqlar o'chadi va xodim kuzatib qo'yadi.
+func _close_tick(delta: float) -> void:
+	if inside == "" or inside == "home" or _busy or room == null:
+		return
+	var h1: float = float(ROOMS[inside]["h"][1])
+	if float(ROOMS[inside]["h"][0]) <= 0.0 and h1 >= 24.0:
+		return
+	if _close_st == 0 and is_open(inside) and float(main.state.hour) >= h1 - 0.25:
+		_close_st = 1
+		main.hud.toast("15 daqiqadan keyin yopiladi", Color(1, 0.75, 0.35))
+	elif _close_st < 2 and not is_open(inside) and not lock:
+		_close_st = 2
+		_close_t = 5.0
+		_close_panel()
+		for l in room.find_children("*", "Light3D", true, false):
+			create_tween().tween_property(l, "light_energy", (l as Light3D).light_energy * 0.12, 1.2)
+		if main.snd != null:
+			main.snd.play("ui_back", -8.0)
+		main.hud.toast("Yopildik! Chiroqlar o'chdi, ertaga %02d:00 da kutamiz" % int(ROOMS[inside]["h"][0]), Color(1, 0.6, 0.3))
+	elif _close_st == 2:
+		_close_t -= delta
+		if _close_t <= 0.0:
+			_close_st = 3
+			_busy = true
+			_fade(func(): _do_leave())
 
 func _unhandled_input(e: InputEvent) -> void:
 	if panel_open and e.is_action_pressed("menu"):
@@ -1576,6 +1606,10 @@ func _dxm_pay() -> void:
 		main.story.say([["Xodima", "To'lov qabul qilindi, kvitansiya chiqdi. Endi kameraga qarang: suratga olamiz."],
 			["Xodima", "Ko'zoynak yo'q, bosh kiyim yo'q, jilmaymang. Tayyormisiz?"]], take_photo))
 
+## Kassa cheki telefonga SMS bo'lib keladi (naqd bozor/tandirda chek yo'q, real hayotdagidek).
+func _receipt(what: String, sum: int) -> void:
+	main.state.message(title(inside) if inside != "" else "Kassa", "Chek: %s — %s so'm. Rahmat!" % [what, UI.fmt(sum)])
+
 ## Umumiy to'lov paneli: karta yoki naqd. on_ok to'lov o'tganda chaqiriladi.
 func _pay_panel(head: String, sum: int, reason: String, on_ok: Callable) -> void:
 	var vb := _open_panel(head, 560, 400)
@@ -1593,6 +1627,8 @@ func _pay_panel(head: String, sum: int, reason: String, on_ok: Callable) -> void
 			main.state.add_money(-sum, reason)
 			Sound.ui("cash", -6.0)
 			main.hud.toast(("Karta: " if hw.begins_with("Bank") else "Naqd: ") + "%s so'm to'landi" % UI.fmt(sum), UI.NEON)
+			if _paid_card:
+				_receipt(reason, sum)
 			_close_panel()
 			on_ok.call(), 18))
 	vb.add_child(UI.btn("Keyinroq (Esc)", _close_panel, 16))
@@ -2728,8 +2764,10 @@ func pay_bill(tip: int) -> void:
 		st.energy = maxf(0.0, float(st.energy) - 15.0)
 		st.hunger = minf(100.0, float(st.hunger) + float(it[2]))
 		main.hud.toast("Pul yetmadi: bir soat idish yuvib berdingiz", Color(1, 0.7, 0.35))
-	elif service + tip > 0:
-		st.add_money(-(service + tip), "Xizmat haqi va choychaqa")
+	else:
+		if service + tip > 0:
+			st.add_money(-(service + tip), "Xizmat haqi va choychaqa")
+		_receipt("%s + xizmat%s" % [it[0], " + choychaqa" if tip > 0 else ""], price + service + tip)
 	Sound.ui("cash", -6.0)
 	_say("Ofitsiant", "Rahmat! Yana keling." if tip == 0 else "Katta rahmat, aka! Yana keling!")
 	_clear_plate()
@@ -2772,6 +2810,7 @@ func counter_order(it: Array) -> void:
 	main.state.add_money(-price, String(it[0]))
 	Sound.ui("cash", -6.0)
 	var no := 10 + _rng.randi() % 80
+	_receipt("%s (buyurtma %d)" % [it[0], no], price)
 	cafe = {"stage": "cooking", "dish": it, "no": no, "paid": true}
 	main._capture_mouse()
 	_say("Kassir", "Buyurtma #%d. Ekranni kuzating." % no)
