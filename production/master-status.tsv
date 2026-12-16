@@ -118,7 +118,7 @@
 1227	qisman	teri rangi, soqol; yangi yuzlar Firdavs kompyuteri orqali (davom et)
 1228	qisman	bolalar, keksalar sekin yurishi, bo'y/gavda; alohida yurish uslublari keyin
 1229	qisman	kiyim rang/tint, ish kiyimi, fasl kiyimi
-1230	qisman	do'ppi, chopon, belbog', ro'mol naqshlari; ayollar atlas/adras ko'ylagi qoldi
+1230	bajarildi	do'ppi, chopon, belbog', ro'mol naqshlari, ayollar atlas/adras ko'ylagi (abr naqsh, oyoqqa bog'langan etak)
 1231	bajarildi	people PR (qishki telpak, fasl bo'yicha model)
 1232	bajarildi	PR 95 (farrosh, quruvchi, kuryer)
 1233	qisman	do'ppi, ro'mol, telpak, kepka; yangi sochlar kompyuter orqali
@@ -150,8 +150,15 @@
 349	bajarildi	PR 89: bog'cha ayvoni, qumdon, arg'imchoq
 350	qisman	PR 105: poliklinika kirishi (ayvon, pandus, xoch); alohida bino yo'q
 351	bajarildi	PR 107: mahalla idorasi kirishi, nom taxtasi, bayroq
-352	bajarildi	PR 110: o'z masjid modeli, tumandagi 6 ta o'rtacha masjid
+352	bajarildi	PR 110+116: mahalla masjidi (6) va katta jome masjid modeli
 353	bajarildi	PR 110: guzar choyxonasi (so'ri, samovar, qozon), 12 ta
+354	bajarildi	PR 116: gumbazli hammom, mo'ri, peshtoq
+355	bajarildi	PR 116+117: novvoyxona, tandir og'zi ko'chaga (4 ta, trotuarga chiqmaydi)
+356	bajarildi	PR 117: qassobxona peshtaxtasi (vitrina, ilgaklar, kunda, soyabon)
+357	qisman	PR 117: avto ustaxona (ochiq eshik, ko'targich, verstak), 5 ta; ko'tarilgan mashina yo'q
+358	bajarildi	PR 117: o'z garajlar qatori (temir/g'isht, 8 rangli eshik, qulf, zang, ba'zisi ochiq), eshiklar yo'l tomonga
+359	qisman	PR 117: 3 ta haqiqiy qurilish joyida (OSM) to'siqli maydon: beton karkas, minorali kran, vagon, qum; ishchilar yo'q
+368	bajarildi	PR 117: ustaxona oldida shina uyumlari va ustundagi shina belgisi
 1051	bajarildi	PR (notekis yo'lda kuzov silkinishi: tosh yo'l, tuproq, chuqurlar)
 1052	bajarildi	PR (taksi yo'lovchi 75 kg, yuk 600 kg: tezlanish/tormoz/og'ish)
 1064	bajarildi	tekshirildi: model y=0, og'ish 5 darajagacha cheklangan, ag'darilmaydi
@@ -220,6 +227,23 @@
 1163	qisman	ANI: O_AravaItar (M_BagWalk ustida) + prop arava (ikki g'ildirakli bozor aravasi); bozor aravakashiga ulash qoldi
 1156	qisman	ANI: O_PoyabzalYech (oyoq bilan tovonni bosib yechish, oyoq IK); masjid/uy eshigiga ulash qoldi
 118	bajarildi	PR yollar-10: chorraha va ko'cha asfalti bir xil yoshga silliq o'tadi, chorraha o'rtasidagi dog'lar yumshatildi
+383	bajarildi	bldkit p5/p9 m_stair: zinapoya oynasi qavatlar o'rtasida, kechasi yonadi
+388	bajarildi	bldkit: derazalar har xil vaqtda yonadi, TV ko'kish miltillashi
+393	bajarildi	PR 51: hovli uylari va g'isht binolarda yomg'ir izlari (wear)
+394	bajarildi	bldkit: konditsioner tomchi dog'lari
+395	bajarildi	bldkit: birinchi qavat derazalarida temir panjara
+396	qisman	bldkit: deraza tokchasida gul tuvaklar (mushuk yo'q)
+402	qisman	bldkit wash0-2: balkon va deraza oldida kir (hovlida hali yo'q)
+404	qisman	PR 37: hovlida narvon (belkurak yo'q)
+456	qisman	PR 110: guzar choyxonalari (12 ta), chinor ostida emas
+464	qisman	PR 51/110: houses.tile_uv uy va masjidlarda 4 m bo'lib to'shaladi
+466	bajarildi	PR 48: Hazrati Imom, Baroqxon, Muyi Muborak, Tillashayx, Qaffol Shoshiy o'z 3D modellari
+470	qisman	PR 17: Ko'kaldosh tashqi 3D modeli (ichkariga kirish yo'q)
+472	qisman	PR 30: Chorsu gumbazi o'z modeli (rastalar yo'q)
+474	qisman	lm_hovendi o'z modeli (qabrlar, chinor yo'q)
+475	bajarildi	lm_yunusxon o'z modeli, haqiqiy OSM izida
+476	bajarildi	lm_kaldirgochbiy o'z modeli, piramida gumbaz
+477	bajarildi	lm_taxtapul o'z modeli
 1215	bajarildi	ANI: O_Muhr DXM da (v0.9.62+); o'yinga ulangan (v0.9.62-v0.9.64)
 1195	bajarildi	ANI: O_Tarozi Chorsu sotuvchilarida; o'yinga ulangan (v0.9.62-v0.9.64)
 1196	bajarildi	ANI: O_Ziravor + scoop Chorsu ziravorchilarida; o'yinga ulangan (v0.9.62-v0.9.64)
@@ -244,7 +268,6 @@
 945	bajarildi	v0.9.24: bekat nomi devorda
 950	qisman	v0.9.24: yigit keksaga joy beradi (sahna); obro' bali yo'q
 1246	bajarildi	v0.9.6+v0.9.63: o'tirish, ofitsiant chaqirish, buyurtma, patnisda olib kelish, hisob
-1261	qisman	v0.9.58: so'rida o'tirish anims; shaxmat yo'q
 1305	bajarildi	shayx_rooms SEEDS hovendi + place_entrances real fasadda
 1474	bajarildi	v0.9.57: avtobusda kelish -> Taxtapul
 1590	bajarildi	uyda kir yuvish (mashina/qo'lda) + v0.9.64 hovlida kir yoyish
@@ -289,3 +312,8 @@
 1209	qisman	O_Gildirak + balon kalit: tiz cho'kib gaykani burash; ustaxonaga ulash kerak
 1222	qisman	author_clips yetish yordami: nishon oldinda-pastda bo'lsa gavda o'zi egiladi (Qassob, Supur, Kapot va b. endi tegadi)
 1214	bajarildi	M_Type DXM, metro, bank, politsiya, ofis xodimlarida o'ynaydi
+1261	bajarildi	v0.9.66: keksalar tik turib suhbat (O_Suhbat), so'rida shaxmat o'yini, mehmon poyabzal yechib chiqadi
+1248	bajarildi	v0.9.66: zalda mangal sixlarida go'sht/dumba, mangalchi, tutun + so'rgich; buyurtma va ofitsiant kutish bor
+1251	bajarildi	v0.9.66: pochta: ID tekshiruv, qadoqlash stoli, tarozi, manzil+narx, karta to'lov, trek SMS; onadan javob posilka (pochtachi javondan oladi); kommunal to'lov kassada
+1252	bajarildi	v0.9.66: kasalxona: qabulxonada ID bilan ro'yxat, navbat tablosi chaqiradi, xonadagi bemor stuli, shifokor ko'rigi, retsept SMS, dorixona oynasida karta to'lov
+1253	bajarildi	v0.9.66: militsiya: ariza (3 mavzu) tergovchi xonasida yoziladi, muhr, raqam SMS; jarimalar kassada karta bilan; jarima maydonchasi ruxsatnomasi guvohnoma bilan; pora yo'q

@@ -246,6 +246,8 @@ func _do_enter(id: String) -> void:
 	cafe.clear()
 	queue.clear()
 	cinema_screens.clear()
+	doc_rooms.clear()
+	police_office = {}
 	flow = ServiceFlows.new(self) if ServiceFlows.handles(id) else null
 	_build(id)
 	if flow:
@@ -940,6 +942,8 @@ func _cinema_start(s: Dictionary) -> void:
 
 # ---------- navbat (kassa, tandir): oldingizdagi xaridorlar birma-bir xizmat olib ketadi ----------
 
+var doc_rooms: Array = []
+var police_office := {}    # tergovchi xonasi: {npc, chair} (ariza berish, service_flows)   # kasalxona shifokor xonalari: [{npc, chair}] (1-xona terapevt, 2-xona jarroh)
 var cinema_screens: Array = []   # [{light, label, pos, yaw}] kino zallari ekrani
 var ticket := {}                   # kinoga chipta: {film, price}
 var queue: Array = []        # [{node, pos}] oldinda turganlar, birinchisi kassada
@@ -1989,9 +1993,21 @@ func _build_food(id: String, w: float, d: float) -> void:
 		"kabob":
 			_box(Vector3(2.2, 0.85, 0.5), Vector3(cx, 0.425, d - 0.7), _m(Color(0.2, 0.2, 0.22), 0.5, 0.6))
 			_box(Vector3(2.0, 0.04, 0.4), Vector3(cx, 0.86, d - 0.7), _m(Color(1.0, 0.35, 0.08), 0.6, 0.0, "", 1.0, 3.0), false)
+			# sixlar: po'lat six, ustida go'sht va dumba bo'laklari navbatma-navbat
+			var meat := _m(Color(0.42, 0.2, 0.1), 0.75)
+			var fat := _m(Color(0.88, 0.8, 0.62), 0.6)
+			var steel_s := _m(Color(0.7, 0.7, 0.72), 0.3, 0.9)
 			for i in 6:
-				_box(Vector3(0.03, 0.03, 0.5), Vector3(cx - 0.8 + float(i) * 0.32, 0.92, d - 0.7), _m(Color(0.45, 0.22, 0.1), 0.7), false)
+				var sx := cx - 0.8 + float(i) * 0.32
+				_box(Vector3(0.008, 0.008, 0.62), Vector3(sx, 0.92, d - 0.7), steel_s, false)
+				for j in 5:
+					_box(Vector3(0.045, 0.04, 0.05), Vector3(sx, 0.925, d - 0.86 + float(j) * 0.075), fat if j % 2 == 1 else meat, false)
 			_light(Vector3(cx, 1.2, d - 0.7), 0.8, 4.0, Color(1.0, 0.5, 0.2))
+			# mangal tutuni (kulrang) va ustidagi tutun so'rgich
+			_steam(Vector3(cx - 0.5, 1.0, d - 0.7), 28, Color(0.5, 0.5, 0.53, 0.55))
+			_steam(Vector3(cx + 0.5, 1.0, d - 0.7), 28, Color(0.5, 0.5, 0.53, 0.55))
+			_box(Vector3(2.4, 0.5, 0.7), Vector3(cx, 2.7, d - 0.65), _m(Color(0.6, 0.6, 0.62), 0.35, 0.8), false)
+			_npc(Vector3(cx, 0, d - 0.2), PI, "M_Work", "", Color(0.96, 0.96, 0.95))
 		"somsa":
 			_tandir(Vector3(-w / 2.0 + 1.3, 0, d - 1.4))
 			_tandir(Vector3(-w / 2.0 + 3.0, 0, d - 1.1))
@@ -2499,6 +2515,10 @@ func sit(s: Dictionary) -> void:
 		return
 	if String(s["kind"]) == "cinema":
 		_cinema_start(s)
+	if String(s["kind"]) == "patient" and flow:
+		flow.patient_sat(s)
+	if String(s["kind"]) == "witness" and flow:
+		flow.witness_sat(s)
 		return
 	if inside in ["choyxona", "osh", "kabob"] and cafe.get("stage", "") == "":
 		_call_waiter()
@@ -2947,6 +2967,8 @@ func _talk(id: String) -> void:
 		_service(id)
 
 func _talk_label(id: String, who: String) -> String:
+	if flow and String(flow.svc.get("stage", "")) in ["pack", "weigh"]:
+		return ""   # pochta: qadoqlash/tarozi nuqtasi o'z yozuvini ko'rsatadi
 	if flow and String(flow.svc.get("stage", "")) == "pay":
 		return "E: Kassada to'lash"
 	return "E: %s bilan gaplashish" % who
@@ -3406,13 +3428,19 @@ func _furnish(id: String, kind: String, mode: String, deep: float, z0: float, z1
 			_box(Vector3(0.25, 0.02, 0.45), desk + Vector3(-float(_ax["sx"]) * 0.1, 0.78, -0.2), _m(Color(0.15, 0.15, 0.16), 0.4), false)
 			var ch := desk + Vector3(-float(_ax["sx"]) * 0.75, 0, 0)
 			_chair(ch, _yaw_in(), Color(0.15, 0.15, 0.17))
+			var tn: Node3D = null
 			if staff:
-				_npc(ch + Vector3(0, -0.03, 0), _yaw_in(), "M_Type", "", Color(0.2, 0.3, 0.5) if id != "police" else Color(0.22, 0.3, 0.45))
+				tn = _npc(ch + Vector3(0, -0.03, 0), _yaw_in(), "M_Type", "", Color(0.2, 0.3, 0.5) if id != "police" else Color(0.22, 0.3, 0.45))
 			# shkaf va papkalar, mehmon stuli
 			_box(Vector3(0.45, 2.0, 1.2), _P(deep - 0.25, 1.0, z0 + 0.75), wood)
 			for k in 12:
 				_box(Vector3(0.3, 0.3, 0.07), _P(deep - 0.28, 0.4 + float(k / 6) * 0.5 + 0.5, z0 + 0.3 + float(k % 6) * 0.15), _m(CLOTH[k % CLOTH.size()], 0.7), false)
-			_chair(_P(deep - 2.2, 0, zc + 0.4), _yaw_out() + PI, Color(0.3, 0.3, 0.32))
+			# mehmon stuli: stolning yon uchida, xodimga qarab (yonma-yon emas)
+			var gp := desk + Vector3(0, 0, 1.15)
+			var gyaw := atan2(ch.x - gp.x, ch.z - gp.z)
+			var gch := _chair(gp, gyaw, Color(0.3, 0.3, 0.32), Vector3.INF, "witness" if id == "police" else "chair")
+			if id == "police" and tn != null:
+				police_office = {"npc": tn, "chair": gch}
 			_plant(_P(0.5, 0, z1 - 0.5))
 			if kind == "print":
 				_box(Vector3(0.8, 0.6, 0.6), _P(0.9, 0.5, z0 + 0.6), _m(Color(0.85, 0.85, 0.87), 0.4))
@@ -3475,6 +3503,7 @@ func _furnish(id: String, kind: String, mode: String, deep: float, z0: float, z1
 				for k in int((ln - 1.6) / 0.25):
 					_box(Vector3(0.6, 0.025, 0.025), _P(deep - 0.4, 1.0, z0 + 0.8 + float(k) * 0.25), _m(Color(0.45, 0.22, 0.1), 0.7), false)
 				_box(Vector3(0.9, 0.6, ln - 1.0), _P(deep - 0.45, 2.6, zc), steel, false)
+				_steam(_P(deep - 0.4, 1.1, zc), 20, Color(0.5, 0.5, 0.53, 0.55))
 			else:
 				for k in 2:
 					_box(Vector3(0.6, 0.12, 0.5), _P(deep - 0.4, 0.96, zc - 0.6 + float(k) * 1.2), _m(Color(0.85, 0.6, 0.15), 0.3), false)
@@ -3544,7 +3573,10 @@ func _furnish(id: String, kind: String, mode: String, deep: float, z0: float, z1
 			_box(Vector3(0.05, 0.3, 0.45), desk + Vector3(float(_ax["sx"]) * 0.25, 0.98, 0), _m(Color(0.08, 0.08, 0.09), 0.3), false)
 			var ch := desk + Vector3(-float(_ax["sx"]) * 0.7, 0, 0)
 			_chair(ch, _yaw_in(), Color(0.95, 0.95, 0.95))
-			_npc(ch + Vector3(0, -0.03, 0), _yaw_in(), "M_Type", "", Color(0.93, 0.95, 0.96))
+			var dn := _npc(ch + Vector3(0, -0.03, 0), _yaw_in(), "M_Type", "", Color(0.93, 0.95, 0.96))
+			# bemor stuli: stolning yo'lak tomonida, shifokorga qarab (kasalxona jarayoni, service_flows)
+			var pc := desk + Vector3(0, 0, 1.0)
+			doc_rooms.append({"npc": dn, "chair": _chair(pc, PI, Color(0.3, 0.6, 0.62), Vector3.INF, "patient")})
 			# kushetka, parda, ko'z jadvali, qo'l yuvgich
 			_box(Vector3(0.7, 0.6, 1.8), _P(deep - 0.5, 0.3, z1 - 1.0), _m(Color(0.6, 0.8, 0.85), 0.6))
 			_box(Vector3(0.5, 0.1, 0.35), _P(deep - 0.5, 0.65, z1 - 0.3), white, false)
@@ -3719,7 +3751,7 @@ func _corridor_details(sx: float, u_c0: float, d: float, door_z: float) -> void:
 	_box(Vector3(1.2, 0.004, 1.6), Vector3(sx * (u_c0 + 0.9), 0.003, mz + 0.4), _m(Color(0.7, 0.75, 0.8, 0.25), 0.02, 0.2), false)
 
 ## Qozon va tandir ustida bug'.
-func _steam(pos: Vector3, amount := 18) -> void:
+func _steam(pos: Vector3, amount := 18, tint := Color(1, 1, 1, 0.22)) -> void:
 	if main.settings and int(main.settings.data.get("quality", 2)) < 1:
 		return
 	var pt := GPUParticles3D.new()
@@ -3751,7 +3783,7 @@ func _steam(pos: Vector3, amount := 18) -> void:
 	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	sm.vertex_color_use_as_albedo = true
-	sm.albedo_color = Color(1, 1, 1, 0.22)
+	sm.albedo_color = tint
 	var g := Gradient.new()
 	g.set_color(0, Color(1, 1, 1, 1))
 	g.set_color(1, Color(1, 1, 1, 0))

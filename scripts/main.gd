@@ -6029,6 +6029,88 @@ func _inter_test() -> void:
 	print("INTERTEST kino screens=", interiors.cinema_screens.size(), " no_ticket_refused=", no_ticket, " watched=", int(state.stats.get("kino", 0)) - k0, " seated=", interiors.seated)
 	ok = ok and no_ticket and int(state.stats.get("kino", 0)) == k0 + 1 and not interiors.seated
 	interiors.leave_now()
+	# pochta: qadoqlash -> tarozi -> manzil -> to'lov -> trek SMS; 3 kundan keyin onadan posilka olish
+	_place_on_foot(city.poi_nodes.get("post", door) + Vector3(2, 0.3, 0))
+	state.hour = 11.0
+	var pas0: bool = state.passport
+	state.passport = true
+	interiors.enter("post")
+	var pf = interiors.flow
+	var ps0: int = int(state.stats.get("posts_sent", 0))
+	var fr0: int = int(state.fridge)
+	pf.svc["stage"] = "pack"
+	await pf._post_pack()
+	var st_w: String = pf.svc.get("stage", "")
+	await pf._post_weigh()
+	interiors._close_panel()
+	pf.svc["stage"] = "pay"
+	pf.svc["city"] = "Samarqand"
+	pf.svc["price"] = 30000
+	pf._post_talk()
+	for i in 60:
+		if int(state.stats.get("posts_sent", 0)) > ps0:
+			break
+		await get_tree().create_timer(0.05).timeout
+	var due: int = int(state.stats.get("parcel_due", 0))
+	state.day = due
+	pf._post_receive()
+	for i in 200:
+		if int(state.fridge) > fr0:
+			break
+		await get_tree().create_timer(0.05).timeout
+	print("INTERTEST post weigh_stage=", st_w, " sent=", int(state.stats.get("posts_sent", 0)) - ps0, " due_ok=", due > 0, " got=", int(state.fridge) - fr0, " lock=", interiors.lock)
+	ok = ok and st_w == "weigh" and int(state.stats.get("posts_sent", 0)) == ps0 + 1 and int(state.fridge) == fr0 + 2 and not interiors.lock
+	interiors.leave_now()
+	# kasalxona: ro'yxat -> tablo -> 1-xona bemor stuli -> ko'rik -> retsept -> dorixona
+	_place_on_foot(city.poi_nodes.get("hospital", door) + Vector3(2, 0.3, 0))
+	state.hour = 10.0
+	interiors.enter("hospital")
+	var hf = interiors.flow
+	var sick0: int = int(state.sick)
+	state.sick = 1
+	await hf._hosp_register("cold")
+	var h_call: String = hf.svc.get("stage", "")
+	if interiors.doc_rooms.size() > 0:
+		interiors.sit(interiors.doc_rooms[0]["chair"])
+	for i in 100:
+		if hf.svc.get("stage", "") == "pharm":
+			break
+		await get_tree().create_timer(0.05).timeout
+	var h_rx: String = hf.svc.get("stage", "")
+	hf._hosp_pharm()
+	for i in 60:
+		if int(state.sick) == 0:
+			break
+		await get_tree().create_timer(0.05).timeout
+	print("INTERTEST hospital docs=", interiors.doc_rooms.size(), " called=", h_call, " rx=", h_rx, " cured=", int(state.sick) == 0, " seated=", interiors.seated)
+	ok = ok and h_call == "call" and h_rx == "pharm" and int(state.sick) == 0 and not interiors.seated
+	state.sick = sick0
+	interiors.leave_now()
+	# militsiya: ariza -> tergovchi xonasi -> yozish, muhr -> raqam SMS; jarimalarni kassada to'lash
+	_place_on_foot(city.poi_nodes.get("police", door) + Vector3(2, 0.3, 0))
+	interiors.enter("police")
+	var plf = interiors.flow
+	var rp0: int = int(state.stats.get("reports", 0))
+	plf.svc = {"id": "police", "stage": "report", "rep": plf.REPORTS[0]}
+	if not interiors.police_office.is_empty():
+		interiors.sit(interiors.police_office["chair"])
+	for i in 100:
+		if int(state.stats.get("reports", 0)) > rp0:
+			break
+		await get_tree().create_timer(0.05).timeout
+	var un0: Array = state.unpaid.duplicate(true)
+	state.unpaid = [{"text": "Tezlik", "sum": 100000, "due": state.day + 5}]
+	var mo0: int = int(state.money)
+	plf._pay("Leytenant", econ.fines_total(), "IIB: jarima", "test", func(): state.unpaid.clear())
+	for i in 60:
+		if state.unpaid.is_empty():
+			break
+		await get_tree().create_timer(0.05).timeout
+	print("INTERTEST police office=", not interiors.police_office.is_empty(), " report=", int(state.stats.get("reports", 0)) - rp0, " fines_paid=", state.unpaid.is_empty(), " money-=", mo0 - int(state.money), " seated=", interiors.seated)
+	ok = ok and int(state.stats.get("reports", 0)) == rp0 + 1 and state.unpaid.is_empty() and not interiors.seated
+	state.unpaid = un0
+	state.passport = pas0
+	interiors.leave_now()
 	# ish vaqti
 	state.hour = 22.0
 	var d0: int = state.day
@@ -6055,6 +6137,68 @@ func _inter_test() -> void:
 	print("INTERTEST RESULT ", "OK" if ok else "FAIL")
 
 ## Sartarosh, kiyim do'koni, sport zal: qadamma-qadam jarayon (service_flows.gd), to'lov kassada, chek SMS.
+## Pochta/kasalxona/militsiya jarayoni o'rtasidan rasm: tarozida quti, shifokor ko'rigi, tergovchiga ariza.
+func _flow_shot(id: String) -> void:
+	var fl = interiors.flow
+	if fl == null:
+		return
+	var pas0: bool = state.passport
+	state.passport = true
+	interiors.instant = false
+	var a := Vector3.ZERO
+	var b := Vector3.ZERO
+	match id:
+		"post":
+			fl.svc = {"id": "post", "stage": "weigh", "kg": 2.35}
+			Humanoid.prop(foot.model, "box", true)
+			var cz := float(interiors.ROOMS["post"]["d"]) - 2.2
+			foot.position = interiors.origin + Vector3(1.4, 0.05, cz - 0.9)
+			foot.facing = 0.0
+			foot.model.rotation.y = 0.0
+			fl._scale_lbl.text = "2.35 kg"
+			a = foot.position
+			b = interiors.origin + Vector3(0.0, 0.0, cz + 0.7)
+		"hospital":
+			fl.svc = {"id": "hospital", "stage": "call", "kind": "cold", "ticket": "A-14", "room": "1-xona"}
+			state.sick = 1
+			var ch: Dictionary = interiors.doc_rooms[0]["chair"]
+			interiors.sit(ch)
+			a = ch["p"]
+			b = (interiors.doc_rooms[0]["npc"] as Node3D).global_position
+		"police":
+			fl.svc = {"id": "police", "stage": "report", "rep": fl.REPORTS[0]}
+			var ch: Dictionary = interiors.police_office["chair"]
+			interiors.sit(ch)
+			a = ch["p"]
+			b = (interiors.police_office["npc"] as Node3D).global_position
+	await get_tree().create_timer(3.2).timeout
+	var mid := (a + b) * 0.5
+	var dir := (b - a)
+	dir.y = 0.0
+	dir = dir.normalized()
+	var perp := dir.cross(Vector3.UP)
+	free_cam = true
+	# xodim yelkasi ortidan o'yinchiga qarab
+	cam.global_position = b + dir * 0.85 + perp * 0.45 + Vector3(0, 1.6, 0)
+	cam.look_at(mid - dir * 0.3 + Vector3(0, 0.85, 0), Vector3.UP)
+	if id == "post":
+		cam.global_position = mid + perp * 1.25 - dir * 0.4 + Vector3(0, 1.55, 0)
+		cam.look_at(mid + Vector3(0, 0.9, 0), Vector3.UP)
+	cam.reset_physics_interpolation()
+	for i in 10:
+		await get_tree().process_frame
+	await _shot("/tmp/inter_%s_jarayon.png" % id)
+	for i in 120:
+		if not interiors.seated:
+			break
+		await get_tree().create_timer(0.1).timeout
+	interiors.stand()
+	Humanoid.prop(foot.model, "", false)
+	interiors.instant = true
+	state.passport = pas0
+	state.sick = 0
+	free_cam = false
+
 func _flow_test() -> bool:
 	var HeroS = preload("res://scripts/hero.gd")
 	var hero0: Dictionary = state.hero
@@ -6186,6 +6330,8 @@ func _inter_shots() -> void:
 		for i in 12:
 			await get_tree().process_frame
 		await _shot("/tmp/inter_%s_b.png" % id)
+		if id in ["hospital", "police", "post"]:
+			await _flow_shot(id)
 		if pv and id == "tuning":
 			# ko'targich ko'tariladi, ta'mir: vaqt o'tadi, holat 100, SMS (car_places.gd)
 			state.health[state.car] = 60.0

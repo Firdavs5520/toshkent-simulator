@@ -120,11 +120,16 @@ var _porter: Node3D
 var _cart: Node3D
 var _pa := 0.0
 var _pshout := 0.0
+var _own_cart := false   # ANI O_AravaItar + "arava" prop: qo'l dastada, arava skeletga bog'liq
 func _make_porter() -> void:
 	var lk: Array = Humanoid.random_look(_rng)
 	_porter = Humanoid.build(lk[0], lk[1], lk[2], lk[3], lk[4])
 	add_child(_porter)
 	Humanoid.play(_porter, "Walk")
+	if Humanoid.has_anim(_porter, "O_AravaItar"):
+		_own_cart = true
+		Humanoid.play(_porter, "O_AravaItar")
+		Humanoid.prop(_porter, "arava", true)
 	_cart = Node3D.new()
 	add_child(_cart)
 	var steel := StandardMaterial3D.new()
@@ -161,7 +166,7 @@ func _porter_step(delta: float, pp: Vector3) -> void:
 			_cart.visible = false
 		return
 	_porter.visible = true
-	_cart.visible = true
+	_cart.visible = not _own_cart
 	_pa = wrapf(_pa + delta * 1.2 / 60.0, -PI, PI)
 	var a := _pa
 	var p := C + Vector3(cos(a) * 60.5, 0, sin(a) * 60.5)
