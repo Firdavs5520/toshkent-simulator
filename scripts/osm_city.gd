@@ -137,9 +137,10 @@ func build() -> void:
 	await _yield()
 	if layers >= 3:
 		_place_landmarks()
-	_campus_plan()
-	_clinic_plan()
-	_qurilish_plan()
+	if layers >= 3:   # faqat bino qatlamlari uchun (darvoza, klinika, qurilish joylari)
+		_campus_plan()
+		_clinic_plan()
+		_qurilish_plan()
 	landmarks = preload("res://scripts/osm_landmarks.gd").new()
 	if layers >= 3:
 		landmarks.build(self)
@@ -157,7 +158,7 @@ func build() -> void:
 	_lamps_init()
 	_load_models()
 	await _yield()
-	if not "--kitoff" in OS.get_cmdline_user_args():
+	if layers >= 3 and not "--kitoff" in OS.get_cmdline_user_args():
 		kit.load_kits()
 		await _yield()
 	build_map_texture()
