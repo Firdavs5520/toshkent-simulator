@@ -19,8 +19,13 @@ BASE="https://raw.githubusercontent.com/$REPO/updates"
 PARTS=$(cd "$TMP" && ls part_* | sed "s#^#\"$BASE/#; s#\$#\"#" | paste -sd, -)
 URL=""
 if [ "$SIZE" -lt 95000000 ]; then URL="$BASE/ToshkentSimulator.zip"; else rm "$TMP/ToshkentSimulator.zip"; fi
+# Yamoq: oldingi chiqarilgan exe ga nisbatan faqat o'zgargan bo'laklar (v0.9.71+ updater).
+# Oldingi exe keshda turadi; bo'lmasa yamoq bo'sh bo'lmaydi (hamma bo'lak blobda), to'liq zip baribir bor.
+CACHE=${UPDATE_CACHE:-/mnt/project-files/toshkent-simulator/build-cache/published.exe}
+PATCH=$(python3 tools/update_patch.py build/ToshkentSimulator.exe "$CACHE" "$TMP" "$BASE")
+PATCH=${PATCH#\{}; PATCH=${PATCH%\}}
 cat > "$TMP/latest.json" <<J
-{"version": "$VER", "url": "$URL", "parts": [$PARTS], "size": $SIZE, "exe_sha256": "$SHA", "date": "$(date -u +%F)"}
+{"version": "$VER", "url": "$URL", "parts": [$PARTS], "part_size": 41943040, "size": $SIZE, "exe_sha256": "$SHA", "exe_size": $(stat -c %s build/ToshkentSimulator.exe), $PATCH, "date": "$(date -u +%F)"}
 J
 REMOTE=$(git remote get-url origin)
 cd "$TMP"
@@ -28,4 +33,5 @@ git init -q -b updates
 git add -A
 git -c user.name="Toshkent Simulator" -c user.email="noreply@users.noreply.github.com" commit -q -m "update: v$VER"
 git push -q -f "$REMOTE" updates
+mkdir -p "$(dirname "$CACHE")" && cp "$OLDPWD/build/ToshkentSimulator.exe" "$CACHE.tmp" && mv "$CACHE.tmp" "$CACHE"
 echo "Chiqarildi: v$VER ($SIZE bayt)"
