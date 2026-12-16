@@ -2482,7 +2482,7 @@ func _camera(delta: float) -> void:
 		var ci := bsr.riding.find_child("cam_inside", true, false) as Node3D
 		if ci != null:
 			cam.global_transform = ci.global_transform
-			cam.rotate_object_local(Vector3.UP, _in_yaw)
+			cam.rotate_object_local(Vector3.UP, PI + _in_yaw)   # cam_inside orqaga qaragan: yo'lovchi oldinga qaraydi
 			cam.rotate_object_local(Vector3.RIGHT, _in_pitch)
 			cam.fov = 70.0
 			return
@@ -4144,6 +4144,10 @@ func _bus_test() -> void:
 		cam.look_at(door.global_position + Vector3(0, 1.0, 0), Vector3.UP)
 		await get_tree().create_timer(0.3).timeout
 		await _shot("/tmp/bus_1_bekat.png")
+	var pax := 0
+	for sn in bus.find_children("seat_*", "", true, false):
+		pax += sn.get_child_count()
+	print("BUSTEST pax ", pax, " seats ", bus.find_children("seat_*", "", true, false).size(), " names ", bus.find_children("seat*", "", true, false).slice(0, 3).map(func(x): return x.name))
 	print("BUSTEST door prompt: ", transport.prompt(foot.global_position))
 	var m0 := int(state.money)
 	print("BUSTEST board ", transport.interact(), " riding=", bs.riding != null, " pay_due ", transport._rb_pay, " prompt: ", transport.prompt(foot.global_position))
@@ -4153,6 +4157,13 @@ func _bus_test() -> void:
 		free_cam = false
 		await get_tree().create_timer(1.5).timeout
 		await _shot("/tmp/bus_2_ichida.png")
+		free_cam = true
+		var ci := bus.find_child("cam_inside", true, false) as Node3D
+		cam.global_transform = ci.global_transform
+		cam.rotate_object_local(Vector3.UP, -0.6)
+		await get_tree().create_timer(0.3).timeout
+		await _shot("/tmp/bus_2b_orqa.png")
+		free_cam = false
 	Engine.time_scale = 4.0
 	var alighted := [false, ""]
 	bs.player_alighted.connect(func(_p, nm): alighted[0] = true; alighted[1] = nm)
