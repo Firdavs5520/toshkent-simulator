@@ -308,7 +308,7 @@ func clips() -> Array:
 			{"t": 1.1, "r": Vector3(-0.08, 1.24, 0.26), "rdir": Vector3(0.6, 0.7, 0.2), "rn": Vector3(0, 0.2, -1), "lean": 0.0, "hpitch": 26.0},
 			{"t": 2.0, "rw": 1.0, "r": Vector3(-0.08, 1.24, 0.26), "hpitch": 25.0},
 			{"t": 2.6, "rw": 0.0, "r": rest_r, "rdir": down, "rn": Vector3(1, 0, 0), "hpitch": 0.0}]},
-	] + sit_clips() + greet_clips() + daily_clips() + work_clips() + shop_clips() + home_clips()
+	] + sit_clips() + greet_clips() + daily_clips() + work_clips() + shop_clips() + home_clips() + craft_clips()
 
 ## Chordona: so'ri ustida oyoqlarni chalishtirib o'tirish. Odam ildizi so'ri yuzasida (y=0).
 ## Tos M_Sit dan 0.37 m past; stol klipidagi qo'l nishonlari ham shuncha pastga (xontaxta ~0.37 m).
@@ -640,4 +640,52 @@ func home_clips() -> Array:
 			{"t": 2.1, "r": Vector3(-0.05, 1.0, 0.42), "l": Vector3(0.05, 1.0, 0.42), "rdir": Vector3(0.4, -0.3, 0.9), "ldir": Vector3(-0.4, -0.3, 0.9), "rn": Vector3(0.5, 0.8, 0), "ln": Vector3(-0.5, 0.8, 0), "hpitch": 24.0},
 			{"t": 2.7, "r": Vector3(-0.05, 1.32, 0.3), "l": Vector3(0.05, 1.32, 0.3), "rdir": Vector3(0.3, 0.9, 0.1), "ldir": Vector3(-0.3, 0.9, 0.1), "rn": Vector3(0.2, 0, -1), "ln": Vector3(-0.2, 0, -1), "hpitch": 34.0},
 			{"t": 3.6, "rw": 1.0, "r": Vector3(-0.05, 1.0, 0.42), "l": Vector3(0.05, 1.0, 0.42), "rdir": Vector3(0.4, -0.3, 0.9), "ldir": Vector3(-0.4, -0.3, 0.9), "rn": Vector3(0.5, 0.8, 0), "ln": Vector3(-0.5, 0.8, 0), "hpitch": 24.0}]},
+	]
+
+
+## Non, tandir, qassob, hovli va ofitsiant kliplari (MR 1190 1191 1194 1197 1199 1217).
+func craft_clips() -> Array:
+	var fist := {"rdir": Vector3(0.25, 0.1, 1.0), "rn": Vector3(1, 0, 0), "rgrip": 1.0}
+	return [
+		# Nonlarni bag'riga bosib yurish: ikki qo'l ko'krak oldida, kaftlar ichkariga
+		{"name": "O_NonQuchoq", "len": 1.2666667, "loop": true, "base": "M_BagWalk", "keys": [
+			{"t": 0.0, "rw": 1.0, "lw": 1.0, "r": Vector3(-0.13, 1.12, 0.27), "l": Vector3(0.13, 1.12, 0.27),
+				"rdir": Vector3(0.9, 0.1, 0.3), "ldir": Vector3(-0.9, 0.1, 0.3), "rn": Vector3(0, 0.1, -1), "ln": Vector3(0, 0.1, -1),
+				"rgrip": 0.3, "lgrip": 0.3, "hpitch": 8.0}]},
+		# Novvoy tandirga non yopadi: chap kaftdagi xamirni o'ngiga oladi, egilib tandir ichki devoriga bosadi
+		{"name": "O_Tandir", "len": 4.0, "loop": true, "keys": [
+			{"t": 0.0, "rw": 1.0, "lw": 1.0, "r": Vector3(-0.08, 1.08, 0.3), "l": Vector3(0.06, 1.05, 0.32),
+				"rdir": Vector3(0.3, 0, 1), "ldir": Vector3(-0.3, 0, 1), "rn": Vector3(0, -1, 0), "ln": Vector3(0, 1, 0), "rgrip": 0.1, "lgrip": 0.1, "hpitch": 22.0},
+			{"t": 0.6, "r": Vector3(-0.06, 1.06, 0.32)},
+			{"t": 1.4, "r": Vector3(-0.1, 0.98, 0.52), "rdir": Vector3(0.1, -0.5, 1), "rn": Vector3(0, 0.3, 1), "l": Vector3(0.12, 1.0, 0.25), "lean": 32.0, "hpitch": 30.0},
+			{"t": 2.0, "r": Vector3(-0.1, 0.94, 0.56), "lean": 36.0},
+			{"t": 2.5, "r": Vector3(-0.1, 0.94, 0.56)},
+			{"t": 3.2, "r": Vector3(-0.08, 1.08, 0.3), "rdir": Vector3(0.3, 0, 1), "rn": Vector3(0, -1, 0), "l": Vector3(0.06, 1.05, 0.32), "lean": 0.0, "hpitch": 22.0},
+			{"t": 4.0, "rw": 1.0, "r": Vector3(-0.08, 1.08, 0.3), "l": Vector3(0.06, 1.05, 0.32)}]},
+		# Qassob: chap qo'l go'shtni to'nkada ushlaydi, o'ng qo'l chopqini baland ko'tarib uradi
+		{"name": "O_Qassob", "len": 1.6, "loop": true, "keys": [
+			({"t": 0.0, "rw": 1.0, "r": Vector3(-0.16, 1.42, 0.26), "lw": 1.0, "l": Vector3(0.1, 0.97, 0.42), "ldir": Vector3(-0.6, -0.4, 0.7), "ln": Vector3(-0.3, -1, 0), "lgrip": 0.4,
+				"hpitch": 28.0, "lean": 10.0} as Dictionary).merged(fist),
+			{"t": 0.55, "r": Vector3(-0.16, 1.46, 0.24)},
+			{"t": 0.75, "r": Vector3(-0.12, 1.0, 0.44), "lean": 16.0},
+			{"t": 0.95, "r": Vector3(-0.12, 1.01, 0.44)},
+			{"t": 1.6, "rw": 1.0, "r": Vector3(-0.16, 1.42, 0.26), "lean": 10.0}]},
+		# Gilam qoqish: arqondagi gilamni o'ng qo'ldagi qoqgich bilan yelkadan uradi
+		{"name": "O_GilamQoq", "len": 1.4, "loop": true, "keys": [
+			{"t": 0.0, "rw": 1.0, "r": Vector3(-0.24, 1.5, 0.12), "rdir": Vector3(0.1, 1, -0.3), "rn": Vector3(1, 0, 0), "rgrip": 1.0, "hpitch": -6.0, "twist": -10.0},
+			{"t": 0.5, "r": Vector3(-0.25, 1.54, 0.1)},
+			{"t": 0.72, "r": Vector3(-0.16, 1.3, 0.48), "rdir": Vector3(0.1, 0.3, 1), "twist": 6.0, "lean": 6.0},
+			{"t": 0.85, "r": Vector3(-0.16, 1.28, 0.48)},
+			{"t": 1.4, "rw": 1.0, "r": Vector3(-0.24, 1.5, 0.12), "rdir": Vector3(0.1, 1, -0.3), "twist": -10.0, "lean": 0.0}]},
+		# Ikki tavaqali darvozani ochish: ikki qo'l tavaqalarga qo'yiladi va oldinga-yonga itariladi
+		{"name": "O_Darvoza", "len": 2.6, "loop": false, "keys": [
+			{"t": 0.0, "rw": 0.0, "lw": 0.0, "r": Vector3(-0.2, 1.1, 0.4), "l": Vector3(0.2, 1.1, 0.4),
+				"rdir": Vector3(0, 1, 0.2), "ldir": Vector3(0, 1, 0.2), "rn": Vector3(0, 0, 1), "ln": Vector3(0, 0, 1)},
+			{"t": 0.6, "rw": 1.0, "lw": 1.0, "r": Vector3(-0.12, 1.12, 0.42), "l": Vector3(0.12, 1.12, 0.42), "lean": 6.0},
+			{"t": 1.6, "r": Vector3(-0.36, 1.1, 0.4), "l": Vector3(0.36, 1.1, 0.4), "lean": 12.0},
+			{"t": 2.1, "rw": 1.0, "lw": 1.0, "r": Vector3(-0.38, 1.08, 0.36), "l": Vector3(0.38, 1.08, 0.36)},
+			{"t": 2.6, "rw": 0.0, "lw": 0.0, "lean": 0.0}]},
+		# Ofitsiant patnisni yelka balandida kaftda ko'tarib yuradi, chap qo'l erkin
+		{"name": "O_Patnis", "len": 1.2666667, "loop": true, "base": "M_BagWalk", "keys": [
+			{"t": 0.0, "rw": 1.0, "r": Vector3(-0.27, 1.36, 0.3), "rdir": Vector3(0.4, 0, 1), "rn": Vector3(0, 1, 0), "rgrip": 0.15, "hpitch": 2.0}]},
 	]

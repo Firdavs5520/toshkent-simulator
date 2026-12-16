@@ -188,3 +188,9 @@
 1161	qisman	ANI: O_KirYoy (arqon 1.75)
 1157	qisman	ANI: O_Yuvinish (rakovina 0.85); dush keyin
 1200	qisman	ANI: O_Supur ko'cha supuruvchiga ham mos
+1190	qisman	ANI: O_NonQuchoq (nonlar bag'irda yurish) + prop nonlar; NPC/novvoyxonaga ulash qoldi
+1191	qisman	ANI: O_Tandir (tandirga non yopish); novvoy NPC ga ulash qoldi
+1194	qisman	ANI: O_Qassob (chopqi bilan chopish) + prop cleaver; bozor qassobiga ulash qoldi
+1197	qisman	ANI: O_GilamQoq (qoqgich bilan gilam qoqish) + prop beater; hovli NPC ga ulash qoldi
+1199	qisman	ANI: O_Darvoza (ikki tavaqali darvozani itarib ochish); darvoza harakatiga ulash qoldi
+1217	qisman	ANI: O_Patnis (patnis ko'tarib yurish) + prop tray; choyxona/restoran ofitsiantiga ulash qoldi
