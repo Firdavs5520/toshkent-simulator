@@ -7,9 +7,9 @@ const CLIPS := ["O_Salom", "O_GiveDoc", "O_TakeCard", "O_CardTap", "O_Finger", "
 	"O_Chordona", "O_ChoyQuy", "O_ChoyQuyC", "O_EatSpoon", "O_EatSpoonC", "O_NonSindir", "O_NonSindirC", "O_Choy", "O_ChoyC", "O_Fotiha", "O_FotihaC",
 	"O_SalomKeksa", "O_QolBerish", "O_Chaqir", "O_Yoq", "O_Savdo",
 	"O_QolIshqa", "O_PeshonaArt", "O_Kitob", "O_KitobSit", "O_SoyabonWalk", "O_SoyabonTur",
-	"O_Muhr", "O_Tarozi", "O_Ziravor", "O_OshKapgir", "O_JavonOl", "O_KassagaQoy", "O_Tutqich", "O_Eskalator", "O_Kesish", "O_Supur", "O_KirYoy", "O_Yuvinish", "O_NonQuchoq", "O_Tandir", "O_Qassob", "O_GilamQoq", "O_Darvoza", "O_Patnis", "O_Suhbat", "O_AravaItar", "O_PoyabzalYech"]
+	"O_Muhr", "O_Tarozi", "O_Ziravor", "O_OshKapgir", "O_JavonOl", "O_KassagaQoy", "O_Tutqich", "O_Eskalator", "O_Kesish", "O_Supur", "O_KirYoy", "O_Yuvinish", "O_NonQuchoq", "O_Tandir", "O_Qassob", "O_GilamQoq", "O_Darvoza", "O_Patnis", "O_Suhbat", "O_AravaItar", "O_PoyabzalYech", "O_Chozilish", "O_BenzinQuy", "O_KapotQara", "O_OynaArt", "O_Hassa"]
 const LOOPS := ["O_Sign", "O_PhotoPose", "O_WaitBoard", "O_Chordona", "O_EatSpoon", "O_EatSpoonC", "O_Choy", "O_ChoyC", "O_Chaqir", "O_QolIshqa", "O_Kitob", "O_KitobSit", "O_SoyabonWalk", "O_SoyabonTur",
-	"O_Tarozi", "O_Ziravor", "O_OshKapgir", "O_Tutqich", "O_Eskalator", "O_Kesish", "O_Supur", "O_KirYoy", "O_Yuvinish", "O_NonQuchoq", "O_Tandir", "O_Qassob", "O_GilamQoq", "O_Patnis", "O_Suhbat", "O_AravaItar"]
+	"O_Tarozi", "O_Ziravor", "O_OshKapgir", "O_Tutqich", "O_Eskalator", "O_Kesish", "O_Supur", "O_KirYoy", "O_Yuvinish", "O_NonQuchoq", "O_Tandir", "O_Qassob", "O_GilamQoq", "O_Patnis", "O_Suhbat", "O_AravaItar", "O_BenzinQuy", "O_KapotQara", "O_OynaArt", "O_Hassa"]
 const TABLE_TOP := 0.75      # kafe stoli (interiors.gd _chair table y 0.78)
 const XONTAXTA := 0.37       # so'ri yuzasidan xontaxta (city.gd choyxona)
 const COUNTER_TOP := 1.145   # DXM peshtaxtasi (interiors.gd _build_dxm)
@@ -124,5 +124,10 @@ func _init() -> void:
 	check(f1.y - f0.y > 0.01, "poyabzal: o'ng tovon ko'tariladi %.3f -> %.3f" % [f0.y, f1.y])
 	var ah := hand_at(p, "O_AravaItar", 0.6)
 	check(absf(ah.y - 1.04) < 0.04 and ah.z > 0.29, "arava: qo'l dastada y %.2f z %.2f" % [ah.y, ah.z])
+	# uyg'onib cho'zilganda qo'llar boshdan tepada, hassa yerga yetadigan balandlikda (ANI 1158, 1202)
+	var ch := hand_at(p, "O_Chozilish", 1.8)
+	check(ch.y > 1.75, "cho'zilish: qo'l tepada %.2f > 1.75" % ch.y)
+	var hh := hand_at(p, "O_Hassa", 0.3)
+	check(absf(hh.y - 0.93) < 0.04, "hassa: musht %.2f (hassa 0.93 m)" % hh.y)
 	print("RESULT fails=%d" % fails)
 	quit()

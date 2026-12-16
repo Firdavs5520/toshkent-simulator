@@ -812,6 +812,58 @@ static func prop(model: Node3D, kind: String, on: bool) -> void:
 				sack.position = Vector3(0, 0.22, 0.05)
 				sack.rotation.z = PI / 2
 				mi.add_child(sack)
+			"hassa":
+				# keksa hassasi: musht ichidan yerga tushadigan yog'och tayoq, tepasi egilgan dasta (O_Hassa)
+				var c := CylinderMesh.new()
+				c.top_radius = 0.014
+				c.bottom_radius = 0.011
+				c.height = 0.93
+				c.radial_segments = 6
+				mi.mesh = c
+				m.albedo_color = Color(0.36, 0.23, 0.13)
+				mi.transform = Transform3D(Vector3(0.975, -0.194, 0.108), Vector3(0.146, 0.195, -0.97), Vector3(0.167, 0.962, 0.218), Vector3(-0.003, 0.049, 0.008))
+				mi.translate_object_local(Vector3(0, 0.44, 0))
+				var tip := MeshInstance3D.new()
+				var tm := CylinderMesh.new()
+				tm.top_radius = 0.016
+				tm.bottom_radius = 0.016
+				tm.height = 0.04
+				tip.mesh = tm
+				var rub := StandardMaterial3D.new()
+				rub.albedo_color = Color(0.08, 0.08, 0.08)
+				tip.material_override = rub
+				tip.position = Vector3(0, 0.47, 0)
+				mi.add_child(tip)
+			"nozzle":
+				# benzin pistoleti: qora dasta mushtda, oldinga-pastga temir nay bak og'ziga (O_BenzinQuy)
+				var b := BoxMesh.new()
+				b.size = Vector3(0.04, 0.16, 0.06)
+				mi.mesh = b
+				m.albedo_color = Color(0.1, 0.1, 0.11)
+				mi.transform = Transform3D(Vector3(0.974, -0.194, 0.114), Vector3(0.221, 0.734, -0.642), Vector3(0.041, 0.65, 0.759), Vector3(-0.003, 0.049, 0.008))
+				mi.translate_object_local(Vector3(0, 0.05, 0))
+				var sp := MeshInstance3D.new()
+				var spm := CylinderMesh.new()
+				spm.top_radius = 0.011
+				spm.bottom_radius = 0.011
+				spm.height = 0.16
+				sp.mesh = spm
+				var chrome := StandardMaterial3D.new()
+				chrome.albedo_color = Color(0.75, 0.76, 0.78)
+				chrome.metallic = 0.9
+				chrome.roughness = 0.25
+				sp.material_override = chrome
+				sp.position = Vector3(0, 0.15, 0)
+				mi.add_child(sp)
+			"rag":
+				# moyka lattasi: kaftdagi g'ijim mikrofibra (O_OynaArt)
+				var b := BoxMesh.new()
+				b.size = Vector3(0.09, 0.11, 0.035)
+				mi.mesh = b
+				m.albedo_color = Color(0.2, 0.55, 0.85)
+				m.roughness = 1.0
+				mi.position = Vector3(0.0, 0.09, 0.035)
+				mi.rotation = Vector3(0.2, 0.3, 0.1)
 			"broom":
 				# supurgi: uzun dasta o'ng mushtdan polga, tepasi chap qo'lda; uchida bog'langan supurgi (O_Supur)
 				var c := CylinderMesh.new()

@@ -15,6 +15,7 @@ const Peds = preload("res://scripts/pedestrians.gd")
 const OsmTraffic = preload("res://scripts/osm_traffic.gd")
 const DrivingAssist = preload("res://scripts/driving_assist.gd")
 const Radars = preload("res://scripts/radars.gd")
+const CarDamage = preload("res://scripts/car_damage.gd")
 const DriveHud = preload("res://scripts/drive_hud.gd")
 const OsmPeds = preload("res://scripts/osm_peds.gd")
 const Police = preload("res://scripts/police.gd")
@@ -54,6 +55,7 @@ var bazaar
 const UI = preload("res://scripts/ui_kit.gd")
 const RouteLine = preload("res://scripts/route_line.gd")
 const BusTablo = preload("res://scripts/bus_tablo.gd")
+const FuelStation = preload("res://scripts/fuel_station.gd")
 const Radial = preload("res://scripts/radial.gd")
 const Lang = preload("res://scripts/lang.gd")
 
@@ -92,6 +94,7 @@ var radial      # Tab ushlab turilganda tezkor g'ildirak
 var _tab_down := false
 var _tab_t := 0.0
 var route_line  # yo'lda yorug' GPS chizig'i (45)
+var fuel_st     # yoqilg'i quyish shoxobchalari (1084, 1085)
 var tablo       # avtobus bekatlari: kelish tablosi va jadval (64)
 var street      # ko'cha manzaralari (supuruvchi, o'quvchilar, kursidagilar, kuryerlar)
 var crime
@@ -295,6 +298,10 @@ func _boot() -> void:
 	tablo = BusTablo.new()
 	add_child(tablo)
 	tablo.setup(self)
+	fuel_st = FuelStation.new()
+	fuel_st.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(fuel_st)
+	fuel_st.setup(self)
 	route_line = RouteLine.new()
 	route_line.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(route_line)
@@ -477,6 +484,8 @@ func _boot() -> void:
 		_fest_shots()
 	elif "--stopshots" in args:
 		_stop_shots()
+	elif "--fuelshots" in args:
+		_fuel_shots()
 	elif "--bustest" in args:
 		_bus_test()
 	elif "--glass2shots" in args:
@@ -2128,7 +2137,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		if _poi_near != "" and interiors.has_room(_poi_near) and mode == "foot":
 			interiors.enter(_poi_near)
 			return
-		if life.pay_gang() or econ.change_tire() or (bazaar != null and bazaar.interact()) or (street != null and street.interact()) or acts.interact() or transport.interact() or places.interact() or crime.interact() or world.interact() or story.interact() or (peds != null and peds.interact()):
+		if life.pay_gang() or econ.change_tire() or (fuel_st != null and fuel_st.interact()) or (bazaar != null and bazaar.interact()) or (street != null and street.interact()) or acts.interact() or transport.interact() or places.interact() or crime.interact() or world.interact() or story.interact() or (peds != null and peds.interact()):
 			return
 		if _poi_near != "":
 			menus.open_shop(_poi_near)
@@ -2207,9 +2216,16 @@ func apply_impact(s: float) -> void:
 		if h <= 0.0:
 			hud.toast("Mashina buzildi! Ta'mirga olib boring yoki evakuator chaqiring", Color(1, 0.4, 0.35))
 		_break_lamp(s)
+		if CarDamage.add_hit(car.model, car_hit_zone(), s, _parts_of(state.car)):
+			CarDamage.apply(car.model, state.parts[state.car])
 	jobs.on_hit(s)
 	world.on_crash(s)
 	_crash_fx(s)
+
+func _parts_of(c: int) -> Dictionary:
+	if not state.parts.has(c):
+		state.parts[c] = {}
+	return state.parts[c]
 
 ## Kuchli zarba (~30 km/soatdan) urilgan tomondagi chiroqni sindiradi (1077); ta'mirda tiklanadi.
 func _break_lamp(s: float) -> void:
@@ -2444,12 +2460,14 @@ func _check_poi() -> void:
 	for pz in poi_list():
 		if prompt != "":
 			break
-		if pz["id"] == "prison":
+		if pz["id"] == "prison" or (fuel_st != null and fuel_st.handles(pz["id"])):
 			continue
 		if p2.distance_to(pz["pos"]) < 9.0:
 			_poi_near = pz["id"]
 			prompt = interiors.door_prompt(_poi_near) if interiors.has_room(_poi_near) else "E: " + POI_ACTIONS.get(pz["id"], pz["name"])
 			break
+	if prompt == "" and fuel_st != null:
+		prompt = fuel_st.prompt(pp)
 	if prompt == "" and bazaar != null:
 		prompt = bazaar.prompt(pp)
 	if prompt == "" and street != null:
@@ -4210,6 +4228,60 @@ func _bus_test() -> void:
 	print("BUSTEST RESULT ", "OK" if pressed and alighted[0] and fp.distance_to(dest) < 60.0 and m0 - int(state.money) == 2000 else "FAIL")
 	get_tree().quit()
 
+## Yoqilg'i shoxobchalari testi: qurilishi, kolonkaga to'xtash, buyurtma, kassa, quyish (1084, 1085).
+func _fuel_shots() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.hour = float(OS.get_environment("FUEL_HOUR")) if OS.get_environment("FUEL_HOUR") != "" else 11.0
+	state.money = 3000000
+	_update_env(true)
+	await get_tree().create_timer(3.0).timeout
+	for i in 20:
+		if fuel_st.stations.size() >= 2:
+			break
+		await get_tree().process_frame
+	print("FUEL stations=", fuel_st.stations.size())
+	free_cam = true
+	for s in fuel_st.stations:
+		var id: String = s["id"]
+		var root: Node3D = s["root"]
+		var lane: Vector3 = s["lanes"][1]
+		state.fuel[state.car] = 6.0
+		car.reset_to(lane, root.rotation.y + PI)   # kolonka yonida, yo'ldan kirib kelgandek
+		await get_tree().create_timer(1.0).timeout
+		if s["gas"]:
+			_exit_car()
+			await get_tree().create_timer(0.5).timeout
+		var b := root.global_transform.basis
+		cam.global_position = root.global_position + b.z * 17.0 + b.x * 6.0 + Vector3(0, 13.0, 0)
+		cam.look_at(root.global_position + Vector3(0, 2.0, 0), Vector3.UP)
+		await get_tree().create_timer(0.5).timeout
+		await _shot("/tmp/fuel_%s_0.png" % id)
+		print("FUEL %s prompt=%s parts=%s lane=%d mode=%s" % [id, fuel_st.prompt(player_pos()), state.parts.get(state.car, {}).keys(), fuel_st._lane_of(s), mode])
+		fuel_st.job = {"st": s, "lane": fuel_st._lane_of(s), "state": "order"}
+		await fuel_st._walk(s, s["lanes"][fuel_st.job["lane"]])
+		fuel_st.job.merge({"grade": "Metan" if s["gas"] else "AI-92", "litres": 20.0, "sum": 20 * (fuel_st._price_m() if s["gas"] else fuel_st._price_g("AI-92")), "state": "pay"}, true)
+		cam.global_position = lane + b.z * 5.0 + b.x * 3.5 + Vector3(0, 1.7, 0)
+		cam.look_at(lane + Vector3(0, 1.1, 0), Vector3.UP)
+		await get_tree().create_timer(0.4).timeout
+		await _shot("/tmp/fuel_%s_1.png" % id)
+		if mode == "car":
+			_exit_car()
+		_place_on_foot(s["kiosk"] + Vector3(0, 0.3, 0))
+		await get_tree().create_timer(0.3).timeout
+		print("FUEL %s kiosk prompt=%s job=%s lane=%d d=%.2f mode=%s" % [id, fuel_st.prompt(player_pos()), fuel_st.job.get("state", "-"), fuel_st._lane_of(s), player_pos().distance_to(s["kiosk"]), mode])
+		var m0: int = state.money
+		fuel_st.interact()
+		await get_tree().create_timer(8.0).timeout
+		var kp: Vector3 = s["kiosk"]
+		cam.global_position = kp + b.z * 4.0 + b.x * 2.0 + Vector3(0, 1.8, 0)
+		cam.look_at(kp + Vector3(0, 1.4, 0), Vector3.UP)
+		await get_tree().create_timer(0.4).timeout
+		await _shot("/tmp/fuel_%s_2.png" % id)
+		await get_tree().create_timer(6.0).timeout
+		print("FUEL %s paid=%d fuel=%.1f job=%s msg=%s" % [id, m0 - int(state.money), cur_fuel(), fuel_st.job.get("state", "done"), state.messages.back() if state.messages.size() > 0 else ""])
+	get_tree().quit()
+
 func _stop_shots() -> void:
 	var only_taxi := OS.get_environment("STOP_ONLY") == "taxi"
 	start_game(3, true)
@@ -5636,8 +5708,10 @@ func _autotest() -> void:
 	var hp0 := cur_health()
 	car.hit_dir = -car.forward()
 	apply_impact(12.0)
-	print("AUTOTEST lamp parts=", state.parts.get(state.car, {}), " ok=", int(state.parts.get(state.car, {}).get("hl", 0)) == 1)
+	print("AUTOTEST lamp parts=", state.parts.get(state.car, {}).get("hl", 0), " ok=", int(state.parts.get(state.car, {}).get("hl", 0)) == 1)
+	print("AUTOTEST dent n=", state.parts.get(state.car, {}).get("dents", []).size(), " crack=", state.parts.get(state.car, {}).has("crack"))
 	state.parts.erase(state.car)
+	car.refresh_damage()
 	state.health[state.car] = hp0
 	# piyoda
 	car.v = 0.0
@@ -6220,7 +6294,7 @@ func _inter_shots() -> void:
 	if pv:
 		settings.data["quality"] = 3
 		settings.apply()
-	for id in ["dxm", "sim", "school", "choyxona", "osh", "kabob", "fastfud", "somsa", "post", "hospital", "police", "kiyim", "sartarosh", "sport", "kino", "chorsu_ichi", "nonvoy", "guzar_choy", "tuning", "moyka"]:
+	for id in ["dxm", "sim", "school", "choyxona", "osh", "kabob", "fastfud", "somsa", "post", "hospital", "police", "kiyim", "sartarosh", "sport", "kino", "chorsu_ichi", "nonvoy", "guzar_choy", "tuning", "moyka", "texkorik"]:
 		if only != "" and not id in only.split(","):
 			continue
 		_place_on_foot(city.poi_nodes.get(id, Vector3.ZERO) + Vector3(2, 0.3, 0))
@@ -6230,7 +6304,7 @@ func _inter_shots() -> void:
 			_place_on_foot(en["door"] + nn * 4.2 + nn.cross(Vector3.UP) * 0.8 + Vector3(0, 0.3, 0))
 			foot.facing = atan2(-nn.x, -nn.z)
 			foot.rotation.y = foot.facing
-			if id in ["tuning", "moyka"]:   # mashina xizmati: o'z mashinasi eshik oldida bo'lishi kerak
+			if id in ["tuning", "moyka", "texkorik"]:   # mashina xizmati: o'z mashinasi eshik oldida bo'lishi kerak
 				car.reset_to(en["door"] + nn * 7.0, 0.0)
 		state.hour = 11.0
 		if pv:
@@ -6269,6 +6343,27 @@ func _inter_shots() -> void:
 			var h0: float = state.hour
 			await CP._repair(CP.repair_price())
 			print("CARPLACE repair hp=", state.health[state.car], " parts=", state.parts.get(state.car, {}), " hour ", h0, "->", state.hour, " msg=", state.messages[0]["from"])
+		if pv and id == "texkorik":
+			# ko'rik: avval singan fara bilan o'tmaydi, qayta tekshiruv bepul; keyin OSAGO + KASKO va KASKO bilan ta'mir ulushi
+			var CI = preload("res://scripts/car_inspect.gd")
+			state.licence = true
+			state.parts[state.car] = {"hl": 1}
+			var m0: int = int(state.money)
+			CI._tex_start()
+			await get_tree().create_timer(9.0).timeout
+			await _shot("/tmp/inter_texkorik_stend.png")
+			await get_tree().create_timer(9.0).timeout
+			print("CARPLACE tex1 paid=", m0 - int(state.money), " docs=", state.car_docs.get(state.car, {}), " msg=", state.messages[0]["text"])
+			state.parts.erase(state.car)
+			var m1: int = int(state.money)
+			CI._tex_start()
+			await get_tree().create_timer(18.5).timeout
+			await _shot("/tmp/inter_texkorik_tablo.png")
+			print("CARPLACE tex2 paid=", m1 - int(state.money), " valid=", CI.valid(state, "tex"), " msg=", state.messages[0]["text"])
+			for kind in ["osago", "kasko"]:
+				var dd: Dictionary = state.car_docs[state.car]
+				dd[kind] = int(state.day) + CI.DAYS
+			print("CARPLACE ins kasko=", CI.valid(state, "kasko"), " share=", CI.player_share(state, 1000000, false))
 		if pv and id == "moyka":
 			state.dirt[state.car] = 0.8
 			var CP2 = preload("res://scripts/car_places.gd")

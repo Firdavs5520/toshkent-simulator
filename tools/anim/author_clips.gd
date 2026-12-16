@@ -308,7 +308,7 @@ func clips() -> Array:
 			{"t": 1.1, "r": Vector3(-0.08, 1.24, 0.26), "rdir": Vector3(0.6, 0.7, 0.2), "rn": Vector3(0, 0.2, -1), "lean": 0.0, "hpitch": 26.0},
 			{"t": 2.0, "rw": 1.0, "r": Vector3(-0.08, 1.24, 0.26), "hpitch": 25.0},
 			{"t": 2.6, "rw": 0.0, "r": rest_r, "rdir": down, "rn": Vector3(1, 0, 0), "hpitch": 0.0}]},
-	] + sit_clips() + greet_clips() + daily_clips() + work_clips() + shop_clips() + home_clips() + craft_clips() + life_clips()
+	] + sit_clips() + greet_clips() + daily_clips() + work_clips() + shop_clips() + home_clips() + craft_clips() + life_clips() + car_clips()
 
 ## Chordona: so'ri ustida oyoqlarni chalishtirib o'tirish. Odam ildizi so'ri yuzasida (y=0).
 ## Tos M_Sit dan 0.37 m past; stol klipidagi qo'l nishonlari ham shuncha pastga (xontaxta ~0.37 m).
@@ -724,4 +724,43 @@ func life_clips() -> Array:
 			{"t": 2.6, "lf": Vector3(0.085, 0.175, 0.02), "lfd": Vector3(0, 0.3, 1), "rf": Vector3(0, 0.155, -0.2)},
 			{"t": 2.9, "rf": Vector3(-0.085, 0.125, -0.02), "rfd": Vector3(0, 0, 1), "lf": Vector3(0.085, 0.125, -0.02), "lfd": Vector3(0, 0, 1)},
 			{"t": 3.4, "hpitch": 0.0, "lean": 0.0}]},
+	]
+
+
+## Uyg'onib cho'zilish, benzin quyish, kapot, oyna artish, hassa bilan yurish (MR 1158 1210 1208 1211 1202).
+func car_clips() -> Array:
+	var fist := {"rdir": Vector3(0.25, 0.1, 1.0), "rn": Vector3(1, 0, 0), "rgrip": 1.0}
+	return [
+		# Cho'zilish: ikki qo'l boshdan tepaga, orqaga egiladi, esnaydi (bosh orqaga), keyin qo'llar tushadi
+		{"name": "O_Chozilish", "len": 3.6, "loop": false, "keys": [
+			{"t": 0.0, "rw": 0.0, "lw": 0.0, "r": Vector3(-0.2, 1.0, 0.1), "l": Vector3(0.2, 1.0, 0.1)},
+			{"t": 0.9, "rw": 1.0, "lw": 1.0, "r": Vector3(-0.16, 1.86, 0.02), "l": Vector3(0.16, 1.86, 0.02),
+				"rdir": Vector3(0, 1, 0), "ldir": Vector3(0, 1, 0), "rn": Vector3(0, 0, 1), "ln": Vector3(0, 0, 1), "rgrip": 0.3, "lgrip": 0.3, "hpitch": -18.0, "lean": -8.0},
+			{"t": 1.8, "r": Vector3(-0.18, 1.88, -0.02), "l": Vector3(0.18, 1.88, -0.02), "hpitch": -24.0, "lean": -12.0},
+			{"t": 2.6, "rw": 1.0, "lw": 1.0, "r": Vector3(-0.3, 1.3, 0.05), "l": Vector3(0.3, 1.3, 0.05), "hpitch": 0.0, "lean": 0.0},
+			{"t": 3.6, "rw": 0.0, "lw": 0.0}]},
+		# Benzin quyish: o'ng qo'lda pistolet bak og'zida (1.0 m, yon tomonda), chap qo'l kamarda
+		{"name": "O_BenzinQuy", "len": 6.0, "loop": true, "keys": [
+			({"t": 0.0, "rw": 1.0, "r": Vector3(-0.2, 1.08, 0.34), "hpitch": 18.0, "lw": 1.0, "l": Vector3(0.2, 1.0, -0.02),
+				"ldir": Vector3(-0.3, -1, 0.2), "ln": Vector3(-1, 0, 0), "lgrip": 0.4} as Dictionary).merged(fist),
+			{"t": 3.0, "r": Vector3(-0.2, 1.09, 0.35), "hpitch": 12.0, "hyaw": 18.0},
+			{"t": 6.0, "rw": 1.0, "r": Vector3(-0.2, 1.08, 0.34), "hpitch": 18.0, "hyaw": 0.0}]},
+		# Kapot ochib qarash: ikki qo'l mashina old qanotida (0.9 m), egilib motorga qaraydi, boshini buradi
+		{"name": "O_KapotQara", "len": 5.0, "loop": true, "keys": [
+			{"t": 0.0, "rw": 1.0, "lw": 1.0, "r": Vector3(-0.3, 0.95, 0.4), "l": Vector3(0.3, 0.95, 0.4),
+				"rdir": Vector3(0, -0.2, 1), "ldir": Vector3(0, -0.2, 1), "rn": Vector3(0, -1, 0), "ln": Vector3(0, -1, 0), "lean": 30.0, "hpitch": 28.0},
+			{"t": 1.8, "hyaw": -20.0}, {"t": 3.4, "hyaw": 18.0},
+			{"t": 4.2, "r": Vector3(-0.18, 0.92, 0.47), "rgrip": 0.6, "hyaw": 0.0},
+			{"t": 5.0, "rw": 1.0, "lw": 1.0, "r": Vector3(-0.3, 0.95, 0.4), "rgrip": 0.0}]},
+		# Mashina oynasini artish: o'ng qo'l latta bilan aylanma, chap qo'l tomga tayanadi
+		{"name": "O_OynaArt", "len": 2.4, "loop": true, "keys": [
+			{"t": 0.0, "rw": 1.0, "r": Vector3(-0.15, 1.2, 0.42), "rdir": Vector3(0.1, 0.6, 0.8), "rn": Vector3(0, 0, 1), "rgrip": 0.5,
+				"lw": 1.0, "l": Vector3(0.28, 1.4, 0.33), "ldir": Vector3(0, 0.3, 1), "ln": Vector3(0, -1, 0.2), "hpitch": 4.0},
+			{"t": 0.6, "r": Vector3(-0.02, 1.27, 0.43)}, {"t": 1.2, "r": Vector3(0.05, 1.18, 0.43)},
+			{"t": 1.8, "r": Vector3(-0.08, 1.1, 0.42)}, {"t": 2.4, "rw": 1.0, "r": Vector3(-0.15, 1.2, 0.42)}]},
+		# Keksa hassaga suyanib yuradi: o'ng qo'l hassa dastasida son oldida, biroz bukchaygan
+		{"name": "O_Hassa", "len": 1.2666667, "loop": true, "base": "M_BagWalk", "keys": [
+			({"t": 0.0, "rw": 1.0, "r": Vector3(-0.25, 0.93, 0.19), "lean": 12.0, "hpitch": -6.0} as Dictionary).merged(fist),
+			{"t": 0.63, "r": Vector3(-0.25, 0.92, 0.23)},
+			{"t": 1.2666667, "rw": 1.0, "r": Vector3(-0.25, 0.93, 0.19)}]},
 	]
