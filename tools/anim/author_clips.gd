@@ -138,8 +138,9 @@ func orient(loc: Array[Quaternion], pel: Vector3, side: String, dir: Vector3, n:
 
 # ---------- klip yasash ----------
 
+var _lin := false   # klip "linear": true bo'lsa kalitlar orasida tekis (pedal aylanishi uchun)
 func _ease(x: float) -> float:
-	return x * x * (3.0 - 2.0 * x)
+	return x if _lin else x * x * (3.0 - 2.0 * x)
 
 ## Kalitlar orasidagi qiymat (silliq).
 func at(keys: Array, t: float, k: String, def):
@@ -163,6 +164,7 @@ func at(keys: Array, t: float, k: String, def):
 func make(c: Dictionary) -> Animation:
 	var keys: Array = c["keys"]
 	var ln: float = c["len"]
+	_lin = c.get("linear", false)
 	var an := Animation.new()
 	an.length = ln
 	an.loop_mode = Animation.LOOP_LINEAR if c.get("loop", false) else Animation.LOOP_NONE
@@ -336,7 +338,7 @@ func clips() -> Array:
 			{"t": 1.1, "r": Vector3(-0.08, 1.24, 0.26), "rdir": Vector3(0.6, 0.7, 0.2), "rn": Vector3(0, 0.2, -1), "lean": 0.0, "hpitch": 26.0},
 			{"t": 2.0, "rw": 1.0, "r": Vector3(-0.08, 1.24, 0.26), "hpitch": 25.0},
 			{"t": 2.6, "rw": 0.0, "r": rest_r, "rdir": down, "rn": Vector3(1, 0, 0), "hpitch": 0.0}]},
-	] + sit_clips() + greet_clips() + daily_clips() + work_clips() + shop_clips() + home_clips() + craft_clips() + life_clips() + car_clips() + yard_clips() + play_clips()
+	] + sit_clips() + greet_clips() + daily_clips() + work_clips() + shop_clips() + home_clips() + craft_clips() + life_clips() + car_clips() + yard_clips() + play_clips() + ride_clips()
 
 ## Chordona: so'ri ustida oyoqlarni chalishtirib o'tirish. Odam ildizi so'ri yuzasida (y=0).
 ## Tos M_Sit dan 0.37 m past; stol klipidagi qo'l nishonlari ham shuncha pastga (xontaxta ~0.37 m).
@@ -881,4 +883,37 @@ func play_clips() -> Array:
 			{"t": 2.0, "r": Vector3(-0.19, 1.0, 0.47), "l": Vector3(0.19, 1.0, 0.47), "rgrip": 0.4, "lgrip": 0.4},
 			{"t": 2.3, "rgrip": 0.0, "lgrip": 0.0, "rw": 1.0, "lw": 1.0},
 			{"t": 3.0, "rw": 0.0, "lw": 0.0, "hpitch": 0.0, "r": Vector3(-0.22, 0.95, 0.06), "l": Vector3(0.22, 0.95, 0.06)}]},
+	]
+
+
+## Velosiped va moped haydash (MR 1177 1178). Odam ildizi yerda; tos egarga ko'tariladi (drop > 0).
+func ride_clips() -> Array:
+	var ldn := Vector3(0, -1, 0)
+	# pedal: krank markazi (0.3 m balandda, 0.2 m oldinda), radius 0.17; o'ng va chap oyoq qarama-qarshi
+	var vk: Array = []
+	var n := 12
+	for i in n + 1:
+		var a := TAU * float(i) / float(n)
+		var k := {"t": float(i) / float(n),
+			"rf": Vector3(-0.11, 0.3 + 0.17 * sin(a), 0.2 + 0.17 * cos(a)),
+			"lf": Vector3(0.11, 0.3 - 0.17 * sin(a), 0.2 - 0.17 * cos(a)),
+			"rfd": Vector3(0, -0.15 * cos(a), 1), "lfd": Vector3(0, 0.15 * cos(a), 1)}
+		if i == 0:
+			k.merge({"drop": 0.33, "rk": Vector3(-0.15, 0.9, 1.0), "lk": Vector3(0.15, 0.9, 1.0),
+				"rw": 1.0, "lw": 1.0, "r": Vector3(-0.25, 1.04, 0.47), "l": Vector3(0.25, 1.04, 0.47),
+				"rdir": Vector3(-0.1, -0.2, 1), "ldir": Vector3(0.1, -0.2, 1), "rn": ldn, "ln": ldn, "rgrip": 0.85, "lgrip": 0.85,
+				"lean": 18.0, "hpitch": -14.0})
+		vk.append(k)
+	return [
+		{"name": "O_Velosiped", "len": 1.0, "loop": true, "linear": true, "base": "M_Sit", "keys": vk},
+		# Moped: oyoqlar taxtachada, qo'llar rulda, o'ng qo'l gaz dastasini buraydi
+		{"name": "O_Moped", "len": 4.0, "loop": true, "base": "M_Sit", "keys": [
+			{"t": 0.0, "drop": 0.2, "rf": Vector3(-0.16, 0.3, 0.22), "lf": Vector3(0.16, 0.3, 0.22), "rk": Vector3(-0.3, 0.8, 1.0), "lk": Vector3(0.3, 0.8, 1.0),
+				"rfd": Vector3(0, -0.2, 1), "lfd": Vector3(0, -0.2, 1),
+				"rw": 1.0, "lw": 1.0, "r": Vector3(-0.3, 0.98, 0.42), "l": Vector3(0.3, 0.98, 0.42),
+				"rdir": Vector3(-0.2, -0.1, 1), "ldir": Vector3(0.2, -0.1, 1), "rn": ldn, "ln": ldn, "rgrip": 0.9, "lgrip": 0.9, "lean": 10.0, "hpitch": -10.0},
+			{"t": 1.0, "rdir": Vector3(-0.2, -0.45, 1), "rn": Vector3(0, -1, -0.4)},
+			{"t": 2.4, "rdir": Vector3(-0.2, -0.45, 1), "rn": Vector3(0, -1, -0.4), "hyaw": 8.0},
+			{"t": 3.2, "rdir": Vector3(-0.2, -0.1, 1), "rn": ldn, "hyaw": 0.0},
+			{"t": 4.0, "rdir": Vector3(-0.2, -0.1, 1), "rn": ldn}]},
 	]
