@@ -1183,7 +1183,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1120. [Q] Ism, familiya, otasining ismi va tug'ilgan sana — DXM jarayonida ishlatiladi — QAH (bajarildi)
 1121. [Q] Tug'ilgan joy ro'yxati (viloyatlar) — hikoyaga ta'sir — QAH (bajarildi)
 1122. [Q] Ovoz turi tanlash (kelajakda ovozli gaplar uchun) — QAH (bajarildi)
-1123. [Q] Tayyor shablonlar (6 ta) va "tasodifiy" tugma — QAH (qisman)
+1123. [Q] Tayyor shablonlar (6 ta) va "tasodifiy" tugma — QAH (bajarildi)
 1124. [Q] Yaratilgan qahramon pasport surati uchun yuz (DXM suratida ko'rinadi) — QAH (bajarildi)
 1125. [Q] Qahramon keyin sartaroshda, kiyim do'konida o'zgaradi — QAH (bajarildi)
 1126. [Q] Qahramon yaratish ekrani dizayni: shisha panellar, ikat chiziq, Unbounded/Manrope — QAH (bajarildi)
@@ -1282,7 +1282,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1216. [Q] Kassir pul sanashi (Counting bor) — ANI (bajarildi)
 1217. [Q] Ofitsiant patnis ko'tarib yurishi — ANI (bajarildi)
 1218. [Q] Choy quyish (choynakdan piyolaga uch marta qaytarish odati) — ANI (qisman)
-1219. [Q] Animatsiya tezligi va qadam uzunligi har gavda o'lchamiga moslash (oyoq sirpanmasin) — ANI
+1219. [Q] Animatsiya tezligi va qadam uzunligi har gavda o'lchamiga moslash (oyoq sirpanmasin) — ANI (qisman)
 1220. [Q] Yurish uslublari: shoshqaloq, sokin, keksa, bola, charchagan — ANI
 1221. [Q] Eshik tutqichiga qo'l to'g'ri tushishi (IK) — ANI
 1222. [Q] Narsa olishda qo'l narsaga yetishi (IK) — ANI (qisman)

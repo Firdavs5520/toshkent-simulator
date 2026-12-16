@@ -38,6 +38,9 @@ func _init() -> void:
 	check(not s.has("junk"), "begona kalit tashlandi")
 	for i in Hero.PRESETS.size():
 		check(_valid(Hero.preset(i, d)), "obraz %d toza" % i)
+	var pf := Hero.preset(Hero.PRESETS.size() - 1, d)
+	check(int(pf["sex"]) == 1 and pf["beard"] == "yoq" and String(pf["ota"]).ends_with("qizi"), "qiz obrazi: jins, soqolsiz, qizi")
+	check(int(Hero.preset(0, pf)["sex"]) == 0, "yigit obraziga qaytish")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	var ok := true
