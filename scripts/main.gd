@@ -609,6 +609,10 @@ func _boot() -> void:
 		var ks: Node = load("res://tools/bldkit/kit_shots.gd").new()
 		add_child(ks)
 		ks.run(self)
+	elif "--roaddiff" in args:
+		var rd: Node = load("res://tools/osm/road_diff.gd").new()
+		add_child(rd)
+		rd.run(self)
 	elif "--maptour" in args:
 		var mt: Node = load("res://tools/osm/map_tour.gd").new()
 		add_child(mt)
