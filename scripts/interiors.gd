@@ -3430,7 +3430,10 @@ func _furnish(id: String, kind: String, mode: String, deep: float, z0: float, z1
 			_box(Vector3(0.45, 2.0, 1.2), _P(deep - 0.25, 1.0, z0 + 0.75), wood)
 			for k in 12:
 				_box(Vector3(0.3, 0.3, 0.07), _P(deep - 0.28, 0.4 + float(k / 6) * 0.5 + 0.5, z0 + 0.3 + float(k % 6) * 0.15), _m(CLOTH[k % CLOTH.size()], 0.7), false)
-			var gch := _chair(_P(deep - 2.2, 0, zc + 0.4), _yaw_out() + PI, Color(0.3, 0.3, 0.32), Vector3.INF, "witness" if id == "police" else "chair")
+			# mehmon stuli: stolning yon uchida, xodimga qarab (yonma-yon emas)
+			var gp := desk + Vector3(0, 0, 1.15)
+			var gyaw := atan2(ch.x - gp.x, ch.z - gp.z)
+			var gch := _chair(gp, gyaw, Color(0.3, 0.3, 0.32), Vector3.INF, "witness" if id == "police" else "chair")
 			if id == "police" and tn != null:
 				police_office = {"npc": tn, "chair": gch}
 			_plant(_P(0.5, 0, z1 - 0.5))
