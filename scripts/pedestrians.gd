@@ -36,35 +36,52 @@ func setup(c, m, count: int) -> void:
 	main = m
 	_rng.seed = 99
 	for i in count:
-		var lk: Array = Humanoid.random_look(_rng)
-		var model := Humanoid.build(lk[0], lk[1], lk[2], lk[3], lk[4])
-		add_child(model)
-		var old := int(lk[4]["age"]) == 2
-		var p := {"node": model, "axis_x": true, "line": 0.0, "side": 1.0 if _rng.randf() < 0.5 else -1.0,
+		var p := {"axis_x": true, "line": 0.0, "side": 1.0 if _rng.randf() < 0.5 else -1.0,
 			"along": 0.0, "dir": 1.0 if _rng.randf() < 0.5 else -1.0,
-			"spd": _rng.randf_range(1.0, 1.6) * (0.75 if old else 1.0),
 			"dodge": 0.0, "st": "walk", "t": _rng.randf_range(4.0, 30.0), "pair": -1, "carry": "", "cool": 0.0}
-		p["age"] = int(lk[4]["age"])
-		p["fem"] = bool(lk[4].get("female", false))
-		p["spd0"] = p["spd"]
-		new_life(p)
+		_dress(p)
 		_init_pos(p)
-		# ba'zilar qo'lida nimadir ko'tarib yuradi
-		var r := _rng.randf()
-		if r < 0.12 and not old:
-			p["carry"] = "bag"
-			model.set_meta("walk", "M_BagWalk")
-			model.set_meta("walk_k", 0.95)
-		elif r < 0.16 and not old and not lk[4].get("female", false):
-			p["carry"] = "box"
-			model.set_meta("walk", "M_Carry")
-			model.set_meta("walk_k", 0.9)
-			p["spd"] = minf(p["spd"], 1.15)
-		elif old and not lk[4].get("female", false) and r < 0.35:
-			p["carry"] = "tasbeh"   # keksa otaxonlar qo'lida tasbeh (yurishi o'zgarmaydi)
-		if p["carry"] != "":
-			Humanoid.prop(model, p["carry"], true)
 		peds.append(p)
+
+## Odamga yangi ko'rinish (model, yosh, tezlik, qo'ldagi buyum, hayoti) beradi; eski modeli bo'lsa o'chadi.
+func _dress(p: Dictionary) -> void:
+	var lk: Array = Humanoid.random_look(_rng)
+	var model := Humanoid.build(lk[0], lk[1], lk[2], lk[3], lk[4])
+	add_child(model)
+	if p.has("node"):
+		model.transform = (p["node"] as Node3D).transform
+		(p["node"] as Node3D).queue_free()
+	p["node"] = model
+	var old := int(lk[4]["age"]) == 2
+	p["spd"] = _rng.randf_range(1.0, 1.6) * (0.75 if old else 1.0)
+	p["age"] = int(lk[4]["age"])
+	p["fem"] = bool(lk[4].get("female", false))
+	p["kid"] = bool(lk[4].get("kid", false))
+	p["spd0"] = p["spd"]
+	p["carry"] = ""
+	p.erase("stale")
+	new_life(p)
+	# ba'zilar qo'lida nimadir ko'tarib yuradi
+	var r := _rng.randf()
+	if r < 0.12 and not old:
+		p["carry"] = "bag"
+		model.set_meta("walk", "M_BagWalk")
+		model.set_meta("walk_k", 0.95)
+	elif r < 0.16 and not old and not lk[4].get("female", false):
+		p["carry"] = "box"
+		model.set_meta("walk", "M_Carry")
+		model.set_meta("walk_k", 0.9)
+		p["spd"] = minf(p["spd"], 1.15)
+	elif old and not lk[4].get("female", false) and r < 0.35:
+		p["carry"] = "tasbeh"   # keksa otaxonlar qo'lida tasbeh (yurishi o'zgarmaydi)
+	if p["carry"] != "":
+		Humanoid.prop(model, p["carry"], true)
+
+## Fasl almashdi: har odam keyingi safar ko'rinmas joyda qayta paydo bo'lganda yangi faslcha kiyinadi.
+func reseason(s: String) -> void:
+	Humanoid.season = s
+	for p in peds:
+		p["stale"] = true
 
 ## Yangi odam (9): ism, kasb, qayerlik, kayfiyat va hozirgi maqsadi.
 func new_life(p: Dictionary) -> void:
