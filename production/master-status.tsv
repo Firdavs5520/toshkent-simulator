@@ -115,17 +115,17 @@
 1226	bajarildi	people PR (skelet, rang, takror test)
 1236	bajarildi	people PR (skelet, rang, takror test)
 1237	bajarildi	people PR (skelet, rang, takror test)
-1227	olindi:ODM	people thread
-1228	olindi:ODM	people thread
-1229	olindi:ODM	people thread
-1230	olindi:ODM	people thread
+1227	qisman	teri rangi, soqol; yangi yuzlar Firdavs kompyuteri orqali (davom et)
+1228	qisman	bolalar, keksalar sekin yurishi, bo'y/gavda; alohida yurish uslublari keyin
+1229	qisman	kiyim rang/tint, ish kiyimi, fasl kiyimi
+1230	qisman	do'ppi, chopon, belbog', ro'mol naqshlari; ayollar atlas/adras ko'ylagi qoldi
 1231	bajarildi	people PR (qishki telpak, fasl bo'yicha model)
 1232	bajarildi	PR 95 (farrosh, quruvchi, kuryer)
-1233	olindi:ODM	people thread
+1233	qisman	do'ppi, ro'mol, telpak, kepka; yangi sochlar kompyuter orqali
 1234	bajarildi	people PR (tasbeh; sumka, telefon, ko'zoynak, soyabon oldin bor edi)
-1235	olindi:ODM	people thread
-1238	olindi:ODM	people thread
-1239	olindi:ODM	people thread
+1235	bajarildi	PR 102 (maktab formasi faqat o'qish vaqtida, kichik bolalar kattalar bilan)
+1238	bajarildi	PR 81 (butun skelet kichrayadi, qo'l-oyoq cho'zilmaydi)
+1239	bajarildi	barcha kiyim/teri materiallari mat (roughness 0.75, specular 0.35, normal map)
 332	bajarildi	PR 74: hovlilarda to'y chodiri (~20 ta)
 119	bajarildi	PR yo'llar-5: lyuklar (aylana, halqa, cho'kkan yamoq) + road_bump_at
 124	bajarildi	PR yo'llar-5: chuqurga tushganda silkinish + ovoz
@@ -216,7 +216,26 @@
 1036	bajarildi	PR 101 car_damage (test_car_damage Kobra)
 1096	qisman	autotest: fara, ezik, oyna yorig'i; bamper/eshik yo'q
 2014	qisman	PR 101: texko'rik, OSAGO, KASKO telefondagi hujjatlarda; texpasport yo'q
+1172	qisman	ANI: O_Suhbat (bosh irg'ash, qo'l bilan tushuntirish, kulish); suhbatdagi NPC larga ulash qoldi
+1163	qisman	ANI: O_AravaItar (M_BagWalk ustida) + prop arava (ikki g'ildirakli bozor aravasi); bozor aravakashiga ulash qoldi
+1156	qisman	ANI: O_PoyabzalYech (oyoq bilan tovonni bosib yechish, oyoq IK); masjid/uy eshigiga ulash qoldi
 118	bajarildi	PR yollar-10: chorraha va ko'cha asfalti bir xil yoshga silliq o'tadi, chorraha o'rtasidagi dog'lar yumshatildi
+1215	bajarildi	ANI: O_Muhr DXM da (v0.9.62+); o'yinga ulangan (v0.9.62-v0.9.64)
+1195	bajarildi	ANI: O_Tarozi Chorsu sotuvchilarida; o'yinga ulangan (v0.9.62-v0.9.64)
+1196	bajarildi	ANI: O_Ziravor + scoop Chorsu ziravorchilarida; o'yinga ulangan (v0.9.62-v0.9.64)
+1193	bajarildi	ANI: O_OshKapgir oshxona qozonida; o'yinga ulangan (v0.9.62-v0.9.64)
+1145	bajarildi	ANI: O_JavonOl + O_KassagaQoy do'konda; o'yinga ulangan (v0.9.62-v0.9.64)
+1151	bajarildi	ANI: O_Tutqich avtobusda; o'yinga ulangan (v0.9.62-v0.9.64)
+1152	bajarildi	ANI: O_Eskalator metroda; o'yinga ulangan (v0.9.62-v0.9.64)
+1159	bajarildi	ANI: O_Kesish + knife uyda; o'yinga ulangan (v0.9.62-v0.9.64)
+1160	bajarildi	ANI: O_Supur + broom; o'yinga ulangan (v0.9.62-v0.9.64)
+1161	bajarildi	ANI: O_KirYoy hovlida; o'yinga ulangan (v0.9.62-v0.9.64)
+1157	bajarildi	ANI: O_Yuvinish rakovinada; o'yinga ulangan (v0.9.62-v0.9.64)
+1190	bajarildi	ANI: O_NonQuchoq + nonlar novvoyxonada; o'yinga ulangan (v0.9.62-v0.9.64)
+1191	bajarildi	ANI: O_Tandir novvoyda; o'yinga ulangan (v0.9.62-v0.9.64)
+1194	bajarildi	ANI: O_Qassob + cleaver Chorsu go'sht rastasida; o'yinga ulangan (v0.9.62-v0.9.64)
+1197	bajarildi	ANI: O_GilamQoq + beater hovlida; o'yinga ulangan (v0.9.62-v0.9.64)
+1217	bajarildi	ANI: O_Patnis + tray ofitsiantda; o'yinga ulangan (v0.9.62-v0.9.64)
 924	bajarildi	v0.9.24+v0.9.63: o'ngda turish (O_Eskalator), chapdan shoshgan yigit o'tadi
 930	bajarildi	v0.9.24: G'afur G'ulom -> Chorsu, --metrotest o'tadi
 933	qisman	v0.9.24: vagonda yo'lovchilar va keksa; turlari hali kam
@@ -255,3 +274,7 @@
 1269	qisman	yopiq vaqtda kirib bo'lmaydi (kutish taklifi); ichki chiroq o'chishi yo'q
 1250	qisman	v0.9.65: kassa oldida 0-3 kishilik navbat (interiors._make_queue/_wait_queue); tandirdan olish sahnasi yo'q
 1260	qisman	v0.9.64-65: nonvoy tandirda, navbat, xaridor non quchoqlab chiqadi; hid zarrachasi yo'q
+1255	bajarildi	v0.9.65: sartarosh kreslosi, oynada natija kamerasi, navbatdagi mijozlar
+1256	bajarildi	v0.9.65: sport zali asboblari, murabbiy, ko'nikma o'sishi
+1257	bajarildi	v0.9.65: kassada chipta+popkorn, zalda o'rindiq, chiroq so'nadi, o'z qisqa filmimiz, chiqish
+1268	bajarildi	v0.9.65: har eshikda ish vaqti lavhasi

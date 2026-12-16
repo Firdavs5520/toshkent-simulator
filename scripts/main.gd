@@ -1247,6 +1247,8 @@ func _set_daylight(n: float) -> void:
 		env.ambient_light_color = Color(0.92, 0.88, 0.8)
 		env.ambient_light_energy = 0.55
 		env.ambient_light_sky_contribution = 0.0
+		if String(interiors.cafe.get("stage", "")) == "film":
+			env.ambient_light_energy = 0.06   # kino zali: chiroq so'ndi
 	env.fog_light_color = Color(0.75, 0.82, 0.9).lerp(gc, g * 0.5).lerp(Color(0.04, 0.06, 0.13), n)
 	env.fog_density = 0.0015 + (0.012 if bad == 0.4 else bad * 0.004)
 	if interiors != null and interiors.inside != "":
@@ -6006,6 +6008,27 @@ func _inter_test() -> void:
 		menus.hide_all()
 		interiors.leave_now()
 	ok = await _flow_test() and ok
+	# kino: chipta -> zaldagi o'rindiq -> film -> chiroq yonadi
+	_place_on_foot(city.poi_nodes.get("kino", door) + Vector3(2, 0.3, 0))
+	state.hour = 14.0
+	interiors.enter("kino")
+	var k0: int = int(state.stats.get("kino", 0))
+	var kcs: Dictionary = {}
+	for s in interiors.seats:
+		if String(s.get("kind", "")) == "cinema" and s["free"]:
+			kcs = s
+			break
+	interiors.sit(kcs)
+	var no_ticket: bool = not interiors.seated
+	interiors.buy_ticket("\"Kulgi ustasi\" (komediya)", 40000)
+	interiors.sit(kcs)
+	for i in 40:
+		if interiors.cafe.get("stage", "") != "film":
+			break
+		await get_tree().create_timer(0.05).timeout
+	print("INTERTEST kino screens=", interiors.cinema_screens.size(), " no_ticket_refused=", no_ticket, " watched=", int(state.stats.get("kino", 0)) - k0, " seated=", interiors.seated)
+	ok = ok and no_ticket and int(state.stats.get("kino", 0)) == k0 + 1 and not interiors.seated
+	interiors.leave_now()
 	# ish vaqti
 	state.hour = 22.0
 	var d0: int = state.day
@@ -6295,6 +6318,29 @@ func _inter_shots() -> void:
 				await _shot("/tmp/inter_dxm_phone.png")
 				menus.hide_all()
 			interiors._close_panel()
+		if id == "kino":
+			interiors.instant = false   # film real vaqtda ketsin
+			interiors.buy_ticket("\"Toshkent tunlari\" (drama)", 45000)
+			for s in interiors.seats:
+				if String(s.get("kind", "")) == "cinema":
+					interiors.sit(s)
+					break
+			print("KINOSHOT seated=", interiors.seated, " stage=", interiors.cafe.get("stage", ""), " ticket=", interiors.ticket)
+			await get_tree().create_timer(9.0).timeout
+			print("KINOSHOT after seated=", interiors.seated, " stage=", interiors.cafe.get("stage", ""))
+			# o'yinchi orqasidan, ekranga qarab
+			var fp: Vector3 = foot.global_position
+			var fy: float = foot.facing
+			free_cam = true
+			cam.global_position = fp + Vector3(-sin(fy), 0, -cos(fy)) * 2.2 + Vector3(0, 1.9, 0)
+			cam.look_at(fp + Vector3(sin(fy), 0, cos(fy)) * 6.0 + Vector3(0, 1.6, 0), Vector3.UP)
+			cam.reset_physics_interpolation()
+			for i in 10:
+				await get_tree().process_frame
+			await _shot("/tmp/inter_kino_film.png")
+			free_cam = false
+			interiors.stand()
+			interiors.instant = true
 		if id == "choyxona":
 			for s in interiors.seats:
 				if s["free"]:

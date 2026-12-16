@@ -245,6 +245,7 @@ func _do_enter(id: String) -> void:
 	npcs.clear()
 	cafe.clear()
 	queue.clear()
+	cinema_screens.clear()
 	flow = ServiceFlows.new(self) if ServiceFlows.handles(id) else null
 	_build(id)
 	if flow:
@@ -867,8 +868,80 @@ func _walk(n: Node3D, to_local: Vector3, then := Callable(), spd := 1.3) -> void
 func _say(who: String, text: String) -> void:
 	main.hud.overhear(who, text, 4.0)
 
+# ---------- kinoteatr: chipta -> zalga kirish -> o'rindiq -> chiroq so'nadi -> film -> chiqish ----------
+
+## Kassada chipta sotib olinganda (menus.gd "kino").
+func buy_ticket(film: String, price: int) -> void:
+	ticket = {"film": film, "price": price}
+	main.hud.toast("Chipta: %s · ZAL 1 yoki 2 · yo'lakdan o'tib, qizil o'rindiqqa o'tiring" % film, UI.CYAN)
+
+## O'zimizning qisqa "film"imiz: ekranda sahnalar va yozuvlar (har biri ~4 s).
+const FILM_SCENES := {
+	"drama": [[Color(0.1, 0.12, 0.3), "TOSHKENT TUNLARI"], [Color(0.9, 0.55, 0.2), "Viloyatdan kelgan yigit\nChorsuda birinchi kun"], [Color(0.2, 0.35, 0.6), "Yomg'ir. Bekat. Oxirgi avtobus..."], [Color(0.75, 0.25, 0.2), "\"Uka, shoshma. Shahar seni kutadi.\""], [Color(0.95, 0.8, 0.45), "Tong. Taxtapul darvozasi."], [Color(0.05, 0.05, 0.06), "TAMOM"]],
+	"komediya": [[Color(0.95, 0.75, 0.2), "KULGI USTASI"], [Color(0.3, 0.7, 0.4), "Damasda 14 kishi\nva bitta xo'roz"], [Color(0.9, 0.4, 0.5), "Kelin salomi\nnoto'g'ri hovlida"], [Color(0.4, 0.5, 0.9), "\"Bu mening tandirim emas!\""], [Color(0.95, 0.9, 0.6), "Hamma to'yda raqsga tushdi"], [Color(0.05, 0.05, 0.06), "TAMOM"]],
+	"jangari": [[Color(0.6, 0.08, 0.08), "TEZLIK"], [Color(0.15, 0.15, 0.2), "Tungi ko'cha. Ikki fara."], [Color(0.9, 0.5, 0.1), "Chorrahada qizil chiroq\n- u to'xtadi"], [Color(0.2, 0.4, 0.8), "\"Qoidani buzgan yutmaydi\""], [Color(0.85, 0.85, 0.9), "Militsiya: rahmat, fuqaro"], [Color(0.05, 0.05, 0.06), "TAMOM"]],
+}
+
+func _cinema_start(s: Dictionary) -> void:
+	if ticket.is_empty():
+		main.hud.toast("Avval kassadan chipta oling", Color(1, 0.6, 0.4))
+		stand()
+		return
+	var scr: Dictionary = cinema_screens[int(s.get("screen", 0))] if int(s.get("screen", 0)) < cinema_screens.size() else {}
+	if scr.is_empty():
+		stand()
+		return
+	var film: String = ticket["film"]
+	ticket = {}
+	var genre := "komediya" if "Kulgi" in film else ("jangari" if "Tezlik" in film else "drama")
+	cafe = {"stage": "film"}
+	main.hud.toast("Chiroqlar so'ndi. Telefonni o'chiring", Color(0.85, 0.85, 0.85))
+	var lamps: Array = []
+	for c in room.get_children():
+		if c is Light3D and c != scr["light"]:
+			lamps.append([c, (c as Light3D).light_energy])
+			(c as Light3D).light_energy *= 0.15
+	var lbl: Label3D = scr["label"]
+	var lt: OmniLight3D = scr["light"]
+	var id := inside
+	var quad: MeshInstance3D = scr["quad"]
+	var qmat: StandardMaterial3D = scr["mat"]
+	quad.visible = true
+	main._update_env(true)
+	for sc in FILM_SCENES[genre]:
+		if inside != id or not seated:
+			break
+		qmat.albedo_color = (sc[0] as Color).darkened(0.25)
+		lt.light_color = (sc[0] as Color).lightened(0.2)
+		lt.light_energy = 1.6
+		lbl.text = String(sc[1])
+		lbl.modulate = Color(1, 1, 1, 0)
+		var tw := lbl.create_tween()
+		tw.tween_property(lbl, "modulate:a", 1.0, 0.05 if instant else 0.8)
+		await _wait(4.0)
+	if is_instance_valid(lbl):
+		lbl.text = ""
+	if is_instance_valid(quad):
+		quad.visible = false
+	for l in lamps:
+		if is_instance_valid(l[0]):
+			(l[0] as Light3D).light_energy = l[1]
+	cafe = {}
+	main._update_env(true)
+	if inside != id:
+		return
+	var st = main.state
+	st.hour = fmod(float(st.hour) + 1.5, 24.0)
+	main.style.bump(12.0, "yaxshi film")
+	st.stats["kino"] = int(st.stats.get("kino", 0)) + 1
+	main.hud.toast("Film tugadi · kayfiyat ko'tarildi", UI.CYAN)
+	if seated:
+		stand()
+
 # ---------- navbat (kassa, tandir): oldingizdagi xaridorlar birma-bir xizmat olib ketadi ----------
 
+var cinema_screens: Array = []   # [{light, label, pos, yaw}] kino zallari ekrani
+var ticket := {}                   # kinoga chipta: {film, price}
 var queue: Array = []        # [{node, pos}] oldinda turganlar, birinchisi kassada
 var _queue_busy := false
 const QUEUE_SERVE_T := 3.0
@@ -2424,6 +2497,9 @@ func sit(s: Dictionary) -> void:
 	if String(s["kind"]) == "barber" and flow:
 		flow.barber_sat(s)
 		return
+	if String(s["kind"]) == "cinema":
+		_cinema_start(s)
+		return
 	if inside in ["choyxona", "osh", "kabob"] and cafe.get("stage", "") == "":
 		_call_waiter()
 	elif inside in ["fastfud", "somsa"] and cafe.get("stage", "") == "carry":
@@ -2446,6 +2522,8 @@ func _seat_prompt() -> String:
 	if flow and flow.busy():
 		return "Usta ishlayapti..."
 	match String(cafe.get("stage", "")):
+		"film":
+			return "Film ketyapti · E: zaldan chiqish"
 		"called", "cooking", "serving":
 			return "Ofitsiant kelyapti..."
 		"eat":
@@ -3533,6 +3611,25 @@ func _furnish(id: String, kind: String, mode: String, deep: float, z0: float, z1
 			glow.light_energy = 0.8
 			glow.omni_range = deep
 			room.add_child(glow)
+			# film ko'rsatiladigan alohida qatlam (o'z materiali: har sahnada rang o'zgaradi)
+			var scm := StandardMaterial3D.new()
+			scm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			scm.albedo_color = film
+			scm.cull_mode = BaseMaterial3D.CULL_DISABLED
+			var scq := MeshInstance3D.new()
+			var sqm := QuadMesh.new()
+			sqm.size = Vector2(ln - 1.0, 2.4)
+			scq.mesh = sqm
+			scq.material_override = scm
+			scq.position = _P(deep - 0.1, 2.1, zc)
+			scq.rotation.y = -_yaw_in()
+			scq.visible = false
+			room.add_child(scq)
+			var sl := _sign("", _P(deep - 0.13, 2.15, zc), 56, Color.WHITE, -_yaw_in(), true)
+			sl.double_sided = true
+			sl.outline_size = 10
+			sl.outline_modulate = Color(0, 0, 0, 0.85)
+			cinema_screens.append({"light": glow, "label": sl, "quad": scq, "mat": scm})
 			_box(Vector3(deep - 0.1, 0.02, ln - 0.2), _P(deep / 2.0, 0.011, zc), _m(Color(0.35, 0.06, 0.1), 0.95, 0.0, "carpet", 1.5), false)
 			var seat_m := _m(Color(0.55, 0.06, 0.1), 0.7)
 			for row in 5:
@@ -3544,9 +3641,14 @@ func _furnish(id: String, kind: String, mode: String, deep: float, z0: float, z1
 					var bz := z0 + 1.2 + float(k) * 0.6
 					_box(Vector3(0.5, 0.12, 0.5), _P(a, hy + 0.42, bz), seat_m, false)
 					_box(Vector3(0.1, 0.6, 0.5), _P(a - 0.25, hy + 0.72, bz), seat_m, false)
+					var st := {"p": origin + _P(a + 0.02, hy, bz), "yaw": _yaw_in(), "free": true, "table": Vector3.INF, "kind": "chair"}
 					if (row * 7 + k * 3) % 5 == 0:
-						var st := {"p": origin + _P(a + 0.02, hy, bz), "yaw": _yaw_in(), "free": true, "table": Vector3.INF, "kind": "chair"}
 						_seat_guest(st, ["M_Sit", "M_SitDrink"])
+					elif row == 2 and k % 2 == 0:
+						# o'yinchi uchun bo'sh joy: chipta bilan o'tirsa film boshlanadi
+						st["kind"] = "cinema"
+						st["screen"] = cinema_screens.size() - 1
+						seats.append(st)
 			_box(Vector3(0.4, 0.15, 0.02), _P(0.3, 2.3, z1 - 0.12), _m(Color(0.1, 0.75, 0.35), 0.5, 0.0, "", 1.0, 2.0), false)
 
 ## Har xonaga mayda haqiqiy narsalar: tashqi devorda deraza (ko'cha ko'rinishi), batareya,
