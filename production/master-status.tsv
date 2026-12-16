@@ -316,3 +316,5 @@
 1177	qisman	O_Velosiped (pedal aylanasi oyoq IK, qo'l rulda) + velosiped prop; ko'cha/mahallaga ulash kerak
 1178	qisman	O_Moped (oyoq taxtada, gaz burash); haqiqiy moped modeli va transportga ulash kerak
 1219	qisman	stride meta (body_shape) endi O_ yurish kliplarida ham (Humanoid.OWN_WALKS); yugurish/ko'cha yurish tezligi pedestrians.gd da
+1150	qisman	O_Rul (steer bo'yicha seek 0..2 s, qo'llar rul halqasida), O_Uzatma, O_Kozgu, O_Signal; player_car.gd ga ulash kerak
+1201	qisman	O_Tegish (M_Sprint ustida qo'l oldinga, tegish); bolalar quvlashmachoq AI si kerak
