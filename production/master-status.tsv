@@ -315,3 +315,4 @@
 1267	bajarildi	v0.9.68: har interyer derazasida rasm ko'rinish (kun/tun): Shayxontohur past uylari, feruza gumbazli masjid va minora, daraxtlar; jalyuzi
 1177	qisman	O_Velosiped (pedal aylanasi oyoq IK, qo'l rulda) + velosiped prop; ko'cha/mahallaga ulash kerak
 1178	qisman	O_Moped (oyoq taxtada, gaz burash); haqiqiy moped modeli va transportga ulash kerak
+1219	qisman	stride meta (body_shape) endi O_ yurish kliplarida ham (Humanoid.OWN_WALKS); yugurish/ko'cha yurish tezligi pedestrians.gd da
