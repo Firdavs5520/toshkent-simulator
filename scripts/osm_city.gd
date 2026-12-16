@@ -1329,7 +1329,7 @@ func _far_lod() -> void:
 		for q in poly.size():
 			var d := poly[q] - c
 			sh[q] = c + d - d.normalized() * minf(0.4, d.length() * 0.2)
-		var col := _tint(int(b[1]), int(b[5])) * Color(0.92, 0.92, 0.92) if layers >= 4 else Color.WHITE
+		var col := _tint(int(b[1]), int(b[5])) * Color(0.92, 0.92, 0.92) if layers >= 5 else (_flat_col(int(b[1]), int(b[5])) if layers == 4 else Color.WHITE)
 		(per[k][0] as _Mesh).prism(sh, 0.0, h - 0.4, col, 12.0, 12.0)
 	for e in graph.edge_count():
 		if graph.e_rank[e] < 3 or graph.e_out(e):
@@ -2140,6 +2140,27 @@ func _mm(parent: Node, xf: Array, mesh: Mesh, mt: Material, shadows := false) ->
 const PANEL_PAINT := [Color(1.0, 1.0, 1.0), Color(1.0, 0.95, 0.8), Color(1.0, 0.88, 0.84), Color(0.86, 0.93, 1.0),
 	Color(0.9, 0.98, 0.88), Color(0.98, 0.92, 0.82), Color(1.0, 1.0, 1.0), Color(0.95, 0.95, 0.93)]
 
+## 4-qatlam: teksturasiz asosiy rang (Shayxontohur): mahalla uylari loy suvoq / oqlangan / g'isht, panel uylar
+## mikrorayon bo'yog'i, savdo binolari kulrang, masjid va madrasalar pishgan g'isht.
+const FLAT_MAHALLA := [Color(0.86, 0.79, 0.65), Color(0.93, 0.92, 0.88), Color(0.74, 0.53, 0.4), Color(0.9, 0.85, 0.74), Color(0.82, 0.74, 0.6)]
+func _flat_col(kind: int, seed_v: int, cell := Vector2i(-99999, -99999)) -> Color:
+	var r := (seed_v % 997) / 997.0
+	match kind:
+		KIND_MAHALLA, KIND_LOW:
+			return (FLAT_MAHALLA[seed_v % FLAT_MAHALLA.size()] as Color).darkened(r * 0.06)
+		KIND_PANEL, KIND_TOWER:
+			return _tint(KIND_PANEL, seed_v, cell)
+		KIND_COMMERCIAL:
+			return Color(0.78, 0.8, 0.82).darkened(r * 0.12)
+		KIND_PUBLIC:
+			return Color(0.9, 0.86, 0.76).darkened(r * 0.08)
+		KIND_RELIGIOUS:
+			return Color(0.78, 0.62, 0.45)
+		KIND_INDUSTRIAL:
+			return Color(0.7, 0.7, 0.68).darkened(r * 0.15)
+	return Color(0.85, 0.84, 0.8)
+
+
 func _tint(kind: int, seed_v: int, cell := Vector2i(-99999, -99999)) -> Color:
 	var r := (seed_v % 997) / 997.0
 	var r2 := ((seed_v / 7) % 991) / 991.0
@@ -2529,7 +2550,8 @@ func _tile_buildings(node: Node3D, list: Array) -> void:
 		if not walls.has(mt):
 			walls[mt] = _Mesh.new()
 		var cell: Vector2 = mt.get_meta("cell", Vector2(1, 1))
-		var col := _tint(kind, seed_v, Vector2i(floori(float(obb[0]) / 350.0), floori(float(obb[1]) / 350.0))) if layers >= 4 else Color.WHITE
+		var cell_k := Vector2i(floori(float(obb[0]) / 350.0), floori(float(obb[1]) / 350.0))
+		var col := _tint(kind, seed_v, cell_k) if layers >= 5 else (_flat_col(kind, seed_v, cell_k) if layers == 4 else Color.WHITE)
 		var wm: _Mesh = walls[mt]
 		wm.prism(poly, 0.0, h, col, cell.x * 4.0, cell.y * 4.0, false)
 		# to'qnashuv: devorlar
@@ -2551,6 +2573,8 @@ func _tile_buildings(node: Node3D, list: Array) -> void:
 			roofs.cap(poly, h, Color(0.6, 0.6, 0.6))
 		else:
 			var rcol := Color(0.9, 0.9, 0.9).darkened(((seed_v / 3) % 10) * 0.03)
+			if layers == 4:   # tekis tom: bitum / beton
+				rcol = Color(0.42, 0.42, 0.43) if kind in [KIND_PANEL, KIND_TOWER, KIND_COMMERCIAL, KIND_INDUSTRIAL] else Color(0.6, 0.6, 0.58)
 			roofs.cap(poly, h, rcol)
 			if kind == KIND_PANEL and h > 20.0:
 				# lift mashinaxonasi
