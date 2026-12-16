@@ -7172,6 +7172,7 @@ func _mfull_shots() -> void:
 	var shots := [["M_toliq", (lo + hi) * 0.5, 0.3]]
 	for want in [["markaz", 41.3111, 69.2797], ["chilonzor", 41.2754, 69.2048], ["eski_shahar", 41.3266, 69.2346]]:
 		shots.append(["M_toliq_" + want[0], city._ll(want[1], want[2]), 1.2])
+	shots.append(["M_yaqin_shx", city._ll(41.3266, 69.2346), 4.0])   # yaqin: yo'l 3D dagi haqiqiy enida
 	for sh in shots:
 		bm.pan = sh[1]
 		bm.zoom = sh[2]

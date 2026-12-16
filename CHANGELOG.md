@@ -1,5 +1,11 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.71 (2026-12-16)
+- Yangilanish endi faqat o'zgargan qismlarni yuklaydi (sinovda 181 MB o'rniga 1,1 MB). Bu keyingi yangilanishdan boshlab ishlaydi.
+- Internet uzilsa yoki o'yin yopilsa, yuklash boshidan emas, qolgan joyidan davom etadi.
+- M karta va kichik xarita yaqinlashtirilganda yo'llarni 3D dagi haqiqiy enida chizadi (3D bilan bitta manba).
+- Yo'l aniqligi tekshiruvi: 3D yo'llar xarita ma'lumoti bilan metrda solishtiriladi (xarita bo'limi tuzatishlari uchun).
+
 ## v0.9.70 (2026-12-16)
 - "Faqat xarita" rejimi: Start bosilganda Shayxontohur faqat tayyor qatlamlar bilan ochiladi (1: yer va ariqlar, 2: yo'llar). Odamlar, mashinalar, syujet, binolar va boshqa tizimlar hozircha o'chiq (kodi saqlangan).
 - Erkin kamera: WASD bilan uchish, Space/C yuqori-past, Shift tez, sichqoncha g'ildiragi tezlik; F piyoda yurish va qaytadan uchishga o'tkazadi.
