@@ -271,6 +271,8 @@ func run(m) -> void:
 				["osmon", Q3 - D3 * 45.0 + N3 * 30.0 + Vector3(0, 55.0, 0), Q3 + D3 * 20.0],
 				["uzoq", Q3 - D3 * 160.0 + N3 * 40.0 + Vector3(0, 7.0, 0), Q3 + D3 * 120.0],
 			]
+			if "--tourground" in OS.get_cmdline_user_args():     # yer yaqindan: yo'ldan 30 m chetda oyoq ostiga
+				views.append(["tuproq", Q3 + N3 * 30.0 + Vector3(0, 1.65, 0), Q3 + N3 * 34.0 + D3 * 3.0])
 		elif pts[pi].size() > 3:
 			var Q: Vector2 = pts[pi][1]
 			var Q3 := Vector3(Q.x, 0, Q.y)
