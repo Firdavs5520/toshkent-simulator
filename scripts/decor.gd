@@ -193,6 +193,12 @@ func _bench(ax: bool, g: float, side: float, a: float) -> void:
 		var n := 1 if _rng.randf() < 0.55 else 2
 		for k in n:
 			var lk: Array = Humanoid.random_look(_rng)
+			# skameykada asosan keksalar (qoida 15): 2/3 hollarda keksa chiqquncha qayta tanlanadi
+			if _rng.randf() < 0.66:
+				for t in 6:
+					if int(lk[4]["age"]) == 2:
+						break
+					lk = Humanoid.random_look(_rng)
 			var p := Humanoid.build(lk[0], lk[1], lk[2], lk[3], lk[4])
 			root.add_child(p)
 			var x := (-0.45 + k * 0.9) if n == 2 else _rng.randf_range(-0.4, 0.4)

@@ -127,7 +127,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 115. [Z] 212-band: mahalla, tor ko'cha, hovli yo'llarida notekis chetlar — XAR (qisman)
 116. [Z] 215-band: OSM surface tegi bor ~600 ko'chaning hammasi o'z qoplamasi bilan — XAR (qisman)
 117. [Q] 214-band: Copernicus DEM bo'yicha relyef — Chorsu 433 m, Taxtapul 458 m nishablik — XAR
-118. [Q] 6-band: chorrahalarda yo'l yuzasi birlashuvi (choklar ko'rinmasin) — XAR
+118. [Q] 6-band: chorrahalarda yo'l yuzasi birlashuvi (choklar ko'rinmasin) — XAR (bajarildi)
 119. [Q] 12-band: lyuk qopqoqlari (yumaloq, kvadrat), yo'l sathidan biroz past/baland — XAR (bajarildi)
 120. [Q] 13-band: yo'l chetidagi yomg'ir panjaralari (drain) ostida qorong'ilik — XAR (bajarildi)
 121. [Q] 21-band: chorrahada to'xtash chizig'i va "STOP" yozuvi o'zbekcha — XAR (bajarildi)
