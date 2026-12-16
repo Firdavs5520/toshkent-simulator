@@ -204,7 +204,26 @@
 131	bajarildi	PR 108: ariq suvi fasl bo'yicha (bahor to'la, yoz o'rta, kuz quruq, qish muz)
 132	bajarildi	PR 108: ariq tubida xazon barg, plastik/qog'oz axlat, suv o'ti
 1194	qisman	ANI: O_Qassob ulandi - Chorsu bozorida yangi go'sht rastasi (to'nka, go'sht, chopqili qassob, savdolashish 95 000/kg)
+1172	qisman	ANI: O_Suhbat (bosh irg'ash, qo'l bilan tushuntirish, kulish); suhbatdagi NPC larga ulash qoldi
+1163	qisman	ANI: O_AravaItar (M_BagWalk ustida) + prop arava (ikki g'ildirakli bozor aravasi); bozor aravakashiga ulash qoldi
+1156	qisman	ANI: O_PoyabzalYech (oyoq bilan tovonni bosib yechish, oyoq IK); masjid/uy eshigiga ulash qoldi
 118	bajarildi	PR yollar-10: chorraha va ko'cha asfalti bir xil yoshga silliq o'tadi, chorraha o'rtasidagi dog'lar yumshatildi
+1215	bajarildi	ANI: O_Muhr DXM da (v0.9.62+); o'yinga ulangan (v0.9.62-v0.9.64)
+1195	bajarildi	ANI: O_Tarozi Chorsu sotuvchilarida; o'yinga ulangan (v0.9.62-v0.9.64)
+1196	bajarildi	ANI: O_Ziravor + scoop Chorsu ziravorchilarida; o'yinga ulangan (v0.9.62-v0.9.64)
+1193	bajarildi	ANI: O_OshKapgir oshxona qozonida; o'yinga ulangan (v0.9.62-v0.9.64)
+1145	bajarildi	ANI: O_JavonOl + O_KassagaQoy do'konda; o'yinga ulangan (v0.9.62-v0.9.64)
+1151	bajarildi	ANI: O_Tutqich avtobusda; o'yinga ulangan (v0.9.62-v0.9.64)
+1152	bajarildi	ANI: O_Eskalator metroda; o'yinga ulangan (v0.9.62-v0.9.64)
+1159	bajarildi	ANI: O_Kesish + knife uyda; o'yinga ulangan (v0.9.62-v0.9.64)
+1160	bajarildi	ANI: O_Supur + broom; o'yinga ulangan (v0.9.62-v0.9.64)
+1161	bajarildi	ANI: O_KirYoy hovlida; o'yinga ulangan (v0.9.62-v0.9.64)
+1157	bajarildi	ANI: O_Yuvinish rakovinada; o'yinga ulangan (v0.9.62-v0.9.64)
+1190	bajarildi	ANI: O_NonQuchoq + nonlar novvoyxonada; o'yinga ulangan (v0.9.62-v0.9.64)
+1191	bajarildi	ANI: O_Tandir novvoyda; o'yinga ulangan (v0.9.62-v0.9.64)
+1194	bajarildi	ANI: O_Qassob + cleaver Chorsu go'sht rastasida; o'yinga ulangan (v0.9.62-v0.9.64)
+1197	bajarildi	ANI: O_GilamQoq + beater hovlida; o'yinga ulangan (v0.9.62-v0.9.64)
+1217	bajarildi	ANI: O_Patnis + tray ofitsiantda; o'yinga ulangan (v0.9.62-v0.9.64)
 924	bajarildi	v0.9.24+v0.9.63: o'ngda turish (O_Eskalator), chapdan shoshgan yigit o'tadi
 930	bajarildi	v0.9.24: G'afur G'ulom -> Chorsu, --metrotest o'tadi
 933	qisman	v0.9.24: vagonda yo'lovchilar va keksa; turlari hali kam
