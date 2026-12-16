@@ -1220,11 +1220,11 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1154. [Q] Ta'zim va hurmat ishoralari keksalarga — ANI (qisman)
 1155. [Q] Namoz o'qish (bor) — masjidda, hurmatli kamera — ANI (qisman)
 1156. [Q] Poyabzal yechish va kiyish (masjid, uyga kirish) — ANI
-1157. [Q] Dush qabul qilish (kamera xonadan tashqarida), yuvinish — ANI
+1157. [Q] Dush qabul qilish (kamera xonadan tashqarida), yuvinish — ANI (qisman)
 1158. [Q] Uxlash: yotoqqa yotish, turish, cho'zilish — ANI
-1159. [Q] Oshxonada ovqat pishirish: kesish, aralashtirish, qozon osish — ANI
-1160. [Q] Supurish, gilam qoqish — ANI
-1161. [Q] Kir yoyish — ANI
+1159. [Q] Oshxonada ovqat pishirish: kesish, aralashtirish, qozon osish — ANI (qisman)
+1160. [Q] Supurish, gilam qoqish — ANI (qisman)
+1161. [Q] Kir yoyish — ANI (qisman)
 1162. [Q] Ko'tarish va olib yurish: sumka, quti, qop — ANI (qisman)
 1163. [Q] Arava itarish — ANI
 1164. [Q] Yugurish, sakrash, to'siqdan oshish (bor) — moslash — ANI (qisman)
@@ -1253,17 +1253,17 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1187. [Q] Animatsiya kutubxonasi ro'yxati (nomi, manba, litsenziya) tools/ da — ANI (qisman)
 1188. [O] Xom Mixamo fayllarini repoga qo'shmaslik (faqat bake) — mavjud xomlarini tekshirish — ANI
 1189. [Q] Choyxonada so'rida yonboshlab o'tirish — ANI
-1190. [Q] Non ko'tarish (bir nechta non bag'riga bosib) — ANI
-1191. [Q] Tandirga non yopish (novvoy NPC) — ANI
+1190. [Q] Non ko'tarish (bir nechta non bag'riga bosib) — ANI (qisman)
+1191. [Q] Tandirga non yopish (novvoy NPC) — ANI (qisman)
 1192. [Q] Somsa tandirdan cho'p bilan olish — ANI
 1193. [Q] Oshpaz qozonda osh aralashtirish (katta kapgir) — ANI (qisman)
-1194. [Q] Qassob go'sht chopishi — ANI
+1194. [Q] Qassob go'sht chopishi — ANI (qisman)
 1195. [Q] Sotuvchi tarozida tortishi — ANI (qisman)
 1196. [Q] Ziravorni qoshiqda paketga solish — ANI (qisman)
-1197. [Q] Gilam qoqish (hovlida) — ANI
+1197. [Q] Gilam qoqish (hovlida) — ANI (qisman)
 1198. [Q] Ariqdan chelak bilan suv olish — ANI
-1199. [Q] Darvozani ochish va yopish (ikki tavaqali) — ANI
-1200. [Q] Supurgi bilan supurish (ko'cha supuruvchi) — ANI
+1199. [Q] Darvozani ochish va yopish (ikki tavaqali) — ANI (qisman)
+1200. [Q] Supurgi bilan supurish (ko'cha supuruvchi) — ANI (qisman)
 1201. [Q] Bolalar quvlashmachoq o'ynashi — ANI
 1202. [Q] Keksalar hassaga suyanib yurishi — ANI
 1203. [Q] Ayollar sumka ko'tarib yurishi (ikki qo'lda) — ANI
@@ -1280,7 +1280,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1214. [Q] Kompyuterda yozish (ofis, DXM xodimi — Sit To Type bor) — ANI
 1215. [Q] Hujjatni muhrlash (xodim) — ANI (qisman)
 1216. [Q] Kassir pul sanashi (Counting bor) — ANI
-1217. [Q] Ofitsiant patnis ko'tarib yurishi — ANI
+1217. [Q] Ofitsiant patnis ko'tarib yurishi — ANI (qisman)
 1218. [Q] Choy quyish (choynakdan piyolaga uch marta qaytarish odati) — ANI (qisman)
 1219. [Q] Animatsiya tezligi va qadam uzunligi har gavda o'lchamiga moslash (oyoq sirpanmasin) — ANI
 1220. [Q] Yurish uslublari: shoshqaloq, sokin, keksa, bola, charchagan — ANI
