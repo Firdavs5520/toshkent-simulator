@@ -2294,6 +2294,32 @@ func _kit_house(kb, faces: PackedVector3Array, kind: int, lv: int, h: float,
 	return true
 
 
+## Mahalla masjidi (MR 352): o'zimiz yasagan mh/masjid (tools/bldkit/mahalla.py m_masjid, 16 x 12 m, +z = old)
+## Shayxontohurdagi o'rtacha diniy binolar o'rniga, old tomoni eng yaqin ko'chaga qaraydi.
+## Juda katta (jome') yoki juda kichik izlar eski yo'l bilan qoladi.
+func _kit_mosque(kb, faces: PackedVector3Array, kind: int, obb: Array) -> bool:
+	if kb == null or kind != KIND_RELIGIOUS or not kit.meshes.has("mh/masjid"):
+		return false
+	var c := Vector2(float(obb[0]), float(obb[1]))
+	var L := float(obb[3]); var W := float(obb[4])
+	if not HOUSE_KIT_AREA.has_point(c) or L < 11.0 or W < 8.0 or L > 34.0 or W > 28.0:
+		return false
+	var s := clampf(minf(L / 16.0, W / 12.0), 0.75, 1.3)
+	var x2 := Vector2(cos(float(obb[2])), sin(float(obb[2])))
+	var z2 := Vector2(-x2.y, x2.x)
+	var r: Dictionary = graph.nearest_road(c, 60.0, 0)
+	if not r.is_empty() and ((r["point"] as Vector2) - c).dot(z2) < 0.0:
+		x2 = -x2; z2 = -z2
+	var x3 := Vector3(x2.x, 0, x2.y)
+	kb.set_cell(c)
+	kb.put("mh/masjid", Transform3D(Basis(x3 * s, Vector3.UP * s, x3.cross(Vector3.UP) * s), Vector3(c.x, 0, c.y)), Color(1, 1, 1, 0))
+	var ang := atan2(x2.y, x2.x)
+	faces.append_array(_box_faces(c + z2 * (-2.0 * s), ang, 10.0 * s, 7.0 * s, 6.5 * s))      # namozxona
+	faces.append_array(_box_faces(c + (x2 * 6.6 + z2 * 4.4) * s, ang, 2.0 * s, 2.0 * s, 16.0 * s))   # minora
+	faces.append_array(_box_faces(c + (x2 * -6.65 + z2 * -3.95) * s, ang, 2.5 * s, 3.9 * s, 3.0 * s))  # tahoratxona
+	return true
+
+
 func _tile_buildings(node: Node3D, list: Array) -> void:
 	var walls := {}       # material -> _Mesh
 	var roofs := _Mesh.new()
@@ -2319,6 +2345,8 @@ func _tile_buildings(node: Node3D, list: Array) -> void:
 		var obb: Array = b[6]
 		if h >= 4.0 and minf(float(obb[3]), float(obb[4])) >= 5.0 and _rectness(poly, obb) > 0.85:
 			_occ_box(occ_v, occ_i, obb, h * 0.92)
+		if _kit_mosque(kb, faces, kind, obb):
+			continue
 		if _kit_house(kb, faces, kind, int(b[3]), h, poly, obb, seed_v):
 			continue
 		if _kit_building(kb, roofs, faces, kind, int(b[3]), poly, obb, seed_v):
@@ -3816,6 +3844,7 @@ func _facade_spot(pp: Vector2, rad: float, hmin: float, hmax: float, lmin: float
 ## Mahalla idorasi (351): mahalla POI atrofidagi past binoga ayvonli kirish, nom taxtasi, oldida bayroq.
 func _clinic_plan() -> void:
 	var used := {}
+	var choys: Array = []   # bir guzarda bitta choyxona
 	for poi in doc["pois"]:
 		var pp := Vector2(poi["p"][0], poi["p"][1])
 		if not HOUSE_KIT_AREA.has_point(pp) or not play_rect.has_point(pp):
@@ -3840,6 +3869,61 @@ func _clinic_plan() -> void:
 				if off_road and not _in_obbs(q, f[3], 1.0):
 					_campus_add("mh/flag", q, f[1], 1.0, Color(1, 1, 1, 0.5))
 					break
+			var near := false
+			for q: Vector2 in choys:
+				near = near or q.distance_to(f[0]) < 150.0
+			var cs := [] if near else _choy_spot(f[0], f[3])
+			if not cs.is_empty():
+				_campus_add("mh/choyxona", cs[0], cs[1], 1.0, Color(1, 1, 1, 0))
+				choys.append(f[0])
+
+
+func _off_road(q: Vector2, pad: float) -> bool:
+	var nq: Dictionary = graph.nearest_road(q, 30.0, 0)
+	return nq.is_empty() or absf(float(nq["off"])) > graph.carriage_width(nq["edge"]) / 2.0 + graph.e_sw[nq["edge"]] + pad
+
+
+## Guzar choyxonasi (353): mahalla idorasi yonida ko'chaga qaragan 15 x 11 m bo'sh joy (binolar, devorlar,
+## yo'l, boshqa qo'yilgan narsalardan xoli); [markaz, x o'qi] yoki [].
+func _choy_spot(c0: Vector2, obbs: Array) -> Array:
+	var segs: Array = []
+	for tx in range(floori((c0.x - 80.0) / TILE), floori((c0.x + 80.0) / TILE) + 1):
+		for tz in range(floori((c0.y - 80.0) / TILE), floori((c0.y + 80.0) / TILE) + 1):
+			for li in doc["tiles"].get("%d,%d" % [tx, tz], {}).get("l", []):
+				var l: Dictionary = doc["lines"][li]
+				if l["k"] in ["mwall", "wall", "fence"]:
+					var pts := P(l["pts"])
+					for i in pts.size() - 1:
+						if pts[i].distance_to(pts[i + 1]) < 80.0 and pts[i].distance_to(c0) < 120.0:
+							segs.append([pts[i], pts[i + 1]])
+	for r: float in [12.0, 18.0, 24.0, 30.0, 38.0, 46.0, 55.0]:
+		var n_a := int(TAU * r / 6.0)
+		for i in n_a:
+			var c: Vector2 = c0 + Vector2.from_angle(TAU * i / n_a) * r
+			var nr: Dictionary = graph.nearest_road(c, 25.0, 0)
+			if nr.is_empty():
+				continue
+			var fz: Vector2 = ((nr["point"] as Vector2) - c).normalized()
+			var ax := Vector2(fz.y, -fz.x)
+			var ok := true
+			for gx in 6:
+				for gz in 5:
+					var q: Vector2 = c + ax * (-7.5 + gx * 3.0) + fz * (-5.5 + gz * 2.75)
+					if not _off_road(q, 1.5) or _in_obbs(q, obbs, 1.0):
+						ok = false; break
+					for sg in segs:
+						if Geometry2D.get_closest_point_to_segment(q, sg[0], sg[1]).distance_to(q) < 1.2:
+							ok = false; break
+					for tc in _tree_clear:
+						if float(tc[1]) >= 1.5 and (tc[0] as Vector2).distance_to(q) < float(tc[1]) + 1.0:
+							ok = false; break
+					if not ok:
+						break
+				if not ok:
+					break
+			if ok:
+				return [c, ax]
+	return []
 
 
 func _campus_add(key: String, c: Vector2, ax: Vector2, s: float, col: Color) -> void:
@@ -3848,7 +3932,7 @@ func _campus_add(key: String, c: Vector2, ax: Vector2, s: float, col: Color) -> 
 		_campus_spots[tk] = []
 	var t := Transform3D(Basis(Vector3(ax.x, 0, ax.y) * s, Vector3.UP, Vector3(-ax.y, 0, ax.x) * s), Vector3(c.x, 0, c.y))
 	_campus_spots[tk].append([key, t, col])
-	var r: float = {"mh/pitch": 18.0, "mh/veranda": 4.5, "mh/flag": 1.5, "mh/cgate": 5.0, "mh/clinic": 4.0, "mh/mfy": 4.0}.get(key, 3.0) * s
+	var r: float = {"mh/pitch": 18.0, "mh/veranda": 4.5, "mh/flag": 1.5, "mh/cgate": 5.0, "mh/clinic": 4.0, "mh/mfy": 4.0, "mh/choyxona": 8.5}.get(key, 3.0) * s
 	_tree_clear.append([c, r])
 
 
@@ -3878,6 +3962,12 @@ func _tile_campus(node: Node3D, k: String) -> void:
 					faces.append_array(_box_faces(c + x2 * sx, ang, 0.6, 0.6, 2.6))
 			elif it[0] == "mh/flag":
 				faces.append_array(_box_faces(c, ang, 1.4, 1.4, 0.4))
+			elif it[0] == "mh/choyxona":   # oshxona, orqa devor, so'rilar
+				var x2 := Vector2(t.basis.x.x, t.basis.x.z)
+				var z2 := Vector2(t.basis.z.x, t.basis.z.z)
+				for bx: Array in [[-4.5, -3.3, 5.0, 3.4, 3.3], [2.5, -4.88, 9.0, 0.3, 3.3], [-4.4, 2.6, 2.4, 2.0, 0.85],
+						[0.0, 2.6, 2.4, 2.0, 0.85], [4.4, 2.6, 2.4, 2.0, 0.85], [4.4, -2.4, 2.4, 2.0, 0.85], [2.05, -4.4, 3.9, 0.7, 1.3]]:
+					faces.append_array(_box_faces(c + x2 * float(bx[0]) + z2 * float(bx[1]), ang, bx[2], bx[3], bx[4]))
 		else:
 			if props == null:
 				props = Props.new()
