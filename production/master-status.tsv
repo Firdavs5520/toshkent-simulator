@@ -292,3 +292,6 @@
 1259	bajarildi	v0.9.67: Chorsu: har rastada o'z tovari, tarozi tortib ko'rsatadi (kg), savdolashish, karta/naqd to'lov
 1269	bajarildi	v0.9.67: yopiq vaqtda eshik qulf (kutish taklifi); ichkarida 15 daqiqa oldin ogohlantirish, yopilganda chiroqlar o'chadi va chiqarib yuboriladi (INTERTEST closing)
 1270	bajarildi	v0.9.67: kartali to'lovlarning hammasida chek SMS (xizmatlar, DXM/to'lov paneli, kafe hisobi, fast-fud/somsa kassasi); bozor/tandir/guzar naqd, chek yo'q
+1264	bajarildi	v0.9.67: kamera shar bilan to'siqni sezadi, yelka siljishi ham kesiladi, devor yaqinlashsa darhol ichkariga (21 xonada --npcgap camz>0)
+1265	bajarildi	v0.9.67: --npcgap 21 xonada odamlar orasi >=0.45 m tekshiruvi; sartaroshxona usta/mijoz tuzatildi (bad=0)
+1266	bajarildi	v0.9.67: ichkarida kamera yaqinroq (2.4 m), tor xonalarda devorga yopishmaydi

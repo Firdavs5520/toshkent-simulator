@@ -145,11 +145,11 @@ func barber_sat(s: Dictionary) -> void:
 	var u: Node3D = it.npcs.get("Usta")
 	var cp: Vector3 = s["p"] - it.origin
 	svc["usta_home"] = u.position if u else Vector3.ZERO
-	it._walk(u, cp + Vector3(0.42, 0, -0.22), func():
+	it._walk(u, cp + Vector3(0.45, 0, -0.45), func():
 		if svc.get("stage", "") != "seat" or not it.seated:
 			return
 		if u and is_instance_valid(u):
-			u.rotation.y = atan2(-0.42, 0.22)
+			u.rotation.y = atan2(-0.45, 0.45)
 		it._say("Usta", "Qanday qilamiz? Tanlang, ko'zguda ko'rsataman.")
 		m.menus.barber_order = order
 		m.menus.open_shop("sartarosh")

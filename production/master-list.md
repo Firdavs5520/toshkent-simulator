@@ -1333,9 +1333,9 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1261. [Z] Guzar choyxonasi: keksalar suhbati, shaxmat, so'ri — OYN (bajarildi)
 1262. [T] Interyerlarning hammasini Shayxontohur ichiga (play_rect) ko'chirish va kirishlarni real binolarga bog'lash — OYN (bajarildi)
 1263. [T] Kirish eshigi va ichki xona o'lchami mos kelmasligi (ichkari tashqaridan katta) — OYN
-1264. [T] Ichkarida kamera devor ichiga kirib ketishi — OYN
-1265. [T] Ichkarida NPC lar bir-biriga kirib qolishi — OYN
-1266. [Q] Har interyer uchun yaxshi kamera burchaklari (tor xonalarda) — OYN
+1264. [T] Ichkarida kamera devor ichiga kirib ketishi — OYN (bajarildi)
+1265. [T] Ichkarida NPC lar bir-biriga kirib qolishi — OYN (bajarildi)
+1266. [Q] Har interyer uchun yaxshi kamera burchaklari (tor xonalarda) — OYN (bajarildi)
 1267. [Q] Har interyerda deraza orqali tashqari ko'rinishi (fon rasmi yoki haqiqiy) — OYN
 1268. [Q] Har interyerda ish vaqti tashqi eshikda yozilgan — OYN (bajarildi)
 1269. [Q] Yopiq vaqtda eshik qulf, ichkarida chiroq o'chiq — OYN (bajarildi)

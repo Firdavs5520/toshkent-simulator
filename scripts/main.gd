@@ -404,6 +404,9 @@ func _boot() -> void:
 	elif "--intertest" in args:
 		await _inter_test()
 		get_tree().quit()
+	elif "--npcgap" in args:
+		await _npc_gap_test()
+		get_tree().quit()
 	elif "--maptest" in args:
 		await _map_test()
 		get_tree().quit()
@@ -2568,12 +2571,20 @@ func _camera(delta: float) -> void:
 		# yelka ortidan kamera: biroz o'ngda, yugurganda biroz uzoqlashadi
 		var right := Vector3(cos(cam_yaw), 0, -sin(cam_yaw))
 		var run_k: float = clampf(float(foot.speed) / 6.0, 0.0, 1.0)
-		var pivot: Vector3 = foot.get_global_transform_interpolated().origin + Vector3.UP * 1.55 - right * 0.5
-		var off := Vector3(-sin(cam_yaw) * cos(cam_pitch), -sin(cam_pitch), -cos(cam_yaw) * cos(cam_pitch)) * (3.3 + run_k * 0.6)
+		var head: Vector3 = foot.get_global_transform_interpolated().origin + Vector3.UP * 1.55
+		# yelka siljishi ham devorga kirmasin (tor yo'lak, devor yonida)
+		var pivot: Vector3 = _cam_clip(head, head - right * 0.5, foot.get_rid())
+		# ichkarida xonalar tor: kamera yaqinroq (1266)
+		var dist: float = (2.4 + run_k * 0.3) if interiors != null and interiors.inside != "" else (3.3 + run_k * 0.6)
+		var off := Vector3(-sin(cam_yaw) * cos(cam_pitch), -sin(cam_pitch), -cos(cam_yaw) * cos(cam_pitch)) * dist
 		var want2 := pivot + off
 		want2.y = maxf(want2.y, 0.4)
 		want2 = _cam_clip(pivot, want2, foot.get_rid())
-		cam.position = cam.position.lerp(want2, minf(1.0, delta * 12.0))
+		# devor yaqinlashsa darhol ichkariga (lerp devor orqali o'tib ketmasin, 1264), uzoqlashganda silliq
+		if want2.distance_to(pivot) < cam.position.distance_to(pivot):
+			cam.position = want2
+		else:
+			cam.position = cam.position.lerp(want2, minf(1.0, delta * 12.0))
 		cam.look_at(pivot, Vector3.UP)
 
 ## Ekran effektlari (3D ustida, interfeys ostida): tezlikda harakat xiralashuvi, vinyetka, yengil don.
@@ -2649,10 +2660,22 @@ func _crash_fx(strength: float) -> void:
 		get_tree().create_timer(0.35, true, false, true).timeout.connect(func(): Engine.time_scale = 1.0)
 
 ## Kamera devor yoki bino orqasiga o'tib ketmasin (177): nurdan to'siqgacha.
+var _cam_sphere := SphereShape3D.new()
+## Kamera to'sig'i: shar (0.2 m) bilan suriladi, nur yupqa devor chetidan o'tib ketmasin; shar boshidanoq tegsa nurga qaytadi.
 func _cam_clip(from: Vector3, to: Vector3, ignore: RID) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	_cam_sphere.radius = 0.2
+	var sp := PhysicsShapeQueryParameters3D.new()
+	sp.shape = _cam_sphere
+	sp.transform = Transform3D(Basis(), from)
+	sp.motion = to - from
+	sp.exclude = [ignore]
+	var r: PackedFloat32Array = space.cast_motion(sp)
+	if r.size() == 2 and r[0] > 0.0:
+		return to if r[0] >= 1.0 else from + (to - from) * maxf(0.0, r[0] - 0.02)
 	var q := PhysicsRayQueryParameters3D.create(from, to)
 	q.exclude = [ignore]
-	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	var hit := space.intersect_ray(q)
 	if hit.is_empty():
 		return to
 	var hp: Vector3 = hit["position"]
@@ -5854,6 +5877,55 @@ func _shx_report() -> void:
 	print("SHXCHECK player ", fp, " in=", pr.has_point(Vector2(fp.x, fp.z)), " district=", story.district(Vector2(fp.x, fp.z)))
 
 ## Sinov: ichki xonalar (DXM to'liq pasport jarayoni, SIM, avtomaktab, kafe, kassa, xizmat, ish vaqti).
+## Har xonaga kirib, odamlar bir-biriga kirib qolmaganini tekshiradi (oraliq < 0.45 m).
+func _npc_gap_test() -> void:
+	force_new_start = true
+	start_game(2, true)
+	force_new_start = false
+	interiors.instant = true
+	interiors.place_entrances(true)
+	state.money = 3000000
+	interiors.no_auto_enter = true
+	state.hour = 12.0
+	var bad := 0
+	for id in interiors.ROOMS:
+		if id in ["metro", "home"]:
+			continue
+		var door: Vector3 = city.poi_nodes.get(id, Vector3(0, 0, 0))
+		_place_on_foot(door + Vector3(2, 0.3, 0))
+		interiors.enter(id)
+		await get_tree().create_timer(0.6).timeout
+		if interiors.inside != id:
+			print("NPCGAP ", id, " not entered")
+			continue
+		var ps: Array = []
+		for sk in interiors.room.find_children("*", "Skeleton3D", true, false):
+			var p: Node3D = sk.get_parent() as Node3D
+			if p and p.is_visible_in_tree():
+				ps.append(p)
+		var near: Array = []
+		for i in ps.size():
+			for j in range(i + 1, ps.size()):
+				var a: Vector3 = ps[i].global_position
+				var b: Vector3 = ps[j].global_position
+				if Vector2(a.x - b.x, a.z - b.z).length() < 0.45 and absf(a.y - b.y) < 1.0:
+					near.append("%s~%s @(%.1f,%.1f)" % [ps[i].name, ps[j].name, a.x - interiors.origin.x, a.z - interiors.origin.z])
+		bad += near.size()
+		# kamera: eshik devoriga orqa qilib turganda kamera devordan tashqariga chiqmasin
+		foot.position = interiors.origin + Vector3(0.3, 0.12, 0.45)
+		foot.velocity = Vector3.ZERO
+		cam_yaw = 0.0
+		cam_pitch = 0.25
+		for k in 20:
+			await get_tree().process_frame
+		var cz: float = cam.global_position.z - interiors.origin.z
+		if cz < 0.05:
+			bad += 1
+		print("NPCGAP ", id, " people=", ps.size(), " overlaps=", near.size(), " ", near, " camz=%.2f" % cz)
+		interiors.leave_now()
+		await get_tree().create_timer(0.2).timeout
+	print("NPCGAP DONE bad=", bad)
+
 func _inter_test() -> void:
 	force_new_start = true
 	start_game(2, true)

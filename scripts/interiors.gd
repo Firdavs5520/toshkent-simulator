@@ -2911,7 +2911,7 @@ func _build_service(id: String, w: float, d: float) -> void:
 				var s := _barber_chair(Vector3(x, 0, d - 1.5), 0.0)
 				if i != 1:
 					_seat_guest(s, ["M_Sit"])
-					var bb := _npc(Vector3(x + 0.42, 0, d - 1.72), atan2(-0.42, 0.22), "O_Qaychi", "", Color(0.95, 0.95, 0.95), "scissors")
+					var bb := _npc(Vector3(x + 0.45, 0, d - 1.95), atan2(-0.45, 0.45), "O_Qaychi", "", Color(0.95, 0.95, 0.95), "scissors")
 					if not Humanoid.has_anim(bb, "O_Qaychi"):
 						Humanoid.play(bb, "M_IdleShift")
 				else:
