@@ -130,6 +130,7 @@ func build() -> void:
 	await _yield()
 	_place_landmarks()
 	_campus_plan()
+	_clinic_plan()
 	landmarks = preload("res://scripts/osm_landmarks.gd").new()
 	landmarks.build(self)
 	stats["landmarks"] = landmarks.stats
@@ -3818,13 +3819,56 @@ func _at_campus_gate(p: Vector2) -> bool:
 	return false
 
 
+## Poliklinika / klinika (350): POI ga eng yaqin bino fasadiga, ko'cha tomoniga kirish (ayvon, pandus, eshik, xoch).
+func _clinic_plan() -> void:
+	var used := {}
+	for poi in doc["pois"]:
+		if not poi["kind"] in ["clinic", "doctors", "hospital"]:
+			continue
+		var pp := Vector2(poi["p"][0], poi["p"][1])
+		if not HOUSE_KIT_AREA.has_point(pp) or not play_rect.has_point(pp):
+			continue
+		var best: Array = []
+		var bd := 25.0
+		for tx in range(floori((pp.x - 30.0) / TILE), floori((pp.x + 30.0) / TILE) + 1):
+			for tz in range(floori((pp.y - 30.0) / TILE), floori((pp.y + 30.0) / TILE) + 1):
+				for bi in doc["tiles"].get("%d,%d" % [tx, tz], {}).get("b", []):
+					var b: Array = doc["buildings"][bi]
+					var o: Array = b[6]
+					var dd := 0.0 if _in_obbs(pp, [o], 0.0) else pp.distance_to(Vector2(o[0], o[1]))
+					if dd < bd and float(b[2]) >= 3.5 and float(o[3]) >= 8.0 and float(o[4]) >= 8.0 and not used.has(bi):
+						bd = dd; best = [bi, o]
+		if best.is_empty():
+			continue
+		var o: Array = best[1]
+		var c := Vector2(o[0], o[1])
+		var nr: Dictionary = graph.nearest_road(c, 80.0, 0)
+		if nr.is_empty():
+			continue
+		var to_r := Vector2(nr["point"]) - c
+		var a := float(o[2])
+		var ax := Vector2(cos(a), sin(a)); var ay := Vector2(-ax.y, ax.x)
+		var sides := [[ax, float(o[3]) * 0.5, float(o[4])], [-ax, float(o[3]) * 0.5, float(o[4])], [ay, float(o[4]) * 0.5, float(o[3])], [-ay, float(o[4]) * 0.5, float(o[3])]]
+		var pick: Array = []
+		for sd in sides:
+			if sd[2] >= 7.0 and (pick.is_empty() or (sd[0] as Vector2).dot(to_r) > (pick[0] as Vector2).dot(to_r)):
+				pick = sd
+		if pick.is_empty():
+			continue
+		var n: Vector2 = pick[0]
+		used[best[0]] = true
+		var nm := str(poi.get("name", "")).to_lower()
+		var state := nm.contains("поликлиник") or nm.contains("poliklinika") or nm.contains("oilaviy") or nm.contains("семейн") or nm.contains("рмо")
+		_campus_add("mh/clinic", c + n * (float(pick[1]) + 0.02), Vector2(n.y, -n.x), 1.0, Color(0.15, 0.55, 0.32) if state else Color(0.16, 0.4, 0.75))
+
+
 func _campus_add(key: String, c: Vector2, ax: Vector2, s: float, col: Color) -> void:
 	var tk := tile_key(c)
 	if not _campus_spots.has(tk):
 		_campus_spots[tk] = []
 	var t := Transform3D(Basis(Vector3(ax.x, 0, ax.y) * s, Vector3.UP, Vector3(-ax.y, 0, ax.x) * s), Vector3(c.x, 0, c.y))
 	_campus_spots[tk].append([key, t, col])
-	var r: float = {"mh/pitch": 18.0, "mh/veranda": 4.5, "mh/flag": 1.5, "mh/cgate": 5.0}.get(key, 3.0) * s
+	var r: float = {"mh/pitch": 18.0, "mh/veranda": 4.5, "mh/flag": 1.5, "mh/cgate": 5.0, "mh/clinic": 4.0}.get(key, 3.0) * s
 	_tree_clear.append([c, r])
 
 

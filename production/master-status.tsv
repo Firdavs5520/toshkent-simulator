@@ -184,3 +184,5 @@
 1152	qisman	ANI: O_Eskalator (metroga ulash kerak)
 1147	qisman	ANI: Mixamo M_Phone/M_PhonePace/M_Text bor
 130	bajarildi	PR yollar-8: 3 xil trotuar (bruschatka, eski asfalt, singan beton plita)
+888	qisman	v0.9.62 (OYN): NPC yo'lovchilar o'tiradi va O_Tutqich bilan turadi; o'yinchi o'tiradi, turib ushlash yo'q
+893	bajarildi	v0.9.62 (OYN): transport._bus_passengers 4-8 o'tirgan/gaplashgan + 0-2 turgan

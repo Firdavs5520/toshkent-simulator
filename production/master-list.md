@@ -927,12 +927,12 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 885. [Q] Avtobusga chiqish: o'yinchi bekatda kutadi, avtobus to'xtaydi, eshikdan kiradi — XAR (qisman)
 886. [Q] To'lov: transport kartasi (validatorga tegizish) yoki naqd haydovchiga — "circle+E" yo'q — XAR
 887. [Q] Transport kartasini olish va to'ldirish: metro kassasi yoki kiosk — XAR
-888. [Q] Avtobusda o'tirish yoki turib tutqichni ushlash animatsiyasi — XAR
+888. [Q] Avtobusda o'tirish yoki turib tutqichni ushlash animatsiyasi — XAR (qisman)
 889. [Q] Avtobus ichidan kamera: deraza tashqarisida shahar o'tadi — XAR
 890. [Q] Bekat e'loni ovozi ("Keyingi bekat: Chorsu") — XAR
 891. [Q] Kerakli bekatda tushish: tugma bosish (to'xtash so'rovi), eshik ochiladi — XAR (bajarildi)
 892. [Q] Avtobusda vaqtni tezlashtirish (uzoq yo'lda) ixtiyoriy — XAR
-893. [Q] Avtobus ichida boshqa yo'lovchilar (o'tirgan, turgan, gaplashgan) — XAR
+893. [Q] Avtobus ichida boshqa yo'lovchilar (o'tirgan, turgan, gaplashgan) — XAR (bajarildi)
 894. [Q] Tirbandlikda avtobus ham turib qoladi — XAR (bajarildi)
 895. [Q] Avtobus haydovchisi bo'lib ishlash (keyinroq ish sifatida) — XAR
 896. [Q] Avtobus ichida mayda voqealar: joy bo'shatish (keksaga), cho'ntakkesar (ixtiyoriy) — XAR

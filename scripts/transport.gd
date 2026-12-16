@@ -6,6 +6,7 @@ const SpikeLog = preload("res://scripts/spike_log.gd")
 const CarFactory = preload("res://scripts/car_factory.gd")
 const UI = preload("res://scripts/ui_kit.gd")
 const Sound = preload("res://scripts/sound.gd")
+const Humanoid = preload("res://scripts/humanoid.gd")
 
 const BUS_FARE := 2000
 const METRO_FARE := 2000
@@ -185,6 +186,42 @@ func _rname(rt: Dictionary) -> String:
 	if ":" in nm:
 		nm = nm.get_slice(":", 1).strip_edges()
 	return nm.replace("=>", "–").replace("->", "–")
+
+## Har yangi avtobusga 4-8 o'tirgan yo'lovchi (seat_N nuqtalari, xarita threadining modeli).
+var _pax_rng := RandomNumberGenerator.new()
+func _bus_passengers() -> void:
+	var bs = _buses()
+	if bs == null:
+		return
+	for b in bs.active:
+		var n: Node3D = b["node"]
+		if not is_instance_valid(n) or n.has_meta("pax"):
+			continue
+		n.set_meta("pax", true)
+		var seats: Array = []
+		for i in 40:
+			var sn := n.find_child("seat_%d" % i, true, false) as Node3D
+			if sn == null:
+				break
+			seats.append(sn)
+		_pax_rng.seed = hash(n.get_instance_id())
+		for k in mini(seats.size(), 4 + _pax_rng.randi() % 5):
+			var sn: Node3D = seats.pop_at(_pax_rng.randi() % seats.size())
+			var lk: Array = Humanoid.random_look(_pax_rng)
+			var m := Humanoid.build(lk[0], lk[1], lk[2], lk[3], lk[4])
+			sn.add_child(m)
+			m.position = Vector3(0, -0.455, -0.05)   # M_Sit: o'rindiq yuzasi ildizdan 0.45 m yuqorida
+			Humanoid.play(m, "M_Sit" if _pax_rng.randf() < 0.6 else "M_SitTalk")
+		# 0-2 kishi o'tish joyida tik turib, tepadagi tutqichni ushlab ketadi (O_Tutqich, ~1.85 m)
+		var flat: Array = seats.filter(func(sn): return sn.position.y < 1.2 and absf(sn.position.z + 1.0) > 1.5)   # kamera oldini to'smasin
+		for k in mini(flat.size(), _pax_rng.randi() % 3):
+			var sn: Node3D = flat[_pax_rng.randi() % flat.size()]
+			var lk: Array = Humanoid.random_look(_pax_rng)
+			var m := Humanoid.build(lk[0], lk[1], lk[2], lk[3], lk[4])
+			n.add_child(m)
+			m.position = Vector3(-0.2, sn.position.y - 0.5, sn.position.z + 0.3)
+			m.rotation.y = PI / 2.0 if _pax_rng.randf() < 0.5 else -PI / 2.0
+			Humanoid.play(m, "O_Tutqich" if Humanoid.has_anim(m, "O_Tutqich") else "Idle")
 
 func _dest():
 	var w = main.waypoint
@@ -477,6 +514,7 @@ func _sl_process(delta: float) -> void:
 					main.state.add_money(-per, "Ijara: daqiqa")
 	_rb_connect()
 	_bus_schedule(delta)
+	_bus_passengers()
 	if _bus_t >= 0.0:
 		var pp: Vector3 = main.player_pos()
 		if Vector2(pp.x, pp.z).distance_to(_bus_stop) > 12.0 or main.mode != "foot":
