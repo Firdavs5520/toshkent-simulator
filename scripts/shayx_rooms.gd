@@ -410,6 +410,14 @@ static func _choyxona(w: float, d: float) -> void:
 	# so'rilar (4 ta), devorda suzani, burchakda samovar va o'choqdagi qozon
 	for c in [Vector3(-3.2, 0, 4.6), Vector3(3.2, 0, 4.6), Vector3(-3.2, 0, 8.4), Vector3(3.2, 0, 8.4)]:
 		I._suri(c)
+	var ns: int = I.seats.size()
+	_chess(Vector3(3.2, 0, 8.4), I.seats[ns - 4], I.seats[ns - 1])
+	_shoe_guest(Vector3(-3.2, 0, 4.6), [I.seats[ns - 16], I.seats[ns - 13], I.seats[ns - 15]])
+	# eshik yonida ikki keksa tik turib suhbatlashadi (O_Suhbat)
+	var e1 := Vector3(-w / 2.0 + 1.0, 0, 6.0)
+	var e2 := Vector3(-w / 2.0 + 1.5, 0, 6.8)
+	_elder(e1, atan2(e2.x - e1.x, e2.z - e1.z), "O_Suhbat", 11)
+	_elder(e2, atan2(e1.x - e2.x, e1.z - e2.z), "O_Suhbat", 23)
 	var sm := StandardMaterial3D.new()
 	sm.albedo_texture = UI.ikat_tex()
 	sm.uv1_scale = Vector3(3, 2, 1)
@@ -441,6 +449,73 @@ static func _choyxona(w: float, d: float) -> void:
 	I._npc(sv + Vector3(-1.2, 0, -0.4), PI, "M_Idle", "Choyxonachi")
 	I._npc(qz + Vector3(0.9, 0, -0.9), PI * 0.75, "M_Work", "Oshpaz")
 	I._spot(sv + Vector3(-1.2, 0, -1.4), 1.3, func(): return "E: Buyurtma: ko'k choy yoki osh", _order)
+
+## Keksa erkak (oq soch, ko'pincha soqol va do'ppi): random_look ni keksa erkak chiqquncha qayta tashlaydi.
+static func _elder(local: Vector3, yaw: float, anim: String, sd: int) -> Node3D:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = sd
+	var lk: Array = Humanoid.random_look(rng)
+	for k in 80:
+		if int(lk[4].get("age", 0)) == 2 and not lk[4].get("female", false):
+			break
+		lk = Humanoid.random_look(rng)
+	var p: Node3D = Humanoid.build(lk[0], lk[1], lk[2], lk[3], lk[4])
+	I.room.add_child(p)
+	p.position = local
+	p.rotation.y = yaw
+	Humanoid.play(p, anim if Humanoid.has_anim(p, anim) else "Idle")
+	return p
+
+## Shaxmat so'risi: xontaxtada katakli taxta va donalar, ikki tomonda o'yinchi (chordona). MR 1261
+static func _chess(c: Vector3, sa: Dictionary, sb: Dictionary) -> void:
+	var img := Image.create(8, 8, false, Image.FORMAT_RGB8)
+	for y in 8:
+		for x in 8:
+			img.set_pixel(x, y, Color(0.92, 0.84, 0.66) if (x + y) % 2 == 0 else Color(0.42, 0.26, 0.14))
+	var bm := StandardMaterial3D.new()
+	bm.albedo_texture = ImageTexture.create_from_image(img)
+	bm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	bm.roughness = 0.6
+	var top := c + Vector3(-0.05, 0.885, 0.0)
+	I._box(Vector3(0.36, 0.02, 0.36), top, bm, false)
+	var wp: Material = I._m(Color(0.95, 0.93, 0.86), 0.4)
+	var bp: Material = I._m(Color(0.08, 0.07, 0.07), 0.4)
+	var sq := 0.36 / 8.0
+	for k in 16:
+		# har tomonda 8 ta dona: o'yin o'rtasidagi holat (bir nechtasi oldinga surilgan)
+		var side := -1.0 if k < 8 else 1.0
+		var col := k % 8
+		var row := 1 if (col * 3 + k) % 4 != 0 else 2 + (col % 2)
+		var pz := side * (0.18 - sq * (float(row) + 0.5))
+		var px := -0.18 + sq * (float(col) + 0.5)
+		var tall := 0.035 if row > 1 or col % 3 != 0 else 0.05
+		I._cyl(0.012, tall, top + Vector3(px, 0.01 + tall / 2.0, pz), wp if side < 0 else bp, false)
+	for st in [sa, sb]:
+		if st["free"]:
+			I._seat_guest(st, ["M_Sit"])
+
+## Mehmon so'ri chetida poyabzalini yechadi (O_PoyabzalYech), keyin chordona qurib o'tiradi; pastda tuflilar qoladi.
+static func _shoe_guest(c: Vector3, cands: Array) -> void:
+	var st = null
+	for s in cands:
+		if s["free"]:
+			st = s
+			break
+	if st == null:
+		return
+	st["free"] = false
+	var edge := c + Vector3(0.6, 0, -1.25)
+	var g: Node3D = I._npc(edge, PI, "O_PoyabzalYech")
+	var id: String = I.inside
+	await I._wait(3.5)
+	if I.inside != id or not is_instance_valid(g):
+		return
+	g.position = (st["p"] as Vector3) - I.origin
+	g.rotation.y = st["yaw"]
+	I._suri_anim(g, "M_Sit")
+	var sh: Material = I._m(Color(0.12, 0.1, 0.09), 0.5)
+	for sx in [-0.09, 0.09]:
+		I._box(Vector3(0.1, 0.08, 0.27), edge + Vector3(sx, 0.04, -0.05), sh, false)
 
 static func _order() -> void:
 	if I.main.story == null or I.main.story.dialog_open:
