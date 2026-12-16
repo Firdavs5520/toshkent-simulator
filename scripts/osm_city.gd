@@ -103,6 +103,9 @@ func new_mesh() -> _Mesh:
 
 ## Shahar qurilishi kadrlarga bo'lingan: oraliqda o'yin oynasi javob beradi (Windows "javob bermayapti" demaydi).
 func build() -> void:
+	for a in OS.get_cmdline_user_args():   # sinov: --bldstage=3 (faqat hajm) / 4 / 5
+		if a.begins_with("--bldstage="):
+			bld_stage = int(a.get_slice("=", 1))
 	building = true
 	rng.seed = 20261213
 	static_body = StaticBody3D.new()
@@ -2432,6 +2435,20 @@ func _kit_swapped(kb, faces: PackedVector3Array, bi: int, obb: Array) -> bool:
 	return true
 
 
+## Bino qatlami (xarita 10 qatlamda quriladi, faqat tayyor qatlamlar ko'rinadi):
+## 3 = hajm: har bir OSM izi haqiqiy joyi va balandligida oddiy kulrang prizma (to'plam modullari, deraza, yozuv yo'q);
+## 4 = tekis rang (bino turi bo'yicha, teksturasiz); 5 = materiallar (devor teksturalari); 6+ = to'liq (bino to'plami, detallar).
+var bld_stage := 9
+var _mass_mat: StandardMaterial3D
+
+func _stage_mat() -> StandardMaterial3D:
+	if _mass_mat == null:
+		_mass_mat = StandardMaterial3D.new()
+		_mass_mat.albedo_color = Color(0.74, 0.74, 0.73)
+		_mass_mat.roughness = 0.9
+		_mass_mat.vertex_color_use_as_albedo = bld_stage == 4
+	return _mass_mat
+
 func _tile_buildings(node: Node3D, list: Array) -> void:
 	var walls := {}       # material -> _Mesh
 	var roofs := _Mesh.new()
@@ -2457,13 +2474,14 @@ func _tile_buildings(node: Node3D, list: Array) -> void:
 		var obb: Array = b[6]
 		if h >= 4.0 and minf(float(obb[3]), float(obb[4])) >= 5.0 and _rectness(poly, obb) > 0.85:
 			_occ_box(occ_v, occ_i, obb, h * 0.92)
-		if _kit_mosque(kb, faces, kind, obb) or _kit_swapped(kb, faces, int(bi), obb):
+		var full := bld_stage >= 6
+		if full and (_kit_mosque(kb, faces, kind, obb) or _kit_swapped(kb, faces, int(bi), obb)):
 			continue
-		if _kit_house(kb, faces, kind, int(b[3]), h, poly, obb, seed_v):
+		if full and _kit_house(kb, faces, kind, int(b[3]), h, poly, obb, seed_v):
 			continue
-		if _kit_building(kb, roofs, faces, kind, int(b[3]), poly, obb, seed_v):
+		if full and _kit_building(kb, roofs, faces, kind, int(b[3]), poly, obb, seed_v):
 			continue
-		var fit := _model_fit(kind, int(b[3]), h, poly, obb, seed_v)
+		var fit := _model_fit(kind, int(b[3]), h, poly, obb, seed_v) if full else []
 		if not fit.is_empty():
 			for f in fit:
 				if not mx.has(f[0]):
@@ -2480,11 +2498,11 @@ func _tile_buildings(node: Node3D, list: Array) -> void:
 				faces.append_array([A, B, Bh, A, Bh, Ah])
 			continue
 		var variants: Array = bmats[kind]
-		var mt: StandardMaterial3D = variants[seed_v % variants.size()]
+		var mt: StandardMaterial3D = variants[seed_v % variants.size()] if bld_stage >= 5 else _stage_mat()
 		if not walls.has(mt):
 			walls[mt] = _Mesh.new()
-		var cell: Vector2 = mt.get_meta("cell")
-		var col := _tint(kind, seed_v, Vector2i(floori(float(obb[0]) / 350.0), floori(float(obb[1]) / 350.0)))
+		var cell: Vector2 = mt.get_meta("cell", Vector2(1, 1))
+		var col := _tint(kind, seed_v, Vector2i(floori(float(obb[0]) / 350.0), floori(float(obb[1]) / 350.0))) if bld_stage >= 4 else Color.WHITE
 		var wm: _Mesh = walls[mt]
 		wm.prism(poly, 0.0, h, col, cell.x * 4.0, cell.y * 4.0, false)
 		# to'qnashuv: devorlar
@@ -2498,7 +2516,7 @@ func _tile_buildings(node: Node3D, list: Array) -> void:
 			var Bh := Vector3(c.x, minf(h, 12.0), c.y)
 			faces.append_array([A, B, Bh, A, Bh, Ah])
 		var roof := String(b[4])
-		if kind == KIND_PANEL and int(b[3]) >= 4 and _rectness(poly, obb) > 0.86:
+		if full and kind == KIND_PANEL and int(b[3]) >= 4 and _rectness(poly, obb) > 0.86:
 			_panel_details(balc, obb, int(b[3]), cell, seed_v)
 		if kind == KIND_MAHALLA and roof != "flat" and _rectness(poly, obb) > 0.86:
 			var rc: Color = [Color8(152, 156, 158), Color8(104, 126, 106), Color8(128, 76, 62), Color8(112, 120, 128), Color8(172, 172, 168)][seed_v % 5]
@@ -2535,9 +2553,10 @@ func _tile_buildings(node: Node3D, list: Array) -> void:
 			mi.visibility_range_end = LOAD_R + 300.0
 	if kb:
 		kit.emit(kb, node, LOAD_R + 300.0)
-	_add_mesh(node, roofs.commit(), roof_flat, true)
-	_add_mesh(node, tins.commit(), roof_tin, true)
-	_add_mesh(node, domes.commit(), dome_mat, true)
+	var plain := bld_stage < 5
+	_add_mesh(node, roofs.commit(), _stage_mat() if plain else roof_flat, true)
+	_add_mesh(node, tins.commit(), _stage_mat() if plain else roof_tin, true)
+	_add_mesh(node, domes.commit(), _stage_mat() if plain else dome_mat, true)
 	var bmi := _add_mesh(node, balc.commit(), stop_mat, true)
 	if bmi:
 		bmi.visibility_range_end = 320.0
@@ -4314,7 +4333,7 @@ func _campus_add(key: String, c: Vector2, ax: Vector2, s: float, col: Color) -> 
 
 
 func _tile_campus(node: Node3D, k: String) -> void:
-	var items: Array = _campus_spots.get(k, [])
+	var items: Array = _campus_spots.get(k, []) if bld_stage >= 6 else []
 	if items.is_empty() or not kit.ok or not kit.meshes.has("mh/pitch"):
 		return
 	var gb = kit.new_batch()
