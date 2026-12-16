@@ -461,7 +461,7 @@ func _p_presets() -> void:
 	_slider("Yosh", float(h["age"]), func(v): h["age"] = v; _changed(false), 0.0, 1.0)
 
 func _p_face() -> void:
-	var groups := [["Bosh va iyak", 0, 7], ["Yonoq", 7, 9], ["Burun", 9, 13], ["Ko'z va qosh", 13, 18], ["Lab va quloq", 18, 21]]
+	var groups := [["Bosh va iyak", 0, 7], ["Yonoq", 7, 9], ["Burun", 9, 13], ["Ko'z va qosh", 13, 18], ["Lab va quloq", 18, 21], ["Qosh va tabassum", 21, 23]]
 	for g in groups:
 		_head(g[0])
 		for fi in range(g[1], g[2]):
@@ -479,6 +479,7 @@ func _p_skin() -> void:
 	_slider("Ohangi", float(h["skin_k"]), func(v): h["skin_k"] = v; _changed(false))
 	_swatches("Ko'z rangi", Hero.EYE_COLS.map(func(a): return a[1]), int(h["eye"]), func(i): h["eye"] = i; _changed(false))
 	_slider("Yosh", float(h["age"]), func(v): h["age"] = v; _changed(false), 0.0, 1.0)
+	_choice("Yuzdagi belgi", _names(Hero.MARKS), int(h["mark"]), func(i): h["mark"] = i; _changed(false))
 
 func _p_body() -> void:
 	_head("Gavda")

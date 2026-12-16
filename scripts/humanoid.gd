@@ -47,6 +47,8 @@ const Workwear = preload("res://scripts/workwear.gd")
 const StanceFix = preload("res://scripts/stance_fix.gd")
 const Headwear = preload("res://scripts/headwear.gd")
 ## Tizzasi to'g'rilanadigan turish kliplari (yurish/o'tirish emas)
+## Yurish: faqat barmoqlar bo'shatiladi (musht qilib yurmaydi)
+const HAND_CLIPS := ["Walk", "Walk_Formal", "M_HappyWalk", "M_SadWalk", "M_FemWalk", "M_OldWalk"]
 const STANCE_CLIPS := ["Idle", "Idle_Talking", "M_Idle", "M_IdleShift", "M_Bored", "M_Phone", "M_LookAround", "M_Text", "M_OldIdle"]
 const OWN := "res://assets/people/own_lib.res"   # o'zimiz yasagan kliplar (tools/anim/author_clips.gd), O_ bilan
 static var _scenes := {}
@@ -78,6 +80,11 @@ static func _anim_lib() -> AnimationLibrary:
 					var fixed: Animation = StanceFix.apply(_lib.get_animation(n), tsk, "Armature/Skeleton3D")
 					_lib.remove_animation(n)
 					_lib.add_animation(n, fixed)
+			for n in HAND_CLIPS:
+				if _lib.has_animation(n):
+					var rel: Animation = StanceFix.relax_hands(_lib.get_animation(n), tsk)
+					_lib.remove_animation(n)
+					_lib.add_animation(n, rel)
 		tmp.free()
 		for n in ["Idle", "Walk", "Walk_Formal", "Jog_Fwd", "Sprint", "Driving", "Sitting_Idle", "Idle_Talking", "Crouch_Idle", "Crouch_Fwd", "Push", "Swim_Idle", "Swim_Fwd", "Dance", "Jump"]:
 			if _lib.has_animation(n):
@@ -459,6 +466,21 @@ static func prop(model: Node3D, kind: String, on: bool) -> void:
 				m.albedo_color = Color(0.62, 0.46, 0.3)
 				m.roughness = 1.0
 				mi.position = Vector3(0.0, 0.02, 0.38)
+			"scissors":
+				# sartarosh qaychisi: ikki ingichka po'lat tig' va qora halqalar
+				var b := BoxMesh.new()
+				b.size = Vector3(0.012, 0.13, 0.004)
+				mi.mesh = b
+				m.albedo_color = Color(0.78, 0.8, 0.82)
+				m.metallic = 0.9
+				m.roughness = 0.25
+				mi.position = Vector3(0.0, 0.11, 0.035)
+				mi.rotation.z = 0.12
+				var b2 := MeshInstance3D.new()
+				b2.mesh = b
+				b2.rotation.z = -0.24
+				b2.material_override = m
+				mi.add_child(b2)
 			"card", "ticket", "doc", "cash", "pen":
 				# hujjatlar: ID/bank karta, navbat chiptasi, anketa varag'i, pul, stilus
 				var b := BoxMesh.new()

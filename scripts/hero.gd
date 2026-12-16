@@ -46,7 +46,7 @@ static func default_hero() -> Dictionary:
 	for b in BODY:
 		body[b[0]] = 0.0
 	return {"v": 1, "fam": "Karimov", "ism": "Sardor", "ota": "Akmal o'g'li", "day": 14, "mon": 3, "year": 2005, "place": 4,
-		"face": face, "body": body, "skin": 3, "skin_k": 0.0, "eye": 0, "hair": "klassik", "hair_col": 0, "beard": "yoq", "stubble": 0.25,
+		"face": face, "body": body, "skin": 3, "skin_k": 0.0, "eye": 0, "hair": "klassik", "hair_col": 0, "beard": "yoq", "stubble": 0.25, "mark": 0,
 		"age": 0.1, "top": "futbolka", "top_col": 0, "bot": "jinsi", "bot_col": 3, "shoe": "krossovka", "shoe_col": 0}
 
 ## Tayyor obrazlar: [nom, o'zgarishlar]. Qolgani default_hero dan.
@@ -107,6 +107,10 @@ static func random_name(h: Dictionary, rng: RandomNumberGenerator) -> void:
 	h["ota"] = OTAS[rng.randi() % OTAS.size()] + " o'g'li"
 
 ## Saqlangan lug'atni tekshiradi: noma'lum kalit/uslub bo'lsa odatiy qiymat (buzilgan saqlash qotirmasin).
+## Yuzdagi belgi: xol yoki chandiq (teri shaderida chiziladi, body_shader "mark").
+const MARKS := [["yoq", "Yo'q"], ["xol_chap", "Xol: chap yonoq"], ["xol_ong", "Xol: o'ng yonoq"], ["xol_lab", "Xol: lab ustida"],
+	["chandiq_qosh", "Chandiq: qosh"], ["chandiq_yonoq", "Chandiq: yonoq"]]
+
 static func sanitize(h) -> Dictionary:
 	var d := default_hero()
 	if not (h is Dictionary):
@@ -141,6 +145,7 @@ static func sanitize(h) -> Dictionary:
 	d["skin_k"] = clampf(float(d["skin_k"]), -1.0, 1.0)
 	d["hair_col"] = clampi(int(d["hair_col"]), 0, HAIR_COLS.size() - 1)
 	d["eye"] = clampi(int(d["eye"]), 0, EYE_COLS.size() - 1)
+	d["mark"] = clampi(int(d["mark"]), 0, MARKS.size() - 1)
 	for k in ["top_col", "bot_col", "shoe_col"]:
 		d[k] = clampi(int(d[k]), 0, CLOTH_COLS.size() - 1)
 	return d
@@ -421,6 +426,26 @@ void fragment() {
 """
 	return _eye_sh
 
+## Xol (to'q jigarrang dog') yoki chandiq (och, biroz pushti chiziq); faqat yuzning old tomonida.
+const HERO_MARK := """
+	if (mark > 0 && fp.z > 0.035 && fp.y > 1.55) {
+		vec2 q = fp.xy;
+		if (mark <= 3) {
+			vec2 mp = mark == 1 ? vec2(0.04, 1.66) : (mark == 2 ? vec2(-0.037, 1.656) : vec2(0.013, 1.636));
+			float md = length(q - mp);
+			c = mix(c, vec3(0.16, 0.09, 0.06), smoothstep(0.0026, 0.0016, md));
+		} else {
+			vec2 a = mark == 4 ? vec2(0.024, 1.734) : vec2(-0.052, 1.668);
+			vec2 b = mark == 4 ? vec2(0.032, 1.70) : vec2(-0.036, 1.636);
+			vec2 ab = b - a;
+			float t = clamp(dot(q - a, ab) / dot(ab, ab), 0.0, 1.0);
+			float sd = length(q - a - ab * t);
+			float sc = smoothstep(0.0024, 0.0008, sd) * (1.0 - 0.5 * abs(t * 2.0 - 1.0));
+			c = mix(c, c * vec3(1.42, 1.08, 1.05) + vec3(0.1, 0.04, 0.045), sc);
+		}
+	}
+"""
+
 const HERO_SKIN := """
 	{
 		vec3 hq = hrp.xyz;
@@ -441,7 +466,7 @@ const HERO_SKIN := """
 static func body_shader(src: Shader) -> Shader:
 	if _body_sh == null:
 		var code := src.code
-		code = code.replace("uniform float cut_y", "uniform float age = 0.0;\nuniform float has_hair = 1.0;\nvarying vec4 hrp;\nuniform float cut_y")
+		code = code.replace("uniform float cut_y", "uniform float age = 0.0;\nuniform float has_hair = 1.0;\nuniform int mark = 0;\nvarying vec4 hrp;\nuniform float cut_y")
 		code = code.replace("void vertex() {", "void vertex() {\n\thrp = CUSTOM0;")
 		code = code.replace("if (wy < cut_y) { discard; }", """if (wy < cut_y || hrp.w > 0.0015) { discard; }
 	vec3 fp = hrp.xyz;
@@ -452,7 +477,7 @@ static func body_shader(src: Shader) -> Shader:
 		code = code.replace("vec3 sk = texture(skin_tex, UV).rgb * skin_tint;", "if (z >= 1 && z <= 6) { z = 0; }\n\tvec3 sk = texture(skin_tex, UV).rgb * skin_tint;")
 		# soch chizig'i va soqol o'rni: silliq maydon (bo'yoq zonalari qirrali edi)
 		code = code.replace("if (z == 5) {", HERO_SKIN + "\n\tif (z == 5) {")
-		code = code.replace("ALBEDO = c;", "c *= 1.0 - clamp(wr, 0.0, 1.0) * age * 0.22 * float(z == 0 || z == 6);\n\tALBEDO = c;")
+		code = code.replace("ALBEDO = c;", "c *= 1.0 - clamp(wr, 0.0, 1.0) * age * 0.22 * float(z == 0 || z == 6);\n" + HERO_MARK + "\n\tALBEDO = c;")
 		# qayta qurilgan tana tangentlari to'liq mos emas: normal xarita yumshoqroq, teri kamroq yaltiroq
 		code = code.replace("NORMAL_MAP = texture(skin_nrm, UV).rgb;", "NORMAL_MAP = texture(skin_nrm, UV).rgb;\n\t\tNORMAL_MAP_DEPTH = 0.35;")
 		code = code.replace("ROUGHNESS = rough;", "ROUGHNESS = max(rough, 0.68);\n\tSPECULAR = 0.3;")
@@ -585,6 +610,7 @@ static func colors(root: Node3D, h: Dictionary) -> void:
 		bm.set_shader_parameter("beard", float(h["stubble"]) * 0.75)
 		bm.set_shader_parameter("age", float(h.get("age", 0.0)))
 		bm.set_shader_parameter("has_hair", 0.0 if h["hair"] == "kal" else 1.0)
+		bm.set_shader_parameter("mark", int(h.get("mark", 0)))
 	for mi in root.get_meta("hero_heads", []):
 		if is_instance_valid(mi) and String(mi.name) == "Eyebrows" and mi.material_override is StandardMaterial3D:
 			var bmat := mi.material_override as StandardMaterial3D
