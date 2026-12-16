@@ -401,6 +401,9 @@ func _boot() -> void:
 	elif "--animshots" in args:
 		await load("res://tools/anim/dxm_anim_shots.gd").run(self)
 		get_tree().quit()
+	elif "--bazaarshots" in args:
+		await load("res://tools/qa/bazaar_shots.gd").run(self)
+		get_tree().quit()
 	elif "--flowshots" in args:
 		await load("res://tools/qa/service_flow_shots.gd").run(self)
 		get_tree().quit()

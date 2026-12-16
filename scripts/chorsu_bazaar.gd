@@ -24,10 +24,11 @@ const ROWS := [
 	["anor", "ANOR · QO'QON\nDonasi qizil, narxi ham"],
 	["tarvuz", "TARVUZ · 2 kg dan\nTaroziga ishonmang, menga ishoning"],
 	["non", "NON · SOMSA\nSomsa tugadi. Non bor. Kayfiyat bor"],
+	["gosht", "MOL GO'SHTI · QO'Y GO'SHTI\nSuyagini ham hisoblab beraman"],
+	# 11 ta rasta bor (16 burchakdan janubiy 5 tasi bo'sh): pastdagilar faqat ROWS uzaysa chiqadi
 	["pomidor", "BODRING-POMIDOR\nSalatga hamma narsa shu yerda"],
 	["ziravor", "ZIRAVORLAR · zira, qalampir, zarchava\nOshga solsangiz, qo'shnilar keladi"],
 	["ziravor", "ZIRAVOR · KISHMISH · NOXAT\nHidiga pul olmayman"],
-	["gosht", "MOL GO'SHTI · QO'Y GO'SHTI\nSuyagini ham hisoblab beraman"],
 ]
 const SELLER_LINES := [
 	"Aka, qovun oling, asal-ku asal!", "Opa, kelin, arzon beraman, kelinglar!", "Bo'pti, sizga oxirgi narx!",
@@ -226,6 +227,8 @@ func _stall(p: Vector3, out: Vector3, row: Array) -> void:
 		sk.mesh = cm
 		sk.material_override = sack
 		sk.position = Vector3(_rng.randf_range(-1.6, 1.6), 0.35, -0.95 + _rng.randf_range(-0.2, 0.1))
+		if row[0] == "gosht" and absf(sk.position.x) < 0.9:
+			sk.position.x = 0.9 * signf(sk.position.x + 0.001) + sk.position.x * 0.5   # qassob turgan joyda qop bo'lmasin
 		sk.rotation = Vector3(_rng.randf_range(-0.2, 0.2), _rng.randf() * TAU, _rng.randf_range(-0.15, 0.15))
 		sk.visibility_range_end = 120.0
 		root.add_child(sk)
@@ -237,7 +240,7 @@ func _stall(p: Vector3, out: Vector3, row: Array) -> void:
 	board.modulate = Color(0.1, 0.1, 0.12)
 	board.outline_size = 0
 	board.position = Vector3(-1.2, 1.55, 0.72)
-	board.rotation = Vector3(0, PI, _rng.randf_range(-0.07, 0.07))   # xaridor tomonidan to'g'ri o'qilsin
+	board.rotation = Vector3(0, 0, _rng.randf_range(-0.07, 0.07))   # Label3D +Z ga qaraydi: xaridor (+Z) to'g'ri o'qiydi
 	board.width = 620
 	board.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var bg := StandardMaterial3D.new()
@@ -491,11 +494,11 @@ func _pile(parent: Node3D, kind: String) -> void:
 			col = Color(0.78, 0.52, 0.24)
 			count = 18
 		"gosht":
-			mesh.radius = 0.1
-			mesh.height = 0.1
-			col = Color(0.62, 0.12, 0.12)
-			sc = Vector3(1.3, 0.55, 1.0)
-			count = 22
+			mesh.radius = 0.09
+			mesh.height = 0.16
+			col = Color(0.5, 0.09, 0.08)
+			sc = Vector3(1.5, 0.75, 0.9)
+			count = 14
 	mesh.radial_segments = 12
 	mesh.rings = 6
 	var mt := StandardMaterial3D.new()
