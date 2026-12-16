@@ -31,12 +31,12 @@
 1123	qisman	5 obraz + tasodifiy
 1128	qisman	kiyim chegarasi tikilgan, sayqal davom
 1129	qisman	PR 69: tolali soch kartalari, chetlar yaqindan qirrali
-1136	qisman	studiya yorug'i bor, ko'cha yo'q
+1136	bajarildi	PR: Ko'zguda 4 yorug'lik: studiya, ko'cha kunduz, kechqurun, tungi chiroq
 1130	qisman	surgichlar -1..1 chegarada
-1122	olindi:QAH	
+1122	bajarildi	PR: ovoz turi tanlanadi va saqlanadi (ovozli gaplar hali yo'q)
 1124	bajarildi	PR 69: kiyim do'konida kiyib ko'rish
 1125	bajarildi	PR 69: sartarosh turmak/soqol
-1132	olindi:QAH	
+1132	bajarildi	PR: qiz qahramon (ayol tanasi erkak fazosiga akslantiriladi, 6 turmak, ism/familiya/otasining ismi)
 1133	bajarildi	PR: 3 xol + 2 chandiq (hero.gd HERO_MARK, creator 'Yuzdagi belgi')
 1135	bajarildi	PR: tabassum slayderi (hero_mesh warp smile)
 1137	olindi:QAH	
@@ -183,5 +183,16 @@
 1151	qisman	ANI: O_Tutqich (avtobus tutqichi); validator = O_CardTap
 1152	qisman	ANI: O_Eskalator (metroga ulash kerak)
 1147	qisman	ANI: Mixamo M_Phone/M_PhonePace/M_Text bor
+1159	qisman	ANI: O_Kesish + "knife" (aralashtirish = O_OshKapgir)
+1160	qisman	ANI: O_Supur + "broom" (gilam qoqish keyin)
+1161	qisman	ANI: O_KirYoy (arqon 1.75)
+1157	qisman	ANI: O_Yuvinish (rakovina 0.85); dush keyin
+1200	qisman	ANI: O_Supur ko'cha supuruvchiga ham mos
+1190	qisman	ANI: O_NonQuchoq (nonlar bag'irda yurish) + prop nonlar; NPC/novvoyxonaga ulash qoldi
+1191	qisman	ANI: O_Tandir (tandirga non yopish); novvoy NPC ga ulash qoldi
+1194	qisman	ANI: O_Qassob (chopqi bilan chopish) + prop cleaver; bozor qassobiga ulash qoldi
+1197	qisman	ANI: O_GilamQoq (qoqgich bilan gilam qoqish) + prop beater; hovli NPC ga ulash qoldi
+1199	qisman	ANI: O_Darvoza (ikki tavaqali darvozani itarib ochish); darvoza harakatiga ulash qoldi
+1217	qisman	ANI: O_Patnis (patnis ko'tarib yurish) + prop tray; choyxona/restoran ofitsiantiga ulash qoldi
 888	qisman	v0.9.62 (OYN): NPC yo'lovchilar o'tiradi va O_Tutqich bilan turadi; o'yinchi o'tiradi, turib ushlash yo'q
 893	bajarildi	v0.9.62 (OYN): transport._bus_passengers 4-8 o'tirgan/gaplashgan + 0-2 turgan

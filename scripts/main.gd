@@ -6009,6 +6009,17 @@ func _flow_test() -> bool:
 	print("INTERTEST flow gym after_pay=", gst, " paid=", m0 - state.money, " muscle ", mu0, "->", state.hero["body"]["muscle"], " stage='", interiors.flow.svc.get("stage", ""), "'")
 	ok = ok and gst == "paid" and float(state.hero["body"]["muscle"]) > mu0 and m0 - state.money == econ.price(60000)
 	interiors.leave_now()
+	# qiz qahramon: ayol tanasi, ot dumi, kurtka bilan quriladi
+	var fh: Dictionary = HeroS.default_hero()
+	HeroS.set_sex(fh, 1)
+	fh["hair"] = "ot_dumi"
+	fh["top"] = "kurtka"
+	var t0 := Time.get_ticks_msec()
+	foot.set_hero(fh)
+	var parts: Dictionary = foot.model.get_meta("hero_parts", {}) if foot.model else {}
+	var fem_ok := parts.has("top") and parts.has("hair") and parts.has("cards")
+	print("INTERTEST flow female parts=", parts.keys(), " build_ms=", Time.get_ticks_msec() - t0, " ota=", fh["ota"])
+	ok = ok and fem_ok
 	state.hero = hero0
 	foot.set_hero(hero0)
 	return ok

@@ -7,9 +7,9 @@ const CLIPS := ["O_Salom", "O_GiveDoc", "O_TakeCard", "O_CardTap", "O_Finger", "
 	"O_Chordona", "O_ChoyQuy", "O_ChoyQuyC", "O_EatSpoon", "O_EatSpoonC", "O_NonSindir", "O_NonSindirC", "O_Choy", "O_ChoyC", "O_Fotiha", "O_FotihaC",
 	"O_SalomKeksa", "O_QolBerish", "O_Chaqir", "O_Yoq", "O_Savdo",
 	"O_QolIshqa", "O_PeshonaArt", "O_Kitob", "O_KitobSit", "O_SoyabonWalk", "O_SoyabonTur",
-	"O_Muhr", "O_Tarozi", "O_Ziravor", "O_OshKapgir", "O_JavonOl", "O_KassagaQoy", "O_Tutqich", "O_Eskalator"]
+	"O_Muhr", "O_Tarozi", "O_Ziravor", "O_OshKapgir", "O_JavonOl", "O_KassagaQoy", "O_Tutqich", "O_Eskalator", "O_Kesish", "O_Supur", "O_KirYoy", "O_Yuvinish", "O_NonQuchoq", "O_Tandir", "O_Qassob", "O_GilamQoq", "O_Darvoza", "O_Patnis"]
 const LOOPS := ["O_Sign", "O_PhotoPose", "O_WaitBoard", "O_Chordona", "O_EatSpoon", "O_EatSpoonC", "O_Choy", "O_ChoyC", "O_Chaqir", "O_QolIshqa", "O_Kitob", "O_KitobSit", "O_SoyabonWalk", "O_SoyabonTur",
-	"O_Tarozi", "O_Ziravor", "O_OshKapgir", "O_Tutqich", "O_Eskalator"]
+	"O_Tarozi", "O_Ziravor", "O_OshKapgir", "O_Tutqich", "O_Eskalator", "O_Kesish", "O_Supur", "O_KirYoy", "O_Yuvinish", "O_NonQuchoq", "O_Tandir", "O_Qassob", "O_GilamQoq", "O_Patnis"]
 const TABLE_TOP := 0.75      # kafe stoli (interiors.gd _chair table y 0.78)
 const XONTAXTA := 0.37       # so'ri yuzasidan xontaxta (city.gd choyxona)
 const COUNTER_TOP := 1.145   # DXM peshtaxtasi (interiors.gd _build_dxm)
@@ -106,5 +106,17 @@ func _init() -> void:
 	check(th.y > 1.75, "tutqich: qo'l tepada %.2f > 1.75" % th.y)
 	var jh := hand_at(p, "O_JavonOl", 1.0)
 	check(jh.y > 1.4 and jh.z > 0.38, "javon: qo'l yuqori tokchada y %.2f z %.2f" % [jh.y, jh.z])
+	# kir arqoni (1.75) ga yetadi, yuz yuvishda kaftlar yuzga keladi (ANI 1161, 1157)
+	var kh := hand_at(p, "O_KirYoy", 3.0)
+	check(kh.y > 1.62, "kir yoyish: qo'l arqonda %.2f > 1.62" % kh.y)
+	var yh := hand_at(p, "O_Yuvinish", 1.5)
+	var yf := hand_at(p, "O_Yuvinish", 1.5, "Head")
+	check(yh.distance_to(yf) < 0.3, "yuz yuvish: kaft yuzga yaqin %.2f m" % yh.distance_to(yf))
+	# qassob chopqisi to'nkaga tushadi, ofitsiant patnisi yelka balandida (ANI 1194, 1217)
+	var qa := hand_at(p, "O_Qassob", 0.1)
+	var qb := hand_at(p, "O_Qassob", 0.85)
+	check(qa.y - qb.y > 0.3 and qb.y < 1.08, "qassob: zarba %.2f -> %.2f" % [qa.y, qb.y])
+	var ph := hand_at(p, "O_Patnis", 0.6)
+	check(ph.y > 1.3 and ph.z > 0.22, "patnis: kaft yelka balandida y %.2f z %.2f" % [ph.y, ph.z])
 	print("RESULT fails=%d" % fails)
 	quit()

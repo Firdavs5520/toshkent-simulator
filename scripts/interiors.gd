@@ -1331,7 +1331,7 @@ func open_form() -> void:
 	# Ko'zgu da kiritilgan ism, sana va joy anketaga o'tadi (o'yinchi tekshiradi va tasdiqlaydi)
 	var hh: Dictionary = main.state.hero
 	if not dx.has("form") and not hh.is_empty():
-		f = {"fam": hh["fam"], "ism": hh["ism"], "ota": hh["ota"], "day": hh["day"], "mon": hh["mon"], "year": hh["year"], "sex": 0,
+		f = {"fam": hh["fam"], "ism": hh["ism"], "ota": hh["ota"], "day": hh["day"], "mon": hh["mon"], "year": hh["year"], "sex": int(hh.get("sex", 0)),
 			"place": clampi(int(hh["place"]), 0, BIRTH_PLACES.size() - 1)}
 	var vb := _open_panel("Ariza-anketa · Biometrik pasport", 640, 640)
 	_at_counter(_win_x(2) + 0.7)
@@ -2577,6 +2577,11 @@ func counter_order(it: Array) -> void:
 		return
 	cafe["stage"] = "ready"
 	Sound.ui("msg", -6.0)
+	# kassir tayyor ovqatni peshtaxtaga qo'yadi (ANI klipi), keyin odatiy turish
+	var ks: Node3D = npcs.get("Kassir")
+	if is_instance_valid(ks) and Humanoid.has_anim(ks, "O_KassagaQoy"):
+		Humanoid.play(ks, "O_KassagaQoy")
+		get_tree().create_timer(2.5).timeout.connect(func(): if is_instance_valid(ks): Humanoid.play(ks, "M_IdleShift"))
 	_say("Kassir", "%d-buyurtma tayyor!" % no)
 
 # ----- Xizmat joylari (pochta, kasalxona, militsiya, kiyim, sartarosh, sport, kino) -----
@@ -2757,6 +2762,8 @@ func _dress(id: String, w: float, d: float) -> void:
 							_box(Vector3(0.34, 0.04, 0.3), Vector3(-w / 2.0 + 0.35, 0.64 + float(k) * 0.45 + float(f) * 0.045, 3.05 + float(j) * 0.45), _m(gc.lightened(float(f) * 0.06), 0.95), false)
 			_npc(Vector3(2.5, 0, 6.2), PI, idles[_rng.randi() % idles.size()])
 			_npc(Vector3(w / 2.0 - 0.9, 0, 3.0), PI / 2.0, "M_LookAround")
+			# xaridor devor javonidan buklangan kiyim olib ko'radi
+			_npc(Vector3(-w / 2.0 + 1.0, 0, 4.4), -PI / 2.0, "O_JavonOl")
 		"sport":
 			for i in 3:
 				_bench_press(Vector3(3.5 + float(i) * 1.9, 0, d - 3.2))
