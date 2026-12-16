@@ -375,7 +375,7 @@ static func card_shader() -> Shader:
 		_card_sh = Shader.new()
 		_card_sh.code = """
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, alpha_to_coverage;
 uniform vec3 col : source_color = vec3(0.04);
 uniform float grey = 0.0;
 varying vec4 rp;
@@ -387,21 +387,35 @@ void fragment() {
 	float id = floor(x);
 	float fx = fract(x);
 	float r = hsh(vec3(id, sd, 3.0));
-	// tola: ingichka chiziq, har biri o'z uzunligida tugaydi
+	// tola: ingichka chiziq, har biri o'z uzunligida tugaydi; chetlari piksel kengligida silliq (MSAA bilan alpha-to-coverage)
 	float len = 0.55 + 0.45 * r;
 	float wdt = 0.46 * (1.0 - UV.y / len * 0.55);
-	float a = step(abs(fx - 0.5), wdt) * step(UV.y, len);
+	float a = clamp((wdt - abs(fx - 0.5)) / max(fwidth(x), 1e-4) + 0.5, 0.0, 1.0);
+	a *= clamp((len - UV.y) / max(fwidth(UV.y), 1e-4) + 0.5, 0.0, 1.0);
 	a *= 1.0 - smoothstep(0.7, 1.0, abs(UV.x * 2.0 - 1.0) + hsh(vec3(id, 1.0, sd)) * 0.3);
-	if (a < 0.5) { discard; }
 	float tone = 0.65 + 0.5 * hsh(vec3(id, sd, 9.0));
-	vec3 c = col * tone * mix(0.55, 1.15, UV.y);
+	// tepadagi qobiq bilan bir xil yorqinlik (ildizda biroz to'qroq)
+	vec3 c = col * tone * mix(0.82, 1.08, UV.y);
 	float gm = step(1.0 - grey, hsh(vec3(id, sd, 5.0)));
 	c = mix(c, vec3(0.42, 0.41, 0.4) * tone, gm * 0.8);
 	if (!FRONT_FACING) { NORMAL = -NORMAL; }
+	// tola yo'nalishi (UV.y) bo'yicha anizotrop yaltiroq: sochdagi yorug' chiziq
+	vec3 dp1 = dFdx(VERTEX), dp2 = dFdy(VERTEX);
+	vec2 du1 = dFdx(UV), du2 = dFdy(UV);
+	vec3 b = cross(dp2, NORMAL) * du1.y + cross(NORMAL, dp1) * du2.y;
+	if (dot(b, b) > 1e-12) {
+		BINORMAL = normalize(b);
+		TANGENT = normalize(cross(BINORMAL, NORMAL));
+		ANISOTROPY = 0.45;
+	}
 	ALBEDO = c;
-	ROUGHNESS = 0.55;
-	SPECULAR = 0.25;
-	AO = mix(0.35, 1.0, UV.y);
+	ALPHA = a;
+	ALPHA_SCISSOR_THRESHOLD = 0.5;
+	ALPHA_ANTIALIASING_EDGE = 0.25;
+	ALPHA_TEXTURE_COORDINATE = vec2(x, UV.y * 24.0);
+	ROUGHNESS = 0.52;
+	SPECULAR = 0.2;
+	AO = mix(0.6, 1.0, UV.y);
 }
 """
 	return _card_sh
