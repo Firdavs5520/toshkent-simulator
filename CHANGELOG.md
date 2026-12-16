@@ -6,6 +6,7 @@
 - Uyda: rakovinada yuz yuvish (biroz tetiklashtiradi), uyni supurgi bilan supurish.
 - Yo'llar: eski singan beton plitali trotuarlar, choklarida o't. Ariqlar faslga qarab: bahorda to'la, kuzda quruq va barg bilan, qishda muz.
 - Chorsu: go'sht rastasi endi ko'rinadi, yozuvlar xaridor tomondan o'qiladi.
+- Chorrahalarda asfalt choklari yo'qoldi. Odamlar faslga qarab kiyinadi: qishda telpak, maktab o'quvchilarida forma, keksalar qo'lida tasbeh.
 
 ## v0.9.63 (2026-12-16)
 - Metroda eskalatorda qo'lingiz tutqichda turadi, oldingizda 1-2 kishi ham tushadi yoki chiqadi.
