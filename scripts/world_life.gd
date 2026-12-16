@@ -59,6 +59,8 @@ func _update_season() -> void:
 	main.city.set_season(tint)
 	if main.peds != null and main.peds.has_method("reseason") and Humanoid.season != s:
 		main.peds.reseason(s)
+	if main.city.has_method("set_ariq_season"):
+		main.city.set_ariq_season(s)
 
 # ---------- hayvonlar (58) ----------
 

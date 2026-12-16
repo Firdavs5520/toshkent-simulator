@@ -1,5 +1,12 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.63 (2026-12-16)
+- Metroda eskalatorda qo'lingiz tutqichda turadi, oldingizda 1-2 kishi ham tushadi yoki chiqadi.
+- Choyxona va oshxonalarda ofitsiant taomni patnisda olib keladi, oshxonada oshpaz pichoq bilan to'g'raydi. Fast-fud va somsaxonada kassir tayyor ovqatni peshtaxtaga qo'yadi.
+- Kiyim do'konida xaridorlar javondan kiyim olib ko'radi. Chorsu bozorida qassob go'sht chopadi.
+- Ko'zgu: endi qiz qahramon ham tanlash mumkin, 6 ta soch turmagi va ovoz turi; hikoyada qiz qahramon uchun alohida gaplar.
+- Shayxontohurda mahalla masjidlari, guzar choyxonalari va bayroqli mahalla idoralari.
+
 ## v0.9.62 (2026-12-16)
 - Avtobusda yo'lovchilar: 4-8 kishi o'rindiqlarda o'tiradi yoki gaplashadi, 0-2 kishi tutqichni ushlab tik turadi. Ichkarida ko'rinish endi oldinga qaraydi.
 - Davlat xizmatlari markazida xodim arizangizga muhr bosadi; oshxonalarda past g'isht o'choq, oshpaz kapgir bilan oshni aralashtiradi.
