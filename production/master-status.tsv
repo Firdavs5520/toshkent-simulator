@@ -230,6 +230,14 @@
 1474	bajarildi	v0.9.57: avtobusda kelish -> Taxtapul
 1590	bajarildi	uyda kir yuvish (mashina/qo'lda) + v0.9.64 hovlida kir yoyish
 1886	qisman	v0.9.64: ertalab supuruvchi barg supuradi (hamma faslda)
+110	bajarildi	PR 36/97: asfalt rangi yo'l turi bo'yicha (prospekt yangi qora, mahalla eski och), bo'lak yoshi, yamoqlar
+112	bajarildi	PR 36: eski ko'chada ust qatlam pog'onasi, chekkada pastki qatlam ko'rinadi
+113	bajarildi	PR 36/113: 55 m bo'laklar yoshi bo'yicha rang farqi, chorrahada silliq o'tish
+114	bajarildi	PR 36: o'rta ko'chada chiziqlar o'chgan (wear*0.45), joy-joyida yo'q
+115	bajarildi	PR 36/100: mahalla/tor ko'cha/hovli yo'llarida notekis uvalangan chetlar, berk ko'cha uchlari
+141	bajarildi	har partiyada oldin/keyin rasmlari: preview/shayxontohur-yollar/v1..v10 (map_tour --tourroad/--tourjunc/--tourariq)
+140	bajarildi	map_tour --roadcheck --checkonly: Shayxontohur yo'l turlari bo'yicha hisobot (trotuar xatosi 0.12%, daraxt yo'lda 0), production/qa/roadcheck-shx-2026-12-16.txt
+135	bajarildi	PR 118: ikki chiziqli prospekt orasidagi bo'sh yer o'rniga bordyurli o't ajratgich (osm_city._inner_median), map_tour --dualcheck
 1240	bajarildi	v0.9.57+: SHXCHECK outside=[] (hamma joy play_rect ichida), place_entrances eshikni real fasadga qo'yadi
 1262	bajarildi	v0.9.57+: SHXCHECK outside=[] (hamma joy play_rect ichida), place_entrances eshikni real fasadga qo'yadi
 1271	bajarildi	v0.9.57+: SHXCHECK outside=[] (hamma joy play_rect ichida), place_entrances eshikni real fasadga qo'yadi
