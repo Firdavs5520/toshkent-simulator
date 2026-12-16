@@ -149,7 +149,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 137. [T] Ko'prik va kanal ustidagi yo'llarda yo'l sathi uzilishi — XAR
 138. [T] Yo'l tugagan joyda (dead end) to'satdan kesilgan chekka — dumaloq tugash — XAR (bajarildi)
 139. [T] Juda qisqa OSM bo'laklarida chiziqlar noto'g'ri yo'nalish — XAR
-140. [Q] Yo'l turlari tekshiruvi: --roadcheck Shayxontohur uchun alohida hisobot (xato foizi) — XAR
+140. [Q] Yo'l turlari tekshiruvi: --roadcheck Shayxontohur uchun alohida hisobot (xato foizi) — XAR (bajarildi)
 141. [Q] Har partiya uchun yo'l rasmlari to'plami: piyoda, haydovchi, osmondan (oldin/keyin) — XAR (bajarildi)
 142. [K] Shayxontohurdagi barcha nomli ko'chalarni OSM ro'yxati bilan solishtirish: tushib qolgani yo'q — XAR
 143. [Q] Ko'cha nomi lavhalari (oq-ko'k) burchak uylarda, haqiqiy nomlar bilan — XAR (bajarildi)

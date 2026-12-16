@@ -225,3 +225,4 @@
 114	bajarildi	PR 36: o'rta ko'chada chiziqlar o'chgan (wear*0.45), joy-joyida yo'q
 115	bajarildi	PR 36/100: mahalla/tor ko'cha/hovli yo'llarida notekis uvalangan chetlar, berk ko'cha uchlari
 141	bajarildi	har partiyada oldin/keyin rasmlari: preview/shayxontohur-yollar/v1..v10 (map_tour --tourroad/--tourjunc/--tourariq)
+140	bajarildi	map_tour --roadcheck --checkonly: Shayxontohur yo'l turlari bo'yicha hisobot (trotuar xatosi 0.12%, daraxt yo'lda 0), production/qa/roadcheck-shx-2026-12-16.txt
