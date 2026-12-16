@@ -24,13 +24,13 @@
 23	osmlab/awesome-openstreetmap	3a9f1a8e83d7d56a3c792b7f1b758ee71362be35	CC0	✅	catalog	reference	all	OSM vositalari katalogi	katalog/namuna, o'rnatiladigan narsa yo'q	
 24	sshuair/awesome-gis	0f21c1f6aa9fcefb044456827e9eb8363135f392	MIT	✅	catalog	reference	all	GIS vositalari katalogi	katalog/namuna, o'rnatiladigan narsa yo'q	
 25	ellisonleao/magictools	9f5f0b4fd6553a2c89d892050b942fb5f65782a0	MIT	✅	catalog	reference	all	O'yin yasash vositalari katalogi	katalog/namuna, o'rnatiladigan narsa yo'q	
-26	TokisanGames/Terrain3D	59ab115e145c98872286fcc1acda2d5060c971b0	MIT	✅	godot-addon	fetch	map	Katta yer relyefi: tepalik, ariq qirg'oqlari, tekstura qatlamlari		
+26	TokisanGames/Terrain3D	59ab115e145c98872286fcc1acda2d5060c971b0	MIT	✅	godot-addon	installed	map	Katta yer relyefi: tepalik, ariq qirg'oqlari, tekstura qatlamlari	installed addons/terrain_3d; libs built from source here (scons, Linux gcc, Windows zig cross), runtime release libs also used for debug	
 27	TokisanGames/Sky3D	b6c39288580634dfd045d365b42c7c7853a19c76	MIT	✅	godot-addon	fetch	buildings+map	Kun-tun, quyosh-oy yo'li, bulut va tuman bir tizimda		
 28	Zylann/godot_heightmap_plugin	49887ff956f02263d9013006fa1994d34643a199	MIT	✅	godot-addon	fetch	map	Heightmap relyef va o't-o'lan (Terrain3D muqobili)		
 29	mohsenph69/Godot-MTerrain-plugin	e981512d5bfbec73a82b3df2936e78c1eda1e11d	MIT	✅	godot-addon	fetch	map	Juda katta relyef, o't va daraxtlarni oqimli yuklash		
 30	HungryProton/scatter	7198cc00078ebde61307578137c3f35223c6e438	MIT	✅	godot-addon	fetch	map	Daraxt, skameyka, chiroqlarni qoidaga ko'ra sochib chiqish		
-31	dreadpon/godot_spatial_gardener	77b822f50ded7211f91c0f0588d7b7c8bedac5f6	MIT	✅	godot-addon	fetch	map	O't va butalarni qo'lda bo'yab ekish		
-32	TheDuckCow/godot-road-generator	7cbefde04e57a84499c5d8ba636c9cb4fd7d22c0	MIT	✅	godot-addon	fetch	map	Yo'l, bo'lak, chorraha va AI trafik yo'llarini yasash		
+31	dreadpon/godot_spatial_gardener	77b822f50ded7211f91c0f0588d7b7c8bedac5f6	MIT	✅	godot-addon	installed	map	O't va butalarni qo'lda bo'yab ekish	installed addons/dreadpon.spatial_gardener (plugin off, excluded from export until used)	
+32	TheDuckCow/godot-road-generator	7cbefde04e57a84499c5d8ba636c9cb4fd7d22c0	MIT	✅	godot-addon	installed	map	Yo'l, bo'lak, chorraha va AI trafik yo'llarini yasash	installed addons/road-generator (plugin off, excluded from export until used)	
 33	Bonkahe/SunshineClouds2	a73a80b08fb37b255f8f10d49debd71e5541bd70	MIT	✅	godot-addon	fetch	buildings+map	Hajmli bulutlar (osmonni realistik qiladi)		
 34	2Retr0/GodotOceanWaves	a171446f8174348895aaafc426576c26261058b9	MIT	✅	godot-addon	fetch	map	To'lqinli suv shaderi (Rohat/Anhor ko'llari uchun)		
 35	Zylann/godot_atmosphere_shader	cfcfd3561db39caa09ee08ab40a5b630126c8ff4	MIT	✅	godot-addon	fetch	buildings+map	Atmosfera nuri va havo pardasi		
@@ -39,7 +39,7 @@
 38	DigvijaysinhGohil/Godot-Shader-Lib	c1c786f345850be6bd58f1f756ff47004ff0dc15	MIT	✅	godot-addon	fetch	buildings+map	Tayyor shader tugunlari kutubxonasi		
 39	gdquest-demos/godot-shaders	158a4905165afc27cd8f91e4b296aa7ba41c1df0	MIT	✅	reference	fetch	buildings+map	O'quv shaderlari: suv, olov, kontur		
 40	ItsKorin/Godot-Post-Process-Plugin	6c42c8d557e56a130b260d8152c8f7716b50012f	MIT	✅	godot-addon	fetch	buildings+map	Post-effektlar: rang, vinyetka, xromatik		
-41	RodZill4/material-maker	8ab66fa760e241a125cfcacf54a204778d349f51	MIT	✅	app	fetch	buildings+map	Protsedur teksturalar yasash (skan emas, o'zimizniki)		
+41	RodZill4/material-maker	8ab66fa760e241a125cfcacf54a204778d349f51	MIT	✅	app	tool-ready	buildings+map	Protsedur teksturalar yasash (skan emas, o'zimizniki)	vendor only; tools/thirdparty/mm_export.sh renders .ptex to PBR PNGs headless (xvfb + Vulkan llvmpipe)	
 42	blackears/cyclopsLevelBuilder	b7cdf05a6393f6032383177c8b9c74ea228e46ba	MIT	✅	godot-addon	fetch	buildings+map	Interyerlarni tez bloklab yasash (do'kon, bank, uy)		
 43	func-godot/func_godot_plugin	4ffa9ac05a605b69674ccf13e225598698fabf10	MIT	✅	godot-addon	fetch	buildings+map	TrenchBroom xaritalaridan interyer import	TrenchBroom o'zi GPL asbob	
 44	boku-ilen/geodot-plugin	0301e42eecc45b36503da3c02a6296bcc5dc32a8	GPL-3.0	⚠	godot-addon	fetch	map	GDAL orqali GeoTIFF/Shapefile'ni Godot'da o'qish	GPL: faqat asbob, o'yinga kirmaydi	

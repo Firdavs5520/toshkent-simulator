@@ -36,3 +36,18 @@ owner 2026-12-14 ("hammasini qo'sh"). Every repo was checked to exist and its LI
   steam-audio, rhubarb-lip-sync, pyloudnorm, whisper (subtitles), common-voice (CC0 Uzbek voices), ACE-Step.
 - everyone (QA/perf): gdtoolkit, gdUnit4, PresentMon/CapFrameX, RenderDoc, Tracy, Perfetto, pixelmatch, gitleaks,
   actionlint, zizmor, osv-scanner, lychee, scancode/licensee/reuse, sentry-godot.
+
+## Installed (2026-12-16, owner approved "hammasini qil ishlat ornat")
+- `addons/terrain_3d` (Terrain3D 1.2.0-dev @ 59ab115, MIT). Libraries built from source in the cloud:
+  Linux `scons platform=linux target=template_release`; Windows with zig as MinGW
+  (`scons platform=windows target=template_release use_llvm=yes mingw_prefix=/tmp/zigmw`, wrappers call
+  `zig c++ -target x86_64-windows-gnu`, drop -static-libgcc/-lstdc++, symlink .os inputs to .o). Release libs are
+  also mapped for `debug` so the editor binary loads them; the Terrain3D editor plugin is not enabled.
+  The whole addon is excluded from export for now: Godot writes the GDExtension .dll NEXT TO the exe, and the
+  updater ships only the exe. Before the game uses Terrain3D at runtime, drop the exclude AND make
+  tools/publish_update.sh + scripts/updater.gd ship build/libterrain.windows.release.x86_64.dll (or the game logs
+  'GDExtension dynamic library not found'). The Windows dll is cross-built and untested on real Windows.
+- `addons/dreadpon.spatial_gardener` (1.4.1), `addons/road-generator` (0.9.5): plugins off, whole folders excluded
+  from export (export_presets exclude_filter); drop the exclude when a runtime node from them is used.
+- Material Maker: `tools/thirdparty/mm_export.sh OUT SIZE a.ptex b.ptex` (no GPU needed).
+- Not reachable from this cloud environment: ambientcg.com, kenney.nl, polyhaven.com (proxy blocks them).

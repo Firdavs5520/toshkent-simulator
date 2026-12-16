@@ -61,3 +61,4 @@ Hovli jihozlari (assets/props/courtyard) va yer teksturalari (assets/textures/gr
 Mashhur binolar izlari (assets/city/landmarks.city): © OpenStreetMap contributors (ODbL).
 
 O'zimiz sintez qilgan ovozlar: karnay-surnay, Navro'z qo'shig'i, mashina signali, stadion muxlislari, yurak urishi, vertolyot, 4 ta radio stansiyasi musiqasi va jingllari (Toshkent FM, Maqom FM, Retro 90, Lo-fi Chilonzor), quvish musiqasi, kaptarlar va mahalla hovlisi shovqini (tools: numpy + ffmpeg).
+Terrain3D (c) 2023-2026 Cory Petkovsek, Roope Palmroos and contributors, MIT License (addons/terrain_3d/LICENSE.txt).
