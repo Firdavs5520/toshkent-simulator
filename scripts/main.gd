@@ -57,6 +57,7 @@ const RouteLine = preload("res://scripts/route_line.gd")
 const BusTablo = preload("res://scripts/bus_tablo.gd")
 const FuelStation = preload("res://scripts/fuel_station.gd")
 const CrashScene = preload("res://scripts/crash_scene.gd")
+const ImpoundLot = preload("res://scripts/impound_lot.gd")
 const Radial = preload("res://scripts/radial.gd")
 const Lang = preload("res://scripts/lang.gd")
 
@@ -102,6 +103,7 @@ var _tab_down := false
 var _tab_t := 0.0
 var route_line  # yo'lda yorug' GPS chizig'i (45)
 var fuel_st     # yoqilg'i quyish shoxobchalari (1084, 1085)
+var impound     # jarima maydonchasi: qorovul, ruxsatnoma, saqlash puli (1091)
 var crash       # avariya sahnasi: YPX, sxema, sug'urta, evakuator (1089, 1090)
 var tablo       # avtobus bekatlari: kelish tablosi va jadval (64)
 var street      # ko'cha manzaralari (supuruvchi, o'quvchilar, kursidagilar, kuryerlar)
@@ -333,6 +335,11 @@ func _boot() -> void:
 	add_child(crash)
 	if map_only: _off(crash)
 	else: crash.setup(self)
+	impound = ImpoundLot.new()
+	impound.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(impound)
+	if map_only: _off(impound)
+	else: impound.setup(self)
 	route_line = RouteLine.new()
 	route_line.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(route_line)
@@ -541,6 +548,8 @@ func _boot() -> void:
 		_stop_shots()
 	elif "--crashtest" in args:
 		_crash_test.call_deferred()
+	elif "--impoundtest" in args:
+		_impound_test.call_deferred()
 	elif "--fuelshots" in args:
 		_fuel_shots()
 	elif "--bustest" in args:
@@ -1853,7 +1862,7 @@ func _try_enter_car(animated := false) -> void:
 		return
 	if foot.position.distance_to(car.position) < 4.5:
 		if state.impounded:
-			hud.toast("Mashina jarima maydonchasida: Militsiya bo'limida to'lov qiling (E)", Color(1, 0.6, 0.3))
+			hud.toast("Mashina jarima maydonchasida: IIB bo'limidan ruxsatnoma oling, maydonchada qorovulga ko'rsating", Color(1, 0.6, 0.3))
 			return
 		if not style.can_enter_car():
 			return
@@ -2067,8 +2076,12 @@ func arrest(level: int) -> void:
 	in_prison = 30.0 * level
 	# mashina jarima maydonchasiga olib ketiladi (337)
 	state.impounded = not temp_vehicle
+	state.impound_permit = false
+	state.impound_day = int(state.day)
 	state.rep = int(state.rep) - 5
 	car.reset_to(impound_pos(), 0.0)
+	if impound != null:
+		impound.place_car()
 	car.set_interior(false)
 	mode = "foot"
 	car.driving = false
@@ -2269,7 +2282,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		if _poi_near != "" and interiors.has_room(_poi_near) and mode == "foot":
 			interiors.enter(_poi_near)
 			return
-		if life.pay_gang() or econ.change_tire() or (fuel_st != null and fuel_st.interact()) or (crash != null and crash.interact()) or (bazaar != null and bazaar.interact()) or (street != null and street.interact()) or acts.interact() or transport.interact() or places.interact() or crime.interact() or world.interact() or story.interact() or (peds != null and peds.interact()):
+		if life.pay_gang() or econ.change_tire() or (fuel_st != null and fuel_st.interact()) or (crash != null and crash.interact()) or (impound != null and impound.interact()) or (bazaar != null and bazaar.interact()) or (street != null and street.interact()) or acts.interact() or transport.interact() or places.interact() or crime.interact() or world.interact() or story.interact() or (peds != null and peds.interact()):
 			return
 		if _poi_near != "":
 			menus.open_shop(_poi_near)
@@ -2610,6 +2623,8 @@ func _check_poi() -> void:
 			break
 	if prompt == "" and crash != null:
 		prompt = crash.prompt(pp)
+	if prompt == "" and impound != null:
+		prompt = impound.prompt(pp)
 	if prompt == "" and fuel_st != null:
 		prompt = fuel_st.prompt(pp)
 	if prompt == "" and bazaar != null:
@@ -4453,6 +4468,54 @@ func _crash_test() -> void:
 			crash._finish()
 		await get_tree().create_timer(2.0).timeout
 	print("CRASH DONE")
+	get_tree().quit()
+
+func _impound_test() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.money = 3000000
+	state.licence = true
+	await get_tree().create_timer(3.0).timeout
+	state.impounded = true
+	state.impound_permit = false
+	state.impound_day = int(state.day) - 2
+	car.reset_to(impound_pos(), 0.0)
+	_place_on_foot(impound_pos() + Vector3(0, 0.5, 0))
+	for k in 300:
+		if impound.lot != null:
+			break
+		await get_tree().process_frame
+	if impound.lot == null:
+		print("IMPOUND no lot")
+		get_tree().quit()
+		return
+	impound.place_car()   # main.arrest bilan bir xil yo'l
+	await get_tree().create_timer(1.0).timeout
+	print("IMPOUND lot=%s car_d=%.1f" % [impound.lot.global_position, car.global_position.distance_to(impound._slot.origin)])
+	_place_on_foot(impound._window + Vector3(0, 0.3, 0))
+	await get_tree().create_timer(0.5).timeout
+	var p1: String = impound.prompt(player_pos())
+	impound.interact()
+	var still := bool(state.impounded)
+	state.impound_permit = true   # IIB bo'limidagi to'lov (service_flows) natijasi
+	var p2: String = impound.prompt(player_pos())
+	var m0 := int(state.money)
+	var opened: bool = impound.interact() and story.dialog_open
+	var ok: bool = impound.release(int(econ.price(impound.STORE_DAY)) * 2, 2)
+	if DisplayServer.get_name() != "headless":
+		free_cam = true
+		cam.global_position = impound.lot.to_global(Vector3(16, 9, 18))
+		cam.look_at(impound.lot.global_position, Vector3.UP)
+		cam.reset_physics_interpolation()
+		await get_tree().create_timer(2.5).timeout
+		await _shot("/tmp/impound_1.png")
+		cam.global_position = impound._window + Vector3(-4, 1.7, 3)
+		cam.look_at(impound._window + Vector3(0, 1.2, 0), Vector3.UP)
+		cam.reset_physics_interpolation()
+		await get_tree().create_timer(1.0).timeout
+		await _shot("/tmp/impound_2.png")
+	print("IMPOUND p1=%s still=%s p2=%s dialog=%s ok=%s impounded=%s paid=%d" % [p1, still, p2, opened, ok, state.impounded, m0 - int(state.money)])
+	print("IMPOUND DONE")
 	get_tree().quit()
 
 func _fuel_shots() -> void:

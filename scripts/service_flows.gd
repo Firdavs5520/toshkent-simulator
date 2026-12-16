@@ -668,7 +668,7 @@ func _police_talk() -> void:
 			m.hud.toast("Jarimalar to'landi", UI.NEON)), 17)
 	fb.disabled = ft <= 0
 	vb.add_child(fb)
-	if st.impounded:
+	if st.impounded and not bool(st.impound_permit):
 		var ip: int = m.econ.price(200000)
 		vb.add_child(UI.btn("Jarima maydonchasi ruxsatnomasi · %s so'm" % UI.fmt(ip), func():
 			it._close_panel()
@@ -676,7 +676,7 @@ func _police_talk() -> void:
 				it._say("Leytenant", "Haydovchilik guvohnomangiz yo'q. Mashinani faqat guvohnomasi bor odam olib ketadi.")
 				return
 			_pay("Leytenant", ip, "IIB: jarima maydonchasi", "Saqlash va ruxsatnoma", func():
-				st.impounded = false
+				st.impound_permit = true
 				var no := "JM-%05d" % (absi(hash(str(st.day) + "jm")) % 100000)
 				st.message("IIB", "Ruxsatnoma %s: mashinangizni jarima maydonchasidan olishingiz mumkin. Guvohnoma va texpasportni ko'rsating." % no)
 				it._say("Leytenant", "Mana ruxsatnoma, muhr bosildi. Maydonchada qorovulga ko'rsatasiz.")), 17))
