@@ -1,5 +1,8 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.79 (2026-12-16)
+- Yer endi joyiga qarab har xil: maysazorlar, butazor, qurilish maydonlari va piyoda so'qmoqlar.
+
 ## v0.9.78 (2026-12-16)
 - Yer yaqindan qaraganda tirikroq: mayda toshlar, yoriqlar va o't tuplari.
 
