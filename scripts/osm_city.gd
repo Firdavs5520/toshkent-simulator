@@ -1632,6 +1632,15 @@ func _water_global() -> void:
 	var cfaces := PackedVector3Array()
 	var damp := _Mesh.new()
 	_canal_corridors()
+	# kanal uchlari: boshqa kanal bo'lagi davom etmaydigan uch = quvur (culvert) og'zi yoki shalola: u yerda ko'pik
+	var ends := {}
+	for l in doc["lines"]:
+		if l["k"] == "water" and _is_canal(l):
+			var ln := P(l["pts"])
+			if ln.size() >= 2:
+				for q in [ln[0], ln[ln.size() - 1]]:
+					var key := Vector2i(roundi(q.x / 3.0), roundi(q.y / 3.0))
+					ends[key] = ends.get(key, 0) + 1
 	for l in doc["lines"]:
 		var line := P(l["pts"])
 		if line.size() < 2:
@@ -1639,7 +1648,9 @@ func _water_global() -> void:
 		var k: String = l["k"]
 		var w := float(l["w"])
 		if k == "water" and _is_canal(l):
-			_canal_trench(line, w, cwater, cbank, ccope, cfaces)
+			var ka := Vector2i(roundi(line[0].x / 3.0), roundi(line[0].y / 3.0))
+			var kb := Vector2i(roundi(line[line.size() - 1].x / 3.0), roundi(line[line.size() - 1].y / 3.0))
+			_canal_trench(line, w, cwater, cbank, ccope, cfaces, ends.get(ka, 0) == 1, ends.get(kb, 0) == 1)
 			# kanal bo'yida 5 m gacha nam, qoramtir tuproq (suv sizib chiqadi)
 			damp.ribbon(line, w / 2.0 + 0.45, w / 2.0 + 0.45 + 5.0, Y_AREA + 0.025, Color(1, 1, 1))
 			damp.ribbon(line, -w / 2.0 - 0.45 - 5.0, -w / 2.0 - 0.45, Y_AREA + 0.025, Color(0, 0, 0))
@@ -1815,12 +1826,13 @@ func _ground_with_canals(c: Vector2, sz: Vector2, gm: Material) -> void:
 
 ## Kanal o'zani: tepada 45 sm beton bordyur, ichkariga qiya beton qirg'oq, pastda suv. Bordyur bo'ylab ko'rinmas
 ## to'siq (o'yinchi kanalga tushmaydi); yo'l yoki trotuar kesib o'tgan joyda (ko'prik) to'siq yo'q.
-func _canal_trench(line: PackedVector2Array, w: float, water: _Mesh, bank: _Mesh, cope: _Mesh, faces: PackedVector3Array) -> void:
+func _canal_trench(line: PackedVector2Array, w: float, water: _Mesh, bank: _Mesh, cope: _Mesh, faces: PackedVector3Array, foam_a := false, foam_b := false) -> void:
 	var half := w * 0.5
 	var D := _canal_depth(w)
 	var yw := -D + 0.55                       # suv sathi
 	var ws := maxf(half - (0.0 - yw) * 0.6, half * 0.45)
-	water.ribbon(line, -ws - 0.3, ws + 0.3, yw, Color(2.0 * ws + 0.6, 0, 0) / 64.0)   # rang = suv eni (shader chetni biladi)
+	# rang: r = suv eni / 64 (shader chetni biladi), g = quvur og'ziga yaqinlik (ko'pik, 0..1, 10 m da so'nadi)
+	water.ribbon(line, -ws - 0.3, ws + 0.3, yw, Color((2.0 * ws + 0.6) / 64.0, 0, 0), 10.0 if foam_a else 0.0, 10.0 if foam_b else 0.0)
 	cope.ribbon(line, -half - 0.45, -half, 0.14)                 # bordyur tepasi
 	cope.ribbon(line, half, half + 0.45, 0.14)
 	cope.wall(line, -half - 0.45, 0.0, 0.14, true)              # bordyurning tashqi yon yuzi
@@ -1856,26 +1868,45 @@ render_mode cull_disabled;
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 varying vec3 wp;
 varying float width;
-void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; width = COLOR.r * 64.0; }
+varying float churn;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; width = COLOR.r * 64.0; churn = COLOR.g; }
+// oqim bo'ylab siljigan shovqin; o'rtada tez, qirg'oqda sekin. Tezlik eniga qarab farq qilgani uchun naqsh vaqt
+// o'tishi bilan cho'zilib ketmasin deb ikki fazali (flow map) usul: har 3 s da qayta boshlanadi, aralashtiriladi.
+float flow_n(sampler2D tx, vec2 uv, vec2 sc, float sp, float t) {
+	float ph0 = fract(t / 3.0);
+	float ph1 = fract(t / 3.0 + 0.5);
+	float a = texture(tx, vec2(uv.x * sc.x, uv.y * sc.y - sp * ph0 * 3.0 * sc.y) + vec2(0.0, 0.37 * floor(t / 3.0))).r;
+	float b = texture(tx, vec2(uv.x * sc.x + 0.5, uv.y * sc.y - sp * ph1 * 3.0 * sc.y) + vec2(0.0, 0.37 * floor(t / 3.0 + 0.5))).r;
+	float wgt = abs(ph0 - 0.5) * 2.0;
+	return mix(a, b, wgt);
+}
 void fragment() {
-	float t = TIME * 1.1;
-	vec2 f1 = vec2(UV.x * 0.21, UV.y * 0.07 - t * 0.09);
-	vec2 f2 = vec2(UV.x * 0.47 + 0.3, UV.y * 0.16 - t * 0.17);
-	float n1 = texture(noise, f1).r;
-	float n2 = texture(noise, f2).r;
+	float t = TIME;
+	float edge = min(UV.x, max(width - UV.x, 0.0));
+	// tezlik m/s: o'rtada ~1.1, qirg'oqqa yaqin 0.3 (ishqalanish)
+	float sp = 0.3 + 0.8 * smoothstep(0.0, max(width * 0.45, 0.5), edge);
+	float n1 = flow_n(noise, UV, vec2(0.21, 0.07), sp, t);
+	float n2 = flow_n(noise, UV, vec2(0.47, 0.16), sp * 1.1, t + 1.3);
+	// oqim bo'ylab cho'zilgan izlar (girdob chiziqlari)
+	float st = flow_n(noise, UV, vec2(0.9, 0.035), sp, t + 0.7);
 	float big = texture(noise, wp.xz * 0.004).r;
 	vec3 deep = mix(vec3(0.1, 0.12, 0.08), vec3(0.14, 0.14, 0.09), big);
 	vec3 shal = vec3(0.24, 0.22, 0.15);
-	float edge = min(UV.x, max(width - UV.x, 0.0));
 	vec3 col = mix(shal, deep, smoothstep(0.0, 2.2, edge));
+	col *= 0.95 + 0.1 * smoothstep(0.55, 0.75, st);
 	float foam = (1.0 - smoothstep(0.1, 0.9, edge)) * smoothstep(0.5, 0.75, n2);
-	col = mix(col, vec3(0.55, 0.53, 0.47), foam * 0.6);
+	// quvur og'zi / shalola yonida ko'pik va qaynagan suv
+	float ch = churn * churn;
+	float cf = flow_n(noise, UV, vec2(0.9, 0.5), 1.6, t * 1.4);
+	foam = max(foam, ch * smoothstep(0.35 - 0.3 * ch, 0.62, cf));
+	col = mix(col, vec3(0.6, 0.58, 0.52), foam * 0.65);
 	col *= 0.96 + 0.08 * n1;
 	ALBEDO = col;
 	// loyqa suv osmonni kam aks ettiradi: past burchakdan ko'kimtir-oqish ko'rinardi
-	vec3 nm = normalize(vec3((n1 - 0.5) * 0.16 + (n2 - 0.5) * 0.12, 1.0, (n2 - 0.5) * 0.16));
+	float amp = 1.0 + 2.5 * ch;
+	vec3 nm = normalize(vec3(((n1 - 0.5) * 0.16 + (n2 - 0.5) * 0.12 + (st - 0.5) * 0.08) * amp, 1.0, (n2 - 0.5) * 0.16 * amp));
 	NORMAL = normalize((VIEW_MATRIX * vec4(nm, 0.0)).xyz);
-	ROUGHNESS = 0.5 + 0.3 * foam;
+	ROUGHNESS = 0.5 + 0.35 * foam;
 	METALLIC = 0.0;
 	SPECULAR = 0.15;
 }
@@ -6046,8 +6077,14 @@ class _Mesh:
 			uv2.append(t2)
 			cu.append_array([c0.x, c0.y, c0.z, c0.w])
 
-	func ribbon(line: PackedVector2Array, l: float, r: float, y: float, c := Color.WHITE) -> void:
+	## fa/fb > 0: boshi/oxiri yaqinida COLOR.g = 1 dan 0 gacha (fa/fb metrda) so'nadi; uchlar yonida 2 m qadam qo'shiladi.
+	func ribbon(line: PackedVector2Array, l: float, r: float, y: float, c := Color.WHITE, fa := 0.0, fb := 0.0) -> void:
 		line = _dens(line)
+		var total := 0.0
+		if fa > 0.0 or fb > 0.0:
+			line = _dens_ends(line, maxf(fa, fb) + 2.0)
+			for i in line.size() - 1:
+				total += line[i].distance_to(line[i + 1])
 		var L := RoadGraph.offset_line(line, l)
 		var R := RoadGraph.offset_line(line, r)
 		var acc := 0.0
@@ -6056,8 +6093,13 @@ class _Mesh:
 			var a0 := Vector3(L[i].x, y, L[i].y); var b0 := Vector3(R[i].x, y, R[i].y)
 			var a1 := Vector3(L[i + 1].x, y, L[i + 1].y); var b1 := Vector3(R[i + 1].x, y, R[i + 1].y)
 			var t0 := Vector2(0, acc); var t1 := Vector2(r - l, acc); var t2 := Vector2(0, acc + seg); var t3 := Vector2(r - l, acc + seg)
-			for q in [[a0, t0], [b1, t3], [b0, t1], [a0, t0], [a1, t2], [b1, t3]]:
-				_push(q[0], Vector3.UP, q[1], c)
+			var c0 := c
+			var c1 := c
+			if fa > 0.0 or fb > 0.0:
+				c0.g = _endg(acc, total, fa, fb)
+				c1.g = _endg(acc + seg, total, fa, fb)
+			for q in [[a0, t0, c0], [b1, t3, c1], [b0, t1, c0], [a0, t0, c0], [a1, t2, c1], [b1, t3, c1]]:
+				_push(q[0], Vector3.UP, q[1], q[2])
 			acc += seg
 
 	## Qiya lenta: chap chet (l, yl), o'ng chet (r, yr) balandligi har xil (kanal qirg'og'i). UV.x = qiyalik bo'ylab metr
@@ -6314,6 +6356,33 @@ class _Mesh:
 					_push(q, (q - top).normalized(), Vector2.ZERO)
 
 	## Relyefga yopishishi uchun uzun to'g'ri bo'laklar <= 8 m ga bo'linadi (uchlari o'zgarmaydi).
+	static func _endg(d: float, total: float, fa: float, fb: float) -> float:
+		var g := 0.0
+		if fa > 0.0:
+			g = maxf(g, 1.0 - d / fa)
+		if fb > 0.0:
+			g = maxf(g, 1.0 - (total - d) / fb)
+		return clampf(g, 0.0, 1.0)
+
+	## Uchlardan `reach` m ichida 2 m qadamli nuqtalar (rang uchlarda silliq so'nishi uchun).
+	static func _dens_ends(line: PackedVector2Array, reach: float) -> PackedVector2Array:
+		var total := 0.0
+		for i in line.size() - 1:
+			total += line[i].distance_to(line[i + 1])
+		var o := PackedVector2Array([line[0]])
+		var acc := 0.0
+		for i in line.size() - 1:
+			var a := line[i]
+			var b := line[i + 1]
+			var L := a.distance_to(b)
+			var k := 1
+			if acc < reach or acc + L > total - reach:
+				k = maxi(1, ceili(L / 2.0))
+			for t in range(1, k + 1):
+				o.append(a.lerp(b, float(t) / k))
+			acc += L
+		return o
+
 	static func _dens(line: PackedVector2Array, step := 8.0) -> PackedVector2Array:
 		if not Terrain.on or line.size() < 2:
 			return line
