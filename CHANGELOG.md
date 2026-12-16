@@ -1,5 +1,8 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.77 (2026-12-16)
+- Kanal va ariq suvi endi osmon ko'k emas, haqiqiydek loyqa zaytun rangida.
+
 ## v0.9.76 (2026-12-16)
 - Belgisiz ko'chalar enini haqiqiy binolar orasiga moslab chizdik.
 - Yer endi quruq o't va sarg'ish tuproqdek ko'rinadi, tepadan qaraganda katak-katak naqsh yo'q.
