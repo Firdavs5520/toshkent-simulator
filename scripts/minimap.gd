@@ -438,9 +438,10 @@ func _layer_update(k: float, night: float) -> void:
 		if big and k < 0.22 and rk == 0:
 			continue
 		var rw: Array = RANK_W[clampi(rk, 0, 6)]
-		var wpx: float = float(rw[0]) * wmul * zk
-		_strip(sh, e[0], (wpx + 1.6) * px, px, shade)
-		_strip(wh, e[0], wpx * px, px, Color(road_col, road_col.a * float(rw[1])))
+		# yaqinlashtirilganda 3D dagi haqiqiy en (bitta manba: road_graph.carriage_width), uzoqda o'qiladigan minimal en
+		var ww: float = maxf(float(rw[0]) * wmul * zk * px, float(e[4]) if e.size() > 4 else 0.0)
+		_strip(sh, e[0], ww + 1.6 * px, px, shade)
+		_strip(wh, e[0], ww, px, Color(road_col, road_col.a * float(rw[1])))
 	tris.append(sh)
 	tris.append(wh)
 	_layer.tris = tris
@@ -534,7 +535,7 @@ func _vec_cache(c: Vector2, r: float) -> void:
 		for q in pts:
 			lo = Vector2(minf(lo.x, q.x), minf(lo.y, q.y))
 			hi = Vector2(maxf(hi.x, q.x), maxf(hi.y, q.y))
-		_vc_e.append([pts, int(g.e_rank[e]), (lo + hi) * 0.5, (hi - lo).length() * 0.5])
+		_vc_e.append([pts, int(g.e_rank[e]), (lo + hi) * 0.5, (hi - lo).length() * 0.5, g.carriage_width(e)])
 	_vc_e.sort_custom(func(a, b): return a[1] < b[1])
 	_vc_b.clear()
 	_bld_index()

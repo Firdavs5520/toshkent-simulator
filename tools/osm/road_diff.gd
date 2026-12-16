@@ -51,7 +51,19 @@ func run(m) -> void:
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	vp.msaa_3d = Viewport.MSAA_4X
 	add_child(vp)
+	# 3D yo'l sirti (umumiy road_mat: asfalt, hovli tuproq yo'li, chorrahalar) bir xil magenta rangda,
+	# tumansiz va tonemapsiz: suratdan yo'l niqobi aniq ajraladi.
+	var sh := Shader.new()
+	sh.code = "shader_type spatial;\nrender_mode unshaded, fog_disabled;\nvoid fragment() { ALBEDO = vec3(1.0, 0.0, 1.0); }\n"
+	city.road_mat.shader = sh
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0, 0, 0)
+	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.3, 0.3, 0.3)
 	var cam := Camera3D.new()
+	cam.environment = env
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.size = SPAN
 	cam.near = 1.0
