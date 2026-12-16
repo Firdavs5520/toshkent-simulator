@@ -155,5 +155,13 @@ func _init() -> void:
 	check(vh.distance_to(Vector3(-0.25, 1.04, 0.47)) < 0.04, "velosiped: qo'l rulda %s" % vh)
 	var mf := hand_at(p, "O_Moped", 1.0, "foot_l")
 	check(absf(mf.y - 0.3) < 0.04, "moped: oyoq taxtada %s" % mf)
+	# uzun oyoqli odamda o'z yurish kliplarimiz ham sekinroq o'ynaydi, oyoq sirpanmaydi (ANI 1219)
+	var tall := Humanoid.build(Color(0.1, 0.12, 0.14), Color(0.18, 0.22, 0.35), Color(0.8, 0.6, 0.46), Color(0.06, 0.045, 0.04), {"char": "ch42"})
+	root.add_child(tall)
+	tall.set_meta("stride", 1.25)
+	Humanoid.play(tall, "O_Hassa")
+	var sc: float = (tall.get_meta("ap") as AnimationPlayer).speed_scale
+	check(absf(sc - 0.8) < 0.01, "stride: hassa klipi 1/1.25 tezlikda %.3f" % sc)
+	tall.queue_free()
 	print("RESULT fails=%d" % fails)
 	quit()
