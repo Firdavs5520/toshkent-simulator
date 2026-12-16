@@ -2449,12 +2449,21 @@ func order(it: Array) -> void:
 		if inside == "" or not seated:
 			return
 		cafe["stage"] = "serving"
-		_walk(wt, here, func():
+		_serve_walk(wt, here, func():
+			if is_instance_valid(wt):
+				Humanoid.prop(wt, "tray", false)
 			if inside == "" or not seated:
 				return
 			cafe["plate"] = _plate(_seat["table"] - origin, inside)
 			_say("Ofitsiant", "Marhamat, yoqimli ishtaha!")
 			_eat()))
+
+## Taomni patnisda olib borish (ANI O_Patnis + "tray"); _walk boshlagan Walk ustidan qo'yiladi.
+func _serve_walk(wt: Node3D, to: Vector3, then: Callable) -> void:
+	_walk(wt, to, then)
+	if is_instance_valid(wt) and Humanoid.has_anim(wt, "O_Patnis"):
+		Humanoid.play(wt, "O_Patnis")
+		Humanoid.prop(wt, "tray", true)
 
 func _eat() -> void:
 	cafe["stage"] = "eat"
@@ -3345,7 +3354,11 @@ func _furnish(id: String, kind: String, mode: String, deep: float, z0: float, z1
 			for k in 2:
 				if k == 0 and kind == "kitchen_qozon":
 					continue   # o'choq oldida qozonchilar turadi
-				_npc(_P(deep * 0.45 + (0.75 if k == 0 else -0.75), 0, zc - 0.5 + float(k) * 1.0), _yaw_in() if k == 0 else _yaw_out(), "M_IdleShift", "", Color(0.96, 0.96, 0.95))
+				if k == 1:
+					# ish stoliga qarab pichoq bilan sabzi/go'sht to'g'raydi (ANI O_Kesish, stol 0.9 m)
+					_npc(_P(deep * 0.45 - 0.75, 0, zc + 0.5), _yaw_in(), "O_Kesish", "", Color(0.96, 0.96, 0.95), "knife")
+					continue
+				_npc(_P(deep * 0.45 + 0.75, 0, zc - 0.5), _yaw_in(), "M_IdleShift", "", Color(0.96, 0.96, 0.95))
 		"dough", "dish", "sort", "wash":
 			_box(Vector3(0.9, 0.85, ln - 1.2), _P(deep - 0.6, 0.425, zc), wood if kind != "dish" else steel)
 			for k in int((ln - 1.4) / 0.3):
