@@ -119,12 +119,12 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 ## B. Shayxontohur yo'llari: qolgan partiyalar (109-246, navbat 2)
 
 109. [Q] 1-band: katta prospekt o'rtasidagi keng ajratgichga daraxt qatori va panjara (OSM da ikki alohida yo'l bo'lsa ham oradagi yashil yer) — XAR (qisman)
-110. [Z] 11-band: asfalt rangi yo'l turi bo'yicha (yangi qora / eski kulrang yamoqli) — barcha ko'chalarga tarqatish — XAR (qisman)
+110. [Z] 11-band: asfalt rangi yo'l turi bo'yicha (yangi qora / eski kulrang yamoqli) — barcha ko'chalarga tarqatish — XAR (bajarildi)
 111. [Z] 20-band: zebra katta ko'chada yangi, kichigida o'chgan — OSM dagi 454 ta piyoda o'tish joyining hammasi — XAR (qisman)
-112. [Z] 37-band: mahallada ustma-ust asfalt qatlamlari, chekkada pastki qatlam ko'rinishi — XAR (qisman)
-113. [Z] 41-band: bo'lak yoshi bo'yicha quyosh/soya rang farqi — XAR (qisman)
-114. [Z] 52-band: o'rta ko'chada o'chgan chiziqlar joy-joyida — XAR (qisman)
-115. [Z] 212-band: mahalla, tor ko'cha, hovli yo'llarida notekis chetlar — XAR (qisman)
+112. [Z] 37-band: mahallada ustma-ust asfalt qatlamlari, chekkada pastki qatlam ko'rinishi — XAR (bajarildi)
+113. [Z] 41-band: bo'lak yoshi bo'yicha quyosh/soya rang farqi — XAR (bajarildi)
+114. [Z] 52-band: o'rta ko'chada o'chgan chiziqlar joy-joyida — XAR (bajarildi)
+115. [Z] 212-band: mahalla, tor ko'cha, hovli yo'llarida notekis chetlar — XAR (bajarildi)
 116. [Z] 215-band: OSM surface tegi bor ~600 ko'chaning hammasi o'z qoplamasi bilan — XAR (qisman)
 117. [Q] 214-band: Copernicus DEM bo'yicha relyef — Chorsu 433 m, Taxtapul 458 m nishablik — XAR
 118. [Q] 6-band: chorrahalarda yo'l yuzasi birlashuvi (choklar ko'rinmasin) — XAR (bajarildi)
@@ -144,13 +144,13 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 132. [Q] 94-96 bandlar: ariq tubidagi barg, axlat, suv o'ti — XAR (bajarildi)
 133. [Q] 111-118 bandlar: chorraha turlari (aylanma, T, Y, ko'p tarmoqli), har biriga to'g'ri chiziqlar — XAR
 134. [Q] 146-147 bandlar: tungi yo'l ko'rinishi (ho'l asfalt aksi, chiroq dog'lari) — XAR
-135. [T] Two-way ko'cha ikki OSM chizig'i bo'lsa ular orasidagi yerda bo'sh tirqish qolishini tuzatish — XAR
+135. [T] Two-way ko'cha ikki OSM chizig'i bo'lsa ular orasidagi yerda bo'sh tirqish qolishini tuzatish — XAR (bajarildi)
 136. [T] Yo'l va trotuar orasida 2-5 sm "pog'ona" bo'shliqlari (mashina g'ildiragi tushib qoladi) — XAR
 137. [T] Ko'prik va kanal ustidagi yo'llarda yo'l sathi uzilishi — XAR
 138. [T] Yo'l tugagan joyda (dead end) to'satdan kesilgan chekka — dumaloq tugash — XAR (bajarildi)
 139. [T] Juda qisqa OSM bo'laklarida chiziqlar noto'g'ri yo'nalish — XAR
-140. [Q] Yo'l turlari tekshiruvi: --roadcheck Shayxontohur uchun alohida hisobot (xato foizi) — XAR
-141. [Q] Har partiya uchun yo'l rasmlari to'plami: piyoda, haydovchi, osmondan (oldin/keyin) — XAR
+140. [Q] Yo'l turlari tekshiruvi: --roadcheck Shayxontohur uchun alohida hisobot (xato foizi) — XAR (bajarildi)
+141. [Q] Har partiya uchun yo'l rasmlari to'plami: piyoda, haydovchi, osmondan (oldin/keyin) — XAR (bajarildi)
 142. [K] Shayxontohurdagi barcha nomli ko'chalarni OSM ro'yxati bilan solishtirish: tushib qolgani yo'q — XAR
 143. [Q] Ko'cha nomi lavhalari (oq-ko'k) burchak uylarda, haqiqiy nomlar bilan — XAR (bajarildi)
 144. [Q] Uy raqami lavhalari darvoza va podyezdlarda — XAR
