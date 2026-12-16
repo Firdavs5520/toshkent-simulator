@@ -484,8 +484,11 @@ func _p_presets() -> void:
 	for i in Hero.PRESETS.size():
 		var it := Glass.Item.new("user", Hero.PRESETS[i][0])
 		it.pressed.connect(func():
+			var sx := int(h["sex"])
 			h = Hero.preset(i, h)
-			_changed(true))
+			_changed(true)
+			if int(h["sex"]) != sx:
+				_set_tab(tab))   # Jins tugmasi va soch ro'yxati yangilansin
 		page.add_child(it)
 	var r := Glass.Item.new("star", "Tasodifiy qahramon", "ism ham")
 	r.pressed.connect(func():
