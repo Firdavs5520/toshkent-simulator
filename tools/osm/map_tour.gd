@@ -88,6 +88,20 @@ func run(m) -> void:
 				var c := nv[1].split(",")
 				pts.append([nv[0], Vector2(float(c[0]), float(c[1]))])
 			only = -1
+	if "--tourdead" in OS.get_cmdline_user_args():     # berk ko'chalar uchi (138): trotuarlisi birinchi
+		pts = []
+		var cand: Array = []
+		for ni in g.node_edges.size():
+			if g.node_edges[ni].size() == 1:
+				var e4: int = g.node_edges[ni][0]
+				var np4: Vector2 = g.node_pos[ni]
+				if not g.e_out(e4) and city.play_rect.has_point(np4) and float(g.e_len[e4]) > 30.0:
+					cand.append([float(g.e_sw[e4]) * 10.0 + float(g.e_rank[e4]), np4])
+		cand.sort_custom(func(a1, b1): return a1[0] > b1[0])
+		for ci in mini(4, cand.size()):
+			pts.append(["berk_%d" % ci, cand[ci][1], -1.0, ""])
+		print("[tour] dead ends ", cand.size())
+		only = -1
 	var look := Vector2(INF, INF)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--tourlook="):    # --tourlook=x,z : qo'shimcha kadr shu nuqtaga qaratilgan
