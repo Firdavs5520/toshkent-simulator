@@ -1,5 +1,8 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.81 (2026-12-16)
+- Park, maysa, butazor va mahalla yerlari chegarasi to'g'ri chiziq emas, tabiiy notekis o'tadi.
+
 ## v0.9.80 (2026-12-16)
 - Yer chetlari tabiiyroq: trotuar va eski ko'cha chetidan tuproqqa silliq o'tish, yo'l yoqasida sarg'ish lyoss.
 
