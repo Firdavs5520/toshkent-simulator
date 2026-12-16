@@ -197,6 +197,9 @@ func _boot() -> void:
 	# Yuklash paytida kadrlar 30 bilan cheklanadi: GPU va protsessor 100% band bo'lib,
 	# butun kompyuter qotib qolmasin (shaderlar shu paytda kompilyatsiya qilinadi).
 	Engine.max_fps = 30
+	# yuklanish ekrani ortida 3D shahar chizilmasin: har yuklash kadri GPU da qurilayotgan shaharni
+	# chizib, shader kompilyatsiya qilib vaqt yeyardi. Isitishda va yuklash tugaganda qayta yoqiladi.
+	get_viewport().disable_3d = true
 	settings.boot_begin()
 	Humanoid.low_mem = settings.low_ram()
 	print("RAM: %.1f GB, kam xotira rejimi=%s" % [float(OS.get_memory_info().get("physical", 0)) / 1073741824.0, Humanoid.low_mem])
@@ -426,6 +429,7 @@ func _boot() -> void:
 		_map_only_apply()
 	menus.show_loading(0.65, Lang.t("Grafika tayyorlanmoqda"))
 	print("BOOT bosqich: tizimlar tayyor %.1f s" % (Time.get_ticks_msec() / 1000.0))
+	get_viewport().disable_3d = false
 	if not map_only:   # faqat xarita: odam/mashina/yomg'ir isinishi kerak emas
 		await _warmup()
 	menus.show_loading(1.0, "Tayyor")
@@ -1135,10 +1139,8 @@ func _warmup() -> void:
 	var spots := [Vector3(0, 0, -150), Vector3(330, 0, 300), Vector3(140, 0, -100), Vector3(-300, 0, 260), Vector3(-380, 0, -330), Vector3(300, 0, 0)]
 	if real_map:
 		var sp0: Vector2 = city.spawn
-		spots = []
-		for i in 6:
-			var a := TAU * i / 6.0
-			spots.append(Vector3(sp0.x + cos(a) * 120.0 * (i % 2 + 1), 0, sp0.y + sin(a) * 120.0 * (i % 2 + 1)))
+		# faqat boshlanish joyi, 4 tomonga: har joyga sakrash yangi plitkalar qurdirib isitishni 2-3 daqiqaga cho'zardi
+		spots = [Vector3(sp0.x, 0, sp0.y)]
 	# odam modellari: yuklab, bir marta ko'rsatib shaderlarini tayyorlaymiz (birinchi uchrashuvda qotmasin)
 	Humanoid.preload_chars()
 	var warm_people: Array = []
@@ -1154,15 +1156,15 @@ func _warmup() -> void:
 	weather.snow.emitting = true
 	car.set_interior(true)
 	foot.visible = true
-	var steps := spots.size() * 2 * 2
+	var steps := spots.size() * 2 * 4
 	var k := 0
 	for night in [0.0, 1.0]:
 		_set_daylight(night)
 		city.set_night(night)
 		for sp in spots:
 			foot.position = sp + Vector3(3, 0, 3)
-			for r in 2:
-				var a := TAU * r / 2.0 + 0.6
+			for r in 4:
+				var a := TAU * r / 4.0 + 0.6
 				cam.position = sp + Vector3(0, 6, 0)
 				cam.rotation = Vector3(-0.15, a, 0)
 				weather.rain.global_position = cam.position + Vector3(0, 10, 0)
