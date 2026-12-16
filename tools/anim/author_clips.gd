@@ -308,7 +308,7 @@ func clips() -> Array:
 			{"t": 1.1, "r": Vector3(-0.08, 1.24, 0.26), "rdir": Vector3(0.6, 0.7, 0.2), "rn": Vector3(0, 0.2, -1), "lean": 0.0, "hpitch": 26.0},
 			{"t": 2.0, "rw": 1.0, "r": Vector3(-0.08, 1.24, 0.26), "hpitch": 25.0},
 			{"t": 2.6, "rw": 0.0, "r": rest_r, "rdir": down, "rn": Vector3(1, 0, 0), "hpitch": 0.0}]},
-	] + sit_clips() + greet_clips() + daily_clips()
+	] + sit_clips() + greet_clips() + daily_clips() + work_clips() + shop_clips()
 
 ## Chordona: so'ri ustida oyoqlarni chalishtirib o'tirish. Odam ildizi so'ri yuzasida (y=0).
 ## Tos M_Sit dan 0.37 m past; stol klipidagi qo'l nishonlari ham shuncha pastga (xontaxta ~0.37 m).
@@ -503,4 +503,95 @@ func daily_clips() -> Array:
 			{"t": 1.8, "rgrip": 0.45, "r": Vector3(-0.05, 1.28, 0.44)},
 			{"t": 2.05, "rgrip": 0.9},
 			{"t": 2.4, "rgrip": 0.45, "r": Vector3(-0.06, 1.3, 0.42), "l": Vector3(0.1, 1.34, 0.44), "hyaw": 0.0}]},
+	]
+
+## Ish harakatlari (ANI 1193, 1195, 1196, 1215): muhr bosish, tarozi, ziravor, osh aralashtirish.
+func work_clips() -> Array:
+	var ldn := Vector3(-0.3, -1, 0)
+	var paper_l := {"lw": 1.0, "l": Vector3(0.17, 0.8, 0.36), "ldir": Vector3(-0.3, -0.25, 1), "ln": ldn, "lgrip": 0.15}
+	var fist := {"rdir": Vector3(0.25, 0.1, 1.0), "rn": Vector3(1, 0, 0), "rgrip": 1.0}
+	var stall_l := {"lw": 1.0, "l": Vector3(0.16, 1.0, 0.3), "ldir": Vector3(-0.3, -0.3, 1), "ln": ldn, "lgrip": 0.2}
+	return [
+		# Xodim hujjatga muhr bosadi: avval yostiqchaga, keyin qog'ozga ikki marta (stol 0.75)
+		{"name": "O_Muhr", "len": 3.4, "base": "M_Sit", "keys": [
+			({"t": 0.0, "rw": 1.0, "r": Vector3(-0.26, 0.95, 0.34), "hpitch": 24.0, "lean": 8.0} as Dictionary).merged(fist).merged(paper_l),
+			{"t": 0.5, "r": Vector3(-0.27, 0.885, 0.38)},
+			{"t": 0.7, "r": Vector3(-0.27, 0.885, 0.38)},
+			{"t": 1.2, "r": Vector3(-0.06, 1.0, 0.4)},
+			{"t": 1.45, "r": Vector3(-0.05, 0.885, 0.42), "hpitch": 28.0},
+			{"t": 1.65, "r": Vector3(-0.05, 0.885, 0.42)},
+			{"t": 1.95, "r": Vector3(-0.05, 0.97, 0.41)},
+			{"t": 2.2, "r": Vector3(-0.05, 0.885, 0.42)},
+			{"t": 2.4, "r": Vector3(-0.05, 0.885, 0.42)},
+			{"t": 3.0, "r": Vector3(-0.24, 0.95, 0.34), "hpitch": 20.0},
+			{"t": 3.4, "rw": 1.0, "r": Vector3(-0.26, 0.95, 0.34), "hpitch": 24.0}]},
+		# Sotuvchi tarozida tortadi: narsani pallaga qo'yadi, ko'rsatkichga qaraydi, qo'shib-olib tenglaydi (rasta 0.85)
+		{"name": "O_Tarozi", "len": 4.6, "loop": true, "keys": [
+			{"t": 0.0, "rw": 1.0, "lw": 1.0, "r": Vector3(-0.20, 1.03, 0.21), "rdir": Vector3(0.3, -0.5, 1), "rn": Vector3(0.3, -1, 0), "rgrip": 0.5,
+				"l": Vector3(0.20, 1.03, 0.21), "ldir": Vector3(-0.3, -0.5, 1), "ln": ldn, "lgrip": 0.5, "hpitch": 22.0, "lean": 8.0, "hyaw": 0.0},
+			{"t": 0.8, "l": Vector3(0.08, 1.01, 0.37), "r": Vector3(-0.08, 1.01, 0.37), "lean": 14.0},
+			{"t": 1.2, "l": Vector3(0.09, 1.03, 0.35), "r": Vector3(-0.09, 1.03, 0.35)},
+			{"t": 1.8, "l": Vector3(0.20, 1.03, 0.21), "r": Vector3(-0.22, 1.03, 0.21), "lean": 8.0, "hyaw": 10.0, "hpitch": 28.0},
+			{"t": 2.6, "r": Vector3(-0.30, 1.01, 0.29), "hyaw": -10.0},
+			{"t": 3.1, "r": Vector3(-0.07, 1.04, 0.36), "rgrip": 0.8, "hyaw": 6.0},
+			{"t": 3.6, "r": Vector3(-0.20, 1.03, 0.21), "rgrip": 0.5, "hyaw": 10.0, "hpitch": 26.0},
+			{"t": 4.6, "r": Vector3(-0.20, 1.03, 0.21), "l": Vector3(0.20, 1.03, 0.21), "hyaw": 0.0, "hpitch": 22.0}]},
+		# Ziravorni qoshiqda paketga soladi: chap qo'lda ochiq paket, o'ng qo'l tovoqdan oladi
+		{"name": "O_Ziravor", "len": 3.6, "loop": true, "keys": [
+			({"t": 0.0, "rw": 1.0, "r": Vector3(-0.16, 1.00, 0.37), "rdir": Vector3(0.4, -0.6, 0.8), "rn": Vector3(0.3, -1, 0), "rgrip": 0.8, "hpitch": 26.0, "lean": 12.0} as Dictionary).merged(stall_l),
+			{"t": 0.6, "r": Vector3(-0.14, 0.98, 0.41)},
+			{"t": 1.0, "r": Vector3(-0.12, 1.03, 0.38), "rdir": Vector3(0.5, -0.2, 0.8)},
+			{"t": 1.8, "r": Vector3(0.06, 1.10, 0.31), "rdir": Vector3(0.7, -0.1, 0.6), "hyaw": 8.0},
+			{"t": 2.3, "r": Vector3(0.07, 1.10, 0.31), "rdir": Vector3(0.8, -0.6, 0.2), "rn": Vector3(0.2, -0.4, -0.9)},
+			{"t": 2.6, "r": Vector3(0.06, 1.10, 0.31), "rdir": Vector3(0.8, -0.6, 0.2)},
+			{"t": 3.6, "r": Vector3(-0.16, 1.00, 0.37), "rdir": Vector3(0.4, -0.6, 0.8), "rn": Vector3(0.3, -1, 0), "hyaw": 0.0}]},
+		# Oshpaz katta kapgir bilan qozonda osh aralashtiradi: o'ng qo'l dastada, aylana harakat
+		{"name": "O_OshKapgir", "len": 3.2, "loop": true, "keys": [
+			({"t": 0.0, "rw": 1.0, "r": Vector3(0.00, 1.12, 0.30), "lw": 0.0,
+				"hpitch": 30.0, "lean": 20.0, "twist": 0.0} as Dictionary).merged(fist),
+			{"t": 0.8, "r": Vector3(0.07, 1.10, 0.35), "lean": 20.0, "twist": 6.0},
+			{"t": 1.6, "r": Vector3(0.02, 1.08, 0.38), "lean": 22.0, "twist": 0.0},
+			{"t": 2.4, "r": Vector3(-0.07, 1.10, 0.34), "lean": 20.0, "twist": -6.0},
+			{"t": 3.2, "r": Vector3(0.00, 1.12, 0.30), "lean": 20.0, "twist": 0.0}]},
+	]
+
+## Do'kon va transport (ANI 1145, 1151, 1152): javondan olish, kassaga qo'yish, tutqich, eskalator.
+func shop_clips() -> Array:
+	var rest_r := Vector3(-0.22, 0.95, 0.06)
+	var down := Vector3(0, -1, 0.1)
+	var basket_l := {"lw": 1.0, "l": Vector3(0.24, 0.86, 0.06), "ldir": Vector3(0, -0.2, 1), "ln": Vector3(1, 0, 0), "lgrip": 1.0}
+	return [
+		# Javondan olish: yuqori tokchaga qo'l cho'zadi, oladi, yorlig'iga qaraydi, chap qo'ldagi savatga soladi
+		{"name": "O_JavonOl", "len": 4.4, "keys": [
+			({"t": 0.0, "rw": 0.0, "r": rest_r, "rdir": down, "rn": Vector3(1, 0, 0), "rgrip": 0.2, "hpitch": 0.0} as Dictionary).merged(basket_l),
+			{"t": 0.7, "rw": 1.0, "r": Vector3(-0.14, 1.48, 0.42), "rdir": Vector3(0.1, 0.1, 1), "rn": Vector3(1, 0, 0), "rgrip": 0.2, "hpitch": -14.0},
+			{"t": 1.0, "r": Vector3(-0.14, 1.5, 0.46), "rgrip": 0.8},
+			{"t": 1.6, "r": Vector3(-0.1, 1.2, 0.3), "rdir": Vector3(0.3, 0.3, 1), "rn": Vector3(0.6, 0.3, -0.6), "hpitch": 24.0},
+			{"t": 2.4, "r": Vector3(-0.08, 1.21, 0.31), "hyaw": 6.0},
+			{"t": 3.1, "r": Vector3(0.12, 0.98, 0.16), "rdir": Vector3(0.3, -0.8, 0.4), "rn": Vector3(0.2, 0, -1), "hpitch": 30.0, "hyaw": 18.0},
+			{"t": 3.5, "r": Vector3(0.14, 0.95, 0.14), "rgrip": 0.2},
+			{"t": 4.4, "rw": 0.0, "r": rest_r, "rdir": down, "rn": Vector3(1, 0, 0), "hpitch": 0.0, "hyaw": 0.0}]},
+		# Kassaga qo'yish: savatdan oladi, peshtaxtaga (0.9) qo'yadi
+		{"name": "O_KassagaQoy", "len": 3.6, "keys": [
+			({"t": 0.0, "rw": 0.0, "r": rest_r, "rdir": down, "rn": Vector3(1, 0, 0), "rgrip": 0.2, "hpitch": 10.0} as Dictionary).merged(basket_l),
+			{"t": 0.6, "rw": 1.0, "r": Vector3(0.14, 0.96, 0.14), "rdir": Vector3(0.3, -0.8, 0.4), "rn": Vector3(0.2, 0, -1), "hpitch": 30.0, "hyaw": 18.0},
+			{"t": 0.9, "r": Vector3(0.13, 0.98, 0.15), "rgrip": 0.8},
+			{"t": 1.6, "r": Vector3(-0.08, 1.0, 0.42), "rdir": Vector3(0.2, -0.4, 1), "rn": Vector3(0.2, -1, 0), "hpitch": 26.0, "hyaw": 0.0, "lean": 10.0},
+			{"t": 2.0, "r": Vector3(-0.06, 0.98, 0.44), "rgrip": 0.2},
+			{"t": 2.6, "r": Vector3(-0.16, 1.0, 0.3), "lean": 4.0, "hpitch": 10.0},
+			{"t": 3.6, "rw": 0.0, "r": rest_r, "rdir": down, "rn": Vector3(1, 0, 0), "lean": 0.0, "hpitch": 0.0}]},
+		# Avtobusda tepadagi tutqichni ushlab turish: o'ng qo'l tepada, tana tebranadi, derazaga qaraydi
+		{"name": "O_Tutqich", "len": 6.0, "loop": true, "keys": [
+			{"t": 0.0, "rw": 1.0, "r": Vector3(-0.14, 1.84, 0.12), "rdir": Vector3(0, 1, 0.15), "rn": Vector3(0, 0, 1), "rgrip": 1.0, "lean": 0.0, "hyaw": -20.0, "twist": 0.0},
+			{"t": 1.5, "lean": 3.0, "twist": 4.0, "hyaw": -26.0},
+			{"t": 3.0, "lean": -2.0, "twist": -3.0, "hyaw": -14.0, "hpitch": 4.0},
+			{"t": 4.5, "lean": 2.0, "twist": 2.0, "hyaw": 10.0, "hpitch": 0.0},
+			{"t": 6.0, "rw": 1.0, "r": Vector3(-0.14, 1.84, 0.12), "lean": 0.0, "twist": 0.0, "hyaw": -20.0}]},
+		# Eskalatorda turish: o'ng qo'l tutqichda (yonda, 0.95), atrofga qaraydi
+		{"name": "O_Eskalator", "len": 7.0, "loop": true, "keys": [
+			{"t": 0.0, "rw": 1.0, "r": Vector3(-0.32, 0.98, 0.16), "rdir": Vector3(-0.1, -0.2, 1), "rn": Vector3(0, -1, 0), "rgrip": 0.7, "hyaw": 0.0, "hpitch": -4.0},
+			{"t": 2.0, "hyaw": -22.0},
+			{"t": 3.5, "hyaw": -22.0, "hpitch": 6.0},
+			{"t": 5.0, "hyaw": 12.0, "hpitch": -2.0},
+			{"t": 7.0, "rw": 1.0, "r": Vector3(-0.32, 0.98, 0.16), "hyaw": 0.0, "hpitch": -4.0}]},
 	]

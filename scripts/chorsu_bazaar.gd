@@ -250,8 +250,14 @@ func _stall(p: Vector3, out: Vector3, row: Array) -> void:
 	var an: String = anims[_rng.randi() % anims.size()]
 	if an == "M_Point":
 		an = "M_HandRaise"
+	# ish harakati (ANI 1195, 1196): ziravorchi qoshiqda paketga soladi, qolganlar tarozida tortadi
+	var work := "O_Ziravor" if row[0] == "ziravor" else "O_Tarozi"
+	if _rng.randf() < 0.4:
+		an = work
+	if work == "O_Ziravor":
+		Humanoid.prop(n, "scoop", true)
 	Humanoid.play(n, an)
-	people.append({"node": n, "anims": [an, "M_Wave", "M_Count", "O_Chaqir"], "lines": SELLER_LINES, "who": "Sotuvchi", "bubble": null, "t": _rng.randf_range(2, 9), "said": 0.0})
+	people.append({"node": n, "anims": [an, "M_Wave", "M_Count", "O_Chaqir", work], "lines": SELLER_LINES, "who": "Sotuvchi", "bubble": null, "t": _rng.randf_range(2, 9), "said": 0.0})
 	stalls.append({"root": root, "kind": String(row[0]), "seller": n})
 
 ## Shahar detali 56: ziravor uyumlari: tog'oralarda rangli konuslar (qizil qalampir, sariq

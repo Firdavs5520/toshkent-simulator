@@ -160,6 +160,11 @@
 1112	bajarildi	PR (tests/unit/radars/test_fine_flow.gd: kamera -> SMS -> 50% -> to'liq -> x2 bir marta)
 1111	bajarildi	PR (8 ta haqiqiy OSM kamera joyi SHXda + qoida bo'yicha qolganlari; tuman tashqarisidagilar olib tashlandi: 948 -> 116)
 1078	bajarildi	PR (tutun, kuch kamayadi; 15% dan past motor o'chadi, gaz bosib turilsa qayta o't oladi)
+1205	qisman	ANI: soyabon gumbazi qovurg'ali, yog'och dasta (Humanoid._umbrella_canopy)
+1215	qisman	ANI: O_Muhr + "stamp" prop; DXM ga ulash kerak (game thread)
+1195	qisman	ANI: O_Tarozi, Chorsu sotuvchilarida
+1196	qisman	ANI: O_Ziravor + "scoop" (paket chap qo'lda), Chorsu ziravorchilarida
+1193	qisman	ANI: O_OshKapgir + "ladle"; oshxona/choyxonaga ulash kerak
 120	bajarildi	PR yollar-6: panjara atrofida nam qorongi dog va kolmak
 122	bajarildi	PR yollar-6: chap qatorda chapga, ong qatorda togri+ongga strelka
 125	bajarildi	PR yollar-6: tortburchak yamoqlar, qora bitum chegarasi
@@ -174,3 +179,7 @@
 1100	bajarildi	PR (ko'targichda ost)
 1076	bajarildi	PR (zarba joyida kuzov botadi, normal egiladi, fon ipida; saqlanadi)
 1077	qisman	PR (fara/chiroq sinadi, old oyna yoriladi, bo'yoq tirnaladi; bamper osilishi, eshik tiqilishi keyin)
+1145	qisman	ANI: O_JavonOl, O_KassagaQoy (do'konga ulash: game thread)
+1151	qisman	ANI: O_Tutqich (avtobus tutqichi); validator = O_CardTap
+1152	qisman	ANI: O_Eskalator (metroga ulash kerak)
+1147	qisman	ANI: Mixamo M_Phone/M_PhonePace/M_Text bor
