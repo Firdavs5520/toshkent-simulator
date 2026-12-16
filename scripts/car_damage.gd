@@ -96,7 +96,8 @@ static func apply(model: Node3D, pd: Dictionary) -> void:
 		var job := func():
 			deform(arrs, xf, near)
 			_set_mesh.call_deferred(mi, arrs, orig)
-		WorkerThreadPool.add_task(job, false, "car dent")
+		_tasks = _tasks.filter(func(t): return not WorkerThreadPool.is_task_completed(t) or _done(t))
+		_tasks.append(WorkerThreadPool.add_task(job, false, "car dent"))
 	for g in _meshes(model, true):
 		var old: Node = g.get_node_or_null("Crack")
 		if old:
@@ -239,6 +240,12 @@ static func _rel(model: Node3D, n: Node3D) -> Transform3D:
 			t = (c as Node3D).transform * t
 		c = c.get_parent()
 	return t
+
+## Fon ipidagi ezilish vazifalari: chiqishda StaticCache kutadi (aks holda mesh RenderingServer o'chgach bo'shaydi, rc 134).
+static var _tasks: Array = []
+static func _done(t: int) -> bool:
+	WorkerThreadPool.wait_for_task_completion(t)
+	return false
 
 static var _shader: Shader
 static var _sshader: Shader

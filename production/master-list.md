@@ -378,7 +378,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 357. [Q] Avtomobil ustaxonalari (garajlar qatori) — ochiq darvoza, mashina ko'tarilgan — BIN (qisman)
 358. [Q] Garajlar qatori (temir garajlar, rangli eshiklar) panel uylar orqasida — BIN (bajarildi)
 359. [Q] Qurilish maydonlari: kran, beton karkas, to'siq, ishchilar — BIN (qisman)
-360. [Q] Tashlandiq bino: singan deraza, devor yozuvlari yo'q (toza) — BIN
+360. [Q] Tashlandiq bino: singan deraza, devor yozuvlari yo'q (toza) — BIN (bajarildi)
 361. [Q] Yangi turar joy majmualari (Shayxontohurda qurilganlar) — zamonaviy fasad — BIN (bajarildi)
 362. [Q] Bank filiali binosi (o'ylab topilgan nom), bankomat tashqarida — BIN
 363. [Q] Pochta binosi tashqi ko'rinishi (ichkari game thread) — BIN
@@ -1231,8 +1231,8 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1165. [Q] Zinadan chiqish va tushish (oyoq pog'onaga to'g'ri tushadi — IK) — ANI (qisman)
 1166. [Q] Qiyalikda yurish (relyef bilan) — oyoq IK — ANI (qisman)
 1167. [Q] Qo'l jangi zarbalari va himoya (bor) — o'yinchi va NPC — ANI (qisman)
-1168. [Q] Yiqilish va turish (ragdoll aralash) — ANI
-1169. [Q] Jarohatlangan yurish — ANI
+1168. [Q] Yiqilish va turish (ragdoll aralash) — ANI (bajarildi)
+1169. [Q] Jarohatlangan yurish — ANI (bajarildi)
 1170. [Q] Mast yurish (18+ qoidaga mos, kam) — ANI
 1171. [Q] Kutish holatlari: soatga qarash, cho'ntak kovlash, telefon — ANI (qisman)
 1172. [Q] Suhbat ishoralari: bosh irg'ash, qo'l harakati, kulish — ANI (qisman)
@@ -1255,7 +1255,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1189. [Q] Choyxonada so'rida yonboshlab o'tirish — ANI (qisman)
 1190. [Q] Non ko'tarish (bir nechta non bag'riga bosib) — ANI (bajarildi)
 1191. [Q] Tandirga non yopish (novvoy NPC) — ANI (bajarildi)
-1192. [Q] Somsa tandirdan cho'p bilan olish — ANI (qisman)
+1192. [Q] Somsa tandirdan cho'p bilan olish — ANI (bajarildi)
 1193. [Q] Oshpaz qozonda osh aralashtirish (katta kapgir) — ANI (bajarildi)
 1194. [Q] Qassob go'sht chopishi — ANI (bajarildi)
 1195. [Q] Sotuvchi tarozida tortishi — ANI (bajarildi)
@@ -1279,10 +1279,10 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1213. [Q] Kitob o'qish (kutubxona, bekat) — ANI (qisman)
 1214. [Q] Kompyuterda yozish (ofis, DXM xodimi — Sit To Type bor) — ANI (bajarildi)
 1215. [Q] Hujjatni muhrlash (xodim) — ANI (bajarildi)
-1216. [Q] Kassir pul sanashi (Counting bor) — ANI
+1216. [Q] Kassir pul sanashi (Counting bor) — ANI (bajarildi)
 1217. [Q] Ofitsiant patnis ko'tarib yurishi — ANI (bajarildi)
 1218. [Q] Choy quyish (choynakdan piyolaga uch marta qaytarish odati) — ANI (qisman)
-1219. [Q] Animatsiya tezligi va qadam uzunligi har gavda o'lchamiga moslash (oyoq sirpanmasin) — ANI
+1219. [Q] Animatsiya tezligi va qadam uzunligi har gavda o'lchamiga moslash (oyoq sirpanmasin) — ANI (qisman)
 1220. [Q] Yurish uslublari: shoshqaloq, sokin, keksa, bola, charchagan — ANI
 1221. [Q] Eshik tutqichiga qo'l to'g'ri tushishi (IK) — ANI
 1222. [Q] Narsa olishda qo'l narsaga yetishi (IK) — ANI (qisman)
@@ -1332,11 +1332,11 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1260. [Z] Tandir non (guzar): navbat, non olish, issiq non hidi (zarracha) — OYN (qisman)
 1261. [Z] Guzar choyxonasi: keksalar suhbati, shaxmat, so'ri — OYN (bajarildi)
 1262. [T] Interyerlarning hammasini Shayxontohur ichiga (play_rect) ko'chirish va kirishlarni real binolarga bog'lash — OYN (bajarildi)
-1263. [T] Kirish eshigi va ichki xona o'lchami mos kelmasligi (ichkari tashqaridan katta) — OYN
+1263. [T] Kirish eshigi va ichki xona o'lchami mos kelmasligi (ichkari tashqaridan katta) — OYN (bajarildi)
 1264. [T] Ichkarida kamera devor ichiga kirib ketishi — OYN (bajarildi)
 1265. [T] Ichkarida NPC lar bir-biriga kirib qolishi — OYN (bajarildi)
 1266. [Q] Har interyer uchun yaxshi kamera burchaklari (tor xonalarda) — OYN (bajarildi)
-1267. [Q] Har interyerda deraza orqali tashqari ko'rinishi (fon rasmi yoki haqiqiy) — OYN
+1267. [Q] Har interyerda deraza orqali tashqari ko'rinishi (fon rasmi yoki haqiqiy) — OYN (bajarildi)
 1268. [Q] Har interyerda ish vaqti tashqi eshikda yozilgan — OYN (bajarildi)
 1269. [Q] Yopiq vaqtda eshik qulf, ichkarida chiroq o'chiq — OYN (bajarildi)
 1270. [Q] Har to'lovdan keyin chek telefonga (bor joylarda) — hammasida tekshirish — OYN (bajarildi)

@@ -2307,7 +2307,7 @@ func _kit_building(kb, roofs: _Mesh, faces: PackedVector3Array, kind: int, lv: i
 	var rd := func(p: Vector2, _o: Vector2) -> float:
 		var r: Dictionary = g.nearest_road(p, 60.0, 1)
 		return sqrt(float(r["d2"])) if not r.is_empty() else 999.0
-	var hh: Vector2 = kit.add_panel(kb, kname, poly, lv, seed_v, col, rd)
+	var hh: Vector2 = kit.add_panel(kb, kname, poly, lv, seed_v, col, rd, kname == "b4" and kind == KIND_LOW and kit.hf(seed_v, 31) < 0.03)
 	kit.add_roof(kb, kname, obb, hh.y, seed_v)
 	var rp := poly
 	if Geometry2D.triangulate_polygon(rp).is_empty():   # buzuq iz (o'zini kesadi): tomni OBB to'rtburchagi bilan yopamiz

@@ -153,6 +153,7 @@
 357	qisman	PR 117: avto ustaxona (ochiq eshik, ko'targich, verstak), 5 ta; ko'tarilgan mashina yo'q
 358	bajarildi	PR 117: o'z garajlar qatori (temir/g'isht, 8 rangli eshik, qulf, zang, ba'zisi ochiq), eshiklar yo'l tomonga
 359	qisman	PR 117: 3 ta haqiqiy qurilish joyida (OSM) to'siqli maydon: beton karkas, minorali kran, vagon, qum; ishchilar yo'q
+360	bajarildi	PR 132: past g'isht uylarning ~3% tashlandiq: singan va taxta qoqilgan derazalar, chiroq yonmaydi, devor toza
 361	bajarildi	PR m9: yangi turar joy majmualari (o'z m9 fasad to'plami, SHX da 84 bino: tosh qoplama, polgacha derazalar, shisha lodjiya, vitrinali 1-qavat)
 368	bajarildi	PR 117: ustaxona oldida shina uyumlari va ustundagi shina belgisi
 1051	bajarildi	PR (notekis yo'lda kuzov silkinishi: tosh yo'l, tuproq, chuqurlar)
@@ -196,7 +197,7 @@
 131	bajarildi	PR 108: ariq suvi fasl bo'yicha (bahor to'la, yoz o'rta, kuz quruq, qish muz)
 132	bajarildi	PR 108: ariq tubida xazon barg, plastik/qog'oz axlat, suv o'ti
 1087	bajarildi	PR 101: texko'rik markazi, 6 bosqich, guvohnoma, qayta tekshiruv
-1088	qisman	PR 101: OSAGO/KASKO, shartnoma, KASKO servis ta'mirini 80% to'laydi; avariyada OSAGO to'lovi 1089 bilan
+1088	bajarildi	PR 101 + crash_scene: OSAGO avariyada zararni qoplaydi
 969	bajarildi	car_factory SPECS: faqat o'z nomlarimiz
 1011	bajarildi	PR 101 car_damage (test_car_damage Neksus)
 1036	bajarildi	PR 101 car_damage (test_car_damage Kobra)
@@ -284,10 +285,8 @@
 1257	bajarildi	v0.9.65: kassada chipta+popkorn, zalda o'rindiq, chiroq so'nadi, o'z qisqa filmimiz, chiqish
 1268	bajarildi	v0.9.65: har eshikda ish vaqti lavhasi
 1089	bajarildi	crash_scene.gd: urilgan mashina to'xtaydi, haydovchi, 102, inspektor, sxema, aybdor
-1088	bajarildi	PR 101 + crash_scene: OSAGO avariyada zararni qoplaydi
 1090	qisman	crash_scene: evakuator servisga olib boradi; telefon orqali chaqirish va yuk mashinasi modeli yo'q
 1175	qisman	O_Nard/O_NardC: zar silkitib tashlash, tosh surish (stol va so'ri); o'yinga ulash kerak
-1192	qisman	O_SomsaOl + kosov cho'p: tandirdan somsa ko'chirish; novvoyxonaga ulash kerak
 1198	qisman	O_ChelakOl (tiz cho'kib ariqdan) + O_ChelakKot (ko'tarib yurish) + chelak prop; hovliga ulash kerak
 1209	qisman	O_Gildirak + balon kalit: tiz cho'kib gaykani burash; ustaxonaga ulash kerak
 1222	qisman	author_clips yetish yordami: nishon oldinda-pastda bo'lsa gavda o'zi egiladi (Qassob, Supur, Kapot va b. endi tegadi)
@@ -307,8 +306,15 @@
 1264	bajarildi	v0.9.67: kamera shar bilan to'siqni sezadi, yelka siljishi ham kesiladi, devor yaqinlashsa darhol ichkariga (21 xonada --npcgap camz>0)
 1265	bajarildi	v0.9.67: --npcgap 21 xonada odamlar orasi >=0.45 m tekshiruvi; sartaroshxona usta/mijoz tuzatildi (bad=0)
 1266	bajarildi	v0.9.67: ichkarida kamera yaqinroq (2.4 m), tor xonalarda devorga yopishmaydi
+1263	bajarildi	v0.9.68: eshik faqat xona zalidan kichik bo'lmagan binoga qo'yiladi (0.8 chegara, topilmasa eski qoida); INTERTEST size: 21 joyning hammasida bino >= xona
+1168	bajarildi	v0.9.68: hushdan ketganda M_KnockDown, kasalxonada uyg'onganda M_GetUp (melee.knock_out); ragdoll aralash yo'q
+1169	bajarildi	v0.9.68: hp < INJURED da yurish/turish M_InjWalk/M_InjIdle (melee._set_limp), tuzalganda asl yurish qaytadi
+1192	bajarildi	v0.9.68: tandir somsada somsapaz O_SomsaOl + kosov, tayyor somsalar tandir yonidagi patnisda
+1216	bajarildi	v0.9.68: kassir to'lovda M_Count (service_flows._pay) va fast-fud/somsa kassasida buyurtmadan keyin (interiors._count_cash)
 1189	qisman	O_Yonbosh: so'rida chordona, gavda chapga og'ib chap kaft yostiqda; choyxonaga ulash kerak
 1176	qisman	O_Tepish: bola to'pni tepadi (oyoq IK); to'p fizikasi va mahalla maydoniga ulash kerak
 1212	qisman	O_YukOrt + quti prop: qutini aravaga ortish (2.3 s da propni olib qo'yish); bozor/yuk mashinasiga ulash kerak
+1267	bajarildi	v0.9.68: har interyer derazasida rasm ko'rinish (kun/tun): Shayxontohur past uylari, feruza gumbazli masjid va minora, daraxtlar; jalyuzi
 1177	qisman	O_Velosiped (pedal aylanasi oyoq IK, qo'l rulda) + velosiped prop; ko'cha/mahallaga ulash kerak
 1178	qisman	O_Moped (oyoq taxtada, gaz burash); haqiqiy moped modeli va transportga ulash kerak
+1219	qisman	stride meta (body_shape) endi O_ yurish kliplarida ham (Humanoid.OWN_WALKS); yugurish/ko'cha yurish tezligi pedestrians.gd da

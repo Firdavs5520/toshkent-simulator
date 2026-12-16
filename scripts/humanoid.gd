@@ -48,6 +48,8 @@ const StanceFix = preload("res://scripts/stance_fix.gd")
 const Headwear = preload("res://scripts/headwear.gd")
 ## Tizzasi to'g'rilanadigan turish kliplari (yurish/o'tirish emas)
 ## Yurish: faqat barmoqlar bo'shatiladi (musht qilib yurmaydi)
+## O'zimizning yurish asosidagi kliplar (M_BagWalk ustida): bo'y o'lchamiga qarab tezligi moslanadi (MR 1219).
+const OWN_WALKS := ["O_NonQuchoq", "O_Patnis", "O_AravaItar", "O_Hassa", "O_ChelakKot"]
 const HAND_CLIPS := ["Walk", "Walk_Formal", "M_HappyWalk", "M_SadWalk", "M_FemWalk", "M_OldWalk"]
 const STANCE_CLIPS := ["Idle", "Idle_Talking", "M_Idle", "M_IdleShift", "M_Bored", "M_Phone", "M_LookAround", "M_Text", "M_OldIdle"]
 const OWN := "res://assets/people/own_lib.res"   # o'zimiz yasagan kliplar (tools/anim/author_clips.gd), O_ bilan
@@ -1164,7 +1166,7 @@ static func play(model: Node3D, anim: String, spd := 1.0) -> void:
 	if not ap.has_animation(anim):
 		return
 	# uzun oyoqli odam kamroq qadam bosadi: oyoq yerda sirpanmasin (body_shape.gd)
-	if model.has_meta("stride") and (anim.contains("Walk") or anim.contains("Jog") or anim.contains("Sprint") or anim.contains("Run") or anim.contains("Carry")):
+	if model.has_meta("stride") and (anim.contains("Walk") or anim.contains("Jog") or anim.contains("Sprint") or anim.contains("Run") or anim.contains("Carry") or anim in OWN_WALKS):
 		spd /= float(model.get_meta("stride"))
 	if ap.current_animation != anim:
 		ap.play(anim, 0.2)
