@@ -32,7 +32,7 @@
 1128	qisman	kiyim chegarasi tikilgan, sayqal davom
 1129	qisman	chetlar silliq (PR 115), uzun soch tepasi tutamlardan (PR 135); boshdan chiqish to'liq tekshirilmagan
 1136	bajarildi	PR: Ko'zguda 4 yorug'lik: studiya, ko'cha kunduz, kechqurun, tungi chiroq
-1130	qisman	surgichlar -1..1 chegarada
+1130	bajarildi	PR 139: tests/unit/hero/test_extremes.gd: -1/+1 da Idle/Walk oyoq yerda, NaN yo'q (ikkala jins)
 1122	bajarildi	PR: ovoz turi tanlanadi va saqlanadi (ovozli gaplar hali yo'q)
 1124	bajarildi	PR 69: kiyim do'konida kiyib ko'rish
 1125	bajarildi	PR 69: sartarosh turmak/soqol

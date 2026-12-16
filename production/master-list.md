@@ -1190,7 +1190,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1127. [Q] Kamera: yuzga yaqinlashish, butun gavda, aylantirish — QAH (bajarildi)
 1128. [T] Qahramon terisi va kiyim chegarasida tirqish — QAH (qisman)
 1129. [T] Ba'zi soch turmaklari boshdan oshib ketishi (clipping) — QAH (qisman)
-1130. [K] Har slayder chekka qiymatlarida animatsiyalar buzilmasligi — QAH (qisman)
+1130. [K] Har slayder chekka qiymatlarida animatsiyalar buzilmasligi — QAH (bajarildi)
 1131. [Q] Qahramon ma'lumoti saqlanadi va yuklanadi (save tizimi bilan) — QAH (bajarildi)
 1132. [Q] Ayol qahramon varianti (keyinroq, hikoya mosligi bilan) — QAH (bajarildi)
 1133. [Q] Yuz shtrixlari: xol, chandiq, ajinlar (yoshga qarab) — QAH (bajarildi)
