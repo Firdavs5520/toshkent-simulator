@@ -314,6 +314,20 @@ func run(m) -> void:
 					views.append(["ariq_" + sn, A3 - D3 * 0.9 - R3 * 0.3 + Vector3(0, 1.4, 0), A3 + D3 * 0.9, sn])
 				views.append(["ariq_uzoq", A3 - D3 * 6.0 - R3 * 2.5 + Vector3(0, 1.7, 0), A3 + D3 * 10.0, "Yoz"])
 				print("[tour] ariq edge ", be, " at ", a5)
+		if "--tourjunc" in OS.get_cmdline_user_args():     # eng yaqin 3+ tarmoqli chorraha: yuqoridan va haydovchi ko'zidan (118)
+			var bj := Vector2(INF, INF)
+			for j6 in city.doc["junctions"]:
+				var n6: int = int(j6["n"])
+				if n6 < 0 or g.node_edges[n6].size() < 3:
+					continue
+				var q6: Vector2 = g.node_pos[n6]
+				if q6.distance_to(p) < bj.distance_to(p):
+					bj = q6
+			if bj.x != INF:
+				var J3 := Vector3(bj.x, 0, bj.y)
+				views = [["chorraha_yuqori", J3 + Vector3(0.1, 22, 6), J3], ["chorraha_yaqin", J3 + Vector3(7, 2.2, 9), J3],
+					["chorraha_past", J3 + Vector3(-5, 5, -8), J3]]
+				print("[tour] junc ", bj)
 		if look.x != INF:
 			var L3 := Vector3(look.x, 0, look.y)
 			views.append(["look", L3 + Vector3(9, 4, 7), L3])
