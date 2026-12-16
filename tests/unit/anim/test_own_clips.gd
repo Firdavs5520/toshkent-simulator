@@ -7,9 +7,9 @@ const CLIPS := ["O_Salom", "O_GiveDoc", "O_TakeCard", "O_CardTap", "O_Finger", "
 	"O_Chordona", "O_ChoyQuy", "O_ChoyQuyC", "O_EatSpoon", "O_EatSpoonC", "O_NonSindir", "O_NonSindirC", "O_Choy", "O_ChoyC", "O_Fotiha", "O_FotihaC",
 	"O_SalomKeksa", "O_QolBerish", "O_Chaqir", "O_Yoq", "O_Savdo",
 	"O_QolIshqa", "O_PeshonaArt", "O_Kitob", "O_KitobSit", "O_SoyabonWalk", "O_SoyabonTur",
-	"O_Muhr", "O_Tarozi", "O_Ziravor", "O_OshKapgir", "O_JavonOl", "O_KassagaQoy", "O_Tutqich", "O_Eskalator", "O_Kesish", "O_Supur", "O_KirYoy", "O_Yuvinish", "O_NonQuchoq", "O_Tandir", "O_Qassob", "O_GilamQoq", "O_Darvoza", "O_Patnis", "O_Suhbat", "O_AravaItar", "O_PoyabzalYech", "O_Chozilish", "O_BenzinQuy", "O_KapotQara", "O_OynaArt", "O_Hassa", "O_Nard", "O_NardC", "O_SomsaOl", "O_ChelakOl", "O_ChelakKot", "O_Gildirak", "O_Yonbosh", "O_Tepish", "O_YukOrt"]
+	"O_Muhr", "O_Tarozi", "O_Ziravor", "O_OshKapgir", "O_JavonOl", "O_KassagaQoy", "O_Tutqich", "O_Eskalator", "O_Kesish", "O_Supur", "O_KirYoy", "O_Yuvinish", "O_NonQuchoq", "O_Tandir", "O_Qassob", "O_GilamQoq", "O_Darvoza", "O_Patnis", "O_Suhbat", "O_AravaItar", "O_PoyabzalYech", "O_Chozilish", "O_BenzinQuy", "O_KapotQara", "O_OynaArt", "O_Hassa", "O_Nard", "O_NardC", "O_SomsaOl", "O_ChelakOl", "O_ChelakKot", "O_Gildirak", "O_Yonbosh", "O_Tepish", "O_YukOrt", "O_Velosiped", "O_Moped"]
 const LOOPS := ["O_Sign", "O_PhotoPose", "O_WaitBoard", "O_Chordona", "O_EatSpoon", "O_EatSpoonC", "O_Choy", "O_ChoyC", "O_Chaqir", "O_QolIshqa", "O_Kitob", "O_KitobSit", "O_SoyabonWalk", "O_SoyabonTur",
-	"O_Tarozi", "O_Ziravor", "O_OshKapgir", "O_Tutqich", "O_Eskalator", "O_Kesish", "O_Supur", "O_KirYoy", "O_Yuvinish", "O_NonQuchoq", "O_Tandir", "O_Qassob", "O_GilamQoq", "O_Patnis", "O_Suhbat", "O_AravaItar", "O_BenzinQuy", "O_KapotQara", "O_OynaArt", "O_Hassa", "O_Nard", "O_NardC", "O_SomsaOl", "O_ChelakKot", "O_Gildirak", "O_Yonbosh"]
+	"O_Tarozi", "O_Ziravor", "O_OshKapgir", "O_Tutqich", "O_Eskalator", "O_Kesish", "O_Supur", "O_KirYoy", "O_Yuvinish", "O_NonQuchoq", "O_Tandir", "O_Qassob", "O_GilamQoq", "O_Patnis", "O_Suhbat", "O_AravaItar", "O_BenzinQuy", "O_KapotQara", "O_OynaArt", "O_Hassa", "O_Nard", "O_NardC", "O_SomsaOl", "O_ChelakKot", "O_Gildirak", "O_Yonbosh", "O_Velosiped", "O_Moped"]
 const TABLE_TOP := 0.75      # kafe stoli (interiors.gd _chair table y 0.78)
 const XONTAXTA := 0.37       # so'ri yuzasidan xontaxta (city.gd choyxona)
 const COUNTER_TOP := 1.145   # DXM peshtaxtasi (interiors.gd _build_dxm)
@@ -146,5 +146,14 @@ func _init() -> void:
 	check(kf.z > 0.35 and kf.y > 0.3, "tepish: o'ng oyoq oldinga siltanadi %s" % kf)
 	var yb := hand_at(p, "O_YukOrt", 2.0)
 	check(yb.z > 0.42 and absf(yb.y - 1.0) < 0.05, "yuk: quti aravaga qo'yiladi y %.2f z %.2f" % [yb.y, yb.z])
+	# velosiped: oyoq pedal aylanasida (pastki nuqta 0.13), qo'l rulda; moped: oyoq taxtada (ANI 1177, 1178)
+	var pb := hand_at(p, "O_Velosiped", 0.75, "foot_r")
+	check(absf(pb.y - 0.13) < 0.04 and absf(pb.z - 0.2) < 0.04, "velosiped: pedal pastda %s" % pb)
+	var pt := hand_at(p, "O_Velosiped", 0.25, "foot_r")
+	check(absf(pt.y - 0.47) < 0.04, "velosiped: pedal tepada %s" % pt)
+	var vh := hand_at(p, "O_Velosiped", 0.5)
+	check(vh.distance_to(Vector3(-0.25, 1.04, 0.47)) < 0.04, "velosiped: qo'l rulda %s" % vh)
+	var mf := hand_at(p, "O_Moped", 1.0, "foot_l")
+	check(absf(mf.y - 0.3) < 0.04, "moped: oyoq taxtada %s" % mf)
 	print("RESULT fails=%d" % fails)
 	quit()

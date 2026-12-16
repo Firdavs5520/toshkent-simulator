@@ -482,7 +482,7 @@ static func prop(model: Node3D, kind: String, on: bool) -> void:
 		if sk == null:
 			return
 		var att := BoneAttachment3D.new()
-		att.bone_name = "spine_03" if kind in ["box", "nonlar"] else ("root" if kind == "arava" else "hand_r")
+		att.bone_name = "spine_03" if kind in ["box", "nonlar"] else ("root" if kind in ["arava", "velosiped", "moped"] else "hand_r")
 		sk.add_child(att)
 		var mi := MeshInstance3D.new()
 		var m := StandardMaterial3D.new()
@@ -967,6 +967,85 @@ static func prop(model: Node3D, kind: String, on: bool) -> void:
 				tmat.albedo_color = Color(0.8, 0.72, 0.5)
 				tape.material_override = tmat
 				mi.add_child(tape)
+			"velosiped":
+				# velosiped (O_Velosiped): skelet fazosida root suyagiga; egar 0.78, rul 1.0, g'ildirak radiusi 0.33
+				var rb := sk.find_bone("root")
+				mi.transform = sk.get_bone_global_rest(rb).affine_inverse()
+				m.albedo_color = Color(0.12, 0.35, 0.6)
+				m.metallic = 0.5
+				m.roughness = 0.4
+				var bb := Vector3(0, 0.3, 0.2)
+				var st := Vector3(0, 0.72, -0.02)
+				var ht := Vector3(0, 0.85, 0.5)
+				var fh := Vector3(0, 0.33, 0.75)
+				var rh := Vector3(0, 0.33, -0.33)
+				for seg in [[bb, st], [st, ht], [bb, ht], [ht, fh], [bb, rh], [st, rh], [ht, Vector3(0, 1.0, 0.47)], [Vector3(-0.27, 1.0, 0.47), Vector3(0.27, 1.0, 0.47)], [st, Vector3(0, 0.76, -0.04)]]:
+					mi.add_child(_tube(seg[0], seg[1], 0.016, m))
+				var tyre := StandardMaterial3D.new()
+				tyre.albedo_color = Color(0.06, 0.06, 0.06)
+				tyre.roughness = 0.9
+				for hub in [fh, rh]:
+					var w := MeshInstance3D.new()
+					var tm := TorusMesh.new()
+					tm.inner_radius = 0.3
+					tm.outer_radius = 0.34
+					tm.rings = 24
+					w.mesh = tm
+					w.material_override = tyre
+					w.position = hub
+					w.rotation.z = PI / 2
+					mi.add_child(w)
+				var ring := MeshInstance3D.new()
+				var rm := CylinderMesh.new()
+				rm.top_radius = 0.1
+				rm.bottom_radius = 0.1
+				rm.height = 0.01
+				ring.mesh = rm
+				ring.material_override = tyre
+				ring.position = bb + Vector3(-0.05, 0, 0)
+				ring.rotation.z = PI / 2
+				mi.add_child(ring)
+				var sad := MeshInstance3D.new()
+				var sm := BoxMesh.new()
+				sm.size = Vector3(0.14, 0.05, 0.26)
+				sad.mesh = sm
+				sad.material_override = tyre
+				sad.position = Vector3(0, 0.78, -0.04)
+				mi.add_child(sad)
+			"moped":
+				# skuter-moped: FAQAT ko'rib chiqish uchun oddiy maket (o'yinda haqiqiy moped modeli kerak), O_Moped; skelet fazosida root suyagiga; oyoq taxtasi 0.2, o'rindiq 0.64, rul 0.98
+				var rb := sk.find_bone("root")
+				mi.transform = sk.get_bone_global_rest(rb).affine_inverse()
+				m.albedo_color = Color(0.85, 0.82, 0.72)
+				m.roughness = 0.35
+				var dark := StandardMaterial3D.new()
+				dark.albedo_color = Color(0.07, 0.07, 0.08)
+				dark.roughness = 0.85
+				for bx in [[Vector3(0.36, 0.04, 0.5), Vector3(0, 0.18, 0.2), m], [Vector3(0.32, 0.32, 0.62), Vector3(0, 0.42, -0.3), m],
+						[Vector3(0.3, 0.09, 0.58), Vector3(0, 0.62, -0.18), dark], [Vector3(0.42, 0.62, 0.06), Vector3(0, 0.56, 0.55), m]]:
+					var bmi := MeshInstance3D.new()
+					var bm := BoxMesh.new()
+					bm.size = bx[0]
+					bmi.mesh = bm
+					bmi.material_override = bx[2]
+					bmi.position = bx[1]
+					if bx[1].z > 0.5:
+						bmi.rotation.x = -0.25
+					mi.add_child(bmi)
+				mi.add_child(_tube(Vector3(0, 0.3, 0.64), Vector3(0, 0.98, 0.5), 0.025, dark))
+				mi.add_child(_tube(Vector3(-0.33, 0.98, 0.45), Vector3(0.33, 0.98, 0.45), 0.016, dark))
+				for hub in [Vector3(0, 0.22, 0.75), Vector3(0, 0.22, -0.42)]:
+					var w := MeshInstance3D.new()
+					var wm := CylinderMesh.new()
+					wm.top_radius = 0.22
+					wm.bottom_radius = 0.22
+					wm.height = 0.1
+					wm.radial_segments = 18
+					w.mesh = wm
+					w.material_override = dark
+					w.position = hub
+					w.rotation.z = PI / 2
+					mi.add_child(w)
 			"rag":
 				# moyka lattasi: kaftdagi g'ijim mikrofibra (O_OynaArt)
 				var b := BoxMesh.new()
@@ -1469,3 +1548,20 @@ static func preload_chars() -> void:
 		var path := "res://assets/people/chars/%s.scn" % n
 		if not _scenes.has(path) and ResourceLoader.exists(path):
 			_scenes[path] = load(path)
+
+
+## Ikki nuqta orasidagi ingichka quvur (velosiped ramasi kabi propslar uchun).
+static func _tube(a: Vector3, b: Vector3, r: float, mat: Material) -> MeshInstance3D:
+	var t := MeshInstance3D.new()
+	var c := CylinderMesh.new()
+	c.top_radius = r
+	c.bottom_radius = r
+	c.height = a.distance_to(b)
+	c.radial_segments = 6
+	t.mesh = c
+	t.material_override = mat
+	var y := (b - a).normalized()
+	var x := y.cross(Vector3(0, 0, 1)) if absf(y.z) < 0.9 else y.cross(Vector3(1, 0, 0))
+	x = x.normalized()
+	t.transform = Transform3D(Basis(x, y, x.cross(y)), (a + b) * 0.5)
+	return t
