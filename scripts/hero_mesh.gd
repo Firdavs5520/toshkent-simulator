@@ -1048,7 +1048,8 @@ static func cards(B: Dictionary, style: String) -> ArrayMesh:
 				flow = flow.lerp(Vector3(0, -1, 0), smoothstep(1.78, 1.68, p.y) * 0.8).normalized()
 			if spec.has("curl"):
 				flow = flow.rotated(n, rng.randf_range(-1.6, 1.6))
-			if spec.has("drape"):
+			# tepada qisqa tutamlar ham: uzun soch tepasi silliq qobiqdek ko'rinmasin
+			if spec.has("drape") and not (p.y > 1.74 and rng.randf() < 0.5):
 				var segs := 12 if float(spec["len"]) > 0.2 or spec.has("tie") else 7
 				var pts := _strand(p, n, spec, rng, segs)
 				var wd2 := rng.randf_range(0.012, 0.02) * (1.3 if spec.has("curl") else 1.0)

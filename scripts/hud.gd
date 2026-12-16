@@ -3211,6 +3211,7 @@ static func calm_error(t: String) -> bool:
 	return false
 
 func toast(t: String, color := UI.NEON) -> void:
+	t = Lang.g(t)
 	toast_l.text = t
 	toast_t = 3.5
 	_still_t = 4.0
@@ -3339,7 +3340,7 @@ func overhear(who: String, text: String, dur := 3.6) -> bool:
 	if _talk_t > dur - 1.4:
 		return false
 	talk_who.text = who
-	talk_l.text = "[color=#f5c457]%s:[/color] %s" % [who, _esc(text)]
+	talk_l.text = "[color=#f5c457]%s:[/color] %s" % [who, _esc(Lang.g(text))]
 	_talk_t = dur
 	return true
 

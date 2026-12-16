@@ -63,5 +63,11 @@ func _init() -> void:
 	check(Hero.opts(fh)["female"] == true, "opts female")
 	Hero.set_sex(fh, 0)
 	check(String(fh["ota"]).ends_with("o'g'li") and fh["fam"] == d["fam"], "yigitga qaytish")
+	var L = preload("res://scripts/lang.gd")
+	L.female = true
+	check(L.g("Kel, uka, o'tir.") == "Kel, singlim, o'tir." and L.g("Bratan, rekord!") == "Singlim, rekord!", "qizga murojaat")
+	check(L.g("Botir aka, Shimol yigitlari") == "Botir aka, Shimol yigitlari", "ism va boshqa so'zlar tegilmaydi")
+	L.female = false
+	check(L.g("Kel, uka") == "Kel, uka", "yigitda o'zgarmaydi")
 	print("RESULT fails=%d" % fails)
 	quit()
