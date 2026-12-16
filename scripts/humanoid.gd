@@ -947,6 +947,23 @@ static func prop(model: Node3D, kind: String, on: bool) -> void:
 				sock.position = Vector3(0, 0.14, 0.0)
 				sock.rotation = Vector3(PI / 2, 0, 0)
 				mi.add_child(sock)
+			"quti":
+				# karton quti ikki kaft orasida (O_YukOrt): o'ng qo'lga ilinadi, chap qo'l tomonga 0.19 m
+				var b := BoxMesh.new()
+				b.size = Vector3(0.3, 0.34, 0.28)
+				mi.mesh = b
+				m.albedo_color = Color(0.72, 0.56, 0.36)
+				m.roughness = 0.95
+				mi.transform = Transform3D(Vector3(0.096, 0.17, -0.981), Vector3(-0.991, -0.079, -0.11), Vector3(-0.096, 0.982, 0.161), Vector3(-0.003, 0.049, 0.008))
+				mi.translate_object_local(Vector3(0, 0.19, 0))
+				var tape := MeshInstance3D.new()
+				var tm2 := BoxMesh.new()
+				tm2.size = Vector3(0.302, 0.06, 0.282)
+				tape.mesh = tm2
+				var tmat := StandardMaterial3D.new()
+				tmat.albedo_color = Color(0.8, 0.72, 0.5)
+				tape.material_override = tmat
+				mi.add_child(tape)
 			"rag":
 				# moyka lattasi: kaftdagi g'ijim mikrofibra (O_OynaArt)
 				var b := BoxMesh.new()
