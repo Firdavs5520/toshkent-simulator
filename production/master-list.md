@@ -379,7 +379,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 358. [Q] Garajlar qatori (temir garajlar, rangli eshiklar) panel uylar orqasida — BIN (bajarildi)
 359. [Q] Qurilish maydonlari: kran, beton karkas, to'siq, ishchilar — BIN (qisman)
 360. [Q] Tashlandiq bino: singan deraza, devor yozuvlari yo'q (toza) — BIN (bajarildi)
-361. [Q] Yangi turar joy majmualari (Shayxontohurda qurilganlar) — zamonaviy fasad — BIN
+361. [Q] Yangi turar joy majmualari (Shayxontohurda qurilganlar) — zamonaviy fasad — BIN (bajarildi)
 362. [Q] Bank filiali binosi (o'ylab topilgan nom), bankomat tashqarida — BIN
 363. [Q] Pochta binosi tashqi ko'rinishi (ichkari game thread) — BIN
 364. [Q] DXM binosi tashqi ko'rinishi haqiqiy Shayxontohur DXM joyida — BIN
@@ -1213,7 +1213,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1147. [Q] Telefonni olish, qarash, qulog'iga tutish — ANI (qisman)
 1148. [Q] Eshik ochish ichkariga va tashqariga (kutubxonada bor) — bake va moslash — ANI
 1149. [Q] Mashinaga minish/tushish (bor) — eshik ochilishi bilan sinxron — ANI (qisman)
-1150. [Q] Mashina haydash: rul burish, uzatma almashtirish, signal — ANI
+1150. [Q] Mashina haydash: rul burish, uzatma almashtirish, signal — ANI (qisman)
 1151. [Q] Avtobusda tutqichni ushlab turish, validatorga karta tegizish — ANI (bajarildi)
 1152. [Q] Eskalatorda turish — ANI (bajarildi)
 1153. [Q] Salomlashish: qo'l berish, qo'lni ko'ksiga qo'yish (o'zbekcha) — ANI (qisman)
@@ -1264,7 +1264,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1198. [Q] Ariqdan chelak bilan suv olish — ANI (qisman)
 1199. [Q] Darvozani ochish va yopish (ikki tavaqali) — ANI (qisman)
 1200. [Q] Supurgi bilan supurish (ko'cha supuruvchi) — ANI (qisman)
-1201. [Q] Bolalar quvlashmachoq o'ynashi — ANI
+1201. [Q] Bolalar quvlashmachoq o'ynashi — ANI (qisman)
 1202. [Q] Keksalar hassaga suyanib yurishi — ANI (qisman)
 1203. [Q] Ayollar sumka ko'tarib yurishi (ikki qo'lda) — ANI
 1204. [Q] Telefonda gaplashib yurish (qo'l qulog'ida) — ANI

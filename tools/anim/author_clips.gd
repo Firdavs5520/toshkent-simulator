@@ -338,7 +338,7 @@ func clips() -> Array:
 			{"t": 1.1, "r": Vector3(-0.08, 1.24, 0.26), "rdir": Vector3(0.6, 0.7, 0.2), "rn": Vector3(0, 0.2, -1), "lean": 0.0, "hpitch": 26.0},
 			{"t": 2.0, "rw": 1.0, "r": Vector3(-0.08, 1.24, 0.26), "hpitch": 25.0},
 			{"t": 2.6, "rw": 0.0, "r": rest_r, "rdir": down, "rn": Vector3(1, 0, 0), "hpitch": 0.0}]},
-	] + sit_clips() + greet_clips() + daily_clips() + work_clips() + shop_clips() + home_clips() + craft_clips() + life_clips() + car_clips() + yard_clips() + play_clips() + ride_clips()
+	] + sit_clips() + greet_clips() + daily_clips() + work_clips() + shop_clips() + home_clips() + craft_clips() + life_clips() + car_clips() + yard_clips() + play_clips() + ride_clips() + drive_clips()
 
 ## Chordona: so'ri ustida oyoqlarni chalishtirib o'tirish. Odam ildizi so'ri yuzasida (y=0).
 ## Tos M_Sit dan 0.37 m past; stol klipidagi qo'l nishonlari ham shuncha pastga (xontaxta ~0.37 m).
@@ -916,4 +916,53 @@ func ride_clips() -> Array:
 			{"t": 2.4, "rdir": Vector3(-0.2, -0.45, 1), "rn": Vector3(0, -1, -0.4), "hyaw": 8.0},
 			{"t": 3.2, "rdir": Vector3(-0.2, -0.1, 1), "rn": ldn, "hyaw": 0.0},
 			{"t": 4.0, "rdir": Vector3(-0.2, -0.1, 1), "rn": ldn}]},
+	]
+
+
+## Mashina haydash (MR 1150). Asos M_Driving; rul markazi skelet fazosida (0, 0.89, 0.39), radius 0.19,
+## yuzasi haydovchiga 0.42 rad qiya (car_factory cabin "wheel" - "hip" o'rtachasi, player_car haydovchini hip - (0, 0.58, -0.04) ga qo'yadi).
+const WHEEL_C := Vector3(0, 0.89, 0.39)
+const WHEEL_R := 0.19
+func wheel_pt(deg: float) -> Vector3:
+	var u := Vector3(0, cos(0.42), -sin(0.42))
+	var a := deg_to_rad(deg)
+	return WHEEL_C + WHEEL_R * (cos(a) * Vector3(-1, 0, 0) + sin(a) * u)
+
+func grip(t: float, turn: float) -> Dictionary:
+	# o'ng qo'l soat 2 da (30 gradus), chap qo'l soat 10 da (150); turn > 0 rul chapga
+	var ldn := Vector3(0, -0.4, 1)
+	return {"t": t, "lean": 10.0, "rw": 1.0, "lw": 1.0, "r": wheel_pt(30.0 + turn), "l": wheel_pt(150.0 + turn),
+		"rdir": Vector3(0.6, 0.3, 0.8).rotated(Vector3(0, 0, 1), deg_to_rad(-turn)), "ldir": Vector3(-0.6, 0.3, 0.8).rotated(Vector3(0, 0, 1), deg_to_rad(-turn)),
+		"rn": ldn, "ln": ldn, "rgrip": 0.8, "lgrip": 0.8}
+
+func drive_clips() -> Array:
+	var c0 := grip(0.0, 0.0)
+	return [
+		# O'yin shu klipni steer bo'yicha seek qiladi: 0 s = rul to'liq chapga (60 gradus), 1 s = tekis, 2 s = o'ngga
+		{"name": "O_Rul", "len": 2.0, "linear": true, "noreach": true, "base": "M_Driving", "keys": [
+			(grip(0.0, 60.0) as Dictionary).merged({"hyaw": 10.0}), (grip(0.5, 30.0) as Dictionary).merged({"hyaw": 5.0}), (grip(1.0, 0.0) as Dictionary).merged({"hyaw": 0.0}),
+			(grip(1.5, -30.0) as Dictionary).merged({"hyaw": -5.0}), (grip(2.0, -60.0) as Dictionary).merged({"hyaw": -10.0})]},
+		# Uzatma almashtirish: o'ng qo'l richagga (o'ngda, pastda), keyin rulga qaytadi
+		{"name": "O_Uzatma", "len": 1.4, "base": "M_Driving", "keys": [
+			c0,
+			{"t": 0.35, "r": Vector3(-0.28, 0.72, 0.3), "rdir": Vector3(0, -0.6, 1), "rn": Vector3(0, -1, 0), "rgrip": 0.7, "hyaw": -8.0, "hpitch": 10.0},
+			{"t": 0.7, "r": Vector3(-0.28, 0.7, 0.24)},
+			{"t": 1.05, "r": wheel_pt(30.0), "rdir": Vector3(0.6, 0.3, 0.8), "rn": Vector3(0, -0.4, 1), "rgrip": 0.8, "hyaw": 0.0, "hpitch": 0.0},
+			(c0.duplicate() as Dictionary).merged({"t": 1.4}, true)]},
+		# Ko'zgularga qarash: chap yon, ichki, o'ng yon ko'zgu (qo'llar rulda)
+		{"name": "O_Kozgu", "len": 5.0, "loop": true, "base": "M_Driving", "keys": [
+			(c0.duplicate() as Dictionary).merged({"hyaw": 0.0, "hpitch": 0.0}),
+			{"t": 0.8, "hyaw": 55.0, "hpitch": 4.0}, {"t": 1.6, "hyaw": 55.0},
+			{"t": 2.3, "hyaw": -18.0, "hpitch": -14.0}, {"t": 3.0, "hyaw": -18.0, "hpitch": -14.0},
+			{"t": 3.7, "hyaw": -50.0, "hpitch": 4.0}, {"t": 4.3, "hyaw": -50.0},
+			{"t": 5.0, "hyaw": 0.0, "hpitch": 0.0}]},
+		# Quvlashmachoq (MR 1201): yugurib borib o'ng qo'l bilan oldindagi bolaga tegadi ("tutdim!"), bosh oldinga
+		{"name": "O_Tegish", "len": 0.5333333, "loop": true, "base": "M_Sprint", "keys": [
+			{"t": 0.0, "rw": 1.0, "r": Vector3(-0.14, 1.28, 0.5), "rdir": Vector3(0, 0.1, 1), "rn": Vector3(0, 0, 1), "rgrip": 0.1, "hpitch": -6.0}]},
+		# Signal: o'ng kaft rul markaziga bosadi
+		{"name": "O_Signal", "len": 1.2, "base": "M_Driving", "keys": [
+			c0,
+			{"t": 0.3, "r": WHEEL_C + Vector3(-0.03, 0.0, -0.06), "rdir": Vector3(0.3, 0.6, 0.6), "rn": Vector3(0, -0.4, 1), "rgrip": 0.2},
+			{"t": 0.7, "r": WHEEL_C + Vector3(-0.03, -0.01, -0.05)},
+			(c0.duplicate() as Dictionary).merged({"t": 1.2}, true)]},
 	]

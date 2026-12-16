@@ -484,7 +484,7 @@ static func prop(model: Node3D, kind: String, on: bool) -> void:
 		if sk == null:
 			return
 		var att := BoneAttachment3D.new()
-		att.bone_name = "spine_03" if kind in ["box", "nonlar"] else ("root" if kind in ["arava", "velosiped", "moped"] else "hand_r")
+		att.bone_name = "spine_03" if kind in ["box", "nonlar"] else ("root" if kind in ["arava", "velosiped", "moped", "rul"] else "hand_r")
 		sk.add_child(att)
 		var mi := MeshInstance3D.new()
 		var m := StandardMaterial3D.new()
@@ -1048,6 +1048,16 @@ static func prop(model: Node3D, kind: String, on: bool) -> void:
 					w.position = hub
 					w.rotation.z = PI / 2
 					mi.add_child(w)
+			"rul":
+				# rul halqasi: FAQAT ko'rib chiqish uchun (o'yinda mashinaning o'z ruli bor); O_Rul, O_Uzatma, O_Signal tekshiruvi
+				var rb := sk.find_bone("root")
+				var tm := TorusMesh.new()
+				tm.inner_radius = 0.175
+				tm.outer_radius = 0.205
+				tm.rings = 24
+				mi.mesh = tm
+				m.albedo_color = Color(0.08, 0.08, 0.09)
+				mi.transform = sk.get_bone_global_rest(rb).affine_inverse() * Transform3D(Basis(Vector3(1, 0, 0), PI / 2 - 0.42), Vector3(0, 0.89, 0.39))
 			"rag":
 				# moyka lattasi: kaftdagi g'ijim mikrofibra (O_OynaArt)
 				var b := BoxMesh.new()
