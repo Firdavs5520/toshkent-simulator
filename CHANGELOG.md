@@ -1,5 +1,9 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.74 (2026-12-16)
+- Shayxontohurda haqiqiy yer relyefi: balandlik va pastliklar Copernicus sun'iy yo'ldosh o'lchovidan (Chorsu atrofi past, Taxtapul tomon baland, farq ~49 m gacha).
+- Uchish kamerasi yerga kirib ketmaydi.
+
 ## v0.9.73 (2026-12-16)
 - Tepadan qaraganda qum rangi yo'q: Sebzor yo'llari haqiqiy asfalt bo'laklari bilan, yo'l chetidagi kulrang tor yo'lak, tekis trotuarlar.
 - Chorrahalar shakli tozalandi.
