@@ -857,6 +857,96 @@ static func prop(model: Node3D, kind: String, on: bool) -> void:
 				sp.material_override = chrome
 				sp.position = Vector3(0, 0.15, 0)
 				mi.add_child(sp)
+			"kosov":
+				# somsapazning uzun temir cho'pi: mushtdan tandir ichiga, uchi yassi qirg'ich (O_SomsaOl)
+				var c := CylinderMesh.new()
+				c.top_radius = 0.008
+				c.bottom_radius = 0.008
+				c.height = 0.75
+				c.radial_segments = 6
+				mi.mesh = c
+				m.albedo_color = Color(0.3, 0.3, 0.32)
+				m.metallic = 0.7
+				m.roughness = 0.5
+				mi.transform = Transform3D(Vector3(0.98, -0.177, -0.091), Vector3(0.124, 0.9, -0.418), Vector3(0.156, 0.399, 0.904), Vector3(-0.003, 0.049, 0.008))
+				mi.translate_object_local(Vector3(0, 0.3, 0))
+				var blade := MeshInstance3D.new()
+				var bm := BoxMesh.new()
+				bm.size = Vector3(0.07, 0.05, 0.004)
+				blade.mesh = bm
+				blade.position = Vector3(0, 0.39, 0)
+				mi.add_child(blade)
+				var hnd := MeshInstance3D.new()
+				var hm2 := CylinderMesh.new()
+				hm2.top_radius = 0.016
+				hm2.bottom_radius = 0.016
+				hm2.height = 0.14
+				hnd.mesh = hm2
+				var wood := StandardMaterial3D.new()
+				wood.albedo_color = Color(0.4, 0.26, 0.14)
+				hnd.material_override = wood
+				hnd.position = Vector3(0, -0.3, 0)
+				mi.add_child(hnd)
+			"chelak":
+				# rux chelak: dastasi mushtda, o'zi pastga osilgan (O_ChelakOl, O_ChelakKot)
+				var c := CylinderMesh.new()
+				c.top_radius = 0.11
+				c.bottom_radius = 0.14
+				c.height = 0.28
+				c.radial_segments = 14
+				mi.mesh = c
+				m.albedo_color = Color(0.68, 0.7, 0.72)
+				m.metallic = 0.8
+				m.roughness = 0.35
+				mi.transform = Transform3D(Vector3(0.993, 0.049, 0.105), Vector3(0.077, 0.399, -0.914), Vector3(-0.086, 0.916, 0.392), Vector3(-0.003, 0.049, 0.008))
+				mi.translate_object_local(Vector3(0, 0.27, 0))
+				# kamar dasta: mushtdan chelak chetiga
+				var arc := MeshInstance3D.new()
+				var tor := TorusMesh.new()
+				tor.inner_radius = 0.135
+				tor.outer_radius = 0.145
+				tor.rings = 12
+				arc.mesh = tor
+				arc.position = Vector3(0, -0.14, 0)
+				arc.rotation = Vector3(0, 0, PI / 2)
+				arc.scale = Vector3(1, 1, 1)
+				mi.add_child(arc)
+				var water := MeshInstance3D.new()
+				var wm := CylinderMesh.new()
+				wm.top_radius = 0.13
+				wm.bottom_radius = 0.13
+				wm.height = 0.01
+				water.mesh = wm
+				var wmat := StandardMaterial3D.new()
+				wmat.albedo_color = Color(0.25, 0.35, 0.38, 0.85)
+				wmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				wmat.roughness = 0.05
+				water.material_override = wmat
+				water.position = Vector3(0, -0.11, 0)
+				water.rotation = Vector3(PI, 0, 0)
+				mi.add_child(water)
+			"balon":
+				# balon kalit: mushtdan gaykaga 0.25 m dastak, uchida torets (O_Gildirak)
+				var c := CylinderMesh.new()
+				c.top_radius = 0.01
+				c.bottom_radius = 0.01
+				c.height = 0.3
+				c.radial_segments = 6
+				mi.mesh = c
+				m.albedo_color = Color(0.22, 0.22, 0.24)
+				m.metallic = 0.8
+				m.roughness = 0.4
+				mi.transform = Transform3D(Vector3(0.097, 0.069, -0.993), Vector3(-0.995, -0.004, -0.098), Vector3(-0.011, 0.998, 0.068), Vector3(-0.003, 0.049, 0.008))
+				mi.translate_object_local(Vector3(0, 0.12, 0))
+				var sock := MeshInstance3D.new()
+				var sm2 := CylinderMesh.new()
+				sm2.top_radius = 0.02
+				sm2.bottom_radius = 0.02
+				sm2.height = 0.09
+				sock.mesh = sm2
+				sock.position = Vector3(0, 0.14, 0.0)
+				sock.rotation = Vector3(PI / 2, 0, 0)
+				mi.add_child(sock)
 			"rag":
 				# moyka lattasi: kaftdagi g'ijim mikrofibra (O_OynaArt)
 				var b := BoxMesh.new()
