@@ -306,6 +306,7 @@ def build_roads(h):
                 "hw": r["hw"], "name": nm(t), "ring": t.get("junction") in ("roundabout", "circular"),
                 "bridge": t.get("bridge") not in (None, "no"), "tunnel": t.get("tunnel") not in (None, "no"),
                 "sf": t.get("surface", ""), "sm": t.get("smoothness", ""),
+                "lt": bool(t.get("lanes") or t.get("lanes:forward") or t.get("width")),
             })
     # tugun ma'lumotlari
     deg = defaultdict(list)
@@ -505,6 +506,74 @@ def ml_buildings(blds):
     return out
 
 
+
+def fit_corridors(edges, blds):
+    """Shayxontohurda OSM da qator soni yozilmagan ko'chalar sinf bo'yicha standart enda chiqardi va haqiqiy
+    binolar orasiga sig'masdi (clean_buildings ularni o'chirib yuborardi). Har qirra bo'ylab 10 m da chap va
+    o'ng tomondagi eng yaqin haqiqiy binogacha masofa o'lchanadi (25-foiz qiymati: bitta chiqib turgan uy butun
+    ko'chani toraytirmaydi); yo'l + trotuar sig'masa avval trotuar 1 m gacha, keyin qator eni 2.75 m gacha, keyin
+    qatorlar soni (bir tomonga kamida 1), oxirida trotuar 0 gacha kamayadi."""
+    from shapely.strtree import STRtree
+    import statistics
+    # faqat OSM binolari: ML konturlari (Overture/Microsoft) ba'zan yo'l chetidagi soyabon/mashinani ham bino deb oladi
+    real = [Polygon(b["pts"]) for b in blds if b.get("gen") is None and not b.get("ml") and in_shx(b["c"])]
+    real = [p for p in real if p.is_valid and p.area > 12.0]
+    bt = STRtree(real)
+    changed = 0
+    for e in edges:
+        if e["lt"] or e["rank"] < 1 or not in_shx(e["pts"][0]):
+            continue
+        ln = LineString(e["pts"])
+        if ln.length < 30.0:
+            continue
+        sides = ([], [])
+        for k in range(1, int(ln.length // 10.0)):
+            d = k * 10.0
+            p0, p1 = ln.interpolate(d - 1.0), ln.interpolate(d + 1.0)
+            tx, tz = p1.x - p0.x, p1.y - p0.y
+            q = ln.interpolate(d)
+            best = [40.0, 40.0]
+            for j in bt.query(q.buffer(40.0)):
+                pg = real[j]
+                c = pg.centroid
+                side = 0 if tx * (c.y - q.y) - tz * (c.x - q.x) > 0 else 1
+                best[side] = min(best[side], pg.distance(q))
+            sides[0].append(best[0]); sides[1].append(best[1])
+        if not sides[0]:
+            continue
+        # yarim koridor: ikki tomon medianasining kichigi (bitta tomonda bino yo'q bo'lsa 40 m)
+        q25 = lambda v: sorted(v)[len(v) // 4]
+        avail = min(q25(sides[0]), q25(sides[1])) - 0.3
+        if avail >= 39.0:
+            continue
+        f, bk, lw, sw, med = e["f"], e["bk"], e["lw"], e["sw"], e["med"]
+        need = lambda: (f + bk) * lw / 2.0 + med / 2.0 + sw
+        orig = (f, bk, lw, sw)
+        # katta ko'chalar (secondary+) qatnovi saqlanadi: kamida 3.0 m qator va bir tomonga 2 qator
+        big = e["rank"] >= 3
+        lw_min = 3.0 if big else 2.75
+        n_min = min(2, max(f, bk)) if big else 1
+        while need() > avail:
+            if sw > 1.0:
+                sw = max(1.0, sw - 0.5)
+            elif lw > lw_min:
+                lw = max(lw_min, lw - 0.05)
+            elif max(f, bk) > n_min:
+                if f >= bk:
+                    f -= 1
+                else:
+                    bk -= 1
+            elif sw > 0.0 and not big:
+                sw = 0.0     # eski mahalla: uy devori to'g'ri yo'l chetida
+            else:
+                break
+        if (f, bk, lw, sw) != orig:
+            e["f"], e["bk"], e["lw"], e["sw"] = f, bk, round(lw, 2), sw
+            changed += 1
+            print(f"  koridor {e['name'] or e['hw']} @{ln.interpolate(0.5, normalized=True).x:.0f},{ln.interpolate(0.5, normalized=True).y:.0f}"
+                  f" {orig} -> {(f, bk, round(lw, 2), sw)} bo'sh {avail:.1f} m", file=sys.stderr)
+    print(f"koridor: SHX da {changed} ko'cha binolar orasiga sig'diriladi", file=sys.stderr)
+
 def clean_buildings(h, edges, blds):
     """Yo'l ustidagi va bir-birining ustidagi binolarni olib tashlaydi (xarita aylanishi topgan nuqsonlar).
     Qatnov qismi = bo'laklar + o'rta ajratgich (trotuarsiz). Bino maydonining 25% (yoki 30 m2) dan ko'pi
@@ -523,6 +592,7 @@ def clean_buildings(h, edges, blds):
     polys = [Polygon(b["pts"]) for b in blds]
     keep = [True] * len(blds)
     on_road = 0
+    on_road_shx = 0
     for i, pg in enumerate(polys):
         if not pg.is_valid or pg.area <= 0:
             keep[i] = False
@@ -536,6 +606,7 @@ def clean_buildings(h, edges, blds):
         if inter > lim:
             keep[i] = False
             on_road += 1
+            on_road_shx += 1 if in_shx(blds[i]["c"]) and blds[i].get("gen") is None else 0
     bt = STRtree(polys)
     dup = 0
     order = sorted(range(len(blds)), key=lambda i: -polys[i].area)
@@ -560,7 +631,7 @@ def clean_buildings(h, edges, blds):
             continue
         trees.append(p)
     h.trees = trees
-    print(f"tozalash: yo'ldagi bino {on_road}, ustma-ust {dup}, yo'ldagi daraxt {tt}", file=sys.stderr)
+    print(f"tozalash: yo'ldagi bino {on_road} (SHX haqiqiy {on_road_shx}), ustma-ust {dup}, yo'ldagi daraxt {tt}", file=sys.stderr)
     return [b for b, k in zip(blds, keep) if k]
 
 
@@ -925,10 +996,11 @@ def main(src, dst):
           f"svetofor {len(h.signals)}, bekat {len(h.stations)}", file=sys.stderr)
     edges, nodes = build_roads(h)
     add_islands(h, edges)
-    juncs = junction_setbacks(edges, nodes)
     blds = build_buildings(h)
     blds += ml_buildings(blds)
     blds += [b for b in fill_gaps(h, edges, blds) if not in_shx(b["c"])]
+    fit_corridors(edges, blds)
+    juncs = junction_setbacks(edges, nodes)
     blds = clean_buildings(h, edges, blds)
     add_walls(h, edges, blds)
     blob = Blob()
