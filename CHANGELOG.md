@@ -1,5 +1,11 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.72 (2026-12-16)
+- Yo'llar xarita ma'lumotiga aniqroq mos: burilishlar silliq yoy bilan, yonma-yon bir tomonlama yo'llar bir-biriga kirib ketmaydi.
+- Chorrahalar asfalti yo'l ma'lumotidan qayta yasaldi, bordyur burchaklari yumaloq.
+- Hovli va tor ko'chalar asfalti, burilish strelkalari haqiqiy chiqishlarga qarab chiziladi.
+- 0,5 m dan ortiq farqli yo'llar 33 km dan 24 km ga kamaydi (xatolarni ko'rsangiz, rasm yuboring).
+
 ## v0.9.71 (2026-12-16)
 - Yangilanish endi faqat o'zgargan qismlarni yuklaydi (sinovda 181 MB o'rniga 1,1 MB). Bu keyingi yangilanishdan boshlab ishlaydi.
 - Internet uzilsa yoki o'yin yopilsa, yuklash boshidan emas, qolgan joyidan davom etadi.
