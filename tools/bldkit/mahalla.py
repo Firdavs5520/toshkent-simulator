@@ -1466,12 +1466,129 @@ def m_jome():
     return m
 
 
+
+def _tyre(m, cx, cy, cz, r=0.32, w=0.2, axis="z", seg=12):
+    """Car tyre: black ring (outer tread + two side walls with a hole); axis = 'z' (standing, facing +z) or 'y' (lying)."""
+    BK = (0.07, 0.07, 0.07, 0)
+    n0 = len(m.f)
+    ri = r * 0.55
+    for i in range(seg):
+        a0, a1 = math.tau * i / seg, math.tau * (i + 1) / seg
+        c0, s0, c1, s1 = math.cos(a0), math.sin(a0), math.cos(a1), math.sin(a1)
+        if axis == "z":
+            P = lambda rr, c, s, d: (cx + rr * c, cy + rr * s, cz + d)
+        else:
+            P = lambda rr, c, s, d: (cx + rr * c, cy + d, cz + rr * s)
+        h = w / 2
+        m.poly([P(r, c0, s0, -h), P(r, c1, s1, -h), P(r, c1, s1, h), P(r, c0, s0, h)] if axis == "z" else [P(r, c0, s0, h), P(r, c1, s1, h), P(r, c1, s1, -h), P(r, c0, s0, -h)], "rail_steel", BK)
+        for d, sg in ((h, 1), (-h, -1)):
+            q = [P(ri, c0, s0, d), P(ri, c1, s1, d), P(r, c1, s1, d), P(r, c0, s0, d)]
+            m.poly(q if (sg > 0) == (axis == "z") else q[::-1], "rail_steel", BK)
+    for idx, mat, uvs, col in m.f[n0:]:     # two-sided: lying and standing tyres are seen from every side
+        m.poly([m.v[i] for i in reversed(idx)], mat, col)
+    # rim
+    if axis == "z":
+        m.poly([(cx + ri * math.cos(math.tau * i / seg), cy + ri * math.sin(math.tau * i / seg), cz + 0.02) for i in range(seg)], "aluminium", (0.7, 0.7, 0.7, 0))
+
+
+def m_qassob():
+    """Qassobxona / go'sht do'koni front (356), set against a facade: tiled sill, a glass display counter with
+    cuts of red meat, fat and qazi, a rail with hooks and hanging lamb quarters, a chopping block (stump)
+    with a cleaver, a scale, a red-white awning and a sign. Origin = wall face, x along the wall, +z = out."""
+    m = Mod("qassob")
+    RED = (0.6, 0.12, 0.1, 0)
+    MEAT = (0.62, 0.16, 0.14, 0)
+    FAT = (0.95, 0.9, 0.82, 0)
+    m.box(-2.4, 0.0, 0.0, 2.4, 0.12, 1.9, "steps", (0.84, 0.82, 0.78, 0), skip=("bottom", "back"))
+    # display counter
+    m.box(-1.9, 0.12, 0.0, 1.0, 0.8, 0.95, "enamel", (0.92, 0.92, 0.9, 0), skip=("bottom", "back"))
+    m.box(-1.9, 0.8, 0.0, 1.0, 0.82, 0.95, "marble", (0.9, 0.88, 0.84, 0))
+    m.glass(-1.85, 0.82, 0.95, 1.25, 0.96, kind=kit.GLASS_SHOP, seed=0.4)
+    m.box(-1.9, 1.25, 0.0, 1.0, 1.28, 0.97, "aluminium", (0.75, 0.75, 0.75, 0))
+    for i in range(8):
+        x = -1.7 + i * 0.34
+        c = MEAT if i % 3 else FAT
+        m.box(x, 0.82, 0.25, x + 0.28, 0.9 + 0.03 * (i % 2), 0.75, "plaster", c)
+        if i % 3 == 0:
+            m.box(x + 0.04, 0.9, 0.4, x + 0.24, 0.92, 0.6, "plaster", MEAT)
+    # hook rail + hanging quarters under the awning
+    m.box(-2.2, 2.35, 1.15, 2.2, 2.4, 1.2, "rail_steel", (0.7, 0.7, 0.7, 0))
+    for k, x in enumerate((-1.6, -0.9, 1.3, 1.9)):
+        m.box(x - 0.01, 2.0, 1.165, x + 0.01, 2.35, 1.185, "rail_steel", (0.7, 0.7, 0.7, 0))
+        _lathe(m, x, 1.175, 1.35, [(0.0, 0), (0.12, 0.08), (0.17, 0.3), (0.13, 0.55), (0.06, 0.65), (0.0, 0.68)], "plaster", MEAT if k % 2 else (0.7, 0.22, 0.18, 0), seg=8)
+        m.box(x - 0.1, 1.55, 1.175 + 0.12, x + 0.08, 1.75, 1.175 + 0.14, "plaster", FAT)
+    # chopping block + cleaver, scale
+    m.cyl(1.6, 0.12, 0.85, 0.6, 0.32, "paint_brown", (0.55, 0.38, 0.24, 0), seg=10)
+    m.cyl(1.6, 0.85, 0.86, 0.6, 0.3, "paint_brown", (0.72, 0.55, 0.38, 0), seg=10)
+    m.box(1.5, 0.86, 0.5, 1.8, 0.88, 0.62, "aluminium", (0.82, 0.82, 0.82, 0))
+    m.box(1.45, 0.86, 0.56, 1.52, 0.9, 0.82, "paint_brown", (0.3, 0.2, 0.12, 0))
+    m.box(0.3, 1.28, 0.3, 0.75, 1.35, 0.65, "enamel", (0.92, 0.92, 0.9, 0))
+    m.box(0.45, 1.35, 0.4, 0.62, 1.55, 0.45, "enamel", (0.2, 0.2, 0.22, 0))
+    # awning (red / white stripes) + posts + sign
+    for x in (-2.3, 2.3):
+        m.cyl(x, 0.12, 2.75, 1.85, 0.05, "rail_steel", (0.35, 0.37, 0.36, 0), seg=6)
+    for k in range(10):
+        x0 = -2.5 + k * 0.5
+        c = RED if k % 2 else (0.95, 0.95, 0.93, 0)
+        m.quad((x0, 3.1, 0.0), (x0, 2.75, 2.05), (x0 + 0.5, 2.75, 2.05), (x0 + 0.5, 3.1, 0.0), "enamel", c)
+        m.quad((x0 + 0.5, 3.08, 0.0), (x0 + 0.5, 2.73, 2.05), (x0, 2.73, 2.05), (x0, 3.08, 0.0), "enamel", (0.8, 0.78, 0.76, 0))
+        m.quad((x0, 2.55, 2.05), (x0 + 0.5, 2.55, 2.05), (x0 + 0.5, 2.75, 2.05), (x0, 2.75, 2.05), "enamel", c)
+    m.box(-1.5, 3.15, 0.0, 1.5, 3.75, 0.06, "enamel", RED, skip=("back",))
+    for k in range(5):        # white lettering strokes
+        x0 = -1.2 + k * 0.5
+        m.poly([(x0, 3.3, 0.062), (x0 + 0.32, 3.3, 0.062), (x0 + 0.32, 3.6, 0.062), (x0, 3.6, 0.062)], "plastic_white", (0.96, 0.96, 0.94, 0))
+    return m
+
+
+def m_ustaxona():
+    """Avto ustaxona / vulkanizatsiya front (357), set against a facade: wide service opening with the
+    roller shutter rolled up, an oily concrete apron, a two-post lift with arms, stacks of tyres, a tyre on a
+    post as the sign, a workbench with a vice, oil drums, a trolley jack and a compressor. Origin = wall face,
+    x along the wall, +z = out."""
+    m = Mod("ustaxona")
+    GR = (0.55, 0.55, 0.53, 0)
+    BL = (0.12, 0.3, 0.62, 0)
+    m.box(-3.4, 0.0, 0.0, 3.4, 0.06, 4.0, "plaster", GR, skip=("bottom", "back"))   # concrete apron
+    for (x, z, r) in ((-0.8, 1.6, 0.7), (0.9, 2.4, 0.5), (0.2, 0.9, 0.45)):    # oil stains
+        m.poly([(x + r * math.cos(math.tau * i / 10), 0.062, z + r * 0.7 * math.sin(math.tau * i / 10)) for i in range(10)][::-1], "plaster", (0.18, 0.17, 0.16, 0))
+    # opening (dark interior) + rolled shutter box + side posts
+    m.poly([(-2.2, 0.06, 0.01), (2.2, 0.06, 0.01), (2.2, 3.0, 0.01), (-2.2, 3.0, 0.01)], "plaster", (0.08, 0.08, 0.08, 0))
+    m.box(-2.4, 3.0, 0.0, 2.4, 3.4, 0.35, "enamel", (0.7, 0.72, 0.72, 0), skip=("back",))
+    for x in (-2.35, 2.35):
+        m.box(x - 0.08, 0.06, 0.0, x + 0.08, 3.0, 0.1, "rail_steel", (0.5, 0.52, 0.52, 0), skip=("back",))
+    # two-post lift just inside/outside the opening
+    for x in (-1.5, 1.5):
+        m.box(x - 0.15, 0.06, 0.4, x + 0.15, 3.2, 0.7, "enamel", BL, skip=("bottom",))
+        m.box(x - 0.1, 0.9, 0.7, x + 0.1, 1.0, 2.1, "enamel", BL)              # arms
+        m.box(x - 0.12, 0.06, 2.0, x + 0.12, 0.9, 2.2, "rail_steel", (0.2, 0.2, 0.2, 0))
+    m.box(-1.6, 3.2, 0.4, 1.6, 3.3, 0.7, "enamel", BL)
+    # tyre stacks
+    for (x, z, n) in ((-2.95, 0.6, 5), (-2.95, 1.35, 3), (2.95, 0.7, 4)):
+        for k in range(n):
+            _tyre(m, x, 0.16 + k * 0.21, z, r=0.32, w=0.2, axis="y")
+    # tyre sign on a post by the road
+    m.cyl(3.1, 0.06, 2.4, 3.6, 0.05, "rail_steel", (0.35, 0.37, 0.36, 0), seg=6)
+    _tyre(m, 3.1, 2.75, 3.6, r=0.42, w=0.22, axis="z")
+    m.box(2.65, 2.0, 3.53, 3.55, 2.3, 3.56, "enamel", (0.95, 0.8, 0.15, 0))
+    # workbench + vice, drums, jack, compressor
+    m.box(-2.2, 0.06, 2.6, -1.0, 0.9, 3.2, "rail_steel", (0.35, 0.36, 0.38, 0), skip=("bottom",))
+    m.box(-2.25, 0.9, 2.55, -0.95, 0.95, 3.25, "paint_brown", (0.5, 0.35, 0.22, 0))
+    m.box(-1.4, 0.95, 2.75, -1.2, 1.1, 2.95, "enamel", BL)
+    for (x, z, c) in ((2.6, 2.0, (0.15, 0.35, 0.6, 0)), (2.6, 2.65, (0.6, 0.15, 0.12, 0))):
+        m.cyl(x, 0.06, 0.95, z, 0.29, "enamel", c, seg=10)
+    m.box(0.2, 0.06, 3.0, 0.5, 0.22, 3.9, "enamel", (0.75, 0.1, 0.1, 0))
+    m.box(0.25, 0.22, 3.75, 0.45, 0.45, 3.85, "enamel", (0.75, 0.1, 0.1, 0))
+    m.hcyl(-0.6, 0.0, 0.4, 3.5, 0.25, "enamel", (0.85, 0.2, 0.12, 0), seg=10)
+    m.box(-0.55, 0.06, 3.3, -0.05, 0.15, 3.7, "rail_steel", (0.2, 0.2, 0.2, 0))
+    return m
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     out = argv[0] if argv else "assets/bldkit/mh.glb"
     bpy.ops.wm.read_factory_settings(use_empty=True)
     import houses
-    mods = [m_gate(v) for v in range(4)] + [m_gate(v, True) for v in range(4)] + [m_gate_wood(), m_post(), m_suri(), m_firewood(), m_tap(), m_gate_canopy()] + [m_wall(v) for v in range(4)] + [m_gas_bend(), m_wall_green(0), m_wall_green(1), m_emeter(), m_tandir(), m_flowerbed(), m_shamiyona(), m_pitch(), m_flag(), m_veranda(), m_campus_gate(), m_clinic(), m_mfy(), m_masjid(), m_choyxona(), m_hammom(), m_novvoy(), m_jome()] + houses.house_mods()
+    mods = [m_gate(v) for v in range(4)] + [m_gate(v, True) for v in range(4)] + [m_gate_wood(), m_post(), m_suri(), m_firewood(), m_tap(), m_gate_canopy()] + [m_wall(v) for v in range(4)] + [m_gas_bend(), m_wall_green(0), m_wall_green(1), m_emeter(), m_tandir(), m_flowerbed(), m_shamiyona(), m_pitch(), m_flag(), m_veranda(), m_campus_gate(), m_clinic(), m_mfy(), m_masjid(), m_choyxona(), m_hammom(), m_novvoy(), m_jome(), m_qassob(), m_ustaxona()] + houses.house_mods()
     mats = kit.make_mats()
     tris = 0
     for m in mods:

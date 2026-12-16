@@ -374,8 +374,8 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 353. [Q] Choyxona binolari (guzarlarda) — ayvon, so'ri, samovar tutuni — BIN (bajarildi)
 354. [Q] Hammom (eski shahar) — gumbazli tom, mo'ri — BIN (bajarildi)
 355. [Q] Novvoyxonalar — tandir og'zi ko'chaga qaragan — BIN (bajarildi)
-356. [Q] Qassobxona va go'sht do'konlari — BIN
-357. [Q] Avtomobil ustaxonalari (garajlar qatori) — ochiq darvoza, mashina ko'tarilgan — BIN
+356. [Q] Qassobxona va go'sht do'konlari — BIN (bajarildi)
+357. [Q] Avtomobil ustaxonalari (garajlar qatori) — ochiq darvoza, mashina ko'tarilgan — BIN (qisman)
 358. [Q] Garajlar qatori (temir garajlar, rangli eshiklar) panel uylar orqasida — BIN
 359. [Q] Qurilish maydonlari: kran, beton karkas, to'siq, ishchilar — BIN
 360. [Q] Tashlandiq bino: singan deraza, devor yozuvlari yo'q (toza) — BIN
@@ -386,7 +386,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 365. [Q] Avtomaktab binosi va maydoncha (imtihon uchun) — BIN
 366. [Q] Benzin shoxobchasi: soyabon, kolonkalar, do'kon (o'z nomimiz) — BIN
 367. [Q] Metan quyish shoxobchasi va navbat (mashinalar qatori) — BIN
-368. [Q] Vulkanizatsiya (shina ustaxonasi) — shinalar uyumi tashqarida — BIN
+368. [Q] Vulkanizatsiya (shina ustaxonasi) — shinalar uyumi tashqarida — BIN (bajarildi)
 369. [Q] Avtomoyka — qo'lda yozilgan narx taxtasi (52-band) — BIN
 370. [Q] Dorixona — yashil xoch belgisi (o'z dizayn), vitrina — BIN
 371. [Q] Supermarket (o'z nomi) — avtoturargoh, aravachalar — BIN

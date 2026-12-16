@@ -4086,6 +4086,7 @@ func _facade_spot(pp: Vector2, rad: float, hmin: float, hmax: float, lmin: float
 func _clinic_plan() -> void:
 	var used := {}
 	var choys: Array = []   # bir guzarda bitta choyxona
+	var ustas: Array = []
 	for poi in doc["pois"]:
 		var pp := Vector2(poi["p"][0], poi["p"][1])
 		if not HOUSE_KIT_AREA.has_point(pp) or not play_rect.has_point(pp):
@@ -4099,8 +4100,20 @@ func _clinic_plan() -> void:
 			_campus_add("mh/clinic", f[0], f[1], 1.0, Color(0.15, 0.55, 0.32) if state else Color(0.16, 0.4, 0.75))
 		elif poi["kind"] == "bakery" and not nm.contains("kiosk") and not nm.contains("ряды"):
 			var f := _facade_spot(pp, 30.0, 2.5, 999.0, 6.0, 999.0, used)
-			if not f.is_empty():
+			if not f.is_empty() and _off_road(f[0] + f[2] * 2.5, 0.0):
 				_campus_add("mh/novvoy", f[0], f[1], 1.0, Color(1, 1, 1, 0))
+		elif poi["kind"] == "butcher" or nm.contains("qassob") or nm.contains("мясн"):
+			var f := _facade_spot(pp, 30.0, 2.5, 999.0, 6.0, 999.0, used)
+			if not f.is_empty() and _off_road(f[0] + f[2] * 2.5, 0.0):   # peshtaxta trotuarga chiqmasin
+				_campus_add("mh/qassob", f[0], f[1], 1.0, Color(1, 1, 1, 0))
+		elif poi["kind"] in ["car_repair", "tyres"]:
+			var f := _facade_spot(pp, 30.0, 2.5, 12.0, 8.0, 999.0, used)
+			var near := f.is_empty() or not _off_road(f[0] + f[2] * 4.5, 0.0)
+			for q: Vector2 in ustas:
+				near = near or q.distance_to(f[0]) < 12.0   # bir devor ikki binoniki bo'lsa, ikkinchisi ustiga tushmasin
+			if not near:
+				_campus_add("mh/ustaxona", f[0], f[1], 1.0, Color(1, 1, 1, 0))
+				ustas.append(f[0])
 		elif poi["kind"] == "sauna" or nm.contains("hammom") or nm.contains("баня"):
 			var nb := _near_bldg(pp, 40.0, 2.5, 9.0, 9.0, 30.0, used)
 			if not nb.is_empty():
@@ -4182,7 +4195,7 @@ func _campus_add(key: String, c: Vector2, ax: Vector2, s: float, col: Color) -> 
 		_campus_spots[tk] = []
 	var t := Transform3D(Basis(Vector3(ax.x, 0, ax.y) * s, Vector3.UP, Vector3(-ax.y, 0, ax.x) * s), Vector3(c.x, 0, c.y))
 	_campus_spots[tk].append([key, t, col])
-	var r: float = {"mh/pitch": 18.0, "mh/veranda": 4.5, "mh/flag": 1.5, "mh/cgate": 5.0, "mh/clinic": 4.0, "mh/mfy": 4.0, "mh/choyxona": 8.5, "mh/novvoy": 3.0}.get(key, 3.0) * s
+	var r: float = {"mh/pitch": 18.0, "mh/veranda": 4.5, "mh/flag": 1.5, "mh/cgate": 5.0, "mh/clinic": 4.0, "mh/mfy": 4.0, "mh/choyxona": 8.5, "mh/novvoy": 3.0, "mh/qassob": 3.0, "mh/ustaxona": 4.5}.get(key, 3.0) * s
 	_tree_clear.append([c, r])
 
 
@@ -4212,6 +4225,15 @@ func _tile_campus(node: Node3D, k: String) -> void:
 					faces.append_array(_box_faces(c + x2 * sx, ang, 0.6, 0.6, 2.6))
 			elif it[0] == "mh/flag":
 				faces.append_array(_box_faces(c, ang, 1.4, 1.4, 0.4))
+			elif it[0] == "mh/qassob" or it[0] == "mh/ustaxona":   # peshtaxta / ko'targich ustunlari
+				var x2 := Vector2(t.basis.x.x, t.basis.x.z)
+				var z2 := Vector2(t.basis.z.x, t.basis.z.z)
+				if it[0] == "mh/qassob":
+					faces.append_array(_box_faces(c + x2 * -0.45 + z2 * 0.48, ang, 2.9, 0.95, 1.3))
+				else:
+					for sx: float in [-1.5, 1.5]:
+						faces.append_array(_box_faces(c + x2 * sx + z2 * 0.55, ang, 0.3, 0.3, 3.2))
+					faces.append_array(_box_faces(c + x2 * -1.6 + z2 * 2.9, ang, 1.3, 0.7, 0.95))
 			elif it[0] == "mh/novvoy":   # tandir + peshtaxta
 				var x2 := Vector2(t.basis.x.x, t.basis.x.z)
 				var z2 := Vector2(t.basis.z.x, t.basis.z.z)
