@@ -307,6 +307,7 @@ static func _strand(p: Vector3, n: Vector3, spec: Dictionary, rng: RandomNumberG
 	var dir := (n * 0.3 + Vector3(0, -0.4, -0.3)).normalized()
 	if p.z > -0.03:
 		dir = Vector3(sx * 0.8, -0.15, -0.55).normalized()   # oldingi soch o'rtadan ajralib, yuzni o'rab tushadi
+	var fo := rng.randf() * 0.01   # yuz yonidagi tolalar bitta tekislikka yig'ilmasin
 	var on_head := tie != null
 	var bun_a := rng.randf() * TAU
 	var total := 0.0
@@ -338,7 +339,7 @@ static func _strand(p: Vector3, n: Vector3, spec: Dictionary, rng: RandomNumberG
 			if c.y > 1.58 and r < 0.104:
 				c = hc + (c - hc) / maxf(r, 0.001) * 0.104
 			if c.z > -0.035 and c.y > 1.5 and c.y < 1.765 and absf(c.x) < 0.092:
-				c.x = sx * 0.092   # yuz ochiq qoladi
+				c.x = sx * (0.092 + fo)   # yuz ochiq qoladi
 			if c.y <= 1.6:
 				var ax := 0.07 if c.y > 1.5 else lerpf(0.07, 0.19, smoothstep(1.5, 1.42, c.y))
 				var az := 0.07 if c.y > 1.5 else lerpf(0.07, 0.13, smoothstep(1.5, 1.38, c.y))
@@ -1060,6 +1061,8 @@ static func cards(B: Dictionary, style: String) -> ArrayMesh:
 					var f := float(s) / (pts.size() - 1)
 					var tg := (pts[mini(s + 1, pts.size() - 1)] - pts[maxi(s - 1, 0)]).normalized()
 					var out := (pts[s] - Vector3(0, 1.62, -0.02)).normalized()
+					if p.z > -0.03:
+						out = (out + Vector3(0, 0.2, 0.4)).normalized()   # yuz yonidagi tutamlar oldinga ham qaraydi: qorong'i plastinka bo'lmasin
 					var sd := tg.cross(out).normalized() * wd2 * (1.0 - 0.4 * f)
 					for side in [-0.5, 0.5]:
 						V.append(pts[s] + sd * side * 2.0)
