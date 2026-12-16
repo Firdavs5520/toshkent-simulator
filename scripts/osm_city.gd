@@ -1490,7 +1490,7 @@ void fragment() {
 	var bs := Shader.new()
 	bs.code = """
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, diffuse_lambert_wrap;
 // Kanal qirg'og'i: 3 m li beton plitalar, choklari qora, suv chizig'i yonida nam qoramtir bant va yashil suv o'ti,
 // yuqorida quruq oqish beton, ba'zi plitalar yorilgan/dog'li. UV.x = qiyalik bo'ylab, UV.y = kanal bo'ylab metr.
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
@@ -1501,7 +1501,7 @@ void fragment() {
 	vec2 cell = vec2(floor(UV.y / 3.0), floor(UV.x / 2.2));
 	vec2 f = vec2(fract(UV.y / 3.0), fract(UV.x / 2.2));
 	float hr = h21(cell + floor(wp.xz / 400.0));
-	vec3 con = vec3(0.68, 0.66, 0.6) * (0.85 + 0.2 * hr);
+	vec3 con = vec3(0.74, 0.72, 0.66) * (0.88 + 0.18 * hr);
 	float n = texture(noise, wp.xz * 0.35 + wp.y * 0.2).r;
 	float n2 = texture(noise, wp.xz * 0.05).r;
 	con *= 0.85 + 0.3 * n;
@@ -1511,7 +1511,7 @@ void fragment() {
 	// suv chizig'idan balandlik (wp.y): pastda nam, o't; yuqorida quruq
 	float wet = 1.0 - smoothstep(0.35, 1.1, UV.x + 0.25 * n2);
 	float lvl = UV.x;
-	con = mix(con, con * vec3(0.55, 0.56, 0.5), wet * 0.8);
+	con = mix(con, con * vec3(0.62, 0.63, 0.56), wet * 0.75);
 	float alg = smoothstep(0.45, 0.7, n2 + 0.3 * n) * wet;
 	con = mix(con, vec3(0.2, 0.26, 0.12), alg * 0.75);
 	// tepadan oqib tushgan zang/kir izlari
