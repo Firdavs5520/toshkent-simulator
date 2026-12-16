@@ -1309,52 +1309,52 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 
 ## V. Ichki joylar: mavjudlarini yaxshilash (1240-1313, navbat 5)
 
-1240. [Z] DXM: Shayxontohur DXM joyiga ko'chirish (play_rect ichida) — OYN
+1240. [Z] DXM: Shayxontohur DXM joyiga ko'chirish (play_rect ichida) — OYN (bajarildi)
 1241. [Z] DXM: navbat tablosi ovozli chaqiruvi o'zbekcha ovoz bilan (hozir matn) — OYN
 1242. [Z] DXM: surat sifatsiz chiqsa qayta tushish (bor) — tekshirish — OYN (qisman)
 1243. [Z] DXM: ertasi kuni tayyor SMS va kartani olish — saqlashdan keyin ham ishlashini tekshirish — OYN
-1244. [Z] SIM do'koni: tarif tanlash, pasport ko'rsatish, shartnoma imzolash, SIM o'rnatish — OYN
+1244. [Z] SIM do'koni: tarif tanlash, pasport ko'rsatish, shartnoma imzolash, SIM o'rnatish — OYN (qisman)
 1245. [Z] Avtomaktab: nazariy test xonasi, maydoncha, shahar imtihoni — hammasi Shayxontohurda — OYN
 1246. [Z] Choyxona "Chinor": stolga o'tirish, buyurtma, choy kelishi, to'lov — ofitsiant aylanishi — OYN (bajarildi)
 1247. [Z] Osh markazi: tushlikda navbat (bor), qozon oldida oshpaz — OYN (qisman)
 1248. [Z] Kabobxona: mangal tutuni, buyurtma, kutish — OYN
-1249. [Z] Fast-fud: kassa, raqam bilan chaqirish — OYN
-1250. [Z] Tandir somsa: navbat, tandirdan olish, issiq somsa — OYN
+1249. [Z] Fast-fud: kassa, raqam bilan chaqirish — OYN (bajarildi)
+1250. [Z] Tandir somsa: navbat, tandirdan olish, issiq somsa — OYN (qisman)
 1251. [Z] Pochta: posilka jo'natish/olish qadamlari, kommunal to'lov — OYN
 1252. [Z] Kasalxona: ro'yxatdan o'tish, navbat, shifokor ko'rigi, retsept, dorixona — OYN
 1253. [Z] Militsiya: ariza, jarima to'lash, jarima maydonchasi qog'ozi — OYN
-1254. [Z] Kiyim do'koni: kiyib ko'rish xonasi, oyna, kassa — OYN
+1254. [Z] Kiyim do'koni: kiyib ko'rish xonasi, oyna, kassa — OYN (qisman)
 1255. [Z] Sartaroshxona: navbat, kreslo, soch olish (kamera), oynada natija — OYN
 1256. [Z] Sport zali: mashg'ulot asboblari, murabbiy, ko'nikma o'sishi — OYN
 1257. [Z] Kinoteatr: chipta, popkorn, zal, film (qisqa o'z filmimiz), chiqish — OYN
-1258. [Z] Uy: oshxona, vannaxona, yotoq, mehmonxona — har biri ishlaydi — OYN
+1258. [Z] Uy: oshxona, vannaxona, yotoq, mehmonxona — har biri ishlaydi — OYN (bajarildi)
 1259. [Z] Chorsu bozori ichi: savdolashish (bor), har rastada boshqa tovar, tarozi — OYN (qisman)
 1260. [Z] Tandir non (guzar): navbat, non olish, issiq non hidi (zarracha) — OYN (qisman)
 1261. [Z] Guzar choyxonasi: keksalar suhbati, shaxmat, so'ri — OYN (qisman)
-1262. [T] Interyerlarning hammasini Shayxontohur ichiga (play_rect) ko'chirish va kirishlarni real binolarga bog'lash — OYN
+1262. [T] Interyerlarning hammasini Shayxontohur ichiga (play_rect) ko'chirish va kirishlarni real binolarga bog'lash — OYN (bajarildi)
 1263. [T] Kirish eshigi va ichki xona o'lchami mos kelmasligi (ichkari tashqaridan katta) — OYN
 1264. [T] Ichkarida kamera devor ichiga kirib ketishi — OYN
 1265. [T] Ichkarida NPC lar bir-biriga kirib qolishi — OYN
 1266. [Q] Har interyer uchun yaxshi kamera burchaklari (tor xonalarda) — OYN
 1267. [Q] Har interyerda deraza orqali tashqari ko'rinishi (fon rasmi yoki haqiqiy) — OYN
 1268. [Q] Har interyerda ish vaqti tashqi eshikda yozilgan — OYN
-1269. [Q] Yopiq vaqtda eshik qulf, ichkarida chiroq o'chiq — OYN
+1269. [Q] Yopiq vaqtda eshik qulf, ichkarida chiroq o'chiq — OYN (qisman)
 1270. [Q] Har to'lovdan keyin chek telefonga (bor joylarda) — hammasida tekshirish — OYN (qisman)
-1271. [K] DXM: Shayxontohurdagi real joyga ko'chirilgan va eshigi real binoda — OYN
+1271. [K] DXM: Shayxontohurdagi real joyga ko'chirilgan va eshigi real binoda — OYN (bajarildi)
 1272. [K] DXM: ichkari rasmlari 1-10 baho (8 dan past bo'lsa tuzatish) — OYN
-1273. [K] SIM do'koni: Shayxontohurdagi real joyga ko'chirilgan va eshigi real binoda — OYN
+1273. [K] SIM do'koni: Shayxontohurdagi real joyga ko'chirilgan va eshigi real binoda — OYN (bajarildi)
 1274. [K] SIM do'koni: ichkari rasmlari 1-10 baho (8 dan past bo'lsa tuzatish) — OYN
-1275. [K] Avtomaktab: Shayxontohurdagi real joyga ko'chirilgan va eshigi real binoda — OYN
+1275. [K] Avtomaktab: Shayxontohurdagi real joyga ko'chirilgan va eshigi real binoda — OYN (bajarildi)
 1276. [K] Avtomaktab: ichkari rasmlari 1-10 baho (8 dan past bo'lsa tuzatish) — OYN
-1277. [K] Choyxona Chinor: Shayxontohurdagi real joyga ko'chirilgan va eshigi real binoda — OYN
+1277. [K] Choyxona Chinor: Shayxontohurdagi real joyga ko'chirilgan va eshigi real binoda — OYN (bajarildi)
 1278. [K] Choyxona Chinor: ichkari rasmlari 1-10 baho (8 dan past bo'lsa tuzatish) — OYN
-1279. [K] Osh markazi: Shayxontohurdagi real joyga ko'chirilgan va eshigi real binoda — OYN
+1279. [K] Osh markazi: Shayxontohurdagi real joyga ko'chirilgan va eshigi real binoda — OYN (bajarildi)
 1280. [K] Osh markazi: ichkari rasmlari 1-10 baho (8 dan past bo'lsa tuzatish) — OYN
-1281. [K] Kabobxona: Shayxontohurdagi real joyga ko'chirilgan va eshigi real binoda — OYN
+1281. [K] Kabobxona: Shayxontohurdagi real joyga ko'chirilgan va eshigi real binoda — OYN (bajarildi)
 1282. [K] Kabobxona: ichkari rasmlari 1-10 baho (8 dan past bo'lsa tuzatish) — OYN
-1283. [K] Fast-fud: Shayxontohurdagi real joyga ko'chirilgan va eshigi real binoda — OYN
+1283. [K] Fast-fud: Shayxontohurdagi real joyga ko'chirilgan va eshigi real binoda — OYN (bajarildi)
 1284. [K] Fast-fud: ichkari rasmlari 1-10 baho (8 dan past bo'lsa tuzatish) — OYN
-1285. [K] Tandir somsa: Shayxontohurdagi real joyga ko'chirilgan va eshigi real binoda — OYN
+1285. [K] Tandir somsa: Shayxontohurdagi real joyga ko'chirilgan va eshigi real binoda — OYN (bajarildi)
 1286. [K] Tandir somsa: ichkari rasmlari 1-10 baho (8 dan past bo'lsa tuzatish) — OYN
 1287. [K] Pochta: Shayxontohurdagi real joyga ko'chirilgan va eshigi real binoda — OYN
 1288. [K] Pochta: ichkari rasmlari 1-10 baho (8 dan past bo'lsa tuzatish) — OYN
