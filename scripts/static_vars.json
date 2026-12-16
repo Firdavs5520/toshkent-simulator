@@ -126,6 +126,15 @@
   "_cache",
   "_mats"
  ],
+ "res://scripts/terrain.gd": [
+  "on",
+  "x0",
+  "z0",
+  "cell",
+  "nx",
+  "nz",
+  "hs"
+ ],
  "res://scripts/tree_kit.gd": [
   "_meshes",
   "_bark_mats",
