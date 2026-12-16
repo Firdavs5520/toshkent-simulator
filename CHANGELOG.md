@@ -1,5 +1,10 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.70 (2026-12-16)
+- "Faqat xarita" rejimi: Start bosilganda Shayxontohur faqat tayyor qatlamlar bilan ochiladi (1: yer va ariqlar, 2: yo'llar). Odamlar, mashinalar, syujet, binolar va boshqa tizimlar hozircha o'chiq (kodi saqlangan).
+- Erkin kamera: WASD bilan uchish, Space/C yuqori-past, Shift tez, sichqoncha g'ildiragi tezlik; F piyoda yurish va qaytadan uchishga o'tkazadi.
+- Bu rejimda o'yin tezroq yuklanadi: o'chiq tizimlar umuman tayyorlanmaydi.
+
 ## v0.9.69 (2026-12-16)
 - Kunduzi ko'chada velosipedchilar yo'l chetidan yuradi (yomg'ir va qorda chiqmaydi).
 - "Aloqa+" SIM do'koni boyidi: g'ilof va aksessuarlar devori, tik turgan telefonlar narxi bilan, tariflar ekrani va plakatlari, kirishda banner.

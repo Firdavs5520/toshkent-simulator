@@ -219,12 +219,28 @@ func _m(k: String) -> Object:
 
 
 ## Landmark izi ichidagi barcha OSM binolari (qismlar, ichki hovli binolari) yashiriladi.
+## Bino indekslari: faqat r ga tegadigan 256 m plitkalardagi binolar (butun shahar ro'yxatini 19x aylanmaslik uchun).
+func _blds_in(r: Rect2) -> Array:
+	var tiles: Dictionary = city.doc.get("tiles", {})
+	if tiles.is_empty():
+		return range(city.doc["buildings"].size())
+	var T: float = city.TILE
+	r = r.grow(64.0)   # bino plitkaga ustma-ustligi bilan yozilgan bo'lishi mumkin
+	var out: Array = []
+	for x in range(floori(r.position.x / T), floori(r.end.x / T) + 1):
+		for y in range(floori(r.position.y / T), floori(r.end.y / T) + 1):
+			var t = tiles.get("%d,%d" % [x, y])
+			if t != null:
+				out.append_array(t.get("b", []))
+	return out
+
 func _hide_inside(o: Array, margin: float) -> void:
 	var c := Vector2(float(o[0]), float(o[1]))
 	var ax := Vector2(cos(float(o[2])), sin(float(o[2])))
 	var ay := Vector2(-ax.y, ax.x)
 	var blds: Array = city.doc["buildings"]
-	for i in blds.size():
+	var rr := float(o[3]) + margin + 5.0
+	for i in _blds_in(Rect2(c - Vector2(rr, rr), Vector2(rr, rr) * 2.0)):
 		var q: Array = blds[i][6]
 		var d := Vector2(float(q[0]), float(q[1])) - c
 		if d.length() > float(o[3]) + margin + 5.0:
@@ -335,7 +351,7 @@ func _ground_quad(q: PackedVector2Array, y: float, mat: Material, nm: String, re
 
 func _clear_box(r: Rect2) -> void:
 	var blds: Array = city.doc["buildings"]
-	for i in blds.size():
+	for i in _blds_in(r):
 		var b: Array = blds[i]
 		var q: Array = b[6]
 		if b.size() > 7 and String(b[7]) != "":
