@@ -11,6 +11,7 @@ extends RefCounted
 ## 3. Kiyim ostidagi tana chizilmaydi (CUSTOM0.x): teri kiyimdan "teshib" chiqmaydi.
 
 const MALE := "res://assets/people/Regular_Male_FullBody.gltf"
+const FEMALE := "res://assets/people/Regular_Female_FullBody.gltf"
 
 ## Yuz surgichlari: [kalit, nom]. Qiymatlar -1..1.
 const FACE := [
@@ -25,7 +26,8 @@ const FACE := [
 ]
 
 const BROW_Y := 1.707          # qosh meshida bundan pasti kipriklar
-static var _base := {}            # tana massivlari, payvand guruhlari, suyak sinflari
+static var _base := {}            # oxirgi base() (fon quruvchilar uchun)
+static var _bases := {}           # "m"/"f" -> tana massivlari, payvand guruhlari, suyak sinflari
 static var _shells := {}          # uslub kaliti -> ArrayMesh
 static var _parts := {}           # "eyes"/"brows" -> ArrayMesh (blend shape bilan)
 
@@ -100,10 +102,69 @@ static func warp(p: Vector3, f: String) -> Vector3:
 # ---------------------------------------------------------------- tana bazasi
 
 ## Bo'yalgan tana massivlari (Humanoid._paint natijasi) va yordamchi ma'lumotlar.
-static func base(body_mesh: Mesh, sk: Skeleton3D, skin: Skin) -> Dictionary:
-	if not _base.is_empty():
+# ---------------------------------------------------------------- ayol tanasi
+# Barcha maydon/shakl/yuz formulalari erkak tanasi o'lchamlarida yozilgan. Ayol tanasi shu "erkak
+# fazosi"ga silliq akslantiriladi (to_m), o'sha yerda quriladi va natija qaytariladi (from_m).
+# Balandlik: tayanch nuqtalar bo'yicha bo'lakli chiziq (oyoq, tizza, son, ko'krak, yelka, bo'yin, bosh, ko'z, tepa).
+const FY := [[0.0, 0.0], [0.0707, 0.0865], [0.5347, 0.5424], [0.9441, 0.9712], [1.2906, 1.3109], [1.4181, 1.4555],
+	[1.4849, 1.5205], [1.5496, 1.5998], [1.656, 1.6986], [1.7664, 1.8101], [2.5, 2.544]]
+
+static func _pl(y: float, a: int, b: int) -> float:
+	if y <= FY[0][a]:
+		return y - FY[0][a] + FY[0][b]
+	for i in range(1, FY.size()):
+		if y <= FY[i][a]:
+			var t: float = (y - FY[i - 1][a]) / (FY[i][a] - FY[i - 1][a])
+			return lerpf(FY[i - 1][b], FY[i][b], t)
+	return y - FY[-1][a] + FY[-1][b]
+
+# x: oyoqlar torroq (son 0.1114 -> 0.0906), qo'llar yelkadan tashqariga suriladi (0.1516 -> 0.1919).
+static func _gx(ax: float, yf: float) -> float:
+	var k := lerpf(0.0906 / 0.1114, 1.0, smoothstep(0.86, 1.0, yf))
+	# bosh qismida faqat balandlik siljiydi: yuz shakllari (delta) o'zgarmay qo'llanadi
+	return ax * k + 0.0403 * smoothstep(0.05, 0.22, ax) * smoothstep(1.18, 1.36, yf) * (1.0 - smoothstep(1.48, 1.56, yf))
+
+## z: ayol yuzi biroz orqaroq, qo'l o'qi oldinroq (yelka suyagi z -0.0543 -> -0.0654).
+static func _dz(axf: float, yf: float) -> float:
+	return 0.007 * smoothstep(1.50, 1.56, yf) - 0.0111 * smoothstep(0.08, 0.2, axf) * smoothstep(1.18, 1.36, yf) * (1.0 - smoothstep(1.48, 1.56, yf))
+
+static func to_m(p: Vector3) -> Vector3:
+	return Vector3(signf(p.x) * _gx(absf(p.x), p.y), _pl(p.y, 0, 1), p.z + _dz(absf(p.x), p.y))
+
+static func from_m(q: Vector3) -> Vector3:
+	var yf := _pl(q.y, 1, 0)
+	var t := absf(q.x)
+	var lo := 0.0
+	var hi := t * 1.3 + 0.01
+	for i in 22:   # _gx ax bo'yicha o'suvchi: ikkiga bo'lib topamiz
+		var mid := (lo + hi) * 0.5
+		if _gx(mid, yf) < t:
+			lo = mid
+		else:
+			hi = mid
+	var axf := (lo + hi) * 0.5
+	return Vector3(signf(q.x) * axf, yf, q.z - _dz(axf, yf))
+
+static func _map(v: PackedVector3Array, back: bool) -> PackedVector3Array:
+	var o := PackedVector3Array()
+	o.resize(v.size())
+	for i in v.size():
+		o[i] = from_m(v[i]) if back else to_m(v[i])
+	return o
+
+## Kesh kaliti: ayol qismlari alohida.
+static func _k(B: Dictionary, s: String) -> String:
+	return ("f:" + s) if B.get("fem", false) else s
+
+static func base(body_mesh: Mesh, sk: Skeleton3D, skin: Skin, fem := false) -> Dictionary:
+	var bk := "f" if fem else "m"
+	if _bases.has(bk):
+		_base = _bases[bk]
 		return _base
 	var arr: Array = body_mesh.surface_get_arrays(0)
+	if fem:
+		arr = arr.duplicate()
+		arr[Mesh.ARRAY_VERTEX] = _map(arr[Mesh.ARRAY_VERTEX], false)
 	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 	var n := v.size()
 	var bones: PackedInt32Array = arr[Mesh.ARRAY_BONES]
@@ -122,6 +183,9 @@ static func base(body_mesh: Mesh, sk: Skeleton3D, skin: Skin) -> Dictionary:
 	arm_s.resize(n)
 	var sh := sk.get_bone_global_rest(sk.find_bone("upperarm_l")).origin
 	var wr := sk.get_bone_global_rest(sk.find_bone("hand_l")).origin
+	if fem:
+		sh = to_m(sh)
+		wr = to_m(wr)
 	for i in n:
 		var best := 0
 		var bw := -1.0
@@ -178,7 +242,8 @@ static func base(body_mesh: Mesh, sk: Skeleton3D, skin: Skin) -> Dictionary:
 		gn[grp[i]] += nr[i]
 	for g in gn.size():
 		gn[g] = gn[g].normalized()
-	_base = {"arr": arr, "n": n, "per": per, "cls": cls, "arm_s": arm_s, "grp": grp, "gpos": gpos, "adj": adj, "gn": gn}
+	_base = {"arr": arr, "n": n, "per": per, "cls": cls, "arm_s": arm_s, "grp": grp, "gpos": gpos, "adj": adj, "gn": gn, "fem": fem}
+	_bases[bk] = _base
 	return _base
 
 # ---------------------------------------------------------------- kiyim, soch, soqol maydonlari
@@ -220,7 +285,74 @@ const HAIR := {
 	"oldinga": {"top": 0.016, "side": 0.007, "back": 0.007, "line": 0.0, "fwd": 1.0},
 	"jingalak_kalta": {"top": 0.012, "side": 0.008, "back": 0.008, "line": 0.002, "curl": 1.0},
 	"tolqin": {"top": 0.02, "side": 0.012, "back": 0.014, "line": 0.0, "wave": 1.0},
+	# qizlar: "drape" tutamlari yelkagacha va undan pastga tushadi (len), "tie" bog'lash nuqtasi
+	"kare": {"top": 0.014, "side": 0.012, "back": 0.012, "line": -0.002, "long": 1.0, "drape": 1.0, "len": 0.15},
+	"yelkagacha": {"top": 0.014, "side": 0.012, "back": 0.014, "line": -0.003, "long": 1.0, "drape": 1.0, "len": 0.25},
+	"uzun_tekis": {"top": 0.014, "side": 0.012, "back": 0.016, "line": -0.003, "long": 1.0, "drape": 1.0, "len": 0.40},
+	"uzun_jingalak": {"top": 0.02, "side": 0.018, "back": 0.02, "line": -0.002, "long": 1.0, "drape": 1.0, "len": 0.34, "curl": 1.0},
+	"ot_dumi": {"top": 0.007, "side": 0.005, "back": 0.006, "line": 0.0, "drape": 1.0, "len": 0.30, "tie": Vector3(0, 1.712, -0.112)},
+	"tugun": {"top": 0.007, "side": 0.005, "back": 0.006, "line": 0.0, "drape": 1.0, "len": 0.0, "tie": Vector3(0, 1.775, -0.085)},
 }
+
+## Uzun soch tutami markaz chizig'i: ildizdan og'irlik bilan pastga, bosh va yelkadan tashqarida.
+## Hammasi erkak fazosida (bosh markazi ~ (0, 1.69, -0.005)).
+static func _strand(p: Vector3, n: Vector3, spec: Dictionary, rng: RandomNumberGenerator, segs: int) -> PackedVector3Array:
+	var pts := PackedVector3Array()
+	var hc := Vector3(0, 1.69, -0.008)
+	var c := p + n * 0.002
+	pts.append(c)
+	var L: float = float(spec["len"]) * rng.randf_range(0.85, 1.1)
+	var tie = spec.get("tie", null)
+	var sx := signf(p.x) if absf(p.x) > 0.002 else (1.0 if rng.randf() < 0.5 else -1.0)
+	var dir := (n * 0.3 + Vector3(0, -0.4, -0.3)).normalized()
+	if p.z > -0.03:
+		dir = Vector3(sx * 0.8, -0.15, -0.55).normalized()   # oldingi soch o'rtadan ajralib, yuzni o'rab tushadi
+	var on_head := tie != null
+	var bun_a := rng.randf() * TAU
+	var total := 0.0
+	var budget := L + (((tie as Vector3) - p).length() if tie != null else 0.0) + (0.12 if tie != null and L == 0.0 else 0.0)
+	var step := maxf(budget / segs, 0.006)
+	for i in segs:
+		if on_head:
+			var to := (tie as Vector3) - c
+			if to.length() < step * 1.2:
+				c = tie
+				on_head = false
+				dir = Vector3(0, -0.6, -0.6).normalized()
+			else:
+				dir = to.normalized()
+				c += dir * step
+				var r := (c - hc).length()   # bosh sirtida qoladi
+				c = hc + (c - hc) / r * maxf(r, (p - hc).length())
+		elif tie != null and L == 0.0:
+			# tugun: bog'lash nuqtasi atrofida halqa
+			bun_a += 0.9
+			c = (tie as Vector3) + Vector3(cos(bun_a) * 0.032, sin(bun_a) * 0.028, -0.025 + sin(bun_a * 0.5) * 0.012)
+		else:
+			dir = (dir + Vector3(0, -0.35, -0.04)).normalized()
+			if spec.has("curl"):
+				dir = dir.rotated(Vector3.UP, sin(total * 70.0 + rng.randf()) * 0.5)
+			c += dir * step
+			# bosh, bo'yin va yelka/orqa tashqarisida
+			var r := (c - hc).length()
+			if c.y > 1.58 and r < 0.104:
+				c = hc + (c - hc) / maxf(r, 0.001) * 0.104
+			if c.z > -0.035 and c.y > 1.5 and c.y < 1.765 and absf(c.x) < 0.092:
+				c.x = sx * 0.092   # yuz ochiq qoladi
+			if c.y <= 1.6:
+				var ax := 0.07 if c.y > 1.5 else lerpf(0.07, 0.19, smoothstep(1.5, 1.42, c.y))
+				var az := 0.07 if c.y > 1.5 else lerpf(0.07, 0.13, smoothstep(1.5, 1.38, c.y))
+				var cz := -0.035
+				var e := Vector2(c.x / ax, (c.z - cz) / az)
+				if e.length() < 1.04:
+					e = e.normalized() * 1.04
+					c.x = e.x * ax
+					c.z = e.y * az + cz
+				if c.y < 1.55:
+					c.z = minf(c.z, cz - az * 0.6)   # yelkadan pastda orqaga yotadi
+			total += step
+		pts.append(c)
+	return pts
 const BEARD := {
 	"yoq": {},
 	"moylov": {"off": 0.004},
@@ -552,7 +684,7 @@ static func _shell(B: Dictionary, field: PackedFloat32Array, term: PackedByteArr
 	out_arr[Mesh.ARRAY_WEIGHTS] = WE
 	out_arr[Mesh.ARRAY_CUSTOM0] = C0
 	out_arr[Mesh.ARRAY_INDEX] = I
-	return _with_shapes(out_arr, per)
+	return _with_shapes(out_arr, per, true, false, B.get("fem", false))
 
 static func _smax(a: float, b: float, k: float) -> float:
 	return 0.5 * (a + b + sqrt((a - b) * (a - b) + k * k)) - 0.5 * k * 0.0
@@ -629,13 +761,17 @@ static func _shape(q: Vector3, p0: Vector3, c: int, mode: String, spec: Dictiona
 
 ## Massivga yuz blend shape'larini qo'shib ArrayMesh qaytaradi.
 ## brows: qosh meshi (qosh qalinligi faqat unga ta'sir qiladi: tasma o'rta chizig'idan cho'ziladi).
-static func _with_shapes(a: Array, per: int, shapes := true, brows := false) -> ArrayMesh:
+## fem: massiv erkak fazosida; shakllar shu yerda hisoblanadi, uchlar ayol tanasiga qaytariladi.
+## shortcut: fem da normallar qayta akslantirilmaydi (siljish kichik), yorug'lik xato ko'rinsa Yakobian bilan aylantirish.
+static func _with_shapes(a: Array, per: int, shapes := true, brows := false, fem := false) -> ArrayMesh:
 	var am := ArrayMesh.new()
 	var fmt := 0
 	if a[Mesh.ARRAY_CUSTOM0] != null:
 		fmt = Mesh.ARRAY_FORMAT_CUSTOM0 | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 	if per == 8:
 		fmt |= Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
+	# ayol: asos bir marta qaytariladi; boshda akslantirish deyarli siljish, deltalar o'zicha qo'shiladi
+	var pf: PackedVector3Array = _map(a[Mesh.ARRAY_VERTEX], true) if fem else a[Mesh.ARRAY_VERTEX]
 	var bs := []
 	if shapes:
 		# NORMALIZED + asl normallar: RELATIVE'dagi nol normal-delta siqilgan (octahedral)
@@ -677,18 +813,21 @@ static func _with_shapes(a: Array, per: int, shapes := true, brows := false) -> 
 					else:
 						q[i] = warp(p, f[0]) if p.y > 1.5 else Vector3.ZERO
 				for i in pv.size():
-					q[i] += pv[i]
+					q[i] += pf[i]
 				sa[Mesh.ARRAY_VERTEX] = q
 				sa[Mesh.ARRAY_NORMAL] = a[Mesh.ARRAY_NORMAL]
 				if a[Mesh.ARRAY_TANGENT] != null:
 					sa[Mesh.ARRAY_TANGENT] = a[Mesh.ARRAY_TANGENT]
 				bs.append(sa)
+	if fem:
+		a = a.duplicate()
+		a[Mesh.ARRAY_VERTEX] = pf
 	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, bs, {}, fmt)
 	return am
 
 ## Kiyim/soch qobig'i keshdan yoki yangidan. kind: "top"/"bot"/"shoe"/"hair"/"beard", style: uslub.
 static func shell(B: Dictionary, kind: String, style: String) -> ArrayMesh:
-	var key := kind + ":" + style
+	var key := _k(B, kind + ":" + style)
 	var hit := _cget(_shells, key)
 	if not hit.is_empty():
 		return hit[0]
@@ -708,6 +847,11 @@ static func shell(B: Dictionary, kind: String, style: String) -> ArrayMesh:
 	match kind:
 		"top":
 			spec = TOPS.get(style, TOPS["futbolka"])
+			if B.get("fem", false):
+				# qiz qo'li ingichka: yeng trubasi kichikroq (aks holda keng yeng qanotdek yassilanadi)
+				spec = spec.duplicate()
+				spec["r_arm"] = float(spec["r_arm"]) * 0.9
+				spec["r_cuff"] = float(spec["r_cuff"]) * 0.9
 			smooth = spec["smooth"]
 			var nk: String = spec["neck"]
 			if nk == "collar" or nk == "collar_v":
@@ -792,25 +936,28 @@ static func cover(B: Dictionary, top: String, bot: String, shoe: String) -> Pack
 
 ## Tana: yuz blend shape'lari va qoplanish bilan alohida nusxa (kiyim to'plami bo'yicha kesh).
 static func body(B: Dictionary, top: String, bot: String, shoe: String) -> ArrayMesh:
-	var key := "body:%s:%s:%s" % [top, bot, shoe]
+	var key := _k(B, "body:%s:%s:%s" % [top, bot, shoe])
 	var hit := _cget(_shells, key)
 	if not hit.is_empty():
 		return hit[0]
 	var a: Array = (B["arr"] as Array).duplicate()
 	a[Mesh.ARRAY_CUSTOM0] = cover(B, top, bot, shoe)
-	var m := _with_shapes(a, int(B["per"]))
+	var m := _with_shapes(a, int(B["per"]), true, false, B.get("fem", false))
 	_cput(_shells, key, m)
 	return m
 
 ## Ko'z va qosh meshlariga ham shu yuz shakllari.
-static func part(name: String, src: Mesh) -> ArrayMesh:
-	if _parts.has(name):
-		return _parts[name]
+static func part(name: String, src: Mesh, fem := false) -> ArrayMesh:
+	var key := ("f:" + name) if fem else name
+	if _parts.has(key):
+		return _parts[key]
 	var a: Array = src.surface_get_arrays(0)
+	if fem:
+		a[Mesh.ARRAY_VERTEX] = _map(a[Mesh.ARRAY_VERTEX], false)
 	var per := (a[Mesh.ARRAY_BONES] as PackedInt32Array).size() / (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
-	var m := _with_shapes(a, per, true, name == "brows")
+	var m := _with_shapes(a, per, true, name == "brows", fem)
 	m.surface_set_material(0, src.surface_get_material(0))
-	_parts[name] = m
+	_parts[key] = m
 	return m
 
 static var _cards := {}
@@ -818,16 +965,19 @@ static var _cards := {}
 ## Siluetni buzadi (dubulg'a ko'rinishi yo'qoladi), tolalar shaderda (alpha scissor) chiziladi.
 ## Har tasma qobiq uchburchagining suyak og'irliklarini oladi, yuz blend shape lari ham qo'llanadi.
 static func cards(B: Dictionary, style: String) -> ArrayMesh:
-	var hit := _cget(_cards, style)
+	var ck := _k(B, style)
+	var hit := _cget(_cards, ck)
 	if not hit.is_empty():
 		return hit[0]
 	var spec: Dictionary = HAIR.get(style, {})
 	var sh := shell(B, "hair", style)
 	if sh == null or spec.is_empty():
-		_cput(_cards, style, null)
+		_cput(_cards, ck, null)
 		return null
 	var a := sh.surface_get_arrays(0)
 	var sv: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	if B.get("fem", false):
+		sv = _map(sv, false)    # qobiq ayol tanasiga qaytarilgan: tutamlar erkak fazosida quriladi
 	var sn: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
 	var sb: PackedInt32Array = a[Mesh.ARRAY_BONES]
 	var sw: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
@@ -890,7 +1040,7 @@ static func cards(B: Dictionary, style: String) -> ArrayMesh:
 			if not spec.has("long") and p.z > -0.01:
 				flow.y = maxf(flow.y, 0.15 if p.y < 1.765 else -0.05)   # chakka/old soch peshonaga tushmaydi
 				flow = flow.normalized()
-			if spec.has("long") and absf(p.x) > 0.055 and p.z > -0.03 and p.y < 1.74:
+			if spec.has("long") and not spec.has("drape") and absf(p.x) > 0.055 and p.z > -0.03 and p.y < 1.74:
 				continue   # quloq oldida uzun tutam osilib qolmasin
 			if style == "kalta" or style == "harbiy":
 				L *= 0.45
@@ -898,6 +1048,30 @@ static func cards(B: Dictionary, style: String) -> ArrayMesh:
 				flow = flow.lerp(Vector3(0, -1, 0), smoothstep(1.78, 1.68, p.y) * 0.8).normalized()
 			if spec.has("curl"):
 				flow = flow.rotated(n, rng.randf_range(-1.6, 1.6))
+			if spec.has("drape"):
+				var segs := 12 if float(spec["len"]) > 0.2 or spec.has("tie") else 7
+				var pts := _strand(p, n, spec, rng, segs)
+				var wd2 := rng.randf_range(0.012, 0.02) * (1.3 if spec.has("curl") else 1.0)
+				var seed2 := rng.randf()
+				var bi2 := idx[t + (0 if u + w < 0.34 else (1 if u > w else 2))]
+				var base2 := V.size()
+				for s in pts.size():
+					var f := float(s) / (pts.size() - 1)
+					var tg := (pts[mini(s + 1, pts.size() - 1)] - pts[maxi(s - 1, 0)]).normalized()
+					var out := (pts[s] - Vector3(0, 1.62, -0.02)).normalized()
+					var sd := tg.cross(out).normalized() * wd2 * (1.0 - 0.4 * f)
+					for side in [-0.5, 0.5]:
+						V.append(pts[s] + sd * side * 2.0)
+						N.append(out)
+						UV.append(Vector2(side + 0.5, f))
+						C.append_array([p.x, p.y, p.z, seed2])
+						for o in per:
+							BO.append(sb[bi2 * per + o])
+							W.append(sw[bi2 * per + o])
+				for s in pts.size() - 1:
+					var r := base2 + s * 2
+					I.append_array([r, r + 1, r + 2, r + 1, r + 3, r + 2])
+				continue
 			var d := (flow - n * flow.dot(n))
 			if d.length() < 0.01:
 				d = n.cross(Vector3.RIGHT)
@@ -925,7 +1099,7 @@ static func cards(B: Dictionary, style: String) -> ArrayMesh:
 				var r := base + s * 2
 				I.append_array([r, r + 1, r + 2, r + 1, r + 3, r + 2])
 	if V.is_empty():
-		_cput(_cards, style, null)
+		_cput(_cards, ck, null)
 		return null
 	var o := []
 	o.resize(Mesh.ARRAY_MAX)
@@ -936,8 +1110,8 @@ static func cards(B: Dictionary, style: String) -> ArrayMesh:
 	o[Mesh.ARRAY_BONES] = BO
 	o[Mesh.ARRAY_WEIGHTS] = W
 	o[Mesh.ARRAY_INDEX] = I
-	var m := _with_shapes(o, per)
-	_cput(_cards, style, m)
+	var m := _with_shapes(o, per, true, false, B.get("fem", false))
+	_cput(_cards, ck, m)
 	return m
 
 # Kesh fon ipi (warm_hair) bilan bo'lishiladi: o'qish/yozish qulf ostida.
@@ -955,12 +1129,27 @@ static func _cput(d: Dictionary, k: String, v) -> void:
 	d[k] = v
 	_mx.unlock()
 
+## Jins bo'yicha tana bazasi (yo'q bo'lsa asl meshdan quradi, ~30 ms, asosiy ipda).
+static func base_for(fem: bool) -> Dictionary:
+	if _bases.has("f" if fem else "m"):
+		return _bases["f" if fem else "m"]
+	var inst: Node = (load(FEMALE if fem else MALE) as PackedScene).instantiate()
+	var sk: Skeleton3D = inst.get_node("Armature/Skeleton3D")
+	var B := {}
+	for c in sk.get_children():
+		if c is MeshInstance3D and String(c.name).contains("Regular"):
+			var keep := _base
+			B = base((c as MeshInstance3D).mesh, sk, (c as MeshInstance3D).skin, fem)
+			_base = keep if not keep.is_empty() else B
+	inst.free()
+	return B
+
 ## Barcha turmaklarni (qobiq + tutamlar) fon ipida oldindan quradi: tanlashda qotish bo'lmaydi.
-## base() avval asosiy ipda chaqirilgan bo'lishi kerak.
-static func warm_hair(styles: Array) -> void:
-	if _base.is_empty() or warming():
+## Asosiy ipdan chaqiriladi.
+static func warm_hair(styles: Array, fem := false) -> void:
+	if warming():
 		return
-	var B := _base
+	var B := base_for(fem)
 	var job := func() -> void:
 		for st in styles:
 			cards(B, String(st))
@@ -976,18 +1165,20 @@ static func warming() -> bool:
 	_warm = -1
 	return false
 
-## Turmak keshda tayyormi.
-static func hair_ready(style: String) -> bool:
-	var ok := not _cget(_cards, style).is_empty()
-	if ok and _req.has(style):
-		WorkerThreadPool.wait_for_task_completion(_req[style])
-		_req.erase(style)
+## Turmak keshda tayyormi (shu jins uchun).
+static func hair_ready(style: String, fem := false) -> bool:
+	var key := ("f:" + style) if fem else style
+	var ok := not _cget(_cards, key).is_empty()
+	if ok and _req.has(key):
+		WorkerThreadPool.wait_for_task_completion(_req[key])
+		_req.erase(key)
 	return ok
 
 static var _req := {}
 ## Tanlangan turmakni navbatsiz alohida fon vazifasida quradi (asosiy ipdan chaqiriladi).
-static func request_hair(style: String) -> void:
-	if _base.is_empty() or _req.has(style) or hair_ready(style):
+static func request_hair(style: String, fem := false) -> void:
+	var key := ("f:" + style) if fem else style
+	if _req.has(key) or hair_ready(style, fem):
 		return
-	var B := _base
-	_req[style] = WorkerThreadPool.add_task(func() -> void: cards(B, style), true, "hero_hair_pick")
+	var B := base_for(fem)
+	_req[key] = WorkerThreadPool.add_task(func() -> void: cards(B, style), true, "hero_hair_pick")

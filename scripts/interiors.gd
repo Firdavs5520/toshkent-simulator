@@ -1331,7 +1331,7 @@ func open_form() -> void:
 	# Ko'zgu da kiritilgan ism, sana va joy anketaga o'tadi (o'yinchi tekshiradi va tasdiqlaydi)
 	var hh: Dictionary = main.state.hero
 	if not dx.has("form") and not hh.is_empty():
-		f = {"fam": hh["fam"], "ism": hh["ism"], "ota": hh["ota"], "day": hh["day"], "mon": hh["mon"], "year": hh["year"], "sex": 0,
+		f = {"fam": hh["fam"], "ism": hh["ism"], "ota": hh["ota"], "day": hh["day"], "mon": hh["mon"], "year": hh["year"], "sex": int(hh.get("sex", 0)),
 			"place": clampi(int(hh["place"]), 0, BIRTH_PLACES.size() - 1)}
 	var vb := _open_panel("Ariza-anketa · Biometrik pasport", 640, 640)
 	_at_counter(_win_x(2) + 0.7)

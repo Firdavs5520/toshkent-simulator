@@ -61,7 +61,6 @@ func _ready() -> void:
 	svc.add_child(vp)
 	_room()
 	_build_model()
-	HeroMesh.warm_hair(Hero.HAIRS.map(func(a): return a[0]))
 	var sh := Glass.shade(Vector2(1, 0), 0.62, 0.0, 0.42)
 	sh.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	sh.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -118,6 +117,7 @@ func _room() -> void:
 	rug.material_override = _mat(RUG_SH)
 	world.add_child(rug)
 	# yorug'lik: iliq asosiy (soyali), sovuq orqa qirra, yumshoq to'ldiruvchi
+	_env = env
 	var key := DirectionalLight3D.new()
 	key.rotation_degrees = Vector3(-38, 28, 0)
 	key.light_color = Color(1.0, 0.9, 0.78)
@@ -146,9 +146,41 @@ func _room() -> void:
 	lamp.light_energy = 1.2
 	lamp.omni_range = 3.2
 	world.add_child(lamp)
+	_lights = [key, rim, fill, lamp]
 	cam = Camera3D.new()
 	world.add_child(cam)
 	cam.current = true
+
+var _env: Environment
+var _lights: Array = []
+var light_mode := 0
+## Oldindan ko'rish yorug'i: [nom, fon, atrof, asosiy (rang, kuch, qiyalik), qirra, to'ldiruvchi, chiroq]
+const LIGHTS := [
+	["Studiya", Color(0.045, 0.05, 0.06), Color(0.62, 0.58, 0.55), 0.55, [Color(1.0, 0.9, 0.78), 1.35, -38.0], 0.3, 0.7, 1.2],
+	["Ko'cha, kunduz", Color(0.55, 0.68, 0.82), Color(0.62, 0.7, 0.82), 0.9, [Color(1.0, 0.96, 0.88), 2.1, -55.0], 0.5, 0.25, 0.0],
+	["Kechqurun", Color(0.32, 0.24, 0.22), Color(0.55, 0.45, 0.45), 0.45, [Color(1.0, 0.62, 0.36), 1.25, -12.0], 0.45, 0.35, 0.0],
+	["Tun, chiroq ostida", Color(0.02, 0.025, 0.04), Color(0.22, 0.26, 0.38), 0.35, [Color(0.55, 0.62, 0.85), 0.25, -40.0], 0.15, 0.0, 2.6],
+]
+
+## Qahramonni turli yorug'da ko'rish (studiya, kunduzgi ko'cha, kechqurun, tungi chiroq).
+func _set_light(i: int) -> void:
+	light_mode = i
+	var L: Array = LIGHTS[i]
+	_env.background_color = L[1]
+	_env.ambient_light_color = L[2]
+	_env.ambient_light_energy = L[3]
+	var key: DirectionalLight3D = _lights[0]
+	key.light_color = L[4][0]
+	key.light_energy = L[4][1]
+	key.rotation_degrees.x = L[4][2]
+	(_lights[1] as Light3D).light_energy = L[5]
+	(_lights[2] as Light3D).light_energy = L[6]
+	var lamp: OmniLight3D = _lights[3]
+	lamp.light_energy = L[7]
+	# tunda: ko'cha chirog'i (natriy, sariq) tepadan
+	lamp.light_color = Color(1.0, 0.68, 0.34) if i == 3 else Color(1.0, 0.72, 0.42)
+	lamp.position = Vector3(0.6, 3.0, 0.9) if i == 3 else Vector3(1.4, 2.4, -1.7)
+	lamp.omni_range = 5.5 if i == 3 else 3.2
 
 func _mat(code: String) -> ShaderMaterial:
 	var s := Shader.new()
@@ -223,15 +255,16 @@ func _build_model() -> void:
 	var ap: AnimationPlayer = model.get_meta("ap", null)
 	if ap and ap.has_animation("Idle"):
 		ap.play("Idle")
+	HeroMesh.warm_hair(Hero.hairs(h).map(func(a): return a[0]), int(h["sex"]) == 1)   # jins almashsa: shu jins turmaklari
 
 func _process(dt: float) -> void:
 	if _rebuild_at >= 0.0 and Time.get_ticks_msec() / 1000.0 >= _rebuild_at:
 		# turmak fon ipida qurilayotgan bo'lsa, kutamiz (asosiy ipda qayta qurib qotmaslik uchun)
-		if HeroMesh.hair_ready(String(h["hair"])):
+		if HeroMesh.hair_ready(String(h["hair"]), int(h["sex"]) == 1):
 			_rebuild_at = -1.0
 			_build_model()
 		else:
-			HeroMesh.request_hair(String(h["hair"]))
+			HeroMesh.request_hair(String(h["hair"]), int(h["sex"]) == 1)
 	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
 		yaw_t -= dt * 1.8
 	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
@@ -444,6 +477,9 @@ func _changed(rebuild: bool) -> void:
 # ---------------------------------------------------------------- sahifalar
 
 func _p_presets() -> void:
+	_choice("Jins", ["Yigit", "Qiz"], int(h.get("sex", 0)), func(i): Hero.set_sex(h, i); _changed(true); _set_tab(tab))
+	_choice("Ovoz", _names(Hero.VOICES), int(h.get("voice", 0)), func(i): h["voice"] = i; _changed(false))
+	_choice("Yorug'lik", LIGHTS.map(func(a): return a[0]), light_mode, func(i): _set_light(i))
 	_head("Tayyor obrazlar")
 	for i in Hero.PRESETS.size():
 		var it := Glass.Item.new("user", Hero.PRESETS[i][0])
@@ -469,10 +505,12 @@ func _p_face() -> void:
 			_slider(HeroMesh.FACE[fi][1], float(h["face"].get(key, 0.0)), func(v): h["face"][key] = v; _changed(false))
 
 func _p_hair() -> void:
-	_choice("Soch turmagi", _names(Hero.HAIRS), _idx(Hero.HAIRS, h["hair"]), func(i): h["hair"] = Hero.HAIRS[i][0]; _changed(true))
+	var hs := Hero.hairs(h)
+	_choice("Soch turmagi", _names(hs), _idx(hs, h["hair"]), func(i): h["hair"] = hs[i][0]; _changed(true))
 	_swatches("Soch rangi", Hero.HAIR_COLS.map(func(a): return a[1]), int(h["hair_col"]), func(i): h["hair_col"] = i; _changed(false))
-	_choice("Soqol", _names(Hero.BEARDS), _idx(Hero.BEARDS, h["beard"]), func(i): h["beard"] = Hero.BEARDS[i][0]; _changed(true))
-	_slider("Qirilgan soqol izi", float(h["stubble"]), func(v): h["stubble"] = v; _changed(false), 0.0, 1.0)
+	if int(h.get("sex", 0)) == 0:
+		_choice("Soqol", _names(Hero.BEARDS), _idx(Hero.BEARDS, h["beard"]), func(i): h["beard"] = Hero.BEARDS[i][0]; _changed(true))
+		_slider("Qirilgan soqol izi", float(h["stubble"]), func(v): h["stubble"] = v; _changed(false), 0.0, 1.0)
 
 func _p_skin() -> void:
 	_swatches("Teri rangi", Hero.SKINS, int(h["skin"]), func(i): h["skin"] = i; _changed(false))
