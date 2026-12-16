@@ -126,6 +126,7 @@ func add_money(sum: int, text: String) -> void:
 		bank_log.pop_back()
 
 func message(from: String, text: String) -> void:
+	text = preload("res://scripts/lang.gd").g(text)
 	messages.push_front({"from": from, "text": text})
 	if messages.size() > 40:
 		messages.pop_back()

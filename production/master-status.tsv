@@ -216,3 +216,33 @@
 1036	bajarildi	PR 101 car_damage (test_car_damage Kobra)
 1096	qisman	autotest: fara, ezik, oyna yorig'i; bamper/eshik yo'q
 2014	qisman	PR 101: texko'rik, OSAGO, KASKO telefondagi hujjatlarda; texpasport yo'q
+118	bajarildi	PR yollar-10: chorraha va ko'cha asfalti bir xil yoshga silliq o'tadi, chorraha o'rtasidagi dog'lar yumshatildi
+924	bajarildi	v0.9.24+v0.9.63: o'ngda turish (O_Eskalator), chapdan shoshgan yigit o'tadi
+930	bajarildi	v0.9.24: G'afur G'ulom -> Chorsu, --metrotest o'tadi
+933	qisman	v0.9.24: vagonda yo'lovchilar va keksa; turlari hali kam
+935	qisman	v0.9.24: ustunlar, qandillar, naqshli devor; marmar oddiy
+940	bajarildi	--metrotest: kirish, to'lov, eskalator, poyezd, chiqish, softlock yo'q
+945	bajarildi	v0.9.24: bekat nomi devorda
+950	qisman	v0.9.24: yigit keksaga joy beradi (sahna); obro' bali yo'q
+1246	bajarildi	v0.9.6+v0.9.63: o'tirish, ofitsiant chaqirish, buyurtma, patnisda olib kelish, hisob
+1260	qisman	v0.9.64: nonvoy tandirda, xaridor non quchoqlab chiqadi; navbat va hid yo'q
+1261	qisman	v0.9.58: so'rida o'tirish anims; shaxmat yo'q
+1305	bajarildi	shayx_rooms SEEDS hovendi + place_entrances real fasadda
+1474	bajarildi	v0.9.57: avtobusda kelish -> Taxtapul
+1590	bajarildi	uyda kir yuvish (mashina/qo'lda) + v0.9.64 hovlida kir yoyish
+1886	qisman	v0.9.64: ertalab supuruvchi barg supuradi (hamma faslda)
+1240	bajarildi	v0.9.57+: SHXCHECK outside=[] (hamma joy play_rect ichida), place_entrances eshikni real fasadga qo'yadi
+1262	bajarildi	v0.9.57+: SHXCHECK outside=[] (hamma joy play_rect ichida), place_entrances eshikni real fasadga qo'yadi
+1271	bajarildi	v0.9.57+: SHXCHECK outside=[] (hamma joy play_rect ichida), place_entrances eshikni real fasadga qo'yadi
+1273	bajarildi	v0.9.57+: SHXCHECK outside=[] (hamma joy play_rect ichida), place_entrances eshikni real fasadga qo'yadi
+1275	bajarildi	v0.9.57+: SHXCHECK outside=[] (hamma joy play_rect ichida), place_entrances eshikni real fasadga qo'yadi
+1277	bajarildi	v0.9.57+: SHXCHECK outside=[] (hamma joy play_rect ichida), place_entrances eshikni real fasadga qo'yadi
+1279	bajarildi	v0.9.57+: SHXCHECK outside=[] (hamma joy play_rect ichida), place_entrances eshikni real fasadga qo'yadi
+1281	bajarildi	v0.9.57+: SHXCHECK outside=[] (hamma joy play_rect ichida), place_entrances eshikni real fasadga qo'yadi
+1283	bajarildi	v0.9.57+: SHXCHECK outside=[] (hamma joy play_rect ichida), place_entrances eshikni real fasadga qo'yadi
+1285	bajarildi	v0.9.57+: SHXCHECK outside=[] (hamma joy play_rect ichida), place_entrances eshikni real fasadga qo'yadi
+1249	bajarildi	v0.9.6+v0.9.63: kassa, raqam bilan chaqirish, kassir ovqatni qo'yadi
+1258	bajarildi	home_flat: oshxona, vannaxona (dush, yuz yuvish), yotoq, mehmonxona ishlaydi
+1244	qisman	v0.9.6: ID tekshiruvi, raqam tanlash, shartnoma; tarif tanlash yo'q
+1254	qisman	kiyinish xonasi bor; oyna va kiyib ko'rish oqimi to'liq emas
+1269	qisman	yopiq vaqtda kirib bo'lmaydi (kutish taklifi); ichki chiroq o'chishi yo'q

@@ -644,6 +644,7 @@ void fragment() {
 	float pud_out = 0.0;     // ko'lmak bo'ladigan past joy
 	float marks = 0.0;
 	float yellow = 0.0;
+	float endf = 1.0;     // 0 chorraha chegarasida .. 1 ko'cha ichida (118)
 	if (n > 0.5) {
 		bool lined = u2y >= 99.5;
 		float c = lined ? u2y - 100.0 : u2y;
@@ -660,6 +661,9 @@ void fragment() {
 		if (cls > 4.5 && cls < 5.5) age = sec_r * 0.45;          // prospekt: yangi qora asfalt
 		else if (cls > 3.5 && cls < 4.5) age = 0.35 + 0.65 * sec_r;
 		else if (cls > 1.5) age = 0.65 + 0.35 * sec_r;            // mahalla, tor ko'cha: eski
+		// chorraha chegarasida chok ko'rinmasin (118): uchlarda yosh chorrahaniki bilan bir xil (0.55) ga o'tadi
+		endf = smoothstep(3.0, 18.0, min(v, L - v));
+		age = mix(0.55, age, endf);
 		base *= mix(0.78, 1.12, age);
 		base = mix(base, base * vec3(1.0, 0.98, 0.94), age * 0.4);
 		float sf = fract(v / 55.0);
@@ -667,7 +671,7 @@ void fragment() {
 		base = mix(base, vec3(0.08), seam * 0.7);
 		// g'ildirak izlari: tosh ochilgan, och va silliq yo'laklar
 		float trk = smoothstep(0.11, 0.03, abs(lane - 0.27)) + smoothstep(0.11, 0.03, abs(lane - 0.73));
-		base = mix(base, base * 1.1 + 0.015, trk * (0.35 + 0.4 * age));
+		base = mix(base, base * 1.1 + 0.015, trk * (0.35 + 0.4 * age) * endf);
 		// yamoqlar: notekis chetli ta'mirlangan joylar (yangi qora asfalt), chetida bitum
 		float pn = nz(wp.xz * 0.21 + 5.0) * 0.7 + nz(wp.xz * 0.9 + 2.0) * 0.3;
 		float pz = step(0.62, nz(wp.xz * 0.017 + 9.0));
@@ -847,9 +851,14 @@ void fragment() {
 			}
 		}
 	}
+	if (n < 0.5 && (cls < 0.5 || (cls > 1.5 && cls < 5.5))) {
+		// chorraha: yo'l uchlari bilan bir xil yosh (0.55) va tus, aks holda chegarasida rang choki chiqadi (118)
+		base *= mix(0.78, 1.12, 0.55);
+		base = mix(base, base * vec3(1.0, 0.98, 0.94), 0.22);
+	}
 	// yoriqlar (faqat eski joylarda; mahalla va tor ko'chalarda hamma joyda)
 	float old_a = smoothstep(0.5, 0.7, nz(wp.xz * 0.011 + 7.0));
-	if (cls > 1.5 && cls < 3.5) old_a = max(old_a, 0.8);
+	if (cls > 1.5 && cls < 3.5) old_a = max(old_a, 0.8 * endf);
 	if (cls > 4.5 && cls < 5.5) old_a *= 0.3;
 	float cr = 1.0 - smoothstep(0.0, 0.018, abs(nz(wp.xz * 0.09) - 0.5));
 	base *= 1.0 - 0.3 * cr * old_a;
@@ -944,7 +953,7 @@ void fragment() {
 	}
 	if (n < 0.5 && cls > 3.5 && cls < 5.5) {
 		// katta chorraha o'rtasi: tormoz va moydan qoraygan, silliqlangan
-		base *= 1.0 - 0.2 * smoothstep(0.45, 0.8, vn(wp.xz / 2.5 + 4.0)) * (0.6 + 0.4 * nz(wp.xz * 0.4));
+		base *= 1.0 - 0.12 * smoothstep(0.45, 0.8, vn(wp.xz / 2.5 + 4.0)) * (0.6 + 0.4 * nz(wp.xz * 0.4));
 	}
 	// ko'lmak: quruqda loyqa och dog' (chekkasi qoraroq halqa), yomg'irda qorong'i oyna
 	float silt = pud_out * (1.0 - wet);
@@ -2349,9 +2358,14 @@ func _kit_mosque(kb, faces: PackedVector3Array, kind: int, obb: Array) -> bool:
 		return false
 	var c := Vector2(float(obb[0]), float(obb[1]))
 	var L := float(obb[3]); var W := float(obb[4])
-	if not HOUSE_KIT_AREA.has_point(c) or L < 11.0 or W < 8.0 or L > 34.0 or W > 28.0:
+	if not HOUSE_KIT_AREA.has_point(c) or L < 11.0 or W < 8.0 or L > 60.0 or W > 50.0:
 		return false
-	var s := clampf(minf(L / 16.0, W / 12.0), 0.75, 1.3)
+	# katta jome masjid (40 x 32 m) keng izlarga, qolganiga mahalla masjidi (16 x 12 m)
+	var jome: bool = L >= 30.0 and W >= 22.0 and kit.meshes.has("mh/jome")
+	if not jome and W > 28.0:
+		return false
+	var key := "mh/jome" if jome else "mh/masjid"
+	var s := clampf(minf(L / (40.0 if jome else 16.0), W / (32.0 if jome else 12.0)), 0.75, 1.3)
 	var x2 := Vector2(cos(float(obb[2])), sin(float(obb[2])))
 	var z2 := Vector2(-x2.y, x2.x)
 	var r: Dictionary = graph.nearest_road(c, 60.0, 0)
@@ -2359,11 +2373,41 @@ func _kit_mosque(kb, faces: PackedVector3Array, kind: int, obb: Array) -> bool:
 		x2 = -x2; z2 = -z2
 	var x3 := Vector3(x2.x, 0, x2.y)
 	kb.set_cell(c)
-	kb.put("mh/masjid", Transform3D(Basis(x3 * s, Vector3.UP * s, x3.cross(Vector3.UP) * s), Vector3(c.x, 0, c.y)), Color(1, 1, 1, 0))
+	kb.put(key, Transform3D(Basis(x3 * s, Vector3.UP * s, x3.cross(Vector3.UP) * s), Vector3(c.x, 0, c.y)), Color(1, 1, 1, 0))
 	var ang := atan2(x2.y, x2.x)
+	if jome:
+		faces.append_array(_box_faces(c + z2 * (-5.0 * s), ang, 28.0 * s, 18.0 * s, 9.0 * s))   # namozxona
+		faces.append_array(_box_faces(c + z2 * (5.25 * s), ang, 10.0 * s, 2.5 * s, 15.0 * s))   # peshtoq
+		for sx: float in [-17.6, 17.6]:
+			faces.append_array(_box_faces(c + (x2 * sx + z2 * 12.6) * s, ang, 2.8 * s, 2.8 * s, 30.0 * s))
+		faces.append_array(_box_faces(c + z2 * (13.3 * s), ang, 6.0 * s, 2.6 * s, 0.95 * s))   # hovuz
+		return true
 	faces.append_array(_box_faces(c + z2 * (-2.0 * s), ang, 10.0 * s, 7.0 * s, 6.5 * s))      # namozxona
 	faces.append_array(_box_faces(c + (x2 * 6.6 + z2 * 4.4) * s, ang, 2.0 * s, 2.0 * s, 16.0 * s))   # minora
 	faces.append_array(_box_faces(c + (x2 * -6.65 + z2 * -3.95) * s, ang, 2.5 * s, 3.9 * s, 3.0 * s))  # tahoratxona
+	return true
+
+
+## Bino o'rniga butun o'z modelimiz (hammom 354): _clinic_plan bino indeksini kalit bilan belgilaydi.
+## Model 16 x 12 m, +z = old (eng yaqin ko'cha tomoni), izga sig'adigan qilib masshtablanadi.
+var _kit_swap := {}
+
+func _kit_swapped(kb, faces: PackedVector3Array, bi: int, obb: Array) -> bool:
+	if kb == null or not _kit_swap.has(bi) or not kit.meshes.has(_kit_swap[bi]):
+		return false
+	var c := Vector2(float(obb[0]), float(obb[1]))
+	var s := clampf(minf(float(obb[3]) / 16.0, float(obb[4]) / 12.0), 0.7, 1.4)
+	var x2 := Vector2(cos(float(obb[2])), sin(float(obb[2])))
+	var z2 := Vector2(-x2.y, x2.x)
+	var r: Dictionary = graph.nearest_road(c, 60.0, 0)
+	if not r.is_empty() and ((r["point"] as Vector2) - c).dot(z2) < 0.0:
+		x2 = -x2; z2 = -z2
+	var x3 := Vector3(x2.x, 0, x2.y)
+	kb.set_cell(c)
+	kb.put(_kit_swap[bi], Transform3D(Basis(x3 * s, Vector3.UP * s, x3.cross(Vector3.UP) * s), Vector3(c.x, 0, c.y)), Color(1, 1, 1, 0))
+	var ang := atan2(x2.y, x2.x)
+	faces.append_array(_box_faces(c, ang, 15.2 * s, 11.2 * s, 4.0 * s))
+	faces.append_array(_box_faces(c + (x2 * 5.6 - z2 * 6.0) * s, ang, 1.2 * s, 1.2 * s, 9.5 * s))   # mo'ri
 	return true
 
 
@@ -2392,7 +2436,7 @@ func _tile_buildings(node: Node3D, list: Array) -> void:
 		var obb: Array = b[6]
 		if h >= 4.0 and minf(float(obb[3]), float(obb[4])) >= 5.0 and _rectness(poly, obb) > 0.85:
 			_occ_box(occ_v, occ_i, obb, h * 0.92)
-		if _kit_mosque(kb, faces, kind, obb):
+		if _kit_mosque(kb, faces, kind, obb) or _kit_swapped(kb, faces, int(bi), obb):
 			continue
 		if _kit_house(kb, faces, kind, int(b[3]), h, poly, obb, seed_v):
 			continue
@@ -3991,7 +4035,8 @@ func _at_campus_gate(p: Vector2) -> bool:
 
 
 ## POI ga yaqin binoning ko'cha tomondagi fasadi: [markaz, fasad bo'ylab o'q, tashqi normal, atrofdagi obblar] yoki [].
-func _facade_spot(pp: Vector2, rad: float, hmin: float, hmax: float, lmin: float, lmax: float, used: Dictionary) -> Array:
+## POI ga eng yaqin mos bino: [bi, obb, atrofdagi obblar] yoki [].
+func _near_bldg(pp: Vector2, rad: float, hmin: float, hmax: float, lmin: float, lmax: float, used: Dictionary) -> Array:
 	var best: Array = []
 	var bd := rad
 	var obbs: Array = []
@@ -4003,10 +4048,19 @@ func _facade_spot(pp: Vector2, rad: float, hmin: float, hmax: float, lmin: float
 				obbs.append(o)
 				var dd := 0.0 if _in_obbs(pp, [o], 0.0) else pp.distance_to(Vector2(o[0], o[1]))
 				var L := maxf(float(o[3]), float(o[4])); var W := minf(float(o[3]), float(o[4]))
-				if dd < bd and float(b[2]) >= hmin and float(b[2]) <= hmax and L >= lmin and L <= lmax and W >= 7.0 and not used.has(bi):
+				if dd < bd and float(b[2]) >= hmin and float(b[2]) <= hmax and L >= lmin and L <= lmax and W >= 7.0 and not used.has(bi) and not _hidden_b.has(int(bi)):
 					bd = dd; best = [bi, o]
 	if best.is_empty():
 		return []
+	return [best[0], best[1], obbs]
+
+
+func _facade_spot(pp: Vector2, rad: float, hmin: float, hmax: float, lmin: float, lmax: float, used: Dictionary) -> Array:
+	var nb := _near_bldg(pp, rad, hmin, hmax, lmin, lmax, used)
+	if nb.is_empty():
+		return []
+	var best: Array = [nb[0], nb[1]]
+	var obbs: Array = nb[2]
 	var o: Array = best[1]
 	var c := Vector2(o[0], o[1])
 	var nr: Dictionary = graph.nearest_road(c, 80.0, 0)
@@ -4043,6 +4097,15 @@ func _clinic_plan() -> void:
 				continue
 			var state := nm.contains("поликлиник") or nm.contains("poliklinika") or nm.contains("oilaviy") or nm.contains("семейн") or nm.contains("рмо")
 			_campus_add("mh/clinic", f[0], f[1], 1.0, Color(0.15, 0.55, 0.32) if state else Color(0.16, 0.4, 0.75))
+		elif poi["kind"] == "bakery" and not nm.contains("kiosk") and not nm.contains("ряды"):
+			var f := _facade_spot(pp, 30.0, 2.5, 999.0, 6.0, 999.0, used)
+			if not f.is_empty():
+				_campus_add("mh/novvoy", f[0], f[1], 1.0, Color(1, 1, 1, 0))
+		elif poi["kind"] == "sauna" or nm.contains("hammom") or nm.contains("баня"):
+			var nb := _near_bldg(pp, 40.0, 2.5, 9.0, 9.0, 30.0, used)
+			if not nb.is_empty():
+				used[nb[0]] = true
+				_kit_swap[int(nb[0])] = "mh/hammom"
 		elif (poi["kind"] == "neighbourhood" and nm.contains("mahalla")) or (poi["kind"] == "community_centre" and nm.contains("махал")):
 			var f := _facade_spot(pp, 110.0, 2.5, 9.0, 9.0, 35.0, used)
 			if f.is_empty():
@@ -4119,7 +4182,7 @@ func _campus_add(key: String, c: Vector2, ax: Vector2, s: float, col: Color) -> 
 		_campus_spots[tk] = []
 	var t := Transform3D(Basis(Vector3(ax.x, 0, ax.y) * s, Vector3.UP, Vector3(-ax.y, 0, ax.x) * s), Vector3(c.x, 0, c.y))
 	_campus_spots[tk].append([key, t, col])
-	var r: float = {"mh/pitch": 18.0, "mh/veranda": 4.5, "mh/flag": 1.5, "mh/cgate": 5.0, "mh/clinic": 4.0, "mh/mfy": 4.0, "mh/choyxona": 8.5}.get(key, 3.0) * s
+	var r: float = {"mh/pitch": 18.0, "mh/veranda": 4.5, "mh/flag": 1.5, "mh/cgate": 5.0, "mh/clinic": 4.0, "mh/mfy": 4.0, "mh/choyxona": 8.5, "mh/novvoy": 3.0}.get(key, 3.0) * s
 	_tree_clear.append([c, r])
 
 
@@ -4149,6 +4212,10 @@ func _tile_campus(node: Node3D, k: String) -> void:
 					faces.append_array(_box_faces(c + x2 * sx, ang, 0.6, 0.6, 2.6))
 			elif it[0] == "mh/flag":
 				faces.append_array(_box_faces(c, ang, 1.4, 1.4, 0.4))
+			elif it[0] == "mh/novvoy":   # tandir + peshtaxta
+				var x2 := Vector2(t.basis.x.x, t.basis.x.z)
+				var z2 := Vector2(t.basis.z.x, t.basis.z.z)
+				faces.append_array(_box_faces(c + x2 * -0.25 + z2 * 0.75, ang, 4.4, 1.5, 1.2))
 			elif it[0] == "mh/choyxona":   # oshxona, orqa devor, so'rilar
 				var x2 := Vector2(t.basis.x.x, t.basis.x.z)
 				var z2 := Vector2(t.basis.z.x, t.basis.z.z)

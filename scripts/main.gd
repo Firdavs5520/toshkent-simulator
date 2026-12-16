@@ -3213,7 +3213,12 @@ func _street_shots() -> void:
 	free_cam = true
 	await get_tree().create_timer(2.0).timeout
 	street._t = 999.0
-	for kind in ["sweep", "kids", "stool", "courier"]:
+	var kinds: Array = ["sweep", "kids", "stool", "courier", "yard", "yard", "yard"]
+	if OS.get_environment("STREET_ONLY") != "":
+		kinds = Array(OS.get_environment("STREET_ONLY").split(","))
+	var shot_i := 0
+	for kind in kinds:
+		shot_i += 1
 		var sc: Dictionary = {}
 		for i in 12:
 			sc = await street._spawn(kind, foot.global_position)
@@ -3231,13 +3236,13 @@ func _street_shots() -> void:
 		var tgt := n.global_position
 		if kind == "kids":
 			tgt = (sc["kids"][0]["node"] as Node3D).global_position
-		var f := n.global_transform.basis.z if kind in ["sweep", "stool"] else Vector3(1, 0, 0)
+		var f := n.global_transform.basis.z if kind in ["sweep", "stool", "yard"] else Vector3(1, 0, 0)
 		if kind == "courier":
 			f = n.global_transform.basis.x
 		cam.global_position = tgt + f * 5.5 + Vector3(0, 1.7, 0)
 		cam.look_at(tgt + Vector3(0, 0.9, 0), Vector3.UP)
 		await get_tree().create_timer(0.4).timeout
-		await _shot("/tmp/street_%s.png" % kind)
+		await _shot("/tmp/street_%s_%d.png" % [kind, shot_i])
 		print("STREETSHOT ", kind, " OK ", tgt)
 		for ch in n.get_children():
 			if ch.has_meta("ap"):

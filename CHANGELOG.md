@@ -1,5 +1,13 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.64 (2026-12-16)
+- Mahallada kunduzi uy oldida ayollar kir yoyadi, ba'zilar arqonga osilgan gilamni qoqadi, chang ko'tariladi. Ertalab supuruvchi opa haqiqiy supurgi bilan supuradi.
+- Tandirxonada nonvoy tandir og'ziga non yopadi, xaridor issiq nonlarni quchoqlab chiqib ketadi.
+- Uyda: rakovinada yuz yuvish (biroz tetiklashtiradi), uyni supurgi bilan supurish.
+- Yo'llar: eski singan beton plitali trotuarlar, choklarida o't. Ariqlar faslga qarab: bahorda to'la, kuzda quruq va barg bilan, qishda muz.
+- Chorsu: go'sht rastasi endi ko'rinadi, yozuvlar xaridor tomondan o'qiladi.
+- Chorrahalarda asfalt choklari yo'qoldi. Odamlar faslga qarab kiyinadi: qishda telpak, maktab o'quvchilarida forma, keksalar qo'lida tasbeh.
+
 ## v0.9.63 (2026-12-16)
 - Metroda eskalatorda qo'lingiz tutqichda turadi, oldingizda 1-2 kishi ham tushadi yoki chiqadi.
 - Choyxona va oshxonalarda ofitsiant taomni patnisda olib keladi, oshxonada oshpaz pichoq bilan to'g'raydi. Fast-fud va somsaxonada kassir tayyor ovqatni peshtaxtaga qo'yadi.
