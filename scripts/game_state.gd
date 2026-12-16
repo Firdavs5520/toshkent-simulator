@@ -76,6 +76,7 @@ var bat_warned := false
 var phone_wall := 0              # fon rasmi (162)
 var phone_case := 0              # g'ilof rangi
 var skills := {"drive": 0.0, "stamina": 0.0, "trade": 0.0}   # ko'nikma tajribasi (69)
+var car_docs := {}               # mashina -> {"tex","osago","kasko","retry": amal qiladigan oxirgi kun} (1087, 1088)
 var tyres := {}                  # mashina -> "yozgi" / "qishki" / "eski" (1049, vulkanizatsiyada almashtiriladi)
 var parts := {}                  # mashina -> {"hl": singan faralar 0..2, "tl": orqa chiroqlar 0..2} (1077)
 var dirt := {}                   # mashina iflosligi 0..1, mashina indeksi bo'yicha (118)
@@ -137,7 +138,7 @@ static func path(s: int) -> String:
 	return "user://slot%d.cfg" % s
 
 ## Saqlanadigan kalitlar: yuklashda faqat shular o'rnatiladi (boshqa kalit yoki obyekt e'tiborsiz).
-const SAVE_KEYS := ["money", "passport", "sim", "phone_number", "licence", "owned", "car", "fuel", "health", "tuning", "hour", "day", "messages", "bank_log", "stats", "car_pos", "car_heading", "player_pos", "saved_at", "promos", "fines", "hunger", "energy", "plate", "price_k", "usd", "loan", "bills", "unpaid", "tax_due", "tax_late", "fine_day", "licence_back", "strikes", "sick", "daily", "dailies", "achievements", "rep", "last_login", "streak", "oil", "flat", "furniture", "pet", "impounded", "tut", "mission", "life_path", "collected", "districts_done", "secret_done", "battery", "phone_wall", "phone_case", "skills", "dirt", "mood", "weight", "hair_days", "beard_days", "clothes_dirt", "home_clean", "look", "properties", "business", "followers", "key_lost", "alarm", "gang_rep", "agent", "agent_info", "prison", "on_foot", "map_ver", "car_locked", "story_ver", "id_card", "hp", "fridge", "grades", "shift", "odo", "seen_dist", "hero", "parts", "tyres"]
+const SAVE_KEYS := ["money", "passport", "sim", "phone_number", "licence", "owned", "car", "fuel", "health", "tuning", "hour", "day", "messages", "bank_log", "stats", "car_pos", "car_heading", "player_pos", "saved_at", "promos", "fines", "hunger", "energy", "plate", "price_k", "usd", "loan", "bills", "unpaid", "tax_due", "tax_late", "fine_day", "licence_back", "strikes", "sick", "daily", "dailies", "achievements", "rep", "last_login", "streak", "oil", "flat", "furniture", "pet", "impounded", "tut", "mission", "life_path", "collected", "districts_done", "secret_done", "battery", "phone_wall", "phone_case", "skills", "dirt", "mood", "weight", "hair_days", "beard_days", "clothes_dirt", "home_clean", "look", "properties", "business", "followers", "key_lost", "alarm", "gang_rep", "agent", "agent_info", "prison", "on_foot", "map_ver", "car_locked", "story_ver", "id_card", "hp", "fridge", "grades", "shift", "odo", "seen_dist", "hero", "parts", "tyres", "car_docs"]
 
 func save(s := -1) -> void:
 	if s > 0:

@@ -6115,7 +6115,7 @@ func _inter_shots() -> void:
 	if pv:
 		settings.data["quality"] = 3
 		settings.apply()
-	for id in ["dxm", "sim", "school", "choyxona", "osh", "kabob", "fastfud", "somsa", "post", "hospital", "police", "kiyim", "sartarosh", "sport", "kino", "chorsu_ichi", "nonvoy", "guzar_choy", "tuning", "moyka"]:
+	for id in ["dxm", "sim", "school", "choyxona", "osh", "kabob", "fastfud", "somsa", "post", "hospital", "police", "kiyim", "sartarosh", "sport", "kino", "chorsu_ichi", "nonvoy", "guzar_choy", "tuning", "moyka", "texkorik"]:
 		if only != "" and not id in only.split(","):
 			continue
 		_place_on_foot(city.poi_nodes.get(id, Vector3.ZERO) + Vector3(2, 0.3, 0))
@@ -6125,7 +6125,7 @@ func _inter_shots() -> void:
 			_place_on_foot(en["door"] + nn * 4.2 + nn.cross(Vector3.UP) * 0.8 + Vector3(0, 0.3, 0))
 			foot.facing = atan2(-nn.x, -nn.z)
 			foot.rotation.y = foot.facing
-			if id in ["tuning", "moyka"]:   # mashina xizmati: o'z mashinasi eshik oldida bo'lishi kerak
+			if id in ["tuning", "moyka", "texkorik"]:   # mashina xizmati: o'z mashinasi eshik oldida bo'lishi kerak
 				car.reset_to(en["door"] + nn * 7.0, 0.0)
 		state.hour = 11.0
 		if pv:
@@ -6162,6 +6162,27 @@ func _inter_shots() -> void:
 			var h0: float = state.hour
 			await CP._repair(CP.repair_price())
 			print("CARPLACE repair hp=", state.health[state.car], " parts=", state.parts.get(state.car, {}), " hour ", h0, "->", state.hour, " msg=", state.messages[0]["from"])
+		if pv and id == "texkorik":
+			# ko'rik: avval singan fara bilan o'tmaydi, qayta tekshiruv bepul; keyin OSAGO + KASKO va KASKO bilan ta'mir ulushi
+			var CI = preload("res://scripts/car_inspect.gd")
+			state.licence = true
+			state.parts[state.car] = {"hl": 1}
+			var m0: int = int(state.money)
+			CI._tex_start()
+			await get_tree().create_timer(9.0).timeout
+			await _shot("/tmp/inter_texkorik_stend.png")
+			await get_tree().create_timer(9.0).timeout
+			print("CARPLACE tex1 paid=", m0 - int(state.money), " docs=", state.car_docs.get(state.car, {}), " msg=", state.messages[0]["text"])
+			state.parts.erase(state.car)
+			var m1: int = int(state.money)
+			CI._tex_start()
+			await get_tree().create_timer(18.5).timeout
+			await _shot("/tmp/inter_texkorik_tablo.png")
+			print("CARPLACE tex2 paid=", m1 - int(state.money), " valid=", CI.valid(state, "tex"), " msg=", state.messages[0]["text"])
+			for kind in ["osago", "kasko"]:
+				var dd: Dictionary = state.car_docs[state.car]
+				dd[kind] = int(state.day) + CI.DAYS
+			print("CARPLACE ins kasko=", CI.valid(state, "kasko"), " share=", CI.player_share(state, 1000000, false))
 		if pv and id == "moyka":
 			state.dirt[state.car] = 0.8
 			var CP2 = preload("res://scripts/car_places.gd")

@@ -57,6 +57,7 @@ const ROOMS := {
 	# mashina xizmati (car_places.gd, haydash threadi): OSM car_repair / car_wash joylarida
 	"tuning": {"t": "Avtoservis \"Usta Bahrom\"", "k": "car_place", "w": 14.0, "d": 16.0, "h": [8, 20], "slot": 20},
 	"moyka": {"t": "Avtomoyka \"Toza\"", "k": "car_place", "w": 10.0, "d": 14.0, "h": [7, 23], "slot": 21},
+	"texkorik": {"t": "Texnik ko'rik markazi \"Ishonch\"", "k": "car_place", "w": 16.0, "d": 18.0, "h": [8, 18], "slot": 22},
 }
 
 const MONTHS := ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"]
@@ -2902,6 +2903,7 @@ func place_entrances(force := false) -> void:
 	if obbs.is_empty():
 		return
 	ShayxRooms.seed_pois(main.city)
+	CarPlaces.seed_pois(main.city)
 	var pp: Vector3 = main.player_pos()
 	for id in ROOMS:
 		if id == "home" or entrances.has(id) or not main.city.real_pois.has(id):

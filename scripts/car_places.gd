@@ -7,6 +7,7 @@ extends RefCounted
 ## Ikkalasida ham mashina eshik oldida bo'lishi kerak (o'yinchi o'z mashinasida kelgan).
 ## Interiors.gd yordamchilari (_box, _cyl, _m, _spot, _npc, _say) bilan quriladi (ShayxRooms kabi).
 const CarFactory = preload("res://scripts/car_factory.gd")
+const CarInspect = preload("res://scripts/car_inspect.gd")
 
 static var I
 static var _car: Node3D          # ko'targich yoki moyka joyidagi mashina nusxasi
@@ -22,7 +23,29 @@ const DENT := 120000      # bitta botiqni tekislash va bo'yash
 const GLASS := 650000     # old oyna almashtirish
 
 static func has(id: String) -> bool:
-	return id in ["tuning", "moyka"]
+	return id in ["tuning", "moyka", "texkorik"]
+
+## Texko'rik markazi uchun OSM car_repair / car_parts / tyres joylaridan servisdan boshqa, uyga eng yaqin bittasi.
+static func seed_pois(city) -> void:
+	if not "real_pois" in city or city.real_pois.has("texkorik") or not city.real_pois.has("home") or city.graph == null:
+		return
+	var home: Vector2 = city.real_pois["home"]
+	var avoid: Vector2 = city.real_pois.get("tuning", Vector2(1e9, 1e9))
+	var best := Vector2.ZERO
+	var bd := INF
+	for pz in city.doc.get("pois", []):
+		if not pz["kind"] in ["car_repair", "car_parts", "tyres"]:
+			continue
+		var p := Vector2(pz["p"][0], pz["p"][1])
+		if p.distance_to(avoid) < 150.0 or (city.shx_only and not city.play_rect.grow(-60.0).has_point(p)):
+			continue
+		if p.distance_to(home) < bd:
+			bd = p.distance_to(home)
+			best = p
+	if bd < INF:
+		city.real_pois["texkorik"] = city.graph.nearest_road(best, 200.0, 1).get("point", best)
+		if "poi_nodes" in city:
+			city.poi_nodes["texkorik"] = Vector3(city.real_pois["texkorik"].x, 0, city.real_pois["texkorik"].y)
 
 static func build(it, id: String, w: float, d: float) -> void:
 	I = it
@@ -33,17 +56,22 @@ static func build(it, id: String, w: float, d: float) -> void:
 			_servis(w, d)
 		"moyka":
 			_moyka(w, d)
+		"texkorik":
+			_car_copy(CarInspect.build(I, w, d), PI)
 
 static func on_enter(it, id: String) -> void:
 	I = it
 	if not car_here():
-		I._say("Usta" if id == "tuning" else "Moykachi", "Assalomu alaykum! Mashinangiz qani? Darvoza oldiga olib keling, keyin ko'ramiz.")
+		I._say({"tuning": "Usta", "moyka": "Moykachi"}.get(id, "Qabulchi"), "Assalomu alaykum! Mashinangiz qani? Darvoza oldiga olib keling, keyin ko'ramiz."
+			+ (" Sug'urta stoli esa o'ng tomonda." if id == "texkorik" else ""))
 		return
 	match id:
 		"tuning":
 			I._say("Usta Bahrom", "Keling, aka! Mashinani ko'targichga qo'ydik. Nima bezovta qilyapti?")
 		"moyka":
 			I._say("Moykachi", "Assalomu alaykum! Kassada to'lang, hozir yarqiratib beramiz.")
+		"texkorik":
+			I._say("Qabulchi", "Assalomu alaykum! Texko'rik shu yerda, qabulda yoziling. Sug'urta: o'ng tomondagi stol.")
 
 ## O'yinchining o'z mashinasi eshik oldida (35 m ichida) turibdimi.
 static func car_here() -> bool:
@@ -179,7 +207,8 @@ static func _diagnose() -> void:
 		_raise(false)
 		return
 	I.main.story.ask([["Usta Bahrom", "Ko'rdim: " + ", ".join(bits) + "."],
-		["Usta Bahrom", "Hammasini tuzataman: %s so'm, bir yarim soat. Qilaymi?" % I.UI.fmt(price)]],
+		["Usta Bahrom", "Hammasini tuzataman: %s so'm, bir yarim soat. Qilaymi?" % I.UI.fmt(price)
+			+ (" KASKO bor: sug'urta 80%% ini to'laydi, sizdan %s." % I.UI.fmt(CarInspect.player_share(I.main.state, price, false)) if CarInspect.valid(I.main.state, "kasko") else "")]],
 		"Yo'q, keyin", "Ha, tuzating", func(i: int):
 			if i == 1:
 				_repair(price)
@@ -189,10 +218,11 @@ static func _diagnose() -> void:
 
 static func _repair(price: int) -> void:
 	var st = I.main.state
-	if int(st.money) < price:
-		I.main.hud.toast("Pul yetmaydi: %s so'm" % I.UI.fmt(price), Color(1, 0.5, 0.35))
+	if int(st.money) < CarInspect.player_share(st, price, false):
+		I.main.hud.toast("Pul yetmaydi: %s so'm" % I.UI.fmt(CarInspect.player_share(st, price, false)), Color(1, 0.5, 0.35))
 		_raise(false)
 		return
+	price = CarInspect.player_share(st, price)
 	st.add_money(-price, "Avtoservis: ta'mir")
 	_busy = true
 	I._say("Usta Bahrom", "Choy iching, kutish joyi bor. Tayyor bo'lsa SMS keladi.")
@@ -388,7 +418,7 @@ class CarPlacesShine:
 static func build_entrance(it, id: String, root: Node3D, night: bool) -> void:
 	I = it
 	var blue := id == "moyka"
-	var col := Color(0.08, 0.32, 0.62) if blue else Color(0.72, 0.16, 0.1)
+	var col: Color = {"moyka": Color(0.08, 0.32, 0.62), "texkorik": Color(0.08, 0.38, 0.3)}.get(id, Color(0.72, 0.16, 0.1))
 	var conc: Material = I._m(Color(0.7, 0.68, 0.64), 0.9)
 	var dark: Material = I._m(Color(0.16, 0.17, 0.19), 0.4, 0.7)
 	# beton ramka va ustun qirralari
@@ -420,7 +450,7 @@ static func build_entrance(it, id: String, root: Node3D, night: bool) -> void:
 	I._box(Vector3(0.14, 0.03, 0.05), Vector3(2.12, 1.0, 0.22), I._m(Color(0.85, 0.85, 0.86), 0.25, 0.9), false, root)
 	# peshlavha (ichidan yoritilgan)
 	I._box(Vector3(6.0, 0.8, 0.2), Vector3(0, 3.65, 0.22), I._m(col, 0.4, 0.2, "", 1.0, 0.7 if night else 0.15), false, root)
-	var t := "AVTOMOYKA \"TOZA\"" if blue else "AVTOSERVIS · VULKANIZATSIYA"
+	var t: String = {"moyka": "AVTOMOYKA \"TOZA\"", "texkorik": "TEXNIK KO'RIK · SUG'URTA"}.get(id, "AVTOSERVIS · VULKANIZATSIYA")
 	var lb = I._sign(t, Vector3(0, 3.65, 0.33), 64, Color.WHITE, 0.0, true, root)
 	lb.outline_size = 0
 	# ish vaqti
@@ -438,6 +468,11 @@ static func build_entrance(it, id: String, root: Node3D, night: bool) -> void:
 		I._box(Vector3(5.0, 0.01, 3.0), Vector3(-0.5, 0.012, 1.6), I._m(Color(0.12, 0.13, 0.15), 0.08, 0.2), false, root)
 		var reel = I._cyl(0.35, 0.12, Vector3(3.3, 1.1, 0.22), I._m(Color(0.1, 0.35, 0.15), 0.6), false, root, 0.35)
 		reel.rotation.x = PI / 2.0   # devorga osilgan shlang g'altagi
+	elif id == "texkorik":
+		# navbat taxtasi va "sug'urta" yorlig'i, kirish oldida to'xtash chizig'i
+		I._box(Vector3(1.0, 0.8, 0.03), Vector3(-3.5, 1.5, 0.15), I._m(Color(0.96, 0.96, 0.94), 0.5), false, root)
+		I._sign("TEXKO'RIK\nOSAGO · KASKO\nNAVBATSIZ", Vector3(-3.5, 1.5, 0.17), 16, Color(0.08, 0.3, 0.24), 0.0, true, root)
+		I._box(Vector3(4.0, 0.012, 0.15), Vector3(-0.5, 0.012, 3.2), I._m(Color(0.95, 0.95, 0.95), 0.6), false, root)
 	else:
 		# shina taxlami va moy bochkasi
 		var rub: Material = I._m(Color(0.07, 0.07, 0.08), 0.9)

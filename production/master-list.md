@@ -1017,7 +1017,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 966. [Q] Lochin: uzb_rx7 (99f15833) — teksturalash, poligon soddalashtirish (367k → 60k) — HAY
 967. [Q] Matis: 61be0476 yoki iamsolskin 6a1a6ff1 — kelib chiqishi tekshirilgandan keyin — HAY (olindi:HAY)
 968. [Q] Har yangi model uchun litsenziya yozuvi CREDITS va o'yindagi kreditlar ekranida — HAY (qisman)
-969. [Q] Har modelda nomlar faqat bizniki: Neksus, Damoq, Uchqun, Matis, Kobra, Lochin — HAY
+969. [Q] Har modelda nomlar faqat bizniki: Neksus, Damoq, Uchqun, Matis, Kobra, Lochin — HAY (bajarildi)
 970. [Q] Har model: LOD0/LOD1/LOD2, kolliziya shakli, g'ildirak markazlari — HAY (qisman)
 971. [Q] Har model: ochiladigan eshiklar (4), kapot, bagaj — HAY
 972. [Q] Har model: rul aylanadi, spidometr va taxometr strelkalari ishlaydi — HAY
@@ -1059,7 +1059,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1008. [K] Neksus: o'yindagi o'lcham haqiqiy proportsiyaga mos — HAY (bajarildi)
 1009. [K] Neksus: salon va asboblar paneli — HAY (bajarildi)
 1010. [K] Neksus: tunda chiroqlar — HAY (bajarildi)
-1011. [K] Neksus: shikast holati — HAY
+1011. [K] Neksus: shikast holati — HAY (bajarildi)
 1012. [K] Neksus: tezlik byudjeti (uchburchak, VRAM) — HAY
 1013. [K] Damoq: o'yindagi o'lcham haqiqiy proportsiyaga mos — HAY
 1014. [K] Damoq: salon va asboblar paneli — HAY
@@ -1084,7 +1084,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1033. [K] Kobra: o'yindagi o'lcham haqiqiy proportsiyaga mos — HAY
 1034. [K] Kobra: salon va asboblar paneli — HAY
 1035. [K] Kobra: tunda chiroqlar — HAY
-1036. [K] Kobra: shikast holati — HAY
+1036. [K] Kobra: shikast holati — HAY (bajarildi)
 1037. [K] Kobra: tezlik byudjeti (uchburchak, VRAM) — HAY
 1038. [K] Oqqush: o'yindagi o'lcham haqiqiy proportsiyaga mos — HAY
 1039. [K] Oqqush: salon va asboblar paneli — HAY
@@ -1141,8 +1141,8 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1084. [Q] Benzin shoxobchasi: kolonkaga to'xtash, qopqoq ochish, quyish, kassada to'lash — HAY (qisman)
 1085. [Q] Metan shoxobchasi: navbat, hammaning tushib turishi (xavfsizlik), quyish — HAY (qisman)
 1086. [Q] Moy almashtirish (bor) — ustaxonada modellashtirilgan jarayon — HAY (qisman)
-1087. [Q] Texnik ko'rik: markaz, tekshiruv qadamlari, guvohnoma — HAY
-1088. [Q] Sug'urta: bo'lim, shartnoma, avariyada to'lov — HAY
+1087. [Q] Texnik ko'rik: markaz, tekshiruv qadamlari, guvohnoma — HAY (bajarildi)
+1088. [Q] Sug'urta: bo'lim, shartnoma, avariyada to'lov — HAY (qisman)
 1089. [Q] Avariyada YPX chaqirish, sxema chizish, aybdorni aniqlash — HAY
 1090. [Q] Evakuator xizmati: chaqirish, mashinani olib ketish, jarima maydonchasi — HAY
 1091. [Q] Jarima maydonchasidan mashinani olish (to'lov, hujjat) — HAY
@@ -1150,7 +1150,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1093. [Q] Avtomobil kaliti, signalizatsiya (bor) — model ichida tugma — HAY (qisman)
 1094. [Q] Garaj: mashinani qo'yish, ta'mir qilish, tuning (o'z uyida) — HAY
 1095. [Q] Tuning ustaxonasi: disklar, tonirovka, spoyler (brendsiz), rang — HAY
-1096. [K] Har shikast turini avtotestda tekshirish (urilish → qism holati → ta'mir) — HAY
+1096. [K] Har shikast turini avtotestda tekshirish (urilish → qism holati → ta'mir) — HAY (qisman)
 1097. [Q] Benzin turi tanlash (80, 92, 95, metan) — mashinaga mosi — HAY (bajarildi)
 1098. [Q] Benzin shoxobchasida yoqilg'i quyuvchi xodim (Toshkentga xos) — HAY (bajarildi)
 1099. [Q] Moykada mashina yuvilgandan keyin yaltirash — HAY (bajarildi)
@@ -2155,7 +2155,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 2011. [Q] Tuning: disklar (o'z dizaynlarimiz), rang, tonirovka, spoyler, ovoz tizimi — HAY
 2012. [Q] Mashina raqamini olish (IIB, navbat, davlat raqami tanlash) — HAY
 2013. [Q] Mashinani sotish: e'lon, xaridor qo'ng'iroq qiladi, uchrashuv, notarius — HAY
-2014. [Q] Mashina hujjatlari telefonda (texpasport, sug'urta) — HAY
+2014. [Q] Mashina hujjatlari telefonda (texpasport, sug'urta) — HAY (qisman)
 2015. [Q] Ishonchnoma bilan birovning mashinasini haydash (hikoyada) — HAY
 2016. [Q] Bir nechta mashina egaligi va turargoh joyi — HAY
 2017. [Q] Mashinada bagajdan narsa olish/solish — HAY

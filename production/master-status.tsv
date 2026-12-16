@@ -209,3 +209,10 @@
 131	bajarildi	PR 108: ariq suvi fasl bo'yicha (bahor to'la, yoz o'rta, kuz quruq, qish muz)
 132	bajarildi	PR 108: ariq tubida xazon barg, plastik/qog'oz axlat, suv o'ti
 1194	qisman	ANI: O_Qassob ulandi - Chorsu bozorida yangi go'sht rastasi (to'nka, go'sht, chopqili qassob, savdolashish 95 000/kg)
+1087	bajarildi	PR 101: texko'rik markazi, 6 bosqich, guvohnoma, qayta tekshiruv
+1088	qisman	PR 101: OSAGO/KASKO, shartnoma, KASKO servis ta'mirini 80% to'laydi; avariyada OSAGO to'lovi 1089 bilan
+969	bajarildi	car_factory SPECS: faqat o'z nomlarimiz
+1011	bajarildi	PR 101 car_damage (test_car_damage Neksus)
+1036	bajarildi	PR 101 car_damage (test_car_damage Kobra)
+1096	qisman	autotest: fara, ezik, oyna yorig'i; bamper/eshik yo'q
+2014	qisman	PR 101: texko'rik, OSAGO, KASKO telefondagi hujjatlarda; texpasport yo'q

@@ -7,6 +7,7 @@ const UI = preload("res://scripts/ui_kit.gd")
 const PhoneIcon = preload("res://scripts/phone_icon.gd")
 const Lang = preload("res://scripts/lang.gd")
 const CarFactory = preload("res://scripts/car_factory.gd")
+const CarInspect = preload("res://scripts/car_inspect.gd")
 const Humanoid = preload("res://scripts/humanoid.gd")
 const GameState = preload("res://scripts/game_state.gd")
 const Glass = preload("res://scripts/glass.gd")
@@ -3788,8 +3789,9 @@ func _tuning() -> void:
 	var pd: Dictionary = st.parts.get(st.car, {})
 	var rep: int = int((100.0 - hp) * 6000) + (int(pd.get("hl", 0)) + int(pd.get("tl", 0))) * main.econ.price(180000)
 	rep += pd.get("dents", []).size() * main.econ.price(120000) + (main.econ.price(650000) if pd.has("crack") else 0)
-	_row(vb, "Ta'mirlash: %s so'm" % UI.fmt(rep), func():
-		if _pay(rep, "Ta'mirlash"):
+	var own: int = CarInspect.player_share(st, rep, false)
+	_row(vb, "Ta'mirlash: %s so'm%s" % [UI.fmt(own), " (KASKO)" if own < rep else ""], func():
+		if int(st.money) >= own and _pay(CarInspect.player_share(st, rep), "Ta'mirlash"):
 			st.health[st.car] = 100.0
 			st.parts.erase(st.car)
 			if main.car != null:
@@ -3986,6 +3988,9 @@ func _docs() -> void:
 		items.append(["id", Lang.t("ID karta"), "", true])
 	if st.licence:
 		items.append(["car", Lang.t("Guvohnoma"), "", true])
+	for dk in [["tex", "Texko'rik"], ["osago", "OSAGO polisi"], ["kasko", "KASKO polisi"]]:
+		if not st.owned.is_empty() and CarInspect.valid(st, dk[0]):
+			items.append(["id", Lang.t(dk[1]), "%d kun" % CarInspect.days_left(st, dk[0]), true])
 	var docs_n := int(not st.id_card.is_empty()) + int(st.licence) + int(st.sim)
 	stg.add_child(Glass.place(Glass.spaced(Lang.t("Hujjatlar"), 40), 160, 150))
 	var sub := Glass.row(8)
