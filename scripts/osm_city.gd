@@ -553,7 +553,7 @@ void fragment() {
 	# haqiqiy plitkali yer teksturalari (o't, quruq o't + tuproq, tuproq): yaqindan aniq, uzoqdan rang o'zgarishi
 	if ResourceLoader.exists(TEX + "ground_grass/ground_grass_albedo.png"):
 		area_mats["park"] = _ground_mat(0.15, 0.05, Color(1.0, 1.0, 1.0))
-		area_mats["residential"] = _ground_mat(0.3, 0.18, Color(1.0, 0.98, 0.92))
+		area_mats["residential"] = _ground_mat(0.55, 0.22, Color(0.86, 0.85, 0.78))
 		area_mats["cemetery"] = _ground_mat(0.85, 0.3, Color(1.05, 1.0, 0.9))
 		area_mats["campus"] = _ground_mat(0.7, 0.25, Color(1.02, 1.0, 0.92))
 		area_mats["island"] = area_mats["park"]
@@ -568,7 +568,7 @@ void fragment() {
 		asf.uv1_scale = Vector3.ONE * 0.25
 		asf.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		area_mats["parking"] = asf
-		ground_mat = _ground_mat(0.45, 0.25, Color(1.0, 0.97, 0.9))
+		ground_mat = _ground_mat(0.5, 0.14, Color(0.86, 0.86, 0.78))
 	# binolar
 	bmats.resize(8)
 	bmats[KIND_PANEL] = [_wall_mat(Color8(214, 205, 186), 3.6, 2.8, 0), _wall_mat(Color8(196, 192, 182), 3.6, 2.8, 0),
@@ -1254,24 +1254,45 @@ void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
 	vec2 u1 = wp.xz / 3.5;
 	vec2 u2 = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * wp.xz / 13.0;
-	float m1 = texture(macro, wp.xz / 90.0).r;
-	float m2 = texture(macro, wp.xz / 27.0 + vec2(0.37, 0.11)).r;
-	float m3 = texture(macro, wp.xz / 7.0 + vec2(0.71, 0.53)).r;
-	vec3 g = mix(texture(g_alb, u1).rgb, texture(g_alb, u2).rgb, 0.4);
-	vec3 d = mix(texture(d_alb, u1).rgb, texture(d_alb, u2).rgb, 0.4);
-	vec3 t = texture(t_alb, u1 * 1.3).rgb;
-	// quruq joylar keng, yumshoq o'tishli (ilgari 50 m li keskin qum dog'lari "yamoq" bo'lib ko'rinardi)
-	float wd = smoothstep(0.2, 0.9, m1 + (dryness - 0.5) * 0.9 + (m3 - 0.5) * 0.15) * (0.45 + 0.55 * dryness);
-	float wt = smoothstep(0.66, 0.84, m2 + (dirt - 0.3) * 0.6 + (m3 - 0.5) * 0.2);
-	// o't rangi: to'q yashil (sug'orilgan) .. sarg'ish (yoz oxiri) keng masshtabda
-	g = mix(g * vec3(0.92, 1.0, 0.9), g * vec3(1.1, 1.04, 0.78), smoothstep(0.3, 0.7, m2));
-	vec3 c = mix(g, d, wd);
+	// makro shovqin: har xil burilish va karrali bo'lmagan davrlar (27 m li bir xil dog'lar to'ri ko'rinardi)
+	float m1 = texture(macro, mat2(vec2(0.96, 0.28), vec2(-0.28, 0.96)) * wp.xz / 173.0).r;
+	float m2 = texture(macro, mat2(vec2(0.6, -0.8), vec2(0.8, 0.6)) * wp.xz / 61.3 + vec2(0.37, 0.11)).r;
+	// mayda shovqin ikki xil burilish/davrdan: bitta 9.7 m li namuna tepadan to'r bo'lib takrorlanardi
+	float m3 = 0.5 + (texture(macro, mat2(vec2(0.82, -0.57), vec2(0.57, 0.82)) * wp.xz / 11.3 + vec2(0.71, 0.53)).r
+		+ texture(macro, mat2(vec2(0.34, 0.94), vec2(-0.94, 0.34)) * wp.xz / 7.9 + vec2(0.23, 0.87)).r - 1.0) * 0.8;
+	// plitka naqshi tepadan to'r bo'lib ko'rinmasin: mayda tafsilot kontrasti o'rtacha rangga (yuqori mip) yaqinlashtiriladi
+	// uzoqdan/tepadan (piksel > ~8 sm) mayda tafsilot o'rtacha rangga o'tadi; yaqinda to'liq tekstura
+	float px = length(fwidth(wp.xz));
+	float k = mix(0.6, 0.05, smoothstep(0.04, 0.3, px));
+	// rang faqat o'rtacha (yuqori mip) dan; tekstura faqat yorug'lik tafsiloti beradi, shunda rangli plitka naqshi ko'rinmaydi
+	vec3 ga = textureLod(g_alb, vec2(0.5), 12.0).rgb;
+	vec3 da = textureLod(d_alb, vec2(0.5), 12.0).rgb;
+	vec3 ta = textureLod(t_alb, vec2(0.5), 12.0).rgb;
+	vec3 W = vec3(0.333);
+	float lg = dot(mix(texture(g_alb, u1).rgb, texture(g_alb, u2).rgb, 0.5), W) / max(dot(ga, W), 0.01);
+	float ld = dot(mix(texture(d_alb, u1).rgb, texture(d_alb, u2).rgb, 0.5), W) / max(dot(da, W), 0.01);
+	float lt = dot(mix(texture(t_alb, u1 * 1.3).rgb, texture(t_alb, u2 * 2.1).rgb, 0.5), W) / max(dot(ta, W), 0.01);
+	vec3 g = ga * mix(1.0, lg, k);
+	vec3 d = da * mix(1.0, ld, k);
+	vec3 t = ta * mix(1.0, lt, k);
+	// quruq o't: somon-kulrang (teksturaning o'zi to'q sariq)
+	d = mix(d, vec3(dot(d, vec3(0.33))) * vec3(0.98, 1.04, 0.78), 0.45);
+	// Toshkent lyossi: och kulrang-jigarrang tuproq (bog'/park emas joylarda asosiy rang)
+	t = mix(t, vec3(dot(t, vec3(0.33))) * vec3(1.08, 1.02, 0.92), 0.6) * 0.98;
+	float fm = m1 * 0.65 + m2 * 0.35;
+	// quruq o't: keng, yumshoq o'tishli
+	float wd = smoothstep(0.15, 0.85, fm + (dryness - 0.5) * 0.9 + (m3 - 0.5) * 0.18);
+	// ochiq tuproq: hovli va yo'lak bo'yi (dirt katta bo'lsa asosiy qoplama), qirrasi m3 bilan notekis
+	float wt = smoothstep(0.22, 0.8, (1.0 - fm) * 0.6 + dirt * 0.7 + (m3 - 0.5) * 0.22);
+	g = mix(g * vec3(0.9, 1.0, 0.88), g * vec3(1.08, 1.03, 0.8), smoothstep(0.3, 0.7, m2));
+	vec3 c = mix(g, d * vec3(1.05, 1.0, 0.9), wd);
 	c = mix(c, t, wt);
-	c *= mix(0.92, 1.06, m3) * tint;
+	c *= mix(0.95, 1.04, m3) * tint;
 	ALBEDO = c;
-	vec3 n = mix(texture(g_nrm, u1).rgb, texture(d_nrm, u1).rgb, max(wd, wt));
+	vec3 n = mix(mix(texture(g_nrm, u1).rgb, texture(g_nrm, u2).rgb, 0.5), mix(texture(d_nrm, u1).rgb, texture(d_nrm, u2).rgb, 0.5), max(wd, wt));
 	NORMAL_MAP = n;
-	NORMAL_MAP_DEPTH = 0.8;
+	// normal ham uzoqda so'nadi: tepadan ko'rinadigan uchburchak naqsh shu edi
+	NORMAL_MAP_DEPTH = 1.2 * k;
 	ROUGHNESS = 0.97;
 }
 """
