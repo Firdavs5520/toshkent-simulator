@@ -67,12 +67,16 @@ const PRESETS := [
 		"face": {"cheek": 0.2, "lips": 0.2, "nose_bridge": 0.3}, "body": {"weight": 0.1}}],
 	["Usta", {"skin": 6, "hair": "jingalak", "beard": "qalin", "stubble": 0.6, "top": "kurtka", "top_col": 6, "bot": "jinsi", "bot_col": 1, "shoe": "kedi", "shoe_col": 1,
 		"face": {"head_w": 0.3, "jaw": 0.5, "nose_len": 0.4, "ears": 0.3}, "body": {"muscle": 0.4, "weight": 0.5, "height": -0.2}, "age": 0.45}],
+	["Talaba qiz", {"sex": 1, "skin": 2, "hair": "ot_dumi", "hair_col": 1, "top": "xudi", "top_col": 9, "bot": "jinsi", "bot_col": 3, "shoe": "krossovka", "shoe_col": 0,
+		"face": {"eye_size": 0.3, "lips": 0.2, "jaw": -0.3, "chin_l": -0.1}, "body": {"weight": -0.3, "height": -0.1}}],
+	["Ofisdagi opa", {"sex": 1, "skin": 3, "hair": "kare", "hair_col": 0, "top": "koylak", "top_col": 0, "bot": "klassik", "bot_col": 1, "shoe": "tufli", "shoe_col": 1,
+		"face": {"cheekbone": 0.3, "nose_len": -0.2, "lips": 0.1}, "body": {"weight": 0.05}, "age": 0.25}],
 ]
 
 static func preset(i: int, base: Dictionary) -> Dictionary:
 	var h := base.duplicate(true)
-	set_sex(h, 0)    # tayyor obrazlar hozircha yigitlar
 	var p: Dictionary = PRESETS[i][1]
+	set_sex(h, int(p.get("sex", 0)))
 	for f in HeroMesh.FACE:
 		h["face"][f[0]] = 0.0
 	for b in BODY:
