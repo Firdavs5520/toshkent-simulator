@@ -3529,6 +3529,8 @@ func _tile_walls(node: Node3D, k: String, lines: Array) -> void:
 			var ang := atan2(b.y - a.y, b.x - a.x)
 			var A := Vector3(a.x, 0, a.y); var B := Vector3(b.x, 0, b.y)
 			if kind == "fence":
+				if _at_campus_gate(mid):
+					continue
 				fm.fence_panel(a, b, 0.25, ht)
 				wm.box_prism(mid, ang, L + 0.05, 0.22, 0.0, 0.3, Color(0.7, 0.69, 0.66))
 				wm.box_prism(a, ang, 0.1, 0.1, 0.0, ht + 0.1, Color(0.2, 0.22, 0.21))
@@ -3589,6 +3591,7 @@ func _tile_walls(node: Node3D, k: String, lines: Array) -> void:
 
 ## Maktab va bog'cha hududlari (Shayxontohur): maktabga sport maydoni + bayroq, bog'chaga ayvon + qumdon/arg'imchoq.
 ## Joylar yuklanishda bir marta hisoblanadi (daraxtlar ular ustida o'smasin), plitka qurilganda chiziladi.
+var _campus_gates: Array = []   # [nuqta, panjara bo'ylab o'q] - _tile_walls panjarani shu yerda kesadi
 var _campus_spots := {}   # tile key -> [[nom, Transform3D, Color]]  (nom "mh/..." = bld_kit, boshqasi = Props)
 const KG_PAINT := [Color(0.98, 0.85, 0.45), Color(0.7, 0.88, 0.6), Color(0.98, 0.72, 0.7), Color(0.65, 0.82, 0.95), Color(0.99, 0.78, 0.6)]
 
@@ -3676,6 +3679,37 @@ func _campus_plan() -> void:
 			var a2: Vector2 = spot[1]
 			var z2 := Vector2(-a2.y, a2.x)
 			return a2 if z2.dot(bc - spot[0]) >= 0.0 else -a2
+		# darvoza: chegara bo'yidagi, ko'chaga 30 m ichida va binolardan bo'sh joy; asosiy binoga eng yaqini.
+		# panjara shu joyda ochiladi (_tile_walls -> _at_campus_gate)
+		var cands: Array = []
+		for ei in poly.size():
+			var e0 := poly[ei]; var e1 := poly[(ei + 1) % poly.size()]
+			if e0.distance_to(e1) < 9.0:
+				continue
+			for f: float in [0.25, 0.5, 0.75]:
+				cands.append([e0.lerp(e1, f), (e1 - e0).normalized()])
+		cands.sort_custom(func(x, y): return bc.distance_squared_to(x[0]) < bc.distance_squared_to(y[0]))
+		for cd in cands.slice(0, 24):
+			var g: Vector2 = cd[0]
+			var nrg: Dictionary = graph.nearest_road(g, 30.0, 0)
+			if nrg.is_empty():
+				continue
+			var d: Vector2 = cd[1]
+			var n := Vector2(-d.y, d.x)
+			if n.dot(Vector2(nrg["point"]) - g) < 0.0:
+				n = -n
+			var gax := Vector2(n.y, -n.x)
+			var clear := true
+			for u: float in [-4.6, -2.3, 0.0, 2.3, 3.6]:
+				for v: float in [-3.0, 0.0, 3.0]:
+					if clear and _in_obbs(g + gax * u + n * v, obbs, 0.4):
+						clear = false
+			if not clear:
+				continue
+			_campus_add("mh/cgate", g, gax, 1.0, GATE_COLS[absi(hs / 11) % GATE_COLS.size()] if kind == "kg" else Color(0.92, 0.92, 0.9))
+			_campus_gates.append([g, gax])
+			obbs.append([g.x - n.x * 4.0, g.y - n.y * 4.0, gax.angle(), 10.0, 8.0])   # darvoza oldi bo'sh qolsin
+			break
 		var near := c
 		if kind == "school":
 			var pref := c; var pax := ax
@@ -3720,13 +3754,22 @@ func _campus_plan() -> void:
 				_campus_add("mh/flag", q, Vector2.from_angle(float(hs % 628) / 100.0), 1.0, Color(1, 1, 1, 0.5))
 
 
+func _at_campus_gate(p: Vector2) -> bool:
+	for g in _campus_gates:
+		var q: Vector2 = p - g[0]
+		var u: float = q.dot(g[1])
+		if u > -4.4 and u < 3.3 and absf(q.cross(g[1])) < 1.5:
+			return true
+	return false
+
+
 func _campus_add(key: String, c: Vector2, ax: Vector2, s: float, col: Color) -> void:
 	var tk := tile_key(c)
 	if not _campus_spots.has(tk):
 		_campus_spots[tk] = []
 	var t := Transform3D(Basis(Vector3(ax.x, 0, ax.y) * s, Vector3.UP, Vector3(-ax.y, 0, ax.x) * s), Vector3(c.x, 0, c.y))
 	_campus_spots[tk].append([key, t, col])
-	var r: float = {"mh/pitch": 18.0, "mh/veranda": 4.5, "mh/flag": 1.5}.get(key, 3.0) * s
+	var r: float = {"mh/pitch": 18.0, "mh/veranda": 4.5, "mh/flag": 1.5, "mh/cgate": 5.0}.get(key, 3.0) * s
 	_tree_clear.append([c, r])
 
 
@@ -3750,6 +3793,10 @@ func _tile_campus(node: Node3D, k: String) -> void:
 				faces.append_array(_box_faces(c - z2 * 1.43, ang, 6.0, 0.15, 2.7))
 				for sx: float in [-1.0, 1.0]:
 					faces.append_array(_box_faces(c + x2 * 2.93 * sx, ang, 0.15, 3.0, 2.7))
+			elif it[0] == "mh/cgate":
+				var x2 := Vector2(t.basis.x.x, t.basis.x.z)
+				for sx: float in [-2.85, 2.85]:
+					faces.append_array(_box_faces(c + x2 * sx, ang, 0.6, 0.6, 2.6))
 			elif it[0] == "mh/flag":
 				faces.append_array(_box_faces(c, ang, 1.4, 1.4, 0.4))
 		else:
