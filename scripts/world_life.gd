@@ -427,8 +427,8 @@ func prompt(p: Vector3) -> String:
 # ---------- avariya joyi (280) va guvohlar (230) ----------
 
 func on_crash(strength: float) -> void:
-	if strength < 10.0 or not _scene.is_empty():
-		return
+	if strength < 10.0 or not _scene.is_empty() or (main.crash != null and main.crash.active()):
+		return   # boshqa mashina bilan avariyada crash_scene.gd o'z YPX sahnasini o'ynaydi
 	var pp: Vector3 = main.car.position
 	var side: Vector3 = main.car.global_transform.basis.x
 	for k in 2:
