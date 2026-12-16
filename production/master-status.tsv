@@ -197,3 +197,5 @@
 1217	qisman	ANI: O_Patnis (patnis ko'tarib yurish) + prop tray; choyxona/restoran ofitsiantiga ulash qoldi
 888	qisman	v0.9.62 (OYN): NPC yo'lovchilar o'tiradi va O_Tutqich bilan turadi; o'yinchi o'tiradi, turib ushlash yo'q
 893	bajarildi	v0.9.62 (OYN): transport._bus_passengers 4-8 o'tirgan/gaplashgan + 0-2 turgan
+131	bajarildi	PR 108: ariq suvi fasl bo'yicha (bahor to'la, yoz o'rta, kuz quruq, qish muz)
+132	bajarildi	PR 108: ariq tubida xazon barg, plastik/qog'oz axlat, suv o'ti

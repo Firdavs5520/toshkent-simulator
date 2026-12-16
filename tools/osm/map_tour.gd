@@ -290,11 +290,37 @@ func run(m) -> void:
 						if mt == null and gi is MeshInstance3D and (gi as MeshInstance3D).mesh:
 							mt = (gi as MeshInstance3D).mesh.surface_get_material(0)
 						print("[whomesh] ", nd.get_path(), " ", nd.get_class(), " ", ab, " ", mt)
+		if "--tourariq" in OS.get_cmdline_user_args():     # ariq yaqindan, har fasl uchun (131, 132)
+			var be := -1
+			var bdd := INF
+			for e5 in g.edges_near(p, 250.0):
+				var c5: int = city.road_cls(e5)
+				if c5 >= 3 and c5 <= 5 and float(g.e_sw[e5]) > 0.0 and float(g.e_len[e5]) > 50.0 and not g.e_out(e5):
+					var mp5: Vector2 = RoadGraph.sample(g.e_pts[e5], float(g.e_len[e5]) * 0.5)[0]
+					if mp5.distance_to(p) < bdd:
+						bdd = mp5.distance_to(p)
+						be = e5
+			if be >= 0:
+				var sp5: Array = RoadGraph.sample(g.e_pts[be], float(g.e_len[be]) * 0.5)
+				var d5: Vector2 = sp5[1]
+				var r5 := Vector2(-d5.y, d5.x)
+				var sd5 := 1.0 if (be % 2) == 0 or city.road_cls(be) > 3 else -1.0
+				var a5: Vector2 = sp5[0] + r5 * sd5 * (float(g.carriage_width(be)) / 2.0 + float(g.e_sw[be]) + 0.47)
+				var A3 := Vector3(a5.x, 0, a5.y)
+				var D3 := Vector3(d5.x, 0, d5.y)
+				var R3 := Vector3(r5.x, 0, r5.y) * sd5
+				views = []
+				for sn in ["Bahor", "Yoz", "Kuz", "Qish"]:
+					views.append(["ariq_" + sn, A3 - D3 * 0.9 - R3 * 0.3 + Vector3(0, 1.4, 0), A3 + D3 * 0.9, sn])
+				views.append(["ariq_uzoq", A3 - D3 * 6.0 - R3 * 2.5 + Vector3(0, 1.7, 0), A3 + D3 * 10.0, "Yoz"])
+				print("[tour] ariq edge ", be, " at ", a5)
 		if look.x != INF:
 			var L3 := Vector3(look.x, 0, look.y)
 			views.append(["look", L3 + Vector3(9, 4, 7), L3])
 			views.append(["lookfar", L3 + Vector3(0.1, 30, 8), L3])
 		for v in views:
+			if v.size() == 4 and v[3] is String:
+				city.set_ariq_season(v[3])
 			if String(v[0]).begins_with("hud"):
 				var lp: Vector2 = v[3]
 				var dv2: Vector2 = v[4]

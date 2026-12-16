@@ -54,6 +54,8 @@ func _update_season() -> void:
 	var s := season()
 	var tint: Color = {"Bahor": Color(1.08, 1.0, 1.02), "Yoz": Color(1, 1, 1), "Kuz": Color(1.55, 0.95, 0.35), "Qish": Color(0.75, 0.72, 0.65)}[s]
 	main.city.set_season(tint)
+	if main.city.has_method("set_ariq_season"):
+		main.city.set_ariq_season(s)
 
 # ---------- hayvonlar (58) ----------
 

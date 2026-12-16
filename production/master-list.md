@@ -140,8 +140,8 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 128. [Q] 53-75 bandlar: yo'l belgilari partiyasi — OSM dagi barcha belgilar to'liq, o'z chizgan teksturamiz — XAR (bajarildi)
 129. [Q] 76-80 bandlar: bordyur balandligi ko'cha turiga qarab (prospekt 18 sm, mahalla 8 sm, ba'zan yo'q) — XAR
 130. [Q] 82-86 bandlar: trotuar plitasi turlari (yangi bruschatka, eski asfalt, singan plita) — XAR (bajarildi)
-131. [Q] 92-band: ariq suvi mavsumga qarab (bahor to'la, kuz quruq) — XAR
-132. [Q] 94-96 bandlar: ariq tubidagi barg, axlat, suv o'ti — XAR
+131. [Q] 92-band: ariq suvi mavsumga qarab (bahor to'la, kuz quruq) — XAR (bajarildi)
+132. [Q] 94-96 bandlar: ariq tubidagi barg, axlat, suv o'ti — XAR (bajarildi)
 133. [Q] 111-118 bandlar: chorraha turlari (aylanma, T, Y, ko'p tarmoqli), har biriga to'g'ri chiziqlar — XAR
 134. [Q] 146-147 bandlar: tungi yo'l ko'rinishi (ho'l asfalt aksi, chiroq dog'lari) — XAR
 135. [T] Two-way ko'cha ikki OSM chizig'i bo'lsa ular orasidagi yerda bo'sh tirqish qolishini tuzatish — XAR
