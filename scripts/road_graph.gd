@@ -67,8 +67,14 @@ func setup(doc: Dictionary, F: PackedFloat32Array) -> void:
 		var i := e_a.size()
 		e_a.append(int(e["a"]))
 		e_b.append(int(e["b"]))
-		e_pts.append(pts(F, e["pts"]))
-		e_len.append(float(e["len"]))
+		var pl := pts(F, e["pts"])
+		var ca := float(e.get("ca", 0.0))
+		var cb := float(e.get("cb", 0.0))
+		if pl.size() > 2 and SMOOTH_RECT.has_point(pl[0]):
+			var cw := (int(e["f"]) + int(e["bk"])) * float(e["lw"]) + float(e["med"])
+			pl = fillet(pl, clampf(cw * 1.2, 5.0, 18.0), ca + 1.0, cb + 1.0)
+		e_pts.append(pl)
+		e_len.append(_plen(pl))
 		e_f.append(int(e["f"]))
 		e_bk.append(int(e["bk"]))
 		e_lw.append(float(e["lw"]))
@@ -106,6 +112,88 @@ func setup(doc: Dictionary, F: PackedFloat32Array) -> void:
 					if not _grid.has(k):
 						_grid[k] = []
 					(_grid[k] as Array).append(i)
+	_fit_twins()
+
+
+## Ikki bir tomonlama chiziq bilan chizilgan prospekt: OSM chiziqlari orasidagi masofa haqiqiy enini beradi.
+## Taxminiy qatorlar soni ikki qatnov qismini bir-biriga kiritib yuborsa (o'lchovda 77 ta), qatorlar/eni
+## shu oraliqqa sig'adigan qilib kamaytiriladi (o'rtada kamida 0.5 m bordyur qoladi).
+func _fit_twins() -> void:
+	for e in e_a.size():
+		if e_bk[e] != 0 or e_f[e] < 1 or e_rank[e] < 2 or not SMOOTH_RECT.has_point(e_pts[e][0]):
+			continue
+		var line := e_pts[e]
+		var ds: Array[float] = []
+		for t: float in [0.3, 0.5, 0.7]:
+			var sp := sample(line, e_len[e] * t)
+			var q: Vector2 = sp[0]
+			var dir: Vector2 = sp[1]
+			var best := INF
+			for o in edges_near(q, 30.0):
+				if o == e or e_bk[o] != 0:
+					continue
+				var lo := e_pts[o]
+				for j in lo.size() - 1:
+					var c := Geometry2D.get_closest_point_to_segment(q, lo[j], lo[j + 1])
+					var dd := q.distance_to(c)
+					if dd < best and (lo[j + 1] - lo[j]).normalized().dot(dir) < -0.8:
+						best = dd
+			if best < 30.0:
+				ds.append(best)
+		if ds.size() < 2:
+			continue
+		ds.sort()
+		var gap: float = ds[ds.size() / 2]
+		var room := gap - 0.5      # ikki teng yarim qatnov qismi + bordyur
+		if carriage_width(e) <= room:
+			continue
+		var f := maxi(1, mini(e_f[e], floori(room / 3.0)))
+		e_f[e] = f
+		e_lw[e] = clampf(room / f, 2.75, e_lw[e])
+
+
+## Silliq burilishlar shu hududda (Shayxontohur + chekka): OSM siniq chiziqlari o'rniga yoy.
+## Yo'l, M xarita, transport va piyodalar bitta shu chiziqni ishlatadi (bitta manba).
+const SMOOTH_RECT := Rect2(600.0, 200.0, 4400.0, 3800.0)
+
+
+static func _plen(l: PackedVector2Array) -> float:
+	var s := 0.0
+	for i in l.size() - 1:
+		s += l[i].distance_to(l[i + 1])
+	return s
+
+
+## Ichki burchaklarni R radiusli yoy bilan almashtiradi (uchlari va chorraha kesimi skip_a/skip_b ichida tegmaydi).
+## Yoy uzunligi qo'shni bo'laklarning yarmidan oshmaydi, 6 gradusdan kichik burilishlar o'zgarmaydi.
+static func fillet(l: PackedVector2Array, R: float, skip_a: float, skip_b: float) -> PackedVector2Array:
+	var out := PackedVector2Array([l[0]])
+	var total := _plen(l)
+	var along := 0.0
+	for i in range(1, l.size() - 1):
+		var a := l[i - 1]
+		var b := l[i]
+		var c := l[i + 1]
+		along += a.distance_to(b)
+		var d0 := (b - a).normalized()
+		var d1 := (c - b).normalized()
+		var th := absf(d0.angle_to(d1))
+		if th < deg_to_rad(6.0) or th > deg_to_rad(150.0) or along < skip_a or total - along < skip_b:
+			out.append(b)
+			continue
+		var t := minf(R * tan(th * 0.5), minf(a.distance_to(b), b.distance_to(c)) * 0.5)
+		var p0 := b - d0 * t
+		var p1 := b + d1 * t
+		var r := t / tan(th * 0.5)
+		var nrm := Vector2(-d0.y, d0.x) * signf(d0.cross(d1))
+		var ctr := p0 + nrm * r
+		var a0 := (p0 - ctr).angle()
+		var sweep := (p0 - ctr).angle_to(p1 - ctr)
+		var n := maxi(2, ceili(absf(sweep) / deg_to_rad(10.0)))
+		for k in n + 1:
+			out.append(ctr + Vector2.from_angle(a0 + sweep * float(k) / n) * r)
+	out.append(l[l.size() - 1])
+	return out
 
 
 static func pts(F: PackedFloat32Array, rng: Array) -> PackedVector2Array:
