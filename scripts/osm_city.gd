@@ -1634,11 +1634,12 @@ void fragment() {
 	col = mix(col, vec3(0.55, 0.53, 0.47), foam * 0.6);
 	col *= 0.96 + 0.08 * n1;
 	ALBEDO = col;
-	vec3 nm = normalize(vec3((n1 - 0.5) * 0.35 + (n2 - 0.5) * 0.25, 1.0, (n2 - 0.5) * 0.35));
+	// loyqa suv osmonni kam aks ettiradi: past burchakdan ko'kimtir-oqish ko'rinardi
+	vec3 nm = normalize(vec3((n1 - 0.5) * 0.16 + (n2 - 0.5) * 0.12, 1.0, (n2 - 0.5) * 0.16));
 	NORMAL = normalize((VIEW_MATRIX * vec4(nm, 0.0)).xyz);
-	ROUGHNESS = 0.22 + 0.3 * foam;
+	ROUGHNESS = 0.5 + 0.3 * foam;
 	METALLIC = 0.0;
-	SPECULAR = 0.35;
+	SPECULAR = 0.15;
 }
 """
 	canal_water_mat = ShaderMaterial.new()
