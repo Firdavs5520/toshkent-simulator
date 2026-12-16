@@ -297,3 +297,4 @@
 1264	bajarildi	v0.9.67: kamera shar bilan to'siqni sezadi, yelka siljishi ham kesiladi, devor yaqinlashsa darhol ichkariga (21 xonada --npcgap camz>0)
 1265	bajarildi	v0.9.67: --npcgap 21 xonada odamlar orasi >=0.45 m tekshiruvi; sartaroshxona usta/mijoz tuzatildi (bad=0)
 1266	bajarildi	v0.9.67: ichkarida kamera yaqinroq (2.4 m), tor xonalarda devorga yopishmaydi
+1263	bajarildi	v0.9.68: eshik faqat xona zalidan kichik bo'lmagan binoga qo'yiladi (0.8 chegara, topilmasa eski qoida); INTERTEST size: 21 joyning hammasida bino >= xona

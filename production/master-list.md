@@ -1332,7 +1332,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1260. [Z] Tandir non (guzar): navbat, non olish, issiq non hidi (zarracha) — OYN (qisman)
 1261. [Z] Guzar choyxonasi: keksalar suhbati, shaxmat, so'ri — OYN (bajarildi)
 1262. [T] Interyerlarning hammasini Shayxontohur ichiga (play_rect) ko'chirish va kirishlarni real binolarga bog'lash — OYN (bajarildi)
-1263. [T] Kirish eshigi va ichki xona o'lchami mos kelmasligi (ichkari tashqaridan katta) — OYN
+1263. [T] Kirish eshigi va ichki xona o'lchami mos kelmasligi (ichkari tashqaridan katta) — OYN (bajarildi)
 1264. [T] Ichkarida kamera devor ichiga kirib ketishi — OYN (bajarildi)
 1265. [T] Ichkarida NPC lar bir-biriga kirib qolishi — OYN (bajarildi)
 1266. [Q] Har interyer uchun yaxshi kamera burchaklari (tor xonalarda) — OYN (bajarildi)

@@ -3145,7 +3145,9 @@ func place_entrances(force := false) -> void:
 		var q: Vector2 = main.city.real_pois[id]
 		if not force and Vector2(pp.x, pp.z).distance_to(q) > 300.0:
 			continue
-		var e := _find_facade(q, obbs)
+		var e := _find_facade(q, obbs, Vector2(float(ROOMS[id]["w"]), float(ROOMS[id]["d"])))
+		if e.is_empty():
+			e = _find_facade(q, obbs)
 		if e.is_empty():
 			continue
 		entrances[id] = e
@@ -3182,13 +3184,18 @@ static func _obbs_near(q: Vector2, obbs: Array) -> Array:
 			out.append_array(_obb_grid.get(c + Vector2i(dx, dz), []))
 	return out
 
-static func _find_facade(q: Vector2, obbs: Array) -> Dictionary:
+## need = xona zalining o'lchami (w, d): bino undan ancha kichik bo'lmasin (1263: ichkari tashqaridan katta ko'rinmasin).
+static func _find_facade(q: Vector2, obbs: Array, need := Vector2.ZERO) -> Dictionary:
 	var best := {}
 	var bd := 60.0
+	var big := maxf(need.x, need.y) * 0.8
+	var small := minf(need.x, need.y) * 0.8
 	for o in _obbs_near(q, obbs):
 		var hl: float = float(o[3])
 		var hw: float = float(o[4])
 		if hl < 5.0 or hw < 4.0:
+			continue
+		if maxf(hl, hw) * 2.0 < big or minf(hl, hw) * 2.0 < small:
 			continue
 		var cx: float = float(o[0])
 		var cz: float = float(o[1])
@@ -3219,7 +3226,7 @@ static func _find_facade(q: Vector2, obbs: Array) -> Dictionary:
 		if d < bd:
 			bd = d
 			var n := Vector3(nu * c - nv * sn, 0, nu * sn + nv * c).normalized()
-			best = {"door": Vector3(ex, 0, ez), "n": n}
+			best = {"door": Vector3(ex, 0, ez), "n": n, "bsize": Vector2(hl * 2.0, hw * 2.0)}
 	return best
 
 func _build_entrance(id: String, e: Dictionary) -> Node3D:

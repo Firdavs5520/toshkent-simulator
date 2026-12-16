@@ -5934,6 +5934,9 @@ func _inter_test() -> void:
 	interiors.no_auto_enter = true
 	interiors.place_entrances(true)
 	print("INTERTEST entrances=%d/%d" % [interiors.entrances.size(), interiors.ROOMS.size()])
+	for eid in interiors.entrances:
+		var bs: Vector2 = interiors.entrances[eid].get("bsize", Vector2.ZERO)
+		print("INTERTEST size ", eid, " room=%dx%d building=%.0fx%.0f" % [int(interiors.ROOMS[eid]["w"]), int(interiors.ROOMS[eid]["d"]), bs.x, bs.y])
 	state.money = 3000000
 	state.hour = 10.0
 	var ok := true
