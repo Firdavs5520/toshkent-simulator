@@ -1319,7 +1319,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1247. [Z] Osh markazi: tushlikda navbat (bor), qozon oldida oshpaz — OYN (qisman)
 1248. [Z] Kabobxona: mangal tutuni, buyurtma, kutish — OYN
 1249. [Z] Fast-fud: kassa, raqam bilan chaqirish — OYN (bajarildi)
-1250. [Z] Tandir somsa: navbat, tandirdan olish, issiq somsa — OYN
+1250. [Z] Tandir somsa: navbat, tandirdan olish, issiq somsa — OYN (qisman)
 1251. [Z] Pochta: posilka jo'natish/olish qadamlari, kommunal to'lov — OYN
 1252. [Z] Kasalxona: ro'yxatdan o'tish, navbat, shifokor ko'rigi, retsept, dorixona — OYN
 1253. [Z] Militsiya: ariza, jarima to'lash, jarima maydonchasi qog'ozi — OYN

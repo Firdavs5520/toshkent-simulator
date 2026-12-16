@@ -5971,7 +5971,14 @@ func _inter_test() -> void:
 	_place_on_foot(city.poi_nodes["fastfud"] + Vector3(2, 0.3, 0))
 	interiors.enter("fastfud")
 	state.hunger = 20.0
+	var q0: int = interiors.queue.size()
 	interiors._counter_cb()
+	# navbat bo'lsa panel oldingilar xizmat olgandan keyin ochiladi
+	for i in 60:
+		if interiors._panel != null:
+			break
+		await get_tree().create_timer(0.05).timeout
+	print("INTERTEST fastfud queue=", q0, " left=", interiors.queue.size())
 	_press_inter("Lavash")
 	await get_tree().create_timer(0.3).timeout
 	interiors._counter_cb()

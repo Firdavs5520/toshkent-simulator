@@ -379,8 +379,15 @@ static func _nonvoy(w: float, d: float) -> void:
 		buyer.position = Vector3(1.2, 0, 2.6)
 		buyer.visible = true)
 	I._spot(Vector3(0, 0, 2.5), 1.3, func(): return "E: Non olish: patir 6 000, obi non 4 000", _buy_bread)
+	# ertalab va kechqurun tandir oldida navbat ko'proq bo'ladi
+	I._make_queue([Vector3(0.7, 0, 2.6), Vector3(0.9, 0, 1.9)], 0.0)
 
 static func _buy_bread() -> void:
+	if I.main.story == null or I.main.story.dialog_open:
+		return
+	I._wait_queue(_bread_dialog, "O_NonQuchoq", "nonlar")
+
+static func _bread_dialog() -> void:
 	if I.main.story == null or I.main.story.dialog_open:
 		return
 	I.main.story.ask([["Nonvoy", "Qaysi biridan beray? Patir yog'li, obi non yumshoq."]], "Obi non (4 000)", "Patir (6 000)", func(i: int):
