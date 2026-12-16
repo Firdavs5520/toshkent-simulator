@@ -960,12 +960,63 @@ def m_clinic():
     return m
 
 
+def m_mfy():
+    """Mahalla fuqarolar yig'ini (mahalla office, 351) front, set against a facade: stepped porch, ayvon on
+    two carved octagonal wooden columns with a tile frieze, carved double wooden door, blue name plate with
+    a gold frame and emblem above it, a notice board and a bench. Origin = wall face at ground, +z = out."""
+    m = Mod("mfy")
+    ST = (0.84, 0.82, 0.78, 0)
+    WD = (0.62, 0.42, 0.26, 0)
+    m.box(-2.6, 0.0, 0.0, 2.6, 0.25, 2.1, "steps", ST, skip=("bottom", "back"))
+    m.box(-1.2, 0.0, 2.1, 1.2, 0.12, 2.45, "steps", ST, skip=("bottom", "back"))
+    for x in (-2.25, 2.25):
+        m.box(x - 0.2, 0.25, 1.75, x + 0.2, 0.45, 2.15, "marble", (0.9, 0.88, 0.84, 0), skip=("bottom",))   # stone base
+        m.cyl(x, 0.45, 3.0, 1.95, 0.13, "paint_brown", WD, seg=8)
+        for y in (0.9, 1.6, 2.3):     # carved rings
+            m.cyl(x, y, y + 0.06, 1.95, 0.155, "paint_brown", (0.5, 0.33, 0.2, 0), seg=8)
+        m.box(x - 0.25, 3.0, 1.7, x + 0.25, 3.12, 2.2, "paint_brown", WD)                     # capital
+    m.box(-2.8, 3.12, 0.0, 2.8, 3.32, 2.35, "plaster", (0.95, 0.94, 0.9, 0), skip=("back",))     # ayvon roof
+    m.box(-2.85, 3.32, -0.02, 2.85, 3.4, 2.4, "steps", ST, skip=("back",))
+    TC = [(0.1, 0.45, 0.7, 0), (0.15, 0.65, 0.7, 0)]
+    for k in range(18):       # tile frieze on the ayvon front
+        x0 = -2.7 + k * 0.3
+        c = TC[k % 2]
+        q = [(x0 + 0.15, 3.14, 2.356), (x0 + 0.29, 3.22, 2.356), (x0 + 0.15, 3.30, 2.356), (x0 + 0.01, 3.22, 2.356)]
+        m.poly(q, "glazed", c)
+    # carved double door
+    m.box(-0.85, 0.25, 0.0, 0.85, 2.55, 0.06, "paint_brown", (0.45, 0.3, 0.18, 0), skip=("back",))
+    for x0 in (-0.78, 0.03):
+        for (y0, y1) in ((0.35, 1.25), (1.35, 2.45)):
+            m.box(x0 + 0.08, y0, 0.06, x0 + 0.67, y1, 0.09, "paint_brown", WD)
+            m.box(x0 + 0.2, y0 + 0.12, 0.09, x0 + 0.55, y1 - 0.12, 0.105, "paint_brown", (0.55, 0.37, 0.22, 0))
+    m.box(-0.05, 1.1, 0.09, 0.05, 1.4, 0.13, "gold", (1, 0.85, 0.5, 0))
+    # name plate above the door
+    m.box(-1.5, 2.62, 0.0, 1.5, 3.08, 0.05, "gold", (1, 0.85, 0.5, 0), skip=("back",))
+    m.poly([(-1.44, 2.67, 0.052), (1.44, 2.67, 0.052), (1.44, 3.03, 0.052), (-1.44, 3.03, 0.052)], "enamel", (0.08, 0.3, 0.62, 0))
+    m.cyl(-1.18, 2.68, 3.02, 0.053, 0.0, "gold", (1, 0.85, 0.5, 0), seg=10, caps=False)
+    seg = 12
+    m.poly([(-1.18 + 0.15 * math.cos(math.tau * i / seg), 2.85 + 0.15 * math.sin(math.tau * i / seg), 0.056) for i in range(seg)], "gold", (1, 0.85, 0.5, 0))
+    for k in range(7):
+        x0 = -0.9 + k * 0.33
+        m.poly([(x0, 2.78, 0.056), (x0 + 0.24, 2.78, 0.056), (x0 + 0.24, 2.92, 0.056), (x0, 2.92, 0.056)], "plastic_white", (0.96, 0.96, 0.94, 0))
+    # notice board left, bench right
+    m.box(-2.3, 1.0, 0.0, -1.3, 1.8, 0.06, "paint_brown", (0.5, 0.35, 0.22, 0), skip=("back",))
+    m.box(-2.24, 1.06, 0.06, -1.36, 1.74, 0.07, "plaster", (0.75, 0.62, 0.45, 0))
+    for (x0, y0, w, h) in ((-2.18, 1.4, 0.25, 0.3), (-1.88, 1.48, 0.22, 0.22), (-1.6, 1.12, 0.2, 0.28), (-2.1, 1.1, 0.3, 0.22)):
+        m.poly([(x0, y0, 0.075), (x0 + w, y0, 0.075), (x0 + w, y0 + h, 0.075), (x0, y0 + h, 0.075)], "plastic_white", (0.95, 0.95, 0.92, 0))
+    for x in (1.3, 2.2):
+        m.box(x - 0.05, 0.25, 0.3, x + 0.05, 0.68, 0.7, "rail_steel", (0.3, 0.32, 0.3, 0), skip=("bottom",))
+    m.box(1.15, 0.68, 0.28, 2.35, 0.73, 0.72, "paint_brown", WD)
+    m.box(1.15, 0.73, 0.28, 2.35, 1.15, 0.33, "paint_brown", WD)
+    return m
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     out = argv[0] if argv else "assets/bldkit/mh.glb"
     bpy.ops.wm.read_factory_settings(use_empty=True)
     import houses
-    mods = [m_gate(v) for v in range(4)] + [m_gate(v, True) for v in range(4)] + [m_gate_wood(), m_post(), m_suri(), m_firewood(), m_tap(), m_gate_canopy()] + [m_wall(v) for v in range(4)] + [m_gas_bend(), m_wall_green(0), m_wall_green(1), m_emeter(), m_tandir(), m_flowerbed(), m_shamiyona(), m_pitch(), m_flag(), m_veranda(), m_campus_gate(), m_clinic()] + houses.house_mods()
+    mods = [m_gate(v) for v in range(4)] + [m_gate(v, True) for v in range(4)] + [m_gate_wood(), m_post(), m_suri(), m_firewood(), m_tap(), m_gate_canopy()] + [m_wall(v) for v in range(4)] + [m_gas_bend(), m_wall_green(0), m_wall_green(1), m_emeter(), m_tandir(), m_flowerbed(), m_shamiyona(), m_pitch(), m_flag(), m_veranda(), m_campus_gate(), m_clinic(), m_mfy()] + houses.house_mods()
     mats = kit.make_mats()
     tris = 0
     for i, m in enumerate(mods):
