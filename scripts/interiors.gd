@@ -2958,6 +2958,8 @@ func _talk(id: String) -> void:
 		_service(id)
 
 func _talk_label(id: String, who: String) -> String:
+	if flow and String(flow.svc.get("stage", "")) in ["pack", "weigh"]:
+		return ""   # pochta: qadoqlash/tarozi nuqtasi o'z yozuvini ko'rsatadi
 	if flow and String(flow.svc.get("stage", "")) == "pay":
 		return "E: Kassada to'lash"
 	return "E: %s bilan gaplashish" % who

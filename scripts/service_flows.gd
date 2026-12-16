@@ -23,7 +23,7 @@ func _main():
 
 ## Shu joy haqiqiy jarayon bilan ishlaydimi.
 static func handles(id: String) -> bool:
-	return id in ["sartarosh", "kiyim", "sport"]
+	return id in ["sartarosh", "kiyim", "sport", "post"]
 
 ## Xona qurilgandan keyin: qo'shimcha harakat nuqtalari.
 func build(id: String, rw: float, rd: float) -> void:
@@ -36,6 +36,8 @@ func build(id: String, rw: float, rd: float) -> void:
 			it._spot(Vector3(fx, 0, d - 2.1), 0.9, func(): return "E: Kiyinish xonasiga kirish" if svc["stage"] != "cabin" else "", cabin_enter)
 			# kabina orqa devorida oyna
 			it._mirror(Vector3(fx, 0, d - 0.08), PI)
+		"post":
+			_post_build()
 		"sport":
 			it._spot(Vector3(w / 2.0 - 1.3, 0, 3.3), 1.0, func(): return _gym_label("lift", "E: Gantel ko'tarish"), func(): exercise("lift"))
 			it._spot(Vector3(2.8, 0, 6.0), 1.1, func(): return _gym_label("mat", "E: Gilamda cho'zilish"), func(): exercise("mat"))
@@ -81,6 +83,8 @@ func talk(id: String) -> void:
 			else:
 				it._say("Sotuvchi", "Xush kelibsiz! Yoqqanini kiyinish xonasida kiyib ko'ring, to'lov shu yerda.")
 				m.hud.toast("Kiyinish xonasi o'ng burchakda", UI.CYAN)
+		"post":
+			_post_talk()
 		"sport":
 			if svc["stage"] == "paid":
 				it._say("Murabbiy", "Gantel, gilam va qop: uchala mashqni qiling.")
@@ -317,6 +321,179 @@ func exercise(k: String) -> void:
 # ---------------------------------------------------------------- chiqish
 
 ## Xonadan chiqishda: to'lanmagan kiyim qoladi, qirqilgan soch uchun usta pulni oladi, mashq yarim qolsa ham hisoblanadi.
+# ---------------------------------------------------------------- pochta (MR 1251)
+# Jo'natish: ID karta -> chap stolda sovg'ani qutiga qadoqlash -> tarozida tortish -> manzil -> to'lov -> trek SMS.
+# Olish: ID karta -> pochtachi javondan qutini olib keladi. Kommunal to'lov: kassada karta bilan.
+
+var _scale_lbl: Label3D
+
+func _post_build() -> void:
+	var cz := d - 2.2
+	var wood: Material = it._m(Color(0.55, 0.4, 0.26), 0.6, 0.0, "wood", 1.5)
+	# qadoqlash stoli: yassi qutilar, skotch, qaychi
+	var tp := Vector3(-w / 2.0 + 2.0, 0, 6.6)
+	it._box(Vector3(1.4, 0.85, 0.7), tp + Vector3(0, 0.425, 0), wood)
+	for k in 3:
+		it._box(Vector3(0.5, 0.02, 0.4), tp + Vector3(-0.35, 0.86 + float(k) * 0.02, 0), it._m(Color(0.68, 0.52, 0.34), 1.0), false)
+	it._cyl(0.05, 0.05, tp + Vector3(0.3, 0.88, 0.1), it._m(Color(0.85, 0.78, 0.55), 0.4), false)
+	it._box(Vector3(0.32, 0.22, 0.26), tp + Vector3(0.4, 0.96, -0.15), it._m(Color(0.66, 0.5, 0.32), 1.0), false)
+	it._sign("QADOQLASH", tp + Vector3(0, 1.6, 0.36), 34, Color(0.15, 0.3, 0.55), PI, false)
+	it._spot(tp + Vector3(0, 0, -0.75), 0.8, func(): return "E: Sovg'ani qutiga qadoqlash" if svc["stage"] == "pack" else "", _post_pack)
+	# tarozi peshtaxtada: platforma va raqamli ko'rsatkich
+	var sp := Vector3(1.3, 0, cz - 0.2)
+	it._box(Vector3(0.42, 0.06, 0.36), sp + Vector3(0, 1.13, 0), it._m(Color(0.75, 0.76, 0.78), 0.3, 0.8), false)
+	it._box(Vector3(0.22, 0.12, 0.04), sp + Vector3(0, 1.22, 0.2), it._m(Color(0.08, 0.1, 0.1), 0.4), false)
+	_scale_lbl = it._sign("0.00 kg", sp + Vector3(0, 1.22, 0.175), 26, Color(0.4, 1.0, 0.55), PI, false)
+	it._spot(Vector3(1.4, 0, cz - 1.0), 0.75, func(): return "E: Qutini tarozi ustiga qo'yish" if svc["stage"] == "weigh" else "", _post_weigh)
+
+func _post_talk() -> void:
+	var m = _main()
+	var st = m.state
+	match String(svc.get("stage", "")):
+		"pack":
+			it._say("Pochtachi", "Chap tomondagi stolda qutiga qadoqlang, keyin tarozi ustiga qo'yasiz.")
+			return
+		"weigh":
+			it._say("Pochtachi", "Qutini shu yerga, tarozi ustiga qo'ying.")
+			return
+		"pay":
+			_pay("Pochtachi", int(svc["price"]), "O'zbekiston pochtasi", "Posilka: " + String(svc["city"]), _post_sent)
+			return
+	it._say("Pochtachi", "Assalomu alaykum! Posilka, xat yoki to'lov?")
+	var vb: VBoxContainer = it._open_panel("Pochta bo'limi", 600, 420)
+	var due := int(st.stats.get("parcel_due", 0))
+	vb.add_child(UI.btn("Posilka jo'natish (onaga sovg'a)", func():
+		it._close_panel()
+		if not _has_id():
+			return
+		svc["stage"] = "pack"
+		it._say("Pochtachi", "Yaxshi. Avval chapdagi stolda qutiga qadoqlang.")
+		m.hud.toast("Qadoqlash stoli chap tomonda", UI.CYAN), 17))
+	vb.add_child(UI.btn("Posilka olish" + (" · sizga posilka bor" if due > 0 and int(st.day) >= due else ""), func():
+		it._close_panel()
+		_post_receive(), 17))
+	var bsum := 0
+	for b in st.bills:
+		bsum += int(b["sum"])
+	var kb := UI.btn("Kommunal to'lov · %s so'm" % UI.fmt(bsum) if bsum > 0 else "Kommunal to'lov · qarz yo'q", func():
+		it._close_panel()
+		_pay("Pochtachi", bsum, "O'zbekiston pochtasi", "Kommunal: svet, gaz, suv", func():
+			st.bills.clear()
+			m.hud.toast("Kommunal to'landi", UI.NEON)), 17)
+	kb.disabled = bsum <= 0
+	vb.add_child(kb)
+	vb.add_child(UI.btn("Kuryer ishi: posilka yetkazish", func():
+		it._close_panel()
+		m.menus.hide_all()
+		m._capture_mouse()
+		m.jobs.start("delivery"), 17))
+	vb.add_child(UI.btn("Hech narsa (Esc)", it._close_panel, 16))
+
+func _has_id() -> bool:
+	var st = _main().state
+	if (st.id_card as Dictionary).is_empty() and not bool(st.passport):
+		it._say("Pochtachi", "Kechirasiz, pasport yoki ID karta kerak. Davlat xizmatlari markazida olasiz.")
+		return false
+	return true
+
+func _post_pack() -> void:
+	var f = _main().foot
+	it.lock = true
+	f.velocity = Vector3.ZERO
+	f.act("M_PickUp" if not Humanoid.has_anim(f.model, "O_JavonOl") else "O_JavonOl", 2.4)
+	await it._wait(2.4)
+	it.lock = false
+	if it.inside != "post":
+		return
+	Humanoid.prop(f.model, "box", true)
+	svc["stage"] = "weigh"
+	svc["kg"] = snappedf(1.2 + randf() * 3.0, 0.05)
+	_main().hud.toast("Quti tayyor: quruq meva, ro'mol, xat. Endi tarozi", UI.CYAN)
+
+func _post_weigh() -> void:
+	var m = _main()
+	var f = m.foot
+	it.lock = true
+	f.velocity = Vector3.ZERO
+	f.act("O_KassagaQoy" if Humanoid.has_anim(f.model, "O_KassagaQoy") else "M_Button", 1.4)
+	await it._wait(1.4)
+	it.lock = false
+	if it.inside != "post":
+		return
+	Humanoid.prop(f.model, "box", false)
+	var kg := float(svc["kg"])
+	if _scale_lbl and is_instance_valid(_scale_lbl):
+		_scale_lbl.text = "%.2f kg" % kg
+	it._say("Pochtachi", "%.2f kilo. Qayerga jo'natamiz?" % kg)
+	var vb: VBoxContainer = it._open_panel("Manzil · %.2f kg" % kg, 560, 400)
+	for c in [["Samarqand", 1.0], ["Farg'ona", 1.15], ["Buxoro", 1.2], ["Nukus", 1.6]]:
+		var city: String = c[0]
+		var pr: int = m.econ.price(int(round((15000.0 + kg * 6000.0) * float(c[1]) / 500.0) * 500.0))
+		vb.add_child(UI.btn("%s · %s so'm" % [city, UI.fmt(pr)], func():
+			it._close_panel()
+			svc["stage"] = "pay"
+			svc["city"] = city
+			svc["price"] = pr
+			it._say("Pochtachi", "%s, onangiz nomiga. %s so'm, kartadan to'laysizmi?" % [city, UI.fmt(pr)])
+			m.hud.toast("E: pochtachiga to'lash", UI.CYAN), 17))
+
+func _post_sent() -> void:
+	var m = _main()
+	var st = m.state
+	var trk := "RR%09dUZ" % (absi(hash(str(st.day) + String(svc["city"]))) % 1000000000)
+	st.message("O'zbekiston pochtasi", "Posilka %s qabul qilindi: %s, %.2f kg. Yetkazish 2-3 kun." % [trk, String(svc["city"]), float(svc["kg"])])
+	st.stats["posts_sent"] = int(st.stats.get("posts_sent", 0)) + 1
+	st.stats["parcel_due"] = int(st.day) + 3   # onam javob posilka yuboradi
+	m.style.bump(8.0, "onaga sovg'a")
+	if _scale_lbl and is_instance_valid(_scale_lbl):
+		_scale_lbl.text = "0.00 kg"
+	svc = {"id": "post", "stage": ""}
+
+func _post_receive() -> void:
+	var m = _main()
+	var st = m.state
+	if not _has_id():
+		return
+	var due := int(st.stats.get("parcel_due", 0))
+	if due <= 0 or int(st.day) < due:
+		it._say("Pochtachi", "Ismingizga posilka yo'q hozircha. Kelsa SMS keladi.")
+		return
+	var pc: Node3D = it.npcs.get("Pochtachi")
+	it._say("Pochtachi", "Bor! Bir daqiqa, javondan olib chiqaman.")
+	if pc == null:
+		_post_got()
+		return
+	var home := pc.position
+	it.lock = true
+	it._walk(pc, Vector3(-w / 2.0 + 1.0, 0, 3.3), func():
+		if not is_instance_valid(pc):
+			return
+		pc.rotation.y = -PI / 2.0
+		Humanoid.play(pc, "O_JavonOl" if Humanoid.has_anim(pc, "O_JavonOl") else "M_PickUp")
+		await it._wait(1.6)
+		if not is_instance_valid(pc):
+			return
+		Humanoid.prop(pc, "box", true)
+		it._walk(pc, home, func():
+			if is_instance_valid(pc):
+				pc.rotation.y = PI
+				Humanoid.prop(pc, "", false)
+				Humanoid.play(pc, "M_IdleShift")
+			it.lock = false
+			_post_got()))
+
+func _post_got() -> void:
+	var m = _main()
+	var st = m.state
+	it.lock = false
+	st.stats["parcel_due"] = 0
+	st.fridge = int(st.fridge) + 2
+	Humanoid.prop(m.foot.model, "box", true)
+	st.message("Onam", "Bolam, posilka oldingmi? Ichida quruq meva, non va jiyda. Yaxshi ovqatlan!")
+	it._say("Pochtachi", "Mana, imzo qo'ying. Onangizdan ekan, salomat bo'lsinlar!")
+	m.style.bump(6.0, "onadan posilka")
+	m.hud.toast("Posilka: quruq meva va non · uyda muzlatkichga (+2)", UI.GOLD)
+
 func on_leave() -> void:
 	var m = _main()
 	if m == null or svc.is_empty():

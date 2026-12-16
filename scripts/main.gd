@@ -5955,6 +5955,39 @@ func _inter_test() -> void:
 	print("INTERTEST kino screens=", interiors.cinema_screens.size(), " no_ticket_refused=", no_ticket, " watched=", int(state.stats.get("kino", 0)) - k0, " seated=", interiors.seated)
 	ok = ok and no_ticket and int(state.stats.get("kino", 0)) == k0 + 1 and not interiors.seated
 	interiors.leave_now()
+	# pochta: qadoqlash -> tarozi -> manzil -> to'lov -> trek SMS; 3 kundan keyin onadan posilka olish
+	_place_on_foot(city.poi_nodes.get("post", door) + Vector3(2, 0.3, 0))
+	state.hour = 11.0
+	var pas0: bool = state.passport
+	state.passport = true
+	interiors.enter("post")
+	var pf = interiors.flow
+	var ps0: int = int(state.stats.get("posts_sent", 0))
+	var fr0: int = int(state.fridge)
+	pf.svc["stage"] = "pack"
+	await pf._post_pack()
+	var st_w: String = pf.svc.get("stage", "")
+	await pf._post_weigh()
+	interiors._close_panel()
+	pf.svc["stage"] = "pay"
+	pf.svc["city"] = "Samarqand"
+	pf.svc["price"] = 30000
+	pf._post_talk()
+	for i in 60:
+		if int(state.stats.get("posts_sent", 0)) > ps0:
+			break
+		await get_tree().create_timer(0.05).timeout
+	var due: int = int(state.stats.get("parcel_due", 0))
+	state.day = due
+	pf._post_receive()
+	for i in 200:
+		if int(state.fridge) > fr0:
+			break
+		await get_tree().create_timer(0.05).timeout
+	print("INTERTEST post weigh_stage=", st_w, " sent=", int(state.stats.get("posts_sent", 0)) - ps0, " due_ok=", due > 0, " got=", int(state.fridge) - fr0, " lock=", interiors.lock)
+	ok = ok and st_w == "weigh" and int(state.stats.get("posts_sent", 0)) == ps0 + 1 and int(state.fridge) == fr0 + 2 and not interiors.lock
+	state.passport = pas0
+	interiors.leave_now()
 	# ish vaqti
 	state.hour = 22.0
 	var d0: int = state.day
