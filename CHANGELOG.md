@@ -1,5 +1,9 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.76 (2026-12-16)
+- Belgisiz ko'chalar enini haqiqiy binolar orasiga moslab chizdik.
+- Yer endi quruq o't va sarg'ish tuproqdek ko'rinadi, tepadan qaraganda katak-katak naqsh yo'q.
+
 ## v0.9.75 (2026-12-16)
 - Xarita o'lchami aniqlandi: shimol-janub 0,47%, sharq-g'arb 0,15% qisqa edi, endi haqiqiy metrlarda (joylar 3-15 m to'g'rilandi).
 - Hovli ichidagi xususiy yo'llar ham chizildi.
