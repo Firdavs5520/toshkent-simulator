@@ -226,6 +226,9 @@ func _boot() -> void:
 	city = OsmCity.new() if real_map else City.new()
 	if map_only:
 		city.layers = MAP_LAYERS
+	for la in bargs:     # --layers=N: xarita sinovi (map_tour) faqat N gacha qatlamlarni quradi
+		if String(la).begins_with("--layers="):
+			city.layers = int(String(la).get_slice("=", 1))
 	city.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(city)
 	if real_map and city.has_method("reserve"):
