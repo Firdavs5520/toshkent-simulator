@@ -1,5 +1,8 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.83 (2026-12-16)
+- Kanal suvi endi oqadi, quvur og'zida ko'pik bor.
+
 ## v0.9.82 (2026-12-16)
 - Kanal bo'yida nam, qoraroq tuproq; tepalik va pastliklarda yengil relyef soyasi.
 
