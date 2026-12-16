@@ -207,6 +207,7 @@
 132	bajarildi	PR 108: ariq tubida xazon barg, plastik/qog'oz axlat, suv o'ti
 1194	qisman	ANI: O_Qassob ulandi - Chorsu bozorida yangi go'sht rastasi (to'nka, go'sht, chopqili qassob, savdolashish 95 000/kg)
 118	bajarildi	PR yollar-10: chorraha va ko'cha asfalti bir xil yoshga silliq o'tadi, chorraha o'rtasidagi dog'lar yumshatildi
+<<<<<<< HEAD
 383	bajarildi	bldkit p5/p9 m_stair: zinapoya oynasi qavatlar o'rtasida, kechasi yonadi
 388	bajarildi	bldkit: derazalar har xil vaqtda yonadi, TV ko'kish miltillashi
 393	bajarildi	PR 51: hovli uylari va g'isht binolarda yomg'ir izlari (wear)
@@ -224,3 +225,19 @@
 475	bajarildi	lm_yunusxon o'z modeli, haqiqiy OSM izida
 476	bajarildi	lm_kaldirgochbiy o'z modeli, piramida gumbaz
 477	bajarildi	lm_taxtapul o'z modeli
+=======
+924	bajarildi	v0.9.24+v0.9.63: o'ngda turish (O_Eskalator), chapdan shoshgan yigit o'tadi
+930	bajarildi	v0.9.24: G'afur G'ulom -> Chorsu, --metrotest o'tadi
+933	qisman	v0.9.24: vagonda yo'lovchilar va keksa; turlari hali kam
+935	qisman	v0.9.24: ustunlar, qandillar, naqshli devor; marmar oddiy
+940	bajarildi	--metrotest: kirish, to'lov, eskalator, poyezd, chiqish, softlock yo'q
+945	bajarildi	v0.9.24: bekat nomi devorda
+950	qisman	v0.9.24: yigit keksaga joy beradi (sahna); obro' bali yo'q
+1246	bajarildi	v0.9.6+v0.9.63: o'tirish, ofitsiant chaqirish, buyurtma, patnisda olib kelish, hisob
+1260	qisman	v0.9.64: nonvoy tandirda, xaridor non quchoqlab chiqadi; navbat va hid yo'q
+1261	qisman	v0.9.58: so'rida o'tirish anims; shaxmat yo'q
+1305	bajarildi	shayx_rooms SEEDS hovendi + place_entrances real fasadda
+1474	bajarildi	v0.9.57: avtobusda kelish -> Taxtapul
+1590	bajarildi	uyda kir yuvish (mashina/qo'lda) + v0.9.64 hovlida kir yoyish
+1886	qisman	v0.9.64: ertalab supuruvchi barg supuradi (hamma faslda)
+>>>>>>> origin/main
