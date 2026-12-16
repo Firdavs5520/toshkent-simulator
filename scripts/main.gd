@@ -5986,6 +5986,31 @@ func _inter_test() -> void:
 		await get_tree().create_timer(0.05).timeout
 	print("INTERTEST post weigh_stage=", st_w, " sent=", int(state.stats.get("posts_sent", 0)) - ps0, " due_ok=", due > 0, " got=", int(state.fridge) - fr0, " lock=", interiors.lock)
 	ok = ok and st_w == "weigh" and int(state.stats.get("posts_sent", 0)) == ps0 + 1 and int(state.fridge) == fr0 + 2 and not interiors.lock
+	interiors.leave_now()
+	# kasalxona: ro'yxat -> tablo -> 1-xona bemor stuli -> ko'rik -> retsept -> dorixona
+	_place_on_foot(city.poi_nodes.get("hospital", door) + Vector3(2, 0.3, 0))
+	state.hour = 10.0
+	interiors.enter("hospital")
+	var hf = interiors.flow
+	var sick0: int = int(state.sick)
+	state.sick = 1
+	await hf._hosp_register("cold")
+	var h_call: String = hf.svc.get("stage", "")
+	if interiors.doc_rooms.size() > 0:
+		interiors.sit(interiors.doc_rooms[0]["chair"])
+	for i in 100:
+		if hf.svc.get("stage", "") == "pharm":
+			break
+		await get_tree().create_timer(0.05).timeout
+	var h_rx: String = hf.svc.get("stage", "")
+	hf._hosp_pharm()
+	for i in 60:
+		if int(state.sick) == 0:
+			break
+		await get_tree().create_timer(0.05).timeout
+	print("INTERTEST hospital docs=", interiors.doc_rooms.size(), " called=", h_call, " rx=", h_rx, " cured=", int(state.sick) == 0, " seated=", interiors.seated)
+	ok = ok and h_call == "call" and h_rx == "pharm" and int(state.sick) == 0 and not interiors.seated
+	state.sick = sick0
 	state.passport = pas0
 	interiors.leave_now()
 	# ish vaqti

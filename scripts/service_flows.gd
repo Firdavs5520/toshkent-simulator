@@ -23,7 +23,7 @@ func _main():
 
 ## Shu joy haqiqiy jarayon bilan ishlaydimi.
 static func handles(id: String) -> bool:
-	return id in ["sartarosh", "kiyim", "sport", "post"]
+	return id in ["sartarosh", "kiyim", "sport", "post", "hospital"]
 
 ## Xona qurilgandan keyin: qo'shimcha harakat nuqtalari.
 func build(id: String, rw: float, rd: float) -> void:
@@ -38,6 +38,8 @@ func build(id: String, rw: float, rd: float) -> void:
 			it._mirror(Vector3(fx, 0, d - 0.08), PI)
 		"post":
 			_post_build()
+		"hospital":
+			_hosp_build()
 		"sport":
 			it._spot(Vector3(w / 2.0 - 1.3, 0, 3.3), 1.0, func(): return _gym_label("lift", "E: Gantel ko'tarish"), func(): exercise("lift"))
 			it._spot(Vector3(2.8, 0, 6.0), 1.1, func(): return _gym_label("mat", "E: Gilamda cho'zilish"), func(): exercise("mat"))
@@ -85,6 +87,8 @@ func talk(id: String) -> void:
 				m.hud.toast("Kiyinish xonasi o'ng burchakda", UI.CYAN)
 		"post":
 			_post_talk()
+		"hospital":
+			_hosp_talk()
 		"sport":
 			if svc["stage"] == "paid":
 				it._say("Murabbiy", "Gantel, gilam va qop: uchala mashqni qiling.")
@@ -493,6 +497,142 @@ func _post_got() -> void:
 	it._say("Pochtachi", "Mana, imzo qo'ying. Onangizdan ekan, salomat bo'lsinlar!")
 	m.style.bump(6.0, "onadan posilka")
 	m.hud.toast("Posilka: quruq meva va non · uyda muzlatkichga (+2)", UI.GOLD)
+
+# ---------------------------------------------------------------- kasalxona (MR 1252)
+# Qabulxonada ro'yxat (ID) -> navbat raqami -> tablo chaqiradi -> xonadagi bemor stuliga o'tirish ->
+# shifokor ko'rigi (savollar, tomoq, bosim) -> retsept SMS -> dorixona oynasida karta bilan dori.
+
+var _tablo: Label3D
+
+func _hosp_build() -> void:
+	_tablo = it._sign("NAVBAT\n—", Vector3(-1.6, 2.5, d - 2.0), 30, Color(0.3, 1.0, 0.5), PI, false)
+	it._box(Vector3(1.0, 0.6, 0.04), Vector3(-1.6, 2.5, d - 1.96), it._m(Color(0.04, 0.06, 0.07), 0.3), false)
+	# dorixona oynasi: dori shkafi yonida
+	var ph := Vector3(w / 2.0 - 1.0, 0, 8.2)
+	it._sign("DORIXONA", ph + Vector3(0.6, 2.3, 0), 30, Color(0.15, 0.55, 0.45), -PI / 2.0, false)
+	it.npcs["Dorixonachi"] = it._npc(ph + Vector3(0.25, 0, 0), -PI / 2.0, "M_IdleShift", "", Color(0.93, 0.96, 0.96))
+	it._spot(ph + Vector3(-0.9, 0, 0), 0.9, func(): return "E: Dorixona: retsept bo'yicha dori" if svc["stage"] == "pharm" else "", _hosp_pharm)
+
+func _hosp_talk() -> void:
+	var m = _main()
+	var st = m.state
+	match String(svc.get("stage", "")):
+		"wait":
+			it._say("Qabulxona", "Navbatingiz %s. Tablo chaqiradi, o'tirib turing." % String(svc["ticket"]))
+			return
+		"call":
+			it._say("Qabulxona", "%s, %s ga kiring, shifokor kutyapti." % [String(svc["ticket"]), String(svc["room"])])
+			return
+		"pharm":
+			it._say("Qabulxona", "Retsept bilan o'ngdagi dorixona oynasiga boring.")
+			return
+	it._say("Qabulxona", "Assalomu alaykum! Nima bezovta qilyapti?")
+	var vb: VBoxContainer = it._open_panel("Qabulxona · ro'yxatdan o'tish", 620, 460)
+	if int(st.sick) > 0:
+		it._txt(vb, "Siz shamollagansiz (%d-daraja)" % int(st.sick), 16, Color(1, 0.7, 0.4))
+	if float(st.hp) < 99.0:
+		it._txt(vb, "Jarohat: sog'liq %d%%" % int(st.hp), 16, Color(1, 0.7, 0.4))
+	for c in [["Isitma, yo'tal, tomoq og'rig'i", "cold"], ["Jarohat, lat yeyish", "hurt"], ["Umumiy tekshiruv", "check"]]:
+		var kind: String = c[1]
+		vb.add_child(UI.btn(String(c[0]), func():
+			it._close_panel()
+			_hosp_register(kind), 17))
+	vb.add_child(UI.btn("Tez yordam haydovchisi ishi", func():
+		it._close_panel()
+		m.menus.hide_all()
+		m._capture_mouse()
+		m.jobs.start("ambulance"), 17))
+	vb.add_child(UI.btn("Hech narsa (Esc)", it._close_panel, 16))
+
+func _hosp_register(kind: String) -> void:
+	var m = _main()
+	var st = m.state
+	if (st.id_card as Dictionary).is_empty() and not bool(st.passport):
+		it._say("Qabulxona", "Pasport yoki ID karta kerak, kartochka ochamiz.")
+		return
+	var n := 10 + (int(st.day) * 7 + int(st.hour * 3.0)) % 40
+	var room := "2-xona" if kind == "hurt" else "1-xona"
+	svc = {"id": "hospital", "stage": "wait", "kind": kind, "ticket": "A-%d" % n, "room": room}
+	it._say("Qabulxona", "Kartochkangiz ochildi. Navbat A-%d, %s. Tablo chaqiradi." % [n, room])
+	m.hud.toast("Navbat: A-%d · kuting" % n, UI.CYAN)
+	if _tablo and is_instance_valid(_tablo):
+		_tablo.text = "NAVBAT\nA-%d  →  ..." % (n - 1)
+	await it._wait(0.1 if it.instant else 7.0)
+	if it.inside != "hospital" or svc.get("stage", "") != "wait":
+		return
+	svc["stage"] = "call"
+	if _tablo and is_instance_valid(_tablo):
+		_tablo.text = "NAVBAT\nA-%d  →  %s" % [n, room.to_upper()]
+	if m.snd != null:
+		m.snd.play("phone_ping", -6.0)
+	m.hud.overhear("Tablo", "A-%d raqamli bemor, %s ga marhamat" % [n, room])
+	m.hud.toast("Chaqirildingiz: %s · yo'lakdagi xonaga kiring" % room, UI.CYAN)
+
+## Bemor stuliga o'tirildi (interiors.sit).
+func patient_sat(s: Dictionary) -> void:
+	var m = _main()
+	var st = m.state
+	if svc.get("stage", "") != "call":
+		it._say("Shifokor", "Avval qabulxonada ro'yxatdan o'ting, navbat bilan kiramiz.")
+		it.stand()
+		return
+	var di := 1 if String(svc["room"]) == "2-xona" else 0
+	if it.doc_rooms.size() > di and it.doc_rooms[di]["chair"] != s:
+		it._say("Shifokor", "Sizni %s chaqirdi, uka." % String(svc["room"]))
+		it.stand()
+		return
+	svc["stage"] = "exam"
+	var doc: Node3D = it.doc_rooms[di]["npc"] if it.doc_rooms.size() > di else null
+	var lines: Array
+	var rx := {}
+	match String(svc["kind"]):
+		"hurt":
+			var hurt := float(st.hp) < 99.0
+			lines = ["Qani, ko'raylik. Qayeringizga urildingiz?", "Suyak butun, xudoga shukur. Yarani tozalab bog'layman." if hurt else "Lat yemagansiz, faqat ko'kargan. Malham yozaman."]
+			rx = {"name": "Bint, yod va malham", "price": 35000, "heal": true}
+		"cold":
+			var sick := int(st.sick) > 0
+			lines = ["Og'zingizni oching, \"aaa\" deng.", "Tomog'ingiz qizargan, isitma 37.8. Shamollash." if sick else "Tomoq toza, isitma yo'q. Sog'lomsiz, vitamin ichib turing."]
+			rx = {"name": "Paratsetamol va tomoq siropi" if sick else "Vitamin C", "price": 40000 if sick else 15000, "cure": sick}
+		_:
+			lines = ["Bosimingizni o'lchaymiz... 120 ga 80, juda yaxshi.", "Yuragingiz ham joyida. Ko'proq yuring, suv iching."]
+			rx = {"name": "Vitaminlar", "price": 15000}
+	for ln in lines:
+		if doc and is_instance_valid(doc):
+			Humanoid.play(doc, "M_Talk" if Humanoid.has_anim(doc, "M_Talk") else "M_IdleShift")
+		it._say("Shifokor", ln)
+		await it._wait(0.05 if it.instant else 2.8)
+		if it.inside != "hospital":
+			return
+	if doc and is_instance_valid(doc):
+		Humanoid.play(doc, "M_Write" if Humanoid.has_anim(doc, "M_Write") else "M_Type")
+	await it._wait(0.05 if it.instant else 1.8)
+	if it.inside != "hospital":
+		return
+	if doc and is_instance_valid(doc):
+		Humanoid.play(doc, "M_Type")
+	var no := "RX-%05d" % (absi(hash(str(st.day) + String(svc["ticket"]))) % 100000)
+	svc["rx"] = rx
+	svc["stage"] = "pharm"
+	st.message("Shifo", "Retsept %s: %s. Dorixonada ko'rsating. Sog' bo'ling!" % [no, String(rx["name"])])
+	st.stats["doctor_visits"] = int(st.stats.get("doctor_visits", 0)) + 1
+	it._say("Shifokor", "Retseptni telefoningizga yubordim. Dorixona qabulxona yonida.")
+	it.stand()
+
+func _hosp_pharm() -> void:
+	var m = _main()
+	var st = m.state
+	var rx: Dictionary = svc.get("rx", {})
+	var pr: int = m.econ.price(int(rx.get("price", 15000)))
+	_pay("Dorixonachi", pr, "Dorixona", String(rx.get("name", "Dori")), func():
+		if rx.get("cure", false):
+			st.sick = 0
+			st.energy = minf(100.0, float(st.energy) + 10.0)
+		if rx.get("heal", false):
+			m.melee.heal_full()
+		m.style.bump(4.0, "dori olindi")
+		m.hud.toast("Dori olindi: %s · tuzalib ketasiz" % String(rx.get("name", "")), UI.NEON)
+		svc = {"id": "hospital", "stage": ""})
 
 func on_leave() -> void:
 	var m = _main()

@@ -268,3 +268,4 @@
 1261	bajarildi	v0.9.66: keksalar tik turib suhbat (O_Suhbat), so'rida shaxmat o'yini, mehmon poyabzal yechib chiqadi
 1248	bajarildi	v0.9.66: zalda mangal sixlarida go'sht/dumba, mangalchi, tutun + so'rgich; buyurtma va ofitsiant kutish bor
 1251	bajarildi	v0.9.66: pochta: ID tekshiruv, qadoqlash stoli, tarozi, manzil+narx, karta to'lov, trek SMS; onadan javob posilka (pochtachi javondan oladi); kommunal to'lov kassada
+1252	bajarildi	v0.9.66: kasalxona: qabulxonada ID bilan ro'yxat, navbat tablosi chaqiradi, xonadagi bemor stuli, shifokor ko'rigi, retsept SMS, dorixona oynasida karta to'lov

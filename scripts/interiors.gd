@@ -245,6 +245,7 @@ func _do_enter(id: String) -> void:
 	cafe.clear()
 	queue.clear()
 	cinema_screens.clear()
+	doc_rooms.clear()
 	flow = ServiceFlows.new(self) if ServiceFlows.handles(id) else null
 	_build(id)
 	if flow:
@@ -939,6 +940,7 @@ func _cinema_start(s: Dictionary) -> void:
 
 # ---------- navbat (kassa, tandir): oldingizdagi xaridorlar birma-bir xizmat olib ketadi ----------
 
+var doc_rooms: Array = []   # kasalxona shifokor xonalari: [{npc, chair}] (1-xona terapevt, 2-xona jarroh)
 var cinema_screens: Array = []   # [{light, label, pos, yaw}] kino zallari ekrani
 var ticket := {}                   # kinoga chipta: {film, price}
 var queue: Array = []        # [{node, pos}] oldinda turganlar, birinchisi kassada
@@ -2510,6 +2512,8 @@ func sit(s: Dictionary) -> void:
 		return
 	if String(s["kind"]) == "cinema":
 		_cinema_start(s)
+	if String(s["kind"]) == "patient" and flow:
+		flow.patient_sat(s)
 		return
 	if inside in ["choyxona", "osh", "kabob"] and cafe.get("stage", "") == "":
 		_call_waiter()
@@ -3554,7 +3558,10 @@ func _furnish(id: String, kind: String, mode: String, deep: float, z0: float, z1
 			_box(Vector3(0.05, 0.3, 0.45), desk + Vector3(float(_ax["sx"]) * 0.25, 0.98, 0), _m(Color(0.08, 0.08, 0.09), 0.3), false)
 			var ch := desk + Vector3(-float(_ax["sx"]) * 0.7, 0, 0)
 			_chair(ch, _yaw_in(), Color(0.95, 0.95, 0.95))
-			_npc(ch + Vector3(0, -0.03, 0), _yaw_in(), "M_Type", "", Color(0.93, 0.95, 0.96))
+			var dn := _npc(ch + Vector3(0, -0.03, 0), _yaw_in(), "M_Type", "", Color(0.93, 0.95, 0.96))
+			# bemor stuli: stolning yo'lak tomonida, shifokorga qarab (kasalxona jarayoni, service_flows)
+			var pc := desk + Vector3(0, 0, 1.0)
+			doc_rooms.append({"npc": dn, "chair": _chair(pc, PI, Color(0.3, 0.6, 0.62), Vector3.INF, "patient")})
 			# kushetka, parda, ko'z jadvali, qo'l yuvgich
 			_box(Vector3(0.7, 0.6, 1.8), _P(deep - 0.5, 0.3, z1 - 1.0), _m(Color(0.6, 0.8, 0.85), 0.6))
 			_box(Vector3(0.5, 0.1, 0.35), _P(deep - 0.5, 0.65, z1 - 0.3), white, false)
