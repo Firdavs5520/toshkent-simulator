@@ -39,6 +39,13 @@ func _ready() -> void:
 	_logger.owner_node = self
 	OS.add_logger(_logger)
 
+func _notification(what: int) -> void:
+	# eng oxirgi o'chadigan tugunlardan biri: boshqa tugunlar o'chayotganda qayta to'lgan keshlarni ham bo'shatadi
+	if what == NOTIFICATION_PREDELETE:
+		var n := StaticCache.clear_all()
+		if n > 0:
+			print("STATIC CLEARED late ", n)
+
 func _exit_tree() -> void:
 	if FileAccess.file_exists(FLAG):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(FLAG))

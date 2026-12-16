@@ -761,14 +761,35 @@ static func _view_tex(night: bool) -> ImageTexture:
 		var c := top.lerp(hor, clampf(float(y) / (Hh * 0.62), 0.0, 1.0))
 		for x in W:
 			img.set_pixel(x, y, c)
+	# uzoqda masjid gumbazi va minora (Hazrati Imom tomon), feruza gumbaz
+	var mx := rg.randi_range(int(W * 0.25), int(W * 0.75))
+	var mb := int(Hh * 0.68)
+	var dome := Color(0.2, 0.62, 0.66).lerp(hor, 0.3) if not night else Color(0.06, 0.08, 0.12)
+	var brick := Color(0.78, 0.62, 0.44).lerp(hor, 0.35) if not night else Color(0.08, 0.08, 0.11)
+	for yy in range(mb - 150, mb):
+		for xx in range(mx - 40, mx + 40):
+			if xx < 0 or xx >= W or yy < 0:
+				continue
+			var c := Color(-1, 0, 0)
+			if yy > mb - 60:
+				c = brick                                             # baraban
+			elif Vector2(xx - mx, (yy - (mb - 60)) * 1.1).length() < 34.0:
+				c = dome
+			if c.r >= 0.0:
+				img.set_pixel(xx, yy, c)
+	for yy in range(mb - 156, mb):
+		for xx in range(mx + 50, mx + 66):
+			if xx >= 0 and xx < W and yy >= 0 and (absi(xx - (mx + 58)) < 5 or (absi(xx - (mx + 58)) < 8 and yy < mb - 146)):
+				img.set_pixel(xx, yy, brick)
 	# uzoqdagi panel uylar (xira) va yaqinroqdagilar
 	for layer in 2:
 		var x := -rg.randi_range(0, 40)
 		var base := int(Hh * (0.68 if layer == 0 else 0.74))
 		while x < W:
-			var bw := rg.randi_range(50, 110) if layer == 0 else rg.randi_range(70, 150)
-			var bh := rg.randi_range(60, 120) if layer == 0 else rg.randi_range(90, 170)
-			var wall := Color(0.72, 0.72, 0.7) if layer == 0 else Color(0.8, 0.77, 0.7).lerp(Color(0.85, 0.85, 0.82), rg.randf())
+			# Shayxontohur: past mahalla uylari (g'isht, oq suvoq), uzoqda bir-ikki panel uy
+			var bw := rg.randi_range(50, 110) if layer == 0 else rg.randi_range(60, 120)
+			var bh := rg.randi_range(28, 70) if layer == 0 else rg.randi_range(36, 70)
+			var wall: Color = Color(0.72, 0.72, 0.7) if layer == 0 else [Color(0.72, 0.48, 0.34), Color(0.88, 0.85, 0.78), Color(0.8, 0.66, 0.5)][rg.randi() % 3]
 			if night:
 				wall = Color(0.07, 0.07, 0.1) if layer == 0 else Color(0.1, 0.1, 0.13)
 			elif layer == 0:

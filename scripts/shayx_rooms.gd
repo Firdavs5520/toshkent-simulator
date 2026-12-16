@@ -413,6 +413,7 @@ static func _choyxona(w: float, d: float) -> void:
 	var ns: int = I.seats.size()
 	_chess(Vector3(3.2, 0, 8.4), I.seats[ns - 4], I.seats[ns - 1])
 	_nard(Vector3(3.2, 0, 4.6), I.seats[ns - 12], I.seats[ns - 9])
+	_recline(I.seats[ns - 8])
 	_shoe_guest(Vector3(-3.2, 0, 4.6), [I.seats[ns - 16], I.seats[ns - 13], I.seats[ns - 15]])
 	# eshik yonida ikki keksa tik turib suhbatlashadi (O_Suhbat)
 	var e1 := Vector3(-w / 2.0 + 1.0, 0, 6.0)
@@ -541,6 +542,20 @@ static func _nard(c: Vector3, sa: Dictionary, sb: Dictionary) -> void:
 	for st in [sa, sb]:
 		if st["free"]:
 			_player(I._seat_guest(st, ["M_Sit"]))
+
+## So'rida yonboshlab dam olgan mehmon (ANI O_Yonbosh): chap tirsagi ostida yostiq.
+static func _recline(st: Dictionary) -> void:
+	if not st["free"]:
+		return
+	var g: Node3D = I._seat_guest(st, ["M_Sit"])
+	if g == null or not Humanoid.has_anim(g, "O_Yonbosh"):
+		return
+	Humanoid.play(g, "O_Yonbosh")
+	var yw: float = float(st["yaw"])
+	var left := Vector3(cos(yw), 0, -sin(yw))
+	var lp: Vector3 = st["p"] - I.origin + left * 0.42
+	var cush: MeshInstance3D = I._box(Vector3(0.45, 0.13, 0.3), Vector3(lp.x, 0.505 + 0.065, lp.z), I._m(Color(0.62, 0.12, 0.14), 0.9), false)
+	cush.rotation.y = yw
 
 ## Mehmon so'ri chetida poyabzalini yechadi (O_PoyabzalYech), keyin chordona qurib o'tiradi; pastda tuflilar qoladi.
 static func _shoe_guest(c: Vector3, cands: Array) -> void:

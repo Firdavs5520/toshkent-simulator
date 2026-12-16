@@ -1,5 +1,6 @@
 {
  "res://scripts/car_damage.gd": [
+  "_tasks",
   "_shader",
   "_sshader"
  ],
