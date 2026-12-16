@@ -1,5 +1,14 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.67 (2026-12-16)
+- SIM do'konida tarif tanlaysiz (Start, Faol, Cheksiz), maslahatchi SIM kartani telefoningizga o'zi qo'yib beradi.
+- Osh markazida zaldagi qozon oldida oshpaz kapgir bilan osh suzadi, tandir somsada somsapaz tandirdan somsa uzadi.
+- Chorsu: har rastada tarozi, sotib olganda tovar tortiladi va og'irligi ko'rinadi.
+- Yopilish vaqti: 15 daqiqa oldin ogohlantiriladi, yopilganda chiroqlar o'chadi va sizni kuzatib qo'yishadi.
+- Karta bilan har to'lovdan keyin chek telefoningizga SMS bo'lib keladi (kafe, kassa, xizmatlar).
+- Ichkarida kamera devorga kirmaydi va tor xonalarda yaqinroq turadi; sartaroshxonada usta mijozga kirib qolmaydi.
+- Ayollar atlas va adras ko'ylaklarda; trotuar uchlari va qisqa yo'llardagi strelkalar tuzatildi.
+
 ## v0.9.66 (2026-12-16)
 - Pochta: sovg'ani stolda qutiga qadoqlaysiz, tarozida tortasiz, manzilni tanlab karta bilan to'laysiz, trek raqami SMS bo'lib keladi. Bir necha kundan keyin onangiz javob posilka yuboradi, pochtachi uni javondan olib chiqib beradi. Kommunal to'lovni ham shu yerda qilasiz.
 - Kasalxona: qabulxonada ro'yxatdan o'tasiz, tablo raqamingizni chaqiradi, xonada shifokor ko'radi, retsept telefoningizga keladi, dorini dorixona oynasidan olasiz.
