@@ -376,7 +376,7 @@ void fragment() {
 	curb_mat.uv1_world_triplanar = true
 	curb_mat.uv1_scale = Vector3(1.0, 1.0, 1.0)
 	median_mat = StandardMaterial3D.new()
-	median_mat.albedo_texture = noise_color(0.08, Color(0.3, 0.42, 0.2), Color(0.42, 0.5, 0.26), 256)
+	median_mat.albedo_texture = noise_color(0.08, Color(0.25, 0.31, 0.16), Color(0.36, 0.37, 0.22), 256)
 	median_mat.uv1_triplanar = true
 	median_mat.uv1_world_triplanar = true
 	median_mat.uv1_scale = Vector3(0.15, 0.15, 0.15)
@@ -1722,7 +1722,10 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 			if sw > 0.0:
 				# trotuar faqat boshqa ko'chaning qatnov qismiga tushmagan bo'laklarda (ikki qismli ko'chalar,
 				# yaqin parallel yo'llar): ilgari to'g'ri yo'l ustida baland trotuar paydo bo'lardi
-				for side: float in [1.0, -1.0]:
+				# bir tomonlama prospekt (ikki OSM chizig'i): chap tomonda qarama-qarshi qatnov qismi yaqin bo'lsa
+				# trotuar o'rniga bordyurli ajratgich, har chiziq tirqishning yarmini yopadi (135)
+				var inner_med := cls >= 4 and bk == 0 and f > 0 and _inner_median(line, cw, e, curb_bw, med)
+				for side: float in ([1.0] if inner_med else [1.0, -1.0]):
 					for run in _walk_runs(line, side * (cw / 2.0 + sw * 0.5), side * (cw / 2.0 + 0.1), side * (cw / 2.0 + sw), e):
 						var sl := _sub(line, run.x, run.y)
 						var cm: _Mesh = curb_bw if rank <= 2 else curb
@@ -4465,6 +4468,60 @@ func _zebra_ok(line: PackedVector2Array, d: float, e: int) -> bool:
 	return true
 
 
+## Ikki chiziqli prospektning ichki (chap) tomoni: har ~3 m da qarama-qarshi qatnov qismigacha bo'lgan tirqish
+## o'lchanadi (12 m gacha). Nuqtalarning yarmidan ko'pida topilsa: bordyur + tirqishning yarmigacha ajratgich
+## (o't), qolgan nuqtalarga qo'shni qiymat. true = ajratgich chizildi (trotuar kerak emas).
+func _inner_median(line: PackedVector2Array, cw: float, e: int, curb_m: _Mesh, med_m: _Mesh) -> bool:
+	var L := 0.0
+	for i in line.size() - 1:
+		L += line[i].distance_to(line[i + 1])
+	if L < 4.0:
+		return false
+	var n := maxi(2, ceili(L / 3.0) + 1)
+	var pts := PackedVector2Array()
+	var gaps := PackedFloat32Array()
+	var found := 0
+	var hw := cw / 2.0
+	for i in n:
+		var sp: Array = RoadGraph.sample(line, L * float(i) / (n - 1))
+		var q: Vector2 = sp[0]
+		var lf := Vector2((sp[1] as Vector2).y, -(sp[1] as Vector2).x)
+		pts.append(q)
+		var g := -1.0
+		var x := 0.25
+		while x <= 12.0:
+			if _tree_on_road(q + lf * (hw + x), false, e):
+				g = x
+				break
+			x += 0.25
+		gaps.append(g)
+		if g >= 0.0:
+			found += 1
+	if found * 2 < n:
+		return false
+	var last := -1.0
+	for i in n:
+		if gaps[i] >= 0.0:
+			last = gaps[i]
+		elif last >= 0.0:
+			gaps[i] = last
+	for i in range(n - 1, -1, -1):
+		if gaps[i] >= 0.0:
+			last = gaps[i]
+		else:
+			gaps[i] = last
+	var kl := PackedFloat32Array(); var kr := PackedFloat32Array()
+	var ml := PackedFloat32Array(); var mr := PackedFloat32Array()
+	for i in n:
+		var half := maxf(gaps[i] * 0.5, 0.2)
+		kl.append(-hw - minf(0.2, half)); kr.append(-hw)
+		ml.append(-hw - half); mr.append(-hw - minf(0.2, half))
+	curb_m.vribbon(pts, kl, kr, Y_WALK + 0.01)
+	curb_m.wall(pts, -hw, Y_ROAD, Y_WALK + 0.01, false)
+	med_m.vribbon(pts, ml, mr, Y_WALK)
+	return true
+
+
 ## Trotuar bo'laklari: chiziq bo'ylab 2 m qadam, trotuarning ichki/o'rta/tashqi nuqtasi boshqa qirraning
 ## qatnov qismiga tushsa o'sha joy kesiladi. Natija: [boshi, oxiri] juftlari (chiziq uzunligi bo'yicha).
 func _walk_runs(line: PackedVector2Array, off_mid: float, off_in: float, off_out: float, e: int) -> Array[Vector2]:
@@ -5054,6 +5111,23 @@ class _Mesh:
 			var order := [p0, p1, p2] if (p1 - p0).cross(p2 - p0) >= 0.0 else [p0, p2, p1]
 			for q: Vector2 in order:
 				_push(Vector3(q.x, y, q.y), Vector3.UP, Vector2.ZERO, Color.WHITE, t2, Vector4.ZERO)
+
+	## O'zgaruvchan enli lenta: har nuqtada o'z chap/o'ng siljishi (ikki chiziqli prospekt ajratgichi, 135).
+	func vribbon(line: PackedVector2Array, l: PackedFloat32Array, r: PackedFloat32Array, y: float) -> void:
+		var N := RoadGraph.offset_line(line, 1.0)
+		var acc := 0.0
+		for i in line.size() - 1:
+			var seg := line[i].distance_to(line[i + 1])
+			var n0 := N[i] - line[i]
+			var n1 := N[i + 1] - line[i + 1]
+			var a0v := line[i] + n0 * l[i]; var b0v := line[i] + n0 * r[i]
+			var a1v := line[i + 1] + n1 * l[i + 1]; var b1v := line[i + 1] + n1 * r[i + 1]
+			var a0 := Vector3(a0v.x, y, a0v.y); var b0 := Vector3(b0v.x, y, b0v.y)
+			var a1 := Vector3(a1v.x, y, a1v.y); var b1 := Vector3(b1v.x, y, b1v.y)
+			var t0 := Vector2(0, acc); var t1 := Vector2(r[i] - l[i], acc); var t2 := Vector2(0, acc + seg); var t3 := Vector2(r[i + 1] - l[i + 1], acc + seg)
+			for q in [[a0, t0], [b1, t3], [b0, t1], [a0, t0], [a1, t2], [b1, t3]]:
+				_push(q[0], Vector3.UP, q[1])
+			acc += seg
 
 	## Vertikal devor chiziq bo'ylab (bordyur, kanal qirg'og'i). face_right: normal o'ngga.
 	func wall(line: PackedVector2Array, off: float, y0: float, y1: float, face_right: bool) -> void:

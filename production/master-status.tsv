@@ -226,3 +226,4 @@
 115	bajarildi	PR 36/100: mahalla/tor ko'cha/hovli yo'llarida notekis uvalangan chetlar, berk ko'cha uchlari
 141	bajarildi	har partiyada oldin/keyin rasmlari: preview/shayxontohur-yollar/v1..v10 (map_tour --tourroad/--tourjunc/--tourariq)
 140	bajarildi	map_tour --roadcheck --checkonly: Shayxontohur yo'l turlari bo'yicha hisobot (trotuar xatosi 0.12%, daraxt yo'lda 0), production/qa/roadcheck-shx-2026-12-16.txt
+135	bajarildi	PR 118: ikki chiziqli prospekt orasidagi bo'sh yer o'rniga bordyurli o't ajratgich (osm_city._inner_median), map_tour --dualcheck

@@ -65,6 +65,33 @@ func run(m) -> void:
 			if not ob.is_empty():
 				pts.append([String(it[0]), Vector2(float(ob[0]), float(ob[1])), float(ob[3])])
 		only = -1
+	if "--dualcheck" in OS.get_cmdline_user_args():     # ikki bir tomonlama chiziqli prospektlar orasidagi tirqish (135)
+		var hist := {}
+		var fo2 := FileAccess.open("/tmp/tour/dualcheck.txt", FileAccess.WRITE)
+		for e in g.e_len.size():
+			if g.e_out(e) or int(g.e_bk[e]) != 0 or float(g.e_len[e]) < 40.0 or city.road_cls(e) < 4:
+				continue
+			var sp7: Array = RoadGraph.sample(g.e_pts[e], float(g.e_len[e]) * 0.5)
+			var q7: Vector2 = sp7[0]
+			var d7: Vector2 = sp7[1]
+			var lf := -Vector2(-d7.y, d7.x)
+			var hw7: float = float(g.carriage_width(e)) / 2.0
+			var x := hw7 + 0.3
+			var hit := -1.0
+			while x < hw7 + 45.0:
+				if city._tree_on_road(q7 + lf * x, false, e):
+					hit = x - hw7
+					break
+				x += 0.5
+			var bucket := "yo'q" if hit < 0.0 else ("<1" if hit < 1.0 else ("1-4" if hit < 4.0 else ("4-10" if hit < 10.0 else "10+")))
+			hist[bucket] = int(hist.get(bucket, 0)) + 1
+			fo2.store_line("%d\t%.1f\t%.1f,%.1f\tsw=%.1f\t%s" % [e, hit, q7.x, q7.y, float(g.e_sw[e]), g.e_name[e]])
+		fo2.store_line("HIST " + str(hist))
+		fo2.close()
+		print("[dualcheck] ", hist)
+		if "--checkonly" in OS.get_cmdline_user_args():
+			get_tree().quit()
+			return
 	if "--roadcheck" in OS.get_cmdline_user_args():     # trotuar boshqa yo'lning qatnov qismida: hamma qirralar bo'yicha
 		var cells := _roadcheck(city, g)
 		if "--checkonly" in OS.get_cmdline_user_args():     # faqat hisobot, rasm yo'q
