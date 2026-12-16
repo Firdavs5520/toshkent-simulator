@@ -553,10 +553,14 @@ void fragment() {
 	# haqiqiy plitkali yer teksturalari (o't, quruq o't + tuproq, tuproq): yaqindan aniq, uzoqdan rang o'zgarishi
 	if ResourceLoader.exists(TEX + "ground_grass/ground_grass_albedo.png"):
 		area_mats["park"] = _ground_mat(0.15, 0.05, Color(1.0, 1.0, 1.0))
-		area_mats["residential"] = _ground_mat(0.55, 0.22, Color(0.86, 0.85, 0.78))
+		area_mats["residential"] = _ground_mat(0.55, 0.22, Color(0.86, 0.85, 0.78), {"paths": 1.0})
 		area_mats["cemetery"] = _ground_mat(0.85, 0.3, Color(1.05, 1.0, 0.9))
 		area_mats["campus"] = _ground_mat(0.7, 0.25, Color(1.02, 1.0, 0.92))
 		area_mats["island"] = area_mats["park"]
+		# OSM yer turi bo'yicha: o'rilgan maysa, yovvoyi o't/butazor, qurilish joyi (xom tuproq + g'ildirak izi)
+		area_mats["park:lawn"] = _ground_mat(0.08, 0.0, Color(0.95, 1.02, 0.9), {"mown": 1.0})
+		area_mats["park:wild"] = _ground_mat(0.35, 0.1, Color(0.72, 0.8, 0.62))
+		area_mats["site"] = _ground_mat(0.9, 0.95, Color(0.84, 0.78, 0.68), {"ruts": 1.0})
 		area_mats["sport"] = _ground_mat(0.0, 0.0, Color(0.95, 1.05, 0.95))
 		var asf := StandardMaterial3D.new()
 		asf.albedo_texture = load(TEX + "ground_cracked_asphalt/ground_cracked_asphalt_albedo.png")
@@ -568,7 +572,7 @@ void fragment() {
 		asf.uv1_scale = Vector3.ONE * 0.25
 		asf.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		area_mats["parking"] = asf
-		ground_mat = _ground_mat(0.5, 0.14, Color(0.86, 0.86, 0.78))
+		ground_mat = _ground_mat(0.5, 0.14, Color(0.86, 0.86, 0.78), {"paths": 0.6})
 	# binolar
 	bmats.resize(8)
 	bmats[KIND_PANEL] = [_wall_mat(Color8(214, 205, 186), 3.6, 2.8, 0), _wall_mat(Color8(196, 192, 182), 3.6, 2.8, 0),
@@ -1234,7 +1238,7 @@ var _ground_shader_res: Shader
 
 ## Yer: o't / quruq o't + tuproq / tuproq teksturalari dunyo koordinatasida (3.5 m va 13 m qadamda ikki marta,
 ## takrorlanish ko'rinmasin), katta dog'lar bilan aralashtiriladi. dryness 0..1, dirt 0..1.
-func _ground_mat(dryness: float, dirt: float, tint: Color) -> ShaderMaterial:
+func _ground_mat(dryness: float, dirt: float, tint: Color, extra := {}) -> ShaderMaterial:
 	if _ground_shader_res == null:
 		_ground_shader_res = Shader.new()
 		_ground_shader_res.code = """
@@ -1249,6 +1253,9 @@ uniform sampler2D macro : filter_linear, repeat_enable;
 uniform float dryness = 0.4;
 uniform float dirt = 0.2;
 uniform vec3 tint : source_color = vec3(1.0);
+uniform float mown = 0.0;
+uniform float ruts = 0.0;
+uniform float paths = 0.0;
 varying vec3 wp;
 vec2 h2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
 // Voronoy: x = eng yaqin nuqtagacha, y = ikkinchisigacha, z = katak tasodifiy soni
@@ -1308,6 +1315,27 @@ void fragment() {
 	c = mix(c, t, wt);
 	c *= mix(0.95, 1.04, m3) * tint;
 	float rough_add = 0.0;
+	// o'rilgan maysa: 3 m li och/to'q yo'llar (o'roq mashinasi izi), chetlari yumshoq
+	if (mown > 0.0) {
+		float sv = dot(wp.xz, vec2(0.87, 0.5)) / 4.5;
+		c *= 1.0 + mown * 0.08 * sin(sv * 3.14159) * smoothstep(0.2, 0.6, 1.0 - wt);
+	}
+	// g'ildirak izlari (qurilish joyi) va piyoda so'qmoqlari (hovli/bo'sh yer): egri, siyrak chiziqlar
+	if (ruts + paths > 0.0) {
+		vec2 ax = vec2(0.6, 0.8);
+		float warp = (texture(macro, wp.xz / 97.0).r - 0.5) * 18.0;
+		float v = dot(wp.xz, ax) + warp;
+		float seg = smoothstep(0.45, 0.6, texture(macro, vec2(dot(wp.xz, vec2(-ax.y, ax.x)) / 160.0, floor(v / 17.0) * 0.137)).r);
+		float f = fract(v / 17.0) * 17.0;
+		float r1 = 1.0 - smoothstep(0.12, 0.3, abs(f - 7.0));
+		float r2 = 1.0 - smoothstep(0.12, 0.3, abs(f - 8.8));
+		float rut = max(r1, r2) * seg * ruts;
+		c = mix(c, t * 0.72, rut * 0.75);
+		rough_add -= rut * 0.1;
+		float pth = (1.0 - smoothstep(0.25, 0.6, abs(f - 3.0))) * seg * paths * step(0.5, fract(floor(v / 17.0) * 0.618));
+		c = mix(c, t * 1.04, pth * 0.7);
+		wt = max(wt, max(rut, pth));
+	}
 	if (near > 0.001) {
 		// ochiq tuproqda shag'al: 4-12 sm toshlar, quruq o't orasida kamroq
 		float bare = clamp(wt + wd * 0.35, 0.0, 1.0);
@@ -1323,7 +1351,7 @@ void fragment() {
 		c = mix(c, pc * (0.85 + 0.3 * (1.0 - pv.x / max(prad, 0.01))), peb * near * bare);
 		// quruq o't tuplari: o't bor joyda 30-50 sm li to'p-to'p o'simlik, tuproq ustida siyrak
 		vec3 tv = vor(wp.xz / 0.32 + vec2(3.1, 1.7));
-		float tden = 0.18 * wd + 0.12 * (1.0 - wd) * (1.0 - wt);
+		float tden = (0.18 * wd + 0.12 * (1.0 - wd) * (1.0 - wt)) * (1.0 - mown);
 		float tx = tv.x + (texture(macro, wp.xz / 0.25).r - 0.5) * 0.25;
 		float tuft = step(tv.z, tden) * (1.0 - smoothstep(0.12, 0.4, tx));
 		float tl = dot(texture(d_alb, wp.xz / 0.45).rgb, vec3(0.333)) / max(dot(da, vec3(0.333)), 0.01);
@@ -1363,6 +1391,8 @@ void fragment() {
 	mt.set_shader_parameter("dryness", dryness)
 	mt.set_shader_parameter("dirt", dirt)
 	mt.set_shader_parameter("tint", tint)
+	for k in extra:
+		mt.set_shader_parameter(k, extra[k])
 	return mt
 
 
@@ -1397,7 +1427,10 @@ func _areas_global() -> void:
 	var groups := {}
 	var tris := 0
 	for a in doc["areas"]:
-		var mt = area_mats.get(a["k"])
+		var mk: String = a["k"] + ":" + a.get("s", "")
+		if not area_mats.has(mk):
+			mk = a["k"]
+		var mt = area_mats.get(mk)
 		if mt == null:
 			continue
 		var poly0 := P(a["pts"])
@@ -1405,7 +1438,7 @@ func _areas_global() -> void:
 			continue
 		var pieces: Array = [poly0] if a["k"] == "water" else _cut_canals(poly0)
 		var c := poly0[0]
-		var gk := "%s|%d,%d" % [a["k"], floori(c.x / 512.0), floori(c.y / 512.0)]
+		var gk := "%s|%d,%d" % [mk, floori(c.x / 512.0), floori(c.y / 512.0)]
 		if not groups.has(gk):
 			groups[gk] = [PackedVector3Array(), mt]
 		var y := Y_AREA if a["k"] != "water" else Y_WATER
