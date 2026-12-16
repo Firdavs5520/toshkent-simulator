@@ -2019,6 +2019,11 @@ func _build_food(id: String, w: float, d: float) -> void:
 			_cyl(0.85, 0.7, Vector3(cx - 0.6, 0.85, d - 0.9), _m(Color(0.12, 0.12, 0.13), 0.5, 0.5), true, null, 0.6)
 			_cyl(0.8, 0.05, Vector3(cx - 0.6, 1.2, d - 0.9), _m(Color(0.85, 0.55, 0.25), 0.8))
 			_box(Vector3(1.0, 0.5, 1.0), Vector3(cx - 0.6, 0.25, d - 0.9), _m(Color(0.55, 0.5, 0.45), 0.9))
+			# zal qozoni oldida oshpaz kapgir bilan osh suzadi (ANI O_OshKapgir)
+			var qo := _npc(Vector3(cx - 0.6 - 1.05, 0, d - 0.9), PI / 2.0, "M_IdleShift", "", Color(0.96, 0.96, 0.95))
+			if Humanoid.has_anim(qo, "O_OshKapgir"):
+				Humanoid.play(qo, "O_OshKapgir")
+				Humanoid.prop(qo, "ladle", true)
 		"kabob":
 			_box(Vector3(2.2, 0.85, 0.5), Vector3(cx, 0.425, d - 0.7), _m(Color(0.2, 0.2, 0.22), 0.5, 0.6))
 			_box(Vector3(2.0, 0.04, 0.4), Vector3(cx, 0.86, d - 0.7), _m(Color(1.0, 0.35, 0.08), 0.6, 0.0, "", 1.0, 3.0), false)
@@ -2039,6 +2044,13 @@ func _build_food(id: String, w: float, d: float) -> void:
 			_npc(Vector3(cx, 0, d - 0.2), PI, "M_Work", "", Color(0.96, 0.96, 0.95))
 		"somsa":
 			_tandir(Vector3(-w / 2.0 + 1.3, 0, d - 1.4))
+			# somsapaz tandir og'zidan issiq somsani uzib oladi (ANI O_Tandir)
+			var tz := Vector3(-w / 2.0 + 1.3, 0, d - 1.4)
+			var sp := tz + Vector3(1.0, 0, -0.2)
+			var sb := _npc(sp, atan2(tz.x - sp.x, tz.z - sp.z), "M_Work", "", Color(0.96, 0.96, 0.95))
+			if Humanoid.has_anim(sb, "O_Tandir"):
+				Humanoid.play(sb, "O_Tandir")
+			_steam(tz + Vector3(0, 1.1, 0), 14)
 			_tandir(Vector3(-w / 2.0 + 3.0, 0, d - 1.1))
 			# xamir stoli: zuvala, o'qlov, tayyor somsalar patnisda
 			var tb := Vector3(-w / 2.0 + 2.2, 0, d - 3.0)
