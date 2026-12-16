@@ -133,6 +133,7 @@ func build() -> void:
 	_place_landmarks()
 	_campus_plan()
 	_clinic_plan()
+	_qurilish_plan()
 	landmarks = preload("res://scripts/osm_landmarks.gd").new()
 	landmarks.build(self)
 	stats["landmarks"] = landmarks.stats
@@ -4107,6 +4108,76 @@ func _facade_spot(pp: Vector2, rad: float, hmin: float, hmax: float, lmin: float
 	return [c + n * (float(pick[1]) + 0.02), Vector2(n.y, -n.x), n, obbs]
 
 
+## Qurilish maydonlari (359): OSM landuse=construction (Overture SHX ko'chirmasidan, o'yin koordinatalarida;
+## tashkent.city da yo'q). Har biriga bo'sh joyda to'siqli maydon: beton karkas, minorali kran, vagon, qum.
+const QURILISH := [
+	[2213.5, 2470.2, 2323.9, 2321.9, 2019.8, 2093.7, 2025.5, 2230.4, 1948.5, 2224.4, 1944.3, 2301.2, 1939.4, 2311.9, 1979.8, 2320.4, 2117.9, 2323.2, 2173.4, 2319.4, 2160.1, 2432.7, 2196.6, 2442.6, 2195.1, 2465.9],
+	[3217.7, 2049.5, 3286.1, 1989.1, 3285.1, 1930.8, 3206.9, 1711.8, 3178.3, 1660.8, 3090.1, 1695.5, 3068.9, 1709.8, 3047.7, 1731.3, 2965.4, 1779.7, 2895.9, 1850.2, 2962.5, 1960.3, 3007.7, 2046.8],
+	[2925.1, 2009.8, 2915.1, 1915.1, 2794.0, 1942.4, 2804.2, 1971.8, 2884.0, 2039.9, 2900.9, 2010.3],
+	[3840.0, 1249.3, 3834.7, 1209.5, 3825.3, 1188.5, 3804.2, 1164.5, 3765.8, 1136.0, 3677.3, 1234.9, 3682.3, 1271.1, 3805.8, 1358.9, 3830.7, 1322.0],
+	[1061.1, 1467.5, 1054.5, 1456.3, 901.7, 1425.4, 882.7, 1517.8, 981.0, 1537.5, 989.9, 1521.8, 1005.5, 1506.1, 1031.2, 1495.7, 1054.8, 1494.5]
+]
+const QFENCE_COLS := [Color(0.24, 0.42, 0.66), Color(0.28, 0.48, 0.32), Color(0.86, 0.86, 0.82)]
+
+func _qurilish_plan() -> void:
+	for si in QURILISH.size():
+		var poly := PackedVector2Array()
+		for i in range(0, QURILISH[si].size(), 2):
+			poly.append(Vector2(QURILISH[si][i], QURILISH[si][i + 1]))
+		var bb := Rect2(poly[0], Vector2.ZERO)
+		for q in poly:
+			bb = bb.expand(q)
+		var c0 := bb.get_center()
+		if not play_rect.has_point(c0):
+			continue
+		var obbs: Array = []
+		for tx in range(floori(bb.position.x / TILE) - 1, floori(bb.end.x / TILE) + 2):
+			for tz in range(floori(bb.position.y / TILE) - 1, floori(bb.end.y / TILE) + 2):
+				for bi in doc["tiles"].get("%d,%d" % [tx, tz], {}).get("b", []):
+					if _hidden_b.has(int(bi)):
+						continue
+					var o: Array = doc["buildings"][bi][6]
+					if bb.grow(30.0).has_point(Vector2(o[0], o[1])) and not obbs.has(o):
+						obbs.append(o)
+		for sz: Vector2 in [Vector2(40, 30), Vector2(30, 22)]:
+			var spot := _free_spot(poly, obbs, c0, _long_axis(poly), sz.x, sz.y)
+			if spot.is_empty():
+				continue
+			var c: Vector2 = spot[0]
+			var ax: Vector2 = spot[1]
+			var ay := Vector2(-ax.y, ax.x)
+			var ok := true
+			for i: float in [-0.5, 0.0, 0.5]:
+				for j: float in [-0.5, 0.0, 0.5]:
+					ok = ok and _off_road(c + ax * sz.x * i + ay * sz.y * j, 0.5)
+			if not ok:
+				continue
+			var nr: Dictionary = graph.nearest_road(c, 120.0, 0)
+			if not nr.is_empty() and (Vector2(nr["point"]) - c).dot(ay) < 0.0:
+				ax = -ax; ay = -ay      # +z (darvoza) yo'l tomonga
+			var k := sz.x / 40.0
+			var lp := func(x: float, z: float) -> Vector2: return c + ax * x * k + ay * z * sz.y / 30.0
+			_campus_add("mh/karkas", lp.call(-4.0, -2.0), ax, 1.0, Color(1, 1, 1, 0))
+			_campus_add("mh/kran", lp.call(14.0, -8.0), -ax, 1.0, Color(1, 1, 1, 0))
+			_campus_add("mh/bytovka", lp.call(12.0, 10.0), ax, 1.0, Color(0.85, 0.85, 0.82, 0))
+			_campus_add("mh/qum", lp.call(-14.0, 10.0), ax, 1.0, Color(1, 1, 1, 0))
+			var fc: Color = QFENCE_COLS[si % QFENCE_COLS.size()]
+			var hl := sz.x / 2.0; var hw := sz.y / 2.0
+			for side in 4:   # to'siq: har tomon 3 m panellar, old tomonda 6 m darvoza
+				var sd: Vector2 = [ay, -ay, ax, -ax][side]
+				var along: Vector2 = Vector2(sd.y, -sd.x)
+				var half: float = hl if side < 2 else hw
+				var dist: float = hw if side < 2 else hl
+				var n := int(round(half * 2.0 / 3.0))
+				for pi in n:
+					var u := -half + (float(pi) + 0.5) * half * 2.0 / float(n)
+					if side == 0 and absf(u) < 3.0:
+						continue
+					_campus_add("mh/qfence", c + sd * dist + along * u, along, half * 2.0 / float(n) / 3.0, fc)
+			_tree_clear.append([c, sz.length() * 0.5 + 2.0])
+			break
+
+
 ## Poliklinika / klinika (350): POI ga eng yaqin bino fasadiga, ko'cha tomoniga kirish (ayvon, pandus, eshik, xoch).
 ## Mahalla idorasi (351): mahalla POI atrofidagi past binoga ayvonli kirish, nom taxtasi, oldida bayroq.
 func _clinic_plan() -> void:
@@ -4221,7 +4292,7 @@ func _campus_add(key: String, c: Vector2, ax: Vector2, s: float, col: Color) -> 
 		_campus_spots[tk] = []
 	var t := Transform3D(Basis(Vector3(ax.x, 0, ax.y) * s, Vector3.UP, Vector3(-ax.y, 0, ax.x) * s), Vector3(c.x, 0, c.y))
 	_campus_spots[tk].append([key, t, col])
-	var r: float = {"mh/pitch": 18.0, "mh/veranda": 4.5, "mh/flag": 1.5, "mh/cgate": 5.0, "mh/clinic": 4.0, "mh/mfy": 4.0, "mh/choyxona": 8.5, "mh/novvoy": 3.0, "mh/qassob": 3.0, "mh/ustaxona": 4.5}.get(key, 3.0) * s
+	var r: float = {"mh/pitch": 18.0, "mh/veranda": 4.5, "mh/flag": 1.5, "mh/cgate": 5.0, "mh/clinic": 4.0, "mh/mfy": 4.0, "mh/choyxona": 8.5, "mh/novvoy": 3.0, "mh/qassob": 3.0, "mh/ustaxona": 4.5, "mh/karkas": 11.0, "mh/kran": 2.5, "mh/bytovka": 3.5, "mh/qum": 3.0, "mh/qfence": 1.0}.get(key, 3.0) * s
 	_tree_clear.append([c, r])
 
 
@@ -4260,6 +4331,21 @@ func _tile_campus(node: Node3D, k: String) -> void:
 					for sx: float in [-1.5, 1.5]:
 						faces.append_array(_box_faces(c + x2 * sx + z2 * 0.55, ang, 0.3, 0.3, 3.2))
 					faces.append_array(_box_faces(c + x2 * -1.6 + z2 * 2.9, ang, 1.3, 0.7, 0.95))
+			elif it[0] in ["mh/karkas", "mh/kran", "mh/bytovka", "mh/qfence"]:   # qurilish maydoni
+				var x2 := Vector2(t.basis.x.x, t.basis.x.z)
+				var z2 := Vector2(t.basis.z.x, t.basis.z.z)
+				if it[0] == "mh/karkas":
+					for cx: float in [-9.0, -3.0, 3.0, 9.0]:
+						for cz: float in [-6.0, 0.0, 6.0]:
+							faces.append_array(_box_faces(c + x2 * cx + z2 * cz, ang, 0.4, 0.4, 13.6))
+					faces.append_array(_box_faces(c + x2 * -1.1 + z2 * -4.85, ang, 3.0, 2.9, 15.6))
+					faces.append_array(_box_faces(c + x2 * -9.0, ang, 0.3, 11.6, 2.2))
+				elif it[0] == "mh/kran":
+					faces.append_array(_box_faces(c, ang, 4.0, 4.0, 3.0))
+				elif it[0] == "mh/bytovka":
+					faces.append_array(_box_faces(c, ang, 6.0, 2.4, 2.9))
+				else:
+					faces.append_array(_box_faces(c, ang, 3.0 * x2.length(), 0.12, 2.3))
 			elif it[0] == "mh/novvoy":   # tandir + peshtaxta
 				var x2 := Vector2(t.basis.x.x, t.basis.x.z)
 				var z2 := Vector2(t.basis.z.x, t.basis.z.z)

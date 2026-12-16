@@ -1662,16 +1662,191 @@ def m_garaj(v):
     return m
 
 
+def _strut(m, p0, p1, w, mat, col):
+    """Square bar of width w from p0 to p1 in any direction (crane lattice, rebar); four sides, no caps."""
+    d = [p1[i] - p0[i] for i in range(3)]
+    L = math.sqrt(sum(c * c for c in d)) or 1.0
+    d = [c / L for c in d]
+    a = (0.0, 1.0, 0.0) if abs(d[1]) < 0.9 else (1.0, 0.0, 0.0)
+    u = (a[1] * d[2] - a[2] * d[1], a[2] * d[0] - a[0] * d[2], a[0] * d[1] - a[1] * d[0])
+    n = math.sqrt(sum(c * c for c in u))
+    u = tuple(c / n for c in u)
+    v = (d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0])
+    h = w / 2
+    ring = [tuple(h * (cu * u[i] + sv * v[i]) for i in range(3)) for cu, sv in ((1, 1), (-1, 1), (-1, -1), (1, -1))]
+    for k in range(4):
+        r0, r1 = ring[k], ring[(k + 1) % 4]
+        m.poly([tuple(p0[i] + r0[i] for i in range(3)), tuple(p0[i] + r1[i] for i in range(3)),
+                tuple(p1[i] + r1[i] for i in range(3)), tuple(p1[i] + r0[i] for i in range(3))], mat, col)
+
+
+def m_karkas():
+    """Qurilish maydoni (359): monolithic concrete frame of a new 5-storey block going up, 18 x 12 m. Columns on
+    a 6 m grid, four finished slabs, the top storey only columns with rebar sticking out and formwork boards,
+    a concrete stair core, brick infill started on the ground floor. Centred on the origin, +z = street side."""
+    m = Mod("karkas")
+    C = (0.7, 0.69, 0.66, 0)
+    FH, NF = 3.0, 5
+    xs, zs = (-9.0, -3.0, 3.0, 9.0), (-6.0, 0.0, 6.0)
+    for f in range(NF):
+        y0 = f * FH + (0.22 if f else 0.0)
+        top = (f + 1) * FH if f < NF - 1 else f * FH + 1.6
+        for x in xs:
+            for z in zs:
+                m.box(x - 0.2, y0, z - 0.2, x + 0.2, top, z + 0.2, "plaster", C, skip=("bottom",) if f == 0 else ("bottom", "top") if f < NF - 1 else ("bottom",))
+                if f == NF - 1:
+                    for (dx, dz) in ((-0.12, -0.12), (0.12, 0.12), (-0.12, 0.12)):
+                        m.box(x + dx - 0.015, top, z + dz - 0.015, x + dx + 0.015, top + 0.9, z + dz + 0.015, "rail_steel", (0.35, 0.22, 0.15, 0), skip=("bottom",))
+        if f < NF - 1:   # slab with a slightly darker edge band
+            sy = (f + 1) * FH
+            m.box(-9.4, sy, -6.4, 9.4, sy + 0.22, 6.4, "plaster", (0.74, 0.73, 0.7, 0))
+    # stair core (lift shaft) one storey higher, with a formwork crate on top
+    m.box(-2.6, 0.0, -6.3, 0.4, NF * FH + 0.6, -3.4, "plaster", (0.66, 0.65, 0.62, 0), skip=("bottom",))
+    m.box(-2.7, NF * FH + 0.6, -6.4, 0.5, NF * FH + 1.6, -3.3, "wood_boards", (0.75, 0.6, 0.42, 0), skip=("bottom",))
+    # formwork boards + props on the top slab
+    m.box(3.2, (NF - 1) * FH + 0.22, -5.8, 8.8, (NF - 1) * FH + 0.3, -0.4, "wood_boards", (0.72, 0.58, 0.4, 0))
+    for (x, z) in ((3.6, -5.2), (8.4, -5.2), (3.6, -1.0), (8.4, -1.0)):
+        m.cyl(x, (NF - 1) * FH + 0.3, (NF - 1) * FH + 1.5, z, 0.04, "rail_steel", (0.55, 0.3, 0.12, 0), seg=5, caps=False)
+    # brick infill started on the ground floor, back and one side
+    m.box(-8.8, 0.0, -6.15, 2.8, 1.6, -5.85, "brick", (0.95, 0.85, 0.75, 0), skip=("bottom",))
+    m.box(-9.15, 0.0, -5.8, -8.85, 2.2, 5.8, "brick", (0.95, 0.85, 0.75, 0), skip=("bottom",))
+    # safety netting strips hanging on the street face of storeys 3-4
+    for f in (2, 3):
+        y = f * FH + 0.22
+        m.quad((-9.4, y, 6.42), (9.4, y, 6.42), (9.4, y + 1.1, 6.42), (-9.4, y + 1.1, 6.42), "plastic_white", (0.25, 0.55, 0.3, 0))
+        m.quad((9.4, y, 6.41), (-9.4, y, 6.41), (-9.4, y + 1.1, 6.41), (9.4, y + 1.1, 6.41), "plastic_white", (0.2, 0.45, 0.25, 0))
+    return m
+
+
+def m_kran():
+    """Tower crane (359): lattice mast 1.6 m square, 34 m to the slewing ring, operator cab, 38 m jib with a
+    trolley and hook, 11 m counter-jib with concrete counterweights, apex with tie bars. Yellow paint. Origin =
+    mast foot (concrete pad), jib along +x."""
+    m = Mod("kran")
+    Y = (0.95, 0.74, 0.12, 0)
+    H, S, B = 34.0, 0.8, 2.4
+    m.box(-2.0, 0.0, -2.0, 2.0, 0.6, 2.0, "plaster", (0.62, 0.61, 0.58, 0), skip=("bottom",))
+    for sx, sz in ((-S, -S), (S, -S), (S, S), (-S, S)):
+        m.box(sx - 0.07, 0.6, sz - 0.07, sx + 0.07, H, sz + 0.07, "enamel", Y, skip=("bottom",))
+    n = int((H - 0.6) / B)
+    faces = (((-S, -S), (S, -S)), ((S, -S), (S, S)), ((S, S), (-S, S)), ((-S, S), (-S, -S)))
+    for k in range(n):
+        y0, y1 = 0.6 + k * B, 0.6 + (k + 1) * B
+        for (a, b) in faces:
+            _strut(m, (a[0], y1, a[1]), (b[0], y1, b[1]), 0.06, "enamel", Y)
+            _strut(m, (a[0], y0, a[1]) if k % 2 else (b[0], y0, b[1]), (b[0], y1, b[1]) if k % 2 else (a[0], y1, a[1]), 0.05, "enamel", Y)   # zigzag diagonal
+    # slewing unit + cab on the jib side
+    m.box(-1.1, H, -1.1, 1.1, H + 1.0, 1.1, "enamel", Y)
+    m.box(0.9, H - 0.4, -1.9, 2.5, H + 1.6, -0.6, "enamel", (0.92, 0.92, 0.9, 0))
+    m.quad((2.51, H + 0.5, -1.8), (2.51, H + 0.5, -0.7), (2.51, H + 1.5, -0.7), (2.51, H + 1.5, -1.8), "plaster", (0.15, 0.2, 0.25, 0))
+    # jib: triangular lattice, two bottom chords + one top chord
+    J, JB = 38.0, 2.5
+    yb, yt, zw = H + 1.0, H + 2.4, 0.6
+    for z in (-zw, zw):
+        m.box(1.1, yb, z - 0.06, J, yb + 0.12, z + 0.06, "enamel", Y)
+    m.box(1.1, yt - 0.06, -0.06, J - 1.0, yt + 0.06, 0.06, "enamel", Y)
+    x = 1.1
+    k = 0
+    while x + JB <= J:
+        x1 = x + JB
+        for z in (-zw, zw):
+            _strut(m, (x, yb + 0.06, z), (x1 - JB / 2, yt, 0.0), 0.05, "enamel", Y)
+            _strut(m, (x1 - JB / 2, yt, 0.0), (x1, yb + 0.06, z), 0.05, "enamel", Y)
+        _strut(m, (x1, yb + 0.06, -zw), (x1, yb + 0.06, zw), 0.05, "enamel", Y)
+        x = x1
+        k += 1
+    # counter-jib with walkway + counterweights
+    CJ = 11.0
+    for z in (-zw, zw):
+        m.box(-CJ, yb, z - 0.07, -1.1, yb + 0.16, z + 0.07, "enamel", Y)
+    m.box(-CJ, yb + 0.16, -zw, -1.1, yb + 0.2, zw, "rail_steel", (0.4, 0.4, 0.4, 0))
+    m.box(-CJ + 0.2, yb - 2.2, -1.0, -CJ + 3.4, yb + 0.1, 1.0, "plaster", (0.68, 0.67, 0.64, 0))
+    # apex + tie bars to the jib and counter-jib
+    m.box(-0.5, H + 1.0, -0.5, 0.5, H + 7.0, 0.5, "enamel", Y)
+    _strut(m, (0.0, H + 7.0, 0.0), (J * 0.62, yt, 0.0), 0.05, "rail_steel", (0.3, 0.3, 0.3, 0))
+    _strut(m, (0.0, H + 7.0, 0.0), (-CJ + 1.0, yb + 0.16, 0.0), 0.05, "rail_steel", (0.3, 0.3, 0.3, 0))
+    # trolley + cable + hook block
+    TX = 22.0
+    m.box(TX - 0.7, yb - 0.4, -0.8, TX + 0.7, yb, 0.8, "enamel", (0.3, 0.3, 0.3, 0))
+    m.box(TX - 0.03, 14.0, -0.03, TX + 0.03, yb - 0.4, 0.03, "rail_steel", (0.2, 0.2, 0.2, 0), skip=("bottom", "top"))
+    m.box(TX - 0.35, 13.2, -0.25, TX + 0.35, 14.0, 0.25, "enamel", (0.9, 0.25, 0.12, 0))
+    m.box(TX - 0.05, 12.7, -0.05, TX + 0.05, 13.2, 0.05, "rail_steel", (0.25, 0.25, 0.25, 0))
+    # name board on the counter-jib side (own company: "Shahar Qurilish")
+    m.box(-7.5, yb + 0.25, zw + 0.08, -2.0, yb + 1.25, zw + 0.12, "enamel", (0.15, 0.35, 0.65, 0))
+    return m
+
+
+def m_qfence():
+    """Construction fence panel (359), 3 m: profiled steel sheet 2.2 m high on square posts with a top rail;
+    sheet takes the instance paint. Origin = panel centre at ground, x along the fence, +z = street side."""
+    m = Mod("qfence")
+    P = (1.0, 1.0, 1.0, 1)
+    for sgn in (1, -1):
+        q = [(-1.5, 0.05, 0.0), (1.5, 0.05, 0.0), (1.5, 2.2, 0.0), (-1.5, 2.2, 0.0)]
+        m.poly(q if sgn > 0 else [(x, y, -0.005) for (x, y, z) in q[::-1]], "corrugated", P)
+    m.box(-1.5, 2.2, -0.04, 1.5, 2.26, 0.03, "rail_steel", (0.4, 0.4, 0.4, 0))
+    m.box(-1.55, 0.0, -0.12, -1.45, 2.3, -0.02, "rail_steel", (0.35, 0.35, 0.35, 0), skip=("bottom",))
+    m.quad((-1.5, 0.0, 0.005), (1.5, 0.0, 0.005), (1.5, 0.18, 0.005), (-1.5, 0.18, 0.005), "plaster", (0.45, 0.38, 0.3, 0))   # mud splash
+    return m
+
+
+def m_bytovka():
+    """Site cabin (bytovka) for the workers (359): steel container 6 x 2.4 x 2.6 m on blocks, door, window
+    with bars, step, gas bottle, a kettle on the step. Origin = centre at ground, door on +z."""
+    m = Mod("bytovka")
+    W = (0.86, 0.86, 0.84, 1)
+    m.box(-3.0, 0.25, -1.2, 3.0, 2.85, 1.2, "corrugated", W)
+    m.box(-3.05, 2.85, -1.25, 3.05, 2.92, 1.25, "rail_steel", (0.4, 0.4, 0.4, 0))
+    for x in (-2.6, 2.6):
+        m.box(x - 0.2, 0.0, -1.0, x + 0.2, 0.25, 1.0, "plaster", (0.6, 0.59, 0.56, 0), skip=("bottom",))
+    m.box(-2.2, 0.35, 1.2, -1.3, 2.3, 1.23, "door_steel", (0.6, 0.6, 0.6, 0))
+    m.box(-2.3, 0.0, 1.23, -1.2, 0.3, 1.8, "wood_boards", (0.6, 0.48, 0.34, 0), skip=("bottom",))
+    kit.frame_rect(m, 0.0, 1.2, 1.4, 2.2, 1.2, 0.06, 0.06, "enamel", (0.9, 0.9, 0.9, 0))
+    m.quad((0.06, 1.26, 1.205), (1.34, 1.26, 1.205), (1.34, 2.14, 1.205), (0.06, 2.14, 1.205), "plaster", (0.12, 0.15, 0.18, 0))
+    for x in (0.35, 0.7, 1.05):
+        m.box(x - 0.012, 1.26, 1.21, x + 0.012, 2.14, 1.235, "rail_steel", (0.3, 0.3, 0.3, 0))
+    m.cyl(2.5, 0.0, 1.3, 1.55, 0.16, "enamel", (0.85, 0.2, 0.12, 0), seg=10)
+    return m
+
+
+def m_qum():
+    """Site materials (359): a sand heap, a pallet of bricks wrapped in film, a bundle of rebar on timber
+    sleepers and a wheelbarrow. Origin = centre at ground."""
+    m = Mod("qum")
+    SA = (0.85, 0.72, 0.52, 0)
+    n, r, h = 12, 2.0, 1.1
+    for i in range(n):
+        a0, a1 = math.tau * i / n, math.tau * (i + 1) / n
+        j0 = 1.0 + 0.12 * math.sin(i * 2.3)
+        j1 = 1.0 + 0.12 * math.sin((i + 1) * 2.3)
+        m.poly([(-1.2 + r * j1 * math.cos(a1), 0.0, r * j1 * math.sin(a1)), (-1.2 + r * j0 * math.cos(a0), 0.0, r * j0 * math.sin(a0)), (-1.2, h, 0.0)], "plaster", SA)
+    m.box(1.0, 0.0, -1.6, 2.0, 0.14, -0.6, "wood_boards", (0.6, 0.48, 0.34, 0), skip=("bottom",))
+    m.box(1.05, 0.14, -1.55, 1.95, 1.0, -0.65, "brick", (0.95, 0.82, 0.7, 0))
+    for z in (0.7, 1.9):
+        m.box(0.6, 0.0, z - 0.06, 3.0, 0.1, z + 0.06, "wood_boards", (0.5, 0.4, 0.3, 0), skip=("bottom",))
+    for k in range(9):
+        y = 0.12 + (k % 3) * 0.035
+        zz = 0.9 + (k // 3) * 0.035 + (k % 3) * 0.012
+        m.hcyl(0.4, 3.4, y, zz, 0.014, "rail_steel", (0.38, 0.24, 0.16, 0), seg=4)
+    # wheelbarrow
+    m.box(-0.2, 0.35, 1.6, 0.5, 0.62, 2.3, "enamel", (0.2, 0.45, 0.25, 0))
+    m.hcyl(0.1, 0.2, 0.17, 2.5, 0.17, "rubber", (0.1, 0.1, 0.1, 0), seg=10)
+    for x in (-0.15, 0.45):
+        _strut(m, (0.15, 0.17, 2.5), (x, 0.45, 1.4), 0.03, "rail_steel", (0.3, 0.3, 0.3, 0))
+        _strut(m, (x, 0.45, 1.4), (x, 0.55, 0.9), 0.035, "rail_steel", (0.3, 0.3, 0.3, 0))
+    return m
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     out = argv[0] if argv else "assets/bldkit/mh.glb"
     bpy.ops.wm.read_factory_settings(use_empty=True)
     import houses
-    mods = [m_gate(v) for v in range(4)] + [m_gate(v, True) for v in range(4)] + [m_gate_wood(), m_post(), m_suri(), m_firewood(), m_tap(), m_gate_canopy()] + [m_wall(v) for v in range(4)] + [m_gas_bend(), m_wall_green(0), m_wall_green(1), m_emeter(), m_tandir(), m_flowerbed(), m_shamiyona(), m_pitch(), m_flag(), m_veranda(), m_campus_gate(), m_clinic(), m_mfy(), m_masjid(), m_choyxona(), m_hammom(), m_novvoy(), m_jome(), m_qassob(), m_ustaxona()] + [m_garaj(v) for v in range(3)] + houses.house_mods()
+    mods = [m_gate(v) for v in range(4)] + [m_gate(v, True) for v in range(4)] + [m_gate_wood(), m_post(), m_suri(), m_firewood(), m_tap(), m_gate_canopy()] + [m_wall(v) for v in range(4)] + [m_gas_bend(), m_wall_green(0), m_wall_green(1), m_emeter(), m_tandir(), m_flowerbed(), m_shamiyona(), m_pitch(), m_flag(), m_veranda(), m_campus_gate(), m_clinic(), m_mfy(), m_masjid(), m_choyxona(), m_hammom(), m_novvoy(), m_jome(), m_qassob(), m_ustaxona()] + [m_garaj(v) for v in range(3)] + [m_karkas(), m_kran(), m_qfence(), m_bytovka(), m_qum()] + houses.house_mods()
     mats = kit.make_mats()
     tris = 0
     for m in mods:
-        if m.name in ("masjid", "choyxona", "hammom", "jome"):   # big walls: tile the 4 m atlas regions instead of streaking
+        if m.name in ("masjid", "choyxona", "hammom", "jome", "karkas", "bytovka"):   # big walls: tile the 4 m atlas regions instead of streaking
             houses.tile_uv(m)
     for i, m in enumerate(mods):
         o = kit.to_bpy(m, mats)
