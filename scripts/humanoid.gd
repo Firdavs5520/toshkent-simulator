@@ -623,6 +623,37 @@ static func prop(model: Node3D, kind: String, on: bool) -> void:
 				lb.position = Vector3(0, 0.5, 0)
 				lb.rotation.x = 0.4
 				mi.add_child(lb)
+			"tasbeh":
+				# tasbeh: 33 donali halqa barmoqlar orasidan osilib turadi, pastida popuk
+				var mm := MultiMesh.new()
+				mm.transform_format = MultiMesh.TRANSFORM_3D
+				var bead := SphereMesh.new()
+				bead.radius = 0.0055
+				bead.height = 0.011
+				bead.radial_segments = 6
+				bead.rings = 3
+				mm.mesh = bead
+				mm.instance_count = 33
+				for i in 33:
+					var a := TAU * i / 33.0
+					mm.set_instance_transform(i, Transform3D(Basis(), Vector3(sin(a) * 0.035, 0.085 - cos(a) * 0.06, 0.0)))
+				var mmi := MultiMeshInstance3D.new()
+				mmi.multimesh = mm
+				m.albedo_color = [Color(0.32, 0.16, 0.08), Color(0.08, 0.07, 0.06), Color(0.55, 0.42, 0.25)][randi() % 3]
+				m.roughness = 0.45
+				mmi.material_override = m
+				mi.position = Vector3(0.0, 0.0, 0.02)
+				mi.add_child(mmi)
+				var ps := MeshInstance3D.new()
+				var pc := CylinderMesh.new()
+				pc.top_radius = 0.004
+				pc.bottom_radius = 0.009
+				pc.height = 0.04
+				pc.radial_segments = 6
+				ps.mesh = pc
+				ps.material_override = m
+				ps.position = Vector3(0, 0.165, 0)
+				mmi.add_child(ps)
 			"umbrella":
 				# soyabon: dasta musht ichidan boshning ustiga (O_SoyabonWalk, O_SoyabonTur)
 				var c := CylinderMesh.new()

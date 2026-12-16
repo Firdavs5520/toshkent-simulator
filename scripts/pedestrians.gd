@@ -60,6 +60,8 @@ func setup(c, m, count: int) -> void:
 			model.set_meta("walk", "M_Carry")
 			model.set_meta("walk_k", 0.9)
 			p["spd"] = minf(p["spd"], 1.15)
+		elif old and not lk[4].get("female", false) and r < 0.35:
+			p["carry"] = "tasbeh"   # keksa otaxonlar qo'lida tasbeh (yurishi o'zgarmaydi)
 		if p["carry"] != "":
 			Humanoid.prop(model, p["carry"], true)
 		peds.append(p)
