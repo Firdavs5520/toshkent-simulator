@@ -541,7 +541,7 @@ func _boot() -> void:
 		_haggle_test()
 	elif "--metrotest" in args:
 		_metro_test()
-	elif "--bazaarshots" in args:
+	elif "--chorsushots" in args:
 		_bazaar_shots()
 	elif "--placeshots" in args:
 		_place_shots()
@@ -2680,6 +2680,10 @@ func _cam_clip(from: Vector3, to: Vector3, ignore: RID) -> Vector3:
 		return to
 	var hp: Vector3 = hit["position"]
 	return hp + (from - hp).normalized() * 0.35
+
+## Chiqishda statik keshlarni bo'shatish (rc 134 "RenderingServer is null" o'rniga toza yopilish).
+func _exit_tree() -> void:
+	StaticCache.clear_all()
 
 func _notification(what: int) -> void:
 	# oyna fokusni yo'qotsa: pauza va ovoz o'chadi (202, 207)
@@ -6446,7 +6450,7 @@ func _inter_shots() -> void:
 			var fz: Vector3 = fn.global_transform.basis.z
 			var fx: Vector3 = fn.global_transform.basis.x
 			free_cam = true
-			cam.global_position = fn.global_position + fz * 2.1 + fx * 1.0 + Vector3(0, 1.7, 0)
+			cam.global_position = fn.global_position + fz * 0.9 + fx * 1.7 + Vector3(0, 1.6, 0)
 			cam.look_at(fn.global_position + fz * 0.5 + Vector3(0, 1.0, 0), Vector3.UP)
 			cam.reset_physics_interpolation()
 			for i in 12:

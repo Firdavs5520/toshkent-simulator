@@ -852,6 +852,20 @@ func _npc(local: Vector3, yaw: float, anim: String, who := "", shirt := Color(0,
 		npcs[who] = p
 	return p
 
+## Oshpaz/novvoy: kattalar yoshidagi erkak, oq ish kiyimida (tasodifiy ko'rinish bilan ayol yoki kostyumli chiqib qolmasin).
+func _cook(local: Vector3, yaw: float, anim: String) -> Node3D:
+	var lk: Array = Humanoid.random_look(_rng)
+	for k in 80:
+		if int(lk[4].get("age", 1)) == 1 and not lk[4].get("female", false):
+			break
+		lk = Humanoid.random_look(_rng)
+	var p: Node3D = Humanoid.build(Color(0.96, 0.96, 0.95), lk[1], lk[2], lk[3], lk[4])
+	room.add_child(p)
+	p.position = local
+	p.rotation.y = yaw
+	Humanoid.play(p, anim if Humanoid.has_anim(p, anim) else "Idle")
+	return p
+
 ## Bo'sh o'rindiqqa mehmon o'tqazadi.
 func _seat_guest(s: Dictionary, anims: Array) -> Node3D:
 	var an: String = anims[_rng.randi() % anims.size()]
@@ -1608,6 +1622,31 @@ func _dxm_pay() -> void:
 		main.story.say([["Xodima", "To'lov qabul qilindi, kvitansiya chiqdi. Endi kameraga qarang: suratga olamiz."],
 			["Xodima", "Ko'zoynak yo'q, bosh kiyim yo'q, jilmaymang. Tayyormisiz?"]], take_photo))
 
+## Osh yuzasi: guruch donalari, sabzi tolalari, no'xat (bir marta yasaladi).
+static var _osh_t: ImageTexture
+static func _osh_tex() -> ImageTexture:
+	if _osh_t:
+		return _osh_t
+	var img := Image.create(64, 64, false, Image.FORMAT_RGB8)
+	var rg := RandomNumberGenerator.new()
+	rg.seed = 77
+	for y in 64:
+		for x in 64:
+			var r := rg.randf()
+			var c := Color(0.93, 0.8, 0.55) if r < 0.55 else (Color(0.95, 0.5, 0.15) if r < 0.85 else (Color(0.78, 0.62, 0.3) if r < 0.95 else Color(0.45, 0.28, 0.14)))
+			img.set_pixel(x, y, c.darkened(rg.randf() * 0.12))
+	_osh_t = ImageTexture.create_from_image(img)
+	return _osh_t
+
+## Kassir pulni sanaydi (M_Count) va yana navbatdagini kutadi.
+func _count_cash(k) -> void:
+	if k == null or not is_instance_valid(k) or not Humanoid.has_anim(k, "M_Count"):
+		return
+	Humanoid.play(k, "M_Count")
+	await _wait(1.6)
+	if is_instance_valid(k):
+		Humanoid.play(k, "M_IdleShift")
+
 ## Kassa cheki telefonga SMS bo'lib keladi (naqd bozor/tandirda chek yo'q, real hayotdagidek).
 func _receipt(what: String, sum: int) -> void:
 	main.state.message(title(inside) if inside != "" else "Kassa", "Chek: %s — %s so'm. Rahmat!" % [what, UI.fmt(sum)])
@@ -2055,10 +2094,19 @@ func _build_food(id: String, w: float, d: float) -> void:
 	match id:
 		"osh":
 			_cyl(0.85, 0.7, Vector3(cx - 0.6, 0.85, d - 0.9), _m(Color(0.12, 0.12, 0.13), 0.5, 0.5), true, null, 0.6)
-			_cyl(0.8, 0.05, Vector3(cx - 0.6, 1.2, d - 0.9), _m(Color(0.85, 0.55, 0.25), 0.8))
+			var osh_m := StandardMaterial3D.new()
+			osh_m.albedo_texture = _osh_tex()
+			osh_m.uv1_scale = Vector3(3, 3, 3)
+			osh_m.roughness = 0.55
+			_cyl(0.8, 0.05, Vector3(cx - 0.6, 1.2, d - 0.9), osh_m)
+			# ustida bo'lak go'sht va bosh sarimsoq (osh tayyor)
+			for k in 5:
+				var ga := float(k) * TAU / 5.0
+				_box(Vector3(0.12, 0.05, 0.09), Vector3(cx - 0.6 + cos(ga) * 0.3, 1.245, d - 0.9 + sin(ga) * 0.3), _m(Color(0.36, 0.2, 0.1), 0.7), false).rotation.y = ga
+			_cyl(0.06, 0.06, Vector3(cx - 0.6, 1.25, d - 0.9), _m(Color(0.9, 0.85, 0.72), 0.6))
 			_box(Vector3(1.0, 0.5, 1.0), Vector3(cx - 0.6, 0.25, d - 0.9), _m(Color(0.55, 0.5, 0.45), 0.9))
 			# zal qozoni oldida oshpaz kapgir bilan osh suzadi (ANI O_OshKapgir)
-			var qo := _npc(Vector3(cx - 0.6 - 1.05, 0, d - 0.9), PI / 2.0, "M_IdleShift", "", Color(0.96, 0.96, 0.95))
+			var qo := _cook(Vector3(cx - 0.6 - 1.05, 0, d - 0.9), PI / 2.0, "M_IdleShift")
 			if Humanoid.has_anim(qo, "O_OshKapgir"):
 				Humanoid.play(qo, "O_OshKapgir")
 				Humanoid.prop(qo, "ladle", true)
@@ -2080,14 +2128,18 @@ func _build_food(id: String, w: float, d: float) -> void:
 			_steam(Vector3(cx - 0.5, 1.0, d - 0.7), 28, Color(0.5, 0.5, 0.53, 0.55))
 			_steam(Vector3(cx + 0.5, 1.0, d - 0.7), 28, Color(0.5, 0.5, 0.53, 0.55))
 			_box(Vector3(2.4, 0.5, 0.7), Vector3(cx, 2.7, d - 0.65), _m(Color(0.6, 0.6, 0.62), 0.35, 0.8), false)
-			_npc(Vector3(cx, 0, d - 0.2), PI, "M_Work", "", Color(0.96, 0.96, 0.95))
+			_cook(Vector3(cx, 0, d - 0.2), PI, "M_Work")
 		"somsa":
 			_tandir(Vector3(-w / 2.0 + 1.3, 0, d - 1.4))
 			# somsapaz tandir og'zidan issiq somsani uzib oladi (ANI O_Tandir)
 			var tz := Vector3(-w / 2.0 + 1.3, 0, d - 1.4)
 			var sp := tz + Vector3(1.0, 0, -0.2)
-			var sb := _npc(sp, atan2(tz.x - sp.x, tz.z - sp.z), "M_Work", "", Color(0.96, 0.96, 0.95))
-			if Humanoid.has_anim(sb, "O_Tandir"):
+			var sb := _cook(sp, atan2(tz.x - sp.x, tz.z - sp.z), "M_Work")
+			# kosov (uzun temir cho'p) bilan tandir devoridan somsa ko'chiradi (ANI O_SomsaOl); yo'q bo'lsa qo'l bilan
+			if Humanoid.has_anim(sb, "O_SomsaOl"):
+				Humanoid.play(sb, "O_SomsaOl")
+				Humanoid.prop(sb, "kosov", true)
+			elif Humanoid.has_anim(sb, "O_Tandir"):
 				Humanoid.play(sb, "O_Tandir")
 			focus = sb
 			_steam(tz + Vector3(0, 1.1, 0), 14)
@@ -2524,10 +2576,14 @@ func _tandir(c: Vector3) -> void:
 	fire.light_energy = 0.9
 	fire.omni_range = 3.0
 	room.add_child(fire)
+	# tayyor somsalar tandir yonidagi patnisda (tandir ichida yopishgani tashqaridan ko'rinmaydi)
+	var tray := c + Vector3(0.55, 0.31, 0.55)
+	_cyl(0.2, 0.015, tray, _m(Color(0.75, 0.75, 0.78), 0.3, 0.8), false)
 	for k in 6:
 		var a := TAU * float(k) / 6.0
-		var sp := _ball(0.06, c + Vector3(cos(a) * 0.5, 0.95, sin(a) * 0.5), _m(Color(0.88, 0.6, 0.3), 0.7))
-		sp.scale = Vector3(1.3, 0.8, 1.0)
+		var sp := _ball(0.045, tray + Vector3(cos(a) * 0.11, 0.035, sin(a) * 0.11), _m(Color(0.85, 0.55, 0.25), 0.7))
+		sp.scale = Vector3(1.4, 0.6, 1.0)
+		sp.rotation.y = a
 	_box(Vector3(1.6, 0.6, 1.6), c + Vector3(0, 0.0, 0), _m(Color(0.55, 0.5, 0.45), 0.9), false)
 
 ## Stolga taom: likop va ustida ovqat (turi joyga qarab).
@@ -2818,6 +2874,7 @@ func counter_order(it: Array) -> void:
 	cafe = {"stage": "cooking", "dish": it, "no": no, "paid": true}
 	main._capture_mouse()
 	_say("Kassir", "Buyurtma #%d. Ekranni kuzating." % no)
+	_count_cash(npcs.get("Kassir"))
 	await _wait(4.0)
 	if inside == "" or cafe.get("no", -1) != no:
 		return

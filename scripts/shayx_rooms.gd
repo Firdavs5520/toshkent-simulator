@@ -412,6 +412,7 @@ static func _choyxona(w: float, d: float) -> void:
 		I._suri(c)
 	var ns: int = I.seats.size()
 	_chess(Vector3(3.2, 0, 8.4), I.seats[ns - 4], I.seats[ns - 1])
+	_nard(Vector3(3.2, 0, 4.6), I.seats[ns - 12], I.seats[ns - 9])
 	_shoe_guest(Vector3(-3.2, 0, 4.6), [I.seats[ns - 16], I.seats[ns - 13], I.seats[ns - 15]])
 	# eshik yonida ikki keksa tik turib suhbatlashadi (O_Suhbat)
 	var e1 := Vector3(-w / 2.0 + 1.0, 0, 6.0)
@@ -492,7 +493,54 @@ static func _chess(c: Vector3, sa: Dictionary, sb: Dictionary) -> void:
 		I._cyl(0.012, tall, top + Vector3(px, 0.01 + tall / 2.0, pz), wp if side < 0 else bp, false)
 	for st in [sa, sb]:
 		if st["free"]:
-			I._seat_guest(st, ["M_Sit"])
+			_player(I._seat_guest(st, ["M_Sit"]))
+
+## O'yinchi so'rida: dona suradi (ANI O_NardC chordona varianti), klip yo'q bo'lsa chordona qoladi.
+static func _player(g: Node3D) -> void:
+	if g and Humanoid.has_anim(g, "O_NardC"):
+		Humanoid.play(g, "O_NardC")
+		var ap: AnimationPlayer = g.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		if ap:
+			ap.seek(randf() * 6.0, true)   # ikki o'yinchi bir vaqtda qo'l uzatmasin
+
+## Nard: ochilgan yog'och taxta, uchburchak kataklar, ikki rangli toshlar va zar; ikki o'yinchi.
+static func _nard(c: Vector3, sa: Dictionary, sb: Dictionary) -> void:
+	var img := Image.create(48, 32, false, Image.FORMAT_RGB8)
+	img.fill(Color(0.72, 0.52, 0.3))
+	for col in 12:
+		var x0 := 1 + col * 4 if col < 6 else 3 + col * 4
+		var cc := Color(0.45, 0.12, 0.08) if col % 2 == 0 else Color(0.95, 0.88, 0.7)
+		var cb := Color(0.95, 0.88, 0.7) if col % 2 == 0 else Color(0.45, 0.12, 0.08)
+		for yy in 13:
+			var half := int(round(2.0 * (1.0 - float(yy) / 13.0)))
+			for xx in range(2 - half, 2 + half):
+				img.set_pixel(clampi(x0 + xx, 0, 47), 1 + yy, cc)
+				img.set_pixel(clampi(x0 + xx, 0, 47), 30 - yy, cb)
+	for yy in 32:
+		img.set_pixel(23, yy, Color(0.3, 0.18, 0.1))
+		img.set_pixel(24, yy, Color(0.3, 0.18, 0.1))
+	var bm := StandardMaterial3D.new()
+	bm.albedo_texture = ImageTexture.create_from_image(img)
+	bm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	bm.roughness = 0.55
+	var top := c + Vector3(-0.05, 0.885, 0.0)
+	# taxta o'yinchilar orasida: uzun tomoni ular yo'nalishiga ko'ndalang
+	I._box(Vector3(0.48, 0.03, 0.32), top, bm, false).rotation.y = PI / 2.0
+	var wood: Material = I._m(Color(0.42, 0.25, 0.13), 0.5)
+	I._box(Vector3(0.02, 0.05, 0.5), top + Vector3(0.17, 0.01, 0), wood, false)
+	I._box(Vector3(0.02, 0.05, 0.5), top + Vector3(-0.17, 0.01, 0), wood, false)
+	var wp: Material = I._m(Color(0.95, 0.93, 0.86), 0.4)
+	var bp: Material = I._m(Color(0.12, 0.07, 0.05), 0.4)
+	for k in 18:
+		var side := -1.0 if k < 9 else 1.0
+		var px := side * (0.11 - float(k % 3) * 0.028)
+		var pz := -0.21 + float(k % 9 / 3) * 0.04 + (0.3 if k % 2 == 0 else 0.0)
+		I._cyl(0.016, 0.01, top + Vector3(px, 0.02, pz), wp if side < 0 else bp, false)
+	for k in 2:
+		I._box(Vector3(0.016, 0.016, 0.016), top + Vector3(-0.02 + float(k) * 0.035, 0.024, 0.02 * k), wp, false).rotation.y = 0.5 * k
+	for st in [sa, sb]:
+		if st["free"]:
+			_player(I._seat_guest(st, ["M_Sit"]))
 
 ## Mehmon so'ri chetida poyabzalini yechadi (O_PoyabzalYech), keyin chordona qurib o'tiradi; pastda tuflilar qoladi.
 static func _shoe_guest(c: Vector3, cands: Array) -> void:

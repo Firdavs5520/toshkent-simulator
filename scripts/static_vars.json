@@ -1,0 +1,142 @@
+{
+ "res://scripts/car_damage.gd": [
+  "_shader",
+  "_sshader"
+ ],
+ "res://scripts/car_factory.gd": [
+  "_mesh_cache",
+  "_mat_cache",
+  "_ptex",
+  "_models",
+  "_cab_cache",
+  "_tri_cache",
+  "_bz_cache",
+  "_plate_rng"
+ ],
+ "res://scripts/car_inspect.gd": [
+  "I",
+  "_board",
+  "_rollers",
+  "_busy"
+ ],
+ "res://scripts/car_places.gd": [
+  "I",
+  "_car",
+  "_lift",
+  "_busy",
+  "_fx"
+ ],
+ "res://scripts/chilonzor.gd": [
+  "_corr_tex"
+ ],
+ "res://scripts/fuel_station.gd": [
+  "_mats"
+ ],
+ "res://scripts/glass.gd": [
+  "_knobs",
+  "_theme",
+  "neo",
+  "high_contrast",
+  "_cursor_done"
+ ],
+ "res://scripts/headwear.gd": [
+  "_doppi",
+  "_doppi_mat",
+  "_romol",
+  "_rm_shader",
+  "_pats",
+  "_fur",
+  "_fur_n"
+ ],
+ "res://scripts/hero.gd": [
+  "_cloth_sh",
+  "_hair_sh",
+  "_eye_sh",
+  "_card_sh",
+  "_body_sh"
+ ],
+ "res://scripts/hero_mesh.gd": [
+  "_base",
+  "_bases",
+  "_shells",
+  "_parts",
+  "_cards",
+  "_mx",
+  "_warm",
+  "_req"
+ ],
+ "res://scripts/home_flat.gd": [
+  "I"
+ ],
+ "res://scripts/hud.gd": [
+  "STYLE",
+  "_pencil"
+ ],
+ "res://scripts/humanoid.gd": [
+  "_meshes",
+  "_scenes",
+  "_lib",
+  "_body_mesh",
+  "_shader",
+  "_hair_mesh",
+  "_rng",
+  "_canopy",
+  "_fits",
+  "season",
+  "_recent_chars",
+  "low_mem",
+  "_crowd_rng"
+ ],
+ "res://scripts/interiors.gd": [
+  "_tex",
+  "_osh_t",
+  "_gilam_tex",
+  "_obb_grid",
+  "_obb_src"
+ ],
+ "res://scripts/lang.gd": [
+  "lang",
+  "female",
+  "_g_re"
+ ],
+ "res://scripts/mesh_flatten.gd": [
+  "_cache"
+ ],
+ "res://scripts/phone_os.gd": [
+  "_walls"
+ ],
+ "res://scripts/player_car.gd": [
+  "_ao"
+ ],
+ "res://scripts/shayx_rooms.gd": [
+  "I",
+  "_rng",
+  "_hg"
+ ],
+ "res://scripts/sound.gd": [
+  "inst"
+ ],
+ "res://scripts/spike_log.gd": [
+  "_sections",
+  "_stack",
+  "enabled"
+ ],
+ "res://scripts/street_kit.gd": [
+  "_cache",
+  "_mats"
+ ],
+ "res://scripts/tree_kit.gd": [
+  "_meshes",
+  "_bark_mats",
+  "_leaf_mats",
+  "_bsh",
+  "_lsh"
+ ],
+ "res://scripts/ui_kit.gd": [
+  "_fonts",
+  "_ikat"
+ ],
+ "res://scripts/workwear.gd": [
+  "_shader"
+ ]
+}
