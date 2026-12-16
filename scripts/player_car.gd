@@ -4,6 +4,7 @@ extends CharacterBody3D
 const CarFactory = preload("res://scripts/car_factory.gd")
 const Humanoid = preload("res://scripts/humanoid.gd")
 const VehicleDyn = preload("res://scripts/vehicle_dyn.gd")
+const CarDamage = preload("res://scripts/car_damage.gd")
 
 var spec: Dictionary
 var idx := 0
@@ -113,6 +114,7 @@ func set_spec(i: int, tuning: Dictionary, extra := "") -> void:
 		interior.add_child(fill)
 	interior.visible = false
 	add_child(interior)
+	refresh_damage.call_deferred()
 	power = 1.0 + 0.08 * float(tuning.get("engine", 0))
 	tune_engine = int(tuning.get("engine", 0))
 	dyn.setup(spec, power)
@@ -328,6 +330,14 @@ func reset_to(p: Vector3, h: float) -> void:
 	rotation.y = h
 	v = 0.0
 	dyn.reset()
+
+## Saqlangan kuzov shikastini (botiq, tirnalish, oyna yorig'i) modelga qo'yadi; ta'mirdan keyin ham chaqiriladi.
+func refresh_damage() -> void:
+	var m = get_tree().current_scene if is_inside_tree() else null
+	if m == null or m.get("state") == null or bool(m.get("temp_vehicle")):
+		CarDamage.apply(model, {})
+		return
+	CarDamage.apply(model, m.state.parts.get(m.state.car, {}))
 
 ## Faralar: kechasi, yomg'ir/tuman/qorda o'zi yonadi; tormozda orqa chiroq yorqinlashadi.
 func _lights(delta: float, brk: float) -> void:

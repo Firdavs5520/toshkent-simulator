@@ -18,6 +18,8 @@ const TYRE_SET := {"yozgi": 1400000, "qishki": 1600000}
 const PATCH := 40000
 const BALANCE := 60000
 const LAMP := 180000
+const DENT := 120000      # bitta botiqni tekislash va bo'yash
+const GLASS := 650000     # old oyna almashtirish
 
 static func has(id: String) -> bool:
 	return id in ["tuning", "moyka"]
@@ -140,7 +142,8 @@ static func repair_price() -> int:
 	var st = I.main.state
 	var hp: float = float(st.health.get(st.car, 100.0))
 	var pd: Dictionary = st.parts.get(st.car, {})
-	return int((100.0 - hp) * 6000) + (int(pd.get("hl", 0)) + int(pd.get("tl", 0))) * int(I.main.econ.price(LAMP))
+	return int((100.0 - hp) * 6000) + (int(pd.get("hl", 0)) + int(pd.get("tl", 0))) * int(I.main.econ.price(LAMP)) \
+		+ pd.get("dents", []).size() * int(I.main.econ.price(DENT)) + (int(I.main.econ.price(GLASS)) if pd.has("crack") else 0)
 
 static func _diagnose() -> void:
 	if _busy or I.main.story == null or I.main.story.dialog_open:
@@ -163,6 +166,10 @@ static func _diagnose() -> void:
 		bits.append("%d ta fara singan" % int(pd["hl"]))
 	if int(pd.get("tl", 0)) > 0:
 		bits.append("%d ta orqa chiroq singan" % int(pd["tl"]))
+	if pd.get("dents", []).size() > 0:
+		bits.append("%d joyda kuzov ezilgan" % pd["dents"].size())
+	if pd.has("crack"):
+		bits.append("old oyna yorilgan, almashtiramiz")
 	var oil: float = float(st.oil.get(st.car, 0.0))
 	if oil > float(I.main.econ.OIL_KM) * 0.8:
 		bits.append("moy almashtirish vaqti keldi (katalogda)")
@@ -200,6 +207,8 @@ static func _repair(price: int) -> void:
 	I.main._update_env(true)
 	st.health[st.car] = 100.0
 	st.parts.erase(st.car)
+	if I.main.car != null:
+		I.main.car.refresh_damage()
 	if I.main.cinema != null:
 		I.main.cinema.fade_to(0.0, 0.5)
 	_raise(false)
@@ -372,3 +381,68 @@ class CarPlacesShine:
 					mt.clearcoat_roughness = 0.02 if wax else 0.06
 					mt.roughness = minf(mt.roughness, 0.15)
 					(c as MeshInstance3D).material_override = mt
+
+
+## Ko'chadagi kirish: oddiy eshik o'rniga garaj darvozasi (yarim ko'tarilgan jalyuzi, ichi yoritilgan),
+## yonida odam eshigi, peshlavha. Servisda shina taxlami, moykada ho'l asfalt va shlang.
+static func build_entrance(it, id: String, root: Node3D, night: bool) -> void:
+	I = it
+	var blue := id == "moyka"
+	var col := Color(0.08, 0.32, 0.62) if blue else Color(0.72, 0.16, 0.1)
+	var conc: Material = I._m(Color(0.7, 0.68, 0.64), 0.9)
+	var dark: Material = I._m(Color(0.16, 0.17, 0.19), 0.4, 0.7)
+	# beton ramka va ustun qirralari
+	I._box(Vector3(6.2, 4.0, 0.14), Vector3(0, 2.0, 0.07), conc, false, root)
+	# darvoza teshigi: ichi yorug' (issiq chiroq), polda moy dog'i
+	# ichkari: soyali chuqurlik taassuroti (pastga qorayadigan devor, yuqorida chiroq chizig'i, ichidagi jihozlar silueti)
+	I._box(Vector3(4.2, 2.9, 0.03), Vector3(-0.5, 1.45, 0.16), I._m(Color(0.3, 0.29, 0.28), 0.8, 0.0, "", 1.0, 0.25 if night else 0.05), false, root)
+	I._box(Vector3(4.2, 1.0, 0.01), Vector3(-0.5, 0.5, 0.18), I._m(Color(0.12, 0.12, 0.13), 0.9), false, root)
+	I._box(Vector3(2.6, 0.06, 0.01), Vector3(-0.5, 2.55, 0.18), I._m(Color(1.0, 0.95, 0.85), 0.5, 0.0, "", 1.0, 2.5), false, root)
+	if id == "moyka":
+		I._box(Vector3(4.2, 0.35, 0.01), Vector3(-0.5, 1.3, 0.185), I._m(Color(0.08, 0.32, 0.62), 0.4), false, root)
+		I._box(Vector3(0.04, 1.6, 0.02), Vector3(0.6, 1.6, 0.19), I._m(Color(0.1, 0.1, 0.1), 0.6), false, root)
+	else:
+		for px in [-1.9, 0.9]:
+			I._box(Vector3(0.22, 2.2, 0.02), Vector3(px, 1.1, 0.19), I._m(Color(0.6, 0.12, 0.08), 0.5, 0.3), false, root)
+		I._box(Vector3(2.6, 0.12, 0.02), Vector3(-0.5, 1.35, 0.19), I._m(Color(0.25, 0.25, 0.27), 0.5, 0.6), false, root)
+	I._box(Vector3(4.2, 0.02, 0.6), Vector3(-0.5, 0.02, 0.45), I._m(Color(0.25, 0.25, 0.27), 0.9), false, root)
+	# ko'tarilgan jalyuzi: yuqoridagi g'altak qutisi + pastga tushgan 6 ta tunuka plastinka
+	I._box(Vector3(4.5, 0.42, 0.42), Vector3(-0.5, 3.12, 0.3), dark, false, root)
+	var slat: Material = I._m(Color(0.74, 0.75, 0.76), 0.4, 0.8)
+	for k in 6:
+		I._box(Vector3(4.2, 0.1, 0.05), Vector3(-0.5, 2.85 - k * 0.105, 0.2), slat, false, root)
+	# yon ustunlar: sariq-qora xavf chiziqlari
+	for sx in [-2.68, 1.68]:
+		for k in 7:
+			I._box(Vector3(0.18, 0.2, 0.06), Vector3(sx, 0.1 + k * 0.4, 0.2), I._m(Color(0.95, 0.75, 0.1) if k % 2 == 0 else Color(0.08, 0.08, 0.08), 0.6), false, root)
+	# o'ngda odam eshigi (temir, tutqichli)
+	I._box(Vector3(0.95, 2.1, 0.05), Vector3(2.45, 1.05, 0.17), I._m(col.darkened(0.25), 0.5, 0.5), false, root)
+	I._box(Vector3(0.14, 0.03, 0.05), Vector3(2.12, 1.0, 0.22), I._m(Color(0.85, 0.85, 0.86), 0.25, 0.9), false, root)
+	# peshlavha (ichidan yoritilgan)
+	I._box(Vector3(6.0, 0.8, 0.2), Vector3(0, 3.65, 0.22), I._m(col, 0.4, 0.2, "", 1.0, 0.7 if night else 0.15), false, root)
+	var t := "AVTOMOYKA \"TOZA\"" if blue else "AVTOSERVIS · VULKANIZATSIYA"
+	var lb = I._sign(t, Vector3(0, 3.65, 0.33), 64, Color.WHITE, 0.0, true, root)
+	lb.outline_size = 0
+	# ish vaqti
+	var hh: Array = I.ROOMS[id]["h"]
+	I._box(Vector3(0.6, 0.36, 0.03), Vector3(2.45, 2.35, 0.15), I._m(Color(0.95, 0.95, 0.93), 0.5), false, root)
+	I._sign("%02d:00 – %02d:00" % [int(hh[0]), int(hh[1])], Vector3(2.45, 2.35, 0.17), 14, Color(0.15, 0.15, 0.18), 0.0, false, root)
+	var ol := OmniLight3D.new()
+	ol.position = Vector3(-0.5, 2.4, 1.0)
+	ol.light_energy = 1.8 if night else 0.4
+	ol.omni_range = 7.0
+	ol.light_color = Color(1.0, 0.88, 0.7)
+	root.add_child(ol)
+	if blue:
+		# ho'l asfalt dog'i va o'ralgan shlang
+		I._box(Vector3(5.0, 0.01, 3.0), Vector3(-0.5, 0.012, 1.6), I._m(Color(0.12, 0.13, 0.15), 0.08, 0.2), false, root)
+		var reel = I._cyl(0.35, 0.12, Vector3(3.3, 1.1, 0.22), I._m(Color(0.1, 0.35, 0.15), 0.6), false, root, 0.35)
+		reel.rotation.x = PI / 2.0   # devorga osilgan shlang g'altagi
+	else:
+		# shina taxlami va moy bochkasi
+		var rub: Material = I._m(Color(0.07, 0.07, 0.08), 0.9)
+		for k in 4:
+			I._cyl(0.33, 0.22, Vector3(-3.4, 0.11 + k * 0.23, 0.6), rub, false, root, 0.33)
+		I._cyl(0.3, 0.9, Vector3(3.3, 0.45, 0.5), I._m(Color(0.1, 0.3, 0.55), 0.5, 0.4), false, root, 0.3)
+		I._box(Vector3(0.9, 0.6, 0.03), Vector3(-3.4, 1.4, 0.15), I._m(Color(0.95, 0.85, 0.1), 0.5), false, root)
+		I._sign("VULKAN\n24/7", Vector3(-3.4, 1.4, 0.17), 18, Color(0.1, 0.1, 0.1), 0.0, true, root)

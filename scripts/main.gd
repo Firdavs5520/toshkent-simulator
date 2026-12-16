@@ -15,6 +15,7 @@ const Peds = preload("res://scripts/pedestrians.gd")
 const OsmTraffic = preload("res://scripts/osm_traffic.gd")
 const DrivingAssist = preload("res://scripts/driving_assist.gd")
 const Radars = preload("res://scripts/radars.gd")
+const CarDamage = preload("res://scripts/car_damage.gd")
 const DriveHud = preload("res://scripts/drive_hud.gd")
 const OsmPeds = preload("res://scripts/osm_peds.gd")
 const Police = preload("res://scripts/police.gd")
@@ -2198,9 +2199,16 @@ func apply_impact(s: float) -> void:
 		if h <= 0.0:
 			hud.toast("Mashina buzildi! Ta'mirga olib boring yoki evakuator chaqiring", Color(1, 0.4, 0.35))
 		_break_lamp(s)
+		if CarDamage.add_hit(car.model, car_hit_zone(), s, _parts_of(state.car)):
+			CarDamage.apply(car.model, state.parts[state.car])
 	jobs.on_hit(s)
 	world.on_crash(s)
 	_crash_fx(s)
+
+func _parts_of(c: int) -> Dictionary:
+	if not state.parts.has(c):
+		state.parts[c] = {}
+	return state.parts[c]
 
 ## Kuchli zarba (~30 km/soatdan) urilgan tomondagi chiroqni sindiradi (1077); ta'mirda tiklanadi.
 func _break_lamp(s: float) -> void:
@@ -5563,8 +5571,10 @@ func _autotest() -> void:
 	var hp0 := cur_health()
 	car.hit_dir = -car.forward()
 	apply_impact(12.0)
-	print("AUTOTEST lamp parts=", state.parts.get(state.car, {}), " ok=", int(state.parts.get(state.car, {}).get("hl", 0)) == 1)
+	print("AUTOTEST lamp parts=", state.parts.get(state.car, {}).get("hl", 0), " ok=", int(state.parts.get(state.car, {}).get("hl", 0)) == 1)
+	print("AUTOTEST dent n=", state.parts.get(state.car, {}).get("dents", []).size(), " crack=", state.parts.get(state.car, {}).has("crack"))
 	state.parts.erase(state.car)
+	car.refresh_damage()
 	state.health[state.car] = hp0
 	# piyoda
 	car.v = 0.0

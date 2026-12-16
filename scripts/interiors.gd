@@ -2981,6 +2981,9 @@ func _build_entrance(id: String, e: Dictionary) -> Node3D:
 	var col: Color = st[0]
 	var txt: Color = st[1]
 	var night: bool = float(main.nt) > 0.5
+	if CarPlaces.has(id):
+		CarPlaces.build_entrance(self, id, root, night)
+		return root
 	var fr := _m(Color(0.16, 0.17, 0.19), 0.35, 0.7)
 	var wall_c := _m(Color(0.86, 0.84, 0.8), 0.85)
 	# eshik atrofidagi qoplama (devor ustida), ichkari yoritilgan shisha
