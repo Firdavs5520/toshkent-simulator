@@ -395,6 +395,8 @@ static func _build_char(opts: Dictionary) -> Node3D:
 	_tint_char(sk, opts)
 	if opts.has("chopon"):
 		Workwear.chopon(root, int(opts["chopon"]))
+	if opts.has("atlas"):
+		Workwear.atlas(root, int(opts["atlas"]))
 	if opts.get("hat", "") != "" or opts.get("glasses", false):
 		var hat: String = opts.get("hat", "")
 		var fit: Array = _head_fit(path, sk)
@@ -404,6 +406,9 @@ static func _build_char(opts: Dictionary) -> Node3D:
 		var k: float = fit[1] / 0.074
 		hf.position = Vector3(0, fit[0] - 0.211 * k, fit[2] - 0.0075 * k)   # cho'qqi va markaz aynan joyiga
 		hf.scale = Vector3.ONE * k
+		if fit.size() > 3:
+			var e: Vector2 = fit[3]
+			hf.set_meta("eye", Vector2((e.x - hf.position.y) / k, (e.y - hf.position.z) / k))
 		head.add_child(hf)
 		if hat == "romol" or hat == "doppi" or hat == "telpak":
 			# ro'mol sochni yopadi; do'ppi kiyganlar (asosan keksalar) sochini kalta oldirgan
@@ -812,6 +817,148 @@ static func prop(model: Node3D, kind: String, on: bool) -> void:
 				sack.position = Vector3(0, 0.22, 0.05)
 				sack.rotation.z = PI / 2
 				mi.add_child(sack)
+			"hassa":
+				# keksa hassasi: musht ichidan yerga tushadigan yog'och tayoq, tepasi egilgan dasta (O_Hassa)
+				var c := CylinderMesh.new()
+				c.top_radius = 0.014
+				c.bottom_radius = 0.011
+				c.height = 0.93
+				c.radial_segments = 6
+				mi.mesh = c
+				m.albedo_color = Color(0.36, 0.23, 0.13)
+				mi.transform = Transform3D(Vector3(0.975, -0.194, 0.108), Vector3(0.146, 0.195, -0.97), Vector3(0.167, 0.962, 0.218), Vector3(-0.003, 0.049, 0.008))
+				mi.translate_object_local(Vector3(0, 0.44, 0))
+				var tip := MeshInstance3D.new()
+				var tm := CylinderMesh.new()
+				tm.top_radius = 0.016
+				tm.bottom_radius = 0.016
+				tm.height = 0.04
+				tip.mesh = tm
+				var rub := StandardMaterial3D.new()
+				rub.albedo_color = Color(0.08, 0.08, 0.08)
+				tip.material_override = rub
+				tip.position = Vector3(0, 0.47, 0)
+				mi.add_child(tip)
+			"nozzle":
+				# benzin pistoleti: qora dasta mushtda, oldinga-pastga temir nay bak og'ziga (O_BenzinQuy)
+				var b := BoxMesh.new()
+				b.size = Vector3(0.04, 0.16, 0.06)
+				mi.mesh = b
+				m.albedo_color = Color(0.1, 0.1, 0.11)
+				mi.transform = Transform3D(Vector3(0.974, -0.194, 0.114), Vector3(0.221, 0.734, -0.642), Vector3(0.041, 0.65, 0.759), Vector3(-0.003, 0.049, 0.008))
+				mi.translate_object_local(Vector3(0, 0.05, 0))
+				var sp := MeshInstance3D.new()
+				var spm := CylinderMesh.new()
+				spm.top_radius = 0.011
+				spm.bottom_radius = 0.011
+				spm.height = 0.16
+				sp.mesh = spm
+				var chrome := StandardMaterial3D.new()
+				chrome.albedo_color = Color(0.75, 0.76, 0.78)
+				chrome.metallic = 0.9
+				chrome.roughness = 0.25
+				sp.material_override = chrome
+				sp.position = Vector3(0, 0.15, 0)
+				mi.add_child(sp)
+			"kosov":
+				# somsapazning uzun temir cho'pi: mushtdan tandir ichiga, uchi yassi qirg'ich (O_SomsaOl)
+				var c := CylinderMesh.new()
+				c.top_radius = 0.008
+				c.bottom_radius = 0.008
+				c.height = 0.75
+				c.radial_segments = 6
+				mi.mesh = c
+				m.albedo_color = Color(0.3, 0.3, 0.32)
+				m.metallic = 0.7
+				m.roughness = 0.5
+				mi.transform = Transform3D(Vector3(0.98, -0.177, -0.091), Vector3(0.124, 0.9, -0.418), Vector3(0.156, 0.399, 0.904), Vector3(-0.003, 0.049, 0.008))
+				mi.translate_object_local(Vector3(0, 0.3, 0))
+				var blade := MeshInstance3D.new()
+				var bm := BoxMesh.new()
+				bm.size = Vector3(0.07, 0.05, 0.004)
+				blade.mesh = bm
+				blade.position = Vector3(0, 0.39, 0)
+				mi.add_child(blade)
+				var hnd := MeshInstance3D.new()
+				var hm2 := CylinderMesh.new()
+				hm2.top_radius = 0.016
+				hm2.bottom_radius = 0.016
+				hm2.height = 0.14
+				hnd.mesh = hm2
+				var wood := StandardMaterial3D.new()
+				wood.albedo_color = Color(0.4, 0.26, 0.14)
+				hnd.material_override = wood
+				hnd.position = Vector3(0, -0.3, 0)
+				mi.add_child(hnd)
+			"chelak":
+				# rux chelak: dastasi mushtda, o'zi pastga osilgan (O_ChelakOl, O_ChelakKot)
+				var c := CylinderMesh.new()
+				c.top_radius = 0.11
+				c.bottom_radius = 0.14
+				c.height = 0.28
+				c.radial_segments = 14
+				mi.mesh = c
+				m.albedo_color = Color(0.68, 0.7, 0.72)
+				m.metallic = 0.8
+				m.roughness = 0.35
+				mi.transform = Transform3D(Vector3(0.993, 0.049, 0.105), Vector3(0.077, 0.399, -0.914), Vector3(-0.086, 0.916, 0.392), Vector3(-0.003, 0.049, 0.008))
+				mi.translate_object_local(Vector3(0, 0.27, 0))
+				# kamar dasta: mushtdan chelak chetiga
+				var arc := MeshInstance3D.new()
+				var tor := TorusMesh.new()
+				tor.inner_radius = 0.135
+				tor.outer_radius = 0.145
+				tor.rings = 12
+				arc.mesh = tor
+				arc.position = Vector3(0, -0.14, 0)
+				arc.rotation = Vector3(0, 0, PI / 2)
+				arc.scale = Vector3(1, 1, 1)
+				mi.add_child(arc)
+				var water := MeshInstance3D.new()
+				var wm := CylinderMesh.new()
+				wm.top_radius = 0.13
+				wm.bottom_radius = 0.13
+				wm.height = 0.01
+				water.mesh = wm
+				var wmat := StandardMaterial3D.new()
+				wmat.albedo_color = Color(0.25, 0.35, 0.38, 0.85)
+				wmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				wmat.roughness = 0.05
+				water.material_override = wmat
+				water.position = Vector3(0, -0.11, 0)
+				water.rotation = Vector3(PI, 0, 0)
+				mi.add_child(water)
+			"balon":
+				# balon kalit: mushtdan gaykaga 0.25 m dastak, uchida torets (O_Gildirak)
+				var c := CylinderMesh.new()
+				c.top_radius = 0.01
+				c.bottom_radius = 0.01
+				c.height = 0.3
+				c.radial_segments = 6
+				mi.mesh = c
+				m.albedo_color = Color(0.22, 0.22, 0.24)
+				m.metallic = 0.8
+				m.roughness = 0.4
+				mi.transform = Transform3D(Vector3(0.097, 0.069, -0.993), Vector3(-0.995, -0.004, -0.098), Vector3(-0.011, 0.998, 0.068), Vector3(-0.003, 0.049, 0.008))
+				mi.translate_object_local(Vector3(0, 0.12, 0))
+				var sock := MeshInstance3D.new()
+				var sm2 := CylinderMesh.new()
+				sm2.top_radius = 0.02
+				sm2.bottom_radius = 0.02
+				sm2.height = 0.09
+				sock.mesh = sm2
+				sock.position = Vector3(0, 0.14, 0.0)
+				sock.rotation = Vector3(PI / 2, 0, 0)
+				mi.add_child(sock)
+			"rag":
+				# moyka lattasi: kaftdagi g'ijim mikrofibra (O_OynaArt)
+				var b := BoxMesh.new()
+				b.size = Vector3(0.09, 0.11, 0.035)
+				mi.mesh = b
+				m.albedo_color = Color(0.2, 0.55, 0.85)
+				m.roughness = 1.0
+				mi.position = Vector3(0.0, 0.09, 0.035)
+				mi.rotation = Vector3(0.2, 0.3, 0.1)
 			"broom":
 				# supurgi: uzun dasta o'ng mushtdan polga, tepasi chap qo'lda; uchida bog'langan supurgi (O_Supur)
 				var c := CylinderMesh.new()
@@ -973,11 +1120,18 @@ static func _head_fit(path: String, sk: Skeleton3D) -> Array:
 	var inv := sk.get_bone_global_rest(sk.find_bone("Head")).affine_inverse()
 	var top := -1.0
 	var pts := []
+	var eye := Vector3.ZERO
+	var en := 0
 	for mi in sk.get_children():
 		if not (mi is MeshInstance3D) or (mi as MeshInstance3D).skin == null:
 			continue
 		if "Hair" in String(mi.name):
 			continue
+		if "Eyel" in String(mi.name):   # kiprik: ko'z balandligi (ko'zoynak shu yerga)
+			for v in (mi as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+				var ev: Vector3 = inv * v
+				eye = Vector3(eye.x + ev.y, maxf(eye.y, ev.z) if en > 0 else ev.z, 0)
+				en += 1
 		for v in (mi as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
 			var lv: Vector3 = inv * v
 			if absf(lv.x) > 0.2 or lv.y < 0.0 or absf(lv.z) > 0.25:
@@ -995,6 +1149,8 @@ static func _head_fit(path: String, sk: Skeleton3D) -> Array:
 			z0 = minf(z0, lv.z)
 			z1 = maxf(z1, lv.z)
 	var r := [top, w if w > 0.05 else 0.074, (z0 + z1) * 0.5 if z1 > z0 else 0.0075]
+	if en > 0:
+		r.append(Vector2(eye.x / en, eye.y))   # [3] ko'z: bosh suyagi fazosida (balandlik, oldi z)
 	_fits[path] = r
 	return r
 
@@ -1045,14 +1201,16 @@ static func _accessories(root: Node3D, head: Node3D, opts: Dictionary, hair: Col
 			tm.ring_segments = 4
 			g.mesh = tm
 			g.rotation.x = PI / 2.0
-			g.position = Vector3(sx * 0.033, 0.06, 0.095)
+			var ey: Vector2 = head.get_meta("eye", Vector2(0.06, 0.083))
+			g.position = Vector3(sx * 0.033, ey.x, ey.y + 0.012)
 			g.material_override = gm
 			head.add_child(g)
 		var br := MeshInstance3D.new()
 		var bb := BoxMesh.new()
 		bb.size = Vector3(0.02, 0.004, 0.004)
 		br.mesh = bb
-		br.position = Vector3(0, 0.062, 0.097)
+		var ey2: Vector2 = head.get_meta("eye", Vector2(0.06, 0.083))
+		br.position = Vector3(0, ey2.x + 0.002, ey2.y + 0.014)
 		br.material_override = gm
 		head.add_child(br)
 
@@ -1170,6 +1328,13 @@ static func random_look(rng: RandomNumberGenerator) -> Array:
 				kb["calf"] = float(kb["calf"]) * 0.96
 				kb["weight"] = minf(float(kb["weight"]), 0.0)
 				kb["slouch"] = 0.0
+			# ayollarning bir qismi atlas/adras ko'ylakda (1230); qishda palto kiyiladi
+			elif fem and age >= 1 and season != "Qish" and brng.randf() < 0.3:
+				o["atlas"] = brng.randi() % 4
+				if not o.has("hat") and brng.randf() < 0.5:   # atlasga ko'pincha ro'mol o'raladi
+					o["hat"] = "romol"
+					o["hat_col"] = ([Color(0.9, 0.88, 0.82), Color(0.15, 0.15, 0.16), Color(0.75, 0.2, 0.3)] as Array)[brng.randi() % 3]
+					o["romol_pat"] = brng.randi() % 5
 			# keksa erkaklarning bir qismi chopon va belbog'da (1230): kostyumli modelga kiydiriladi
 			elif age == 2 and not fem and brng.randf() < 0.35 and pool.has("ch23") and pool.has("ch33"):
 				_recent_chars.pop_back()
@@ -1230,6 +1395,11 @@ static func _tint_char(sk: Skeleton3D, opts: Dictionary) -> void:
 				mi.visible = false   # soqolini olgan
 				continue
 			t = opts.get("tint_hair", Color.WHITE)
+			if n.contains("Hair") and DYED_HAIR.has(String(opts.get("char", ""))):
+				# modelning o'z sochi pushti/ko'k: tabiiy qora-jigarrangga
+				var nat: Array = [Color(0.06, 0.045, 0.035), Color(0.14, 0.09, 0.06), Color(0.24, 0.16, 0.1)]
+				Workwear.natural_hair(mi, nat[absi(hash(t)) % nat.size()])
+				continue
 		elif n.contains("Body") and mi.mesh.get_surface_count() == 1:
 			t = opts.get("tint_skin", Color.WHITE)   # teri rangi (bitta yuzali tana)
 		else:
@@ -1242,6 +1412,8 @@ static func _tint_char(sk: Skeleton3D, opts: Dictionary) -> void:
 		m = m.duplicate()
 		m.albedo_color = m.albedo_color * t
 		mi.material_override = m
+## Sochi o'zi bo'yalgan (pushti, ko'k) modellar: shahar odamiga tabiiy rang beriladi
+const DYED_HAIR := ["ch02", "ch26"]
 ## 8 GB va kam xotirali kompyuterlarda true (main o'rnatadi)
 static var low_mem := false
 ## O'yinchi uchun kiyim to'plamlari: [nom, ko'rinish]

@@ -31,6 +31,21 @@ static func build(it) -> void:
 	_living(st, night)
 	if float(st.home_clean) < 0.45:
 		_mess()
+	_arrive()
+
+## Uyga kirganda dahlizda poyabzalni yechadi (ANI O_PoyabzalYech), keyin harakat erkin.
+static func _arrive() -> void:
+	if I.instant:
+		return
+	await I.get_tree().process_frame
+	var f = I.main.foot
+	if f == null or not Humanoid.has_anim(f.model, "O_PoyabzalYech"):
+		return
+	I.lock = true
+	f.velocity = Vector3.ZERO
+	f.act("O_PoyabzalYech", 3.4)
+	await I.get_tree().create_timer(3.4).timeout
+	I.lock = false
 
 # ---------- qobiq ----------
 
@@ -514,7 +529,8 @@ static func _sleep() -> void:
 			st.energy = minf(100.0, float(st.energy) + 35.0)
 		I.main._update_env(true)
 		I.main.save_game()
-		_pose(Vector3(2.45, 0, 1.55), PI / 2.0, "Idle", 0.2)
+		# uyg'onib kerishadi (ANI O_Chozilish; klip bo'lmasa oddiy turish)
+		_pose(Vector3(2.45, 0, 1.55), PI / 2.0, "O_Chozilish", 3.6)
 		I.lock = false
 	if I.instant or I.main.cinema == null:
 		finish.call()
