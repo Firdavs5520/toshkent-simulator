@@ -6,7 +6,7 @@ extends Node
 ## 2) Zaxira manba: GitHub Releases (tag vX.Y.Z, asset ToshkentSimulator.exe), agar bo'lsa.
 ## Yuklab olingach o'yin o'zini almashtirib qayta ishga tushadi (Windows).
 
-const VERSION := "0.9.61"
+const VERSION := "0.9.62"
 const REPO := "Firdavs5520/toshkent-simulator"
 const ASSET := "ToshkentSimulator.exe"
 const MANIFEST := "https://raw.githubusercontent.com/%s/updates/latest.json"
