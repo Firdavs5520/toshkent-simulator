@@ -430,6 +430,10 @@ func run(m) -> void:
 				views = [["chorraha_yuqori", J3 + Vector3(0.1, 22, 6), J3], ["chorraha_yaqin", J3 + Vector3(7, 2.2, 9), J3],
 					["chorraha_past", J3 + Vector3(-5, 5, -8), J3]]
 				print("[tour] junc ", bj)
+		for ta in OS.get_cmdline_user_args():     # --tourtop=S : S metrli to'g'ri tepadan ortografik kadr (yo'l aniqligi)
+			if String(ta).begins_with("--tourtop="):
+				var P7 := Vector3(p.x, 0, p.y)
+				views = [["tepa", P7 + Vector3(0, 45, 0.001), P7, float(String(ta).get_slice("=", 1))]]
 		if look.x != INF:
 			var L3 := Vector3(look.x, 0, look.y)
 			views.append(["look", L3 + Vector3(9, 4, 7), L3])
@@ -451,6 +455,11 @@ func run(m) -> void:
 				continue
 			cam.global_position = v[1]
 			cam.look_at(v[2], Vector3.UP)
+			if v.size() == 4 and (v[3] is float):
+				cam.rotation = Vector3(-PI / 2.0, PI, 0.0)   # to'g'ri pastga, shimol (+Z) tepada, sharq (-X) o'ngda
+				cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+				cam.size = v[3]
+				cam.far = 1000.0
 			for f in 4:
 				await get_tree().process_frame
 			await main._shot("/tmp/tour/%02d_%s_%s.png" % [pi, nm, v[0]])

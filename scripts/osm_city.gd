@@ -216,6 +216,95 @@ func _load() -> void:
 	F = bytes.slice(4 + jl).to_float32_array()
 
 
+## Qirraning tugunga kelish uchida (at_b: b uchi) chapga / o'ngga burilish uchun ruxsat etilgan chiqish bormi:
+## 1 = chap, 2 = o'ng (yig'indisi). Burchak 30 gradusdan katta bo'lsa burilish hisoblanadi.
+func _turn_flags(e: int, at_b: bool) -> int:
+	var node: int = graph.e_b[e] if at_b else graph.e_a[e]
+	var line: PackedVector2Array = graph.e_pts[e]
+	var din: Vector2 = (line[line.size() - 1] - line[line.size() - 2]).normalized() if at_b else (line[0] - line[1]).normalized()
+	var out := 0
+	for o in graph.node_edges[node]:
+		if o == e:
+			continue
+		var lo: PackedVector2Array = graph.e_pts[o]
+		var from_a: bool = graph.e_a[o] == node
+		if (from_a and graph.e_f[o] == 0) or (not from_a and graph.e_bk[o] == 0):
+			continue   # bir tomonlama, bu tomonga kirib bo'lmaydi
+		var dout: Vector2 = (lo[1] - lo[0]).normalized() if from_a else (lo[lo.size() - 2] - lo[lo.size() - 1]).normalized()
+		var ang := din.angle_to(dout)
+		if absf(ang) < deg_to_rad(30.0) or absf(ang) > deg_to_rad(160.0):
+			continue
+		# o'yin tekisligi (x g'arb, z shimol): cross < 0 = chapga
+		out |= 1 if din.cross(dout) < 0.0 else 2
+	return out
+
+
+## Chorraha asfalti hozirgi yo'l grafidan: har tarmoq tugundan kesim nuqtasigacha o'z enida, ular orasidagi
+## ichki burchaklar haqiqiy bordyur radiusi bilan yoy (katta ko'chada 7 m, o'rtachada 5 m, torida 3 m).
+## Grafdagi silliqlangan chiziqlarga aynan mos keladi (eski quvur ko'pburchagi faqat zaxira).
+func _junction_poly(n: int, fallback: PackedVector2Array) -> PackedVector2Array:
+	if n < 0 or n >= graph.node_edges.size():
+		return fallback
+	var c: Vector2 = graph.node_pos[n]
+	var acc: Array = []
+	var rk := 0
+	for e in graph.node_edges[n]:
+		var line: PackedVector2Array = graph.e_pts[e]
+		var L: float = graph.e_len[e]
+		var at_a: bool = graph.e_a[e] == n
+		var cut: float = clampf(graph.e_cut[e].x if at_a else graph.e_cut[e].y, 0.0, L)
+		if cut < 0.5:
+			return fallback
+		var stub := _sub(line, 0.0, cut) if at_a else _sub(line, L - cut, L)
+		if stub.size() < 2:
+			return fallback
+		rk = maxi(rk, graph.e_rank[e])
+		for pg in Geometry2D.offset_polyline(stub, graph.carriage_width(e) / 2.0 + 0.05, Geometry2D.JOIN_MITER, Geometry2D.END_BUTT):
+			acc.append(pg)
+	acc.append(_circle(c, 1.0, 8))
+	var u: PackedVector2Array = acc[0]
+	for i in range(1, acc.size()):
+		var m := Geometry2D.merge_polygons(u, acc[i])
+		if m.is_empty():
+			return fallback
+		u = _largest(m)
+	var R := 7.0 if rk >= 4 else (5.0 if rk >= 2 else 3.0)
+	var grown := Geometry2D.offset_polygon(u, R, Geometry2D.JOIN_ROUND)
+	if grown.is_empty():
+		return fallback
+	var shr := Geometry2D.offset_polygon(_largest(grown), -R, Geometry2D.JOIN_ROUND)
+	if shr.is_empty():
+		return fallback
+	var out := _largest(shr)
+	if out.size() < 3:
+		return fallback
+	if fallback.size() >= 3 and Geometry2D.is_polygon_clockwise(out) != Geometry2D.is_polygon_clockwise(fallback):
+		out.reverse()   # tris() yuzi yuqoriga qarasin (eski ko'pburchak bilan bir xil aylanish)
+	return out
+
+
+static func _largest(polys: Array) -> PackedVector2Array:
+	var best := PackedVector2Array()
+	var ba := -1.0
+	for pg: PackedVector2Array in polys:
+		if Geometry2D.is_polygon_clockwise(pg) and polys.size() > 1:
+			continue   # teshik
+		var a := 0.0
+		for i in pg.size():
+			a += pg[i].cross(pg[(i + 1) % pg.size()])
+		if absf(a) > ba:
+			ba = absf(a)
+			best = pg
+	return best
+
+
+static func _circle(c: Vector2, r: float, n: int) -> PackedVector2Array:
+	var o := PackedVector2Array()
+	for i in n:
+		o.append(c + Vector2.from_angle(TAU * i / n) * r)
+	return o
+
+
 ## Chorraha burchaklari: yondashuv trotuarlarining tashqi uchlari qavariq qobig'i (burchaklar yalang yer bo'lib qolmasin).
 func _junction_corners(n: int) -> PackedVector2Array:
 	var pts := PackedVector2Array()
@@ -663,6 +752,7 @@ void fragment() {
 	float marks = 0.0;
 	float yellow = 0.0;
 	float endf = 1.0;     // 0 chorraha chegarasida .. 1 ko'cha ichida (118)
+	if (n < 0.5) base *= 0.8;   // chorraha yamog'i: tepadan och kulrang kvadrat bo'lib ajralib turardi
 	if (n > 0.5) {
 		bool lined = u2y >= 99.5;
 		float c = lined ? u2y - 100.0 : u2y;
@@ -813,8 +903,10 @@ void fragment() {
 				}
 			}
 		}
-		float sa = c0.y;
-		float sb = c0.z;
+		float sa = mod(c0.y, 4.0);
+		float sb = mod(c0.z, 4.0);
+		float tfa = floor(c0.y / 4.0 + 0.001);   // 1 chapga chiqish bor, 2 o'ngga (haqiqiy chorraha)
+		float tfb = floor(c0.z / 4.0 + 0.001);
 		// zebra (piyoda o'tish joyi) va stop-chiziq
 		if (mod(sa, 2.0) > 0.5 && v > 0.8 && v < 4.4) marks += step(fract(xm / 1.1), 0.5) * step(0.4, xm) * step(xm, W - 0.4);
 		if (mod(sb, 2.0) > 0.5 && v < L - 0.8 && v > L - 4.4) marks += step(fract(xm / 1.1), 0.5) * step(0.4, xm) * step(xm, W - 0.4);
@@ -836,11 +928,14 @@ void fragment() {
 				float shaft = step(abs(lx), 0.09) * step(1.3, aa);
 				float head = step(aa, 1.3) * step(abs(lx), 0.45 * aa / 1.3);
 				float arr = max(shaft, head);
-				if (li < 0.5) {
+				float tf = fwd_l ? tfb : tfa;
+				bool can_l = mod(tf, 2.0) > 0.5;
+				bool can_r = tf > 1.5;
+				if (li < 0.5 && can_l) {
 					float t = (-dx - 0.33) / 0.42;
 					arr = shaft * step(1.36, aa) + step(abs(aa - 1.45), 0.09) * step(-0.33, dx) * step(dx, 0.09)
 						+ step(0.0, t) * step(t, 1.0) * step(abs(aa - 1.45), 0.42 * (1.0 - t));
-				} else if (li > nl - 1.5) {
+				} else if (li > nl - 1.5 && can_r) {
 					float t = (dx - 0.3) / 0.36;
 					arr = max(arr, step(abs(aa - 2.9), 0.08) * step(0.0, dx) * step(dx, 0.3)
 						+ step(0.0, t) * step(t, 1.0) * step(abs(aa - 2.9), 0.34 * (1.0 - t)));
@@ -1963,6 +2058,11 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 				fa = (1.0 if zebra and _zebra_ok(full, s0 + 1.5, e) and _zebra_real(full, s0 + 2.5, cls) else 0.0) + (2.0 if a_sig else 0.0)
 			if pi == npieces - 1 and b_j:
 				fb = (1.0 if zebra and _zebra_ok(full, s1 - 1.5, e) and _zebra_real(full, s1 - 2.5, cls) else 0.0) + (2.0 if b_sig else 0.0)
+			# strelkalar chorrahadagi haqiqiy chiqishlarga qarab: +4 chapga yo'l bor, +8 o'ngga yo'l bor
+			if fa >= 2.0:
+				fa += 4.0 * _turn_flags(e, false)
+			if fb >= 2.0:
+				fb += 4.0 * _turn_flags(e, true)
 			# boshqa kengroq ko'chaning qatnov qismi ustiga tushgan qisqa OSM bo'lagi (chorraha og'zidagi ulagich):
 			# ikki lenta bir balandlikda z-fighting bilan chiziqlarni mayda bo'laklarga to'zitardi. Bunday bo'lak
 			# chiziqsiz va 1 sm pastda chiziladi, ustidagi asosiy ko'cha ko'rinadi.
@@ -2081,7 +2181,7 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 	var pave := _Mesh.new()
 	for ji in juncs:
 		var j: Dictionary = doc["junctions"][ji]
-		var poly := P(j["poly"])
+		var poly := _junction_poly(int(j["n"]), P(j["poly"]))
 		var idx := Geometry2D.triangulate_polygon(poly)
 		if idx.is_empty():
 			continue
@@ -3630,9 +3730,10 @@ func road_cls(e: int) -> int:
 		elif _is_old_lane(e) or graph.e_sw[e] == 0.0:
 			# nomsiz = hovli/xizmat yo'li: yarmi tuproq-shag'al (5); nomli tor ko'cha: eski asfalt, beton plita yoki tosh (4, 45)
 			if graph.e_name[e] == "":
-				c = 1 if h < 55 else 2
+				# tuproq faqat mahalla tor ko'chasida; ko'p qavatli uylar hovlisidagi xizmat yo'llari asfalt (Chorsu)
+				c = 1 if h < 40 and _is_old_lane(e) else 2
 			else:
-				c = 2 if h < 60 else (6 if h < 88 else 7)
+				c = 2   # plita/tosh faqat OSM surface yozilgan bo'lsa (yuqorida); tasodifiy qoplama Yandexdagi asfaltga mos emas
 	_cls_cache[e] = c
 	return c
 
