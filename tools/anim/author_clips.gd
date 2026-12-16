@@ -308,7 +308,7 @@ func clips() -> Array:
 			{"t": 1.1, "r": Vector3(-0.08, 1.24, 0.26), "rdir": Vector3(0.6, 0.7, 0.2), "rn": Vector3(0, 0.2, -1), "lean": 0.0, "hpitch": 26.0},
 			{"t": 2.0, "rw": 1.0, "r": Vector3(-0.08, 1.24, 0.26), "hpitch": 25.0},
 			{"t": 2.6, "rw": 0.0, "r": rest_r, "rdir": down, "rn": Vector3(1, 0, 0), "hpitch": 0.0}]},
-	] + sit_clips() + greet_clips() + daily_clips() + work_clips() + shop_clips() + home_clips() + craft_clips()
+	] + sit_clips() + greet_clips() + daily_clips() + work_clips() + shop_clips() + home_clips() + craft_clips() + life_clips()
 
 ## Chordona: so'ri ustida oyoqlarni chalishtirib o'tirish. Odam ildizi so'ri yuzasida (y=0).
 ## Tos M_Sit dan 0.37 m past; stol klipidagi qo'l nishonlari ham shuncha pastga (xontaxta ~0.37 m).
@@ -688,4 +688,40 @@ func craft_clips() -> Array:
 		# Ofitsiant patnisni yelka balandida kaftda ko'tarib yuradi, chap qo'l erkin
 		{"name": "O_Patnis", "len": 1.2666667, "loop": true, "base": "M_BagWalk", "keys": [
 			{"t": 0.0, "rw": 1.0, "r": Vector3(-0.27, 1.36, 0.3), "rdir": Vector3(0.4, 0, 1), "rn": Vector3(0, 1, 0), "rgrip": 0.15, "hpitch": 2.0}]},
+	]
+
+
+## Suhbat, arava, poyabzal (MR 1172 1163 1156).
+func life_clips() -> Array:
+	var down := Vector3(0.1, -1, 0.15)
+	return [
+		# Suhbat: bosh irg'aydi, o'ng qo'l bilan tushuntiradi, keyin kuladi (bosh orqaga, yelka silkinadi)
+		{"name": "O_Suhbat", "len": 8.0, "loop": true, "keys": [
+			{"t": 0.0, "rw": 0.0, "r": Vector3(-0.2, 0.95, 0.1), "rdir": down, "rn": Vector3(1, 0, 0), "hpitch": 0.0, "hyaw": 0.0},
+			{"t": 0.4, "hpitch": 10.0}, {"t": 0.8, "hpitch": -2.0}, {"t": 1.2, "hpitch": 9.0}, {"t": 1.6, "hpitch": 0.0},
+			{"t": 2.4, "rw": 1.0, "r": Vector3(-0.2, 1.12, 0.32), "rdir": Vector3(0.3, 0.4, 1), "rn": Vector3(0.6, 0.7, 0), "rgrip": 0.15, "hyaw": 6.0},
+			{"t": 3.0, "r": Vector3(-0.14, 1.16, 0.36), "rn": Vector3(-0.2, 0.9, 0.2)},
+			{"t": 3.6, "r": Vector3(-0.24, 1.1, 0.33), "rn": Vector3(0.7, 0.6, 0)},
+			{"t": 4.2, "r": Vector3(-0.15, 1.15, 0.36), "rn": Vector3(-0.2, 0.9, 0.2)},
+			{"t": 5.0, "rw": 0.0, "r": Vector3(-0.2, 0.95, 0.1), "rdir": down, "rn": Vector3(1, 0, 0), "hyaw": 0.0},
+			{"t": 5.6, "hpitch": -12.0, "lean": -3.0}, {"t": 5.85, "hpitch": -6.0, "lean": 2.0}, {"t": 6.1, "hpitch": -12.0, "lean": -3.0},
+			{"t": 6.35, "hpitch": -5.0, "lean": 3.0}, {"t": 6.7, "hpitch": -10.0, "lean": -2.0},
+			{"t": 7.4, "hpitch": 2.0, "lean": 0.0}, {"t": 8.0, "hpitch": 0.0, "rw": 0.0}]},
+		# Arava itarish: ikki qo'l dastada, biroz oldinga egilib yuradi (bozor aravakashi)
+		{"name": "O_AravaItar", "len": 1.2666667, "loop": true, "base": "M_BagWalk", "keys": [
+			{"t": 0.0, "rw": 1.0, "lw": 1.0, "r": Vector3(-0.2, 1.04, 0.33), "l": Vector3(0.2, 1.04, 0.33),
+				"rdir": Vector3(0.2, -0.1, 1), "ldir": Vector3(-0.2, -0.1, 1), "rn": Vector3(0, -1, 0.1), "ln": Vector3(0, -1, 0.1),
+				"rgrip": 0.85, "lgrip": 0.85, "lean": 14.0, "hpitch": -8.0}]},
+		# Poyabzal yechish (eshik oldida): chap oyoq uchi bilan o'ng tovonni bosib chiqaradi, keyin aksincha, pastga qaraydi
+		{"name": "O_PoyabzalYech", "len": 3.4, "loop": false, "keys": [
+			{"t": 0.0, "hpitch": 0.0, "rw": 0.0, "lw": 0.0, "rf": Vector3(-0.085, 0.125, -0.1), "lf": Vector3(0.085, 0.125, -0.1),
+				"rk": Vector3(-0.15, 0.5, 0.6), "lk": Vector3(0.15, 0.5, 0.6), "rfd": Vector3(0, 0, 1), "lfd": Vector3(0, 0, 1)},
+			{"t": 0.5, "hpitch": 38.0, "lean": 12.0},
+			{"t": 0.9, "lf": Vector3(0, 0.145, -0.22), "lfd": Vector3(-0.4, -0.3, 1)},
+			{"t": 1.4, "rf": Vector3(-0.085, 0.175, 0.02), "rfd": Vector3(0, 0.3, 1), "lf": Vector3(0, 0.155, -0.2)},
+			{"t": 1.7, "lf": Vector3(0.085, 0.125, -0.1), "lfd": Vector3(0, 0, 1), "rf": Vector3(-0.085, 0.125, -0.02), "rfd": Vector3(0, 0, 1)},
+			{"t": 2.1, "rf": Vector3(0, 0.145, -0.22), "rfd": Vector3(0.4, -0.3, 1)},
+			{"t": 2.6, "lf": Vector3(0.085, 0.175, 0.02), "lfd": Vector3(0, 0.3, 1), "rf": Vector3(0, 0.155, -0.2)},
+			{"t": 2.9, "rf": Vector3(-0.085, 0.125, -0.02), "rfd": Vector3(0, 0, 1), "lf": Vector3(0.085, 0.125, -0.02), "lfd": Vector3(0, 0, 1)},
+			{"t": 3.4, "hpitch": 0.0, "lean": 0.0}]},
 	]
