@@ -494,7 +494,9 @@ func _sl_process(delta: float) -> void:
 		if _witness_t <= 0.0:
 			main.police.violation("Guvohlar 102 ga qo'ng'iroq qildi", 1, 0, true)
 	# svet o'chishi (285): kechasi ba'zan Chilonzorda 2 daqiqa
-	if _outage_t > 0.0:
+	if main.city.get("chil") == null:
+		pass   # Shayxontohur rejimida Chilonzor bloki yo'q
+	elif _outage_t > 0.0:
 		_outage_t -= delta
 		if _outage_t <= 0.0:
 			main.city.chil.outage = false
