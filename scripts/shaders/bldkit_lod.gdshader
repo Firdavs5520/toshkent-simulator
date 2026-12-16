@@ -2,7 +2,7 @@ shader_type spatial;
 // Panel uyning uzoq LOD devori: Blenderda pishirilgan fasad atlasi (tools/bldkit/kit.py bake).
 // Har oraliq/qavat uchun modul bld_kit.gd dagi qoidalar bilan AYNAN bir xil tanlanadi (h32 hash),
 // shuning uchun 230 m da yaqin modullardan LOD ga o'tish deyarli bilinmaydi.
-// UV = (oraliq raqami, balandlik m); UV2 = (cnt + 1024*qavatlar + 16384*podyezdlar, bayroqlar + 32*qirra);
+// UV = (oraliq raqami, balandlik m); UV2 = (cnt + 1024*qavatlar + 65536*podyezdlar, bayroqlar + 32*qirra);
 // COLOR = (bino rangi, urug'/2^24).
 render_mode cull_back;
 
@@ -31,7 +31,7 @@ float hf(int a, int b, int c) { return float(h32(a, b, c) % 100000) / 100000.0; 
 void vertex() {
 	int px = int(UV2.x + 0.5);
 	int py = int(UV2.y + 0.5);
-	info = ivec4(px % 1024, (px / 1024) % 16, px / 16384, py % 32);
+	info = ivec4(px % 1024, (px / 1024) % 64, px / 65536, py % 32);   // lv 6 bit: 16+ qavat (m9)
 	edge_i = py / 32;
 	seed = int(COLOR.a * 16777216.0 + 0.5);
 	tint = COLOR.rgb;
