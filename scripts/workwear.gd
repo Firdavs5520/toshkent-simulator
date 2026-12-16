@@ -14,12 +14,14 @@ static var _shader: Shader
 
 const CODE := """
 shader_type spatial;
+render_mode cull_disabled;
 uniform vec4 col : source_color = vec4(1.0, 0.4, 0.05, 1.0);
 uniform sampler2D tex : source_color, filter_linear_mipmap;
 uniform float bands = 1.0;
 uniform float y1 = 1.0;
 uniform float y2 = 1.2;
 uniform float bw = 0.04;
+uniform float uv_stripes = 0.0;   // >0: etak, yo'llar UV.x bo'ylab (tosga ilingan mesh)
 uniform float ikat = 0.0;          // >0: chopon yo'llari (tana atrofida burchak bo'yicha, tik)
 uniform vec4 col2 : source_color = vec4(0.6, 0.15, 0.12, 1.0);
 varying vec3 mp;
@@ -37,7 +39,7 @@ void fragment() {
 	if (ikat > 0.0) {
 		// tik yo'llar: old/orqada x bo'yicha, yonlarda z bo'yicha (normalga qarab aralashadi)
 		float w = smoothstep(0.35, 0.65, abs(mn.x) / (abs(mn.x) + abs(mn.z) + 1e-4));
-		float u = mix(mp.x, mp.z, w) * ikat;
+		float u = uv_stripes > 0.0 ? UV.x * uv_stripes : mix(mp.x, mp.z, w) * ikat;
 		float aa = max(fwidth(u), 1e-3);                 // yumshoq chegara: tishli chiqmaydi
 		float s1 = abs(fract(u) - 0.5);                  // 0 = yo'l o'rtasi
 		base = mix(col.rgb, col2.rgb, 1.0 - smoothstep(0.18 - aa, 0.18 + aa, s1));
@@ -135,6 +137,7 @@ static func chopon(model: Node3D, kind: int) -> bool:
 			m.set_shader_parameter("ikat", 9.0)   # ~11 sm qadam: keng yo'l + ingichka oltin ip
 			mi.material_override = m
 			done = true
+			_skirt(sk, m)
 		elif n.contains("Belt"):
 			var bm := StandardMaterial3D.new()
 			bm.albedo_color = Color(0.55, 0.42, 0.2) if kind % 2 == 0 else Color(0.62, 0.62, 0.6)
@@ -143,3 +146,45 @@ static func chopon(model: Node3D, kind: int) -> bool:
 		elif n.contains("Tie"):
 			mi.visible = false   # choponga galstuk taqilmaydi
 	return done
+
+
+## Choponning beldan tizzagacha etagi: tosga ilingan, old tomoni ochiq (oyoqlar yurganda oldinga chiqadi).
+static func _skirt(sk: Skeleton3D, m: Material) -> void:
+	var pel := sk.find_bone("pelvis")
+	var knee := sk.find_bone("calf_l")
+	if pel < 0 or knee < 0 or sk.has_node("ChoponEtak"):
+		return
+	var pr := sk.get_bone_global_rest(pel)
+	var top := pr.origin.y + 0.02
+	var bot := sk.get_bone_global_rest(knee).origin.y + 0.02
+	var seg := 24
+	var rows := 6
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in rows + 1:
+		var f := float(j) / rows
+		var y := lerpf(top, bot, f)
+		var rx := lerpf(0.175, 0.225, f)
+		var rz := lerpf(0.135, 0.19, f)
+		for i in seg + 1:
+			# -160..+160 gradus (0 = orqa): oldida 40 gradus ochiq
+			var a := deg_to_rad(lerpf(-160.0, 160.0, float(i) / seg))
+			var v := Vector3(sin(a) * rx, y, -cos(a) * rz)   # personaj +Z ga qaraydi, orqasi -Z
+			st.set_uv(Vector2(float(i) / seg, f))
+			st.add_vertex(pr.affine_inverse() * (Vector3(pr.origin.x, 0, pr.origin.z) + v))
+	for j in rows:
+		for i in seg:
+			var a0 := j * (seg + 1) + i
+			for q in [a0, a0 + 1, a0 + seg + 2, a0, a0 + seg + 2, a0 + seg + 1]:
+				st.add_index(q)
+	st.generate_normals()
+	var ba := BoneAttachment3D.new()
+	ba.name = "ChoponEtak"
+	ba.bone_name = "pelvis"
+	sk.add_child(ba)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var sm := m.duplicate() as ShaderMaterial
+	sm.set_shader_parameter("uv_stripes", 10.0)
+	mi.material_override = sm
+	ba.add_child(mi)
