@@ -278,3 +278,6 @@
 1256	bajarildi	v0.9.65: sport zali asboblari, murabbiy, ko'nikma o'sishi
 1257	bajarildi	v0.9.65: kassada chipta+popkorn, zalda o'rindiq, chiroq so'nadi, o'z qisqa filmimiz, chiqish
 1268	bajarildi	v0.9.65: har eshikda ish vaqti lavhasi
+1089	bajarildi	crash_scene.gd: urilgan mashina to'xtaydi, haydovchi, 102, inspektor, sxema, aybdor
+1088	bajarildi	PR 101 + crash_scene: OSAGO avariyada zararni qoplaydi
+1090	qisman	crash_scene: evakuator servisga olib boradi; telefon orqali chaqirish va yuk mashinasi modeli yo'q
