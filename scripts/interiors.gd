@@ -114,6 +114,7 @@ var metro: Node3D = null      # metro bekati (metro_station.gd), faqat ichkarida
 var metro_idx := 0            # qaysi bekatga kiryapmiz (city.metro indeksi)
 var _close_st := 0            # yopilish: 0 yo'q, 1 ogohlantirildi, 2 chiroq o'chdi (chiqarilmoqda)
 var _close_t := 0.0
+var focus: Node3D = null       # suratga olish uchun asosiy ishchi (oshpaz, somsapaz)
 
 ## Kirish rangi va peshlavha rangi (har joyning o'z ko'rinishi).
 const ENT_STYLE := {
@@ -251,6 +252,7 @@ func _do_enter(id: String) -> void:
 	doc_rooms.clear()
 	police_office = {}
 	_close_st = 0
+	focus = null
 	flow = ServiceFlows.new(self) if ServiceFlows.handles(id) else null
 	_build(id)
 	if flow:
@@ -2060,6 +2062,7 @@ func _build_food(id: String, w: float, d: float) -> void:
 			if Humanoid.has_anim(qo, "O_OshKapgir"):
 				Humanoid.play(qo, "O_OshKapgir")
 				Humanoid.prop(qo, "ladle", true)
+			focus = qo
 		"kabob":
 			_box(Vector3(2.2, 0.85, 0.5), Vector3(cx, 0.425, d - 0.7), _m(Color(0.2, 0.2, 0.22), 0.5, 0.6))
 			_box(Vector3(2.0, 0.04, 0.4), Vector3(cx, 0.86, d - 0.7), _m(Color(1.0, 0.35, 0.08), 0.6, 0.0, "", 1.0, 3.0), false)
@@ -2086,6 +2089,7 @@ func _build_food(id: String, w: float, d: float) -> void:
 			var sb := _npc(sp, atan2(tz.x - sp.x, tz.z - sp.z), "M_Work", "", Color(0.96, 0.96, 0.95))
 			if Humanoid.has_anim(sb, "O_Tandir"):
 				Humanoid.play(sb, "O_Tandir")
+			focus = sb
 			_steam(tz + Vector3(0, 1.1, 0), 14)
 			_tandir(Vector3(-w / 2.0 + 3.0, 0, d - 1.1))
 			# xamir stoli: zuvala, o'qlov, tayyor somsalar patnisda
