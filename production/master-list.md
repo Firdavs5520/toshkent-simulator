@@ -366,12 +366,12 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 345. [Q] Birinchi qavati do'kon bo'lgan uylar: vitrina, yozuv, jalyuzi — BIN (bajarildi)
 346. [Q] Do'kon peshlavhalari (8 tur bor) — Shayxontohurdagi har do'konga mos nom (o'ylab topilgan) — BIN (bajarildi)
 347. [Q] Kechasi do'kon jalyuzilari yopiq, ba'zilari ochiq (24/7) — BIN (bajarildi)
-348. [Q] Shayxontohurdagi maktab binolari (OSM school) — sport maydoni, devor, darvoza — BIN (qisman)
+348. [Q] Shayxontohurdagi maktab binolari (OSM school) — sport maydoni, devor, darvoza — BIN (bajarildi)
 349. [Q] Bog'chalar — rangli devor, o'yin maydonchasi — BIN (bajarildi)
-350. [Q] Poliklinika va oilaviy shifokor punkti binolari — BIN
-351. [Q] Mahalla fuqarolar yig'ini binosi (har mahallada), oldida bayroq — BIN
-352. [Q] Kichik mahalla masjidlari (har mahallada): gumbaz, minora, tahoratxona — BIN
-353. [Q] Choyxona binolari (guzarlarda) — ayvon, so'ri, samovar tutuni — BIN
+350. [Q] Poliklinika va oilaviy shifokor punkti binolari — BIN (qisman)
+351. [Q] Mahalla fuqarolar yig'ini binosi (har mahallada), oldida bayroq — BIN (bajarildi)
+352. [Q] Kichik mahalla masjidlari (har mahallada): gumbaz, minora, tahoratxona — BIN (bajarildi)
+353. [Q] Choyxona binolari (guzarlarda) — ayvon, so'ri, samovar tutuni — BIN (bajarildi)
 354. [Q] Hammom (eski shahar) — gumbazli tom, mo'ri — BIN
 355. [Q] Novvoyxonalar — tandir og'zi ko'chaga qaragan — BIN
 356. [Q] Qassobxona va go'sht do'konlari — BIN
@@ -966,33 +966,33 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 921. [Q] G'afur G'ulom bekati ichi: alohida naqsh va rang — OYN
 922. [Q] Metro kirishida xavfsizlik tekshiruvi (ramka, sumka tekshirish) — OYN
 923. [Q] Jeton/karta: kassada sotib olish, turniketdan o'tish — OYN
-924. [Q] Eskalator: o'ngda turish, chapda shoshish (62-band) — OYN
+924. [Q] Eskalator: o'ngda turish, chapda shoshish (62-band) — OYN (bajarildi)
 925. [Q] Platforma: poyezd kelishi, eshiklar ochilishi, odamlar chiqib-kirishi — OYN
 926. [Q] Poyezd vagoni ichi: o'rindiqlar, tutqichlar, xarita, e'lonlar — OYN
 927. [Q] Bekatlar orasidagi tunnel — qorong'i, chiroqlar o'tib ketadi — OYN
 928. [Q] Metro e'lonlari ovozi o'zbekcha ("Ehtiyot bo'ling, eshiklar yopiladi") — OYN
 929. [Q] Poyezd jadvali: 3-6 daqiqa, tunda yopiq (24:00-05:00) — OYN
-930. [Q] Metroda tushib, boshqa bekatdan (Shayxontohur ichida) chiqish — OYN
+930. [Q] Metroda tushib, boshqa bekatdan (Shayxontohur ichida) chiqish — OYN (bajarildi)
 931. [Q] Metro chiziqlari M-xaritada va GPS da — OYN
 932. [Q] Metro bekatida politsiya posti — OYN
-933. [Q] Metroda boshqa yo'lovchilar: talabalar, ishchilar, keksalar — OYN
+933. [Q] Metroda boshqa yo'lovchilar: talabalar, ishchilar, keksalar — OYN (qisman)
 934. [Q] Metro ichida mayda do'konchalar yo'q (realistik), faqat kassa — OYN
-935. [Q] Metro bekatlari arxitekturasi: ustunlar, qandillar, marmar (o'z dizayn) — OYN
+935. [Q] Metro bekatlari arxitekturasi: ustunlar, qandillar, marmar (o'z dizayn) — OYN (qisman)
 936. [Q] Poyezd ovozi: kelish, tormoz, eshik, harakat — OYN
 937. [Q] Metro shovqini va aks-sado (ambience) — OYN
 938. [T] Hozirgi metro joyi va kirishlarni Shayxontohur ichiga to'g'ri joylash — OYN
 939. [T] Metroga tushish/chiqish paytidagi qotish (yuklash) — OYN
-940. [K] Metro bilan safar testi — softlock yo'q, saqlash ishlaydi — OYN
+940. [K] Metro bilan safar testi — softlock yo'q, saqlash ishlaydi — OYN (bajarildi)
 941. [Q] Metro xaritasi lavhasi bekatda (o'z dizaynimiz) — OYN
 942. [Q] Metro bilan sayohat missiyasi (hikoyada) — OYN
 943. [Q] Metroda qolib ketgan buyum (kichik voqea) — OYN
 944. [Q] Metro kirishida "Metro" belgisi (o'z dizaynimiz, harf "M") — OYN
-945. [Q] Bekat devorida bekat nomi va chiziq rangi — OYN
+945. [Q] Bekat devorida bekat nomi va chiziq rangi — OYN (bajarildi)
 946. [Q] Platformada keyingi poyezd taymeri — OYN
 947. [Q] Vagonda bekat xaritasi chirog'i yonib boradi — OYN
 948. [Q] Metroda rasmga olish taqiqlangan belgisi (realistik qoida) — OYN
 949. [Q] Metro kassasida navbat ertalab — OYN
-950. [Q] Metroda keksaga joy berish (obro') — OYN
+950. [Q] Metroda keksaga joy berish (obro') — OYN (qisman)
 
 ## N. Taksi va marshrutka (951-963, navbat 3)
 
@@ -1297,10 +1297,10 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1228. [Q] Yosh: o'smir, yigit, o'rta yosh, keksa — yurish ham farq qiladi — ODM (olindi:ODM)
 1229. [Q] Kiyim to'plamlari: ishchi, talaba, ofis, bozorchi, keksa (chopon, do'ppi), ayollar (ro'mol, atlas ko'ylak) — ODM (olindi:ODM)
 1230. [Q] Milliy kiyimlar (roadmap 121): do'ppi, chopon, belbog', atlas, adras — ODM (olindi:ODM)
-1231. [Q] Mavsumiy kiyimlar: qishda kurtka, telpak; yozda futbolka — ODM (olindi:ODM)
-1232. [Q] Kasb kiyimlari: militsiya (bor), shifokor, oshpaz, quruvchi, supuruvchi (to'q sariq jilet) — ODM (olindi:ODM)
+1231. [Q] Mavsumiy kiyimlar: qishda kurtka, telpak; yozda futbolka — ODM (bajarildi)
+1232. [Q] Kasb kiyimlari: militsiya (bor), shifokor, oshpaz, quruvchi, supuruvchi (to'q sariq jilet) — ODM (bajarildi)
 1233. [Q] Sochlar va bosh kiyimlar xilma-xilligi — ODM (olindi:ODM)
-1234. [Q] Aksessuarlar: sumka, telefon, ko'zoynak, tasbeh, soyabon — ODM (olindi:ODM)
+1234. [Q] Aksessuarlar: sumka, telefon, ko'zoynak, tasbeh, soyabon — ODM (bajarildi)
 1235. [Q] Bolalar modellari (maktab formasi) — ODM (olindi:ODM)
 1236. [T] Bir xil yuzli odamlar yonma-yon paydo bo'lishi — ODM (bajarildi)
 1237. [K] 100 odam rasmida takrorlanish foizi — ODM (bajarildi)
@@ -1315,7 +1315,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1243. [Z] DXM: ertasi kuni tayyor SMS va kartani olish — saqlashdan keyin ham ishlashini tekshirish — OYN
 1244. [Z] SIM do'koni: tarif tanlash, pasport ko'rsatish, shartnoma imzolash, SIM o'rnatish — OYN
 1245. [Z] Avtomaktab: nazariy test xonasi, maydoncha, shahar imtihoni — hammasi Shayxontohurda — OYN
-1246. [Z] Choyxona "Chinor": stolga o'tirish, buyurtma, choy kelishi, to'lov — ofitsiant aylanishi — OYN
+1246. [Z] Choyxona "Chinor": stolga o'tirish, buyurtma, choy kelishi, to'lov — ofitsiant aylanishi — OYN (bajarildi)
 1247. [Z] Osh markazi: tushlikda navbat (bor), qozon oldida oshpaz — OYN (qisman)
 1248. [Z] Kabobxona: mangal tutuni, buyurtma, kutish — OYN
 1249. [Z] Fast-fud: kassa, raqam bilan chaqirish — OYN
@@ -1329,8 +1329,8 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1257. [Z] Kinoteatr: chipta, popkorn, zal, film (qisqa o'z filmimiz), chiqish — OYN
 1258. [Z] Uy: oshxona, vannaxona, yotoq, mehmonxona — har biri ishlaydi — OYN
 1259. [Z] Chorsu bozori ichi: savdolashish (bor), har rastada boshqa tovar, tarozi — OYN (qisman)
-1260. [Z] Tandir non (guzar): navbat, non olish, issiq non hidi (zarracha) — OYN
-1261. [Z] Guzar choyxonasi: keksalar suhbati, shaxmat, so'ri — OYN
+1260. [Z] Tandir non (guzar): navbat, non olish, issiq non hidi (zarracha) — OYN (qisman)
+1261. [Z] Guzar choyxonasi: keksalar suhbati, shaxmat, so'ri — OYN (qisman)
 1262. [T] Interyerlarning hammasini Shayxontohur ichiga (play_rect) ko'chirish va kirishlarni real binolarga bog'lash — OYN
 1263. [T] Kirish eshigi va ichki xona o'lchami mos kelmasligi (ichkari tashqaridan katta) — OYN
 1264. [T] Ichkarida kamera devor ichiga kirib ketishi — OYN
@@ -1374,7 +1374,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1302. [K] Uy: ichkari rasmlari 1-10 baho (8 dan past bo'lsa tuzatish) — OYN
 1303. [K] Chorsu bozori ichi: Shayxontohurdagi real joyga ko'chirilgan va eshigi real binoda — OYN
 1304. [K] Chorsu bozori ichi: ichkari rasmlari 1-10 baho (8 dan past bo'lsa tuzatish) — OYN
-1305. [K] Tandir non: Shayxontohurdagi real joyga ko'chirilgan va eshigi real binoda — OYN
+1305. [K] Tandir non: Shayxontohurdagi real joyga ko'chirilgan va eshigi real binoda — OYN (bajarildi)
 1306. [K] Tandir non: ichkari rasmlari 1-10 baho (8 dan past bo'lsa tuzatish) — OYN
 1307. [K] Guzar choyxonasi: Shayxontohurdagi real joyga ko'chirilgan va eshigi real binoda — OYN
 1308. [K] Guzar choyxonasi: ichkari rasmlari 1-10 baho (8 dan past bo'lsa tuzatish) — OYN
@@ -1549,7 +1549,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 ## X. Hikoya boshlanishi (Shayxontohur ichida) (1473-1508, navbat 5)
 
 1473. [Q] Hikoya rejasini (ochilish 1-16, missiya oqimi 17-35) Firdavsga qisqa ko'rinishda ko'rsatish — u hali javob bermagan — OYN
-1474. [Q] Kirish sahnasi: viloyatdan avtobusda kelish, Shayxontohurga tushish (avtobus bosqichi bilan bog'liq) — OYN
+1474. [Q] Kirish sahnasi: viloyatdan avtobusda kelish, Shayxontohurga tushish (avtobus bosqichi bilan bog'liq) — OYN (bajarildi)
 1475. [Q] Birinchi tun: qarindoshning uyi (Shayxontohur mahallasida) — tanishuv sahnasi — OYN
 1476. [Q] Birinchi kun: piyoda, telefon eski, SIM yo'q — guzarda yo'l so'rash — OYN
 1477. [Q] 1-missiya: DXM da ID karta olish (bor, Shayxontohurga ko'chirish) — OYN (qisman)
@@ -1671,7 +1671,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1587. [Q] Uyda ovqat pishirish: muzlatgichdan mahsulot, plita, qozon — retsept bilan — OYN
 1588. [Q] Uyda stolga o'tirib ovqatlanish — OYN
 1589. [Q] Uyda uxlash: yotoq, budilnik, vaqt o'tishi — OYN
-1590. [Q] Uyda kir yuvish mashinasi va kir yoyish — OYN
+1590. [Q] Uyda kir yuvish mashinasi va kir yoyish — OYN (bajarildi)
 1591. [Q] Uyni tozalash (chang, idish) — kayfiyatga ta'sir — OYN
 1592. [Q] Mebel sotib olish va joylashtirish (mebel do'konidan yetkazib berish) — OYN
 1593. [Q] Kommunal to'lovlar: gaz, elektr, suv — kvitansiya pochta qutisida, to'lash ilova yoki pochtada — OYN
@@ -1997,7 +1997,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1883. [Q] Yangi yil: archa (bor), Chorsuda yarmarka, qor — OYN (qisman)
 1884. [Q] Xotira va qadrlash kuni (9-may): keksalarga gul — OYN
 1885. [Q] O'qituvchilar kuni, Bilimlar kuni (1-sentabr): maktab bolalari gul bilan — OYN
-1886. [Q] Kuzda paxta emas, shaharda barg supurish, qovun-tarvuz bozori — OYN
+1886. [Q] Kuzda paxta emas, shaharda barg supurish, qovun-tarvuz bozori — OYN (qisman)
 1887. [Q] Yozda chillaxona issiq, odamlar soyada, kech ko'chaga chiqadi — OYN
 1888. [Q] Qishda gaz bosimi pasayishi (uyda sovuq) — kichik voqea — OYN
 1889. [Q] Futbol kuni: muxlislar, bayroqlar — OYN
