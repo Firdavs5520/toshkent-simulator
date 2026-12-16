@@ -101,6 +101,8 @@ func wanted(h: float) -> Dictionary:
 		w["ypx_post"] = 1
 	if h >= 9.0 or h < 1.0:
 		w["pps"] = 1
+	if h >= 8.5 and h < 17.0:
+		w["yard"] = 2
 	if not force.is_empty():
 		return force
 	var hol: String = String(main.acts.holiday) if main.acts != null else ""
@@ -186,6 +188,8 @@ func _spawn(kind: String, pp: Vector3) -> Dictionary:
 			return await _spawn_ypx(pp)
 		"pps":
 			return await _spawn_pps(pp)
+		"yard":
+			return await _spawn_yard(pp)
 	return {}
 
 # ---------- 18: YPX inspektori chorrahada, PPS patruli bekatda ----------
@@ -392,9 +396,79 @@ func _spawn_sweep(pp: Vector3) -> Dictionary:
 	root.add_child(woman)
 	woman.position = Vector3(0.2, 0, 0.3)
 	woman.rotation.y = PI * 0.15
-	_broom(woman)
-	Humanoid.play(woman, "M_Dig" if Humanoid.has_anim(woman, "M_Dig") else "M_IdleShift", 0.8)
+	if Humanoid.has_anim(woman, "O_Supur"):
+		Humanoid.prop(woman, "broom", true)
+		Humanoid.play(woman, "O_Supur")
+	else:
+		_broom(woman)
+		Humanoid.play(woman, "M_Dig" if Humanoid.has_anim(woman, "M_Dig") else "M_IdleShift", 0.8)
 	return {"kind": "sweep", "node": root, "who": woman, "said": false}
+
+# ---------- hovli oldi: kir yoyish yoki gilam qoqish (ANI O_KirYoy / O_GilamQoq) ----------
+
+## Uy devori oldida ikki ustun orasida arqon (1.75 m): kir yoyayotgan ayol yoki gilam qoqayotgan kishi.
+func _spawn_yard(pp: Vector3) -> Dictionary:
+	var e := _facade(pp)
+	if e.is_empty():
+		return {}
+	var n: Vector3 = e["n"]
+	var root := Node3D.new()
+	add_child(root)
+	root.global_position = e["door"] + n * 1.0 + n.cross(Vector3.UP).normalized() * 3.0
+	root.rotation.y = atan2(n.x, n.z)
+	var pole := _mat(Color(0.35, 0.36, 0.38), 0.6)
+	for sx in [-1.3, 1.3]:
+		_mesh(root, _cyl(0.025, 0.025, 1.9, 6), Vector3(sx, 0.95, 0.6), pole)
+	_mesh(root, _cyl(0.006, 0.006, 2.6, 4), Vector3(0, 1.75, 0.6), _mat(Color(0.85, 0.85, 0.8)), Vector3(0, 0, PI / 2.0))
+	var carpet := _rng.randf() < 0.4
+	var who: Node3D
+	if carpet:
+		# gilam arqonga osilgan, qizil-to'q naqsh (ikki qatlam: asos + o'rtadagi medalyon)
+		var gc: Color = [Color(0.55, 0.1, 0.1), Color(0.15, 0.2, 0.45), Color(0.45, 0.25, 0.1)][_rng.randi() % 3]
+		_mesh(root, _box(Vector3(1.8, 1.3, 0.02)), Vector3(0, 1.1, 0.6), _mat(gc, 1.0))
+		_mesh(root, _box(Vector3(0.9, 0.7, 0.025)), Vector3(0, 1.1, 0.6), _mat(gc.lightened(0.35), 1.0))
+		who = await _person(_rng.randf() < 0.5, 1)
+		root.add_child(who)
+		who.position = Vector3(0.1, 0, 1.45)
+		who.rotation.y = PI
+		if Humanoid.has_anim(who, "O_GilamQoq"):
+			Humanoid.prop(who, "beater", true)
+			Humanoid.play(who, "O_GilamQoq")
+		else:
+			_anim(who, ["M_Work", "M_IdleShift"])
+		var dust := CPUParticles3D.new()
+		dust.amount = 14
+		dust.lifetime = 1.6
+		dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		dust.emission_box_extents = Vector3(0.8, 0.5, 0.05)
+		dust.direction = Vector3(0, 0.3, 1)
+		dust.initial_velocity_min = 0.2
+		dust.initial_velocity_max = 0.5
+		dust.gravity = Vector3(0, 0.05, 0)
+		dust.scale_amount_min = 0.6
+		dust.scale_amount_max = 1.4
+		var qm := QuadMesh.new()
+		qm.size = Vector2(0.25, 0.25)
+		var dm := _mat(Color(0.75, 0.68, 0.55, 0.25))
+		dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		dm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		qm.material = dm
+		dust.mesh = qm
+		dust.position = Vector3(0, 1.1, 0.7)
+		root.add_child(dust)
+	else:
+		# kirlar: ko'ylak, sochiq, choyshab arqonda osilgan
+		for k in 5:
+			var cc: Color = [Color(0.95, 0.95, 0.92), Color(0.3, 0.5, 0.8), Color(0.85, 0.3, 0.35), Color(0.9, 0.8, 0.4), Color(0.4, 0.6, 0.4)][(k + _rng.randi()) % 5]
+			var hh := _rng.randf_range(0.4, 0.8)
+			_mesh(root, _box(Vector3(_rng.randf_range(0.3, 0.45), hh, 0.015)), Vector3(-1.0 + 0.5 * float(k), 1.75 - hh / 2.0, 0.6), _mat(cc, 1.0))
+		who = await _person(true, 1)
+		root.add_child(who)
+		who.position = Vector3(0.6, 0, 1.15)
+		who.rotation.y = PI
+		_anim(who, ["O_KirYoy", "M_IdleShift"])
+	return {"kind": "yard", "node": root, "who": who}
 
 ## Qo'lga uzun supurgi (dasta + bog'langan xas).
 func _broom(model: Node3D) -> void:
