@@ -197,3 +197,6 @@
 888	qisman	v0.9.62 (OYN): NPC yo'lovchilar o'tiradi va O_Tutqich bilan turadi; o'yinchi o'tiradi, turib ushlash yo'q
 893	bajarildi	v0.9.62 (OYN): transport._bus_passengers 4-8 o'tirgan/gaplashgan + 0-2 turgan
 1194	qisman	ANI: O_Qassob ulandi - Chorsu bozorida yangi go'sht rastasi (to'nka, go'sht, chopqili qassob, savdolashish 95 000/kg)
+1172	qisman	ANI: O_Suhbat (bosh irg'ash, qo'l bilan tushuntirish, kulish); suhbatdagi NPC larga ulash qoldi
+1163	qisman	ANI: O_AravaItar (M_BagWalk ustida) + prop arava (ikki g'ildirakli bozor aravasi); bozor aravakashiga ulash qoldi
+1156	qisman	ANI: O_PoyabzalYech (oyoq bilan tovonni bosib yechish, oyoq IK); masjid/uy eshigiga ulash qoldi

@@ -477,7 +477,7 @@ static func prop(model: Node3D, kind: String, on: bool) -> void:
 		if sk == null:
 			return
 		var att := BoneAttachment3D.new()
-		att.bone_name = "spine_03" if kind in ["box", "nonlar"] else "hand_r"
+		att.bone_name = "spine_03" if kind in ["box", "nonlar"] else ("root" if kind == "arava" else "hand_r")
 		sk.add_child(att)
 		var mi := MeshInstance3D.new()
 		var m := StandardMaterial3D.new()
@@ -727,6 +727,60 @@ static func prop(model: Node3D, kind: String, on: bool) -> void:
 					cup.material_override = pmat
 					cup.position = v
 					mi.add_child(cup)
+			"arava":
+				# bozor aravasi: ikki g'ildirakli taxta, dastalari qo'lda (O_AravaItar); skelet fazosida, root suyagiga bog'liq
+				var b := BoxMesh.new()
+				b.size = Vector3(0.75, 0.06, 0.9)
+				mi.mesh = b
+				m.albedo_color = Color(0.5, 0.36, 0.22)
+				m.roughness = 0.95
+				var rb := sk.find_bone("root")
+				mi.transform = sk.get_bone_global_rest(rb).affine_inverse() * Transform3D(Basis(), Vector3(0, 0.55, 1.3))
+				var steel := StandardMaterial3D.new()
+				steel.albedo_color = Color(0.28, 0.29, 0.3)
+				steel.metallic = 0.7
+				steel.roughness = 0.5
+				for sx in [-1.0, 1.0]:
+					var w := MeshInstance3D.new()
+					var wm := CylinderMesh.new()
+					wm.top_radius = 0.26
+					wm.bottom_radius = 0.26
+					wm.height = 0.06
+					wm.radial_segments = 16
+					w.mesh = wm
+					w.material_override = steel
+					w.position = Vector3(0.43 * sx, -0.29, 0.1)
+					w.rotation.z = PI / 2
+					mi.add_child(w)
+					# dasta: taxtaning orqa chetidan qo'lgacha
+					var h := MeshInstance3D.new()
+					var hm := CylinderMesh.new()
+					hm.top_radius = 0.016
+					hm.bottom_radius = 0.016
+					hm.height = 0.8
+					hm.radial_segments = 6
+					h.mesh = hm
+					h.material_override = steel
+					var a0 := Vector3(0.3 * sx, 0.03, -0.45)
+					var a1 := Vector3(0.2 * sx, 0.49, -0.97)
+					var dv := (a1 - a0)
+					h.position = a0 + dv * 0.5
+					h.basis = Basis(Quaternion(Vector3.UP, dv.normalized()))
+					hm.height = dv.length() + 0.12
+					mi.add_child(h)
+				# yuk: qovun va qoplar
+				var sack := MeshInstance3D.new()
+				var sm := CapsuleMesh.new()
+				sm.radius = 0.2
+				sm.height = 0.7
+				sack.mesh = sm
+				var smat := StandardMaterial3D.new()
+				smat.albedo_color = Color(0.8, 0.74, 0.58)
+				smat.roughness = 1.0
+				sack.material_override = smat
+				sack.position = Vector3(0, 0.22, 0.05)
+				sack.rotation.z = PI / 2
+				mi.add_child(sack)
 			"broom":
 				# supurgi: uzun dasta o'ng mushtdan polga, tepasi chap qo'lda; uchida bog'langan supurgi (O_Supur)
 				var c := CylinderMesh.new()
