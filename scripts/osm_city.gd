@@ -1350,7 +1350,7 @@ func _areas_global() -> void:
 			for poly: PackedVector2Array in _grid_pieces(poly0b, 24.0):
 				var idx := Geometry2D.triangulate_polygon(poly)
 				for i in idx:
-					arr.append(Vector3(poly[i].x, y + Terrain.at(poly[i]), poly[i].y))
+					arr.append(Vector3(poly[i].x, y + (Terrain.at(poly[i]) - TERR_SAG * 0.66 if Terrain.on else 0.0), poly[i].y))
 				tris += idx.size() / 3
 		groups[gk][0] = arr
 	for gk in groups:
@@ -1378,6 +1378,7 @@ func _water_global() -> void:
 	var bank := _Mesh.new()
 	var grav := _Mesh.new()
 	var rails := _Mesh.new()
+	var priv := _Mesh.new()
 	var cwater := _Mesh.new()
 	var cbank := _Mesh.new()
 	var ccope := _Mesh.new()
@@ -1399,6 +1400,8 @@ func _water_global() -> void:
 			if w > 3.0:
 				bank.wall(line, -w / 2.0, Y_WATER - 0.6, 0.12, false)
 				bank.wall(line, w / 2.0, Y_WATER - 0.6, 0.12, true)
+		elif k == "priv":     # yopiq hovli yo'li (OSM access=private): faqat asfalt, grafda yo'q
+			priv.ribbon(line, -w / 2.0, w / 2.0, Y_AREA + 0.03)
 		elif k in ["tram", "rail", "light_rail"]:
 			grav.ribbon(line, -1.7, 1.7, 0.06)
 			rails.ribbon(line, -0.8, -0.7, 0.16)
@@ -1407,6 +1410,7 @@ func _water_global() -> void:
 	_add_mesh(self, bank.commit(), bank_mat, false)
 	_add_mesh(self, grav.commit(), gravel_mat, false)
 	_add_mesh(self, rails.commit(), rail_mat, false)
+	_add_mesh(self, priv.commit(), area_mats["parking"], false)
 	_canal_mats()
 	_add_mesh(self, cwater.commit(), canal_water_mat, false)
 	_add_mesh(self, cbank.commit(), canal_bank_mat, false)
@@ -1499,6 +1503,11 @@ func _cut_canals(poly: PackedVector2Array) -> Array:
 
 
 ## Shayxontohur atrofida yer 64 m li kataklardan, kanal yo'laklari kesilgan holda; tashqarisi 4 ta katta tekislik.
+## Relyefda yer (16 m) va maydon (24 m) uchburchaklari egri yerni to'g'ri chiziq bilan kesadi: 24 m da ~0.14 m
+## gacha ko'tarilib yo'lni (8 m nuqtali, +0.09) yopib qo'yardi. Shuning uchun yer va maydonlar shuncha pastroq.
+const TERR_SAG := 0.15
+
+
 func _ground_with_canals(c: Vector2, sz: Vector2, gm: Material) -> void:
 	var R := SHX.grow(700.0)
 	R.position = (R.position / 64.0).floor() * 64.0
@@ -1512,7 +1521,7 @@ func _ground_with_canals(c: Vector2, sz: Vector2, gm: Material) -> void:
 		if rr.size.x > 0.0 and rr.size.y > 0.0:
 			if Terrain.on:
 				for sq: PackedVector2Array in _grid_pieces(_rect_poly(rr), 128.0):
-					outer.tris(sq, Geometry2D.triangulate_polygon(sq), 0.0)
+					outer.tris(sq, Geometry2D.triangulate_polygon(sq), -TERR_SAG)
 			else:
 				plane(Vector3(rr.get_center().x, 0, rr.get_center().y), rr.size, gm)
 	if not outer.v.is_empty():
@@ -1528,10 +1537,10 @@ func _ground_with_canals(c: Vector2, sz: Vector2, gm: Material) -> void:
 			for piece: PackedVector2Array in _cut_canals(sq):
 				var idx := Geometry2D.triangulate_polygon(piece)
 				if not idx.is_empty():
-					gmesh.tris(piece, idx, 0.0)
+					gmesh.tris(piece, idx, -TERR_SAG if Terrain.on else 0.0)
 					if Terrain.on:
 						for i in idx:
-							faces.append(Vector3(piece[i].x, Terrain.at(piece[i]), piece[i].y))
+							faces.append(Vector3(piece[i].x, Terrain.at(piece[i]) - TERR_SAG, piece[i].y))
 			z += step
 		x += step
 	_add_mesh(self, gmesh.commit(), gm, false)
@@ -5388,8 +5397,8 @@ func road_bump_at(p: Vector2) -> int:
 
 func _ll(lat: float, lon: float) -> Vector2:
 	var o: Array = doc["meta"]["origin_latlon"]
-	var kx := 111320.0 * cos(deg_to_rad(float(o[0])))
-	return Vector2(-(lon - float(o[1])) * kx, (lat - float(o[0])) * 110540.0)
+	var k: Array = doc["meta"].get("k", [111320.0 * cos(deg_to_rad(float(o[0]))), 110540.0])
+	return Vector2(-(lon - float(o[1])) * float(k[0]), (lat - float(o[0])) * float(k[1]))
 
 
 ## Qo'lda yasalgan mashhur joylar (city.gd) haqiqiy joyiga ko'chiriladi; u yerdagi OSM binolari olib tashlanadi.
@@ -6075,15 +6084,15 @@ class _Mesh:
 ## u yerga binolar oqimi o'z modelini qo'yadi (osm_landmarks: lm_taxtapul, lm_shayxontohur). Maydonda
 ## naqshli plitka, g'isht hoshiya, o'rindiqlar, chiroqlar, gulzor; daraxt va to'xtab turgan mashina yo'q.
 const PLAZAS := [
-	{"id": "taxtapul", "c": Vector2(1849.8, 2999.8), "core": 9.0, "r": 18.0},
-	{"id": "shayxontohur", "c": Vector2(1735.6, 1321.0), "core": 22.0, "r": 30.0},
-	{"id": "yunusxon", "c": Vector2(1865.4, 1325.8), "core": 14.0, "r": 19.0},
+	{"id": "taxtapul", "c": Vector2(1852.5, 3013.9), "core": 9.0, "r": 18.0},
+	{"id": "shayxontohur", "c": Vector2(1738.1, 1327.2), "core": 22.0, "r": 30.0},
+	{"id": "yunusxon", "c": Vector2(1868.1, 1332.0), "core": 14.0, "r": 19.0},
 ]
 ## To'g'ri burchakli maydonlar: Hast Imom maydoni (masjid oldi, Muyi Muborak, Tilla Shayx, Barakxon orasida).
 ## Ichidagi kichik OSM park bo'laklari maysa orolchalari bo'lib qoladi.
-const PLAZA_RECTS := [{"id": "hast_imom", "r": Rect2(3240.0, 2870.0, 230.0, 130.0)}]
+const PLAZA_RECTS := [{"id": "hast_imom", "r": Rect2(3244.7, 2883.5, 230.3, 130.6)}]
 ## Shayxontohur majmuasi ichidagi piyoda yo'lak (maqbaralar orasida).
-const PLAZA_WALKS := [[Vector2(1735.6, 1321.0), Vector2(1865.4, 1325.8), 4.5]]
+const PLAZA_WALKS := [[Vector2(1738.1, 1327.2), Vector2(1868.1, 1332.0), 4.5]]
 
 ## Binolar oqimi uchun: p nuqta tarixiy maydon yadrosida bo'lsa o'sha yadro radiusi, aks holda 0.
 func plaza_core(p: Vector2) -> float:

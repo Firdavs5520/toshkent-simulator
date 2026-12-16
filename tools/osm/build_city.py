@@ -25,8 +25,11 @@ LAT0, LON0 = 41.31110, 69.27970           # Amir Temur xiyoboni
 # Chilonzor (janubi-g'arb) dan TV minorasi (shimol) gacha, Chorsu va markaz bilan
 BBOX = (69.170, 41.262, 69.312, 41.356)    # lon_min, lat_min, lon_max, lat_max
 TILE = 256.0
-KX = 111320.0 * math.cos(math.radians(LAT0))
-KZ = 110540.0
+# WGS84 ellipsoidi bo'yicha 1 gradus = necha metr (avval shar formulasi: N-S 0.47%, E-W 0.15% qisqa edi)
+_A, _E2 = 6378137.0, 0.0066943799901413165
+_W = math.sqrt(1 - _E2 * math.sin(math.radians(LAT0)) ** 2)
+KX = math.pi * _A * math.cos(math.radians(LAT0)) / (180 * _W)
+KZ = math.pi * _A * (1 - _E2) / (180 * _W ** 3)
 
 ROAD_CLASSES = {
     # sinf: (bir yo'nalishdagi qatorlar (standart), qator eni, trotuar eni, tezlik km/h, daraja)
@@ -167,6 +170,8 @@ class H(osmium.SimpleHandler):
         if hw and (hw in ROAD_CLASSES or hw in LINK_OF) and t.get("area") != "yes":
             self.way_pts[w.id] = pts
             if t.get("access") in ("private", "no") and hw == "service":
+                # yopiq hovli/ichki yo'l: grafda emas (mashina/GPS kirmaydi), lekin asfalti ko'rinadi
+                self.lines.append({"kind": "priv", "pts": pts, "w": 3.0, "name": nm(t)})
                 return
             self.roads.append({"id": w.id, "hw": hw, "tags": dict(t), "refs": refs, "pts": pts})
             return
@@ -577,7 +582,7 @@ def add_walls(h, edges, blds):
     osm_bar = [LineString(l["pts"]) for l in h.lines if l["kind"] in ("wall", "fence")]
     obst = car + [pg.buffer(0.4) for pg in allb]
     for l in h.lines:
-        if l["kind"] in ("foot", "tram", "rail", "light_rail", "water"):
+        if l["kind"] in ("foot", "tram", "rail", "light_rail", "water", "priv"):
             try:
                 obst.append(LineString(l["pts"]).buffer(max(l["w"], 1.5) / 2.0 + 0.3))
             except Exception:
@@ -996,7 +1001,7 @@ def main(src, dst):
         l_out.append(rec)
     xs = [p for e in edges for p in e["pts"]]
     meta = {
-        "version": 1, "tile": TILE, "origin_latlon": [LAT0, LON0], "bbox": BBOX,
+        "version": 1, "tile": TILE, "origin_latlon": [LAT0, LON0], "k": [KX, KZ], "bbox": BBOX,
         "extent": [min(p[0] for p in xs), min(p[1] for p in xs), max(p[0] for p in xs), max(p[1] for p in xs)],
         "attribution": "© OpenStreetMap contributors (ODbL)",
         "kinds": BUILDING_KINDS,

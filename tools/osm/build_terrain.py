@@ -4,8 +4,8 @@ from scipy import ndimage
 from rasterio.windows import from_bounds
 X0,Z0,X1,Z1 = 900-1000, 500-1000, 900+3800+1000, 500+3200+1000
 CELL = 10.0
-lon=lambda x: 69.2797 - x/83650.0
-lat=lambda z: 41.3111 + z/110540.0
+lon=lambda x: 69.2797 - x/83738.343
+lat=lambda z: 41.3111 + z/111059.926
 with rasterio.open('/tmp/ovt/dem.tif') as ds:
     w = from_bounds(lon(X1)-0.01, lat(Z0)-0.01, lon(X0)+0.01, lat(Z1)+0.01, ds.transform)
     a = ds.read(1, window=w).astype(np.float64); tr = ds.window_transform(w)
