@@ -55,6 +55,7 @@ var _junction_of_node := {}    # tugun -> chorraha yozuvi
 var road_mat: ShaderMaterial
 var walk_old_mat: StandardMaterial3D
 var walk_mat: StandardMaterial3D
+var walk_slab_mat: ShaderMaterial   # eski beton plita trotuar: singan, yo'q, cho'kkan plitalar (master 130)
 var curb_mat: StandardMaterial3D
 var median_mat: StandardMaterial3D
 var bank_mat: StandardMaterial3D
@@ -313,6 +314,46 @@ func _materials() -> void:
 	walk_old_mat.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
 	walk_old_mat.detail_albedo = noise_color(0.04, Color(0.72, 0.7, 0.66), Color(1.0, 1.0, 1.0), 256)
 	walk_old_mat.detail_uv_layer = BaseMaterial3D.DETAIL_UV_1
+	walk_slab_mat = ShaderMaterial.new()
+	var ssh := Shader.new()
+	ssh.code = """
+shader_type spatial;
+varying vec3 wp;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+float hk(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+float vn(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hk(i), hk(i + vec2(1, 0)), f.x), mix(hk(i + vec2(0, 1)), hk(i + vec2(1, 1)), f.x), f.y); }
+void fragment() {
+	vec2 g = wp.xz / 0.5;
+	vec2 id = floor(g);
+	vec2 f = fract(g);
+	float h = hk(id + 3.7);
+	vec3 con = vec3(0.5, 0.49, 0.46) * (0.82 + 0.25 * h) * (0.9 + 0.2 * vn(wp.xz * 7.0));
+	con *= 0.85 + 0.15 * vn(wp.xz / 3.0);                       // yillar dog'i
+	float j = 1.0 - step(0.03, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)));
+	vec3 dirt = vec3(0.42, 0.34, 0.25) * (0.8 + 0.3 * vn(wp.xz * 5.0));
+	vec3 col = con;
+	float rough = 0.9;
+	if (h < 0.05) {                                               // plita yo'q: tuproq va mayda tosh
+		col = dirt * (0.75 + 0.25 * smoothstep(0.0, 0.15, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y))));
+		rough = 1.0;
+	} else {
+		if (h > 0.9) col *= 0.78;                                 // cho'kkan, namli plita
+		if (h > 0.78 && h < 0.9) {                                // yorilgan plita
+			float k = hk(id + 9.1);
+			float cr = abs(f.y - (0.15 + 0.7 * k) - (0.5 - k) * f.x + 0.03 * sin(f.x * 31.0 + k * 9.0));
+			col *= 1.0 - 0.65 * (1.0 - smoothstep(0.0, 0.012, cr));
+		}
+		if (h > 0.6 && h < 0.66) col *= 1.0 - 0.3 * smoothstep(0.55, 0.0, min(f.x, f.y));   // singan burchak
+		col = mix(col, vec3(0.16, 0.14, 0.11), j);
+		col = mix(col, vec3(0.22, 0.29, 0.11) * (0.7 + 0.4 * vn(wp.xz * 11.0)), j * step(0.62, vn(wp.xz * 0.9 + 4.0)) * 0.8);   // choklarda o't
+	}
+	ALBEDO = col;
+	ROUGHNESS = rough;
+	NORMAL_MAP = vec3(0.5 + 0.25 * (step(f.x, 0.04) - step(0.96, f.x)), 0.5 + 0.25 * (step(f.y, 0.04) - step(0.96, f.y)), 1.0);
+}
+"""
+	walk_slab_mat.shader = ssh
 	walk_mat = StandardMaterial3D.new()
 	walk_mat.albedo_texture = _brick_paver_tex()
 	walk_mat.uv1_triplanar = true
@@ -1592,6 +1633,7 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 	road.custom = true
 	var walk := _Mesh.new()
 	var walk_old := _Mesh.new()   # eski asfalt trotuar (Shayxontohur mahalla ko'chalari)
+	var walk_slab := _Mesh.new()  # eski beton plita trotuar (130)
 	var curb := _Mesh.new()
 	var curb_bw := _Mesh.new()     # katta ko'chalarda oq-qora bo'yalgan bordyur (4)
 	var med := _Mesh.new()
@@ -1675,7 +1717,9 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 						if cls != 0:
 							# Shayxontohur: oq-qora bordyur faqat o'rta va katta ko'chada (15); mahallada eski asfalt trotuar
 							cm = curb_bw if cls >= 4 else curb
-							if cls == 3 or (cls == 4 and (e % 3) == 0):
+							if (cls == 4 and (e % 3) == 1) or (cls == 3 and (e % 5) == 2):
+								wk = walk_slab
+							elif cls == 3 or (cls == 4 and (e % 3) == 0):
 								wk = walk_old
 						if cls == 5:
 							# prospektda trotuar chetida past yashil-oq panjara (1): chorraha va bekat oldida ochiq
@@ -1756,7 +1800,7 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 					pave.tris(cp, ci, Y_ROAD - 0.012)
 		if j["sig"]:
 			_signals_for(j, poles, sig_x)
-	var parts := [[road, road_mat, true], [jm, road_mat, true], [walk, walk_mat, true], [walk_old, walk_old_mat, true], [pave, walk_mat, true], [curb, curb_mat, true], [curb_bw, _curb_bw_mat(), true], [med, median_mat, true]]
+	var parts := [[road, road_mat, true], [jm, road_mat, true], [walk, walk_mat, true], [walk_old, walk_old_mat, true], [walk_slab, walk_slab_mat, true], [pave, walk_mat, true], [curb, curb_mat, true], [curb_bw, _curb_bw_mat(), true], [med, median_mat, true]]
 	for p in parts:
 		var mi := _add_mesh(node, (p[0] as _Mesh).commit(), p[1], false)
 		if mi:

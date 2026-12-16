@@ -120,7 +120,10 @@ func run(m) -> void:
 			var bo := INF
 			for e3 in g.edges_near(pts[pi][1], 300.0):
 				var c3: int = city.road_cls(e3)
-				if (c3 == 2 or c3 == 3) and float(g.e_len[e3]) > 40.0 and not g.e_out(e3):
+				var want := (c3 == 2 or c3 == 3)
+				if "--tourslab" in OS.get_cmdline_user_args():     # beton plita trotuarli ko'cha (130)
+					want = float(g.e_sw[e3]) > 0.0 and ((c3 == 4 and e3 % 3 == 1) or (c3 == 3 and e3 % 5 == 2))
+				if want and float(g.e_len[e3]) > 40.0 and not g.e_out(e3):
 					var mp: Vector2 = RoadGraph.sample(g.e_pts[e3], float(g.e_len[e3]) * 0.5)[0]
 					if mp.distance_to(pts[pi][1]) < bo:
 						bo = mp.distance_to(pts[pi][1])
