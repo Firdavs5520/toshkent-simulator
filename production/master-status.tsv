@@ -112,8 +112,8 @@
 1236	bajarildi	people PR (skelet, rang, takror test)
 1237	bajarildi	people PR (skelet, rang, takror test)
 1227	qisman	teri rangi, soqol; yangi yuzlar Firdavs kompyuteri orqali (davom et)
-1228	qisman	bolalar, keksalar sekin yurishi, bo'y/gavda; alohida yurish uslublari keyin
-1229	qisman	kiyim rang/tint, ish kiyimi, fasl kiyimi
+1228	bajarildi	bolalar, keksa (M_OldWalk), ayol (M_FemWalk), rasmiy/xursand/g'amgin yurish, har odam o'z skeleti
+1229	bajarildi	kiyim tint, ish kiyimi, fasl kiyimi, atlas ko'ylak, chopon, maktab formasi; hamma odam haqiqiy kiyimli model (PR 128)
 1230	bajarildi	do'ppi, chopon, belbog', ro'mol naqshlari, ayollar atlas/adras ko'ylagi (abr naqsh, oyoqqa bog'langan etak)
 1231	bajarildi	people PR (qishki telpak, fasl bo'yicha model)
 1232	bajarildi	PR 95 (farrosh, quruvchi, kuryer)
