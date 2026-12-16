@@ -216,7 +216,9 @@ func _boot() -> void:
 		# qo'lda quriladigan joylar o'rnidagi OSM binolari olib tashlanadi (stadion, vokzal, bog', Chorsu bozori)
 		for rc in RESERVED:
 			city.reserve(Vector2(rc[0], rc[1]), rc[2])
+	print("BOOT bosqich: boshlandi %.1f s" % (Time.get_ticks_msec() / 1000.0))
 	await city.build()
+	print("BOOT bosqich: shahar tayyor %.1f s" % (Time.get_ticks_msec() / 1000.0))
 	_boot_us = Time.get_ticks_usec()
 	menus.show_loading(0.45, Lang.t("Shahar qurilmoqda"))
 	await _frames(1)
@@ -387,6 +389,7 @@ func _boot() -> void:
 	phone.setup(self)
 	settings.apply()
 	menus.show_loading(0.65, Lang.t("Grafika tayyorlanmoqda"))
+	print("BOOT bosqich: tizimlar tayyor %.1f s" % (Time.get_ticks_msec() / 1000.0))
 	await _warmup()
 	menus.show_loading(1.0, "Tayyor")
 	await _frames(1)
@@ -1079,7 +1082,16 @@ func _frames(n: int) -> void:
 
 ## Shaderlarni oldindan tayyorlash: kamera shaharning har tomoniga qaraydi, tun/kun,
 ## yomg'ir/qor va salon bir marta chiziladi. Shunda o'yin paytida FPS tushib ketmaydi.
+## Shader keshi shu versiya va videokarta uchun allaqachon tayyormi (user://warm.txt).
+func _warm_key() -> String:
+	return "%s|%s|%s" % [Updater.VERSION, RenderingServer.get_video_adapter_name(), ProjectSettings.get_setting("rendering/renderer/rendering_method", "")]
+
 func _warmup() -> void:
+	# Isitish faqat yangi versiyadan keyingi birinchi ochilishda: Vulkan pipeline keshi diskda qoladi,
+	# keyingi ochilishlarda u 20-40 s ni bekorga yeyardi (Firdavs: "2 minut ochilyapti", 2026-12-16).
+	if not "--warmup" in OS.get_cmdline_user_args() and FileAccess.get_file_as_string("user://warm.txt") == _warm_key():
+		print("BOOT isitish o'tkazib yuborildi (kesh tayyor)")
+		return
 	var spots := [Vector3(0, 0, -150), Vector3(330, 0, 300), Vector3(140, 0, -100), Vector3(-300, 0, 260), Vector3(-380, 0, -330), Vector3(300, 0, 0)]
 	if real_map:
 		var sp0: Vector2 = city.spawn
@@ -1128,6 +1140,9 @@ func _warmup() -> void:
 	car.set_interior(false)
 	foot.visible = false
 	_update_env(true)
+	var wf := FileAccess.open("user://warm.txt", FileAccess.WRITE)
+	if wf:
+		wf.store_string(_warm_key())
 
 # ---------- muhit ----------
 
