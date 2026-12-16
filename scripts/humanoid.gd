@@ -406,6 +406,9 @@ static func _build_char(opts: Dictionary) -> Node3D:
 		var k: float = fit[1] / 0.074
 		hf.position = Vector3(0, fit[0] - 0.211 * k, fit[2] - 0.0075 * k)   # cho'qqi va markaz aynan joyiga
 		hf.scale = Vector3.ONE * k
+		if fit.size() > 3:
+			var e: Vector2 = fit[3]
+			hf.set_meta("eye", Vector2((e.x - hf.position.y) / k, (e.y - hf.position.z) / k))
 		head.add_child(hf)
 		if hat == "romol" or hat == "doppi" or hat == "telpak":
 			# ro'mol sochni yopadi; do'ppi kiyganlar (asosan keksalar) sochini kalta oldirgan
@@ -1027,11 +1030,18 @@ static func _head_fit(path: String, sk: Skeleton3D) -> Array:
 	var inv := sk.get_bone_global_rest(sk.find_bone("Head")).affine_inverse()
 	var top := -1.0
 	var pts := []
+	var eye := Vector3.ZERO
+	var en := 0
 	for mi in sk.get_children():
 		if not (mi is MeshInstance3D) or (mi as MeshInstance3D).skin == null:
 			continue
 		if "Hair" in String(mi.name):
 			continue
+		if "Eyel" in String(mi.name):   # kiprik: ko'z balandligi (ko'zoynak shu yerga)
+			for v in (mi as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+				var ev: Vector3 = inv * v
+				eye = Vector3(eye.x + ev.y, maxf(eye.y, ev.z) if en > 0 else ev.z, 0)
+				en += 1
 		for v in (mi as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
 			var lv: Vector3 = inv * v
 			if absf(lv.x) > 0.2 or lv.y < 0.0 or absf(lv.z) > 0.25:
@@ -1049,6 +1059,8 @@ static func _head_fit(path: String, sk: Skeleton3D) -> Array:
 			z0 = minf(z0, lv.z)
 			z1 = maxf(z1, lv.z)
 	var r := [top, w if w > 0.05 else 0.074, (z0 + z1) * 0.5 if z1 > z0 else 0.0075]
+	if en > 0:
+		r.append(Vector2(eye.x / en, eye.y))   # [3] ko'z: bosh suyagi fazosida (balandlik, oldi z)
 	_fits[path] = r
 	return r
 
@@ -1099,14 +1111,16 @@ static func _accessories(root: Node3D, head: Node3D, opts: Dictionary, hair: Col
 			tm.ring_segments = 4
 			g.mesh = tm
 			g.rotation.x = PI / 2.0
-			g.position = Vector3(sx * 0.033, 0.06, 0.095)
+			var ey: Vector2 = head.get_meta("eye", Vector2(0.06, 0.083))
+			g.position = Vector3(sx * 0.033, ey.x, ey.y + 0.012)
 			g.material_override = gm
 			head.add_child(g)
 		var br := MeshInstance3D.new()
 		var bb := BoxMesh.new()
 		bb.size = Vector3(0.02, 0.004, 0.004)
 		br.mesh = bb
-		br.position = Vector3(0, 0.062, 0.097)
+		var ey2: Vector2 = head.get_meta("eye", Vector2(0.06, 0.083))
+		br.position = Vector3(0, ey2.x + 0.002, ey2.y + 0.014)
 		br.material_override = gm
 		head.add_child(br)
 
@@ -1291,6 +1305,11 @@ static func _tint_char(sk: Skeleton3D, opts: Dictionary) -> void:
 				mi.visible = false   # soqolini olgan
 				continue
 			t = opts.get("tint_hair", Color.WHITE)
+			if n.contains("Hair") and DYED_HAIR.has(String(opts.get("char", ""))):
+				# modelning o'z sochi pushti/ko'k: tabiiy qora-jigarrangga
+				var nat: Array = [Color(0.06, 0.045, 0.035), Color(0.14, 0.09, 0.06), Color(0.24, 0.16, 0.1)]
+				Workwear.natural_hair(mi, nat[absi(hash(t)) % nat.size()])
+				continue
 		elif n.contains("Body") and mi.mesh.get_surface_count() == 1:
 			t = opts.get("tint_skin", Color.WHITE)   # teri rangi (bitta yuzali tana)
 		else:
@@ -1303,6 +1322,8 @@ static func _tint_char(sk: Skeleton3D, opts: Dictionary) -> void:
 		m = m.duplicate()
 		m.albedo_color = m.albedo_color * t
 		mi.material_override = m
+## Sochi o'zi bo'yalgan (pushti, ko'k) modellar: shahar odamiga tabiiy rang beriladi
+const DYED_HAIR := ["ch02", "ch26"]
 ## 8 GB va kam xotirali kompyuterlarda true (main o'rnatadi)
 static var low_mem := false
 ## O'yinchi uchun kiyim to'plamlari: [nom, ko'rinish]
