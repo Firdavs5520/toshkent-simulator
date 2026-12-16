@@ -70,7 +70,7 @@ func _sl_process(delta: float) -> void:
 				_talk_step(s, delta)
 			"motorcade":
 				_motor_step(s, delta)
-			"courier":
+			"courier", "cyclist":
 				_courier_step(s, delta)
 			"sweep":
 				_sweep_step(s, delta)
@@ -95,6 +95,8 @@ func wanted(h: float) -> Dictionary:
 		w["stool"] = 2
 	if h >= 8.0 and h < 23.0:
 		w["courier"] = 3
+	if h >= 7.0 and h < 20.0 and (main.weather == null or not String(main.weather.weather) in ["Yomg'ir", "Qor"]):
+		w["cyclist"] = 2
 	if h >= 7.0 and h < 23.5:
 		w["taxi_stop"] = 1
 	if h >= 7.0 and h < 21.0:
@@ -168,6 +170,8 @@ func _spawn(kind: String, pp: Vector3) -> Dictionary:
 			return await _spawn_stool(pp)
 		"courier":
 			return await _spawn_courier(pp)
+		"cyclist":
+			return await _spawn_cyclist(pp)
 		"hayit":
 			return await _spawn_kids(pp, "hayit")
 		"fans":
@@ -682,6 +686,41 @@ func _spawn_courier(pp: Vector3) -> Dictionary:
 		hm.scale = Vector3(0.27, 0.24, 0.29)
 	return {"kind": "courier", "node": root, "edge": e, "fwd": fwd, "line": line, "along": 0.0, "len": _line_len(line),
 		"spd": _rng.randf_range(8.0, 11.0), "wheels": root.get_meta("wheels")}
+
+## Velosipedchi: o'ng chekka bo'lakda 3.5-5.5 m/s, pedal tezligi yurishga mos (ANI O_Velosiped + "velosiped" prop).
+func _spawn_cyclist(pp: Vector3) -> Dictionary:
+	var g = main.city.graph
+	if g == null:
+		return {}
+	var q := _far_point(pp)
+	var r: Dictionary = g.nearest_road(q, 80.0, 1)
+	if r.is_empty():
+		return {}
+	var e: int = r["edge"]
+	var fwd := _rng.randf() < 0.5
+	if (g.e_f[e] if fwd else g.e_bk[e]) == 0:
+		fwd = not fwd
+	var lanes: int = g.e_f[e] if fwd else g.e_bk[e]
+	if lanes == 0:
+		return {}
+	var line: PackedVector2Array = g.lane_line(e, fwd, lanes - 1)
+	var root := Node3D.new()
+	add_child(root)
+	var lk: Array = Humanoid.random_look(_rng)
+	var o: Dictionary = lk[4]
+	o.erase("char")
+	o.erase("hat")
+	await _gap()
+	var rider := Humanoid.build(lk[0], lk[1], lk[2], lk[3], o)
+	root.add_child(rider)
+	if not Humanoid.has_anim(rider, "O_Velosiped"):
+		root.queue_free()
+		return {}
+	Humanoid.prop(rider, "velosiped", true)
+	var spd := _rng.randf_range(3.5, 5.5)
+	Humanoid.play(rider, "O_Velosiped", spd / 4.5)
+	return {"kind": "cyclist", "node": root, "edge": e, "fwd": fwd, "line": line, "along": 0.0, "len": _line_len(line),
+		"spd": spd, "wheels": []}
 
 func _scooter(root: Node3D, col: Color) -> void:
 	var body := _mat(col, 0.35)

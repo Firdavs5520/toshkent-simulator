@@ -3277,7 +3277,7 @@ func _street_shots() -> void:
 		if kind == "kids":
 			tgt = (sc["kids"][0]["node"] as Node3D).global_position
 		var f := n.global_transform.basis.z if kind in ["sweep", "stool", "yard"] else Vector3(1, 0, 0)
-		if kind == "courier":
+		if kind in ["courier", "cyclist"]:
 			f = n.global_transform.basis.x
 		cam.global_position = tgt + f * 5.5 + Vector3(0, 1.7, 0)
 		cam.look_at(tgt + Vector3(0, 0.9, 0), Vector3.UP)

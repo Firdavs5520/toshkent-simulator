@@ -217,6 +217,14 @@ func run(m) -> void:
 			var sz: float = pts[pi][2]
 			views = [["lmnear", T3 + away * (sz * 0.6 + 30.0) + Vector3(0, 4, 0), T3 + Vector3(0, 12, 0)],
 				["lmfar", T3 + away.rotated(Vector3.UP, 0.7) * (sz * 1.2 + 70.0) + Vector3(0, 40, 0), T3 + Vector3(0, 8, 0)]]
+		for a2 in OS.get_cmdline_user_args():     # --tourcam=nom:px,py,pz>tx,ty,tz|... : aniq kamera(lar), shu nuqta uchun
+			if a2.begins_with("--tourcam=") and pi == 0:
+				views = []
+				for cv in a2.substr(10).split("|"):
+					var nv2 := cv.split(":")
+					var ab := nv2[1].split(">")
+					var pa := ab[0].split(","); var ta := ab[1].split(",")
+					views.append([nv2[0], Vector3(float(pa[0]), float(pa[1]), float(pa[2])), Vector3(float(ta[0]), float(ta[1]), float(ta[2]))])
 		if "--tourba" in OS.get_cmdline_user_args():     # oldin/keyin: eng yaqin maydoncha, garaj, axlat joyi, turargoh
 			views = []
 			var best := {}

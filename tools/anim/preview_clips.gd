@@ -59,7 +59,7 @@ func _init() -> void:
 			ap.seek(ln * float(i) / float(n - 1) * 0.999, true)
 			ap.pause()
 			var pk := ""
-			for pre in [["O_Kitob", "book"], ["O_Soyabon", "umbrella"], ["O_Muhr", "stamp"], ["O_Ziravor", "scoop"], ["O_OshKapgir", "ladle"], ["O_Kesish", "knife"], ["O_Supur", "broom"], ["O_NonQuchoq", "nonlar"], ["O_Qassob", "cleaver"], ["O_GilamQoq", "beater"], ["O_Patnis", "tray"], ["O_AravaItar", "arava"], ["O_Hassa", "hassa"], ["O_BenzinQuy", "nozzle"], ["O_OynaArt", "rag"], ["O_SomsaOl", "kosov"], ["O_Chelak", "chelak"], ["O_Gildirak", "balon"], ["O_YukOrt", "quti"], ["O_Velosiped", "velosiped"], ["O_Moped", "moped"]]:
+			for pre in [["O_Kitob", "book"], ["O_Soyabon", "umbrella"], ["O_Muhr", "stamp"], ["O_Ziravor", "scoop"], ["O_OshKapgir", "ladle"], ["O_Kesish", "knife"], ["O_Supur", "broom"], ["O_NonQuchoq", "nonlar"], ["O_Qassob", "cleaver"], ["O_GilamQoq", "beater"], ["O_Patnis", "tray"], ["O_AravaItar", "arava"], ["O_Hassa", "hassa"], ["O_BenzinQuy", "nozzle"], ["O_OynaArt", "rag"], ["O_SomsaOl", "kosov"], ["O_Chelak", "chelak"], ["O_Gildirak", "balon"], ["O_YukOrt", "quti"], ["O_Velosiped", "velosiped"], ["O_Moped", "moped"], ["O_Rul", "rul"], ["O_Uzatma", "rul"], ["O_Kozgu", "rul"], ["O_Signal", "rul"]]:
 				if nm.begins_with(pre[0]):
 					pk = pre[1]
 			Humanoid.prop(p, pk, pk != "")

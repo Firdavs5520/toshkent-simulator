@@ -379,7 +379,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 358. [Q] Garajlar qatori (temir garajlar, rangli eshiklar) panel uylar orqasida — BIN (bajarildi)
 359. [Q] Qurilish maydonlari: kran, beton karkas, to'siq, ishchilar — BIN (qisman)
 360. [Q] Tashlandiq bino: singan deraza, devor yozuvlari yo'q (toza) — BIN (bajarildi)
-361. [Q] Yangi turar joy majmualari (Shayxontohurda qurilganlar) — zamonaviy fasad — BIN
+361. [Q] Yangi turar joy majmualari (Shayxontohurda qurilganlar) — zamonaviy fasad — BIN (bajarildi)
 362. [Q] Bank filiali binosi (o'ylab topilgan nom), bankomat tashqarida — BIN
 363. [Q] Pochta binosi tashqi ko'rinishi (ichkari game thread) — BIN
 364. [Q] DXM binosi tashqi ko'rinishi haqiqiy Shayxontohur DXM joyida — BIN
@@ -802,7 +802,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 766. [T] AI mashinalar to'xtab qolib, qayta jo'namasligi (deadlock) — XAR
 767. [T] AI mashinalar havoda paydo bo'lishi (spawn) o'yinchi ko'z oldida — XAR
 768. [Q] Spawn faqat ko'rinmaydigan joyda, 80 m dan uzoqda — XAR
-769. [Q] Velosipedchilar va samokatchilar yo'l chetida — XAR
+769. [Q] Velosipedchilar va samokatchilar yo'l chetida — XAR (qisman)
 770. [Q] Kuryerlar mopedda shoshib (40-band) — XAR
 771. [Q] Eshak arava (eski shaharda, juda kam) — XAR
 772. [Q] AI o'yinchi mashinasiga urilsa to'xtab, haydovchi tushib janjal qiladi — XAR
@@ -1213,7 +1213,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1147. [Q] Telefonni olish, qarash, qulog'iga tutish — ANI (qisman)
 1148. [Q] Eshik ochish ichkariga va tashqariga (kutubxonada bor) — bake va moslash — ANI
 1149. [Q] Mashinaga minish/tushish (bor) — eshik ochilishi bilan sinxron — ANI (qisman)
-1150. [Q] Mashina haydash: rul burish, uzatma almashtirish, signal — ANI
+1150. [Q] Mashina haydash: rul burish, uzatma almashtirish, signal — ANI (qisman)
 1151. [Q] Avtobusda tutqichni ushlab turish, validatorga karta tegizish — ANI (bajarildi)
 1152. [Q] Eskalatorda turish — ANI (bajarildi)
 1153. [Q] Salomlashish: qo'l berish, qo'lni ko'ksiga qo'yish (o'zbekcha) — ANI (qisman)
@@ -1240,7 +1240,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1174. [Q] Savdolashish ishoralari (qo'l silkish, "yo'q" ishorasi) — ANI (qisman)
 1175. [Q] Shaxmat va nard o'ynash — ANI (qisman)
 1176. [Q] Futbol o'ynash (bolalar) — ANI (qisman)
-1177. [Q] Velosiped haydash — ANI (qisman)
+1177. [Q] Velosiped haydash — ANI (bajarildi)
 1178. [Q] Mopedda yurish — ANI (qisman)
 1179. [Q] Yuz animatsiyasi: ko'z pirpiratish, gapirganda lab harakati (vizemalar) — ANI
 1180. [Q] Qo'l barmoqlari: narsani ushlaganda to'g'ri holat — ANI
@@ -1264,7 +1264,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1198. [Q] Ariqdan chelak bilan suv olish — ANI (qisman)
 1199. [Q] Darvozani ochish va yopish (ikki tavaqali) — ANI (qisman)
 1200. [Q] Supurgi bilan supurish (ko'cha supuruvchi) — ANI (qisman)
-1201. [Q] Bolalar quvlashmachoq o'ynashi — ANI
+1201. [Q] Bolalar quvlashmachoq o'ynashi — ANI (qisman)
 1202. [Q] Keksalar hassaga suyanib yurishi — ANI (qisman)
 1203. [Q] Ayollar sumka ko'tarib yurishi (ikki qo'lda) — ANI
 1204. [Q] Telefonda gaplashib yurish (qo'l qulog'ida) — ANI
@@ -1341,9 +1341,9 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1269. [Q] Yopiq vaqtda eshik qulf, ichkarida chiroq o'chiq — OYN (bajarildi)
 1270. [Q] Har to'lovdan keyin chek telefonga (bor joylarda) — hammasida tekshirish — OYN (bajarildi)
 1271. [K] DXM: Shayxontohurdagi real joyga ko'chirilgan va eshigi real binoda — OYN (bajarildi)
-1272. [K] DXM: ichkari rasmlari 1-10 baho (8 dan past bo'lsa tuzatish) — OYN
+1272. [K] DXM: ichkari rasmlari 1-10 baho (8 dan past bo'lsa tuzatish) — OYN (bajarildi)
 1273. [K] SIM do'koni: Shayxontohurdagi real joyga ko'chirilgan va eshigi real binoda — OYN (bajarildi)
-1274. [K] SIM do'koni: ichkari rasmlari 1-10 baho (8 dan past bo'lsa tuzatish) — OYN
+1274. [K] SIM do'koni: ichkari rasmlari 1-10 baho (8 dan past bo'lsa tuzatish) — OYN (bajarildi)
 1275. [K] Avtomaktab: Shayxontohurdagi real joyga ko'chirilgan va eshigi real binoda — OYN (bajarildi)
 1276. [K] Avtomaktab: ichkari rasmlari 1-10 baho (8 dan past bo'lsa tuzatish) — OYN
 1277. [K] Choyxona Chinor: Shayxontohurdagi real joyga ko'chirilgan va eshigi real binoda — OYN (bajarildi)

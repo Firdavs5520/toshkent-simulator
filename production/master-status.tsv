@@ -154,6 +154,7 @@
 358	bajarildi	PR 117: o'z garajlar qatori (temir/g'isht, 8 rangli eshik, qulf, zang, ba'zisi ochiq), eshiklar yo'l tomonga
 359	qisman	PR 117: 3 ta haqiqiy qurilish joyida (OSM) to'siqli maydon: beton karkas, minorali kran, vagon, qum; ishchilar yo'q
 360	bajarildi	PR 132: past g'isht uylarning ~3% tashlandiq: singan va taxta qoqilgan derazalar, chiroq yonmaydi, devor toza
+361	bajarildi	PR m9: yangi turar joy majmualari (o'z m9 fasad to'plami, SHX da 84 bino: tosh qoplama, polgacha derazalar, shisha lodjiya, vitrinali 1-qavat)
 368	bajarildi	PR 117: ustaxona oldida shina uyumlari va ustundagi shina belgisi
 1051	bajarildi	PR (notekis yo'lda kuzov silkinishi: tosh yo'l, tuproq, chuqurlar)
 1052	bajarildi	PR (taksi yo'lovchi 75 kg, yuk 600 kg: tezlanish/tormoz/og'ish)
@@ -314,6 +315,11 @@
 1176	qisman	O_Tepish: bola to'pni tepadi (oyoq IK); to'p fizikasi va mahalla maydoniga ulash kerak
 1212	qisman	O_YukOrt + quti prop: qutini aravaga ortish (2.3 s da propni olib qo'yish); bozor/yuk mashinasiga ulash kerak
 1267	bajarildi	v0.9.68: har interyer derazasida rasm ko'rinish (kun/tun): Shayxontohur past uylari, feruza gumbazli masjid va minora, daraxtlar; jalyuzi
-1177	qisman	O_Velosiped (pedal aylanasi oyoq IK, qo'l rulda) + velosiped prop; ko'cha/mahallaga ulash kerak
 1178	qisman	O_Moped (oyoq taxtada, gaz burash); haqiqiy moped modeli va transportga ulash kerak
+769	qisman	velosipedchilar yo'l chetida (street_scenes cyclist), samokat yo'q
+1177	bajarildi	v0.9.69 ko'chada velosipedchilar O_Velosiped
+1272	bajarildi	v0.9.69 DXM 7->8: bayroq, soat, tartib plakati, varaqa stendi, navbat chizig'i, ochiq papka javoni
+1274	bajarildi	v0.9.69 SIM 6->8: aksessuar devori, tik telefonlar+narx, tarif ekrani/plakatlari, X-banner, shior deraza ustidan ko'chdi
 1219	qisman	stride meta (body_shape) endi O_ yurish kliplarida ham (Humanoid.OWN_WALKS); yugurish/ko'cha yurish tezligi pedestrians.gd da
+1150	qisman	O_Rul (steer bo'yicha seek 0..2 s, qo'llar rul halqasida), O_Uzatma, O_Kozgu, O_Signal; player_car.gd ga ulash kerak
+1201	qisman	O_Tegish (M_Sprint ustida qo'l oldinga, tegish); bolalar quvlashmachoq AI si kerak
