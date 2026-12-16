@@ -1080,7 +1080,8 @@ static func cards(B: Dictionary, style: String) -> ArrayMesh:
 				continue
 			if spec.has("drape"):
 				# o'rtadan ajratib taralgan: tutam boshga yopishib yon-orqaga yotadi
-				flow = Vector3((1.0 if p.x >= 0.0 else -1.0) * 0.85, -0.35, -0.35 + q.z * 1.5).normalized()
+				var side := (1.0 if p.x >= 0.0 else -1.0) if absf(p.x) > 0.014 else (1.0 if rng.randf() < 0.5 else -1.0)   # o'rtadagilar ikki tomonga: ajrim ingichka
+				flow = Vector3(side * 0.85, -0.35, -0.35 + q.z * 1.5).normalized()
 				L *= 1.5 if spec.has("curl") else 2.4
 			var d := (flow - n * flow.dot(n))
 			if d.length() < 0.01:
