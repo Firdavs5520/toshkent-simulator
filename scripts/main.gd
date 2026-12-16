@@ -534,6 +534,8 @@ func _boot() -> void:
 		_fight_test()
 	elif "--chaseshots" in args:
 		_chase_shots()
+	elif "--ypxstop" in args:
+		police.run_stop_test()
 	elif "--policeshots" in args:
 		_police_shots()
 	elif "--uniformshot" in args:
@@ -1942,6 +1944,19 @@ func on_ped_hit() -> void:
 func arrest(level: int) -> void:
 	# jarima hisobdagidan oshmaydi (pul manfiyga tushmasin)
 	var fine := mini(500000 * level, maxi(int(state.money), 0))
+	if level <= 2:
+		# ma'muriy: jarima + mashina jarima maydonchasiga, qamoqsiz, bo'lim eshigidan chiqariladi
+		jobs.stop(true)
+		state.add_money(-fine, "Ma'muriy jarima")
+		state.message("Militsiya", "Ma'muriy protokol: %d yulduzli qidiruv. Jarima %s so'm. Mashina jarima maydonchasida." % [level, fmt(fine)])
+		state.impounded = not temp_vehicle
+		state.rep = int(state.rep) - 2
+		car.reset_to(impound_pos(), 0.0)
+		_place_on_foot(Vector3(prison_pos().x, 0.3, prison_pos().y + 44.0))
+		radio.siren(false)
+		hud.toast("Bo'limda protokol yozildi: -%s so'm" % fmt(fine), Color(1, 0.5, 0.35))
+		save_game()
+		return
 	jobs.stop(true)
 	state.add_money(-fine, "Sud jarimasi")
 	state.stats["prison"] = int(state.stats.get("prison", 0)) + 1

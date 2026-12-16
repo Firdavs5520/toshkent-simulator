@@ -1,0 +1,28 @@
+{
+	"_doc": "Militsiya sozlamalari (scripts/police.gd o'qiydi). Masofa m, vaqt s, tezlik m/s, pul so'm.",
+	"see_base": 90.0,
+	"see_per_star": 15.0,
+	"patrol_see": 55.0,
+	"heli_see": 220.0,
+	"search_base": 80.0,
+	"search_per_star": 40.0,
+	"cool_base": 10.0,
+	"cool_per_star": 5.0,
+	"max_chasers": [0, 1, 2, 3, 4, 4],
+	"top_speed": [0.0, 24.0, 30.0, 34.0, 37.0, 40.0],
+	"rubber": [1.0, 1.0, 1.02, 1.05, 1.08, 1.1],
+	"spawn_min": 120.0,
+	"recruit_r": 450.0,
+	"arrest_r": 7.0,
+	"arrest_time": 3.0,
+	"stop_wait": 25.0,
+	"flee_r": 14.0,
+	"fines": {
+		"Tezlikni oshirish": 375000,
+		"Qizil chiroqdan o'tish": 750000,
+		"Guvohnomasiz haydash": 1500000,
+		"To'lanmagan jarimalar": 0,
+		"Avariya joyidan qochish": 1100000,
+		"_default": 300000
+	}
+}

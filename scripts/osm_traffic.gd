@@ -103,9 +103,12 @@ func _spawn(spec: Dictionary, taxi: bool, extra: String, kind: String) -> void:
 			spec["shape"] = "van"
 			cr *= 0.8
 	else:
-		model = CarFactory.build(spec, taxi, "" if SELF_MADE_ONLY else extra)
+		# militsiya patruli ko'rinib tursin: yozuv va tomdagi chiroq (police.gd)
+		model = CarFactory.build(spec, taxi, extra if extra == "police" else ("" if SELF_MADE_ONLY else extra))
 	# ~120 bo'lakni bir nechta mesh ga birlashtiramiz: har kadr transform hisoblash kamayadi
-	MeshFlatten.flatten(model)
+	# militsiya: yassilanmaydi (kesh boshqa mashinaning sirena materialini berib qo'yadi)
+	if extra != "police":
+		MeshFlatten.flatten(model)
 	body.add_child(model)
 	var cs := CollisionShape3D.new()
 	var b := BoxShape3D.new()
@@ -522,7 +525,8 @@ func _process(_d: float) -> void:
 func _sl_process(_d: float) -> void:
 	var on := fmod(Time.get_ticks_msec() / 1000.0, 0.5) < 0.25
 	for c in cars:
-		if c["extra"] != "" and c["model"].has_meta("siren"):
+		# patrul chirog'i faqat quvish/to'xtatishda yonadi (police.gd siren_on qo'yadi)
+		if c["extra"] != "" and bool(c.get("siren_on", false)) and c["model"].has_meta("siren"):
 			var mats: Array = c["model"].get_meta("siren")
 			(mats[0] as StandardMaterial3D).emission_energy_multiplier = 6.0 if on else 0.0
 			(mats[1] as StandardMaterial3D).emission_energy_multiplier = 0.0 if on else 6.0
