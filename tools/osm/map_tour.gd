@@ -65,6 +65,48 @@ func run(m) -> void:
 			if not ob.is_empty():
 				pts.append([String(it[0]), Vector2(float(ob[0]), float(ob[1])), float(ob[3])])
 		only = -1
+	if "--overlap" in OS.get_cmdline_user_args():     # ustma-ust tushgan yo'l lentalari (z-fighting)
+		var fo3 := FileAccess.open("/tmp/tour/overlap.txt", FileAccess.WRITE)
+		var cnt := 0
+		for e in g.e_len.size():
+			if g.e_out(e):
+				continue
+			var s0b: float = g.e_cut[e].x
+			var s1b: float = float(g.e_len[e]) - g.e_cut[e].y
+			var d := s0b + 1.0
+			var hits := 0
+			var tot := 0
+			var at := Vector2.ZERO
+			var who := -1
+			while d < s1b - 1.0:
+				var q8: Vector2 = RoadGraph.sample(g.e_pts[e], d)[0]
+				tot += 1
+				for e2 in g.edges_near(q8, 25.0):
+					if e2 == e:
+						continue
+					var nr8: Dictionary = {}
+					var lim8: float = float(g.carriage_width(e2)) / 2.0 - 0.5
+					var ln8: PackedVector2Array = g.e_pts[e2]
+					for k8 in ln8.size() - 1:
+						var ab8: Vector2 = ln8[k8 + 1] - ln8[k8]
+						if ab8.length_squared() < 0.0001:
+							continue
+						var t8 := clampf((q8 - ln8[k8]).dot(ab8) / ab8.length_squared(), 0.0, 1.0)
+						if q8.distance_to(ln8[k8] + ab8 * t8) < lim8:
+							hits += 1
+							at = q8
+							who = e2
+							break
+					if who == e2:
+						break
+				d += 3.0
+			if hits >= 2:
+				cnt += 1
+				fo3.store_line("%d\t%d/%d\t%.1f,%.1f\tcw=%.1f\tunder=%d cw=%.1f\tL=%.0f\t%s" % [e, hits, tot, at.x, at.y, float(g.carriage_width(e)), who, float(g.carriage_width(who)), float(g.e_len[e]), g.e_name[e]])
+		fo3.close()
+		print("[overlap] edges=", cnt)
+		get_tree().quit()
+		return
 	if "--dualcheck" in OS.get_cmdline_user_args():     # ikki bir tomonlama chiziqli prospektlar orasidagi tirqish (135)
 		var hist := {}
 		var fo2 := FileAccess.open("/tmp/tour/dualcheck.txt", FileAccess.WRITE)

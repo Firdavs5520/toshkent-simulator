@@ -146,7 +146,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 134. [Q] 146-147 bandlar: tungi yo'l ko'rinishi (ho'l asfalt aksi, chiroq dog'lari) — XAR
 135. [T] Two-way ko'cha ikki OSM chizig'i bo'lsa ular orasidagi yerda bo'sh tirqish qolishini tuzatish — XAR (bajarildi)
 136. [T] Yo'l va trotuar orasida 2-5 sm "pog'ona" bo'shliqlari (mashina g'ildiragi tushib qoladi) — XAR (qisman)
-137. [T] Ko'prik va kanal ustidagi yo'llarda yo'l sathi uzilishi — XAR
+137. [T] Ko'prik va kanal ustidagi yo'llarda yo'l sathi uzilishi — XAR (qisman)
 138. [T] Yo'l tugagan joyda (dead end) to'satdan kesilgan chekka — dumaloq tugash — XAR (bajarildi)
 139. [T] Juda qisqa OSM bo'laklarida chiziqlar noto'g'ri yo'nalish — XAR (qisman)
 140. [Q] Yo'l turlari tekshiruvi: --roadcheck Shayxontohur uchun alohida hisobot (xato foizi) — XAR (bajarildi)
@@ -1238,7 +1238,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1172. [Q] Suhbat ishoralari: bosh irg'ash, qo'l harakati, kulish — ANI (qisman)
 1173. [Q] Sotuvchi chaqirig'i ishorasi (bozor) — ANI (qisman)
 1174. [Q] Savdolashish ishoralari (qo'l silkish, "yo'q" ishorasi) — ANI (qisman)
-1175. [Q] Shaxmat va nard o'ynash — ANI
+1175. [Q] Shaxmat va nard o'ynash — ANI (qisman)
 1176. [Q] Futbol o'ynash (bolalar) — ANI
 1177. [Q] Velosiped haydash — ANI
 1178. [Q] Mopedda yurish — ANI
@@ -1255,13 +1255,13 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1189. [Q] Choyxonada so'rida yonboshlab o'tirish — ANI
 1190. [Q] Non ko'tarish (bir nechta non bag'riga bosib) — ANI (bajarildi)
 1191. [Q] Tandirga non yopish (novvoy NPC) — ANI (bajarildi)
-1192. [Q] Somsa tandirdan cho'p bilan olish — ANI
+1192. [Q] Somsa tandirdan cho'p bilan olish — ANI (qisman)
 1193. [Q] Oshpaz qozonda osh aralashtirish (katta kapgir) — ANI (bajarildi)
 1194. [Q] Qassob go'sht chopishi — ANI (bajarildi)
 1195. [Q] Sotuvchi tarozida tortishi — ANI (bajarildi)
 1196. [Q] Ziravorni qoshiqda paketga solish — ANI (bajarildi)
 1197. [Q] Gilam qoqish (hovlida) — ANI (bajarildi)
-1198. [Q] Ariqdan chelak bilan suv olish — ANI
+1198. [Q] Ariqdan chelak bilan suv olish — ANI (qisman)
 1199. [Q] Darvozani ochish va yopish (ikki tavaqali) — ANI (qisman)
 1200. [Q] Supurgi bilan supurish (ko'cha supuruvchi) — ANI (qisman)
 1201. [Q] Bolalar quvlashmachoq o'ynashi — ANI
@@ -1272,12 +1272,12 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1206. [Q] Qishda qo'llarni ishqalash, sovqotish — ANI (qisman)
 1207. [Q] Issiqda peshona artish — ANI (qisman)
 1208. [Q] Mashina kapotini ochib qarash (ustaxona, buzilganda) — ANI (qisman)
-1209. [Q] G'ildirak almashtirish (domkrat) — ANI
+1209. [Q] G'ildirak almashtirish (domkrat) — ANI (qisman)
 1210. [Q] Benzin quyish (pistolet ushlash) — ANI (qisman)
 1211. [Q] Mashina oynasini artish (moyka) — ANI (qisman)
 1212. [Q] Yuk ko'tarib aravaga ortish — ANI
 1213. [Q] Kitob o'qish (kutubxona, bekat) — ANI (qisman)
-1214. [Q] Kompyuterda yozish (ofis, DXM xodimi — Sit To Type bor) — ANI
+1214. [Q] Kompyuterda yozish (ofis, DXM xodimi — Sit To Type bor) — ANI (bajarildi)
 1215. [Q] Hujjatni muhrlash (xodim) — ANI (bajarildi)
 1216. [Q] Kassir pul sanashi (Counting bor) — ANI
 1217. [Q] Ofitsiant patnis ko'tarib yurishi — ANI (bajarildi)
@@ -1285,7 +1285,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1219. [Q] Animatsiya tezligi va qadam uzunligi har gavda o'lchamiga moslash (oyoq sirpanmasin) — ANI
 1220. [Q] Yurish uslublari: shoshqaloq, sokin, keksa, bola, charchagan — ANI
 1221. [Q] Eshik tutqichiga qo'l to'g'ri tushishi (IK) — ANI
-1222. [Q] Narsa olishda qo'l narsaga yetishi (IK) — ANI
+1222. [Q] Narsa olishda qo'l narsaga yetishi (IK) — ANI (qisman)
 1223. [Q] Bosh va ko'z yaqin turgan odamga yoki qiziq narsaga qaraydi — ANI (qisman)
 1224. [T] Qahramon burilganda oyoqlari joyida aylanishi (turn-in-place yo'q) — ANI
 1225. [T] Yugurishdan to'xtaganda keskin to'xtash (Run To Stop ishlatilmagan) — ANI

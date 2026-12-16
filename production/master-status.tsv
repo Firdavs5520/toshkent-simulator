@@ -303,3 +303,4 @@
 1264	bajarildi	v0.9.67: kamera shar bilan to'siqni sezadi, yelka siljishi ham kesiladi, devor yaqinlashsa darhol ichkariga (21 xonada --npcgap camz>0)
 1265	bajarildi	v0.9.67: --npcgap 21 xonada odamlar orasi >=0.45 m tekshiruvi; sartaroshxona usta/mijoz tuzatildi (bad=0)
 1266	bajarildi	v0.9.67: ichkarida kamera yaqinroq (2.4 m), tor xonalarda devorga yopishmaydi
+137	qisman	PR yollar-13: ustma-ust tushgan yo'l lentalari (373 ta qirra): yaqin juft bir tomonlama chiziqlar 2 m gacha ajratiladi (176 ta), kengroq lenta ustida, kattaroq ko'cha ichidagi ulagich chiziqsiz pastda; ko'prik/kanal uzilishlari hali tekshirilmagan
