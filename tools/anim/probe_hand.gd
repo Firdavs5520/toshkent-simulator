@@ -1,6 +1,6 @@
 extends SceneTree
 ## O'ng qo'l (hand_r) fazosida: chap qo'lgacha o'rta nuqta va dunyo yo'nalishlari. Buyum (prop) joyini topish uchun.
-## godot --headless --path . -s tools/anim/probe_hand.gd -- <klip> <vaqt>
+## godot --headless --path . -s tools/anim/probe_hand.gd -- <klip> <vaqt> [dasta qaraydigan nuqta x,y,z]
 const Humanoid = preload("res://scripts/humanoid.gd")
 
 func _init() -> void:
@@ -31,7 +31,11 @@ func _init() -> void:
 	var bx := Vector3(1, 0, 0)
 	print("BOOK ", inv * Transform3D(Basis(bx, bn.cross(bx).normalized() * -1.0, bn).orthonormalized(), bc))
 	var g := (hr.origin + mr) * 0.5
-	var ud := (Vector3(0, 1.95, 0.02) - g).normalized()
+	var tgt := Vector3(0, 1.95, 0.02)
+	if a.size() > 2:
+		var c := a[2].split(",")
+		tgt = Vector3(float(c[0]), float(c[1]), float(c[2]))
+	var ud := (tgt - g).normalized()
 	var ux := ud.cross(Vector3(0, 0, 1)).normalized()
 	print("UMB ", inv * Transform3D(Basis(ux, ud, ux.cross(ud)).orthonormalized(), g), " g=", g, " mr=", mr)
 	quit()
