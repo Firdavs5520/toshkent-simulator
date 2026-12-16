@@ -51,6 +51,7 @@ void fragment() {
 	bool ent_edge = (flags & 2) != 0;
 	bool road = (flags & 4) != 0;
 	bool nobalc = (flags & 8) != 0;
+	bool dark = (flags & 16) != 0;   // tashlandiq bino: hech qachon chiroq yonmaydi
 	float u = UV.x;
 	float y = UV.y;
 	int c = clamp(int(floor(u)), 0, max(cnt - 1, 0));
@@ -123,7 +124,7 @@ void fragment() {
 	// oynalar: kechasi tasodifiy yorug' xonalar
 	float wid = hf(col_key, f, 77);
 	vec3 lamp = wid < 0.8 ? vec3(1.0, 0.78, 0.48) : vec3(0.85, 0.92, 1.0);
-	bool lit = hf(r, 13, 0) < 0.45;
+	bool lit = !dark && hf(r, 13, 0) < 0.45;
 	EMISSION = glass * (vec3(0.05, 0.055, 0.06) + (lit ? night * 0.85 : 0.0) * lamp * 0.6);
 	ALBEDO = mix(alb, vec3(0.03), glass * 0.6);
 	NORMAL_MAP = textureGrad(lod_nrm, tuv, dx, dy).rgb;

@@ -378,7 +378,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 357. [Q] Avtomobil ustaxonalari (garajlar qatori) — ochiq darvoza, mashina ko'tarilgan — BIN (qisman)
 358. [Q] Garajlar qatori (temir garajlar, rangli eshiklar) panel uylar orqasida — BIN (bajarildi)
 359. [Q] Qurilish maydonlari: kran, beton karkas, to'siq, ishchilar — BIN (qisman)
-360. [Q] Tashlandiq bino: singan deraza, devor yozuvlari yo'q (toza) — BIN
+360. [Q] Tashlandiq bino: singan deraza, devor yozuvlari yo'q (toza) — BIN (bajarildi)
 361. [Q] Yangi turar joy majmualari (Shayxontohurda qurilganlar) — zamonaviy fasad — BIN
 362. [Q] Bank filiali binosi (o'ylab topilgan nom), bankomat tashqarida — BIN
 363. [Q] Pochta binosi tashqi ko'rinishi (ichkari game thread) — BIN
@@ -1282,7 +1282,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1216. [Q] Kassir pul sanashi (Counting bor) — ANI (bajarildi)
 1217. [Q] Ofitsiant patnis ko'tarib yurishi — ANI (bajarildi)
 1218. [Q] Choy quyish (choynakdan piyolaga uch marta qaytarish odati) — ANI (qisman)
-1219. [Q] Animatsiya tezligi va qadam uzunligi har gavda o'lchamiga moslash (oyoq sirpanmasin) — ANI
+1219. [Q] Animatsiya tezligi va qadam uzunligi har gavda o'lchamiga moslash (oyoq sirpanmasin) — ANI (qisman)
 1220. [Q] Yurish uslublari: shoshqaloq, sokin, keksa, bola, charchagan — ANI
 1221. [Q] Eshik tutqichiga qo'l to'g'ri tushishi (IK) — ANI
 1222. [Q] Narsa olishda qo'l narsaga yetishi (IK) — ANI (qisman)

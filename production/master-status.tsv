@@ -153,6 +153,7 @@
 357	qisman	PR 117: avto ustaxona (ochiq eshik, ko'targich, verstak), 5 ta; ko'tarilgan mashina yo'q
 358	bajarildi	PR 117: o'z garajlar qatori (temir/g'isht, 8 rangli eshik, qulf, zang, ba'zisi ochiq), eshiklar yo'l tomonga
 359	qisman	PR 117: 3 ta haqiqiy qurilish joyida (OSM) to'siqli maydon: beton karkas, minorali kran, vagon, qum; ishchilar yo'q
+360	bajarildi	PR 132: past g'isht uylarning ~3% tashlandiq: singan va taxta qoqilgan derazalar, chiroq yonmaydi, devor toza
 368	bajarildi	PR 117: ustaxona oldida shina uyumlari va ustundagi shina belgisi
 1051	bajarildi	PR (notekis yo'lda kuzov silkinishi: tosh yo'l, tuproq, chuqurlar)
 1052	bajarildi	PR (taksi yo'lovchi 75 kg, yuk 600 kg: tezlanish/tormoz/og'ish)
@@ -318,3 +319,4 @@
 1177	bajarildi	v0.9.69 ko'chada velosipedchilar O_Velosiped
 1272	bajarildi	v0.9.69 DXM 7->8: bayroq, soat, tartib plakati, varaqa stendi, navbat chizig'i, ochiq papka javoni
 1274	bajarildi	v0.9.69 SIM 6->8: aksessuar devori, tik telefonlar+narx, tarif ekrani/plakatlari, X-banner, shior deraza ustidan ko'chdi
+1219	qisman	stride meta (body_shape) endi O_ yurish kliplarida ham (Humanoid.OWN_WALKS); yugurish/ko'cha yurish tezligi pedestrians.gd da

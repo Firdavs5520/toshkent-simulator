@@ -254,6 +254,50 @@ def m_window(st, style, bars_=False, gf=False, two=False):
     return m
 
 
+def m_win_aband(st, kind, gf=False):
+    """Tashlandiq bino derazasi (360): same bay as m_window, but the house stands empty. kind 'broken': grey,
+    peeling frame with a missing sash, a few glass shards left in the corners, dark empty room behind;
+    'board': hole boarded up with nailed planks. Clean walls, no graffiti. Never lit at night (no glass)."""
+    m = Mod("win_aband_%s%s" % (kind, "_gf" if gf else ""))
+    y0 = st.PL if gf else 0.0
+    x0, y1b, x1, y1 = -st.win_w / 2, y0 + st.sill, st.win_w / 2, y0 + st.sill + st.win_h
+    m.wall(st.BW, st.FH, [(x0, y1b, x1, y1)], y0=y0)
+    if gf:
+        plinth(m, st)
+    d = 0.16
+    m.reveal(x0, y1b, x1, y1, d)
+    if WALLMAT == "brick":
+        lintel(m, x0, y1b, x1, y1)
+    DK = (0.07, 0.07, 0.07, 0)
+    m.quad((x0, y1b, -d - 0.6), (x1, y1b, -d - 0.6), (x1, y1, -d - 0.6), (x0, y1, -d - 0.6), "plaster", DK)   # empty room
+    m.quad((x0, y1b, -d), (x1, y1b, -d), (x1, y1b, -d - 0.6), (x0, y1b, -d - 0.6), "plaster", (0.1, 0.1, 0.1, 0))
+    if kind == "board":
+        for k, yy in enumerate((0.15, 0.38, 0.62, 0.85)):
+            y = y1b + (y1 - y1b) * yy
+            t = 0.04 * (1.5 - k) * (1 if k % 2 else -1)
+            m.poly([(x0 - 0.08, y - 0.08 + t, 0.035), (x1 + 0.08, y - 0.08 - t, 0.035), (x1 + 0.08, y + 0.08 - t, 0.035), (x0 - 0.08, y + 0.08 + t, 0.035)],
+                   "wood_boards", (0.52, 0.45, 0.37, 0))
+        return m
+    FR = (0.62, 0.6, 0.56, 0)       # old paint gone grey
+    fz, fw = -d + 0.08, 0.07
+    frame_rect(m, x0, y1b, x1, y1, fz, fw, 0.07, "paint_white", FR)
+    xm = (x0 + x1) / 2
+    m.box(xm - 0.035, y1b + fw, fz - 0.07, xm + 0.035, y1 - fw, fz, "paint_white", FR)           # mullion
+    m.box(x0 + fw, y1 - 0.42, fz - 0.07, xm - 0.035, y1 - 0.36, fz, "paint_white", FR)          # left transom
+    SH = (0.55, 0.62, 0.64, 0)
+    for (a, b, c) in (((x0 + fw, y1 - fw), (x0 + fw + 0.32, y1 - fw), (x0 + fw, y1 - fw - 0.26)),
+                      ((xm - 0.035, y1b + fw), (xm - 0.035, y1b + fw + 0.38), (xm - 0.3, y1b + fw)),
+                      ((x1 - fw, y1b + fw), (x1 - fw - 0.2, y1b + fw), (x1 - fw, y1b + fw + 0.5))):
+        tri = [(a[0], a[1], fz - 0.035), (b[0], b[1], fz - 0.035), (c[0], c[1], fz - 0.035)]
+        area = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
+        m.poly(tri if area > 0 else tri[::-1], "plastic_white", SH)   # glass shards left in the corners
+    if not SIMPLE:   # a left sash hanging open on one hinge
+        m.poly([(x0 + fw, y1b + 0.1, fz), (x0 + fw - 0.05, y1b + 0.12, fz + 0.5), (x0 + fw - 0.05, y1 - 0.5, fz + 0.5), (x0 + fw, y1 - 0.45, fz)], "paint_white", FR)
+        m.poly([(x0 + fw, y1 - 0.45, fz - 0.01), (x0 + fw - 0.05, y1 - 0.5, fz + 0.49), (x0 + fw - 0.05, y1b + 0.12, fz + 0.49), (x0 + fw, y1b + 0.1, fz - 0.01)], "paint_white", FR)
+    m.box(x0 - 0.05, y1b - 0.05, -0.02, x1 + 0.05, y1b, 0.1, "rail_steel", (0.45, 0.4, 0.36, 0))   # rusty tin sill
+    return m
+
+
 def lintel(m, x0, y0, x1, y1):
     """G'isht devordagi deraza: tepasida beton peremichka, ikki yonida biroz bo'rtib turgan g'isht hoshiya."""
     m.box(x0 - 0.14, y1, 0.0, x1 + 0.14, y1 + 0.2, 0.035, "plaster", (0.92, 0.9, 0.86, 0), skip=("back",))
@@ -1052,6 +1096,7 @@ def build_b4():
     mods.extend(m_wash_balc(st, i) for i in range(3))
     mods.extend(m_wash_win(st, i) for i in range(3))
     mods.extend(m_mosaic(st, i) for i in range(4))
+    mods.extend(m_win_aband(st, k, gf) for k in ("broken", "board") for gf in (False, True))
     WALLMAT = "panel"
     return st, mods
 
