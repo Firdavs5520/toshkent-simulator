@@ -1,5 +1,12 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.69 (2026-12-16)
+- Kunduzi ko'chada velosipedchilar yo'l chetidan yuradi (yomg'ir va qorda chiqmaydi).
+- "Aloqa+" SIM do'koni boyidi: g'ilof va aksessuarlar devori, tik turgan telefonlar narxi bilan, tariflar ekrani va plakatlari, kirishda banner.
+- Davlat xizmatlari markazida bayroq, devor soati, "Pasport olish tartibi" plakati, varaqalar stendi, 3-oyna oldida navbat chizig'i. Xonalardagi javonda papkalar ko'rinadi.
+- Shayxontohurda tashlandiq g'isht uylar: singan va taxta qoqilgan derazalar, kechasi chiroq yonmaydi.
+- Uzun sochlar taralgan tolalarga o'xshaydi; yurish kliplarida oyoq sirpanmaydi.
+
 ## v0.9.68 (2026-12-16)
 - Guzar choyxonasida so'rida nard o'ynashadi (taxta, toshlar, zar), shaxmatchilar dona suradi, bir mehmon yostiqqa suyanib yonboshlab dam oladi.
 - Tandir somsada somsapaz uzun kosov bilan somsani tandirdan ko'chiradi, tayyor somsalar yonidagi patnisda. Osh qozonida guruch, sabzi va go'sht ko'rinadi, oshpazlar oq kiyimda.
