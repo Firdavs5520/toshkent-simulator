@@ -307,3 +307,6 @@
 1169	bajarildi	v0.9.68: hp < INJURED da yurish/turish M_InjWalk/M_InjIdle (melee._set_limp), tuzalganda asl yurish qaytadi
 1192	bajarildi	v0.9.68: tandir somsada somsapaz O_SomsaOl + kosov, tayyor somsalar tandir yonidagi patnisda
 1216	bajarildi	v0.9.68: kassir to'lovda M_Count (service_flows._pay) va fast-fud/somsa kassasida buyurtmadan keyin (interiors._count_cash)
+1189	qisman	O_Yonbosh: so'rida chordona, gavda chapga og'ib chap kaft yostiqda; choyxonaga ulash kerak
+1176	qisman	O_Tepish: bola to'pni tepadi (oyoq IK); to'p fizikasi va mahalla maydoniga ulash kerak
+1212	qisman	O_YukOrt + quti prop: qutini aravaga ortish (2.3 s da propni olib qo'yish); bozor/yuk mashinasiga ulash kerak

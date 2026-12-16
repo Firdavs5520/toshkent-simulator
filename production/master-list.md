@@ -1239,7 +1239,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1173. [Q] Sotuvchi chaqirig'i ishorasi (bozor) — ANI (qisman)
 1174. [Q] Savdolashish ishoralari (qo'l silkish, "yo'q" ishorasi) — ANI (qisman)
 1175. [Q] Shaxmat va nard o'ynash — ANI (qisman)
-1176. [Q] Futbol o'ynash (bolalar) — ANI
+1176. [Q] Futbol o'ynash (bolalar) — ANI (qisman)
 1177. [Q] Velosiped haydash — ANI
 1178. [Q] Mopedda yurish — ANI
 1179. [Q] Yuz animatsiyasi: ko'z pirpiratish, gapirganda lab harakati (vizemalar) — ANI
@@ -1252,7 +1252,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1186. [K] Har animatsiyani 3 xil gavda o'lchamida tekshirish (odamlar xilma-xilligi bilan) — ANI
 1187. [Q] Animatsiya kutubxonasi ro'yxati (nomi, manba, litsenziya) tools/ da — ANI (qisman)
 1188. [O] Xom Mixamo fayllarini repoga qo'shmaslik (faqat bake) — mavjud xomlarini tekshirish — ANI
-1189. [Q] Choyxonada so'rida yonboshlab o'tirish — ANI
+1189. [Q] Choyxonada so'rida yonboshlab o'tirish — ANI (qisman)
 1190. [Q] Non ko'tarish (bir nechta non bag'riga bosib) — ANI (bajarildi)
 1191. [Q] Tandirga non yopish (novvoy NPC) — ANI (bajarildi)
 1192. [Q] Somsa tandirdan cho'p bilan olish — ANI (bajarildi)
@@ -1275,7 +1275,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1209. [Q] G'ildirak almashtirish (domkrat) — ANI (qisman)
 1210. [Q] Benzin quyish (pistolet ushlash) — ANI (qisman)
 1211. [Q] Mashina oynasini artish (moyka) — ANI (qisman)
-1212. [Q] Yuk ko'tarib aravaga ortish — ANI
+1212. [Q] Yuk ko'tarib aravaga ortish — ANI (qisman)
 1213. [Q] Kitob o'qish (kutubxona, bekat) — ANI (qisman)
 1214. [Q] Kompyuterda yozish (ofis, DXM xodimi — Sit To Type bor) — ANI (bajarildi)
 1215. [Q] Hujjatni muhrlash (xodim) — ANI (bajarildi)

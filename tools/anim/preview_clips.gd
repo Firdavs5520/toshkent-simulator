@@ -59,16 +59,16 @@ func _init() -> void:
 			ap.seek(ln * float(i) / float(n - 1) * 0.999, true)
 			ap.pause()
 			var pk := ""
-			for pre in [["O_Kitob", "book"], ["O_Soyabon", "umbrella"], ["O_Muhr", "stamp"], ["O_Ziravor", "scoop"], ["O_OshKapgir", "ladle"], ["O_Kesish", "knife"], ["O_Supur", "broom"], ["O_NonQuchoq", "nonlar"], ["O_Qassob", "cleaver"], ["O_GilamQoq", "beater"], ["O_Patnis", "tray"], ["O_AravaItar", "arava"], ["O_Hassa", "hassa"], ["O_BenzinQuy", "nozzle"], ["O_OynaArt", "rag"], ["O_SomsaOl", "kosov"], ["O_Chelak", "chelak"], ["O_Gildirak", "balon"]]:
+			for pre in [["O_Kitob", "book"], ["O_Soyabon", "umbrella"], ["O_Muhr", "stamp"], ["O_Ziravor", "scoop"], ["O_OshKapgir", "ladle"], ["O_Kesish", "knife"], ["O_Supur", "broom"], ["O_NonQuchoq", "nonlar"], ["O_Qassob", "cleaver"], ["O_GilamQoq", "beater"], ["O_Patnis", "tray"], ["O_AravaItar", "arava"], ["O_Hassa", "hassa"], ["O_BenzinQuy", "nozzle"], ["O_OynaArt", "rag"], ["O_SomsaOl", "kosov"], ["O_Chelak", "chelak"], ["O_Gildirak", "balon"], ["O_YukOrt", "quti"]]:
 				if nm.begins_with(pre[0]):
 					pk = pre[1]
 			Humanoid.prop(p, pk, pk != "")
 			var old := p.get_node_or_null("Counter")
 			if old:
 				old.free()
-			var sit: bool = nm.begins_with("O_Eat") or nm.begins_with("O_Non") or nm.begins_with("O_Choy") or nm.begins_with("O_Fotiha") or nm == "O_Chordona" or nm == "O_KitobSit" or nm == "O_Muhr" or nm == "O_Nard"
+			var sit: bool = nm.begins_with("O_Eat") or nm.begins_with("O_Non") or nm.begins_with("O_Choy") or nm.begins_with("O_Fotiha") or nm == "O_Chordona" or nm == "O_KitobSit" or nm == "O_Muhr" or nm == "O_Nard" or nm == "O_Yonbosh"
 			if sit:
-				var cr: bool = nm.ends_with("C") or nm == "O_Chordona"
+				var cr: bool = nm.ends_with("C") or nm == "O_Chordona" or nm == "O_Yonbosh"
 				var c3 := ct.duplicate()
 				c3.name = "Counter"
 				p.add_child(c3)

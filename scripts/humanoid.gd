@@ -406,6 +406,9 @@ static func _build_char(opts: Dictionary) -> Node3D:
 		var k: float = fit[1] / 0.074
 		hf.position = Vector3(0, fit[0] - 0.211 * k, fit[2] - 0.0075 * k)   # cho'qqi va markaz aynan joyiga
 		hf.scale = Vector3.ONE * k
+		if fit.size() > 3:
+			var e: Vector2 = fit[3]
+			hf.set_meta("eye", Vector2((e.x - hf.position.y) / k, (e.y - hf.position.z) / k))
 		head.add_child(hf)
 		if hat == "romol" or hat == "doppi" or hat == "telpak":
 			# ro'mol sochni yopadi; do'ppi kiyganlar (asosan keksalar) sochini kalta oldirgan
@@ -947,6 +950,23 @@ static func prop(model: Node3D, kind: String, on: bool) -> void:
 				sock.position = Vector3(0, 0.14, 0.0)
 				sock.rotation = Vector3(PI / 2, 0, 0)
 				mi.add_child(sock)
+			"quti":
+				# karton quti ikki kaft orasida (O_YukOrt): o'ng qo'lga ilinadi, chap qo'l tomonga 0.19 m
+				var b := BoxMesh.new()
+				b.size = Vector3(0.3, 0.34, 0.28)
+				mi.mesh = b
+				m.albedo_color = Color(0.72, 0.56, 0.36)
+				m.roughness = 0.95
+				mi.transform = Transform3D(Vector3(0.096, 0.17, -0.981), Vector3(-0.991, -0.079, -0.11), Vector3(-0.096, 0.982, 0.161), Vector3(-0.003, 0.049, 0.008))
+				mi.translate_object_local(Vector3(0, 0.19, 0))
+				var tape := MeshInstance3D.new()
+				var tm2 := BoxMesh.new()
+				tm2.size = Vector3(0.302, 0.06, 0.282)
+				tape.mesh = tm2
+				var tmat := StandardMaterial3D.new()
+				tmat.albedo_color = Color(0.8, 0.72, 0.5)
+				tape.material_override = tmat
+				mi.add_child(tape)
 			"rag":
 				# moyka lattasi: kaftdagi g'ijim mikrofibra (O_OynaArt)
 				var b := BoxMesh.new()
@@ -1117,11 +1137,18 @@ static func _head_fit(path: String, sk: Skeleton3D) -> Array:
 	var inv := sk.get_bone_global_rest(sk.find_bone("Head")).affine_inverse()
 	var top := -1.0
 	var pts := []
+	var eye := Vector3.ZERO
+	var en := 0
 	for mi in sk.get_children():
 		if not (mi is MeshInstance3D) or (mi as MeshInstance3D).skin == null:
 			continue
 		if "Hair" in String(mi.name):
 			continue
+		if "Eyel" in String(mi.name):   # kiprik: ko'z balandligi (ko'zoynak shu yerga)
+			for v in (mi as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+				var ev: Vector3 = inv * v
+				eye = Vector3(eye.x + ev.y, maxf(eye.y, ev.z) if en > 0 else ev.z, 0)
+				en += 1
 		for v in (mi as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
 			var lv: Vector3 = inv * v
 			if absf(lv.x) > 0.2 or lv.y < 0.0 or absf(lv.z) > 0.25:
@@ -1139,6 +1166,8 @@ static func _head_fit(path: String, sk: Skeleton3D) -> Array:
 			z0 = minf(z0, lv.z)
 			z1 = maxf(z1, lv.z)
 	var r := [top, w if w > 0.05 else 0.074, (z0 + z1) * 0.5 if z1 > z0 else 0.0075]
+	if en > 0:
+		r.append(Vector2(eye.x / en, eye.y))   # [3] ko'z: bosh suyagi fazosida (balandlik, oldi z)
 	_fits[path] = r
 	return r
 
@@ -1189,14 +1218,16 @@ static func _accessories(root: Node3D, head: Node3D, opts: Dictionary, hair: Col
 			tm.ring_segments = 4
 			g.mesh = tm
 			g.rotation.x = PI / 2.0
-			g.position = Vector3(sx * 0.033, 0.06, 0.095)
+			var ey: Vector2 = head.get_meta("eye", Vector2(0.06, 0.083))
+			g.position = Vector3(sx * 0.033, ey.x, ey.y + 0.012)
 			g.material_override = gm
 			head.add_child(g)
 		var br := MeshInstance3D.new()
 		var bb := BoxMesh.new()
 		bb.size = Vector3(0.02, 0.004, 0.004)
 		br.mesh = bb
-		br.position = Vector3(0, 0.062, 0.097)
+		var ey2: Vector2 = head.get_meta("eye", Vector2(0.06, 0.083))
+		br.position = Vector3(0, ey2.x + 0.002, ey2.y + 0.014)
 		br.material_override = gm
 		head.add_child(br)
 
@@ -1325,6 +1356,8 @@ static func random_look(rng: RandomNumberGenerator) -> Array:
 			elif age == 2 and not fem and brng.randf() < 0.35 and pool.has("ch23") and pool.has("ch33"):
 				_recent_chars.pop_back()
 				o["char"] = "ch23" if brng.randf() < 0.5 else "ch33"
+				if not _recent_chars.is_empty() and o["char"] == _recent_chars.back():
+					o["char"] = "ch33" if o["char"] == "ch23" else "ch23"   # yonma-yon bir xil chiqmasin
 				_recent_chars.append(o["char"])
 				o["chopon"] = brng.randi() % 4
 	return [shirt, pants, skin, hair, o]
@@ -1332,7 +1365,7 @@ static func random_look(rng: RandomNumberGenerator) -> Array:
 ## Realistik shahar odamlari (assets/people/chars/<nom>.scn). Multfilm/kostyumlilari olib tashlangan.
 const CHARS_M := ["ch01", "ch06", "ch08", "ch18", "ch21", "ch23", "ch31", "ch33", "ch38", "ch42"]
 const CHARS_F := ["ch02", "ch07", "ch13", "ch26", "ch27", "ch37"]
-const CHAR_SHARE := 0.88
+const CHAR_SHARE := 1.0   # yasalgan (multfilmdek) gavda endi ishlatilmaydi: hammasi haqiqiy kiyimli modellar
 ## Fasl (main yuklanishda o'rnatadi): qishda kalta shim/futbolka yo'q, yozda sviter/xudi kam.
 static var season := ""
 const SUMMER_CHARS := ["ch01", "ch02", "ch38", "ch42"]
