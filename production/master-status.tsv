@@ -282,6 +282,9 @@
 1256	bajarildi	v0.9.65: sport zali asboblari, murabbiy, ko'nikma o'sishi
 1257	bajarildi	v0.9.65: kassada chipta+popkorn, zalda o'rindiq, chiroq so'nadi, o'z qisqa filmimiz, chiqish
 1268	bajarildi	v0.9.65: har eshikda ish vaqti lavhasi
+1089	bajarildi	crash_scene.gd: urilgan mashina to'xtaydi, haydovchi, 102, inspektor, sxema, aybdor
+1088	bajarildi	PR 101 + crash_scene: OSAGO avariyada zararni qoplaydi
+1090	qisman	crash_scene: evakuator servisga olib boradi; telefon orqali chaqirish va yuk mashinasi modeli yo'q
 1175	qisman	O_Nard/O_NardC: zar silkitib tashlash, tosh surish (stol va so'ri); o'yinga ulash kerak
 1192	qisman	O_SomsaOl + kosov cho'p: tandirdan somsa ko'chirish; novvoyxonaga ulash kerak
 1198	qisman	O_ChelakOl (tiz cho'kib ariqdan) + O_ChelakKot (ko'tarib yurish) + chelak prop; hovliga ulash kerak

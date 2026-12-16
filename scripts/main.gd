@@ -56,6 +56,7 @@ const UI = preload("res://scripts/ui_kit.gd")
 const RouteLine = preload("res://scripts/route_line.gd")
 const BusTablo = preload("res://scripts/bus_tablo.gd")
 const FuelStation = preload("res://scripts/fuel_station.gd")
+const CrashScene = preload("res://scripts/crash_scene.gd")
 const Radial = preload("res://scripts/radial.gd")
 const Lang = preload("res://scripts/lang.gd")
 
@@ -95,6 +96,7 @@ var _tab_down := false
 var _tab_t := 0.0
 var route_line  # yo'lda yorug' GPS chizig'i (45)
 var fuel_st     # yoqilg'i quyish shoxobchalari (1084, 1085)
+var crash       # avariya sahnasi: YPX, sxema, sug'urta, evakuator (1089, 1090)
 var tablo       # avtobus bekatlari: kelish tablosi va jadval (64)
 var street      # ko'cha manzaralari (supuruvchi, o'quvchilar, kursidagilar, kuryerlar)
 var crime
@@ -302,6 +304,9 @@ func _boot() -> void:
 	fuel_st.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(fuel_st)
 	fuel_st.setup(self)
+	crash = CrashScene.new()
+	add_child(crash)
+	crash.setup(self)
 	route_line = RouteLine.new()
 	route_line.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(route_line)
@@ -487,6 +492,8 @@ func _boot() -> void:
 		_fest_shots()
 	elif "--stopshots" in args:
 		_stop_shots()
+	elif "--crashtest" in args:
+		_crash_test.call_deferred()
 	elif "--fuelshots" in args:
 		_fuel_shots()
 	elif "--bustest" in args:
@@ -2140,7 +2147,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		if _poi_near != "" and interiors.has_room(_poi_near) and mode == "foot":
 			interiors.enter(_poi_near)
 			return
-		if life.pay_gang() or econ.change_tire() or (fuel_st != null and fuel_st.interact()) or (bazaar != null and bazaar.interact()) or (street != null and street.interact()) or acts.interact() or transport.interact() or places.interact() or crime.interact() or world.interact() or story.interact() or (peds != null and peds.interact()):
+		if life.pay_gang() or econ.change_tire() or (fuel_st != null and fuel_st.interact()) or (crash != null and crash.interact()) or (bazaar != null and bazaar.interact()) or (street != null and street.interact()) or acts.interact() or transport.interact() or places.interact() or crime.interact() or world.interact() or story.interact() or (peds != null and peds.interact()):
 			return
 		if _poi_near != "":
 			menus.open_shop(_poi_near)
@@ -2221,6 +2228,8 @@ func apply_impact(s: float) -> void:
 		_break_lamp(s)
 		if CarDamage.add_hit(car.model, car_hit_zone(), s, _parts_of(state.car)):
 			CarDamage.apply(car.model, state.parts[state.car])
+		if crash != null:
+			crash.on_impact(s)
 	jobs.on_hit(s)
 	world.on_crash(s)
 	_crash_fx(s)
@@ -2469,6 +2478,8 @@ func _check_poi() -> void:
 			_poi_near = pz["id"]
 			prompt = interiors.door_prompt(_poi_near) if interiors.has_room(_poi_near) else "E: " + POI_ACTIONS.get(pz["id"], pz["name"])
 			break
+	if prompt == "" and crash != null:
+		prompt = crash.prompt(pp)
 	if prompt == "" and fuel_st != null:
 		prompt = fuel_st.prompt(pp)
 	if prompt == "" and bazaar != null:
@@ -4252,6 +4263,64 @@ func _bus_test() -> void:
 	get_tree().quit()
 
 ## Yoqilg'i shoxobchalari testi: qurilishi, kolonkaga to'xtash, buyurtma, kassa, quyish (1084, 1085).
+## Avariya sahnasi sinovi: trafik mashinasi oldida turib "urilish", YPX, sxema, hukm (aybdor va aybsiz).
+func _crash_test() -> void:
+	start_game(3, true)
+	state.tut = 5
+	state.money = 3000000
+	_update_env(true)
+	await get_tree().create_timer(4.0).timeout
+	var shots := DisplayServer.get_name() != "headless"
+	for case in ["front", "rear"]:
+		var c: Dictionary = {}
+		for k in 200:
+			for t in traffic.cars:
+				var n: Node3D = t["node"]
+				if String(t["extra"]) == "" and n.visible and n.global_position.distance_to(player_pos()) < 120.0:
+					c = t
+					break
+			if not c.is_empty():
+				break
+			await get_tree().process_frame
+		if c.is_empty():
+			print("CRASH no traffic car")
+			break
+		var on: Node3D = c["node"]
+		var fw: Vector3 = on.global_transform.basis.z
+		car.reset_to(on.global_position - fw * 5.0, atan2(fw.x, fw.z))
+		if case == "rear":
+			car.reset_to(on.global_position + fw * 5.0, atan2(-fw.x, -fw.z))
+		if mode == "foot":   # oldingi holatdan piyoda qolgan: yangi joydan uzoqda "qochish" bo'lib ketmasin
+			_place_on_foot(car.global_position + car.global_transform.basis.x * 2.2 + Vector3(0, 0.3, 0))
+		var m0: int = int(state.money)
+		var u0: int = state.unpaid.size()
+		crash.start(c, 15.0, case)
+		await get_tree().create_timer(1.0).timeout
+		var moved: float = on.global_position.distance_to(crash.spot)
+		_exit_car()
+		await get_tree().create_timer(0.6).timeout
+		_place_on_foot(crash.driver.global_position + (car.global_position - crash.driver.global_position).normalized() * 1.5 + Vector3(0, 0.3, 0))
+		await get_tree().process_frame
+		print("CRASH %s stage=%s prompt=%s info=%s" % [case, crash.stage, crash.prompt(player_pos()), crash.info()])
+		crash._call_ypx()
+		crash._t = crash.POLICE_WAIT - 1.0
+		await get_tree().create_timer(13.5).timeout
+		if shots:
+			free_cam = true
+			cam.global_position = crash.spot + Vector3(7, 4.5, 7)
+			cam.look_at(crash.spot, Vector3.UP)
+			cam.reset_physics_interpolation()
+			await get_tree().create_timer(1.0).timeout
+			await _shot("/tmp/crash_%s.png" % case)
+			free_cam = false
+		await get_tree().create_timer(10.0).timeout
+		print("CRASH %s stage=%s held_d=%.2f money=%d unpaid+%d msg=%s" % [case, crash.stage, moved, int(state.money) - m0, state.unpaid.size() - u0, state.messages[0]["text"]])
+		if crash.active():
+			crash._finish()
+		await get_tree().create_timer(2.0).timeout
+	print("CRASH DONE")
+	get_tree().quit()
+
 func _fuel_shots() -> void:
 	start_game(3, true)
 	state.tut = 5

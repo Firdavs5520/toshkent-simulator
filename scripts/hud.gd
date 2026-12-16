@@ -3443,6 +3443,8 @@ var _dmg_t := 0.0
 
 ## Tepadagi bitta qator: [ikonka, matn] yoki bo'sh.
 func top_info() -> Array:
+	if main.get("crash") != null and main.crash.info() != "":
+		return ["route", main.crash.info()]
 	var j = main.jobs
 	if j != null and String(j.kind) == "taxi" and int(j.cur) == 1 and j.stages.size() > 1:
 		var pp: Vector3 = main.player_pos()
