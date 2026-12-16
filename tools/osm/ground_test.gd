@@ -33,7 +33,10 @@ func _init() -> void:
 	var tiles: Array[Image] = []
 	for s in sets:
 		var v := s.split(",")
-		mi.material_override = C._ground_mat(float(v[0]), float(v[1]), Color(float(v[2]), float(v[3]), float(v[4])))
+		var ex := {}
+		if v.size() > 5:
+			ex[v[5]] = 1.0
+		mi.material_override = C._ground_mat(float(v[0]), float(v[1]), Color(float(v[2]), float(v[3]), float(v[4])), ex)
 		for view in 3:
 			if view == 0:
 				cam.projection = Camera3D.PROJECTION_ORTHOGONAL

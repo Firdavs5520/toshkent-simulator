@@ -204,8 +204,13 @@ class H(osmium.SimpleHandler):
             return
         kind = None
         lu, le, na, am = t.get("landuse"), t.get("leisure"), t.get("natural"), t.get("amenity")
-        if le in ("park", "garden") or lu in ("grass", "recreation_ground", "village_green", "forest", "meadow") or na in ("wood", "scrub", "grassland"):
+        sub = ""
+        if le in ("park", "garden") or lu in ("grass", "greenery", "recreation_ground", "village_green", "forest", "meadow") or na in ("wood", "scrub", "grassland"):
             kind = "park"
+            # yer turi: o'rilgan maysa (yo'l bo'yi, skver) yoki yovvoyi o't/butazor
+            sub = "lawn" if lu in ("grass", "greenery", "village_green") else ("wild" if (na in ("wood", "scrub", "grassland") or lu in ("forest", "meadow")) else "")
+        elif lu in ("construction", "brownfield"):
+            kind = "site"
         elif lu == "cemetery" or am == "grave_yard":
             kind = "cemetery"
         elif na == "water" or lu in ("reservoir", "basin") or le == "swimming_pool":
@@ -221,7 +226,7 @@ class H(osmium.SimpleHandler):
         elif am in ("school", "university", "college", "kindergarten", "hospital"):
             kind = "campus"
         if kind:
-            self.areas.append({"kind": kind, "pts": pts, "name": nm(t)})
+            self.areas.append({"kind": kind, "pts": pts, "name": nm(t), "s": sub})
 
 
 # ---------------------------------------------------------------- yo'llar
@@ -1059,6 +1064,8 @@ def main(src, dst):
             if pg.is_empty or pg.geom_type != "Polygon":
                 continue
             rec = {"k": a["kind"], "pts": blob.add(list(pg.exterior.coords)[:-1]), "name": a["name"]}
+            if a.get("s"):
+                rec["s"] = a["s"]
             minx, miny, maxx, maxy = pg.bounds
             for tx in range(int(math.floor(minx / TILE)), int(math.floor(maxx / TILE)) + 1):
                 for tz in range(int(math.floor(miny / TILE)), int(math.floor(maxy / TILE)) + 1):
