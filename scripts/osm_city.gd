@@ -137,9 +137,10 @@ func build() -> void:
 	await _yield()
 	if layers >= 3:
 		_place_landmarks()
-	_campus_plan()
-	_clinic_plan()
-	_qurilish_plan()
+	if layers >= 3:   # faqat bino qatlamlari uchun (darvoza, klinika, qurilish joylari)
+		_campus_plan()
+		_clinic_plan()
+		_qurilish_plan()
 	landmarks = preload("res://scripts/osm_landmarks.gd").new()
 	if layers >= 3:
 		landmarks.build(self)
@@ -157,7 +158,7 @@ func build() -> void:
 	_lamps_init()
 	_load_models()
 	await _yield()
-	if not "--kitoff" in OS.get_cmdline_user_args():
+	if layers >= 3 and not "--kitoff" in OS.get_cmdline_user_args():
 		kit.load_kits()
 		await _yield()
 	build_map_texture()
@@ -5702,7 +5703,10 @@ func _plaza_tex() -> ImageTexture:
 
 
 ## Asfalt teksturasi (o'zimiz chizamiz): qora bitum ichida turli rangli tosh donachalari, 2 m katak.
+var _asphalt: ImageTexture   # bir marta yasaladi (yo'l va eski trotuar bir xil teksturani ishlatadi)
 func _asphalt_tex() -> ImageTexture:
+	if _asphalt != null:
+		return _asphalt
 	var sz := 512
 	var img := Image.create(sz, sz, false, Image.FORMAT_RGB8)
 	var r := RandomNumberGenerator.new()
@@ -5723,7 +5727,8 @@ func _asphalt_tex() -> ImageTexture:
 			for dx in range(-rad + 1, rad):
 				img.set_pixel((x + dx + sz) % sz, (y + dy + sz) % sz, c.darkened(0.15 * float(absi(dx) + absi(dy))))
 	img.generate_mipmaps()
-	return ImageTexture.create_from_image(img)
+	_asphalt = ImageTexture.create_from_image(img)
+	return _asphalt
 
 
 ## Bordyur toshi: 1 m bloklar, orasida choklar, ozgina sinilgan qirralar va kir (dunyo triplanar, 1 m = 1 tekstura).
