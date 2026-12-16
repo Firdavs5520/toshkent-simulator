@@ -47,8 +47,11 @@ func rush_k() -> float:
 # ---------- fasllar (356, 357) ----------
 
 func season() -> String:
-	var d: int = (int(main.state.day) - 1) % 40
-	return ["Bahor", "Yoz", "Kuz", "Qish"][d / 10]
+	return season_of(int(main.state.day))
+
+## O'yin kuni -> fasl (har fasl 10 kun).
+static func season_of(day: int) -> String:
+	return ["Bahor", "Yoz", "Kuz", "Qish"][posmod(day - 1, 40) / 10]
 
 func _update_season() -> void:
 	var s := season()

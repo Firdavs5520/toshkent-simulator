@@ -252,6 +252,8 @@ func _boot() -> void:
 	add_child(traffic)
 	traffic.setup(city, self, float(settings.data["traffic"]))
 	await _frames(1)   # Windows "javob bermayapti" demasin
+	# shortcut: fasl yuklanishda bir marta olinadi (odamlar qayta yasalmaydi), fasl o'zgarsa keyingi yuklanishda
+	Humanoid.season = WorldLife.season_of(int(state.day))
 	peds = OsmPeds.new() if real_map else Peds.new()
 	add_child(peds)
 	peds.setup(city, self, int(140 * float(settings.data["traffic"])))
