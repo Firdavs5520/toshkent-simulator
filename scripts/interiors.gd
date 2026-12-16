@@ -1988,9 +1988,21 @@ func _build_food(id: String, w: float, d: float) -> void:
 		"kabob":
 			_box(Vector3(2.2, 0.85, 0.5), Vector3(cx, 0.425, d - 0.7), _m(Color(0.2, 0.2, 0.22), 0.5, 0.6))
 			_box(Vector3(2.0, 0.04, 0.4), Vector3(cx, 0.86, d - 0.7), _m(Color(1.0, 0.35, 0.08), 0.6, 0.0, "", 1.0, 3.0), false)
+			# sixlar: po'lat six, ustida go'sht va dumba bo'laklari navbatma-navbat
+			var meat := _m(Color(0.42, 0.2, 0.1), 0.75)
+			var fat := _m(Color(0.88, 0.8, 0.62), 0.6)
+			var steel_s := _m(Color(0.7, 0.7, 0.72), 0.3, 0.9)
 			for i in 6:
-				_box(Vector3(0.03, 0.03, 0.5), Vector3(cx - 0.8 + float(i) * 0.32, 0.92, d - 0.7), _m(Color(0.45, 0.22, 0.1), 0.7), false)
+				var sx := cx - 0.8 + float(i) * 0.32
+				_box(Vector3(0.008, 0.008, 0.62), Vector3(sx, 0.92, d - 0.7), steel_s, false)
+				for j in 5:
+					_box(Vector3(0.045, 0.04, 0.05), Vector3(sx, 0.925, d - 0.86 + float(j) * 0.075), fat if j % 2 == 1 else meat, false)
 			_light(Vector3(cx, 1.2, d - 0.7), 0.8, 4.0, Color(1.0, 0.5, 0.2))
+			# mangal tutuni (kulrang) va ustidagi tutun so'rgich
+			_steam(Vector3(cx - 0.5, 1.0, d - 0.7), 28, Color(0.5, 0.5, 0.53, 0.55))
+			_steam(Vector3(cx + 0.5, 1.0, d - 0.7), 28, Color(0.5, 0.5, 0.53, 0.55))
+			_box(Vector3(2.4, 0.5, 0.7), Vector3(cx, 2.7, d - 0.65), _m(Color(0.6, 0.6, 0.62), 0.35, 0.8), false)
+			_npc(Vector3(cx, 0, d - 0.2), PI, "M_Work", "", Color(0.96, 0.96, 0.95))
 		"somsa":
 			_tandir(Vector3(-w / 2.0 + 1.3, 0, d - 1.4))
 			_tandir(Vector3(-w / 2.0 + 3.0, 0, d - 1.1))
@@ -3470,6 +3482,7 @@ func _furnish(id: String, kind: String, mode: String, deep: float, z0: float, z1
 				for k in int((ln - 1.6) / 0.25):
 					_box(Vector3(0.6, 0.025, 0.025), _P(deep - 0.4, 1.0, z0 + 0.8 + float(k) * 0.25), _m(Color(0.45, 0.22, 0.1), 0.7), false)
 				_box(Vector3(0.9, 0.6, ln - 1.0), _P(deep - 0.45, 2.6, zc), steel, false)
+				_steam(_P(deep - 0.4, 1.1, zc), 20, Color(0.5, 0.5, 0.53, 0.55))
 			else:
 				for k in 2:
 					_box(Vector3(0.6, 0.12, 0.5), _P(deep - 0.4, 0.96, zc - 0.6 + float(k) * 1.2), _m(Color(0.85, 0.6, 0.15), 0.3), false)
@@ -3714,7 +3727,7 @@ func _corridor_details(sx: float, u_c0: float, d: float, door_z: float) -> void:
 	_box(Vector3(1.2, 0.004, 1.6), Vector3(sx * (u_c0 + 0.9), 0.003, mz + 0.4), _m(Color(0.7, 0.75, 0.8, 0.25), 0.02, 0.2), false)
 
 ## Qozon va tandir ustida bug'.
-func _steam(pos: Vector3, amount := 18) -> void:
+func _steam(pos: Vector3, amount := 18, tint := Color(1, 1, 1, 0.22)) -> void:
 	if main.settings and int(main.settings.data.get("quality", 2)) < 1:
 		return
 	var pt := GPUParticles3D.new()
@@ -3746,7 +3759,7 @@ func _steam(pos: Vector3, amount := 18) -> void:
 	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	sm.vertex_color_use_as_albedo = true
-	sm.albedo_color = Color(1, 1, 1, 0.22)
+	sm.albedo_color = tint
 	var g := Gradient.new()
 	g.set_color(0, Color(1, 1, 1, 1))
 	g.set_color(1, Color(1, 1, 1, 0))
