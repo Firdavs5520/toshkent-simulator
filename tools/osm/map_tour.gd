@@ -160,6 +160,13 @@ func run(m) -> void:
 				var c := nv[1].split(",")
 				pts.append([nv[0], Vector2(float(c[0]), float(c[1]))])
 			only = -1
+		if a.begins_with("--tourl1="):   # --tourl1=nom:x,z,dx,dz;... : qatlam kadrlari aynan shu nuqtada (yo'lga tortilmaydi)
+			pts = []
+			for it in a.substr(9).split(";"):
+				var nv := it.split(":")
+				var c := nv[1].split(",")
+				pts.append([nv[0], Vector2(float(c[0]), float(c[1])), -2.0, Vector2(float(c[2]), float(c[3])).normalized()])
+			only = -1
 	if "--tourdead" in OS.get_cmdline_user_args():     # berk ko'chalar uchi (138): trotuarlisi birinchi
 		pts = []
 		var cand: Array = []
@@ -215,6 +222,8 @@ func run(m) -> void:
 		var p: Vector2 = r["point"] + rt * (float(g.e_med[e]) * 0.5 + float(g.e_lw[e]) * 0.5)
 		main.car.reset_to(Vector3(p.x, 0, p.y), atan2(d.x, d.y))
 		main.free_cam = true
+		if pts[pi].size() > 3 and pts[pi][3] is Vector2:
+			p = pts[pi][1]     # qatlam kadrlari: plitkalar aynan shu nuqta atrofida quriladi
 		city.set_focus(Vector3(p.x, 0, p.y))
 		await get_tree().create_timer(0.5).timeout
 		var guard := 0
@@ -248,7 +257,20 @@ func run(m) -> void:
 		if "--tourhigh" in OS.get_cmdline_user_args():     # hudud chegarasi: 500 m janubdan, 220 m balanddan shimolga qarab
 			var T3 := Vector3(pts[pi][1].x, 0, pts[pi][1].y)
 			views = [["chegara", T3 + Vector3(0, 220, -500), T3 + Vector3(0, 0, 200)]]
-		if pts[pi].size() > 3:
+		if pts[pi].size() > 3 and pts[pi][3] is Vector2:
+			# qatlam kadrlari: haydovchi, piyoda, yon, osmon (har qatlamdan keyin bir xil burchak)
+			var Q2: Vector2 = pts[pi][1]
+			var dq: Vector2 = pts[pi][3]
+			var Q3 := Vector3(Q2.x, 0, Q2.y)
+			var D3 := Vector3(dq.x, 0, dq.y)
+			var N3 := Vector3(-dq.y, 0, dq.x)
+			views = [
+				["haydovchi", Q3 + N3 * 14.0 - D3 * 10.0 + Vector3(0, 1.3, 0), Q3 + N3 * 6.0 + D3 * 30.0 + Vector3(0, 0.6, 0)],
+				["piyoda", Q3 + N3 * 9.0 + Vector3(0, 1.65, 0), Q3 + D3 * 35.0 + Vector3(0, 0.3, 0)],
+				["yon", Q3 + N3 * 22.0 + Vector3(0, 4.0, 0), Q3 - N3 * 4.0],
+				["osmon", Q3 - D3 * 45.0 + N3 * 30.0 + Vector3(0, 55.0, 0), Q3 + D3 * 20.0],
+			]
+		elif pts[pi].size() > 3:
 			var Q: Vector2 = pts[pi][1]
 			var Q3 := Vector3(Q.x, 0, Q.y)
 			views = [["yaqin", _clear_cam(Q3, d, 14.0, 3.0), Q3], ["yuqori", Q3 + Vector3(0.1, 38, 10), Q3]]
