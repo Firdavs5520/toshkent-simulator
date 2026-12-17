@@ -599,8 +599,8 @@ void fragment() {
 	grass.roughness = 1.0
 	grass.normal_enabled = true
 	grass.normal_texture = noise_normal(0.2, 1.4, 256)
-	var plaza := walk_mat.duplicate() as StandardMaterial3D
-	plaza.albedo_color = Color(1.05, 1.02, 0.97)
+	# maydon plitkasi: yomg'irda ho'l, qishda qor (StandardMaterial fasl bilmaydi)
+	var plaza := _season_tri(walk_mat.albedo_texture, 0.5, Color(0.84, 0.81, 0.75), 0.95, 0.0)
 	var parking := m(Color(0.27, 0.27, 0.28), 0.85)
 	var dry := grass.duplicate() as StandardMaterial3D
 	dry.albedo_color = Color(1.1, 1.0, 0.75)
@@ -637,6 +637,7 @@ void fragment() {
 		asf.uv1_world_triplanar = true
 		asf.uv1_scale = Vector3.ONE * 0.25
 		asf.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		asf.next_pass = SeasonGLSL.snow_overlay()
 		area_mats["parking"] = asf
 		ground_mat = _ground_mat(0.5, 0.14, Color(0.86, 0.86, 0.78), {"paths": 0.6})
 	# binolar
@@ -7103,18 +7104,12 @@ func plaza_core(p: Vector2) -> float:
 	return 0.0
 
 
-var plaza_mat: StandardMaterial3D
+var plaza_mat: ShaderMaterial
 func _build_plazas() -> void:
 	var root := Node3D.new()
 	root.name = "Plazas"
 	add_child(root)
-	plaza_mat = StandardMaterial3D.new()
-	plaza_mat.albedo_texture = _plaza_tex()
-	plaza_mat.uv1_triplanar = true
-	plaza_mat.uv1_world_triplanar = true
-	plaza_mat.uv1_scale = Vector3(0.18, 0.18, 0.18)
-	plaza_mat.roughness = 0.88
-	plaza_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	plaza_mat = _season_tri(_plaza_tex(), 0.18, Color.WHITE, 0.88, 0.0)
 	var brick := StandardMaterial3D.new()
 	brick.cull_mode = BaseMaterial3D.CULL_DISABLED
 	brick.albedo_color = Color(0.62, 0.36, 0.26)
