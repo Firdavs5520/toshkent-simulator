@@ -1387,8 +1387,6 @@ func _set_daylight(n: float) -> void:
 	else:
 		env.ambient_light_energy += 0.25 * snowc * (1.0 - n)   # qor yorug'likni qaytaradi
 	env.glow_intensity = lerpf(0.3, 0.7, n)
-	if car:
-		car.head_light.light_energy = n * 8.0
 	_tash_look(n, ov, se)
 
 ## Toshkent ko'rinishi (Firdavs Juma namunasida tasdiqlagan, 12-17 18:03; tools/qa/lm_light.gd _look bilan bir xil):
@@ -1789,7 +1787,6 @@ func _apply_car() -> void:
 	var tn: Dictionary = state.tune(state.car).duplicate()
 	tn["plate"] = state.plate
 	car.set_spec(state.car, tn)
-	car.head_light.light_energy = nt * 8.0
 
 func save_game() -> void:
 	SpikeLog.begin("save")
