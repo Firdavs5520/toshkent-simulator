@@ -3461,6 +3461,10 @@ func top_info() -> Array:
 	if bs != null and bs.riding != null:
 		var rt: Dictionary = bs.route_of(bs.riding)
 		return ["route", "№%s  ·  Keyingi bekat: %s" % [String(rt.get("ref", "")), bs.next_stop_name()]]
+	if main.transport != null and main.mode == "foot":
+		var pl: Array = main.transport.plan_line()
+		if not pl.is_empty():
+			return pl
 	var I = main.interiors
 	if I != null and I.inside == "metro" and I.metro != null and String(I.metro.stage) == "ride":
 		return ["metro", "Keyingi bekat  ·  " + String(I.metro.name_of(int(I.metro.dest)))]

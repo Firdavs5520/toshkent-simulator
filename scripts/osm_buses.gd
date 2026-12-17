@@ -316,6 +316,7 @@ func _drive(b: Dictionary, delta: float, p2: Vector2, m) -> void:
 		_doors(b)
 		return
 	var target := CRUISE
+	var why := ""
 	var f: Vector2 = b["ob"][0]["f"]
 	var front := _at(ln, s + 2.5)
 	# bekat
@@ -344,17 +345,31 @@ func _drive(b: Dictionary, delta: float, p2: Vector2, m) -> void:
 		var stop_at := float(ls["dist"]) - 11.0
 		if (ls["state"] == "red" or (ls["state"] == "yellow" and stop_at > 6.0)) and stop_at > -1.0:
 			target = minf(target, maxf(0.0, stop_at * 0.45))
+			why = "light"
 	# oldidagi mashinalar va o'yinchi
-	if m.get("traffic") != null and "cars" in m.traffic:
+	# qulf buzgich: yashil chiroqda mashina oldida 8 s qotib qolsa, 4 s davomida mashinalarga qaramaydi
+	# (trafik mashinasi avtobus nuqtasini ko'rib to'xtab qolishi bilan o'zaro kutish bo'lardi)
+	b["ghost"] = maxf(0.0, float(b.get("ghost", 0.0)) - delta)
+	if m.get("traffic") != null and "cars" in m.traffic and float(b["ghost"]) <= 0.0:
 		for c in m.traffic.cars:
 			var d: Vector2 = (c["p"] as Vector2) - front
 			var ah := d.dot(f)
 			if ah > 0.0 and ah < 20.0 and absf(d.cross(f)) < 2.0:
 				target = minf(target, maxf(0.0, (ah - 5.0) * 0.5))
+				why = "car"
 	var dp := p2 - front
 	var ap := dp.dot(f)
 	if ap > 0.0 and ap < 14.0 and absf(dp.cross(f)) < 2.4 and riding != n:
 		target = 0.0
+		why = "player"
+	b["why"] = why
+	if why == "car" and float(b["v"]) < 0.5:
+		b["jam"] = float(b.get("jam", 0.0)) + delta
+		if float(b["jam"]) > 8.0:
+			b["jam"] = 0.0
+			b["ghost"] = 4.0
+	elif why != "light":
+		b["jam"] = 0.0
 	var v: float = b["v"]
 	v = move_toward(v, target, (1.3 if target > v else 3.2) * delta)
 	b["v"] = v
@@ -396,7 +411,7 @@ func stops_near(p: Vector2, r := 60.0) -> Array:
 	return out
 
 
-## Shu bekatga ~40 s ichida avtobus keladi (yo'q bo'lsa yo'l bo'yicha 260 m oldinda paydo bo'ladi).
+## Shu bekatga ~30 s ichida avtobus keladi (yo'q bo'lsa yo'l bo'yicha 170 m oldinda paydo bo'ladi).
 func request_bus(stop_p: Vector2, ref := "") -> Node3D:
 	var best_ln := {}
 	var best_si := -1
@@ -415,9 +430,9 @@ func request_bus(stop_p: Vector2, ref := "") -> Node3D:
 		return null
 	var st_s: float = best_ln["stops"][best_si]["s"]
 	for b in active:
-		if b["line"] == best_ln and float(b["s"]) <= st_s and st_s - float(b["s"]) < 420.0:
+		if b["line"] == best_ln and float(b["s"]) <= st_s and st_s - float(b["s"]) < 220.0:
 			return b["node"]
-	var b := _spawn(best_ln, maxf(0.0, st_s - 260.0))
+	var b := _spawn(best_ln, maxf(0.0, st_s - 170.0))   # ~30 s ichida yetib keladi
 	return b.get("node")
 
 

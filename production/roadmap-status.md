@@ -14,6 +14,14 @@ To'liq ro'yxat: production/audit/hisob-2026-12-14.md; sahifa https://claude.ai/a
 Bu fayldagi 1-363 uchun tuzatishlar: 10, 128, 130, 237 qisman; 139 bajarildi; 60 almashtirildi; 47, 175, 224, 242, 251 mobil yoki keyinga (egasi qarori).
 "Bor, lekin sodda" (menyudagi eski tizim, haqiqiy joy va qadamlar yo'q): 33, 51, 87-89, 213-217, 219, 220, 240, 262, 263, 265-267, 269, 272, 274-278, 328, 329, 335-351, 353.
 
+## Mashinasiz safar: avtobus, metro, taksi (2026-12-17, transport thread)
+- Yo'l rejasi: scripts/transit_plan.gd (piyoda / avtobus / 2 avtobus / metro / taksi, eng tezi; metro o'tishlari bepul). Test: tests/unit/transit/test_transit_plan.gd.
+- transport.gd: _plan_update (GPS birinchi bekatga, HUD yuqori qatori plan_line), rejadagi avtobus bekatda kafolatli keladi.
+- Avtobusga chiqish/tushish sahnasi: scripts/bus_seq.gd (eshik, validator, o'rindiq, ko'z kamerasi). osm_buses: tiqilinch "ghost" yechimi, avtobus 170 m dan chaqiriladi.
+- Taksi: scripts/taxi_ride.gd (TezTaksi ilovasi va bekat taksisi: keladi, o'tqazadi, yo'l bo'ylab olib boradi, manzilda to'lov).
+- Metro: metro_station.gd LOOKS (G'afur G'ulom, Alisher Navoiy, Paxtakor, Chorsu ko'rinishlari), liniya belgilari, Alisher Navoiy–Paxtakor bepul o'tish.
+- Testlar: `-- --transittest`, `-- --taxitest`, `-- --bustest`, `-- --metrotest --osm` (rasm uchun xvfb + GL). Hammasi map-only rejimda o'chiq (transport _off).
+
 ## Haydash, yordamchilar, radarlar (v0.9.18, PR 21)
 - Fizika: scripts/vehicle_dyn.gd (test: tests/unit/vehicle/test_vehicle_dyn.gd). Yordamchilar: scripts/driving_assist.gd, sozlamalar "Haydash". Radarlar: scripts/radars.gd (949 kamera, SMS jarima). HUD: scripts/drive_hud.gd. Rasm testi: `-- --driveshots --osm [--hudonly]`.
 - Bajarildi: yordamchilar 1-8, 16, 19-23, 26-32, 36-39, 50-51, 55, 60-61, 72, 78-88; radarlar 1-4, 6, 9-17, 20-25, 30; mashinalar 15-17, 57-58, 60, 68-70, 146, 150. Qisman: yordamchi 90, radar 18.

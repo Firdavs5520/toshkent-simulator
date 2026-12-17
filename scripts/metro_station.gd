@@ -7,6 +7,30 @@ extends Node3D
 
 const Humanoid = preload("res://scripts/humanoid.gd")
 const UI = preload("res://scripts/ui_kit.gd")
+const TP = preload("res://scripts/transit_plan.gd")
+
+## Shayxontohurdagi 4 ta haqiqiy bekat o'z ko'rinishi bilan (manbalar: Wikipedia "Gafur Gulom (Tashkent Metro)",
+## AramcoWorld 2020 "Tashkent's Underground Masterpieces"): ranglar va shakllar haqiqiy bekatga o'xshatilgan,
+## naqsh va panno o'zimiz chizgan (rassomlar asarlari ko'chirilmaydi).
+##   style: [nomi, devor, ustun, pol, chiroq, urg'u]; col: ustun shakli; ceil: shift; panels: devor pannolari
+const LOOKS := {
+	# Alisher Navoiy (O'zbekiston liniyasi): gumbazli shift, ko'k sopol va oltin, "Xamsa" sahnalari pannolarda
+	"alishernavoiy": {"style": ["Alisher Navoiy", Color(0.93, 0.93, 0.9), Color(0.1, 0.28, 0.6), Color(0.5, 0.47, 0.44), Color(1.0, 0.9, 0.72), Color(0.86, 0.68, 0.3)],
+		"col": "round", "ceil": "domes", "chand": 0, "pattern": 0,
+		"panels": ["Farhod va Shirin", "Layli va Majnun", "Saddi Iskandariy", "Sab'ai sayyor"]},
+	# G'afur G'ulom: iliq marmar va bronza, ko'p qirrali, tepasi yo'g'onlashgan ustunlar, chiroqlar gumbazlar ichida
+	"gafurgulom": {"style": ["G'afur G'ulom", Color(0.92, 0.86, 0.76), Color(0.74, 0.62, 0.48), Color(0.42, 0.36, 0.3), Color(1.0, 0.85, 0.6), Color(0.62, 0.43, 0.22)],
+		"col": "facet", "ceil": "hidden", "chand": -1, "pattern": 1,
+		"panels": ["\"Shum bola\"", "\"Sen yetim emassan\"", "\"Toshkent\"", "\"Kuzatish\""]},
+	# Paxtakor (Chilonzor liniyasi): sovet modernizmi, alyumin shift, shaxmat pol, kirishda mis "paxta" relyefi
+	"paxtakor": {"style": ["Paxtakor", Color(0.94, 0.94, 0.92), Color(0.86, 0.86, 0.85), Color(0.2, 0.2, 0.22), Color(0.95, 0.97, 1.0), Color(0.78, 0.47, 0.25)],
+		"col": "square", "ceil": "alu", "chand": 2, "pattern": 0, "floor": "checker", "relief": true,
+		"panels": ["Oq oltin", "Paxta dalasi"]},
+	# Chorsu: eski shahar bozori ruhi, terrakota va feruza, gumbaz shaklidagi chiroqlar
+	"chorsu": {"style": ["Chorsu", Color(0.9, 0.82, 0.68), Color(0.62, 0.32, 0.18), Color(0.46, 0.38, 0.3), Color(1.0, 0.86, 0.66), Color(0.12, 0.5, 0.55)],
+		"col": "flare", "ceil": "domes", "chand": 1, "pattern": 1,
+		"panels": ["Chorsu gumbazi", "Eski shahar"]},
+}
 
 ## Bekat uslublari: [nomi, devor, ustun, pol, chiroq, urg'u]
 const STYLES := [
@@ -39,6 +63,8 @@ var _streaks: Array = []
 var _board3d: Label3D
 var _style: Array
 var _rng := RandomNumberGenerator.new()
+var _final := -1              # o'tishli safar: o'tish bekatidan keyin boriladigan bekat (city.metro indeksi)
+var _look := {}
 
 func setup(interiors, idx: int) -> void:
 	I = interiors
@@ -50,11 +76,28 @@ func name_of(i: int) -> String:
 	return String(main.city.metro[i][0]) if i >= 0 and i < main.city.metro.size() else "Metro"
 
 func style_of(i: int) -> Array:
+	var lk: Dictionary = LOOKS.get(TP.norm(name_of(i)), {})
+	if not lk.is_empty():
+		return lk["style"]
 	return STYLES[absi(hash(name_of(i))) % STYLES.size()]
+
+## Shu bekat liniyasi: {name, col, st} yoki {}.
+func line_info(i: int) -> Dictionary:
+	var li := TP.line_of(name_of(i))
+	return TP.METRO_LINES[li] if li >= 0 else {}
+
+## city.metro dagi indeks (nom bo'yicha), topilmasa -1.
+func idx_of(nm: String) -> int:
+	for i in main.city.metro.size():
+		if TP.norm(String(main.city.metro[i][0])) == TP.norm(nm):
+			return i
+	return -1
 
 ## Bekatni quradi (vestibyul, eskalator, platforma).
 func build() -> void:
 	_style = style_of(here)
+	_look = LOOKS.get(TP.norm(name_of(here)), {})
+	var li: Dictionary = line_info(here)
 	var wall: Color = _style[1]
 	var col: Color = _style[2]
 	var flo: Color = _style[3]
@@ -62,6 +105,8 @@ func build() -> void:
 	var acc: Color = _style[5]
 	var wm: StandardMaterial3D = I._m(wall, 0.35)
 	var fm: StandardMaterial3D = I._m(flo, 0.3, 0.0, "marble", 2.0)
+	if String(_look.get("floor", "")) == "checker":
+		fm = _checker_mat(flo, wall.darkened(0.08))
 	var dark: StandardMaterial3D = I._m(Color(0.08, 0.08, 0.09), 0.6)
 	# yer osti: butun bekatni o'rab turgan qorong'i qobiq (osmon ko'rinmasin)
 	var shell := MeshInstance3D.new()
@@ -85,7 +130,11 @@ func build() -> void:
 		I._box(Vector3(1.2, 4.8, 0.3), Vector3(sx, 2.3, ESC_Z0 + 0.2), wm)
 	I._sign("PASTGA · POYEZDLARGA", Vector3(0, 3.95, ESC_Z0 + 0.03), 54, acc, PI)
 	I._sign(name_of(here).to_upper(), Vector3(0, 3.7, 0.02), 110, acc, 0.0)
-	I._sign("M", Vector3(-4.8, 3.7, 0.02), 140, Color(0.1, 0.35, 0.8), 0.0)
+	I._sign("M", Vector3(-4.8, 3.7, 0.02), 140, li.get("col", Color(0.1, 0.35, 0.8)), 0.0)
+	if not li.is_empty():
+		I._sign(String(li["name"]).to_upper() + " LINIYASI", Vector3(0, 3.05, 0.02), 44, li["col"], 0.0, false)
+	if bool(_look.get("relief", false)):
+		_cotton_relief(Vector3(0, 3.9, 15.85))
 	# kassa oynasi va kassir
 	I._box(Vector3(0.2, 2.4, 3.0), Vector3(-6.9, 1.2, 5.0), I._m(Color(0.25, 0.3, 0.32), 0.4))
 	I._box(Vector3(0.05, 1.0, 1.6), Vector3(-6.75, 1.5, 5.0), I._m(Color(0.6, 0.8, 0.9, 0.35), 0.05))
@@ -164,7 +213,7 @@ func build() -> void:
 		I._box(Vector3(0.25, 1.2, pl + 2.0), Vector3(sx * 5.12, py - 0.6, pc), I._m(Color(0.2, 0.2, 0.2), 0.7))
 		# sariq chiziq: chetga yaqinlashmang
 		I._box(Vector3(0.25, 0.02, pl), Vector3(sx * 4.6, py + 0.011, pc), I._m(Color(1.0, 0.8, 0.1), 0.5), false)
-		var wm2 := _pattern_mat(_style)
+		var wm2 := _pattern_mat(_style, int(_look.get("pattern", -1)))
 		I._box(Vector3(0.3, 6.5, pl + 20.0), Vector3(sx * 10.2, py + 1.95, pc), wm2)
 		# devordagi katta bekat nomi (relslar ortida)
 		for zz in [pc - 18.0, pc + 18.0]:
@@ -174,21 +223,33 @@ func build() -> void:
 	var cm: StandardMaterial3D = I._m(col, 0.18, 0.2)
 	var cap: StandardMaterial3D = I._m(acc.lightened(0.2), 0.25, 0.7)
 	var kind := absi(hash(name_of(here) + "c")) % 3
+	var ck := String(_look.get("col", ["round", "square", "flare"][kind]))
+	var chand := int(_look.get("chand", kind))
 	for k in 9:
 		var z := PLAT_Z0 + 6.0 + k * 8.0
 		for sx in [-2.6, 2.6]:
-			match kind:
-				0:
+			match ck:
+				"round":
 					I._cyl(0.42, 5.2, Vector3(sx, py + 2.6, z), cm, true)
-				1:
+				"square":
 					I._box(Vector3(0.8, 5.2, 0.8), Vector3(sx, py + 2.6, z), cm)
+				"facet":
+					# ko'p qirrali ustun, tepasi yo'g'onlashadi (G'afur G'ulom)
+					var c1: MeshInstance3D = I._cyl(0.4, 4.2, Vector3(sx, py + 2.1, z), cm, true)
+					(c1.mesh as CylinderMesh).radial_segments = 8
+					var c2: MeshInstance3D = I._cyl(0.7, 1.0, Vector3(sx, py + 4.7, z), cm, false, null, 0.4)
+					(c2.mesh as CylinderMesh).radial_segments = 8
 				_:
 					I._cyl(0.36, 5.2, Vector3(sx, py + 2.6, z), cm, true, null, 0.5)
 			I._box(Vector3(1.2, 0.3, 1.2), Vector3(sx, py + 5.1, z), cap, false)
-		# qandillar
+		# qandillar (yashirin chiroqli bekatda: gumbaz ichidan yorug'lik)
+		if chand >= 0 and k % 2 == 0:
+			_chandelier(Vector3(0, py + 4.6, z), lc, chand)
 		if k % 2 == 0:
-			_chandelier(Vector3(0, py + 4.6, z), lc, kind)
 			I._light(Vector3(0, py + 3.8, z), 1.1, 14.0, lc, k == 4)
+	_ceiling(py, pc, pl, wall, acc, lc)
+	_panels(py, pc, acc, col)
+	_line_signs(py, li)
 	# platforma tablosi: keyingi poyezd
 	_board3d = I._sign("Poyezd: 1:00", Vector3(0, py + 4.1, PLAT_Z0 + 2.5), 64, Color(1.0, 0.55, 0.15), PI, false)
 	I._box(Vector3(2.6, 0.6, 0.1), Vector3(0, py + 4.1, PLAT_Z0 + 2.58), I._m(Color(0.04, 0.04, 0.05), 0.5), false)
@@ -204,13 +265,13 @@ func build() -> void:
 	_spots()
 
 ## O'z naqshimiz: devorga mozaika (girih yulduzlari yoki ikat to'lqini, bekat ranglarida).
-func _pattern_mat(st: Array) -> StandardMaterial3D:
+func _pattern_mat(st: Array, force := -1) -> StandardMaterial3D:
 	var n := 128
 	var img := Image.create(n, n, false, Image.FORMAT_RGB8)
 	var a: Color = st[1]
 	var b: Color = st[2]
 	var c: Color = st[5]
-	var kind := absi(hash(String(st[0]))) % 2
+	var kind := force if force >= 0 else absi(hash(String(st[0]))) % 2
 	for y in n:
 		for x in n:
 			var u := float(x) / n * TAU
@@ -325,39 +386,81 @@ func _plat_prompt() -> String:
 			return "E: qaysi bekatga borasiz?"
 		"arrived":
 			return "E: eskalatorda yuqoriga chiqish"
+		"transfer":
+			return "E: o'tish yo'lagi → %s (bepul)" % name_of(_final)
 	return ""
 
 func _plat_e() -> void:
 	if stage == "platform":
 		_choose()
+	elif stage == "transfer":
+		_transfer()
 	elif stage == "arrived":
 		_ride(Vector3(-0.3, -DEPTH + 0.1, ESC_Z1 + 1.2), Vector3(-0.3, 0.1, ESC_Z0 - 0.5), "up")
 
-## Bekat tanlash: eng yaqin bekatlar (shishali ro'yxat).
+## Bekat tanlash: shu tarmoqdan boriladigan bekatlar (liniya bo'yicha, o'tish bepul), rejadagisi birinchi.
 func _choose() -> void:
-	var here_p: Vector2 = main.city.metro[here][1]
 	var idx: Array = []
+	var info := {}
 	for i in main.city.metro.size():
-		if i != here:
-			idx.append(i)
-	idx.sort_custom(func(x, y): return here_p.distance_to(main.city.metro[x][1]) < here_p.distance_to(main.city.metro[y][1]))
+		if i == here:
+			continue
+		var mp := TP.metro_path(name_of(here), name_of(i))
+		if mp.is_empty():
+			continue
+		idx.append(i)
+		info[i] = mp
+	var want := _planned_dest()
+	idx.sort_custom(func(x, y): return (0 if x == want else 1) * 100 + int(info[x]["hops"]) < (0 if y == want else 1) * 100 + int(info[y]["hops"]))
+	var li := line_info(here)
 	var vb: VBoxContainer = main.menus._dialog("Metro · %s" % name_of(here), 600, 520)
-	main.menus._text(vb, "Qaysi bekatga? Poyezd 1 daqiqada keladi.", 16, UI.CYAN)
-	for i in idx.slice(0, 8):
+	main.menus._text(vb, ("%s liniyasi. " % li["name"] if not li.is_empty() else "") + "Qaysi bekatga? Boshqa liniyaga o'tish bepul.", 16, UI.CYAN)
+	if idx.is_empty():
+		main.menus._text(vb, "Bu bekatdan hozircha boshqa bekatga yo'l yo'q.", 15, Color(1, 0.7, 0.5))
+	for i in idx:
 		var di: int = i
-		var km := here_p.distance_to(main.city.metro[di][1]) / 1000.0
-		main.menus._row(vb, "%s  ·  %.1f km" % [name_of(di), km], func():
+		var mp: Dictionary = info[di]
+		var t := "%s  ·  %d bekat" % [name_of(di), int(mp["hops"])]
+		if String(mp["via"]) != "":
+			t += "  ·  o'tish: " + String(mp["via"])
+		if di == want:
+			t = "★ " + t + "  (yo'l rejangiz)"
+		main.menus._row(vb, t, func():
 			main.menus._close()
 			main._capture_mouse()
 			_wait_train(di))
 	main.menus._close_btn(vb)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
+## Transport rejasidagi metro manzili (city.metro indeksi) yoki -1.
+func _planned_dest() -> int:
+	var T = main.transport
+	if T == null or T.plan.is_empty():
+		return -1
+	for l in T.plan["legs"]:
+		if l["kind"] == "metro":
+			return int(l["to_st"])
+	return -1
+
+## Poyezd kutish. O'tishli safarda avval o'tish bekatiga boramiz (_final = asl manzil).
 func _wait_train(di: int) -> void:
+	var mp := TP.metro_path(name_of(here), name_of(di))
+	_final = -1
 	dest = di
+	if not mp.is_empty() and String(mp["via"]) != "":
+		var xf: String = String(mp["via"]).get_slice(" – ", 0)
+		var xi := idx_of(xf)
+		if xi >= 0 and xi != here:
+			dest = xi
+			_final = di
 	stage = "waiting"
 	_t = 0.5 if I.instant else 7.0
 	main.hud.overhear("Diktor", "Hurmatli yo'lovchilar, poyezd yaqinlashmoqda. Sariq chiziqdan o'tmang!", 4.0)
+
+## Bekatlar orasi (bir bekat ~ 5 s, 8..20 s).
+func ride_secs() -> float:
+	var mp := TP.metro_path(name_of(here), name_of(dest))
+	return clampf(6.0 + 5.0 * float(mp.get("hops", 1)), 8.0, 20.0)
 
 func _process(delta: float) -> void:
 	if I == null or I.inside != "metro":
@@ -424,7 +527,7 @@ func _make_train() -> Node3D:
 func _board() -> void:
 	I._fade(func():
 		stage = "ride"
-		_t = 0.6 if I.instant else RIDE_T
+		_t = 0.6 if I.instant else ride_secs()
 		_build_wagon()
 		var f = main.foot
 		f.position = I.origin + Vector3(40.0, -DEPTH + 0.12, 0.5)
@@ -535,7 +638,13 @@ func _end_ride() -> void:
 		var from_p: Vector2 = main.city.metro[here][1]
 		var to_p: Vector2 = main.city.metro[dest][1]
 		main.state.hour = fmod(float(main.state.hour) + from_p.distance_to(to_p) / 1000.0 / 40.0 + 0.05, 24.0)
+		var fin := _final
 		I.rebuild_metro(dest)
+		if fin >= 0:
+			# o'tish bekati: yo'lak orqali boshqa liniyaga (to'lov qayta olinmaydi)
+			I.metro.stage = "transfer"
+			I.metro._final = fin
+			main.hud.overhear("Diktor", "%s bekati. %s bekatiga o'tish." % [I.metro.name_of(I.metro.here), I.metro.name_of(fin)], 4.0)
 		var f = main.foot
 		f.position = I.origin + Vector3(3.6, -DEPTH + 0.12, (PLAT_Z0 + PLAT_Z1) / 2.0)
 		f.facing = PI
@@ -544,7 +653,153 @@ func _end_ride() -> void:
 		main._snap_camera()
 		main.hud.toast("Bekat: %s" % I.metro.name_of(I.metro.here), UI.CYAN))
 
+## O'tish yo'lagi: boshqa liniya platformasiga, poyezd shu yerda asl manzilga kutiladi.
+func _transfer() -> void:
+	var fin := _final
+	var to := -1
+	# o'tish juftligi: shu bekatning ikkinchi nomi (Alisher Navoiy <-> Paxtakor)
+	for xf in TP.METRO_XFER:
+		for k in 2:
+			if TP.norm(xf[k]) == TP.norm(name_of(here)):
+				to = idx_of(xf[1 - k])
+	if to < 0:
+		to = fin
+	stage = "switch"
+	I._fade(func():
+		I.rebuild_metro(to)
+		var M = I.metro
+		var f = main.foot
+		f.position = I.origin + Vector3(-3.6, -DEPTH + 0.12, PLAT_Z0 + 6.0)
+		f.facing = 0.0
+		f.model.rotation.y = f.facing
+		f.reset_physics_interpolation()
+		main._snap_camera()
+		main.hud.toast("O'tdingiz: %s · to'lov qayta olinmadi" % M.name_of(M.here), UI.CYAN)
+		if fin != to:
+			M._wait_train(fin)
+		else:
+			M.stage = "arrived")
+
 func _exit() -> void:
 	var p: Vector2 = main.city.metro[here][1]
 	I.ret_pos = Vector3(p.x + 3.0, 0.3, p.y + 3.0)
 	I.leave()
+
+
+## Shaxmat pol (Paxtakor): katta plitkalar.
+func _checker_mat(a: Color, b: Color) -> StandardMaterial3D:
+	var img := Image.create(64, 64, false, Image.FORMAT_RGB8)
+	for y in 64:
+		for x in 64:
+			img.set_pixel(x, y, a if ((x / 32) + (y / 32)) % 2 == 0 else b)
+	img.generate_mipmaps()
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = ImageTexture.create_from_image(img)
+	m.uv1_triplanar = true
+	m.uv1_scale = Vector3.ONE / 2.4
+	m.roughness = 0.22
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	return m
+
+## Shift bezagi: "domes" sayoz gumbazlar qatori, "hidden" gumbaz ichidan yashirin yorug'lik, "alu" alyumin panellar.
+func _ceiling(py: float, pc: float, pl: float, wall: Color, acc: Color, lc: Color) -> void:
+	var ceil := String(_look.get("ceil", ""))
+	var top := py + 5.25
+	match ceil:
+		"domes", "hidden":
+			var dm: StandardMaterial3D = I._m(wall.lightened(0.12), 0.5)
+			var rim: StandardMaterial3D = I._m(acc, 0.3, 0.7)
+			var glow: StandardMaterial3D = I._m(lc, 0.2, 0.0, "", 1.2, 2.2 if ceil == "hidden" else 0.0)
+			for k in 9:
+				var z := PLAT_Z0 + 6.0 + k * 8.0 + 4.0
+				if z > PLAT_Z1 - 1.0:
+					break
+				for x in ([0.0] if ceil == "hidden" else [-5.6, 0.0, 5.6]):
+					# gumbaz pastdan botiq ko'rinadi: ichi tashqi tomonga qaragan yarim shar
+					var mi := MeshInstance3D.new()
+					var sm := SphereMesh.new()
+					sm.radius = 2.3 if x == 0.0 else 1.6
+					sm.height = sm.radius
+					sm.is_hemisphere = true
+					sm.flip_faces = true
+					sm.radial_segments = 24
+					sm.rings = 6
+					mi.mesh = sm
+					mi.material_override = glow if ceil == "hidden" else dm
+					mi.position = Vector3(x, top - 0.02, z)
+					mi.scale = Vector3(1, 0.32, 1)
+					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					I.room.add_child(mi)
+					var ring := MeshInstance3D.new()
+					var tm := TorusMesh.new()
+					tm.inner_radius = sm.radius - 0.08
+					tm.outer_radius = sm.radius + 0.06
+					tm.rings = 24
+					ring.mesh = tm
+					ring.material_override = rim
+					ring.position = Vector3(x, top - 0.05, z)
+					ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					I.room.add_child(ring)
+		"alu":
+			var al: StandardMaterial3D = I._m(Color(0.78, 0.8, 0.82), 0.3, 0.85)
+			var strip: StandardMaterial3D = I._m(lc, 0.2, 0.0, "", 1.2, 2.0)
+			var z := PLAT_Z0 - 1.0
+			while z < PLAT_Z1 + 1.0:
+				for x in [-6.0, -3.0, 0.0, 3.0, 6.0]:
+					I._box(Vector3(2.7, 0.06, 1.7), Vector3(x, top - 0.1, z), al, false)
+				I._box(Vector3(14.0, 0.04, 0.12), Vector3(0, top - 0.13, z + 0.95), strip, false)
+				z += 2.0
+
+## Devor pannolari (relslar ortida, oltin ramkada): sahna nomi ostida.
+func _panels(py: float, pc: float, acc: Color, col: Color) -> void:
+	var names: Array = _look.get("panels", [])
+	if names.is_empty():
+		return
+	var frame: StandardMaterial3D = I._m(acc, 0.3, 0.75)
+	var inner := _pattern_mat([_style[0] + "p", col.lightened(0.35), col.darkened(0.2), _style[3], _style[4], acc], 0)
+	var k := 0
+	for zz in [pc - 34.0, pc, pc + 34.0]:
+		for sx in [-1.0, 1.0]:
+			var x: float = sx * 10.02
+			I._box(Vector3(0.08, 2.6, 5.2), Vector3(x, py + 3.1, zz), frame, false)
+			I._box(Vector3(0.06, 2.3, 4.9), Vector3(x - sx * 0.03, py + 3.1, zz), inner, false)
+			I._sign(String(names[k % names.size()]), Vector3(x - sx * 0.08, py + 1.6, zz), 46, acc.lightened(0.25), -sx * PI / 2.0, false)
+			k += 1
+
+## Liniya belgilari: platforma boshida yo'nalishlar ("... tomon") va devorda liniya sxemasi.
+func _line_signs(py: float, li: Dictionary) -> void:
+	if li.is_empty():
+		return
+	var sts: Array = li["st"]
+	var slot := TP.metro_slots(name_of(here))
+	var pos := 0
+	for sl in slot:
+		if TP.METRO_LINES[sl[0]] == li:
+			pos = int(sl[1])
+	var lcol: Color = li["col"]
+	var plate: StandardMaterial3D = I._m(Color(0.06, 0.07, 0.09), 0.5)
+	for side in [[1.0, sts[sts.size() - 1]], [-1.0, sts[0]]]:
+		var x: float = side[0] * 3.9
+		I._box(Vector3(2.6, 0.5, 0.06), Vector3(x, py + 3.7, PLAT_Z0 + 1.6), plate, false)
+		var edge := pos == (sts.size() - 1 if side[0] > 0 else 0)
+		I._sign(("%s tomon" % side[1]) if not edge else "Oxirgi bekat", Vector3(x, py + 3.7, PLAT_Z0 + 1.56), 40, lcol.lightened(0.4), PI, false)
+	# sxema: liniyadagi bekatlar, "SIZ SHU YERDA"
+	var names := PackedStringArray()
+	for i in sts.size():
+		names.append(("[ %s ]" % sts[i]) if i == pos else String(sts[i]))
+	I._box(Vector3(0.06, 0.9, 16.0), Vector3(-10.0, py + 5.0 - 0.45, PLAT_Z0 + 8.0), plate, false)
+	I._sign("%s liniyasi:  %s" % [li["name"], "  ·  ".join(names)], Vector3(-9.95, py + 4.6, PLAT_Z0 + 8.0), 26, lcol.lightened(0.45), PI / 2.0, false)
+
+## Mis relyef: paxta ko'saklari va barglar (Paxtakor vestibyuli, o'zimiz chizgan).
+func _cotton_relief(p: Vector3) -> void:
+	var cu: StandardMaterial3D = I._m(Color(0.72, 0.42, 0.24), 0.35, 0.85)
+	var white: StandardMaterial3D = I._m(Color(0.96, 0.95, 0.92), 0.9)
+	I._box(Vector3(9.0, 1.5, 0.1), p, cu, false)
+	for k in 7:
+		var c := p + Vector3(-3.6 + k * 1.2, 0.05 * float(k % 2), -0.1)
+		for j in 5:
+			var a := TAU * j / 5.0
+			I._box(Vector3(0.36, 0.06, 0.04), c + Vector3(cos(a) * 0.28, sin(a) * 0.28, 0.02), cu, false).rotation.z = a
+		for j in 4:
+			var a2 := TAU * j / 4.0 + 0.4
+			I._ball(0.16, c + Vector3(cos(a2) * 0.13, sin(a2) * 0.13, -0.08), white)
