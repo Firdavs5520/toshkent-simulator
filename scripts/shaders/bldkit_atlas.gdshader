@@ -29,12 +29,17 @@ void fragment() {
 	ALBEDO = a;
 	NORMAL_MAP = texture(normal_tex, UV).rgb;
 	NORMAL_MAP_DEPTH = 1.0;
-	AO = orm.r;
+	// Juma namunasi uslubi (Firdavs 12-17 tasdiqladi): soya tomonda osmon yorug'ligi kamroq, ayniqsa yon/pastga va
+	// tepaga qaragan yuzada; devor tagida yerga tegish qorong'iligi. Quyosh tushgan joy deyarli o'zgarmaydi (AO faqat tarqoq yorug'likka).
+	vec3 wn = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+	float down = clamp(0.5 - 0.5 * wn.y, 0.0, 1.0);
+	float contact = mix(0.6, 1.0, smoothstep(0.0, 1.5, wy));
+	AO = orm.r * (0.78 - 0.18 * down) * contact * mix(0.88, 0.72, clamp(wn.y, 0.0, 1.0));
 	AO_LIGHT_AFFECT = 0.3;
 	ROUGHNESS = mix(orm.g, orm.g * 0.35, wet);
 	METALLIC = orm.b;
 	SPECULAR = 0.45;
 	// pastga va yon tomonga qaragan sirtlar yerdan iliq yorug'lik oladi
-	vec3 wn = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
-	EMISSION = a * vec3(1.0, 0.86, 0.66) * bounce * (1.0 - 0.7 * clamp(wn.y, 0.0, 1.0)) * orm.r;
+	float hfall = 0.6 + 0.4 * exp(-max(wy, 0.0) * 0.04);
+	EMISSION = a * vec3(1.0, 0.82, 0.62) * bounce * down * 1.2 * hfall * orm.r;
 }

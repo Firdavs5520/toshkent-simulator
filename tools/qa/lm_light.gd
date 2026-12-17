@@ -47,10 +47,10 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute("/tmp/lml")
 	var hours := OS.get_environment("HOURS") if OS.get_environment("HOURS") != "" else "11"
 	for key in OS.get_environment("LM").split(","):
-		var root := (load("res://assets/bldkit/lm_%s.glb" % key) as PackedScene).instantiate() as Node3D
+		var root: Node3D = _kit_root() if key == "kit" else (load("res://assets/bldkit/lm_%s.glb" % key) as PackedScene).instantiate() as Node3D
 		add_child(root)
 		lm.city = self
-		var aabb := _apply_mats(lm, root, key)
+		var aabb := AABB(Vector3(-60, 0, -10), Vector3(150, 36, 64)) if key == "kit" else _apply_mats(lm, root, key)
 		var R := maxf(aabb.size.x, aabb.size.z)
 		var H := aabb.size.y
 		var c := aabb.get_center()
@@ -95,6 +95,15 @@ func _ready() -> void:
 				for i in 8:
 					var dv := Vector3(0, 0, 1).rotated(Vector3.UP, TAU * i / 8.0)
 					views["ring%d" % i] = [ctr + dv * (R * 0.5 + float(OS.get_environment("RING"))) + Vector3(0, 1.7, 0), ctr + Vector3(0, H * 0.25, 0)]
+			if key == "kit":     # LM=kit : oddiy uylar (panel p5/p9/m9, g'isht b4, mahalla hovlilari), quyosh tomondan va soyadan
+				var sk := sd.rotated(Vector3.UP, 0.6)
+				views = {
+					"p9": [Vector3(0, 0, 6) + sk * 26.0 + Vector3(0, 1.7, 0), Vector3(0, 12, 0)],
+					"m9": [Vector3(-45, 0, 8) + sk * 30.0 + Vector3(0, 1.7, 0), Vector3(-45, 14, 0)],
+					"b4p5": [Vector3(60, 0, 6) + sk * 34.0 + Vector3(0, 1.7, 0), Vector3(60, 6, 0)],
+					"mh": [Vector3(10, 0, 40) + sk * 18.0 + Vector3(0, 1.7, 0), Vector3(10, 2.5, 40)],
+					"shade": [Vector3(0, 0, 6) - sk * 28.0 + Vector3(0, 1.7, 0), Vector3(0, 12, 0)],
+				}
 			for v in views:
 				cam.look_at_from_position(views[v][0], views[v][1])
 				for f in 12:
@@ -145,3 +154,26 @@ func _quality(env: Environment, sun: DirectionalLight3D, q: int) -> void:
 	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW,
 		RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][q])
 
+
+
+## LM=kit: o'yindagi bld_kit bilan bir nechta oddiy uy (yo'lga 10 m, sahna markazi atrofida).
+func _kit_root() -> Node3D:
+	var kit = load("res://scripts/bld_kit.gd").new()
+	kit.load_kits()
+	var b = kit.new_batch()
+	var rd := func(_p: Vector2, _o: Vector2) -> float: return 10.0
+	var rect := func(cx: float, cz: float, L: float, W: float) -> PackedVector2Array:
+		return PackedVector2Array([Vector2(cx - L / 2, cz - W / 2), Vector2(cx + L / 2, cz - W / 2), Vector2(cx + L / 2, cz + W / 2), Vector2(cx - L / 2, cz + W / 2)])
+	for e in [["p9", 0.0, 9, Color(0.86, 0.84, 0.8), 30.0], ["m9", -45.0, 12, Color(0.9, 0.86, 0.78), 22.0], ["p5", 45.0, 5, Color(0.82, 0.8, 0.76), 30.0], ["b4", 80.0, 4, Color(0.72, 0.5, 0.38), 20.0]]:
+		if not kit.dims.has(e[0]):
+			continue
+		var poly: PackedVector2Array = rect.call(e[1], 0.0, e[4], 12.0)
+		b.begin(poly)
+		var hh: Vector2 = kit.add_panel(b, e[0], poly, e[2], 1234 + int(e[1]), e[3], rd)
+		kit.add_roof(b, e[0], [e[1], 0.0, 0.0, e[4], 12.0], hh.y, 77)
+		b.end()
+	for i in 4:
+		kit.put_house(b, [-5.0 + 12.0 * i, 40.0, 0.0, 10.0, 8.0], Vector2(0, 1), i == 2, 500 + i * 17)
+	var n := Node3D.new()
+	kit.emit(b, n, 2000.0)
+	return n

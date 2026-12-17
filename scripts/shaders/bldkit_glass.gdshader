@@ -212,7 +212,8 @@ void fragment() {
 		EMISSION = mix(EMISSION, vec3(0.42, 0.44, 0.47) * (1.0 - night * 0.8), mul);
 		ALBEDO = mix(ALBEDO, vec3(0.5, 0.52, 0.55), mul);
 	}
-	if (solo > 0.5 && sample2 > 0.5) {
+	// oddiy uylar (kind < 0.2) ham: soya tomonda oyna ichi qorong'i, uzoqdan oq/sariq dog' bo'lib yonmaydi
+	if ((solo > 0.5 && sample2 > 0.5) || (solo < 0.5 && kind < 0.2)) {
 		// mashhur binolar: kunduzi ichkari quyosh tushgan tomonda yorug', soya tomonida qorong'i (avval hamma oyna
 		// bir xil "yonib" turardi). Ichki rangning 3/4 qismi ALBEDO ga o'tadi va tashqi soya/quyoshga bo'ysunadi.
 		vec3 ip = (curt ? inner * vec3(0.62, 0.78, 0.82) * (1.0 - fres * 0.7) : inner * (1.0 - fres * 0.6)) * (1.0 - night) * 0.75;
