@@ -78,6 +78,8 @@ func _field(base: ShaderMaterial, mesh: Mesh, s: float, per_m2: float, fade: flo
 func _process(_d: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam:
+		# yer ostida (metro bekati, y<0) o't ko'rinmasin: maska faqat yer usti uchun
+		visible = cam.global_position.y > -1.5
 		for mt in _mats:
 			mt.set_shader_parameter("cam", cam.global_position)
 

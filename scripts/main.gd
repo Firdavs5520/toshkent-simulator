@@ -4773,6 +4773,10 @@ func _metro_test() -> void:
 	_exit_car()
 	await get_tree().create_timer(2.0).timeout
 	var mt: Array = city.metro[0]
+	var want := OS.get_environment("METRO_START")   # masalan "Paxtakor": boshqa bekat rasmlari uchun
+	for m in city.metro:
+		if want != "" and String(m[0]).findn(want) >= 0:
+			mt = m
 	foot.position = Vector3(mt[1].x + 1.0, 0.3, mt[1].y + 1.0)
 	await get_tree().create_timer(0.5).timeout
 	print("METRO prompt: ", transport.prompt(foot.position))
