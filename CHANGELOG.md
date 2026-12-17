@@ -1,5 +1,8 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.84 (2026-12-17)
+- Kanal devoridagi beton tekstura endi cho'zilib ketmaydi.
+
 ## v0.9.83 (2026-12-16)
 - Kanal suvi endi oqadi, quvur og'zida ko'pik bor.
 
