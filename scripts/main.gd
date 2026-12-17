@@ -1318,8 +1318,12 @@ func _set_daylight(n: float) -> void:
 	var bad := 0.0
 	if weather:
 		bad = 0.6 if weather.weather in ["Yomg'ir", "Qor"] else (0.4 if weather.weather == "Tuman" else 0.0)
-	var top := Color(0.13, 0.36, 0.78).lerp(Color(0.5, 0.55, 0.6), bad)
-	var hor := Color(0.7, 0.79, 0.88).lerp(Color(0.7, 0.72, 0.75), bad)
+	# bulutli osmon: yomg'ir/qorda deyarli to'liq kulrang (0.6 da tepasi hali ko'k qolardi)
+	var ov := 0.0
+	if weather:
+		ov = {"Yomg'ir": 0.92, "Momaqaldiroq": 0.97, "Qor": 0.95, "Tuman": 0.75}.get(weather.weather, 0.0)
+	var top := Color(0.13, 0.36, 0.78).lerp(Color(0.5, 0.54, 0.58) if weather == null or weather.weather != "Qor" else Color(0.66, 0.68, 0.71), ov)
+	var hor := Color(0.7, 0.79, 0.88).lerp(Color(0.7, 0.72, 0.75), ov)
 	sky_mat.sky_top_color = top.lerp(Color(0.01, 0.02, 0.07), n)
 	sky_mat.sky_horizon_color = hor.lerp(Color(0.08, 0.1, 0.2), n)
 	# tong pushti, kechqurun oltin (111-band)
@@ -1328,9 +1332,28 @@ func _set_daylight(n: float) -> void:
 	sky_mat.sky_horizon_color = sky_mat.sky_horizon_color.lerp(gc, g * 0.75)
 	sky_mat.sky_top_color = sky_mat.sky_top_color.lerp(Color(0.32, 0.4, 0.7), g * 0.4)
 	sky_mat.ground_horizon_color = sky_mat.sky_horizon_color
-	sky_mat.ground_bottom_color = Color(0.4, 0.38, 0.33).lerp(Color(0.02, 0.02, 0.04), n)
-	sun.light_energy = lerpf(lerpf(2.3, 0.8, bad), 0.22, n)
-	sun.light_color = Color(1.0, 0.93, 0.8).lerp(gc, g * 0.85).lerp(Color(0.55, 0.65, 1.0), n)
+	# ufq ostidagi osmon (baland kameradan binolar orasida ko'rinadi): tuman/yomg'irda jigarrang chiziq bo'lib qolardi
+	sky_mat.ground_bottom_color = Color(0.4, 0.38, 0.33).lerp(sky_mat.sky_horizon_color * 0.85, maxf(ov, 0.5)).lerp(Color(0.02, 0.02, 0.04), n)
+	# 9-qatlam: fasl ranglari (Toshkent: yozda changli issiq tuman, kuzda iliq oltin, qishda past oqish quyosh)
+	var se: String = weather.season_name() if weather else "Yoz"
+	var snowc: float = weather.snow_cover if weather else 0.0
+	var sun_e := 2.3
+	var sun_c := Color(1.0, 0.93, 0.8)
+	match se:
+		"Yoz":
+			sky_mat.sky_horizon_color = sky_mat.sky_horizon_color.lerp(Color(0.84, 0.82, 0.74), 0.35 * (1.0 - n) * (1.0 - bad))
+			sun_c = Color(1.0, 0.91, 0.74)
+			sun_e = 2.45
+		"Kuz":
+			sun_c = Color(1.0, 0.86, 0.66)
+			sun_e = 2.15
+		"Qish":
+			sky_mat.sky_top_color = sky_mat.sky_top_color.lerp(Color(0.42, 0.55, 0.72), 0.35 * (1.0 - n))
+			sun_c = Color(0.96, 0.95, 0.98)
+			sun_e = 1.85
+	sky_mat.ground_horizon_color = sky_mat.sky_horizon_color
+	sun.light_energy = lerpf(lerpf(sun_e, 0.8, bad), 0.22, n)
+	sun.light_color = sun_c.lerp(gc, g * 0.85).lerp(Color(0.55, 0.65, 1.0), n)
 	env.ambient_light_color = Color(0.55, 0.65, 0.8).lerp(Color(0.22, 0.27, 0.42), n)
 	# kunduzi kamroq tarqoq yorug'lik: soyalar va qiyaliklar o'qilsin (0.75 da hammasi tekis kulrang edi)
 	env.ambient_light_energy = lerpf(0.6, 1.3, n)
@@ -1345,8 +1368,13 @@ func _set_daylight(n: float) -> void:
 	env.fog_light_color = Color(0.64, 0.73, 0.86).lerp(gc, g * 0.5).lerp(Color(0.04, 0.06, 0.13), n)
 	# ochiq kunda havo tiniq (Toshkent qishda ham 3-5 km ko'rinadi): 0.0015 da 500 m da yarmi oqarib ketardi
 	env.fog_density = 0.0007 + (0.012 if bad == 0.4 else bad * 0.004)
+	if se == "Yoz" and bad == 0.0:
+		env.fog_density += 0.0005 * (1.0 - n)          # yozgi chang-tuman (ufq oqaradi)
+		env.fog_light_color = env.fog_light_color.lerp(Color(0.86, 0.82, 0.72), 0.4 * (1.0 - n))
 	if interiors != null and interiors.inside != "":
 		env.fog_density = 0.0
+	else:
+		env.ambient_light_energy += 0.25 * snowc * (1.0 - n)   # qor yorug'likni qaytaradi
 	env.glow_intensity = lerpf(0.3, 0.7, n)
 	if car:
 		car.head_light.light_energy = n * 8.0
@@ -1360,7 +1388,7 @@ func _update_env(force := false) -> void:
 	if force or absf(n - nt) > 0.004 or true:
 		_set_daylight(n)
 		city.set_night(n)
-	sun.rotation_degrees = Vector3(weather.sun_angle(state.hour), 35.0 + (state.hour - 12.0) * 8.0, 0)
+	sun.rotation_degrees = Vector3(weather.sun_angle(state.hour), weather.sun_yaw(state.hour), 0)
 
 # ---------- manzil belgisi ----------
 

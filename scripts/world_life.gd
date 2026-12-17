@@ -56,7 +56,8 @@ static func season_of(day: int) -> String:
 func _update_season() -> void:
 	var s := season()
 	var tint: Color = {"Bahor": Color(1.08, 1.0, 1.02), "Yoz": Color(1, 1, 1), "Kuz": Color(1.55, 0.95, 0.35), "Qish": Color(0.75, 0.72, 0.65)}[s]
-	main.city.set_season(tint)
+	if main.city.has_method("set_season"):     # osm_city da yo'q (eski test shahri uchun)
+		main.city.set_season(tint)
 	if main.peds != null and main.peds.has_method("reseason") and Humanoid.season != s:
 		main.peds.reseason(s)
 	if main.city.has_method("set_ariq_season"):
