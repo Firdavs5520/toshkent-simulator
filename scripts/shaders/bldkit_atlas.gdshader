@@ -37,4 +37,12 @@ void fragment() {
 	// pastga va yon tomonga qaragan sirtlar yerdan iliq yorug'lik oladi
 	vec3 wn = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 	EMISSION = a * vec3(1.0, 0.86, 0.66) * bounce * (1.0 - 0.7 * clamp(wn.y, 0.0, 1.0)) * orm.r;
+#ifdef SEASON
+	// fasl (bld_kit.gd SeasonGLSL.inject bilan yoqiladi): tom va tokchalarda qor, yomg'irda qoraroq
+	vec3 wpos = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float sn = snow_amt(min(normalize(wn).y * 1.15, 1.0), wpos.xz);   // 30° li tomlar ham to'liq oqarsin
+	ALBEDO = mix(ALBEDO * (1.0 - 0.25 * wetness), snow_col(ALBEDO, wpos.xz), sn);
+	ROUGHNESS = mix(ROUGHNESS, 0.65, sn);
+	EMISSION *= 1.0 - sn;
+#endif
 }

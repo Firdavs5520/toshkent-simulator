@@ -6,6 +6,7 @@ extends RefCounted
 ## chiziladi, uzoqda esa oddiy prizma devor (osm_city oyna teksturasi) qoladi.
 ## Fon oqimida ishlaydi: add_building() faqat ma'lumot yig'adi, emit() tugunlarni yaratadi (sahnaga qo'shmaydi).
 
+const SeasonGLSL = preload("res://scripts/season_glsl.gd")
 const NEAR := 230.0           # modullar shu masofagacha ko'rinadi, undan nari prizma
 const SMALL := 110.0          # konditsioner, antenna, quvur
 const LO_D := 90.0            # shu masofadan nari modullarning yengil (_lo) varianti
@@ -28,7 +29,9 @@ func load_kits() -> void:
 	if alb == null:
 		return
 	atlas_mat = ShaderMaterial.new()
-	atlas_mat.shader = load("res://scripts/shaders/bldkit_atlas.gdshader")
+	var ash := Shader.new()
+	ash.code = SeasonGLSL.inject((load("res://scripts/shaders/bldkit_atlas.gdshader") as Shader).code)
+	atlas_mat.shader = ash
 	atlas_mat.set_shader_parameter("albedo_tex", alb)
 	atlas_mat.set_shader_parameter("normal_tex", load("res://assets/bldkit/atlas_normal.png"))
 	atlas_mat.set_shader_parameter("orm_tex", load("res://assets/bldkit/atlas_orm.png"))
@@ -38,6 +41,7 @@ func load_kits() -> void:
 	roof_mat.normal_texture = load("res://assets/bldkit/roof_normal.png")
 	roof_mat.roughness = 0.93
 	roof_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	roof_mat.next_pass = SeasonGLSL.snow_overlay()
 	sign_mat = ShaderMaterial.new()
 	sign_mat.shader = load("res://scripts/shaders/bldkit_sign.gdshader")
 	sign_mat.set_shader_parameter("sign_tex", load("res://assets/bldkit/signs.png"))
@@ -674,9 +678,11 @@ func emit(batch: Batch, node: Node3D, far_end: float) -> void:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_custom_data = true
+		mm.use_colors = true     # GL compat: rangsiz MultiMesh da shader COLOR = 0 bo'ladi (atlas uylari qop-qora chiqardi)
 		mm.mesh = mesh
 		mm.instance_count = xs.size()
 		for i in xs.size():
+			mm.set_instance_color(i, Color.WHITE)
 			mm.set_instance_transform(i, xs[i])
 			mm.set_instance_custom_data(i, cs[i])
 		var mmi := MultiMeshInstance3D.new()
