@@ -1,5 +1,8 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.103 (2026-12-17)
+- Oddiy uylarga ham Juma masjididagi yorug'lik uslubi: chuqur soyalar, kunduzi qorong'iroq derazalar.
+
 ## v0.9.102 (2026-12-17)
 - Qishda tomlarda ham qor yotadi.
 - Yomg'irda yerga tushgan tomchilar sachraydi.
