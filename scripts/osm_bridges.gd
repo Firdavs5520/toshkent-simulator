@@ -14,6 +14,15 @@ const CityT = preload("res://scripts/osm_city.gd")
 const URDA := Vector2(1040, 976)
 const STONE := Color(0.62, 0.48, 0.43)
 const GRANITE := Color(0.27, 0.11, 0.09)
+## Navro'z bog'idagi vantli piyoda ko'prigi (2019, O'zbekistondagi birinchi): Anhor ustida, oq A-pilon (tepasida ingichka
+## shpil, o'rtasida to'sin), yelpig'ich arqonlar, oq plita yumaloq ustunlarda, ikki uchi qirg'oq bo'ylab tushadigan
+## burilgan rampalar ("cheksizlik" shakli). Joyi: 41.32484 N, 69.26973 E (pilon g'arbiy qirg'oqda). Rasmlar: alamy
+## "Anhor park bridge", cntnm.ru loyiha sahifasi (faqat ko'rish uchun).
+const VANT_K := Vector2(826.8, 1523.6)       # kanal o'qidagi nuqta
+const VANT_A := Vector2(0.239, -0.971)       # kanal yo'nalishi shu yerda
+const WHITE := Color(0.9, 0.9, 0.87)
+const PAVE := Color(0.56, 0.55, 0.52)
+const STEEL := Color(0.66, 0.68, 0.69)
 
 var stats := {}
 var city
@@ -65,6 +74,7 @@ func build(c) -> void:
 		_stone_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_add(_stone.commit(), _stone_mat, "BridgeStone")
 	_add(_plate.commit(), city.area_mats.get("parking", city.canal_cope_mat), "BridgePlate")
+	_vant()
 	stats = {"bridges": placed.size(), "kinds": kinds, "ms": Time.get_ticks_msec() - t0}
 	print("ko'priklar: ", stats)
 
@@ -441,3 +451,167 @@ func _orn() -> StandardMaterial3D:
 	_orn_mat.roughness = 0.55
 	_orn_mat.metallic = 0.2
 	return _orn_mat
+
+
+# ------------------------------------------------------------------ vantli piyoda ko'prigi
+
+func _vant() -> void:
+	var a := VANT_A.normalized()
+	var n := Vector2(a.y, -a.x)
+	if n.x < 0.0:
+		n = -n                                       # +x (g'arb, SHX tomoni)
+	var s := (n * cos(deg_to_rad(25.0)) + a * sin(deg_to_rad(25.0))).normalized()
+	var K := VANT_K
+	var HD := 5.6                                    # plita balandligi (yer sathidan)
+	var conc := CityT._Mesh.new()
+	var steel := CityT._Mesh.new()
+	var base := Terrain.h(K.x, K.y) if Terrain.on else 0.0
+	conc.fixed_h = base
+	steel.fixed_h = base
+	# yo'l chizig'i: sharqiy rampa -> burilish -> asosiy oraliq -> burilish -> g'arbiy rampa
+	var west := _vant_branch(K + s * 18.0, s, -a, HD)
+	var east := _vant_branch(K - s * 18.0, -s, a, HD)
+	var line: Array = []
+	for i in range(east.size() - 1, -1, -1):
+		line.append(east[i])
+	var st := 12
+	for i in range(1, st):
+		var t := float(i) / st
+		line.append([K - s * 18.0 + s * 36.0 * t, HD + 0.35 * sin(PI * t)])
+	line.append_array(west)
+	# plita, panjara, ustunlar: har nuqtada o'rtacha yo'nalish bo'yicha chetlar (burilishda tishlar bo'lmasin)
+	var W: Array = []
+	for i in line.size():
+		var pa: Vector2 = line[maxi(i - 1, 0)][0]
+		var pb: Vector2 = line[mini(i + 1, line.size() - 1)][0]
+		var d := (pb - pa).normalized()
+		W.append(Vector2(-d.y, d.x))
+	var piers := 0.0
+	for i in line.size() - 1:
+		var p0: Vector2 = line[i][0]
+		var p1: Vector2 = line[i + 1][0]
+		var y0: float = line[i][1]
+		var y1: float = line[i + 1][1]
+		var w0: Vector2 = W[i]
+		var w1: Vector2 = W[i + 1]
+		_slab(conc, p0, p1, w0, w1, y0, y1, 2.1, 0.45)
+		for sd in [-1.0, 1.0]:
+			var q0: Vector2 = p0 + w0 * sd * 1.98
+			var q1: Vector2 = p1 + w1 * sd * 1.98
+			for h in [0.32, 0.58, 0.84]:
+				_beam(steel, Vector3(q0.x, y0 + h, q0.y), Vector3(q1.x, y1 + h, q1.y), 0.025, STEEL)
+			_beam(steel, Vector3(q0.x, y0 + 1.1, q0.y), Vector3(q1.x, y1 + 1.1, q1.y), 0.05, WHITE)
+			_beam(steel, Vector3(q0.x, y0, q0.y), Vector3(q0.x, y0 + 1.1, q0.y), 0.035, STEEL)
+		piers += p0.distance_to(p1)
+		if piers > 9.0 and y0 > 1.4 and absf((p0 - K).dot(n)) > 10.0:
+			piers = 0.0
+			_column(conc, p0, 0.38, -0.6, y0 - 0.45)
+	# A-pilon g'arbiy qirg'oqda, plita oyoqlari orasidan o'tadi
+	var P := K + s * 11.0
+	var w := Vector2(-s.y, s.x)
+	var top := Vector3(P.x, 29.0, P.y)
+	var feet := [Vector3(P.x + w.x * 5.2, -0.4, P.y + w.y * 5.2), Vector3(P.x - w.x * 5.2, -0.4, P.y - w.y * 5.2)]
+	for f: Vector3 in feet:
+		_beam(conc, f, top, 0.55, WHITE, s)
+		_box_c(conc, Vector2(f.x, f.z) - s * 1.2, Vector2(f.x, f.z) + s * 1.2, 2.2, -0.4, 0.35, Color(0.7, 0.7, 0.68))
+	var cb := 18.5 / 29.4
+	_beam(conc, feet[0].lerp(top, cb), feet[1].lerp(top, cb), 0.45, WHITE, s)
+	_beam(conc, top - Vector3(0, 1.2, 0), top + Vector3(0, 1.4, 0), 0.7, WHITE, s)
+	_beam(steel, top, top + Vector3(0, 7.5, 0), 0.09, WHITE)
+	# yelpig'ich arqonlar: pilon tepasidan plitaning ikki chetiga
+	var cables := 0
+	var acc := 0.0
+	for i in line.size() - 1:
+		var p0: Vector2 = line[i][0]
+		var p1: Vector2 = line[i + 1][0]
+		acc += p0.distance_to(p1)
+		var r := p0.distance_to(P)
+		if acc < 2.6 or r < 4.5 or r > 33.0:
+			continue
+		acc = 0.0
+		var d := (p1 - p0).normalized()
+		var dw := Vector2(-d.y, d.x)
+		var k := clampf(r / 33.0, 0.0, 1.0)
+		for j in 2:
+			var e: Vector2 = p0 + dw * (1.9 if dw.dot(w) * (1.0 if j == 0 else -1.0) > 0.0 else -1.9)
+			var hy := lerpf(26.0, 21.0, 1.0 - k) / 29.4
+			var at: Vector3 = Vector3(feet[j].x, feet[j].y, feet[j].z).lerp(top, hy)
+			_beam(steel, at, Vector3(e.x, float(line[i][1]) + 0.1, e.y), 0.03, STEEL.lightened(0.15))
+			cables += 1
+	_add(conc.commit(), _stone_m(), "VantConcrete")
+	_add(steel.commit(), _metal(), "VantSteel")
+	stats["vant"] = {"cables": cables, "len": line.size()}
+
+
+## Plita uchidan: radius 9 m burilish (start yo'nalishidan maqsad yo'nalishgacha), keyin 52 m qiya rampa yerga.
+func _vant_branch(p: Vector2, h0: Vector2, h1: Vector2, HD: float) -> Array:
+	var out: Array = [[p, HD]]
+	var R := 9.0
+	var sg := signf(h0.cross(h1))
+	var ang := 0.0
+	var tot := absf(h0.angle_to(h1))
+	var hd := h0
+	while ang < tot:
+		var da := minf(1.5 / R, tot - ang)
+		hd = hd.rotated(da * sg)
+		p += hd * R * da
+		ang += da
+		out.append([p, HD])
+	for i in range(1, 14):
+		var t := float(i) / 13.0
+		out.append([p + h1 * 52.0 * t, lerpf(HD, 0.12, t)])
+	return out
+
+
+## Qiya plita p0->p1 (yarim eni hw, qalinligi th): ust yuzi tosh-plitka rangida, yon va osti oq beton.
+func _slab(m, p0: Vector2, p1: Vector2, w0: Vector2, w1: Vector2, y0: float, y1: float, hw: float, th: float) -> void:
+	var w := (w0 + w1).normalized()
+	var A := [p0 + w0 * hw, p1 + w1 * hw, p1 - w1 * hw, p0 - w0 * hw]
+	var top := [Vector3(A[0].x, y0, A[0].y), Vector3(A[1].x, y1, A[1].y), Vector3(A[2].x, y1, A[2].y), Vector3(A[3].x, y0, A[3].y)]
+	var bot := []
+	for v: Vector3 in top:
+		bot.append(v - Vector3(0, th, 0))
+	_q3(m, top[0], top[1], top[2], top[3], Vector3.UP, PAVE)
+	_q3(m, bot[0], bot[3], bot[2], bot[1], Vector3.DOWN, WHITE * 0.8)
+	_q3(m, bot[0], bot[1], top[1], top[0], Vector3(w.x, 0, w.y).normalized(), WHITE)
+	_q3(m, bot[3], top[3], top[2], bot[2], -Vector3(w.x, 0, w.y).normalized(), WHITE)
+
+
+func _q3(m, a: Vector3, b: Vector3, c: Vector3, d: Vector3, nr: Vector3, col: Color) -> void:
+	for v in [a, b, c, a, c, d]:
+		m._push(v, nr, Vector2(v.x + v.z, v.y), col)
+
+
+## A dan B gacha to'rt qirrali to'sin (yarim qalinlik r); side berilsa kesim shu yo'nalishda 2x keng (yassi pilon).
+func _beam(m, A: Vector3, B: Vector3, r: float, col: Color, side := Vector2.ZERO) -> void:
+	var ax := (B - A).normalized()
+	var u := Vector3(side.x, 0, side.y).normalized() if side != Vector2.ZERO else ax.cross(Vector3.UP if absf(ax.y) < 0.95 else Vector3.RIGHT).normalized()
+	u = (u - ax * u.dot(ax)).normalized()
+	var v := ax.cross(u).normalized()
+	var ru := r * (2.0 if side != Vector2.ZERO else 1.0)
+	var c := [u * ru + v * r, -u * ru + v * r, -u * ru - v * r, u * ru - v * r]
+	for i in 4:
+		var c0: Vector3 = c[i]
+		var c1: Vector3 = c[(i + 1) % 4]
+		var nr := (c0 + c1).normalized()
+		_q3(m, A + c0, B + c0, B + c1, A + c1, nr, col)
+
+
+## Oq yumaloq ustun (12 qirra).
+func _column(m, p: Vector2, r: float, y0: float, y1: float) -> void:
+	for i in 12:
+		var a0 := TAU * i / 12.0
+		var a1 := TAU * (i + 1) / 12.0
+		var e0 := Vector3(cos(a0), 0, sin(a0))
+		var e1 := Vector3(cos(a1), 0, sin(a1))
+		var b := Vector3(p.x, 0, p.y)
+		_q3(m, b + e0 * r + Vector3(0, y0, 0), b + e1 * r + Vector3(0, y0, 0), b + e1 * r + Vector3(0, y1, 0), b + e0 * r + Vector3(0, y1, 0), (e0 + e1).normalized(), WHITE)
+
+
+func _stone_m() -> StandardMaterial3D:
+	if _stone_mat == null:
+		_stone_mat = StandardMaterial3D.new()
+		_stone_mat.vertex_color_use_as_albedo = true
+		_stone_mat.roughness = 0.82
+		_stone_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return _stone_mat
