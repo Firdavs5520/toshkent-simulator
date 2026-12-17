@@ -7,6 +7,9 @@ const CarFactory = preload("res://scripts/car_factory.gd")
 const UI = preload("res://scripts/ui_kit.gd")
 const Sound = preload("res://scripts/sound.gd")
 const Humanoid = preload("res://scripts/humanoid.gd")
+const TP = preload("res://scripts/transit_plan.gd")
+const BusSeq = preload("res://scripts/bus_seq.gd")
+const TaxiRide = preload("res://scripts/taxi_ride.gd")
 
 const BUS_FARE := 2000
 const METRO_FARE := 2000
@@ -27,9 +30,23 @@ var _rb_stop_req := false # "To'xtash" tugmasi bosilgan
 var _rb_wait := 0.0       # bekatda kutish vaqti (jadval kafolati uchun)
 var _rb_wait_p := Vector2.INF
 var _fade: ColorRect
+# yo'l rejasi (transit_plan.gd): mashinasiz odam uchun manzilgacha piyoda + avtobus/metro yo'riqnomasi
+var plan := {}            # TP.plan natijasi (joriy joydan), bo'sh = reja yo'q
+var _plan_t := 0.0
+var _plan_to = null       # reja tuzilgan manzil
+var _plan_req := Vector2.INF   # avtobus chaqirilgan bekat (bir marta)
+var bseq: Node              # avtobusga chiqish/tushish sahnasi
+var taxi: Node              # taksi safari (taxi_ride.gd)
+var _ride_bus: Node3D = null
 
 func setup(m) -> void:
 	main = m
+	bseq = BusSeq.new()
+	bseq.main = m
+	add_child(bseq)
+	taxi = TaxiRide.new()
+	taxi.main = m
+	add_child(taxi)
 	for mt in main.city.metro:
 		var p: Vector2 = mt[1] + Vector2(-4.5, 3.0)
 		racks.append(p)
@@ -129,6 +146,14 @@ func _on_bus_alighted(_sp: Vector2, nm: String) -> void:
 	var st = main.state
 	if _rb_pay > 0:
 		_pay_bus(false)   # to'lamagan bo'lsa tushishda haydovchiga naqd beradi
+	# turib, eshikka borib, trotuarga tushadi (avtobus shu vaqt eshigini ochiq tutadi)
+	if is_instance_valid(_ride_bus):
+		var b: Node3D = _ride_bus
+		var dur: float = bseq.alight(b, main.foot.global_position, func(): _plan_t = 0.0)
+		var bd: Dictionary = _buses()._dict(b)
+		if not bd.is_empty():
+			bd["t"] = maxf(float(bd["t"]), dur + 1.6)
+	_ride_bus = null
 	_rb_stop_req = false
 	st.stats["bus"] = int(st.stats.get("bus", 0)) + 1
 	main.hud.toast("%s bekatida tushdingiz" % nm if nm != "" else "Bekatda tushdingiz", UI.CYAN)
@@ -178,7 +203,8 @@ func _bus_schedule(delta: float) -> void:
 	_rb_wait += delta
 	if _rb_wait >= 25.0:
 		_rb_wait = -60.0   # keyingi kafolat bir daqiqadan keyin
-		bs.request_bus(_rb_wait_p, "")
+		var bl := plan_bus_leg()
+		bs.request_bus(_rb_wait_p, String(bl["ref"]) if not bl.is_empty() and (bl["from"] as Vector2).distance_to(_rb_wait_p) < 40.0 else "")
 
 ## "5 avtobus: Feruza mavzesi => Chorsu" -> "Feruza mavzesi – Chorsu"
 func _rname(rt: Dictionary) -> String:
@@ -224,10 +250,117 @@ func _bus_passengers() -> void:
 			Humanoid.play(m, "O_Tutqich" if Humanoid.has_anim(m, "O_Tutqich") else "Idle")
 
 func _dest():
+	var bl := plan_bus_leg()
+	if not bl.is_empty():
+		return bl["to"]     # rejadagi tushish bekati
 	var w = main.waypoint
 	if w == null and main.target is Vector2:
 		w = main.target
 	return w
+
+## Manzil (missiya yoki belgi): GPS ning o'zi (main.target yo'riqnoma bekatiga almashtirilgan bo'lishi mumkin).
+func _final_target():
+	if main.job_target != null:
+		return main.job_target
+	return main.waypoint
+
+## Rejadagi birinchi avtobus bo'lagi (yoki {}).
+func plan_bus_leg() -> Dictionary:
+	if plan.is_empty():
+		return {}
+	for l in plan["legs"]:
+		if l["kind"] == "bus":
+			return l
+	return {}
+
+## Rejani har 2 s yangilaydi (joriy joydan): bekatga yetsa avtobus kutiladi, tushgandan keyin qolgan yo'l.
+## Oldingi tanlov (shu avtobus/metro) hali deyarli eng yaxshi bo'lsa saqlanadi: reja sakrab turmasin.
+func _plan_update(delta: float) -> void:
+	_plan_t -= delta
+	if _plan_t > 0.0:
+		return
+	_plan_t = 2.0
+	var to = _final_target()
+	var bs = _buses()
+	var inside: bool = main.interiors != null and main.interiors.inside != ""
+	if to == null or main.mode != "foot" or not main.real_map or inside or renting or taxi.busy():
+		if to == null or main.mode != "foot":
+			_set_plan({})
+		return
+	if bs != null and bs.riding != null:
+		return            # avtobus ichida: reja tushgandan keyin yangilanadi
+	var pp: Vector3 = main.player_pos()
+	var from := Vector2(pp.x, pp.z)
+	var lines: Array = bs.lines if bs != null else []
+	var opts: Array = TP.options(from, to, lines, main.city.metro)
+	var best: Dictionary = opts[0] if not opts.is_empty() else {}
+	if not plan.is_empty() and _plan_to == to:
+		var key := _plan_key(plan)
+		for o in opts:
+			if _plan_key(o) == key and float(o["secs"]) <= float(best["secs"]) * 1.15 + 10.0:
+				best = o
+				break
+	_plan_to = to
+	if best.is_empty() or best["kind"] in ["walk", "taxi"]:
+		_set_plan({})
+		return
+	_set_plan(best)
+	# rejadagi bekatda turibmiz: shu yo'nalish avtobusi albatta keladi (bir marta chaqiriladi)
+	var bl := plan_bus_leg()
+	if not bl.is_empty() and bs != null and from.distance_to(bl["from"]) < 22.0 and _plan_req.distance_to(bl["from"]) > 1.0:
+		_plan_req = bl["from"]
+		bs.request_bus(bl["from"], String(bl["ref"]))
+
+static func _plan_key(o: Dictionary) -> String:
+	var k := String(o.get("kind", ""))
+	for l in o.get("legs", []):
+		if l["kind"] == "bus":
+			k += "|" + String(l["ref"]) + "@" + String(l["alight_name"])
+		elif l["kind"] == "metro":
+			k += "|" + String(l["board_name"]) + ">" + String(l["alight_name"])
+	return k
+
+func _set_plan(p: Dictionary) -> void:
+	var old: String = _plan_key(plan) if not plan.is_empty() else ""
+	plan = p
+	var g = guide_point()
+	if main.transit_guide != g:
+		main.transit_guide = g
+		main._route_t = 0.0
+	if not p.is_empty() and _plan_key(p) != old:
+		main.hud.toast("Yo'l: " + TP.summary(p) + "  ·  ~" + TP.mins(float(p["secs"])), UI.CYAN)
+	elif p.is_empty():
+		_plan_req = Vector2.INF
+
+## GPS shu nuqtaga olib boradi: rejadagi bekat/metro kirish joyi (piyoda bo'lak tugaguncha), aks holda null.
+func guide_point():
+	if plan.is_empty():
+		return null
+	var l0: Dictionary = plan["legs"][0]
+	if l0["kind"] == "walk" and float(l0["secs"]) > 8.0:
+		return l0["to"]
+	return null
+
+## Tepadagi qator matni (hud.top_info).
+func plan_line() -> Array:
+	if taxi.top_line() != "":
+		return ["route", taxi.top_line()]
+	if plan.is_empty():
+		return []
+	var l0: Dictionary = plan["legs"][0]
+	var nx: Dictionary = plan["legs"][1] if plan["legs"].size() > 1 else {}
+	if l0["kind"] == "walk" and float(l0["secs"]) > 8.0 and not nx.is_empty():
+		if nx["kind"] == "bus":
+			return ["route", "%s bekatiga piyoda %s  ·  keyin №%s avtobus" % [nx["board_name"], TP.mins(float(l0["secs"])), nx["ref"]]]
+		if nx["kind"] == "metro":
+			return ["metro", "\"%s\" metrosiga piyoda %s  ·  keyin %s gacha" % [nx["board_name"], TP.mins(float(l0["secs"])), nx["alight_name"]]]
+	var bl := plan_bus_leg()
+	if not bl.is_empty() and l0["kind"] != "metro":
+		return ["route", "№%s avtobusni kuting  ·  %s bekatida tushasiz (%d bekat)" % [bl["ref"], bl["alight_name"], int(bl["stops"])]]
+	if l0["kind"] == "metro" or (nx.get("kind", "") == "metro"):
+		var ml: Dictionary = l0 if l0["kind"] == "metro" else nx
+		return ["metro", "Metroga tushing  ·  %s gacha%s" % [ml["alight_name"], ("  ·  o'tish: " + String(ml["via"])) if String(ml["via"]) != "" else ""]]
+	return []
 
 ## Eshigi ochiq turgan va o'yinchi eshik oldida (3 m) bo'lgan avtobus.
 func _bus_at_door(p: Vector3):
@@ -243,6 +376,10 @@ func _bus_at_door(p: Vector3):
 func prompt(p: Vector3) -> String:
 	if main.mode != "foot":
 		return ""
+	if bseq.busy():
+		return "E: tezlatish"
+	if taxi.prompt() != "":
+		return taxi.prompt()
 	var bs = _buses()
 	if bs != null:
 		if bs.riding != null:
@@ -276,6 +413,12 @@ func interact() -> bool:
 	if main.mode != "foot":
 		return false
 	var p: Vector3 = main.player_pos()
+	if bseq.busy():
+		bseq.skip()
+		return true
+	if taxi.state in ["come", "ride"]:
+		taxi.skip()
+		return true
 	if _bus != null and _bus_t >= 0.0:
 		_board_bus()
 		return true
@@ -302,8 +445,16 @@ func interact() -> bool:
 		if db != null:
 			if bs.board_player(db):
 				_rb_stop_req = false
+				_ride_bus = db
 				var rt: Dictionary = bs.route_of(db)
-				main.hud.toast("№%s  ·  %s. Ichkarida yo'l kirani to'lang" % [String(rt.get("ref", "")), _rname(rt)], UI.CYAN)
+				main.hud.toast("№%s  ·  %s" % [String(rt.get("ref", "")), _rname(rt)], UI.CYAN)
+				# eshikdan kirib, validatorga karta tekkizadi va o'tiradi (to'lov validatorda)
+				var dur: float = bseq.board(db, func():
+					if _rb_pay > 0:
+						Sound.ui("ui_click")
+						_pay_bus(true), func(): pass)
+				var bd: Dictionary = bs._dict(db)
+				bd["t"] = maxf(float(bd["t"]), dur + 1.2)
 			return true
 		if not bs.stops_near(Vector2(p.x, p.z), 18.0).is_empty() and not near_rack(p) and near_metro(p) == "":
 			return true   # bekatda E hech narsa chaqirmaydi: avtobus jadval bo'yicha keladi
@@ -513,6 +664,7 @@ func _sl_process(delta: float) -> void:
 				else:
 					main.state.add_money(-per, "Ijara: daqiqa")
 	_rb_connect()
+	_plan_update(delta)
 	_bus_schedule(delta)
 	_bus_passengers()
 	if _bus_t >= 0.0:

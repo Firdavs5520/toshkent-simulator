@@ -1421,8 +1421,16 @@ func _taxi_go(s: Dictionary, dst: Array, price: int, km: float) -> void:
 		main.hud.overhear("Taksichi", "Pulingiz yetmaydi-ku, uka...")
 		s["busy"] = false
 		return
-	st.add_money(-price, "Taksi (bekatdan)")
 	st.stats["taxi"] = int(st.stats.get("taxi", 0)) + 1
 	var to: Vector2 = dst[0]
-	main.transport._travel(Vector3(to.x, 0.3, to.y), km / 28.0 + 0.05, "Taksi manzilga yetkazdi")
+	# haqiqiy safar: shu taksiga o'tirib, yo'l bo'ylab boriladi (to'lov manzilda)
+	var body: Node3D = null
+	for c in (s["node"] as Node3D).get_children():
+		if c is AnimatableBody3D:
+			body = c
+	if body != null and main.transport.taxi.ride_from(body, CarFactory.SPECS[0], to, price, String(dst[1])):
+		(s["driver"] as Node3D).visible = false
+	else:
+		st.add_money(-price, "Taksi (bekatdan)")
+		main.transport._travel(Vector3(to.x, 0.3, to.y), km / 28.0 + 0.05, "Taksi manzilga yetkazdi")
 	s["done"] = true

@@ -129,6 +129,7 @@ var cam_yaw := 0.0
 var cam_pitch := -0.25
 var route := PackedVector2Array()
 var target = null          # Vector2 yoki null (xaritada ko'rsatiladigan manzil)
+var transit_guide = null   # Vector2 yoki null: GPS avval shu bekat/metroga olib boradi (transport.gd yo'l rejasi)
 var target_color := Color(0.2, 0.9, 0.4)
 var target_name := ""
 var job_target = null
@@ -625,6 +626,14 @@ func _boot() -> void:
 		var rd: Node = load("res://tools/osm/road_diff.gd").new()
 		add_child(rd)
 		rd.run(self)
+	elif "--taxitest" in args:
+		var tx: Node = load("res://tools/transit/taxi_test.gd").new()
+		add_child(tx)
+		tx.run(self)
+	elif "--transittest" in args:
+		var tp: Node = load("res://tools/transit/transit_test.gd").new()
+		add_child(tp)
+		tp.run(self)
 	elif "--maptour" in args:
 		var mt: Node = load("res://tools/osm/map_tour.gd").new()
 		add_child(mt)
@@ -2408,7 +2417,7 @@ func _sl_physics_process(delta: float) -> void:
 		car.idle(delta)
 		return
 	var inp := _inp()
-	if seq.busy():
+	if seq.busy() or (transport != null and transport.bseq != null and (transport.bseq.busy() or transport.taxi.cam_active())):
 		car.idle(delta)
 		return
 	if mode == "car":
@@ -2526,14 +2535,15 @@ func _route_update(p2: Vector2) -> void:
 	if _route_task >= 0 and WorkerThreadPool.is_task_completed(_route_task):
 		WorkerThreadPool.wait_for_task_completion(_route_task)
 		_route_task = -1
-		if _route_to == target:
+		if _route_to == (transit_guide if transit_guide != null else target):
 			route = _route_res
-	var need: bool = _route_to != target or p2.distance_to(_route_from) > 20.0 or route.size() < 2
+	var goal = transit_guide if transit_guide != null else target
+	var need: bool = _route_to != goal or p2.distance_to(_route_from) > 20.0 or route.size() < 2
 	if need and _route_task < 0:
 		_route_from = p2
-		_route_to = target
+		_route_to = goal
 		var g = nav
-		var b: Vector2 = target
+		var b: Vector2 = goal
 		if "--syncroute" in OS.get_cmdline_user_args():
 			route = g.route(p2, b)
 			return
@@ -2665,12 +2675,14 @@ var dawn := true
 var _in_yaw := 0.0
 var _in_pitch := 0.0
 func _camera(delta: float) -> void:
-	if free_cam or seq.busy():
+	if free_cam or seq.busy() or (transport != null and transport.bseq != null and (transport.bseq.cam_active() or transport.taxi.cam_active())):
 		return
 	# avtobusda yo'lovchi: kamera o'rindiqdagi ko'z joyida (xarita threadi cam_inside nuqtasi)
 	var bsr = city.get("buses") if city != null else null
 	if bsr != null and bsr.riding != null and is_instance_valid(bsr.riding):
-		var ci := bsr.riding.find_child("cam_inside", true, false) as Node3D
+		var ci := bsr.riding.find_child("cam_seat", false, false) as Node3D   # o'yinchi o'tirgan joy (bus_seq)
+		if ci == null:
+			ci = bsr.riding.find_child("cam_inside", true, false) as Node3D
 		if ci != null:
 			cam.global_transform = ci.global_transform
 			cam.rotate_object_local(Vector3.UP, PI + _in_yaw)   # cam_inside orqaga qaragan: yo'lovchi oldinga qaraydi

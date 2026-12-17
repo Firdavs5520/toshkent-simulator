@@ -2641,7 +2641,12 @@ func _phone_body(body: Control) -> void:
 				var price := int(main.econ.price(int((9000 + km * 2600) * k)))
 				var tn: String = tier[0]
 				_row(body, "%s · %s so'm · %d daqiqada keladi" % [tn, UI.fmt(price), tier[2]], func():
-					if _pay(price, "TezTaksi: " + tn):
+					if main.state.money < price:
+						_toast(Lang.t("Pul yetmaydi") + " (%s so'm kerak)" % UI.fmt(price), Color(1, 0.5, 0.35))
+					elif main.transport.taxi.call_taxi(wp, price, tn, "belgilangan joy"):
+						# taksi haqiqatan keladi, o'yinchi o'tiradi, yo'l bo'ylab boradi; to'lov manzilda
+						_close()
+					elif _pay(price, "TezTaksi: " + tn):
 						main.foot.position = Vector3(wp.x + 11.0, 0.3, wp.y + 11.0)
 						main.state.hour = fmod(float(main.state.hour) + km / 30.0, 24.0)
 						main.waypoint = null
