@@ -1443,6 +1443,25 @@ void fragment() {
 	// relyef soyasi (kartadagi kabi): quyosh tomonga (main.gd sun -48/35) qaragan qiyalik ochroq, teskarisi to'qroq.
 	// Peshin quyoshi tik turganda yorug'lik o'zi qiyalikni deyarli ko'rsatmaydi.
 	c *= 1.0 + clamp(dot(wn.xz, vec2(0.57, 0.82)) * 1.6, -0.18, 0.18);
+	// haqiqiy notekislik: 0.5-6 m li do'ng/chuqurchalar (bo'rtiq ~4-12 sm) normal + chuqurda biroz to'qroq.
+	// Uzoqda so'nadi (tepadan to'r ko'rinmasin); o'rilgan gazonda tekisroq, qarovsiz yer va qurilishda kuchliroq.
+	float ba = (1.0 - smoothstep(0.04, 0.25, px)) * mix(1.0, 0.35, mown) * (1.0 + 0.6 * ruts);
+	if (ba > 0.001) {
+		mat2 r1 = mat2(vec2(0.86, 0.51), vec2(-0.51, 0.86));
+		mat2 r2 = mat2(vec2(0.42, -0.91), vec2(0.91, 0.42));
+		vec2 pa = r1 * wp.xz / 23.0 + vec2(0.13, 0.71);
+		vec2 pb = r2 * wp.xz / 7.1 + vec2(0.47, 0.29);
+		float e = 0.004;
+		float ha = texture(macro, pa).r, hb = texture(macro, pb).r;
+		// macro tekstura: 256 px, chastota 0.012 -> do'ng ~2 m (pa) va ~0.6 m (pb)
+		vec2 ga = vec2(texture(macro, pa + vec2(e, 0.0)).r - ha, texture(macro, pa + vec2(0.0, e)).r - ha) / e;
+		vec2 gb = vec2(texture(macro, pb + vec2(e, 0.0)).r - hb, texture(macro, pb + vec2(0.0, e)).r - hb) / e;
+		// gradient dunyo koordinatasiga (r^T / masshtab), balandlik amplitudasi metrda
+		vec2 g = transpose(r1) * ga / 23.0 * 1.2 + transpose(r2) * gb / 7.1 * 0.32;
+		vec3 bn = normalize(normalize(wn) + vec3(-g.x * ba, 0.0, -g.y * ba));
+		NORMAL = normalize((VIEW_MATRIX * vec4(bn, 0.0)).xyz);
+		c *= 1.0 + ((ha - 0.5) * 0.1 + (hb - 0.5) * 0.06) * ba;
+	}
 	ALBEDO = c;
 	vec3 n = mix(mix(texture(g_nrm, u1).rgb, texture(g_nrm, u2).rgb, 0.5), mix(texture(d_nrm, u1).rgb, texture(d_nrm, u2).rgb, 0.5), max(wd, wt));
 	NORMAL_MAP = n;
