@@ -1857,6 +1857,34 @@ func _stall_hits(a: Vector2, b: Vector2) -> bool:
 	return false
 
 
+## Parkovka chetidagi past qora temir panjara (0.8-0.95 m) faqat ko'chaga qaragan qirralarda (trotuar yonida),
+## Riviera oldidagi kabi. Kirish joylarida (parkovka yo'lagi yoki ko'cha qirrani kesib o'tsa) bo'sh qoladi.
+## shortcut: to'qnashuv yuzasi yo'q (piyoda o'tib ketadi), map-only rejimdan chiqqanda qo'shish kerak.
+func _lot_rails(lots: Array) -> _Mesh:
+	var m := _Mesh.new()
+	for lt in lots:
+		var poly: PackedVector2Array = lt[1]
+		var r := RandomNumberGenerator.new()
+		r.seed = hash(Vector2i(roundi(poly[0].x), roundi(poly[0].y)))
+		var hh := r.randf_range(0.8, 0.95)
+		for i in poly.size():
+			var a := poly[i]
+			var b := poly[(i + 1) % poly.size()]
+			var n := maxi(1, ceili(a.distance_to(b) / 2.5))
+			for k in n:
+				var p0 := a.lerp(b, float(k) / n)
+				var p1 := a.lerp(b, float(k + 1) / n)
+				var nr: Dictionary = graph.nearest_road((p0 + p1) / 2.0, 20.0)
+				if nr.is_empty():
+					continue
+				var e: int = nr["edge"]
+				var gap: float = sqrt(nr["d2"]) - graph.carriage_width(e) / 2.0 - graph.e_sw[e]
+				if gap > 14.0 or gap < 0.3 or _stall_hits(p0, p1):
+					continue     # ko'chadan uzoq, ko'cha kesib o'tadi (kirish) yoki parkovka yo'lagi kirishi
+				m.fence_panel(p0, p1, Y_AREA + 0.03, Y_AREA + 0.03 + hh)
+	return m
+
+
 var _stall_m: ShaderMaterial
 func _stall_mat() -> ShaderMaterial:
 	if _stall_m:
@@ -1952,6 +1980,9 @@ func _water_global() -> void:
 	_add_mesh(self, priv.commit(), area_mats["parking"], false)
 	if not stalls.v.is_empty():
 		_add_mesh(self, stalls.commit(), _stall_mat(), false)
+	var lrail := _lot_rails(lots)
+	if not lrail.v.is_empty():
+		_add_mesh(self, lrail.commit(), fence_mat, false)
 	_add_mesh(self, cwater.commit(), canal_water_mat, false)
 	_add_mesh(self, cbank.commit(), canal_bank_mat, false)
 	_add_mesh(self, ccope.commit(), canal_cope_mat, false)
