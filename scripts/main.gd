@@ -4825,12 +4825,13 @@ func _metro_test() -> void:
 	cam.look_at(o + Vector3(7.5, -9.0, 80), Vector3.UP)
 	await get_tree().create_timer(0.25).timeout
 	await _shot("/tmp/metro_3.png")
-	for k in 20:
+	for k in 60:
 		await get_tree().create_timer(0.2).timeout
+		M = interiors.metro    # o'tish yo'lagidan keyin bekat qayta quriladi
 		if M.stage == "ride":
 			M._t = 4.0
 			break
-	print("METRO stage ", M.stage)
+	print("METRO stage ", M.stage, " at ", M.name_of(M.here))
 	cam.global_position = o + Vector3(40.0, -8.3, -7.5)
 	cam.look_at(o + Vector3(40.0, -9.0, 4.0), Vector3.UP)
 	await get_tree().create_timer(0.2).timeout
