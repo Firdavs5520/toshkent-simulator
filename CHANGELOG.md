@@ -1,5 +1,9 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.107 (2026-12-17)
+- Yozda daraxtlar to'qroq, changli yashil rangda.
+- Ko'cha chiroqlari bulutli kunduzi ho'l yerni oppoq yoritmaydi, kechasi avvalgidek.
+
 ## v0.9.106 (2026-12-17)
 - Yomg'irda maydonlar va bozor poli qorayib, yaltiraydi (ho'l bo'lib ko'rinadi).
 
