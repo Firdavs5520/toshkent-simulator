@@ -1,5 +1,9 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.85 (2026-12-17)
+- Ochiq kunlarda havo tiniqroq, ranglar yorqinroq: uzoqdagi joylar tumanda yo'qolib ketmaydi.
+- Yerda katta dog'lar: quyoshda oqargan, nam qoraygan va kuygan joylar.
+
 ## v0.9.84 (2026-12-17)
 - Kanal devoridagi beton tekstura endi cho'zilib ketmaydi.
 
