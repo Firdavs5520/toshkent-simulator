@@ -1937,9 +1937,13 @@ void fragment() {
 	vec2 f = vec2(fract(UV.y / 3.0), fract(UV.x / 2.2));
 	float hr = h21(cell + floor(wp.xz / 400.0));
 	vec3 con = vec3(0.74, 0.72, 0.66) * (0.88 + 0.18 * hr);
-	float n = texture(noise, wp.xz * 0.35 + wp.y * 0.2).r;
-	float n2 = texture(noise, wp.xz * 0.05).r;
-	con *= 0.85 + 0.3 * n;
+	// shovqin qiya yuzaning o'z koordinatasida (UV.y kanal bo'ylab, UV.x qiyalik bo'ylab, metr): dunyo xz da tik
+	// qiyalikda naqsh pastga cho'zilib ketardi
+	vec2 su = vec2(UV.y, UV.x);
+	float n = texture(noise, su * 0.35).r;
+	float n2 = texture(noise, su * 0.05 + 0.31).r;
+	float n3 = texture(noise, su * 1.9 + 0.57).r;
+	con *= (0.85 + 0.3 * n) * (0.94 + 0.12 * n3);
 	float jw = 0.012;
 	float joint = 1.0 - step(jw, f.x) * step(f.x, 1.0 - jw) * step(jw * 2.0, f.y) * step(f.y, 1.0 - jw * 2.0);
 	con = mix(con, vec3(0.2, 0.19, 0.17), joint * 0.8);
@@ -1950,8 +1954,10 @@ void fragment() {
 	float alg = smoothstep(0.45, 0.7, n2 + 0.3 * n) * wet;
 	con = mix(con, vec3(0.2, 0.26, 0.12), alg * 0.75);
 	// tepadan oqib tushgan zang/kir izlari
-	float streak = smoothstep(0.62, 0.8, texture(noise, vec2(UV.y * 0.6, UV.x * 0.05)).r) * smoothstep(0.6, 1.4, lvl);
-	con *= 1.0 - 0.25 * streak;
+	// izlar ingichka (~0.4 m) va uzuq (1-2 m): butun balandlik bo'ylab bir xil chiziq bo'lib ko'rinmasin
+	float streak = smoothstep(0.66, 0.82, texture(noise, vec2(UV.y * 1.3, UV.x * 0.12)).r)
+		* smoothstep(0.45, 0.7, texture(noise, vec2(UV.y * 0.4 + 0.2, UV.x * 0.45)).r) * smoothstep(0.6, 1.4, lvl);
+	con *= 1.0 - 0.18 * streak;
 	ALBEDO = con;
 	ROUGHNESS = mix(0.9, 0.55, wet);
 }
