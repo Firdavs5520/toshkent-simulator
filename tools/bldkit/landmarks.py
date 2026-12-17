@@ -2160,15 +2160,38 @@ def build_islom_markazi():
 # ------------------------------------------------------------------ Juma (Xoja Ahror Valiy) jome masjidi (rebuilt 2003)
 
 JM_BRICK = srgb(255, 244, 214)    # cream-sand plaster walls (real photos 2019: green and white mosque)
-JM_SILVER = srgb(72, 168, 128)    # green glazed-tile domes (real photos)
+JM_SILVER = srgb(36, 176, 172)    # teal-green glazed-tile domes (real photos)
+JM_DRUM = srgb(252, 250, 242)    # white drums
 
 
 def silver_dome(m, cx, cz, y, R, seg=32, h=1.42):
     """Sphero-conical (slightly pointed, smooth) metal dome with a base ring and a soffit."""
     m.lathe(cx, cz, [(R * 1.05, -0.02), (R * 1.05, 0.35), (R, 0.38)], seg, "plaster", JM_BRICK, y0=y)
     m.hpoly([(cx + R * 1.05 * math.cos(2 * math.pi * i / seg), cz + R * 1.05 * math.sin(2 * math.pi * i / seg)) for i in range(seg)], y - 0.02, "plaster", JM_BRICK, up=False)
-    m.lathe(cx, cz, [(R, 0.38), (R * 0.995, R * 0.32), (R * 0.93, R * 0.62), (R * 0.78, R * 0.9), (R * 0.55, R * 1.12),
-                     (R * 0.3, R * 1.28), (R * 0.1, R * 1.38), (0.0, R * h)], seg, "glazed", JM_SILVER, y0=y)
+    prof = [(R, 0.38), (R * 0.995, R * 0.32), (R * 0.93, R * 0.62), (R * 0.78, R * 0.9), (R * 0.55, R * 1.12),
+            (R * 0.3, R * 1.28), (R * 0.1, R * 1.38), (0.0, R * h)]
+    m.lathe(cx, cz, prof, seg, "glazed", JM_SILVER, y0=y)
+    # fish-scale tiling (photos): two families of thin darker helices form a diamond lattice over the dome
+    pr = [prof[0]] + sorted(prof[1:-1], key=lambda q: q[1]) + [prof[-1]]
+    def at(t):
+        u = t * (len(pr) - 1)
+        i = min(int(u), len(pr) - 2)
+        f = u - i
+        return pr[i][0] + (pr[i + 1][0] - pr[i][0]) * f, pr[i][1] + (pr[i + 1][1] - pr[i][1]) * f
+    dk = tuple(v * 0.4 for v in JM_SILVER[:3]) + (0,)
+    nh, ns, tw = 28, 16, 1.6
+    for sg in (-1, 1):
+        for k in range(nh):
+            for j in range(ns):
+                t0, t1 = 0.06 + 0.86 * j / ns, 0.06 + 0.86 * (j + 1) / ns
+                (r0, y0_), (r1, y1_) = at(t0), at(t1)
+                a0 = 2 * math.pi * k / nh + sg * tw * t0
+                a1 = 2 * math.pi * k / nh + sg * tw * t1
+                w0, w1 = 0.06 * R / 5.0, 0.06 * R / 5.0 * max(0.3, r1 / max(r0, 1e-3))
+                P = lambda r, yy, a, d: (cx + (r * 1.006) * math.cos(a) + d * -math.sin(a), y + yy, cz + (r * 1.006) * math.sin(a) + d * math.cos(a))
+                q = (P(r0, y0_, a0, -w0), P(r0, y0_, a0, w0), P(r1, y1_, a1, w1), P(r1, y1_, a1, -w1))
+                m.quad(*q, "glazed", dk)
+                m.quad(*q[::-1], "glazed", dk)
 
 
 def build_juma():
@@ -2210,50 +2233,52 @@ def build_juma():
     for x in bays[::2]:
         part.box(x - 0.6, y0, -0.05, x + 0.6, y0 + 2.4, 0.06, "wood_boards", (0.5, 0.31, 0.19, 0))
     place(m, part, (-BX, ZH), (BX, ZH))
-    # gallery: open lancet arcade on brick piers, flat roof, glazed frieze; ceiling painted blue
+    # front (photos): glazed gallery behind a grey marble facade with nine tall pointed arches, green
+    # window frames, a blue calligraphy frieze with a green cornice above; no tall portal
     part = L("tmp")
-    ar = []
-    for side_ in (-1, 1):
-        xa, xb = PW / 2 + 0.2, BX - 0.3
-        n = 5
-        for i in range(n):
-            ar.append((side_ * (xa + (xb - xa) * (i + 0.5) / n), 2.9, y0, y0 + 4.2, 2.3))
-    for sx in (-1, 1):       # two arcade wings: the portal niche in the middle stays open (no wall across it)
-        arch_wall(part, min(sx * W / 2, sx * PW / 2), max(sx * W / 2, sx * PW / 2), y0, y0 + 8.0, 0.0,
-                  [a for a in ar if a[0] * sx > 0], "plaster", JM_BRICK, 0.9, None, back=False)
-    for (cx, w, yb, ys, ah) in ar:     # glazed rosettes in the spandrels
-        for sx in (-1, 1):
-            part.poly([(x, y, 0.02) for x, y in kit.reg(cx + sx * (w / 2 + 0.55), ys + ah * 0.75, 0.32, 8)], "glazed", TURQ)
-    for (xa, xb) in ((-W / 2, -PW / 2), (PW / 2, W / 2)):
-        part.quad((xa, y0 + 8.0, 0.0), (xb, y0 + 8.0, 0.0), (xb, y0 + 8.7, 0.0), (xa, y0 + 8.7, 0.0), "plaster", JM_BRICK)
-        tile_diamonds(part, xa + 0.5, y0 + 8.05, xb - 0.5, y0 + 8.65, 0.02, band, 0.24, 0.9, vertical=False)
-        part.box(xa - 0.2, y0 + 8.7, -0.2, xb + 0.2, y0 + 9.1, 0.25, "glazed", JM_SILVER, skip=("back",))
+    MARB = srgb(236, 238, 232)
+    GRN = srgb(40, 142, 112)
+    nb_ = 9
+    bay = W / nb_
+    aw = bay * 0.64
+    ar = [(-W / 2 + (i + 0.5) * bay, aw, y0, y0 + 5.0, 2.1) for i in range(nb_)]
+    arch_wall(part, -W / 2, W / 2, y0, y0 + 8.0, 0.0, ar, "marble", MARB, 0.45, GLASS_HALL, False, back=False)
+    for (cx, w, yb, ys, ah) in ar:
+        for k in (1, 2):         # green mullions and transoms
+            xx = cx - w / 2 + w * k / 3
+            part.box(xx - 0.05, yb, -0.42, xx + 0.05, ys + ah * 0.8, -0.32, "glazed", GRN, skip=("back",))
+        for yy in (yb + 2.4, ys):
+            part.box(cx - w / 2, yy - 0.05, -0.42, cx + w / 2, yy + 0.05, -0.32, "glazed", GRN, skip=("back",))
+        for sx in (-1, 1):       # thin green frame inside the reveal
+            part.box(cx + sx * w / 2 - 0.08 * (sx > 0), yb, -0.45, cx + sx * w / 2 + 0.08 * (sx < 0), ys, -0.05, "glazed", GRN, skip=("back",))
+        if abs(cx) < bay:        # entrance doors in the middle three arches
+            part.box(cx - 1.0, yb, -0.4, cx + 1.0, yb + 2.6, -0.3, "wood_boards", (0.45, 0.28, 0.16, 0), skip=("back",))
+    for i in range(nb_ + 1):     # slim pilasters between arches
+        x = -W / 2 + i * bay
+        part.box(x - 0.3, y0, 0.0, x + 0.3, y0 + 8.0, 0.18, "marble", srgb(246, 246, 242), skip=("back",))
+    # calligraphy frieze: deep blue glazed band, white strokes on a baseline (own pattern, not real text)
+    part.box(-W / 2 - 0.1, y0 + 8.0, 0.0, W / 2 + 0.1, y0 + 9.1, 0.12, "glazed", COBALT, skip=("back",))
+    part.box(-W / 2, y0 + 8.22, 0.12, W / 2, y0 + 8.27, 0.15, "glazed", WHITE, skip=("back",))
+    x = -W / 2 + 0.4
+    k = 0
+    while x < W / 2 - 0.4:
+        hh = 0.22 + 0.5 * ((k * 37) % 11) / 10.0
+        ww = 0.05 + 0.1 * ((k * 13) % 3 == 0)
+        part.box(x, y0 + 8.25, 0.12, x + ww, y0 + 8.25 + hh, 0.15, "glazed", WHITE, skip=("back",))
+        if k % 5 == 2:
+            part.box(x - 0.15, y0 + 8.25 + hh * 0.6, 0.12, x + 0.25, y0 + 8.25 + hh * 0.6 + 0.05, 0.15, "glazed", WHITE, skip=("back",))
+        x += 0.16 + 0.12 * ((k * 7) % 3)
+        k += 1
+    part.box(-W / 2 - 0.3, y0 + 9.1, -0.2, W / 2 + 0.3, y0 + 9.45, 0.3, "glazed", GRN, skip=("back",))     # green cornice
+    part.box(-W / 2 - 0.2, y0 + 7.95, 0.0, W / 2 + 0.2, y0 + 8.05, 0.22, "glazed", GRN, skip=("back",))     # green line under the frieze
     place(m, part, (-BX, ZG), (BX, ZG))
-    GY = y0 + 8.0
-    NB = ZG + 0.9 - 3.2      # portal niche back: gallery ceiling and roof stop there in the middle
-    for (xa, xb, zb) in ((-BX, -PW / 2, ZG - 0.9), (-PW / 2, PW / 2, NB), (PW / 2, BX, ZG - 0.9)):
-        m.hpoly(rect2(xa, ZH, xb, zb), GY, "glazed", srgb(96, 136, 176), up=False)       # gallery ceiling
-        m.hpoly(rect2(xa, ZH, xb, ZG if zb > NB else NB), y0 + 9.1, "steps", SH_ROOF)
-    m.hpoly(rect2(-BX, ZH, BX, ZG - 0.9), y0 + 0.02, "marble")
+    GY = y0 + 7.6
+    m.hpoly(rect2(-BX, ZH, BX, ZG - 0.45), GY, "glazed", srgb(236, 232, 222), up=False)       # gallery ceiling
+    m.hpoly(rect2(-BX, ZH, BX, ZG + 0.3), y0 + 9.45, "steps", SH_ROOF)
+    m.hpoly(rect2(-BX, ZH, BX, ZG - 0.45), y0 + 0.02, "marble")
     m.hpoly(rect2(-BX, Z0, BX, ZH), H, "steps", SH_ROOF)
-    # central lancet portal rising above the roof (cobalt / white frame, no merlons)
-    pp = pishtaq(PW, 17.5, 3.2, y0, 8.4, 9.0, 4.4, "plaster", JM_BRICK, frame=COBALT, frame2=WHITE, merlons=False)
-    add_part(m, pp, dz=ZG + 0.9)
-    nz0, nz1 = ZG + 0.9 - 3.2, ZG + 0.9
-    for sx in (-1, 1):      # glazed dado and a tile panel on the niche side walls (bare brick read unfinished)
-        xi = sx * 4.2
-        m.box(min(xi, xi - sx * 0.08), y0, nz0, max(xi, xi - sx * 0.08), y0 + 1.6, nz1 - 0.1, "glazed", TURQ)
-        m.box(min(xi, xi - sx * 0.1), y0 + 1.6, nz0 + 0.4, max(xi, xi - sx * 0.1), y0 + 1.75, nz1 - 0.3, "glazed", WHITE)
-        m.box(min(xi, xi - sx * 0.09), y0 + 2.6, nz0 + 0.5, max(xi, xi - sx * 0.09), y0 + 7.4, nz1 - 0.5, "glazed", COBALT)
-        m.box(min(xi, xi - sx * 0.12), y0 + 2.9, nz0 + 0.8, max(xi, xi - sx * 0.12), y0 + 7.1, nz1 - 0.8, "glazed", srgb(236, 232, 222))
-    m.box(-4.2, y0, nz0, 4.2, y0 + 1.2, nz0 + 0.08, "glazed", TURQ)        # dado on the niche back, door stands in front
-    for sx in (-1, 1):      # slim engaged towers at the portal corners with small silver caps
-        cx = sx * (PW / 2 + 0.35)
-        m.lathe(cx, ZG + 0.5, [(0.75, y0), (0.68, 18.4)], 14, "plaster", JM_BRICK)
-        m.lathe(cx, ZG + 0.5, [(0.7, 15.5), (0.7, 16.1)], 14, "glazed", COBALT)
-        m.lathe(cx, ZG + 0.5, [(0.8, 18.4), (0.8, 18.7), (0.55, 19.4), (0.25, 19.9), (0.0, 20.3)], 14, "glazed", JM_SILVER)
     # three silver domes on low drums with four windows, big one over the middle of the hall
-    for (cx, R, hh) in ((0.0, 8.0, 4.2), (-16.5, 5.2, 3.0), (16.5, 5.2, 3.0)):   # tall drums with a ring of arched windows (photos)
+    for (cx, R, hh) in ((0.0, 8.0, 5.6), (-16.5, 5.2, 4.0), (16.5, 5.2, 4.0)):   # tall drums with a ring of arched windows (photos)
         cz = (Z0 + ZH) / 2
         m.prism(oct_(cx, cz, R * 1.12), H, H + 0.6, "plaster", JM_BRICK)
         m.prism(oct_(cx, cz, R * 1.16), H + 0.6, H + 0.9, "glazed", JM_SILVER)      # stepped green band under the drum
@@ -2266,13 +2291,13 @@ def build_juma():
             part = L("tmp")
             win = i % 2 == 1
             arch_wall(part, -Wd / 2, Wd / 2, H + 0.9, H + 0.9 + hh, 0.0, [(0.0, min(1.1, Wd * 0.5), H + 0.9 + hh * 0.18, H + 0.9 + hh * 0.55, hh * 0.3)] if win else [],
-                      "plaster", JM_BRICK, 0.35, GLASS_HALL if win else None, win, back=False)
+                      "plaster", JM_DRUM, 0.35, GLASS_HALL if win else None, win, back=False)
             place(m, part, B, A)
         m.hpoly([(cx + R * math.cos(2 * math.pi * i / nb), cz + R * math.sin(2 * math.pi * i / nb)) for i in range(nb)], H + 0.9 + hh - 0.02, "steps", SH_ROOF)
         m.lathe(cx, cz, [(R * 1.03, H + 0.9 + hh - 0.45), (R * 1.03, H + 0.9 + hh - 0.15)], nb * 2, "glazed", JM_SILVER)   # green cornice band (photos)
         silver_dome(m, cx, cz, H + 0.9 + hh, R)
         finial(m, cx, cz, H + 0.9 + hh + R * 1.42, 1.1 if R > 6 else 0.8)
-    m.col += [(-BX, 0, Z0, BX, H, ZH), (-BX, 0, ZH, BX, y0, ZG + 1.4), (-PW / 2, y0, ZG - 2.3, -4.2, 17.5, ZG + 0.9), (4.2, y0, ZG - 2.3, PW / 2, 17.5, ZG + 0.9)]
+    m.col += [(-BX, 0, Z0, BX, H, ZH), (-BX, 0, ZH, BX, y0, ZG + 1.4), (-BX, y0, ZG - 0.5, BX, y0 + 9.45, ZG + 0.2)]
     for (cx, R) in ((0.0, 8.0), (-16.5, 5.2), (16.5, 5.2)):
         m.col.append((cx - R, H, (Z0 + ZH) / 2 - R, cx + R, H + R * 1.9, (Z0 + ZH) / 2 + R))
     for sx in (-1, 1):     # gallery piers as one strip each side (walkable arches behind are not needed)
