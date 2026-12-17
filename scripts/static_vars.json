@@ -115,6 +115,9 @@
  "res://scripts/player_car.gd": [
   "_ao"
  ],
+ "res://scripts/season_glsl.gd": [
+  "_over"
+ ],
  "res://scripts/shayx_rooms.gd": [
   "I",
   "_rng",
