@@ -1224,7 +1224,7 @@ func _env() -> void:
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-	env.fog_density = 0.0015
+	env.fog_density = 0.0007
 	env.fog_aerial_perspective = 0.55
 	env.fog_sky_affect = 0.3
 	env.ssr_max_steps = 32
@@ -1246,11 +1246,11 @@ func _env() -> void:
 	env.sdfgi_cascades = 4
 	env.sdfgi_min_cell_size = 0.4
 	env.sdfgi_energy = 0.9
-	env.volumetric_fog_density = 0.004
+	env.volumetric_fog_density = 0.002
 	env.volumetric_fog_length = 160.0
 	env.volumetric_fog_sky_affect = 0.0
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.06
+	env.adjustment_contrast = 1.12
 	env.adjustment_saturation = 1.12
 	env.adjustment_color_correction = _grade_lut()
 	var we := WorldEnvironment.new()
@@ -1323,7 +1323,8 @@ func _set_daylight(n: float) -> void:
 	sun.light_energy = lerpf(lerpf(2.3, 0.8, bad), 0.22, n)
 	sun.light_color = Color(1.0, 0.93, 0.8).lerp(gc, g * 0.85).lerp(Color(0.55, 0.65, 1.0), n)
 	env.ambient_light_color = Color(0.55, 0.65, 0.8).lerp(Color(0.22, 0.27, 0.42), n)
-	env.ambient_light_energy = lerpf(0.75, 1.3, n)
+	# kunduzi kamroq tarqoq yorug'lik: soyalar va qiyaliklar o'qilsin (0.75 da hammasi tekis kulrang edi)
+	env.ambient_light_energy = lerpf(0.6, 1.3, n)
 	env.ambient_light_sky_contribution = lerpf(0.85, 0.3, n)
 	if interiors != null and interiors.inside != "":
 		# ichkarida: iliq, osmonsiz yorug'lik, tuman yo'q
@@ -1332,8 +1333,9 @@ func _set_daylight(n: float) -> void:
 		env.ambient_light_sky_contribution = 0.0
 		if String(interiors.cafe.get("stage", "")) == "film":
 			env.ambient_light_energy = 0.06   # kino zali: chiroq so'ndi
-	env.fog_light_color = Color(0.75, 0.82, 0.9).lerp(gc, g * 0.5).lerp(Color(0.04, 0.06, 0.13), n)
-	env.fog_density = 0.0015 + (0.012 if bad == 0.4 else bad * 0.004)
+	env.fog_light_color = Color(0.64, 0.73, 0.86).lerp(gc, g * 0.5).lerp(Color(0.04, 0.06, 0.13), n)
+	# ochiq kunda havo tiniq (Toshkent qishda ham 3-5 km ko'rinadi): 0.0015 da 500 m da yarmi oqarib ketardi
+	env.fog_density = 0.0007 + (0.012 if bad == 0.4 else bad * 0.004)
 	if interiors != null and interiors.inside != "":
 		env.fog_density = 0.0
 	env.glow_intensity = lerpf(0.3, 0.7, n)
