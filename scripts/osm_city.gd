@@ -1725,7 +1725,7 @@ func _water_global() -> void:
 			damp.ribbon(line, -w / 2.0 - 0.45 - 5.0, -w / 2.0 - 0.45, Y_AREA + 0.025, Color(0, 0, 0))
 		elif k == "water":
 			var bw := 1.2 if w > 3.0 else 0.35
-			water.ribbon(line, -w / 2.0, w / 2.0, Y_WATER - 0.6 if w > 3.0 else Y_WATER)
+			water.ribbon(line, -w / 2.0, w / 2.0, Y_WATER - 0.6 if w > 3.0 else Y_WATER, Color(w / 64.0, 0, 0))
 			bank.ribbon(line, -w / 2.0 - bw, -w / 2.0, 0.12)
 			bank.ribbon(line, w / 2.0, w / 2.0 + bw, 0.12)
 			if w > 3.0:
@@ -1737,12 +1737,13 @@ func _water_global() -> void:
 			grav.ribbon(line, -1.7, 1.7, 0.06)
 			rails.ribbon(line, -0.8, -0.7, 0.16)
 			rails.ribbon(line, 0.7, 0.8, 0.16)
-	_add_mesh(self, water.commit(), water_mat, false)
-	_add_mesh(self, bank.commit(), bank_mat, false)
+	# kichik ariq/zovurlar ham kanal kabi loyqa suv va eskirgan beton (ko'k oyna suv, oppoq lab emas)
+	_canal_mats()
+	_add_mesh(self, water.commit(), canal_water_mat, false)
+	_add_mesh(self, bank.commit(), canal_cope_mat, false)
 	_add_mesh(self, grav.commit(), gravel_mat, false)
 	_add_mesh(self, rails.commit(), rail_mat, false)
 	_add_mesh(self, priv.commit(), area_mats["parking"], false)
-	_canal_mats()
 	_add_mesh(self, cwater.commit(), canal_water_mat, false)
 	_add_mesh(self, cbank.commit(), canal_bank_mat, false)
 	_add_mesh(self, ccope.commit(), canal_cope_mat, false)
@@ -1969,7 +1970,9 @@ void fragment() {
 	vec3 shal = vec3(0.25, 0.26, 0.19);
 	vec3 col = mix(shal, deep, smoothstep(0.0, 2.2, edge));
 	col *= 0.95 + 0.1 * smoothstep(0.55, 0.75, st);
-	float foam = (1.0 - smoothstep(0.1, 0.9, edge)) * smoothstep(0.5, 0.75, n2);
+	// tor ariqda (1-3 m) to'lqin past, ko'pik yo'q: aks holda butun suv oq yaltiroq dog'lar bo'lardi
+	float nw = smoothstep(1.0, 6.0, width);
+	float foam = (1.0 - smoothstep(0.1, 0.9, edge)) * smoothstep(0.5, 0.75, n2) * nw;
 	// quvur og'zi / shalola yonida ko'pik va qaynagan suv
 	float ch = churn * churn;
 	float cf = flow_n(noise, UV, vec2(0.9, 0.5), 1.6, t * 1.4);
@@ -1978,7 +1981,7 @@ void fragment() {
 	col *= 0.96 + 0.08 * n1;
 	ALBEDO = col;
 	// loyqa suv osmonni kam aks ettiradi: past burchakdan ko'kimtir-oqish ko'rinardi
-	float amp = 1.0 + 2.5 * ch;
+	float amp = (1.0 + 2.5 * ch) * mix(0.3, 1.0, nw);
 	vec3 nm = normalize(vec3(((n1 - 0.5) * 0.16 + (n2 - 0.5) * 0.12 + (st - 0.5) * 0.08) * amp, 1.0, (n2 - 0.5) * 0.16 * amp));
 	NORMAL = normalize((VIEW_MATRIX * vec4(nm, 0.0)).xyz);
 	// osmon aksi (Fresnel): tepadan ozgina, past burchakdan kuchli; loyqa suvda ko'k emas, kulrang-ko'kimtir.
@@ -1990,7 +1993,7 @@ void fragment() {
 	fr *= 1.0 - foam;
 	ALBEDO = col * (1.0 - fr);
 	EMISSION = sky * fr * 0.85;
-	ROUGHNESS = 0.3 + 0.55 * foam;
+	ROUGHNESS = 0.3 + 0.3 * (1.0 - nw) + 0.55 * foam;
 	METALLIC = 0.0;
 	// ko'k osmonning to'g'ri aksi suvni basseynga o'xshatardi: loyqa kanalda kuchsizroq
 	SPECULAR = 0.18;
@@ -4285,14 +4288,15 @@ void fragment() {
 	float amp = mix(0.35, 0.05, ice);
 	vec3 wn = normalize(vec3(-(hx - h0) / e * amp, 1.0, -(hy - h0) / e * amp));
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
-	vec3 murk = mix(vec3(0.17, 0.2, 0.15), vec3(0.2, 0.24, 0.2), an(wp.xz * 0.4));
+	// loyqa: kanal suvi kabi sutli yashil, osmonni oyna kabi aks ettirmaydi
+	vec3 murk = mix(vec3(0.18, 0.22, 0.16), vec3(0.24, 0.27, 0.2), an(wp.xz * 0.4));
 	// ko'pik: oqim chetlarida va mayda uyurmalarda
 	float edge = smoothstep(0.08, 0.0, min(UV.x, abs(UV.x - 0.36)));
 	float foam = smoothstep(0.78, 0.95, h0 * 0.7 + edge * 0.5) * (1.0 - ice) * fill;
 	vec3 icec = mix(vec3(0.5, 0.56, 0.58), vec3(0.72, 0.76, 0.78), an(wp.xz * 3.0));
 	ALBEDO = mix(mix(murk, vec3(0.75, 0.74, 0.68), foam), icec, ice);
-	ROUGHNESS = mix(0.04, 0.35, ice);
-	SPECULAR = 0.6;
+	ROUGHNESS = mix(0.22, 0.35, ice);
+	SPECULAR = 0.25;
 	ALPHA = mix(mix(0.5, 0.82, fill), 0.78, ice);
 }
 """
@@ -4431,10 +4435,13 @@ func _tile_old_lanes(node: Node3D, k: String, td: Dictionary) -> void:
 		# tub maydon qatlamlaridan (Y_AREA..0.055) yuqorida, aks holda yer ostida qoladi
 		water.ribbon(line, lo, hi, Y_ROAD)
 		bed.ribbon(line, lo, hi, Y_ROAD - 0.025)
-		lip.ribbon(line, lo - 0.14, lo, Y_ROAD + 0.12)
-		lip.ribbon(line, hi, hi + 0.14, Y_ROAD + 0.12)
-		lip.wall(line, lo, Y_ROAD - 0.025, Y_ROAD + 0.12, true)
-		lip.wall(line, hi, Y_ROAD - 0.025, Y_ROAD + 0.12, false)
+		# lablar har ko'chada boshqacha: biri past, biri baland, biri ingichka, biri keng
+		var lh := r.randf_range(0.06, 0.17)
+		var lw := r.randf_range(0.1, 0.2)
+		lip.ribbon(line, lo - lw, lo, Y_ROAD + lh)
+		lip.ribbon(line, hi, hi + lw, Y_ROAD + lh)
+		lip.wall(line, lo, Y_ROAD - 0.025, Y_ROAD + lh, true)
+		lip.wall(line, hi, Y_ROAD - 0.025, Y_ROAD + lh, false)
 		# taxta ko'prikchalar (darvozalar ro'parasida): har 9-16 m
 		var d := a0 + r.randf_range(3.0, 8.0)
 		while d < a1 - 2.0:
@@ -4443,7 +4450,7 @@ func _tile_old_lanes(node: Node3D, k: String, td: Dictionary) -> void:
 			var rt := Vector2(-dir.y, dir.x)
 			var c: Vector2 = (sp[0] as Vector2) + rt * sd * (hw + 0.8)
 			var bs := Basis(Vector3.UP, atan2(dir.x, dir.y) + r.randf_range(-0.08, 0.08))
-			planks.append(Transform3D(bs, Vector3(c.x, Y_ROAD + 0.155, c.y)))
+			planks.append(Transform3D(bs, Vector3(c.x, Y_ROAD + lh + 0.035, c.y)))
 			d += r.randf_range(9.0, 16.0)
 	if apron_mat == null:
 		apron_mat = _apron_mat()
@@ -4451,7 +4458,7 @@ func _tile_old_lanes(node: Node3D, k: String, td: Dictionary) -> void:
 	_add_mesh(node, verge.commit(), walk_old_mat, false)   # kulrang eski asfalt chekka (Yandex: qum yo'q)
 	_add_mesh(node, water.commit(), ariq_water_mat, false)
 	_add_mesh(node, bed.commit(), ariq_bed_mat, false)
-	_add_mesh(node, lip.commit(), bank_mat, false)
+	_add_mesh(node, lip.commit(), canal_cope_mat if canal_cope_mat else bank_mat, false)
 	_mm(node, planks, plank_mesh, StreetKit.mats()["wood"], true)
 
 
@@ -4506,22 +4513,24 @@ func _tile_street_ariqs(node: Node3D, k: String, td: Dictionary) -> void:
 				# tub maydon qatlamlaridan (Y_AREA..0.055) yuqorida, aks holda yer ostida qoladi
 				water.ribbon(rl, lo, hi, Y_ROAD)
 				bed.ribbon(rl, lo, hi, Y_ROAD - 0.025)
-				lip.ribbon(rl, lo - 0.14, lo, Y_ROAD + 0.12)
-				lip.ribbon(rl, hi, hi + 0.14, Y_ROAD + 0.12)
-				lip.wall(rl, lo, Y_ROAD - 0.025, Y_ROAD + 0.12, true)
-				lip.wall(rl, hi, Y_ROAD - 0.025, Y_ROAD + 0.12, false)
+				var lh := r.randf_range(0.06, 0.17)
+				var lw := r.randf_range(0.1, 0.2)
+				lip.ribbon(rl, lo - lw, lo, Y_ROAD + lh)
+				lip.ribbon(rl, hi, hi + lw, Y_ROAD + lh)
+				lip.wall(rl, lo, Y_ROAD - 0.025, Y_ROAD + lh, true)
+				lip.wall(rl, hi, Y_ROAD - 0.025, Y_ROAD + lh, false)
 				if cls == 3 and rl.size() >= 4:
 					var i := r.randi_range(1, 4)
 					while i < rl.size() - 1:
 						var dir := (rl[i + 1] - rl[i]).normalized()
 						var rt := Vector2(-dir.y, dir.x)
 						var c: Vector2 = rl[i] + rt * sd * (o0 + 0.32)
-						planks.append(Transform3D(Basis(Vector3.UP, atan2(dir.x, dir.y) + r.randf_range(-0.08, 0.08)), Vector3(c.x, Y_ROAD + 0.155, c.y)))
+						planks.append(Transform3D(Basis(Vector3.UP, atan2(dir.x, dir.y) + r.randf_range(-0.08, 0.08)), Vector3(c.x, Y_ROAD + lh + 0.035, c.y)))
 						i += r.randi_range(3, 6)
 	if not water.v.is_empty():
 		_add_mesh(node, water.commit(), ariq_water_mat, false)
 		_add_mesh(node, bed.commit(), ariq_bed_mat, false)
-		_add_mesh(node, lip.commit(), bank_mat, false)
+		_add_mesh(node, lip.commit(), canal_cope_mat if canal_cope_mat else bank_mat, false)
 		_mm(node, planks, plank_mesh, StreetKit.mats()["wood"], true)
 
 
