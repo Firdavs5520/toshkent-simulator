@@ -80,7 +80,7 @@
 894	bajarildi	PR 63: osm_buses oldidagi mashina/chiroq oldida to'xtaydi
 891	bajarildi	PR 63: buses.request_stop + eshik ochiladi
 881	qisman	PR 63: eshik animatsiyasi bor, ovoz yo'q
-885	qisman	PR 63: request_bus/board_player API; eshikdan kirish animatsiyasi yo'q
+885	bajarildi	PR 177: bekatda kutish, eshikdan kirish (to'liq o'yinda; xarita rejimida yashirin)
 899	qisman	PR 63: bekatda to'xtash, o'ng bo'lak; signal yo'q
 904	bajarildi	PR avtobus: map_tour --tourbus: kutish->minish->yurish->Stadionda tushish, xatosiz
 4	bajarildi	v0.9.58
@@ -192,7 +192,7 @@
 130	bajarildi	PR yollar-8: 3 xil trotuar (bruschatka, eski asfalt, singan beton plita)
 1200	qisman	ANI: O_Supur ko'cha supuruvchiga ham mos
 1199	qisman	ANI: O_Darvoza (ikki tavaqali darvozani itarib ochish); darvoza harakatiga ulash qoldi
-888	qisman	v0.9.62 (OYN): NPC yo'lovchilar o'tiradi va O_Tutqich bilan turadi; o'yinchi o'tiradi, turib ushlash yo'q
+888	bajarildi	PR 177: o'rindiqqa o'tirish
 893	bajarildi	v0.9.62 (OYN): transport._bus_passengers 4-8 o'tirgan/gaplashgan + 0-2 turgan
 131	bajarildi	PR 108: ariq suvi fasl bo'yicha (bahor to'la, yoz o'rta, kuz quruq, qish muz)
 132	bajarildi	PR 108: ariq tubida xazon barg, plastik/qog'oz axlat, suv o'ti
@@ -243,7 +243,7 @@
 924	bajarildi	v0.9.24+v0.9.63: o'ngda turish (O_Eskalator), chapdan shoshgan yigit o'tadi
 930	bajarildi	v0.9.24: G'afur G'ulom -> Chorsu, --metrotest o'tadi
 933	qisman	v0.9.24: vagonda yo'lovchilar va keksa; turlari hali kam
-935	qisman	v0.9.24: ustunlar, qandillar, naqshli devor; marmar oddiy
+935	bajarildi	PR 179: 4 bekat arxitekturasi
 940	bajarildi	--metrotest: kirish, to'lov, eskalator, poyezd, chiqish, softlock yo'q
 945	bajarildi	v0.9.24: bekat nomi devorda
 950	qisman	v0.9.24: yigit keksaga joy beradi (sahna); obro' bali yo'q
@@ -324,3 +324,33 @@
 1219	qisman	stride meta (body_shape) endi O_ yurish kliplarida ham (Humanoid.OWN_WALKS); yugurish/ko'cha yurish tezligi pedestrians.gd da
 1150	qisman	O_Rul (steer bo'yicha seek 0..2 s, qo'llar rul halqasida), O_Uzatma, O_Kozgu, O_Signal; player_car.gd ga ulash kerak
 1201	qisman	O_Tegish (M_Sprint ustida qo'l oldinga, tegish); bolalar quvlashmachoq AI si kerak
+117	bajarildi	PR 149 relyef
+178	bajarildi	PR 151: haqiqiy kengliklar, ko'cha binolar orasiga moslangan
+306	qisman	PR 160: kanal oqimi, ko'pik; tor ariqlarda tinch suv
+308	qisman	PR 168: kanal chetida qamish, ariqlarda yo'q
+314	qisman	PR 168/172: suv izi va eskirgan beton
+471	bajarildi	PR 173/183/185: Juma masjidi real 3D, yashil gumbaz (8/10)
+499	qisman	Juma va Rivier rasmlar bilan solishtirildi
+538	qisman	PR 183: rasmlar bo'yicha shakl
+539	qisman	PR 185: yashil karniz bandlari
+568	bajarildi	PR 149: Copernicus DEM relyef 0-49 m, yo'llar moslashgan (xarita rejimida)
+569	bajarildi	PR 152: to'q sariq qum o'rniga loess/quruq o't
+570	bajarildi	PR 156: OSM landuse bo'yicha maysa, yovvoyi o't, qurilish tuprog'i, hovli yo'lakchalari
+571	bajarildi	PR 165: 3D o't tuplari, shamolda tebranadi
+583	qisman	PR 153-172: kanal suvi, oqim, qirg'oq, qamish; ko'prik/panjara/baliqchi yo'q
+584	qisman	PR 171-172: Anhor suvi real rangda, sathi 0.5-0.8 m; panjara, daraxt yo'q
+585	qisman	PR 145/174: kanallar va ariqlar kesilgan, suvi bor
+586	qisman	PR 167: osmon aksi (Fresnel), SSR yo'q
+598	qisman	PR 156/166: yovvoyi o't, mayda axlat, g'isht bo'laklari
+599	qisman	PR 165: o'tlar tebranadi, ob-havoga bog'liq emas
+886	bajarildi	PR 177: validatorga tegizish (bus_seq)
+889	bajarildi	PR 177: ko'z kamerasi
+898	bajarildi	PR 177: transit_plan GPS va HUD qatori
+909	qisman	PR 177: rejada taksi varianti
+920	bajarildi	PR 179: Chorsu ko'rinishi (metro_station LOOKS)
+921	bajarildi	PR 179: G'afur G'ulom ko'rinishi
+931	qisman	PR 179/181: metro rejada, GPS da qatlam yo'q
+951	bajarildi	PR 177: TezTaksi ilovasi ishlaydi
+954	qisman	PR 177: taksida o'tirib borish, gap yo'q
+956	qisman	PR 177: manzilda to'lov
+1804	bajarildi	v0.9.71: faqat o'zgargan qism yuklanadi (patch 2-16 MB)
