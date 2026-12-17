@@ -67,6 +67,7 @@ var walk_slab_mat: ShaderMaterial   # eski beton plita trotuar: singan, yo'q, ch
 var curb_mat: StandardMaterial3D
 var median_mat: StandardMaterial3D
 var bank_mat: StandardMaterial3D
+var canal_cope_mat: ShaderMaterial
 var water_mat: StandardMaterial3D
 var ariq_water_mat: ShaderMaterial   # ariq suvi: fasl bo'yicha sathi (master 131)
 var ariq_bed_mat: ShaderMaterial     # ariq tubi: barg, axlat, suv o'ti (master 132)
@@ -1744,7 +1745,7 @@ func _water_global() -> void:
 	_canal_mats()
 	_add_mesh(self, cwater.commit(), canal_water_mat, false)
 	_add_mesh(self, cbank.commit(), canal_bank_mat, false)
-	_add_mesh(self, ccope.commit(), bank_mat, false)
+	_add_mesh(self, ccope.commit(), canal_cope_mat, false)
 	var dm := _apron_mat()
 	dm.set_shader_parameter("w", 5.0)
 	dm.set_shader_parameter("rs", 3.6)
@@ -2020,7 +2021,10 @@ void fragment() {
 	vec2 cell = vec2(floor(UV.y / 3.0), floor(UV.x / 2.2));
 	vec2 f = vec2(fract(UV.y / 3.0), fract(UV.x / 2.2));
 	float hr = h21(cell + floor(wp.xz / 400.0));
-	vec3 con = vec3(0.74, 0.72, 0.66) * (0.88 + 0.18 * hr);
+	// plitalar bir xil oppoq emas: har biri o'z tusi, bo'laklari eskiroq/kirroq (100 m li shovqin)
+	float age = texture(noise, wp.xz / 131.0 + vec2(0.23, 0.71)).r;
+	vec3 con = mix(vec3(0.64, 0.62, 0.56), vec3(0.45, 0.43, 0.38), smoothstep(0.3, 0.7, age)) * (0.76 + 0.34 * hr);
+	con *= mix(vec3(1.0), vec3(1.03, 1.0, 0.94), h21(cell * 1.7 + 3.1));
 	// shovqin qiya yuzaning o'z koordinatasida (UV.y kanal bo'ylab, UV.x qiyalik bo'ylab, metr): dunyo xz da tik
 	// qiyalikda naqsh pastga cho'zilib ketardi
 	vec2 su = vec2(UV.y, UV.x);
@@ -2056,6 +2060,34 @@ void fragment() {
 	canal_bank_mat = ShaderMaterial.new()
 	canal_bank_mat.shader = bs
 	canal_bank_mat.set_shader_parameter("noise", nt)
+	var cs := Shader.new()
+	cs.code = """
+shader_type spatial;
+render_mode cull_disabled, diffuse_lambert_wrap;
+// Kanal bordyuri: 2 m li bloklar, har biri o'z tusida; kir dog'lar, uchgan qirralar, quyi chetida tuproq izi.
+uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
+varying vec3 wp;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+void fragment() {
+	vec2 q = wp.xz + vec2(wp.y * 3.0);
+	float blk = h21(floor(q / 2.0));
+	float age = texture(noise, wp.xz / 131.0 + vec2(0.23, 0.71)).r;
+	vec3 c = mix(vec3(0.56, 0.54, 0.49), vec3(0.4, 0.38, 0.34), smoothstep(0.3, 0.7, age));
+	c *= (0.72 + 0.36 * blk) * mix(vec3(1.0), vec3(1.04, 1.0, 0.93), h21(floor(q / 2.0) + 7.3));
+	float d1 = texture(noise, q / 9.0 + vec2(0.4, 0.1)).r;
+	float d2 = texture(noise, q / 1.7 + vec2(0.8, 0.6)).r;
+	c *= 1.0 - 0.42 * smoothstep(0.45, 0.8, d1 * 0.7 + d2 * 0.3);
+	// uchgan joylar: mayda qoramtir dog'lar (shag'al ko'rinib qolgan)
+	float chip = smoothstep(0.78, 0.84, texture(noise, q / 0.35 + vec2(0.13, 0.9)).r);
+	c = mix(c, vec3(0.33, 0.31, 0.28), chip * 0.7);
+	ALBEDO = c;
+	ROUGHNESS = 0.92;
+}
+"""
+	canal_cope_mat = ShaderMaterial.new()
+	canal_cope_mat.shader = cs
+	canal_cope_mat.set_shader_parameter("noise", nt)
 
 
 func _add_mesh(parent: Node, am: ArrayMesh, mt: Material, shadows := true, vis_end := 0.0) -> MeshInstance3D:
