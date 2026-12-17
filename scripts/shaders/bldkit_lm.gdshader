@@ -8,7 +8,9 @@ uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, re
 uniform sampler2D orm_tex : hint_default_white, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float bounce = 0.09;
 uniform float weather = 1.0;
+uniform float gi = 0.0;          // 1 = SDFGI yoniq (ultra): qaytgan yorug'likni dvigatel o'zi hisoblaydi, soxtasi o'chadi
 instance uniform float wear = 1.0;   // per landmark: new buildings get less dust and streaks
+instance uniform float sample2 = 0.0; // 1 = yangi soya/yorug'lik namunasi (hozircha faqat Juma masjidi, egasi 10/10 deguncha)
 uniform float flood = 0.0;       // tunda pastdan yoritish (projektorlar)     // eskirish: chang, yomg'ir izlari, dog'lar (0 = yangi)
 const float COLS = 4.0;
 const float ROWS = 5.0;
@@ -55,7 +57,16 @@ void fragment() {
 	orm.g = clamp(orm.g + wt * 0.08 * streak, 0.0, 1.0);
 	ALBEDO = a;
 	NORMAL_MAP = textureGrad(normal_tex, auv, dx, dy).rgb;
-	AO = orm.r;
+	// GI yo'q sifatlarda osmon yorug'ligi kamroq (soya tomoni yorqin-tekis emas, chuqurroq; tom va gumbaz ham),
+	// yon/pastga qaragan yuzada yana kamroq: yarmini bino va yer to'sadi.
+	vec3 wn0 = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+	float down0 = clamp(0.5 - 0.5 * wn0.y, 0.0, 1.0);
+	// yerga tegish: devor tagidagi 1.5 m da burchak qorong'iligi (bino yerga "o'tiradi", havoda turmaydi)
+	float contact = mix(0.55, 1.0, smoothstep(0.0, 1.5, wy));
+	float s2 = step(0.5, sample2);
+	// namuna: tarqoq yorug'lik umuman kamroq (ayniqsa tepaga qaragan maydon/karnizda) -> quyoshdan tushgan soyalar quyuqroq
+	float up0 = clamp(wn0.y, 0.0, 1.0);
+	AO = orm.r * mix(1.0, mix(0.78 - 0.18 * down0, 1.0, gi) * contact * mix(0.88, 0.72, up0), s2);
 	AO_LIGHT_AFFECT = 0.3;
 	// uzoqda normal va yaltirashni yumshatish (g'isht choklarida "uchqun" bo'lmasin)
 	float vd = length(VERTEX);
@@ -63,8 +74,19 @@ void fragment() {
 	ROUGHNESS = mix(orm.g, max(orm.g, 0.75), (1.0 - metal) * smoothstep(5.0, 40.0, vd));
 	METALLIC = orm.b;
 	SPECULAR = 0.5;
+	if (s2 > 0.5) {
+		// material bo'yicha yaltirash: sirlangan koshin va silliq marmar quyoshda yaltiraydi, suvoq va ohaktosh xira
+		float gl = 1.0 - smoothstep(30.0, 120.0, vd);
+		if (r == 17.0) { ROUGHNESS = mix(ROUGHNESS, 0.4, gl); SPECULAR = 0.5; }
+		else if (r == 16.0) { ROUGHNESS = mix(ROUGHNESS, 0.32, gl); SPECULAR = 0.55; }
+		else if (r == 11.0 || r == 19.0 || r == 10.0) { ROUGHNESS = max(ROUGHNESS, 0.88); SPECULAR = 0.3; }
+	}
 	vec3 wn = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
-	EMISSION = a * vec3(1.0, 0.86, 0.66) * bounce * (1.0 - 0.7 * clamp(wn.y, 0.0, 1.0)) * orm.r;
+	// yerdan qaytgan iliq yorug'lik: ozgina, faqat yon va pastga qaragan yuzalarga (avvalgi tekis "nur" soyani yuvib yuborardi)
+	float down = clamp(0.5 - 0.5 * wn.y, 0.0, 1.0);
+	float hfall = 0.6 + 0.4 * exp(-max(wy, 0.0) * 0.04);
+	EMISSION = mix(a * vec3(1.0, 0.86, 0.66) * bounce * (1.0 - 0.7 * clamp(wn.y, 0.0, 1.0)) * orm.r,
+		a * vec3(1.0, 0.82, 0.62) * bounce * down * 1.2 * hfall * orm.r * (1.0 - gi), s2);
 	float lit = mix(0.3, 1.0, side) * (0.45 + 0.55 * exp(-max(wy, 0.0) * 0.035)) * orm.r;
 	EMISSION += a * vec3(1.0, 0.9, 0.74) * flood * 0.42 * lit;
 }

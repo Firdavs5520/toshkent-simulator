@@ -2726,12 +2726,12 @@ def build_juma():
         n = max(2, int(W // 4.6))
         lo = niche_row(W, n, 2.1, y0 + 0.4, y0 + 3.4, 1.5, 1.4)
         hi = niche_row(W, n, 1.6, y0 + 5.2, y0 + 7.0, 1.1, 1.4)
-        arch_wall(part, -W / 2, W / 2, y0, y0 + 4.9, 0.0, lo, "plaster", JM_BRICK, 0.45, None, back=True)
-        arch_wall(part, -W / 2, W / 2, y0 + 4.9, H - 1.1, 0.0, hi, "plaster", JM_BRICK, 0.4, GLASS_HALL, True)
+        arch_wall(part, -W / 2, W / 2, y0, y0 + 4.9, 0.0, lo, "plaster", JM_BRICK, 0.75, None, back=True)
+        arch_wall(part, -W / 2, W / 2, y0 + 4.9, H - 1.1, 0.0, hi, "plaster", JM_BRICK, 0.65, GLASS_HALL, True)
         part.quad((-W / 2, H - 1.1, 0.0), (W / 2, H - 1.1, 0.0), (W / 2, H - 0.45, 0.0), (-W / 2, H - 0.45, 0.0), "plaster", JM_BRICK)
         tile_diamonds(part, -W / 2 + 0.4, H - 1.05, W / 2 - 0.4, H - 0.5, 0.02, band, 0.22, 0.85, vertical=False)
-        part.box(-W / 2 - 0.15, H - 0.45, -0.2, W / 2 + 0.15, H - 0.2, 0.16, "glazed", JM_SILVER, skip=("back",))   # green cornice (photos)
-        part.box(-W / 2 - 0.25, H - 0.2, -0.2, W / 2 + 0.25, H, 0.26, "plaster", JM_BRICK, skip=("back",))
+        part.box(-W / 2 - 0.15, H - 0.45, -0.2, W / 2 + 0.15, H - 0.2, 0.4, "glazed", JM_SILVER, skip=("back",))   # green cornice (photos)
+        part.box(-W / 2 - 0.25, H - 0.2, -0.2, W / 2 + 0.25, H, 0.6, "plaster", JM_BRICK, skip=("back",))
         return part
     for (A, B) in [((BX, ZG), (BX, Z0)), ((BX, Z0), (-BX, Z0)), ((-BX, Z0), (-BX, ZG))]:
         place(m, side(1, math.dist(A, B)), A, B)
@@ -2741,7 +2741,7 @@ def build_juma():
     W = 2 * BX
     bays = [-BX + 2.3 + i * 4.3 for i in range(12)]
     bays = [x for x in bays if abs(x) > PW / 2 + 0.6]
-    arch_wall(part, -W / 2, W / 2, y0, H, 0.0, [(x, 1.5, y0 + 4.2, y0 + 5.6, 1.0) for x in bays], "plaster", CREAM, 0.3, GLASS_HALL, True)
+    arch_wall(part, -W / 2, W / 2, y0, H, 0.0, [(x, 1.5, y0 + 4.2, y0 + 5.6, 1.0) for x in bays], "plaster", CREAM, 0.5, GLASS_HALL, True)
     for x in bays[::2]:
         part.box(x - 0.6, y0, -0.05, x + 0.6, y0 + 2.4, 0.06, "wood_boards", (0.5, 0.31, 0.19, 0))
     place(m, part, (-BX, ZH), (BX, ZH))
@@ -2754,20 +2754,20 @@ def build_juma():
     bay = W / nb_
     aw = bay * 0.64
     ar = [(-W / 2 + (i + 0.5) * bay, aw, y0, y0 + 5.0, 2.1) for i in range(nb_)]
-    arch_wall(part, -W / 2, W / 2, y0, y0 + 8.0, 0.0, ar, "marble", MARB, 0.45, GLASS_HALL, False, back=False)
+    arch_wall(part, -W / 2, W / 2, y0, y0 + 8.0, 0.0, ar, "marble", MARB, 1.1, GLASS_HALL, False, back=False)
     for (cx, w, yb, ys, ah) in ar:
         for k in (1, 2):         # green mullions and transoms
             xx = cx - w / 2 + w * k / 3
-            part.box(xx - 0.05, yb, -0.42, xx + 0.05, ys + ah * 0.8, -0.32, "glazed", GRN, skip=("back",))
+            part.box(xx - 0.05, yb, -1.07, xx + 0.05, ys + ah * 0.8, -0.97, "glazed", GRN, skip=("back",))
         for yy in (yb + 2.4, ys):
-            part.box(cx - w / 2, yy - 0.05, -0.42, cx + w / 2, yy + 0.05, -0.32, "glazed", GRN, skip=("back",))
+            part.box(cx - w / 2, yy - 0.05, -1.07, cx + w / 2, yy + 0.05, -0.97, "glazed", GRN, skip=("back",))
         for sx in (-1, 1):       # thin green frame inside the reveal
-            part.box(cx + sx * w / 2 - 0.08 * (sx > 0), yb, -0.45, cx + sx * w / 2 + 0.08 * (sx < 0), ys, -0.05, "glazed", GRN, skip=("back",))
+            part.box(cx + sx * w / 2 - 0.08 * (sx > 0), yb, -1.1, cx + sx * w / 2 + 0.08 * (sx < 0), ys, -0.85, "glazed", GRN, skip=("back",))
         if abs(cx) < bay:        # entrance doors in the middle three arches
-            part.box(cx - 1.0, yb, -0.4, cx + 1.0, yb + 2.6, -0.3, "wood_boards", (0.45, 0.28, 0.16, 0), skip=("back",))
+            part.box(cx - 1.0, yb, -1.05, cx + 1.0, yb + 2.6, -0.95, "wood_boards", (0.45, 0.28, 0.16, 0), skip=("back",))
     for i in range(nb_ + 1):     # slim pilasters between arches
         x = -W / 2 + i * bay
-        part.box(x - 0.3, y0, 0.0, x + 0.3, y0 + 8.0, 0.18, "marble", srgb(246, 246, 242), skip=("back",))
+        part.box(x - 0.35, y0, 0.0, x + 0.35, y0 + 8.0, 0.4, "marble", srgb(246, 246, 242), skip=("back",))
     # calligraphy frieze: deep blue glazed band, white strokes on a baseline (own pattern, not real text)
     part.box(-W / 2 - 0.1, y0 + 8.0, 0.0, W / 2 + 0.1, y0 + 9.1, 0.12, "glazed", COBALT, skip=("back",))
     part.box(-W / 2, y0 + 8.22, 0.12, W / 2, y0 + 8.27, 0.15, "glazed", WHITE, skip=("back",))
@@ -2781,12 +2781,12 @@ def build_juma():
             part.box(x - 0.15, y0 + 8.25 + hh * 0.6, 0.12, x + 0.25, y0 + 8.25 + hh * 0.6 + 0.05, 0.15, "glazed", WHITE, skip=("back",))
         x += 0.16 + 0.12 * ((k * 7) % 3)
         k += 1
-    part.box(-W / 2 - 0.3, y0 + 9.1, -0.2, W / 2 + 0.3, y0 + 9.45, 0.3, "glazed", GRN, skip=("back",))     # green cornice
-    part.box(-W / 2 - 0.2, y0 + 7.95, 0.0, W / 2 + 0.2, y0 + 8.05, 0.22, "glazed", GRN, skip=("back",))     # green line under the frieze
+    part.box(-W / 2 - 0.3, y0 + 9.05, -0.2, W / 2 + 0.3, y0 + 9.5, 0.85, "glazed", GRN, skip=("back",))     # green cornice
+    part.box(-W / 2 - 0.2, y0 + 7.92, 0.0, W / 2 + 0.2, y0 + 8.06, 0.45, "glazed", GRN, skip=("back",))     # green line under the frieze
     place(m, part, (-BX, ZG), (BX, ZG))
     GY = y0 + 7.6
     m.hpoly(rect2(-BX, ZH, BX, ZG - 0.45), GY, "glazed", srgb(236, 232, 222), up=False)       # gallery ceiling
-    m.hpoly(rect2(-BX, ZH, BX, ZG + 0.3), y0 + 9.45, "steps", SH_ROOF)
+    m.hpoly(rect2(-BX, ZH, BX, ZG + 0.3), y0 + 9.5, "steps", SH_ROOF)
     m.hpoly(rect2(-BX, ZH, BX, ZG - 0.45), y0 + 0.02, "marble")
     m.hpoly(rect2(-BX, Z0, BX, ZH), H, "steps", SH_ROOF)
     # three silver domes on low drums with four windows, big one over the middle of the hall
@@ -2803,7 +2803,7 @@ def build_juma():
             part = L("tmp")
             win = i % 2 == 1
             arch_wall(part, -Wd / 2, Wd / 2, H + 0.9, H + 0.9 + hh, 0.0, [(0.0, min(1.1, Wd * 0.5), H + 0.9 + hh * 0.18, H + 0.9 + hh * 0.55, hh * 0.3)] if win else [],
-                      "plaster", JM_DRUM, 0.35, GLASS_HALL if win else None, win, back=False)
+                      "plaster", JM_DRUM, 0.6, GLASS_HALL if win else None, win, back=False)
             place(m, part, B, A)
         m.hpoly([(cx + R * math.cos(2 * math.pi * i / nb), cz + R * math.sin(2 * math.pi * i / nb)) for i in range(nb)], H + 0.9 + hh - 0.02, "steps", SH_ROOF)
         m.lathe(cx, cz, [(R * 1.03, H + 0.9 + hh - 0.45), (R * 1.03, H + 0.9 + hh - 0.15)], nb * 2, "glazed", JM_SILVER)   # green cornice band (photos)
