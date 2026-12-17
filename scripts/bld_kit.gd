@@ -264,6 +264,11 @@ func put_house(batch: Batch, obb: Array, street: Vector2, two: bool, seed_v: int
 	var t := Transform3D(Basis(x3 * sx, Vector3.UP * sy, z3 * sz), Vector3(float(obb[0]), 0, float(obb[1])))
 	var pc: Color = HOUSE_PAINT[h32(seed_v, 43) % HOUSE_PAINT.size()]
 	batch.set_cell(Vector2(float(obb[0]), float(obb[1])))
+	var own := is_nan(batch.lift)
+	if own:
+		var o2 := Vector2(float(obb[0]), float(obb[1]))
+		var hx := Vector2(x3.x, x3.z) * L * 0.5; var hz := Vector2(z3.x, z3.z) * W * 0.5
+		batch.begin(PackedVector2Array([o2 - hx - hz, o2 + hx - hz, o2 + hx + hz, o2 - hx + hz]))
 	var ic := Color(pc.r, pc.g, pc.b, hf(seed_v, 44))
 	batch.put("mh/" + nm, t, ic)
 	var tf := t
@@ -271,6 +276,8 @@ func put_house(batch: Batch, obb: Array, street: Vector2, two: bool, seed_v: int
 		tf.basis.y *= 1.83
 	# uzoq quti katta (256 m) bo'laklarda: shahar chetigacha kam chizish chaqiruvi
 	batch._put("mh/hfar@F%d,%d" % [floori(float(obb[0]) / 256.0), floori(float(obb[1]) / 256.0)], tf, ic)
+	if own:
+		batch.end()
 	return true
 
 
@@ -331,7 +338,7 @@ class Batch:
 			var p0 := poly[idx[i]]; var p1 := poly[idx[i + 1]]; var p2 := poly[idx[i + 2]]
 			var tri := [p0, p2, p1] if (p1 - p0).cross(p2 - p0) < 0.0 else [p0, p1, p2]   # yuqoriga qarasin
 			for p in tri:
-				vs.append(Vector3(p.x, y, p.y)); us.append(p / 4.0)
+				vs.append(Vector3(p.x, y + _ly(p.x, p.y), p.y)); us.append(p / 4.0)
 		roof[cell] = [vs, us]
 	var lo := {}       # yengil varianti bor kalitlar (bld_kit.meshes dan)
 	var sh := {}       # soya qutisi (_sh) bor kalitlar
@@ -339,14 +346,41 @@ class Batch:
 	func set_cell(p: Vector2) -> void:
 		cell = "%d,%d" % [floori(p.x / CELL), floori(p.y / CELL)]
 
+	## Relyef: bino qismlari yer balandligiga ko'tariladi. begin(iz) dan end() gacha butun bino bitta
+	## balandlikda (izning eng past burchagi, biroz chuqurroq): qavatlar bir tekis, hech bir burchak havoda
+	## osilmaydi (avval hamma uy y = 0 da edi: qiyalikda bir tomoni ko'milib, boshqasi osilib turardi).
+	## begin siz (devor, darvoza bo'laklari) har qism o'z nuqtasining yeri ustida.
+	var lift := NAN
+	func begin(poly: PackedVector2Array) -> void:
+		lift = base_h(poly)
+	func end() -> void:
+		lift = NAN
+	static func base_h(poly: PackedVector2Array) -> float:
+		if not Terrain.on or poly.is_empty():
+			return 0.0
+		var m := INF
+		for q in poly:
+			m = minf(m, Terrain.h(q.x, q.y))
+		var c := Vector2.ZERO
+		for q in poly:
+			c += q
+		c /= float(poly.size())
+		m = minf(m, Terrain.h(c.x, c.y))
+		return m - 0.25   # yer 16 m kataklarda chiziqli egiladi va TERR_SAG bilan pastroq: poydevor ichkarida
+	func _ly(x: float, z: float) -> float:
+		if not is_nan(lift):
+			return lift
+		return Terrain.h(x, z) - 0.1 if Terrain.on else 0.0
+
 	func lod_quad(kit_in: String, a: Vector2, b: Vector2, out: Vector2, y1: float, u1: float, pk: Vector2, col: Color) -> void:
 		var kit := kit_in + "@" + cell
 		if not lod.has(kit):
 			lod[kit] = [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedVector2Array(), PackedColorArray()]
 		var L: Array = lod[kit]
 		var N := Vector3(out.x, 0, out.y)
-		var A0 := Vector3(a.x, 0, a.y); var B0 := Vector3(b.x, 0, b.y)
-		var A1 := Vector3(a.x, y1, a.y); var B1 := Vector3(b.x, y1, b.y)
+		var ly := _ly(a.x, a.y)
+		var A0 := Vector3(a.x, ly, a.y); var B0 := Vector3(b.x, ly, b.y)
+		var A1 := Vector3(a.x, y1 + ly, a.y); var B1 := Vector3(b.x, y1 + ly, b.y)
 		var vs: PackedVector3Array = L[0]; var ns: PackedVector3Array = L[1]
 		var us: PackedVector2Array = L[2]; var u2: PackedVector2Array = L[3]; var cs: PackedColorArray = L[4]
 		for q in [[A0, Vector2(0, 0)], [B1, Vector2(u1, y1)], [B0, Vector2(u1, 0)], [A0, Vector2(0, 0)], [A1, Vector2(0, y1)], [B1, Vector2(u1, y1)]]:
@@ -361,6 +395,7 @@ class Batch:
 		_put(key_in + "@" + cell, t, c)
 
 	func _put(key: String, t: Transform3D, c: Color) -> void:
+		t.origin.y += _ly(t.origin.x, t.origin.z)
 		if not xf.has(key):
 			xf[key] = []
 			cu[key] = []
