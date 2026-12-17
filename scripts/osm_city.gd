@@ -1741,6 +1741,148 @@ func _area_fringe(m: _Mesh, poly: PackedVector2Array, y: float) -> void:
 
 
 ## Kanallar (Anhor, Bo'zsuv, Salor), ariqlar va temir yo'llar: butun shahar bo'yicha, bir marta.
+## Parkovka poligonlari (OSM amenity=parking) va ularning bbox lari: joy chiziqlari faqat shular ichida chiziladi.
+func _parking_lots() -> Array:
+	var out := []
+	var keep := play_rect.grow(300.0)
+	for a in doc["areas"]:
+		if a["k"] != "parking":
+			continue
+		var poly := P(a["pts"])
+		if poly.size() >= 3 and (not shx_only or keep.intersects(_bbox(poly))):
+			out.append([_bbox(poly).grow(1.0), poly])
+	_stall_grid.clear()
+	for l in doc["lines"]:
+		if l["k"] == "priv":     # yo'lak o'qlari: boshqa yo'lak ustiga joy chizig'i tushmasin
+			var ln := P(l["pts"])
+			for i in ln.size() - 1:
+				_stall_add(ln[i], ln[i + 1])
+	return out
+
+
+static func _in_lots(q: Vector2, lots: Array) -> bool:
+	for lt in lots:
+		if lt[0].has_point(q) and Geometry2D.is_point_in_polygon(q, lt[1]):
+			return true
+	return false
+
+
+## Parkovka yo'lagi (priv lot chizig'i) ikki yonida 2.5 m qadamda 5 m uzun oq joy chiziqlari (yo'lakka tik), haqiqiy
+## Toshkent savdo markazi parkovkalaridagi kabi. Har lot va har chiziq o'z eskirishi bilan: biri yangi, biri o'chgan,
+## ba'zisi umuman yo'q (bir xil emas). Chiziq uchi parkovka poligonidan chiqsa yoki yo'lak uchiga 4 m yaqin bo'lsa
+## chizilmaydi (kesishgan yo'lak ustiga tushmasin).
+func _stall_lines(m: _Mesh, line: PackedVector2Array, w: float, lots: Array) -> void:
+	if lots.is_empty():
+		return
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(Vector2i(roundi(line[0].x), roundi(line[0].y)))
+	var lot_fade := r.randf_range(0.45, 1.0)
+	var step := r.randf_range(2.45, 2.7)
+	var depth := r.randf_range(4.6, 5.2)
+	var total := 0.0
+	for i in line.size() - 1:
+		total += line[i].distance_to(line[i + 1])
+	var s := 4.0
+	var seg := 0
+	var acc := 0.0
+	var y := Y_AREA + 0.036
+	var runs := [[], []]
+	while s < total - 4.0:
+		while seg < line.size() - 2 and acc + line[seg].distance_to(line[seg + 1]) < s:
+			acc += line[seg].distance_to(line[seg + 1])
+			seg += 1
+		var a := line[seg]
+		var b := line[seg + 1]
+		var d := (b - a).normalized()
+		var c := a + d * (s - acc)
+		var nrm := Vector2(-d.y, d.x)
+		for si in 2:
+			var side := -1.0 if si == 0 else 1.0
+			var p0: Vector2 = c + nrm * side * (w / 2.0 + 0.1)
+			var p1: Vector2 = c + nrm * side * (w / 2.0 + depth * r.randf_range(0.9, 1.0))
+			if not (_in_lots(p0, lots) and _in_lots(p1, lots)) or _stall_hits(p0, p1):
+				_stall_flush(m, runs[si], y)
+				runs[si] = []
+				continue
+			if r.randf() < 0.08:
+				continue     # o'chib ketgan chiziq (qator uzilmaydi)
+			var t := d * r.randf_range(0.05, 0.065)
+			if (p1 - p0).cross(t) < 0.0:
+				t = -t     # bir xil aylanish: teskari uchburchak GL da qora chiqadi
+			runs[si].append([p0, p1, t, Color(lot_fade * r.randf_range(0.7, 1.0), 0, 0)])
+		s += step
+	_stall_flush(m, runs[0], y)
+	_stall_flush(m, runs[1], y)
+
+
+## Qatorda 3 tadan kam chiziq bo'lsa (yo'lak burilishi, burchak) chizilmaydi: yolg'iz qiyshiq chiziqlar qolmasin.
+func _stall_flush(m: _Mesh, run: Array, y: float) -> void:
+	if run.size() < 3:
+		return
+	var ok := []
+	for st in run:     # bitta qator ichida ham (U-burilishli yo'lak) chiziqlar kesishmasin
+		if not _stall_hits(st[0], st[1]):
+			_stall_add(st[0], st[1])
+			ok.append(st)
+	for st in ok:
+		for q in [st[0] - st[2], st[1] + st[2], st[0] + st[2], st[0] - st[2], st[1] - st[2], st[1] + st[2]]:
+			m._push(Vector3(q.x, y, q.y), Vector3.UP, q, st[3])
+
+
+## Chizilgan joy chiziqlari va yo'lak o'qlari (8 m katak): burilishda va kesishmada chiziqlar ustma-ust tushmasin.
+var _stall_grid := {}
+func _stall_add(a: Vector2, b: Vector2) -> void:
+	var n := maxi(1, ceili(a.distance_to(b) / 4.0))
+	var seen := {}
+	for i in n + 1:
+		var q := a.lerp(b, float(i) / n)
+		var k := Vector2i(floori(q.x / 8.0), floori(q.y / 8.0))
+		if not seen.has(k):
+			seen[k] = true
+			if not _stall_grid.has(k):
+				_stall_grid[k] = []
+			_stall_grid[k].append([a, b])
+
+
+func _stall_hits(a: Vector2, b: Vector2) -> bool:
+	var k0 := Vector2i(floori(minf(a.x, b.x) / 8.0) - 1, floori(minf(a.y, b.y) / 8.0) - 1)
+	var k1 := Vector2i(floori(maxf(a.x, b.x) / 8.0) + 1, floori(maxf(a.y, b.y) / 8.0) + 1)
+	for x in range(k0.x, k1.x + 1):
+		for z in range(k0.y, k1.y + 1):
+			for sg in _stall_grid.get(Vector2i(x, z), []):
+				if Geometry2D.segment_intersects_segment(a, b, sg[0], sg[1]) != null:
+					return true
+				if Geometry2D.get_closest_point_to_segment(b, sg[0], sg[1]).distance_to(b) < 0.8:
+					return true     # chiziq uchi boshqa chiziqqa tegib turibdi
+	return false
+
+
+var _stall_m: ShaderMaterial
+func _stall_mat() -> ShaderMaterial:
+	if _stall_m:
+		return _stall_m
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode cull_disabled, depth_draw_opaque;
+float vh(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float vn(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(vh(i), vh(i + vec2(1, 0)), f.x), mix(vh(i + vec2(0, 1)), vh(i + vec2(1, 1)), f.x), f.y); }
+void fragment() {
+	// UV = dunyo XZ metr; COLOR.r = chiziq yangiligi (0 o'chgan .. 1 yangi)
+	float wear = vn(UV * 3.1) * 0.6 + vn(UV * 11.0) * 0.4;
+	// o'chgan joylar teshik (discard), qolgan bo'yoq eski chiziqda kulrangroq: qora chiziq bo'lib ko'rinmasin
+	if (wear + 0.35 * COLOR.r < 0.42) { discard; }
+	vec3 paint = vec3(0.8, 0.79, 0.74) * (0.85 + 0.15 * vn(UV * 23.0));
+	ALBEDO = mix(vec3(0.52, 0.52, 0.5), paint, 0.35 + 0.65 * COLOR.r);
+	ROUGHNESS = 0.85;
+}
+"""
+	_stall_m = ShaderMaterial.new()
+	_stall_m.shader = sh
+	return _stall_m
+
+
 func _water_global() -> void:
 	var water := _Mesh.new()
 	var bank := _Mesh.new()
@@ -1752,6 +1894,8 @@ func _water_global() -> void:
 	var ccope := _Mesh.new()
 	var cfaces := PackedVector3Array()
 	var damp := _Mesh.new()
+	var stalls := _Mesh.new()
+	var lots := _parking_lots()
 	var reeds := []
 	var RD := preload("res://scripts/osm_reeds.gd")
 	_canal_corridors()
@@ -1794,6 +1938,7 @@ func _water_global() -> void:
 				bank.wall(line, w / 2.0, Y_WATER - 0.6, 0.12, true)
 		elif k == "priv":     # yopiq hovli yo'li (OSM access=private): faqat asfalt, grafda yo'q
 			priv.ribbon(line, -w / 2.0, w / 2.0, Y_AREA + 0.03)
+			_stall_lines(stalls, line, w, lots)
 		elif k in ["tram", "rail", "light_rail"]:
 			grav.ribbon(line, -1.7, 1.7, 0.06)
 			rails.ribbon(line, -0.8, -0.7, 0.16)
@@ -1805,6 +1950,8 @@ func _water_global() -> void:
 	_add_mesh(self, grav.commit(), gravel_mat, false)
 	_add_mesh(self, rails.commit(), rail_mat, false)
 	_add_mesh(self, priv.commit(), area_mats["parking"], false)
+	if not stalls.v.is_empty():
+		_add_mesh(self, stalls.commit(), _stall_mat(), false)
 	_add_mesh(self, cwater.commit(), canal_water_mat, false)
 	_add_mesh(self, cbank.commit(), canal_bank_mat, false)
 	_add_mesh(self, ccope.commit(), canal_cope_mat, false)
