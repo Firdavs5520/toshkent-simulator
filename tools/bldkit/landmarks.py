@@ -2355,6 +2355,26 @@ def build_amir_temur():
 
 # ------------------------------------------------------------------ Baroqxon madrasasi (XVI asr), Hazrati Imom maydoni
 
+BK_FIELD = srgb(52, 84, 150)      # Barakxon mosaic field (blue)
+BK_SPAN = srgb(176, 150, 92)      # ochre floral spandrel
+BK_DRUM = srgb(44, 78, 146)       # cobalt mosaic drums
+
+
+def bk_lozenges(part, x0, y0, x1, y1, z):
+    """Tall pier panel: blue field, white frame lines and stacked pink/white/blue lozenge medallions."""
+    part.quad((x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z), "glazed", BK_FIELD)
+    for xx in (x0 + 0.12, x1 - 0.22):
+        part.quad((xx, y0, z + 0.01), (xx + 0.1, y0, z + 0.01), (xx + 0.1, y1, z + 0.01), (xx, y1, z + 0.01), "glazed", WHITE)
+    cx, w = (x0 + x1) / 2, (x1 - x0) * 0.42
+    n = max(1, int((y1 - y0) / (w * 2.6)))
+    hh = (y1 - y0) / n
+    for i in range(n):
+        cy = y0 + (i + 0.5) * hh
+        for (k, col) in ((1.0, WHITE), (0.82, srgb(196, 92, 112)), (0.5, srgb(240, 214, 220)), (0.25, TURQ)):
+            part.poly([(cx, cy - hh * 0.46 * k, z + 0.02 + k * 0.0), (cx + w * k, cy, z + 0.02), (cx, cy + hh * 0.46 * k, z + 0.02), (cx - w * k, cy, z + 0.02)], "glazed", col)
+            z += 0.004
+
+
 def build_barakxon():
     """Barak-Khan madrasa: long one-storey buff-brick front of hujra niches with glazed spandrels, a tall
     pishtaq covered in blue-white mosaic facing Hast Imam square, corner guldastas, an inner courtyard
@@ -2366,7 +2386,7 @@ def build_barakxon():
     m.prism(rect2(-BX - 0.5, -BZ - 0.5, BX + 0.5, BZ + 0.5), 0.0, 0.45, "steps", (0.75, 0.7, 0.62, 0))
     y0 = 0.45
     sides = [((-BX, BZ), (BX, BZ)), ((BX, BZ), (BX, -BZ)), ((BX, -BZ), (-BX, -BZ)), ((-BX, -BZ), (-BX, BZ))]
-    PW = 15.0
+    PW = 20.0
     for si, (A, B) in enumerate(sides):
         W = math.dist(A, B)
         part = L("tmp")
@@ -2381,8 +2401,7 @@ def build_barakxon():
             for (xa, xb, sg) in ((-W / 2, -PW / 2 + 0.3, -1), (PW / 2 - 0.3, W / 2, 1)):
                 arch_wall(part, xa, xb, y0, H - 1.3, 0.0, [a for a in ar if a[0] * sg > 0], "brick", WHITE, 1.1, None, back="door")
             for (cx, w, yb, ys, ah) in ar:
-                for dx in (-0.55, 0.55):
-                    part.poly([(x, y, 0.02) for x, y in kit.reg(cx + w * dx, ys + ah * 0.72, 0.27, 4, math.pi / 4)], "glazed", COBALT if dx < 0 else TURQ)
+                girih_panel(part, cx - w / 2 - 0.25, ys + ah + 0.2, cx + w / 2 + 0.25, H - 1.55, 0.02, BK_FIELD, HI_LATT, 0.42)
         else:
             ar = []
             n = int(W // 5.5)
@@ -2424,22 +2443,33 @@ def build_barakxon():
     for sx in (-1, 1):
         m.prism(rect2(sx * 9.0 - 2.0, -2.0, sx * 9.0 + 2.0, 2.0), y0, y0 + 0.35, "brick", srgb(200, 186, 166))
         m.hpoly([(sx * 9.0 - 1.7, 1.7), (sx * 9.0 + 1.7, 1.7), (sx * 9.0 + 1.7, -1.7), (sx * 9.0 - 1.7, -1.7)], y0 + 0.33, "bitumen", srgb(150, 120, 90))
-    # main portal: blue-white mosaic, rising well above the walls
-    pp = pishtaq(PW, 17.5, 3.2, y0, 8.0, 8.4, 4.4, "brick", WHITE, frame=COBALT, frame2=TURQ)
+    # main portal (real photos): flat top, calligraphy band, polychrome lozenge panels up both piers,
+    # a floral spandrel and a lattice window deep in the niche
+    PH = 21.5
+    pp = pishtaq(PW, PH, 3.6, y0, 9.0, 9.4, 4.8, "brick", WHITE, frame=BK_FIELD, frame2=TURQ, merlons=False)
+    callig_band(pp, -PW / 2 + 1.4, PH - 2.9, PW / 2 - 1.4, PH - 1.1, 0.05, 31)
+    for sx in (-1, 1):
+        xa, xb = sorted((sx * 5.6, sx * (PW / 2 - 1.5)))
+        bk_lozenges(pp, xa, y0 + 1.2, xb, PH - 3.6, 0.05)
+        xs0, xs1 = sorted((sx * 5.0, sx * 0.9))
+        girih_panel(pp, xs0, y0 + 9.4 + 5.0, xs1, PH - 3.6, 0.05, BK_SPAN, srgb(214, 200, 150), 0.5)
+    pp.quad((-PW / 2, y0, 0.05), (PW / 2, y0, 0.05), (PW / 2, y0 + 0.7, 0.05), (-PW / 2, y0 + 0.7, 0.05), "brick", srgb(210, 196, 172))
     add_part(m, pp, dz=BZ + 1.2)
-    for sx in (-1, 1):
-        guldasta(m, sx * (PW / 2 + 0.2), BZ + 0.9, 18.8, 0.95)
-    for sx in (-1, 1):
-        for sz in (-1, 1):
-            guldasta(m, sx * (BX + 0.35), sz * (BZ + 0.35), 11.5, 1.7)
-    # domes over the front corner halls: Suyunij-khan khanaka (turquoise) and the darskhana (brick)
-    for sx in (-1, 1):
-        cx, cz = sx * 23.0, 15.2
-        m.prism(oct_(cx, cz, 4.8), H, H + 2.2, "brick")
-        m.lathe(cx, cz, [(4.6, 0), (4.5, 1.4)], 24, "brick", WHITE, y0=H + 2.2)
-        ribbed_dome(m, cx, cz, H + 3.6, 4.4, TURQ if sx < 0 else WHITE, ribs=16, mat="glazed" if sx < 0 else "brick", h=1.05, bulb=1.02)
-        if sx < 0:
-            finial(m, cx, cz, H + 3.6 + 4.4 * 1.15, 0.7)
+    # smooth turquoise domes on tall mosaic drums behind the front: Suyunij-khan khanaka (left), two halls (right)
+    for (cx, cz, R) in ((-20.0, BZ - 6.0, 3.6), (13.6, BZ - 6.5, 3.4), (22.0, BZ - 6.0, 3.8)):
+        m.prism(sq(cx, cz, R + 1.3), H, H + 1.4, "brick")
+        m.lathe(cx, cz, [(R * 1.02, H + 1.4), (R * 1.02, H + 1.7)], 24, "brick", WHITE)
+        m.lathe(cx, cz, [(R, H + 1.7), (R, H + 4.4)], 24, "glazed", BK_DRUM)
+        for k in range(12):
+            a0 = 2 * math.pi * (k + 0.5) / 12
+            px, pz = cx + R * 1.01 * math.cos(a0), cz + R * 1.01 * math.sin(a0)
+            m.box(px - 0.18, H + 2.3, pz - 0.18, px + 0.18, H + 3.8, pz + 0.18, "glazed", TURQ)
+        m.lathe(cx, cz, [(R * 1.03, H + 4.4), (R * 1.03, H + 4.8)], 24, "glazed", WHITE)
+        yb = H + 4.8
+        m.hpoly([(cx + R * 1.03 * math.cos(2 * math.pi * i / 24), cz + R * 1.03 * math.sin(2 * math.pi * i / 24)) for i in range(24)], yb, "brick", WHITE, up=False)
+        m.lathe(cx, cz, [(R * 1.03, 0), (R * 1.07, R * 0.3), (R * 1.0, R * 0.66), (R * 0.82, R * 0.95), (R * 0.54, R * 1.18), (R * 0.25, R * 1.33), (0.0, R * 1.4)],
+                28, "glazed", HI_DOME, y0=yb)
+        finial(m, cx, cz, yb + R * 1.36, 0.75)
     m.col += [(-BX, 0, -BZ, BX, H, -CZ), (-BX, 0, CZ, BX, H, BZ), (-BX, 0, -CZ, -CX, H, CZ), (CX, 0, -CZ, BX, H, CZ),
               (-PW / 2, 0, BZ, -4.0, 17.5, BZ + 1.2), (4.0, 0, BZ, PW / 2, 17.5, BZ + 1.2)]
     return [m]
