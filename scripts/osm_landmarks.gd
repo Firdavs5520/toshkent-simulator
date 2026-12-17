@@ -179,7 +179,15 @@ func _place_kit(key: String, glb: String, o: Array) -> void:
 	if aabb.size.x > 0.1 and aabb.size.z > 0.1:
 		s = clampf(minf(float(fr[1]) / aabb.size.x, float(fr[2]) / aabb.size.z) * 1.02, 0.8, 1.0)
 	var c := Vector2(float(o[0]), float(o[1]))
-	root.transform = Transform3D(Basis(X * s, Vector3.UP * s, Z * s), Vector3(c.x, 0, c.y))
+	# relyef: model izining eng past burchagi ustida (y = 0 da qiyalikda ko'milib yoki osilib qolardi)
+	var gy := 0.0
+	if Terrain.on:
+		gy = Terrain.h(c.x, c.y)
+		for k in 4:
+			var lc := Vector3(aabb.position.x if k % 2 == 0 else aabb.end.x, 0, aabb.position.z if k < 2 else aabb.end.z) * s
+			gy = minf(gy, Terrain.h(c.x + X.x * lc.x + Z.x * lc.z, c.y + X.z * lc.x + Z.z * lc.z))
+		gy -= 0.25
+	root.transform = Transform3D(Basis(X * s, Vector3.UP * s, Z * s), Vector3(c.x, gy, c.y))
 	root.name = "LandmarkKit_" + key
 	# model OSM izidan katta bo'lsa, uning ostidagi OSM binolarini ham yashiramiz
 	var ac := aabb.get_center() * s

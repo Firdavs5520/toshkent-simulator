@@ -3656,6 +3656,7 @@ func _kit_building(kb, roofs: _Mesh, faces: PackedVector3Array, kind: int, lv: i
 	var rd := func(p: Vector2, _o: Vector2) -> float:
 		var r: Dictionary = g.nearest_road(p, 60.0, 1)
 		return sqrt(float(r["d2"])) if not r.is_empty() else 999.0
+	kb.begin(poly)
 	var hh: Vector2 = kit.add_panel(kb, kname, poly, lv, seed_v, col, rd, kname == "b4" and kind == KIND_LOW and kit.hf(seed_v, 31) < 0.03)
 	kit.add_roof(kb, kname, obb, hh.y, seed_v)
 	var rp := poly
@@ -3666,6 +3667,7 @@ func _kit_building(kb, roofs: _Mesh, faces: PackedVector3Array, kind: int, lv: i
 		var hl := float(obb[3]) / 2.0; var hw := float(obb[4]) / 2.0
 		rp = PackedVector2Array([oc - ax * hl - ay * hw, oc + ax * hl - ay * hw, oc + ax * hl + ay * hw, oc - ax * hl + ay * hw])
 	kb.roof_cap(rp, hh.y)
+	kb.end()
 	var n := poly.size()
 	for i in n:
 		var a := poly[i]
@@ -3819,6 +3821,9 @@ func _tile_buildings(node: Node3D, list: Array) -> void:
 		var obb: Array = b[6]
 		if h >= 4.0 and minf(float(obb[3]), float(obb[4])) >= 5.0 and _rectness(poly, obb) > 0.85:
 			_occ_box(occ_v, occ_i, obb, h * 0.92)
+		var bh := _Mesh._low(poly) if Terrain.on else NAN
+		for mm_ in [roofs, tins, domes, balc]:
+			mm_.bld_h = bh
 		var full := layers >= 6
 		if full and (_kit_mosque(kb, faces, kind, obb) or _kit_swapped(kb, faces, int(bi), obb)):
 			continue
@@ -3850,6 +3855,7 @@ func _tile_buildings(node: Node3D, list: Array) -> void:
 		var cell_k := Vector2i(floori(float(obb[0]) / 350.0), floori(float(obb[1]) / 350.0))
 		var col := _tint(kind, seed_v, cell_k) if layers >= 5 else (_flat_col(kind, seed_v, cell_k) if layers == 4 else Color.WHITE)
 		var wm: _Mesh = walls[mt]
+		wm.bld_h = bh
 		wm.prism(poly, 0.0, h, col, cell.x * 4.0, cell.y * 4.0, false)
 		# to'qnashuv: devorlar
 		var n := poly.size()
@@ -6661,6 +6667,8 @@ class _Mesh:
 	## balandlikda (bino, quti: tomi qiyshaymasin).
 	var lift := true
 	var fixed_h := NAN
+	## Joriy bino poydevori (eng past burchak): devor, tom, gumbaz, quti bir xil balandlikda (NAN = o'zi hisoblaydi).
+	var bld_h := NAN
 
 	func _push(p: Vector3, nr: Vector3, t: Vector2, c := Color.WHITE, t2 := Vector2.ZERO, c0 := Vector4.ZERO) -> void:
 		if lift and Terrain.on:
@@ -6787,7 +6795,8 @@ class _Mesh:
 				if top:
 					cap(poly, y1, c)
 				return
-			fixed_h = Terrain.at(_cen(poly))
+			# bino: eng past burchak ustida (markaz balandligida qiyalikda bir tomoni osilib qolardi)
+			fixed_h = _low(poly) if is_nan(bld_h) else bld_h
 		_prism_(poly, y0, y1, c, ux, vy, top)
 		fixed_h = was
 
@@ -6830,9 +6839,15 @@ class _Mesh:
 				for pc in Terrain.pieces(poly, 8.0):
 					_cap_(pc, y, c)
 				return
-			fixed_h = Terrain.at(_cen(poly))
+			fixed_h = Terrain.at(_cen(poly)) if is_nan(bld_h) else bld_h
 		_cap_(poly, y, c)
 		fixed_h = was
+
+	static func _low(poly: PackedVector2Array) -> float:
+		var m := Terrain.at(_cen(poly))
+		for q in poly:
+			m = minf(m, Terrain.at(q))
+		return m - 0.25   # bld_kit.Batch.base_h bilan bir xil
 
 	## Yer sathidagi (y < 1 m) va 6 m dan katta shakl: qattiq jism emas, relyefga egiladi.
 	static func _ground_level(poly: PackedVector2Array, y: float) -> bool:
@@ -6884,7 +6899,7 @@ class _Mesh:
 	func box_prism(c: Vector2, ang: float, L: float, W: float, y0: float, y1: float, col_: Color) -> void:
 		var was := fixed_h
 		if is_nan(fixed_h) and Terrain.on and lift:
-			fixed_h = Terrain.at(c)
+			fixed_h = Terrain.at(c) if is_nan(bld_h) else bld_h
 		_box_prism_(c, ang, L, W, y0, y1, col_)
 		fixed_h = was
 
@@ -6898,7 +6913,7 @@ class _Mesh:
 	func hip_roof(obb: Array, h: float, c: Color) -> void:
 		var was := fixed_h
 		if is_nan(fixed_h) and Terrain.on and lift:
-			fixed_h = Terrain.at(Vector2(obb[0], obb[1]))
+			fixed_h = Terrain.at(Vector2(obb[0], obb[1])) if is_nan(bld_h) else bld_h
 		_hip_roof_(obb, h, c)
 		fixed_h = was
 
@@ -6928,7 +6943,7 @@ class _Mesh:
 	func dome(c: Vector2, h: float, r: float) -> void:
 		var was := fixed_h
 		if is_nan(fixed_h) and Terrain.on and lift:
-			fixed_h = Terrain.at(c)
+			fixed_h = Terrain.at(c) if is_nan(bld_h) else bld_h
 		_dome_(c, h, r)
 		fixed_h = was
 
