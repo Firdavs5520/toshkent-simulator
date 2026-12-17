@@ -139,7 +139,7 @@ def frame_rect(m, x0, y0, x1, y1, z, w, d, mat, col=(1, 1, 1, 1)):
     m.box(x0 + w, y1 - w, z - d, x1 - w, y1, z, mat, col, skip=("back", "left", "right"))
 
 
-def window(m, x0, y0, x1, y1, style, kind=GLASS_WIN, depth=0.16):
+def window(m, x0, y0, x1, y1, style, kind=GLASS_WIN, depth=0.26):
     """Window in a hole: reveal, frame, sashes, glass and an outer sill.
     style: 'wood' (old double frame with fortochka), 'wood_brown', 'pvc' (white plastic), 'alu'."""
     m.reveal(x0, y0, x1, y1, depth)
@@ -1117,7 +1117,7 @@ def m9_wall(m, H, holes, y0=0.0):
     m.wall(M9.BW, H, holes, mat="marble", col=CL, seam=0.012, y0=y0)
 
 
-def m9_win(m, x0, y0, x1, y1, depth=0.24, kind=GLASS_WIN, transom=True):
+def m9_win(m, x0, y0, x1, y1, depth=0.3, kind=GLASS_WIN, transom=True):
     """Deep reveal, slim graphite frame, one fixed pane + one tilt-turn sash, metal sill flashing."""
     m.reveal(x0, y0, x1, y1, depth, mat="marble", col=CL)
     fz = -depth + 0.07
