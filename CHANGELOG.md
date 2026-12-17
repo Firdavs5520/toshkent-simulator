@@ -1,5 +1,8 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.95 (2026-12-17)
+- Avtoturargohlar chetida past qora panjara.
+
 ## v0.9.94 (2026-12-17)
 - Piyodalar yo'laklari eskirgan va har xil (yoriqlar, yamoqlar).
 - Avtoturargohlarda mashina joylari chiziqlar bilan belgilangan.
