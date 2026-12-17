@@ -7,6 +7,7 @@ extends RefCounted
 ## (backlight), shamolda tebranadi. Ko'cha daraxtlarining tanasi pastdan oqlangan (INSTANCE_CUSTOM.x).
 ## Mesh: 2 sirt (po'stloq, barg). lod 0 yaqin, 1 uzoq (kam karta, soddaroq tana).
 
+const SeasonGLSL = preload("res://scripts/season_glsl.gd")
 const SPECIES := ["chinor", "tut", "terak", "akatsiya", "archa", "orik"]
 const VARIANTS := 3
 
@@ -376,6 +377,7 @@ static func leaf_mat(sp: String) -> ShaderMaterial:
 	m.shader = _leaf_shader()
 	m.set_shader_parameter("tex", _leaf_tex(sp))
 	m.set_shader_parameter("sway", 0.5 if sp == "archa" else (1.3 if sp == "terak" else 1.0))
+	m.set_shader_parameter("deciduous", 0.0 if sp == "archa" else 1.0)
 	_leaf_mats[sp] = m
 	return m
 
@@ -419,8 +421,11 @@ render_mode cull_disabled, diffuse_lambert_wrap;
 uniform sampler2D tex : source_color, filter_linear_mipmap;
 uniform float sway = 1.0;
 uniform float wind = 1.0;
+uniform float deciduous = 1.0;
 varying float ao;
 varying vec3 tint;
+varying float fr;
+varying float lr;
 void vertex() {
 	ao = COLOR.r;
 	// INSTANCE_CUSTOM: x = oqlangan tana, y = rang siljishi (-1 sariqroq .. 1 ko'kroq), z = yorqinlik, w = 1 (berilgan)
@@ -428,6 +433,8 @@ void vertex() {
 	float br = INSTANCE_CUSTOM.w > 0.5 ? INSTANCE_CUSTOM.z : 1.0;
 	tint = br * vec3(1.0 + 0.10 * -yb, 1.0, 1.0 + 0.14 * yb);
 	vec3 o = MODEL_MATRIX[3].xyz;
+	fr = _sh(floor(o.xz * 0.7));     // daraxtning kuzgi rangi (sariq .. to'q sariq)
+	lr = COLOR.g;
 	float ph = o.x * 0.13 + o.z * 0.17;
 	float w = COLOR.a * sway * wind;
 	// butun tojning sekin tebranishi + barglarning tez titrashi
@@ -437,7 +444,18 @@ void vertex() {
 }
 void fragment() {
 	vec4 t = texture(tex, UV);
-	ALBEDO = t.rgb * tint * (0.72 + 0.43 * ao);
+	// kuzda bargning bir qismi to'kiladi, qishda deyarli hammasi (archa o'zgarmaydi)
+	float au = _sw(2.0) * deciduous, wi = _sw(3.0) * deciduous;
+	if (lr < 0.18 * au + 0.88 * wi) { discard; }
+	vec3 c = t.rgb * tint * (0.72 + 0.43 * ao);
+	float l = dot(c, vec3(0.3, 0.59, 0.11));
+	vec3 fall = mix(vec3(1.45, 1.12, 0.32), vec3(1.5, 0.78, 0.24), fr) * l * 1.3;
+	c = mix(c, fall, au * smoothstep(0.0, 0.6, fract(lr * 7.3) + fr * 0.4) * (0.5 + 0.5 * fract(fr * 13.7)));   // ba'zi daraxt hali yashilroq
+	c = mix(c, vec3(0.45, 0.36, 0.22) * l * 2.2, wi);
+	c = mix(c, c * vec3(1.05, 1.08, 0.9), _sw(0.0) * deciduous);
+	vec3 wn = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+	c = mix(c, SNOW_COL, snow_amt(wn.y, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz) * 0.6);
+	ALBEDO = c;
 	ALPHA = t.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	ALPHA_ANTIALIASING_EDGE = 0.35;
@@ -448,7 +466,8 @@ void fragment() {
 	SPECULAR = 0.12;
 	AO = ao;
 	AO_LIGHT_AFFECT = 0.45;
-	BACKLIGHT = vec3(0.32, 0.4, 0.1) * (0.4 + 0.6 * ao);
+	BACKLIGHT = mix(vec3(0.32, 0.4, 0.1), vec3(0.45, 0.32, 0.08), au) * (0.4 + 0.6 * ao);
 }
 """
+	_lsh.code = SeasonGLSL.inject(_lsh.code)
 	return _lsh

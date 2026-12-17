@@ -23,6 +23,7 @@ var _flick := 0.0
 ## Toshkent (41.3° sh.k.): [chiqish, botish, peshin balandligi°] har fasl uchun (bahor/kuz = tengkunlik).
 const SUN := {"Bahor": [6.3, 18.9, 52.0], "Yoz": [4.9, 19.9, 71.0], "Kuz": [6.6, 18.3, 45.0], "Qish": [7.9, 17.1, 26.0]}
 const SEASONS := ["Bahor", "Yoz", "Kuz", "Qish"]
+var _force_day := -1
 
 func setup(m) -> void:
 	main = m
@@ -38,7 +39,8 @@ func setup(m) -> void:
 			elif weather == "Yomg'ir":
 				wet = 1.0
 		elif a.begins_with("--season=") and SEASONS.has(a.get_slice("=", 1)):
-			main.state.day = SEASONS.find(a.get_slice("=", 1)) * 10 + 5
+			_force_day = SEASONS.find(a.get_slice("=", 1)) * 10 + 5
+			main.state.day = _force_day
 	_push_globals()
 
 func _particles(c: Color, size: Vector2, grav: Vector3, amount: int) -> GPUParticles3D:
@@ -155,6 +157,8 @@ func _sl_process(delta: float) -> void:
 	if main == null or not main.running:
 		return
 	var st = main.state
+	if _force_day > 0:
+		st.day = _force_day     # start_game() state ni yangilaydi: sinov fasli saqlanib qolsin
 	st.hour += delta * time_speed
 	if st.hour >= 24.0:
 		st.hour -= 24.0
