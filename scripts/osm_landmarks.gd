@@ -140,8 +140,8 @@ func set_night(nt: float) -> void:
 ## Model: lokal X old fasad bo'ylab, +Z old fasaddan ko'chaga, markaz izning o'rtasida. Haqiqiy o'lchamda;
 ## OSM izidan katta bo'lsa kichraytiriladi. Yonidagi .col fayli: to'qnashuv qutilari (lokal).
 var lawn_mat: Material = null
-## Yangi soya/yorug'lik avval faqat shu binolarda (Firdavs 12-17: bitta namuna, 10/10 dan keyin hammasiga).
-const LIGHT_SAMPLE := ["juma"]
+## Yangi soya/yorug'lik (Juma namunasi, Firdavs 12-17 tasdiqladi) shu binolarda; bino turlari birma-bir qo'shiladi.
+const LIGHT_SAMPLE := ["juma", "hazrati_imom", "kokaldosh", "minor", "tilla_shayx", "barakxon", "muyi_muborak", "islom_markazi", "kaffol_shoshiy", "yunusxon", "kaldirgochbiy", "hovendi"]
 
 
 func _place_kit_mats() -> void:
