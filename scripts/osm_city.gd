@@ -664,6 +664,8 @@ void fragment() {
 	roof_tin.metallic = 0.55
 	roof_tin.roughness = 0.45
 	roof_tin.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	roof_flat.next_pass = SeasonGLSL.snow_overlay()     # tomlarda qor
+	roof_tin.next_pass = SeasonGLSL.snow_overlay()
 	dome_mat = StandardMaterial3D.new()
 	dome_mat.albedo_color = Color8(40, 150, 170)
 	dome_mat.metallic = 0.2
