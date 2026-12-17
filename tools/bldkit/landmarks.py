@@ -2141,7 +2141,116 @@ def build_islom_markazi():
     m.col += [(-BX, 0.0, -BZ, BX, H, BZ)]
     return [m]
 
-BUILD = {"minor": build_minor, "kokaldosh": build_kokaldosh, "hazrati_imom": build_hazrati_imom, "navoi": build_navoi, "ezgulik": build_ezgulik, "hilton": build_hilton, "dostlik": build_dostlik, "bunyodkor": build_bunyodkor, "taxtapul": build_taxtapul, "hovendi": build_hovendi, "kaldirgochbiy": build_kaldirgochbiy, "yunusxon": build_yunusxon, "chorsu": build_chorsu, "amir_temur": build_amir_temur, "barakxon": build_barakxon, "muyi_muborak": build_muyi_muborak, "tilla_shayx": build_tilla_shayx, "kaffol_shoshiy": build_kaffol_shoshiy, "islom_markazi": build_islom_markazi}
+
+# ------------------------------------------------------------------ Juma (Xoja Ahror Valiy) jome masjidi (rebuilt 2003)
+
+JM_BRICK = srgb(240, 236, 230)    # warm yellow brick (2003 rebuild), a shade lighter than the old-city buff
+JM_SILVER = srgb(196, 204, 212)   # tin-silver domes (on the brushed aluminium region)
+
+
+def silver_dome(m, cx, cz, y, R, seg=32, h=1.42):
+    """Sphero-conical (slightly pointed, smooth) metal dome with a base ring and a soffit."""
+    m.lathe(cx, cz, [(R * 1.05, -0.02), (R * 1.05, 0.35), (R, 0.38)], seg, "brick", JM_BRICK, y0=y)
+    m.hpoly([(cx + R * 1.05 * math.cos(2 * math.pi * i / seg), cz + R * 1.05 * math.sin(2 * math.pi * i / seg)) for i in range(seg)], y - 0.02, "brick", JM_BRICK, up=False)
+    m.lathe(cx, cz, [(R, 0.38), (R * 0.995, R * 0.32), (R * 0.93, R * 0.62), (R * 0.78, R * 0.9), (R * 0.55, R * 1.12),
+                     (R * 0.3, R * 1.28), (R * 0.1, R * 1.38), (0.0, R * h)], seg, "aluminium", JM_SILVER, y0=y)
+
+
+def build_juma():
+    """Juma (Friday) mosque of Xoja Ahror Valiy by Chorsu. Rebuilt 2003 on the old site: long yellow-brick
+    prayer hall, an arcaded gallery of lancet arches along the front towards the square, a tall lancet
+    portal in the middle, and three smooth silver domes on low four-window drums along the roof (big one
+    in the middle). No minarets, no wooden aivan (keeps it apart from Hazrati Imom). Footprint = OSM
+    building 'Ходжа Ахрор Вали' 50 x 29 m; local +Z = front (east, towards Chorsu)."""
+    m = L("juma")
+    BX = 25.0                     # half length (X)
+    Z0, ZH, ZG = -14.7, 3.4, 8.6  # back wall, hall front wall, gallery front
+    y0, H = 0.9, 10.0             # podium top, wall top
+    m.prism(rect2(-BX - 0.8, Z0 - 0.8, BX + 0.8, ZG + 1.4), 0.0, y0, "limestone", (0.86, 0.8, 0.7, 0))
+    for k in range(3):            # steps down to the square along the whole gallery
+        m.prism(rect2(-BX + 2.0, ZG + 1.4, BX - 2.0, ZG + 1.4 + 0.45 * (k + 1)), 0.0, y0 - 0.3 * (k + 1), "limestone", (0.84, 0.78, 0.68, 0))
+    band = [COBALT, TURQ, WHITE]
+    # side and back walls: two rows of blind lancet niches with lattice windows in the upper row
+    def side(si, W):
+        part = L("tmp")
+        n = max(2, int(W // 4.6))
+        lo = niche_row(W, n, 2.1, y0 + 0.4, y0 + 3.4, 1.5, 1.4)
+        hi = niche_row(W, n, 1.6, y0 + 5.2, y0 + 7.0, 1.1, 1.4)
+        arch_wall(part, -W / 2, W / 2, y0, y0 + 4.9, 0.0, lo, "brick", JM_BRICK, 0.45, None, back=True)
+        arch_wall(part, -W / 2, W / 2, y0 + 4.9, H - 1.1, 0.0, hi, "brick", JM_BRICK, 0.4, GLASS_HALL, True)
+        part.quad((-W / 2, H - 1.1, 0.0), (W / 2, H - 1.1, 0.0), (W / 2, H - 0.45, 0.0), (-W / 2, H - 0.45, 0.0), "brick", JM_BRICK)
+        tile_diamonds(part, -W / 2 + 0.4, H - 1.05, W / 2 - 0.4, H - 0.5, 0.02, band, 0.22, 0.85, vertical=False)
+        part.box(-W / 2 - 0.15, H - 0.45, -0.2, W / 2 + 0.15, H - 0.2, 0.16, "brick", JM_BRICK, skip=("back",))
+        part.box(-W / 2 - 0.25, H - 0.2, -0.2, W / 2 + 0.25, H, 0.26, "brick", JM_BRICK, skip=("back",))
+        return part
+    for (A, B) in [((BX, ZG), (BX, Z0)), ((BX, Z0), (-BX, Z0)), ((-BX, Z0), (-BX, ZG))]:
+        place(m, side(1, math.dist(A, B)), A, B)
+    # hall front wall inside the gallery: doors below, lattice windows above
+    PW = 15.0
+    part = L("tmp")
+    W = 2 * BX
+    bays = [-BX + 2.3 + i * 4.3 for i in range(12)]
+    bays = [x for x in bays if abs(x) > PW / 2 + 0.6]
+    arch_wall(part, -W / 2, W / 2, y0, H, 0.0, [(x, 1.5, y0 + 4.2, y0 + 5.6, 1.0) for x in bays], "plaster", CREAM, 0.3, GLASS_HALL, True)
+    for x in bays[::2]:
+        part.box(x - 0.6, y0, -0.05, x + 0.6, y0 + 2.4, 0.06, "wood_boards", (0.5, 0.31, 0.19, 0))
+    place(m, part, (-BX, ZH), (BX, ZH))
+    # gallery: open lancet arcade on brick piers, flat roof, glazed frieze; ceiling painted blue
+    part = L("tmp")
+    ar = []
+    for side_ in (-1, 1):
+        xa, xb = PW / 2 + 0.2, BX - 0.3
+        n = 5
+        for i in range(n):
+            ar.append((side_ * (xa + (xb - xa) * (i + 0.5) / n), 2.9, y0, y0 + 4.2, 2.3))
+    arch_wall(part, -W / 2, W / 2, y0, y0 + 8.0, 0.0, ar, "brick", JM_BRICK, 0.9, None, back=False)
+    for (cx, w, yb, ys, ah) in ar:     # glazed rosettes in the spandrels
+        for sx in (-1, 1):
+            part.poly([(x, y, 0.02) for x, y in kit.reg(cx + sx * (w / 2 + 0.55), ys + ah * 0.75, 0.32, 8)], "glazed", TURQ)
+    part.quad((-W / 2, y0 + 8.0, 0.0), (W / 2, y0 + 8.0, 0.0), (W / 2, y0 + 8.7, 0.0), (-W / 2, y0 + 8.7, 0.0), "brick", JM_BRICK)
+    tile_diamonds(part, -W / 2 + 0.5, y0 + 8.05, W / 2 - 0.5, y0 + 8.65, 0.02, band, 0.24, 0.9, vertical=False)
+    part.box(-W / 2 - 0.2, y0 + 8.7, -0.2, W / 2 + 0.2, y0 + 9.1, 0.25, "brick", JM_BRICK, skip=("back",))
+    place(m, part, (-BX, ZG), (BX, ZG))
+    GY = y0 + 8.0
+    m.hpoly(rect2(-BX, ZH, BX, ZG - 0.9), GY, "glazed", srgb(96, 136, 176), up=False)       # gallery ceiling
+    m.hpoly(rect2(-BX, ZH, BX, ZG), y0 + 9.1, "steps", SH_ROOF)
+    m.hpoly(rect2(-BX, ZH, BX, ZG - 0.9), y0 + 0.02, "marble")
+    m.hpoly(rect2(-BX, Z0, BX, ZH), H, "steps", SH_ROOF)
+    # central lancet portal rising above the roof (cobalt / white frame, no merlons)
+    pp = pishtaq(PW, 17.5, 3.2, y0, 8.4, 9.0, 4.4, "brick", JM_BRICK, frame=COBALT, frame2=WHITE, merlons=False)
+    add_part(m, pp, dz=ZG + 0.9)
+    for sx in (-1, 1):      # slim engaged towers at the portal corners with small silver caps
+        cx = sx * (PW / 2 + 0.35)
+        m.lathe(cx, ZG + 0.5, [(0.75, y0), (0.68, 18.4)], 14, "brick", JM_BRICK)
+        m.lathe(cx, ZG + 0.5, [(0.7, 15.5), (0.7, 16.1)], 14, "glazed", COBALT)
+        m.lathe(cx, ZG + 0.5, [(0.8, 18.4), (0.8, 18.7), (0.55, 19.4), (0.25, 19.9), (0.0, 20.3)], 14, "aluminium", JM_SILVER)
+    # three silver domes on low drums with four windows, big one over the middle of the hall
+    for (cx, R, hh) in ((0.0, 8.0, 2.8), (-16.5, 5.2, 2.0), (16.5, 5.2, 2.0)):
+        cz = (Z0 + ZH) / 2
+        m.prism(oct_(cx, cz, R * 1.12), H, H + 0.9, "brick", JM_BRICK)
+        nb = 16
+        for i in range(nb):
+            a0, a1 = 2 * math.pi * i / nb, 2 * math.pi * (i + 1) / nb
+            A = (cx + R * math.cos(a0), cz + R * math.sin(a0))
+            B = (cx + R * math.cos(a1), cz + R * math.sin(a1))
+            Wd = math.dist(A, B)
+            part = L("tmp")
+            win = i % 4 == 1
+            arch_wall(part, -Wd / 2, Wd / 2, H + 0.9, H + 0.9 + hh, 0.0, [(0.0, min(1.1, Wd * 0.5), H + 0.9 + hh * 0.18, H + 0.9 + hh * 0.55, hh * 0.3)] if win else [],
+                      "brick", JM_BRICK, 0.35, GLASS_HALL if win else None, win, back=False)
+            place(m, part, B, A)
+        m.hpoly([(cx + R * math.cos(2 * math.pi * i / nb), cz + R * math.sin(2 * math.pi * i / nb)) for i in range(nb)], H + 0.9 + hh - 0.02, "steps", SH_ROOF)
+        silver_dome(m, cx, cz, H + 0.9 + hh, R)
+        finial(m, cx, cz, H + 0.9 + hh + R * 1.42, 1.1 if R > 6 else 0.8)
+    m.col += [(-BX, 0, Z0, BX, H, ZH), (-BX, 0, ZH, BX, y0, ZG + 1.4), (-PW / 2, y0, ZG - 2.3, -4.2, 17.5, ZG + 0.9), (4.2, y0, ZG - 2.3, PW / 2, 17.5, ZG + 0.9)]
+    for (cx, R) in ((0.0, 8.0), (-16.5, 5.2), (16.5, 5.2)):
+        m.col.append((cx - R, H, (Z0 + ZH) / 2 - R, cx + R, H + R * 1.6, (Z0 + ZH) / 2 + R))
+    for sx in (-1, 1):     # gallery piers as one strip each side (walkable arches behind are not needed)
+        m.col.append((min(sx * (PW / 2 + 0.2), sx * BX), y0, ZG - 0.9, max(sx * (PW / 2 + 0.2), sx * BX), y0 + 0.01, ZG))
+    pl = plaza("plaza", -32.0, ZG + 2.8, 32.0, ZG + 22.8, "limestone", (0.84, 0.79, 0.7, 0))
+    return [m, pl]
+
+BUILD = {"minor": build_minor, "kokaldosh": build_kokaldosh, "hazrati_imom": build_hazrati_imom, "navoi": build_navoi, "ezgulik": build_ezgulik, "hilton": build_hilton, "dostlik": build_dostlik, "bunyodkor": build_bunyodkor, "taxtapul": build_taxtapul, "hovendi": build_hovendi, "kaldirgochbiy": build_kaldirgochbiy, "yunusxon": build_yunusxon, "chorsu": build_chorsu, "amir_temur": build_amir_temur, "barakxon": build_barakxon, "muyi_muborak": build_muyi_muborak, "tilla_shayx": build_tilla_shayx, "kaffol_shoshiy": build_kaffol_shoshiy, "islom_markazi": build_islom_markazi, "juma": build_juma}
 
 
 def main():

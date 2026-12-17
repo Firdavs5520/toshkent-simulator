@@ -23,6 +23,7 @@ const LIST := [
 	["tilla_shayx", 41.33676, 69.23990, "Tilla Shayx masjidi"],
 	["kaffol_shoshiy", 41.33818, 69.23808, "Qaffol Shoshiy maqbarasi"],
 	["islom_markazi", 41.33523, 69.24036, "Islom sivilizatsiyasi markazi"],
+	["juma", 41.323653, 69.237311, "Juma masjidi (Xoja Ahror Valiy)"],
 	["chorsu", 41.32650, 69.23430, ""],
 	["amir_temur", 41.31110, 69.27970, ""],
 ]
@@ -61,7 +62,7 @@ func build(c) -> void:
 			o.append(Vector2(float(fq[0]), float(fq[1])).normalized())
 		for bx in data[key].get("clear", []):   # majmua maydonidagi to'ldiruvchi uylar va daraxtlarni olib tashlash
 			_clear_box(Rect2(Vector2(float(bx[0]), float(bx[1])), Vector2(float(bx[2]) - float(bx[0]), float(bx[3]) - float(bx[1]))))
-		_hide_inside(o, 8.0 if key in ["minor", "hazrati_imom", "kokaldosh", "barakxon", "islom_markazi"] else 3.0)
+		_hide_inside(o, 8.0 if key in ["minor", "hazrati_imom", "kokaldosh", "barakxon", "islom_markazi", "juma"] else 3.0)
 		_body = StaticBody3D.new()
 		_body.name = "LandmarkBody_" + key
 		city.add_child(_body)
@@ -246,7 +247,7 @@ func _hide_inside(o: Array, margin: float) -> void:
 		if d.length() > float(o[3]) + margin + 5.0:
 			continue
 		if absf(d.dot(ax)) <= float(o[3]) * 0.5 + margin and absf(d.dot(ay)) <= float(o[4]) * 0.5 + margin:
-			city._hidden_b[i] = true
+			city._hidden_b[int(i)] = true      # tiles JSON gives float indices; tile build looks up int keys
 
 
 ## OBB tomonlaridan qaysi biri ko'chaga qaraydi: [old yo'nalish (birlik), shu tomonning uzunligi, chuqurlik]
@@ -357,7 +358,7 @@ func _clear_box(r: Rect2) -> void:
 		if b.size() > 7 and String(b[7]) != "":
 			continue       # nomli tarixiy binolar qoladi
 		if r.has_point(Vector2(float(q[0]), float(q[1]))):
-			city._hidden_b[i] = true
+			city._hidden_b[int(i)] = true
 	if "_tree_clear" in city:
 		var st := 30.0
 		var x := r.position.x
