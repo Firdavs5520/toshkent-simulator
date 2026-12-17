@@ -2002,8 +2002,10 @@ func _water_global() -> void:
 				var wl := ws + 0.3 + 0.25 / (0.14 - yw + 0.25) * (hf - ws - 0.3)
 				reeds.append_array(RD.spots(line, wl, yw - 0.05, reeds.size(), func(q: Vector2) -> bool: return _tree_on_road(q, true)))
 			# kanal bo'yida 5 m gacha nam, qoramtir tuproq (suv sizib chiqadi)
-			damp.ribbon(line, w / 2.0 + 0.45, w / 2.0 + 0.45 + 5.0, Y_AREA + 0.025, Color(1, 1, 1))
-			damp.ribbon(line, -w / 2.0 - 0.45 - 5.0, -w / 2.0 - 0.45, Y_AREA + 0.025, Color(0, 0, 0))
+			for run: PackedVector2Array in _off_road_runs(line, w / 2.0 + 1.0):
+				damp.ribbon(run, w / 2.0 + 0.45, w / 2.0 + 0.45 + 5.0, Y_AREA + 0.025, Color(1, 1, 1))
+			for run: PackedVector2Array in _off_road_runs(line, -w / 2.0 - 1.0):
+				damp.ribbon(run, -w / 2.0 - 0.45 - 5.0, -w / 2.0 - 0.45, Y_AREA + 0.025, Color(0, 0, 0))
 		elif k == "water":
 			var bw := 1.2 if w > 3.0 else 0.35
 			water.ribbon(line, -w / 2.0, w / 2.0, Y_WATER - 0.6 if w > 3.0 else Y_WATER, Color(w / 64.0, 0, 0))
@@ -2272,13 +2274,19 @@ func _canal_trench(line: PackedVector2Array, w: float, water: _Mesh, bank: _Mesh
 	var ws := maxf(half - (0.0 - yw) * 0.6, half * 0.45)
 	# rang: r = suv eni / 64 (shader chetni biladi), g = quvur og'ziga yaqinlik (ko'pik, 0..1, 10 m da so'nadi)
 	water.ribbon(line, -ws - 0.3, ws + 0.3, yw, Color((2.0 * ws + 0.6) / 64.0, 0, 0), 10.0 if foam_a else 0.0, 10.0 if foam_b else 0.0)
-	cope.ribbon(line, -half - 0.45, -half, 0.14)                 # bordyur tepasi
-	cope.ribbon(line, half, half + 0.45, 0.14)
-	cope.wall(line, -half - 0.45, 0.0, 0.14, true)              # bordyurning tashqi yon yuzi
-	cope.wall(line, half + 0.45, 0.0, 0.14, false)
+	# bordyur ko'prik ostida (yo'l + trotuar ustida) chizilmaydi: aks holda asfalt ustidan 14 sm to'siq o'tardi
+	for run: PackedVector2Array in _off_road_runs(line, -half - 0.22):
+		cope.ribbon(run, -half - 0.45, -half, 0.14)                 # bordyur tepasi
+		cope.wall(run, -half - 0.45, 0.0, 0.14, true)              # bordyurning tashqi yon yuzi
+	for run: PackedVector2Array in _off_road_runs(line, half + 0.22):
+		cope.ribbon(run, half, half + 0.45, 0.14)
+		cope.wall(run, half + 0.45, 0.0, 0.14, false)
 	# qiya qirg'oq (suv ostiga kirib turadi); ikkalasida ham UV.x = 0 suv tomonda
-	bank.slope(line, -ws - 0.3, yw - 0.25, -half, 0.14)
-	bank.slope(line, ws + 0.3, yw - 0.25, half, 0.14)
+	# qiyalik tepasi (0.14) yo'l sathidan baland: ko'prik ostida asfaltdan ingichka chiziq bo'lib chiqardi
+	for run: PackedVector2Array in _off_road_runs(line, -half):
+		bank.slope(run, -ws - 0.3, yw - 0.25, -half, 0.14)
+	for run: PackedVector2Array in _off_road_runs(line, half):
+		bank.slope(run, ws + 0.3, yw - 0.25, half, 0.14)
 	for sd in [-1.0, 1.0]:
 		var P2 := RoadGraph.offset_line(line, sd * (half + 0.2))
 		for i in P2.size() - 1:
@@ -2293,6 +2301,30 @@ func _canal_trench(line: PackedVector2Array, w: float, water: _Mesh, bank: _Mesh
 				var A := Vector3(p0.x, 0.0, p0.y); var B := Vector3(p1.x, 0.0, p1.y)
 				var up := Vector3(0, 1.3, 0)
 				faces.append_array([A, B, B + up, A, B + up, A + up])
+
+
+## Chiziqni 1 m qadam bilan bo'laklarga ajratadi: off yon masofadagi nuqta yo'l/trotuar ustida bo'lmagan qismlari.
+func _off_road_runs(line: PackedVector2Array, off: float) -> Array:
+	var runs: Array = []
+	var cur := PackedVector2Array()
+	for i in line.size() - 1:
+		var a := line[i]
+		var b := line[i + 1]
+		var n := maxi(1, ceili(a.distance_to(b)))
+		var nrm := (b - a).normalized().orthogonal()
+		for k in n + 1:
+			if k == 0 and i > 0:
+				continue
+			var q := a.lerp(b, float(k) / n)
+			if _tree_on_road(q - nrm * off, true):
+				if cur.size() >= 2:
+					runs.append(cur)
+				cur = PackedVector2Array()
+			else:
+				cur.append(q)
+	if cur.size() >= 2:
+		runs.append(cur)
+	return runs
 
 
 func _canal_mats() -> void:
