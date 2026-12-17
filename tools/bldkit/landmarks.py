@@ -46,7 +46,11 @@ class L(Mod):
         if mat != "glass" or uvs is None or len(pts) != 4 or (col[0] <= 0.9 and col[1] <= 0.9):
             return super().poly(pts, mat, col, uvs)
         nu, nv = max(1, math.ceil(col[0] / 0.9)), max(1, math.ceil(col[1] / 0.9))
-        def at(u, v):    # bilinear over the quad by its own uv corners (uvs are the 0/1 corners)
+        # uvs may be world-scale (arch_wall): snap each corner to 0/1 by which half of the uv range it is in
+        us, vs = [a for a, _ in uvs], [b for _, b in uvs]
+        um, vm = (min(us) + max(us)) / 2, (min(vs) + max(vs)) / 2
+        uvs = [(1.0 if a > um else 0.0, 1.0 if b > vm else 0.0) for a, b in uvs]
+        def at(u, v):    # bilinear over the quad by its 0/1 uv corners
             w = [(1 - abs(uu - u)) * (1 - abs(vv - v)) for uu, vv in uvs]
             return tuple(sum(w[k] * pts[k][i] for k in range(4)) for i in range(3))
         for i in range(nu):
@@ -2502,46 +2506,88 @@ def build_muyi_muborak():
     return [m]
 
 
-def build_tilla_shayx():
-    """Tilla Shayx mosque (XIX c.): long brick prayer hall with a deep front aivan on carved wooden columns,
-    painted ceiling, two small turquoise domes on the roof and a slender brick minaret at one end."""
-    m = L("tilla_shayx")
-    hx, hz, y0 = 17.8, 6.6, 0.5
-    m.prism(rect2(-hx - 0.3, -hz - 0.3, hx + 0.3, hz + 0.3), 0.0, y0, "marble")
-    AZ = hz - 4.6          # hall front wall; aivan from AZ to hz
-    H = 7.6
+TS_WOOD = srgb(165, 96, 60)      # Tilla Shayx door/tracery wood: mid brown (photo)
 
-    def side(si, W):
-        if si == 0:
-            return mz_side(W, y0, H, niche_row(W, 7, 1.6, y0 + 0.5, y0 + 3.9, 1.0), band=[TURQ, COBALT])
-        return mz_side(W, y0, H, niche_row(W, 2 if si % 2 else 8, 1.2, y0 + 1.4, y0 + 3.6, 0.8))
-    # walls of the hall only (aivan stays open in front)
-    sides = [((-hx, AZ), (hx, AZ)), ((hx, AZ), (hx, -hz)), ((hx, -hz), (-hx, -hz)), ((-hx, -hz), (-hx, AZ))]
-    for si, (A, B) in enumerate(sides):
-        place(m, side(si, math.dist(A, B)), A, B)
-    m.hpoly(rect2(-hx, -hz, hx, AZ), H - 0.02, "steps", SH_ROOF)
-    # aivan: columns along the front, beam, painted coffers, flat roof with parapet
-    WD = (0.5, 0.33, 0.2, 0)
-    n = 9
-    for i in range(n + 1):
-        x = -hx + 0.6 + (2 * hx - 1.2) * i / n
-        wood_column(m, x, hz - 0.5, y0, H - 0.6, 0.24)
-    m.box(-hx, H - 0.6, AZ, hx, H, hz, "wood_boards", WD, skip=("top", "back"))
-    for i in range(int(2 * hx / 1.5)):
-        x = -hx + 0.75 + i * 1.5
-        m.box(x - 0.65, H - 0.72, AZ + 0.3, x + 0.65, H - 0.6, hz - 0.3, "glazed", TURQ if i % 2 else srgb(170, 60, 40), skip=("top",))
-    m.box(-hx - 0.1, H, AZ, hx + 0.1, H + 0.55, hz + 0.15, "brick", SH_BRICK, skip=("back",))
+
+def ts_bays(W, y0, H, n, seed):
+    """Tilla Shayx front: n tall pointed glazed openings, each in a shallow recessed frame, wooden doors and
+    radiating wooden tracery in the arch; a blue tile grille panel above each bay; buff brick."""
+    part = L("tmp")
+    bw = W / n
+    ow = min(3.8, bw * 0.56)
+    ys0 = y0 + 3.5
+    ar = [(-W / 2 + bw * (i + 0.5), ow, y0 + 0.2, ys0, (H - 2.75) - ys0) for i in range(n)]   # tall: apex under the tile panel
+    arch_wall(part, -W / 2, W / 2, y0, H - 0.6, 0.0, ar, "brick", WHITE, 0.45, GLASS_HALL, False)
+    for (cx, w, yb, ys, ah) in ar:
+        fw = min(bw - 0.9, w + 1.6)
+        # recessed frame edges (pilasters) and the grille panel
+        for sx in (-1, 1):
+            xa, xb = sorted((cx + sx * fw / 2, cx + sx * (fw / 2 + 0.35)))
+            part.box(xa, y0, 0.0, xb, ys + ah + 0.9, 0.18, "brick", WHITE, skip=("back",))
+        part.box(cx - fw / 2 - 0.35, ys + ah + 0.9, 0.0, cx + fw / 2 + 0.35, ys + ah + 1.15, 0.18, "brick", WHITE, skip=("back",))
+        girih_panel(part, cx - fw / 2 + 0.2, H - 2.3, cx + fw / 2 - 0.2, H - 1.05, 0.03, srgb(58, 98, 170), srgb(206, 222, 236), 0.34)
+        # wooden doors (two leaves with glass) and tracery
+        gz = -0.3
+        part.box(cx - w / 2, yb, gz, cx + w / 2, yb + 0.12, gz + 0.1, "paint_white", TS_WOOD)
+        for xx in (cx - w / 2, cx - w / 4 - 0.05, cx - 0.09, cx + w / 4 - 0.05, cx + w / 2 - 0.18):
+            part.box(xx, yb, gz, xx + (0.18 if abs(xx - cx) > w / 2 - 0.2 or abs(xx - cx + 0.09) < 0.01 else 0.1), ys, gz + 0.1, "paint_white", TS_WOOD)
+        for yy in (yb + 2.4, ys - 0.16):
+            part.box(cx - w / 2, yy, gz, cx + w / 2, yy + 0.16, gz + 0.1, "paint_white", TS_WOOD)
+        cur = arch_curve(cx, w, ys, ah)
+        # inner arch ring of the tracery
+        inn = arch_curve(cx, w * 0.56, ys, ah * 0.62)
+        for (p, q) in zip(inn, inn[1:]):
+            dx, dy = q[0] - p[0], q[1] - p[1]
+            L_ = math.hypot(dx, dy) or 1.0
+            nx_, ny_ = -dy / L_ * 0.05, dx / L_ * 0.05
+            part.poly([(p[0] - nx_, p[1] - ny_, gz + 0.11), (q[0] - nx_, q[1] - ny_, gz + 0.11), (q[0] + nx_, q[1] + ny_, gz + 0.11), (p[0] + nx_, p[1] + ny_, gz + 0.11)], "paint_white", TS_WOOD)
+        for k in range(1, len(cur) - 1, 2):
+            (px, py) = cur[k]
+            dx, dy = px - cx, py - ys
+            L_ = math.hypot(dx, dy)
+            nx_, ny_ = -dy / L_ * 0.05, dx / L_ * 0.05
+            q4 = [(cx - nx_, ys - ny_, gz + 0.11), (cx + nx_, ys + ny_, gz + 0.11), (px + nx_, py + ny_, gz + 0.11), (px - nx_, py - ny_, gz + 0.11)]
+            part.poly(q4 if dx < 0 else q4[::-1], "paint_white", TS_WOOD)
+    part.quad((-W / 2, y0, 0.01), (W / 2, y0, 0.01), (W / 2, y0 + 0.35, 0.01), (-W / 2, y0 + 0.35, 0.01), "brick", srgb(200, 186, 164))
+    part.box(-W / 2 - 0.15, H - 0.6, -0.2, W / 2 + 0.15, H, 0.3, "brick", WHITE, skip=("back",))
+    return part
+
+
+def build_tilla_shayx():
+    """Tilla Shayx mosque (XIX c., rebuilt), from real photos: plain buff-brick hall on a stone plinth with
+    steps; tall pointed glazed openings in shallow frames with wooden doors and radiating tracery, a blue tile
+    grille panel over each bay; small turquoise domes on drums at the front corners; one slender brick minaret
+    with a lantern at a back corner; a patterned turquoise dome over the hall."""
+    m = L("tilla_shayx")
+    hx, hz, y0 = 17.6, 9.6, 0.9
+    H = 9.4
+    m.prism(rect2(-hx - 0.6, -hz - 0.6, hx + 0.6, hz + 0.6), 0.0, y0, "limestone", srgb(214, 204, 186))
+    for k in range(3):
+        m.prism(rect2(-hx + 2.0, hz + 0.6, hx - 2.0, hz + 0.6 + 0.4 * (k + 1)), 0.0, y0 - 0.3 * (k + 1), "limestone", srgb(214, 204, 186))
+    sides = [((-hx, hz), (hx, hz), 5), ((hx, hz), (hx, -hz), 3), ((hx, -hz), (-hx, -hz), 0), ((-hx, -hz), (-hx, hz), 3)]
+    for (A, B, n) in sides:
+        W = math.dist(A, B)
+        if n:
+            place(m, ts_bays(W, y0, H, n, int(W)), A, B)
+        else:
+            place(m, mz_side(W, y0, H, niche_row(W, 6, 1.3, y0 + 2.0, y0 + 4.4, 0.8), mat=WHITE), A, B)
+    m.hpoly(rect2(-hx, -hz, hx, hz), H - 0.02, "steps", SH_ROOF)
+    # corner domes over the front corners (seen above the parapet in the photos)
     for sx in (-1, 1):
-        m.box(sx * hx - (0.6 if sx > 0 else 0.0), y0, AZ, sx * hx + (0.0 if sx > 0 else 0.6), H, hz, "brick", SH_BRICK)
-    # domes over the hall
-    for sx in (-1, 1):
-        cx, cz = sx * 7.5, (AZ - hz) / 2
-        m.prism(oct_(cx, cz, 3.0), H, H + 1.3, "brick")
-        ribbed_dome(m, cx, cz, H + 1.3, 2.8, TURQ, ribs=16, h=1.15, bulb=1.03)
-        finial(m, cx, cz, H + 1.3 + 2.8 * 1.15, 0.45)
-    # minaret at the west end of the hall
-    guldasta(m, -hx + 1.6, -hz + 1.6, 21.0, 1.25, col=SH_BRICK)
-    m.col += [(-hx, 0.0, -hz, hx, H, AZ), (-hx, 0.0, AZ, -hx + 0.6, H, hz), (hx - 0.6, 0.0, AZ, hx, H, hz), (-hx, 0.0, -hz - 0.3, hx, y0, hz + 0.3)]
+        cx, cz = sx * (hx - 2.2), hz - 2.2
+        m.lathe(cx, cz, [(1.55, H), (1.55, H + 1.6)], 16, "brick", WHITE)
+        m.lathe(cx, cz, [(1.6, H + 1.2), (1.6, H + 1.6)], 16, "glazed", srgb(58, 98, 170))
+        m.lathe(cx, cz, [(1.6, 0), (1.62, 0.5), (1.4, 1.2), (0.95, 1.7), (0.4, 2.0), (0.0, 2.1)], 16, "glazed", HI_DOME, y0=H + 1.6)
+        finial(m, cx, cz, H + 3.6, 0.4)
+    # hall dome
+    m.prism(oct_(0.0, -1.0, 5.2), H, H + 1.6, "brick")
+    m.lathe(0.0, -1.0, [(4.9, H + 1.6), (4.9, H + 2.6)], 32, "glazed", srgb(58, 98, 170))
+    ribbed_dome(m, 0.0, -1.0, H + 2.6, 4.8, srgb(64, 178, 196), ribs=24, h=1.3, bulb=1.03)
+    finial(m, 0.0, -1.0, H + 2.6 + 4.8 * 1.27, 0.8)
+    # slender minaret at the back-left corner
+    guldasta(m, -hx - 0.4, -hz - 0.4, 26.0, 1.35, col=WHITE, dome_col=HI_DOME)
+    m.prism(sq(-hx - 0.4, -hz - 0.4, 1.9), 0.0, H + 0.6, "brick")
+    m.col += [(-hx, 0.0, -hz, hx, H, hz), (-hx - 0.6, 0.0, -hz - 0.6, hx + 0.6, y0, hz + 0.6), (-hx - 2.3, 0.0, -hz - 2.3, -hx + 1.5, 26.0, -hz + 1.5)]
     return [m]
 
 
