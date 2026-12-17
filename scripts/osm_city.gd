@@ -1959,8 +1959,9 @@ void fragment() {
 	// oqim bo'ylab cho'zilgan izlar (girdob chiziqlari)
 	float st = flow_n(noise, UV, vec2(0.9, 0.035), sp, t + 0.7);
 	float big = texture(noise, wp.xz * 0.004).r;
-	vec3 deep = mix(vec3(0.1, 0.12, 0.08), vec3(0.14, 0.14, 0.09), big);
-	vec3 shal = vec3(0.24, 0.22, 0.15);
+	// Anhor/Bo'zsuv suvi loyqa (tog' loyqasi): qora emas, sutli jigarrang-zangori-yashil, shaffof emas
+	vec3 deep = mix(vec3(0.15, 0.21, 0.16), vec3(0.19, 0.24, 0.17), big);
+	vec3 shal = vec3(0.25, 0.26, 0.19);
 	vec3 col = mix(shal, deep, smoothstep(0.0, 2.2, edge));
 	col *= 0.95 + 0.1 * smoothstep(0.55, 0.75, st);
 	float foam = (1.0 - smoothstep(0.1, 0.9, edge)) * smoothstep(0.5, 0.75, n2);
