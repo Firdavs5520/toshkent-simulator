@@ -126,7 +126,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 114. [Z] 52-band: o'rta ko'chada o'chgan chiziqlar joy-joyida — XAR (bajarildi)
 115. [Z] 212-band: mahalla, tor ko'cha, hovli yo'llarida notekis chetlar — XAR (bajarildi)
 116. [Z] 215-band: OSM surface tegi bor ~600 ko'chaning hammasi o'z qoplamasi bilan — XAR (qisman)
-117. [Q] 214-band: Copernicus DEM bo'yicha relyef — Chorsu 433 m, Taxtapul 458 m nishablik — XAR
+117. [Q] 214-band: Copernicus DEM bo'yicha relyef — Chorsu 433 m, Taxtapul 458 m nishablik — XAR (bajarildi)
 118. [Q] 6-band: chorrahalarda yo'l yuzasi birlashuvi (choklar ko'rinmasin) — XAR (bajarildi)
 119. [Q] 12-band: lyuk qopqoqlari (yumaloq, kvadrat), yo'l sathidan biroz past/baland — XAR (bajarildi)
 120. [Q] 13-band: yo'l chetidagi yomg'ir panjaralari (drain) ostida qorong'ilik — XAR (bajarildi)
@@ -187,7 +187,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 175. [T] Kolliziya: piyoda bordyurga qoqilib qolishi (step height) — XAR
 176. [Q] Yo'l ustidagi yozuvlar: "AVTOBUS", "TAKSI", "STOP" — o'zbekcha, kirill aralash eski joylarda — XAR
 177. [Q] Tor ko'chalarda bir tomonlama harakat belgilari — OSM oneway bo'yicha — XAR (bajarildi)
-178. [K] Yo'l kengliklarini haqiqiy o'lchov bilan solishtirish (OSM lanes/width teglari) — XAR
+178. [K] Yo'l kengliklarini haqiqiy o'lchov bilan solishtirish (OSM lanes/width teglari) — XAR (bajarildi)
 179. [Q] Lanes tegi bor yo'llarda chiziqlar soni aynan teg bo'yicha — XAR
 180. [Q] Burilish yo'laklari (turn lanes) OSM turn:lanes bo'yicha strelkalar — XAR
 181. [Q] Chorrahada piyoda orolchasi (refuge island) — katta chorrahalarda — XAR
@@ -321,15 +321,15 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 303. [Q] Trotuarda to'xtatib qo'yilgan mashinalar (Toshkentga xos) — tor ko'chalarda — XAR
 304. [Q] Trotuarda elektr va telefon taqsimlash qutilari (kulrang shkaf) — XAR
 305. [Q] Trotuar bo'ylab "trotuar plitasi yangilanmoqda" ta'mir bo'laklari — XAR
-306. [Q] Ariq suvi oqimi shaderi: tezlik, ko'pik, yaltirash — XAR
+306. [Q] Ariq suvi oqimi shaderi: tezlik, ko'pik, yaltirash — XAR (qisman)
 307. [Q] Ariqqa tushgan barglar suv bilan oqadi — XAR
-308. [Q] Ariq chetida o'sgan o't va qamish — XAR
+308. [Q] Ariq chetida o'sgan o't va qamish — XAR (qisman)
 309. [Q] Ariqda yuvinayotgan, o'ynayotgan bolalar (yozda) — XAR
 310. [Q] Ariqdan chelak bilan suv olayotgan ayol (hovli sug'orish) — XAR
 311. [Q] Ariq ustiga osilgan tut daraxtlari — XAR
 312. [Q] Ariq bo'yidagi so'rilar (choyxona, hovli oldi) — XAR
 313. [Q] Ariq kesishgan joyda kichik shlyuz (temir qopqoq) — XAR
-314. [Q] Beton ariq devorida yosun va suv izi — XAR
+314. [Q] Beton ariq devorida yosun va suv izi — XAR (qisman)
 315. [Q] Quruq ariqda axlat (plastik idish) — juda kam, realistik — XAR
 316. [Q] Lyuk qopqoqlari ustida o'zbekcha/ruscha yozuv (o'z dizaynimiz) — XAR (bajarildi)
 317. [Q] Ochiq qolgan lyuk (xavfli) — ustida to'siq, tasodifiy voqea — XAR
@@ -492,7 +492,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 468. [Q] Hazrati Imom minoralari kechasi yoritilgan — BIN
 469. [Q] Juma kuni Hazrati Imomda ko'p odam, namozdan keyin chiqish oqimi (34-band) — BIN
 470. [Z] Ko'kaldosh madrasasi: tashqi peshtoq naqshlari, hovli (ichiga kirish mumkin) — BIN (qisman)
-471. [Z] Juma masjidi (Xo'ja Ahror Vali) — Chorsu yonida real 3D — BIN
+471. [Z] Juma masjidi (Xo'ja Ahror Vali) — Chorsu yonida real 3D — BIN (bajarildi)
 472. [Z] Chorsu bozori gumbazi: tashqi ko'k gumbaz, atrofdagi ochiq rastalar va pavilonlar — BIN (qisman)
 473. [Q] Chorsu bozorining tashqi qismi: meva, sabzavot, ziravor (56-band), gilam, idish-tovoq rastalari — BIN
 474. [Z] Shayxontohur maqbarasi (Shayx Xovendi Tohur) — hovli va qabrlar, chinor — BIN (qisman)
@@ -520,7 +520,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 496. [Q] Chorsu metro kirishlari (tashqi ko'rinish, gumbazli ayvon) — BIN
 497. [Q] G'afur G'ulom metro kirishi — BIN
 498. [Q] Tinchlik va Beruniy metro kirishlari (agar Shayxontohur chegarasida bo'lsa) — BIN
-499. [K] Har landmarkni haqiqiy fotosuratlar bilan solishtirish (faqat referens) va 1-10 baho — BIN
+499. [K] Har landmarkni haqiqiy fotosuratlar bilan solishtirish (faqat referens) va 1-10 baho — BIN (qisman)
 500. [Q] Landmarklar haqida telefondagi "Shahar qo'llanmasi" ilovasi (kashf qilish %) — BIN
 501. [Q] Hazrati Imom majmuasining ichki hovlisida hujra eshiklari va ustaxonalar (hunarmandlar) — BIN
 502. [Q] Baroqxon madrasasida hunarmand do'konlari (o'ymakor, kulol) — tashrif mumkin — BIN
@@ -559,8 +559,8 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 535. [Z] Ko'kaldosh madrasasi: tungi yoritish — BIN
 536. [Z] Ko'kaldosh madrasasi: atrofidagi maydon, yo'laklar va odamlar — BIN
 537. [Z] Ko'kaldosh madrasasi: LOD va uzoqdan siluet — BIN
-538. [Z] Juma masjidi: o'lcham va shakl referens bo'yicha aniq — BIN
-539. [Z] Juma masjidi: peshtoq, gumbaz va naqshlar yaqindan — BIN
+538. [Z] Juma masjidi: o'lcham va shakl referens bo'yicha aniq — BIN (qisman)
+539. [Z] Juma masjidi: peshtoq, gumbaz va naqshlar yaqindan — BIN (qisman)
 540. [Z] Juma masjidi: tungi yoritish — BIN
 541. [Z] Juma masjidi: atrofidagi maydon, yo'laklar va odamlar — BIN
 542. [Z] Juma masjidi: LOD va uzoqdan siluet — BIN
@@ -592,10 +592,10 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 
 ## G. Yer, relyef, daraxtlar, suv (568-612, navbat 2)
 
-568. [Q] Relyef: DEM asosida yer balandligi (Chorsu past, Taxtapul baland), yo'llar unga moslashadi — XAR
-569. [T] Yer shaderida to'q sariq qum/xira dog' shikoyati (ground orange sand/blur) — XAR
-570. [Z] Yer turlari: maysa, quruq o't, tuproq, shag'al, beton — OSM landuse bo'yicha aniq — XAR
-571. [Q] Maysazorlarda o't tuplari (MultiMesh), yaqinda 3D, uzoqda tekstura — XAR
+568. [Q] Relyef: DEM asosida yer balandligi (Chorsu past, Taxtapul baland), yo'llar unga moslashadi — XAR (bajarildi)
+569. [T] Yer shaderida to'q sariq qum/xira dog' shikoyati (ground orange sand/blur) — XAR (bajarildi)
+570. [Z] Yer turlari: maysa, quruq o't, tuproq, shag'al, beton — OSM landuse bo'yicha aniq — XAR (bajarildi)
+571. [Q] Maysazorlarda o't tuplari (MultiMesh), yaqinda 3D, uzoqda tekstura — XAR (bajarildi)
 572. [Q] Hovli va bog'larda gullar (atirgul, rayhon) mavsum bo'yicha — XAR
 573. [Q] OSM daraxt tugunlari (1 696 ta) — aynan o'sha joylarga daraxt — XAR
 574. [Q] Ko'cha bo'ylab daraxt qatorlari (chinor, tut, terak) — OSM tree_row bo'yicha — XAR
@@ -607,10 +607,10 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 580. [Q] Daraxt LOD lari: uzoqdan 24 uchburchakli karta o'rniga yaxshiroq impostor — XAR
 581. [T] Daraxt shoxlari binolar ichiga kirib ketishi — XAR
 582. [T] Daraxt tanasi yo'l ichida turgan joylar — XAR
-583. [Q] Bo'zsuv kanali: suv oqimi, qirg'oq, ko'priklar, panjara, baliq tutayotgan odamlar — XAR
-584. [Q] Anhor kanali (Shayxontohur chegarasida bo'lsa) — keng suv, toshli qirg'oq — XAR
-585. [Q] OSM canal (32 ta) — kichik kanallar va ariqlar to'liq — XAR
-586. [Q] Suv aksi (SSR) va to'lqin shaderi, sifatga qarab — XAR
+583. [Q] Bo'zsuv kanali: suv oqimi, qirg'oq, ko'priklar, panjara, baliq tutayotgan odamlar — XAR (qisman)
+584. [Q] Anhor kanali (Shayxontohur chegarasida bo'lsa) — keng suv, toshli qirg'oq — XAR (qisman)
+585. [Q] OSM canal (32 ta) — kichik kanallar va ariqlar to'liq — XAR (qisman)
+586. [Q] Suv aksi (SSR) va to'lqin shaderi, sifatga qarab — XAR (qisman)
 587. [Q] Kanal bo'yidagi tol daraxtlari, suvga egilgan — XAR
 588. [Q] Kanalga axlat tashlash taqiqlangan belgisi — XAR
 589. [Q] Favvoralar suvi zarrachalari va ovozi, yozda bolalar o'ynaydi — XAR
@@ -622,8 +622,8 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 595. [Q] Bolalar o'yin maydonchalari: arg'imchoq, sirpanchiq, qum — bolalar o'ynaydi — XAR
 596. [Q] Sport maydonchalari: futbol darvozasi, basketbol halqasi, turnik — XAR
 597. [Q] Hovlilarda turnik va gilam qoqadigan temir ramka — XAR
-598. [Q] Bo'sh yerlarda (pustir) yovvoyi o't, tikanak, eski g'isht — XAR
-599. [Q] Shamolda o'tlar va daraxtlar tebranishi kuchi ob-havoga bog'liq — XAR
+598. [Q] Bo'sh yerlarda (pustir) yovvoyi o't, tikanak, eski g'isht — XAR (qisman)
+599. [Q] Shamolda o'tlar va daraxtlar tebranishi kuchi ob-havoga bog'liq — XAR (qisman)
 600. [Q] Yozda yerda quruq barglar va chang, kuzda ko'p barg (47-band) — XAR
 601. [Q] Supuruvchilar barglarni uyib, yoqmaydi — qopga soladi — XAR
 602. [Q] Daraxtlar ostida soya va AO dog'lari (bor) — qor bilan ham — XAR (qisman)
@@ -924,11 +924,11 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 882. [Q] Bekatlar OSM dagi haqiqiy joylarda, bordyur cho'ntagi bilan — XAR
 883. [Q] Bekat tablosi (bus_tablo.gd bor): keyingi avtobus necha daqiqada — XAR
 884. [Q] Avtobus jadvali: kunduz har 8-12 daqiqa, tunda yo'q — XAR
-885. [Q] Avtobusga chiqish: o'yinchi bekatda kutadi, avtobus to'xtaydi, eshikdan kiradi — XAR (qisman)
-886. [Q] To'lov: transport kartasi (validatorga tegizish) yoki naqd haydovchiga — "circle+E" yo'q — XAR
+885. [Q] Avtobusga chiqish: o'yinchi bekatda kutadi, avtobus to'xtaydi, eshikdan kiradi — XAR (bajarildi)
+886. [Q] To'lov: transport kartasi (validatorga tegizish) yoki naqd haydovchiga — "circle+E" yo'q — XAR (bajarildi)
 887. [Q] Transport kartasini olish va to'ldirish: metro kassasi yoki kiosk — XAR
-888. [Q] Avtobusda o'tirish yoki turib tutqichni ushlash animatsiyasi — XAR (qisman)
-889. [Q] Avtobus ichidan kamera: deraza tashqarisida shahar o'tadi — XAR
+888. [Q] Avtobusda o'tirish yoki turib tutqichni ushlash animatsiyasi — XAR (bajarildi)
+889. [Q] Avtobus ichidan kamera: deraza tashqarisida shahar o'tadi — XAR (bajarildi)
 890. [Q] Bekat e'loni ovozi ("Keyingi bekat: Chorsu") — XAR
 891. [Q] Kerakli bekatda tushish: tugma bosish (to'xtash so'rovi), eshik ochiladi — XAR (bajarildi)
 892. [Q] Avtobusda vaqtni tezlashtirish (uzoq yo'lda) ixtiyoriy — XAR
@@ -937,7 +937,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 895. [Q] Avtobus haydovchisi bo'lib ishlash (keyinroq ish sifatida) — XAR
 896. [Q] Avtobus ichida mayda voqealar: joy bo'shatish (keksaga), cho'ntakkesar (ixtiyoriy) — XAR
 897. [Q] Avtobus yo'nalishlari M-xaritada qatlam sifatida — XAR
-898. [Q] GPS da "avtobus bilan" yo'l variantlari — XAR
+898. [Q] GPS da "avtobus bilan" yo'l variantlari — XAR (bajarildi)
 899. [Q] Avtobus AI: bekatda to'xtash, chiqib ketishda signal, yo'lakdan yurish — XAR (qisman)
 900. [Q] Avtobus kechikishi va to'lib ketishi (tirbandlik soatlarida) — XAR
 901. [Q] Avtobus raqami old oynada va yon tomonda (LED tablo) — XAR (bajarildi)
@@ -948,7 +948,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 906. [Q] Avtobus ovozi: dvigatel, pnevmatik eshik, tormoz shivirlashi — XAR
 907. [Q] Avtobus ichida reklama lavhalari (o'z brendlarimiz) — XAR
 908. [Q] Bekatda kutayotgan odamlar avtobus kelganda harakatga keladi — XAR
-909. [Q] Avtobus o'tib ketsa keyingisini kutish yoki taksi chaqirish taklifi — XAR
+909. [Q] Avtobus o'tib ketsa keyingisini kutish yoki taksi chaqirish taklifi — XAR (qisman)
 910. [Q] Bekat oldida kutayotganlar uchun kiosk (suv, gazeta) — XAR
 911. [Q] Avtobusda konduktor yoki validator tekshiruvchisi (kamdan-kam) — XAR
 912. [Q] Avtobus kartasi balansi telefonda — XAR
@@ -962,8 +962,8 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 
 ## M. Metro (3-navbat: avtobusdan keyin) (920-950, navbat 4)
 
-920. [Q] Chorsu metro bekati ichi: o'z dizaynimiz, naqshlar, rang (61-band) — OYN
-921. [Q] G'afur G'ulom bekati ichi: alohida naqsh va rang — OYN
+920. [Q] Chorsu metro bekati ichi: o'z dizaynimiz, naqshlar, rang (61-band) — OYN (bajarildi)
+921. [Q] G'afur G'ulom bekati ichi: alohida naqsh va rang — OYN (bajarildi)
 922. [Q] Metro kirishida xavfsizlik tekshiruvi (ramka, sumka tekshirish) — OYN
 923. [Q] Jeton/karta: kassada sotib olish, turniketdan o'tish — OYN
 924. [Q] Eskalator: o'ngda turish, chapda shoshish (62-band) — OYN (bajarildi)
@@ -973,11 +973,11 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 928. [Q] Metro e'lonlari ovozi o'zbekcha ("Ehtiyot bo'ling, eshiklar yopiladi") — OYN
 929. [Q] Poyezd jadvali: 3-6 daqiqa, tunda yopiq (24:00-05:00) — OYN
 930. [Q] Metroda tushib, boshqa bekatdan (Shayxontohur ichida) chiqish — OYN (bajarildi)
-931. [Q] Metro chiziqlari M-xaritada va GPS da — OYN
+931. [Q] Metro chiziqlari M-xaritada va GPS da — OYN (qisman)
 932. [Q] Metro bekatida politsiya posti — OYN
 933. [Q] Metroda boshqa yo'lovchilar: talabalar, ishchilar, keksalar — OYN (qisman)
 934. [Q] Metro ichida mayda do'konchalar yo'q (realistik), faqat kassa — OYN
-935. [Q] Metro bekatlari arxitekturasi: ustunlar, qandillar, marmar (o'z dizayn) — OYN (qisman)
+935. [Q] Metro bekatlari arxitekturasi: ustunlar, qandillar, marmar (o'z dizayn) — OYN (bajarildi)
 936. [Q] Poyezd ovozi: kelish, tormoz, eshik, harakat — OYN
 937. [Q] Metro shovqini va aks-sado (ambience) — OYN
 938. [T] Hozirgi metro joyi va kirishlarni Shayxontohur ichiga to'g'ri joylash — OYN
@@ -996,12 +996,12 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 
 ## N. Taksi va marshrutka (951-963, navbat 3)
 
-951. [Q] Taksi ilovasi orqali chaqirish (bor) — Shayxontohur ichida ishlashi — OYN (qisman)
+951. [Q] Taksi ilovasi orqali chaqirish (bor) — Shayxontohur ichida ishlashi — OYN (bajarildi)
 952. [Q] Ko'chada qo'l ko'tarib taksi to'xtatish (animatsiya) — OYN
 953. [Q] Taksichi bilan narx kelishish (savdolashish, bribery emas) — OYN
-954. [Q] Taksida o'tirish: orqa o'rindiq, haydovchi gaplashadi (hazil, sleng) — OYN
+954. [Q] Taksida o'tirish: orqa o'rindiq, haydovchi gaplashadi (hazil, sleng) — OYN (qisman)
 955. [Q] Taksi yo'lda boshqa yo'lni tanlashi, tirbandlik — OYN
-956. [Q] Taksida to'lov: naqd yoki karta, chek telefonga — OYN
+956. [Q] Taksida to'lov: naqd yoki karta, chek telefonga — OYN (qisman)
 957. [Q] Marshrutka (Damoq): raqami, yo'nalishi, istalgan joyda to'xtaydi — OYN
 958. [Q] Marshrutkada pul uzatish ("Uzatib yuboring!") — o'ziga xos lahza — OYN
 959. [Q] Marshrutkada tiqilinch, turib ketish — OYN
@@ -1145,7 +1145,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1088. [Q] Sug'urta: bo'lim, shartnoma, avariyada to'lov — HAY (bajarildi)
 1089. [Q] Avariyada YPX chaqirish, sxema chizish, aybdorni aniqlash — HAY (bajarildi)
 1090. [Q] Evakuator xizmati: chaqirish, mashinani olib ketish, jarima maydonchasi — HAY (qisman)
-1091. [Q] Jarima maydonchasidan mashinani olish (to'lov, hujjat) — HAY
+1091. [Q] Jarima maydonchasidan mashinani olish (to'lov, hujjat) — HAY (qisman)
 1092. [Q] Mashina tozaligi kun sayin chang bilan oshadi — HAY (bajarildi)
 1093. [Q] Avtomobil kaliti, signalizatsiya (bor) — model ichida tugma — HAY (qisman)
 1094. [Q] Garaj: mashinani qo'yish, ta'mir qilish, tuning (o'z uyida) — HAY
@@ -1903,7 +1903,7 @@ Tur: T tuzatish, Q qo'shish, O o'chirish, Z o'zgartirish, K tekshirish. Navbat =
 1801. [Q] Eski versiya saqlashlarini yangi versiyaga ko'chirish (migratsiya) — Shayxontohurga o'tish bilan — OYN
 1802. [Q] Yangilovchi: imzolangan manifest, eski versiyaga qaytmaslik (bor) — har relizda tekshirish — OYN (qisman)
 1803. [Q] Yangilanish yozuvlari o'zbekcha, qisqa — OYN
-1804. [Q] Yangilovchi yuklash 100 MB dan kichik zip (GitHub limiti) — OYN
+1804. [Q] Yangilovchi yuklash 100 MB dan kichik zip (GitHub limiti) — OYN (bajarildi)
 1805. [Q] Sentry: shaxsiy ma'lumot yo'q (bor) — yangi maydonlarni tekshirish — OYN (qisman)
 1806. [Q] Crash hisobotida qurilma ma'lumoti (GPU, RAM) — ism yo'q — OYN
 1807. [T] Sozlama saqlanmay qolishi (ba'zi slayderlar) — OYN
