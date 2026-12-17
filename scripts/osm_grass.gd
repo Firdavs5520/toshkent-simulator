@@ -13,6 +13,8 @@ const LIT_S := 30.0     # mayda narsalar maydoni, m
 const LIT_FADE := 14.0
 
 var _mats: Array[ShaderMaterial] = []
+## World polygons with no grass or litter (paved landmark squares and paths); osm_landmarks fills it before setup().
+static var clears: Array[PackedVector2Array] = []
 
 
 ## Fayl yo'q bo'lsa false (o't chiqmaydi).
@@ -28,6 +30,15 @@ func setup() -> bool:
 	var nx := raw.decode_s32(16)
 	var nz := raw.decode_s32(20)
 	var mask := Image.create_from_data(nx, nz, false, Image.FORMAT_RGB8, raw.slice(24))
+	for q in clears:
+		var r := Rect2(q[0], Vector2.ZERO)
+		for v in q:
+			r = r.expand(v)
+		for j in range(maxi(0, int((r.position.y - z0) / cell)), mini(nz, int((r.end.y - z0) / cell) + 1)):
+			for i in range(maxi(0, int((r.position.x - x0) / cell)), mini(nx, int((r.end.x - x0) / cell) + 1)):
+				if Geometry2D.is_point_in_polygon(Vector2(x0 + (i + 0.5) * cell, z0 + (j + 0.5) * cell), q):
+					var c := mask.get_pixel(i, j)
+					mask.set_pixel(i, j, Color(0.0, c.g, c.b))
 	var base := ShaderMaterial.new()
 	base.shader = _shader()
 	base.set_shader_parameter("mask", ImageTexture.create_from_image(mask))

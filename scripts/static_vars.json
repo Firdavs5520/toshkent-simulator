@@ -103,6 +103,9 @@
  "res://scripts/mesh_flatten.gd": [
   "_cache"
  ],
+ "res://scripts/osm_grass.gd": [
+  "clears"
+ ],
  "res://scripts/phone_os.gd": [
   "_walls"
  ],
