@@ -738,6 +738,81 @@ def house_two(name, L=11.0, W=8.0, roof_col=(0.5, 0.36, 0.3, 0)):
     return m
 
 
+def house_ombor(name, L=5.0, W=3.6, brick=False):
+    """h10 / h11: yard outbuilding (omborxona, oshxona, garaj) - the small 3-7 m blocks that fill every mahalla
+    yard. One room on a low plinth, a painted steel or plank door and one small window on the +z side, a
+    mono-pitch tin roof falling to the back (h10, plastered) or a flat bitumen roof behind a low brick
+    parapet (h11, raw brick). Deep 0.3 m reveals and a proud lintel like the houses."""
+    m = Mod(name)
+    O = 0.25
+    PL = 0.3
+    YF, YB = 2.75, 2.35            # eave at the front / back (mono-pitch)
+    Lb, Wb = L - 2 * O, W - 2 * O
+    D, zc = Wb, 0.0
+    col = (0.93, 0.6, 0.42, 0) if brick else PAINT
+    wm = "brick" if brick else "plaster"
+    ye = 2.6 if brick else YB
+    m.box(-Lb / 2 - 0.03, 0.0, -Wb / 2 - 0.03, Lb / 2 + 0.03, PL, Wb / 2 + 0.03, "plinth", PLINTH, skip=("bottom",))
+
+    def w(side, Wd, holes, y1):
+        s = Mod("w")
+        s.wall(Wd, y1 - PL, holes, wm, col, y0=PL, seams=False)
+        fn = face_fn(side, Lb, D, zc)
+        place(m, s, fn)
+        return fn
+
+    dx = -Lb / 2 + 0.55 if Lb > 3.2 else -0.5
+    door = (dx, PL + 0.02, dx + 1.0, PL + 2.05)
+    wx = min(Lb / 2 - 0.5, dx + 2.4)
+    win = (wx - 0.75, 1.25, wx, 2.05)
+    holes = [door] + ([win] if wx - 0.75 > dx + 1.25 else [])
+    fn = w("street", Lb, holes, 2.6 if brick else YF - 0.1)
+    s = Mod("x")
+    d = 0.3
+    s.reveal(door[0], door[1], door[2], door[3], d, wm, col)
+    if brick:   # painted steel door with a rail and a hasp
+        s.box(door[0], door[1], -d + 0.05, door[2], door[3], -d + 0.09, "door_steel", (0.32, 0.4, 0.46, 0), skip=("back",))
+        s.box(door[0] + 0.05, door[1] + 1.0, -d + 0.09, door[2] - 0.05, door[1] + 1.05, -d + 0.11, "rail_steel", (0.3, 0.34, 0.36, 0), skip=("back",))
+    else:       # plank door, two ledges
+        s.box(door[0], door[1], -d + 0.05, door[2], door[3], -d + 0.09, "wood_boards", WOOD, skip=("back",))
+        for yy in (door[1] + 0.35, door[3] - 0.35):
+            s.box(door[0] + 0.06, yy - 0.06, -d + 0.09, door[2] - 0.06, yy + 0.06, -d + 0.12, "wood_boards", WOOD_D, skip=("back",))
+    s.box(door[0] - 0.1, door[3], 0.0, door[2] + 0.1, door[3] + 0.14, 0.04, wm if brick else "plaster", LINTEL if not brick else (0.8, 0.5, 0.36, 0), skip=("back",))
+    if len(holes) > 1:
+        hwin(s, *win, frame=WOOD_D if not brick else (0.9, 0.9, 0.88, 0), bars_=brick, wear=not brick)
+    if not brick:
+        grime(s, Lb, PL, seed=7)
+    place(m, s, fn)
+    fn = w("yard", Lb, [], ye)
+    if not brick:
+        s = Mod("x"); grime(s, Lb, PL, seed=9); crack_patch(s, Lb / 4, 1.2, 0.9, 0.6); place(m, s, fn)
+    for side in ("east", "west"):
+        if brick:
+            w(side, D, [], ye)
+        else:   # gable side follows the roof slope: wall up to the back eave plus a sloped strip
+            fn = w(side, D, [], YB)
+            s = Mod("x")
+            s.poly([(-D / 2, YB, 0.0), (D / 2, YB, 0.0), (D / 2, YB + (YF - YB) * (0.5 + (0.5 if side == "west" else -0.5)), 0.0),
+                    (-D / 2, YB + (YF - YB) * (0.5 - (0.5 if side == "west" else -0.5)), 0.0)], "plaster", col)
+            place(m, s, fn)
+    if brick:
+        # flat roof: concrete slab edge, bitumen, low parapet with a coping
+        m.box(-Lb / 2 - 0.05, 2.6, -Wb / 2 - 0.05, Lb / 2 + 0.05, 2.78, Wb / 2 + 0.05, "panel", (0.8, 0.79, 0.76, 0), skip=("bottom",))
+        m.poly([(-Lb / 2, 2.79, Wb / 2), (Lb / 2, 2.79, Wb / 2), (Lb / 2, 2.79, -Wb / 2), (-Lb / 2, 2.79, -Wb / 2)], "bitumen", (0.55, 0.55, 0.55, 0))
+        m.box(-Lb / 2 - 0.05, 2.78, Wb / 2 - 0.1, Lb / 2 + 0.05, 3.05, Wb / 2 + 0.05, "brick", col, skip=("bottom",))
+        if not kit.SIMPLE:
+            m.box(-Lb / 2 + 0.3, 2.79, -Wb / 2 + 0.3, -Lb / 2 + 1.3, 2.95, -Wb / 2 + 0.9, "wood_boards", (0.5, 0.44, 0.36, 0))   # stacked planks
+    else:
+        rc = (0.6, 0.6, 0.58, 0)
+        top = [(-L / 2, YF + 0.04, W / 2), (L / 2, YF + 0.04, W / 2), (L / 2, YB - 0.04, -W / 2), (-L / 2, YB - 0.04, -W / 2)]
+        m.poly(top, "corrugated", rc)
+        m.poly(top[::-1], "wood_boards", CEIL)
+        m.box(-L / 2, YF - 0.08, W / 2 - 0.03, L / 2, YF + 0.04, W / 2, "paint_white", (0.8, 0.78, 0.74, 0), skip=("back", "top", "bottom"))
+        if not kit.SIMPLE:
+            flue(m, Lb / 4, YB + 0.25, -Wb / 4, 0.7)
+    return m
+
+
 HOUSES = [
     ("h0", lambda n: house_hip(n)),
     ("h1", lambda n: house_gable(n)),
@@ -749,6 +824,8 @@ HOUSES = [
     ("h7", house_abandoned),                                               # empty, boarded up
     ("h8", house_site),                                                    # under construction
     ("h9", house_rich),                                                    # rich two-storey hovli
+    ("h10", lambda n: house_ombor(n)),                                     # yard outbuilding, plaster, tin
+    ("h11", lambda n: house_ombor(n, brick=True)),                         # yard outbuilding, raw brick
 ]
 # footprint each model is built for (x = long side, z = depth) and its eave height: bld_kit scales to the OBB
 DIMS = {"h0": (10.0, 8.0, 3.45), "h1": (11.0, 8.0, 3.3), "h2": (10.0, 8.0, 3.5), "h3": (11.0, 8.0, 6.3), "h4": (10.0, 8.0, 3.45)}
