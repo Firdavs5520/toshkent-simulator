@@ -328,6 +328,7 @@ Bu fayldagi 1-363 uchun tuzatishlar: 10, 128, 130, 237 qisman; 139 bajarildi; 60
 - [ ] 254. Maxfiylik siyosati va foydalanish shartlari
 - [x] 255. Modellar, musiqa va shriftlar litsenziyalari ro'yxati (v0.7)
 - [ ] 256. Logotipdagi Chevrolet belgisini almashtirish
+- [ ] 256a. Chiqarishdan oldin: "Rivier" savdo markazi nomini tekshirish (real "Riviera Mall" nomiga yaqin; egasi 12-17 tanladi). Kerak bo'lsa boshqa nom.
 
 ## Marketing
 - [ ] 257. Har hafta devlog video
