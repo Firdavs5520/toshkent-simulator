@@ -1376,6 +1376,18 @@ void fragment() {
 	g = mix(g * vec3(0.9, 1.0, 0.88), g * vec3(1.08, 1.03, 0.8), smoothstep(0.3, 0.7, m2));
 	vec3 c = mix(g, d * vec3(1.05, 1.0, 0.9), wd);
 	c = mix(c, t, wt);
+	// katta dog'lar (50-200 m): quyoshda oqargan, nam/zichlangan to'q, quruq joyda kuygan qora. Yumshoq makro
+	// shovqin o'zi 0.5 atrofida, shuning uchun tor chegarali smoothstep: tepadan bir xil gilam bo'lib ko'rinmasin
+	float pA = texture(macro, mat2(vec2(0.77, 0.64), vec2(-0.64, 0.77)) * wp.xz / 131.0 + vec2(0.19, 0.73)).r;
+	float pB = texture(macro, mat2(vec2(0.28, -0.96), vec2(0.96, 0.28)) * wp.xz / 89.0 + vec2(0.61, 0.05)).r;
+	float ed = (m3 - 0.5) * 0.12;
+	float bleach = smoothstep(0.55, 0.65, pA + ed);
+	float darkp = smoothstep(0.55, 0.65, 1.0 - pA + ed);
+	float burnt = smoothstep(0.73, 0.79, pB + ed * 1.5) * (1.0 - mown) * smoothstep(0.3, 0.6, dryness);
+	vec3 lum = vec3(dot(c, vec3(0.333)));
+	c = mix(c, mix(lum, c, 0.6) * 1.13, bleach * 0.8);
+	c = mix(c, c * vec3(0.84, 0.82, 0.76), darkp * 0.8);
+	c = mix(c, lum * vec3(0.66, 0.6, 0.52), burnt * 0.45);
 	c *= mix(0.95, 1.04, m3) * tint;
 	float rough_add = 0.0;
 	// o'rilgan maysa: 3 m li och/to'q yo'llar (o'roq mashinasi izi), chetlari yumshoq
