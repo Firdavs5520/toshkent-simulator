@@ -9,6 +9,7 @@ var wet := 0.0
 var _change_t := 240.0
 var rain: GPUParticles3D
 var snow: GPUParticles3D
+var splash: GPUParticles3D   # yomg'ir tomchilari yerga tegib sachraydi (kamera atrofida)
 var time_speed := 1.0 / 60.0   # soat / soniya
 ## Qor qoplami 0..1 (qor yog'sa asta to'planadi, keyin sekin eriydi) va fasl (0 bahor..3 qish).
 var snow_cover := 0.0
@@ -29,6 +30,7 @@ func setup(m) -> void:
 	main = m
 	rain = _particles(Color(0.7, 0.75, 0.85, 0.5), Vector2(0.03, 0.7), Vector3(0, -28, 0), 4000)
 	snow = _particles(Color(1, 1, 1, 0.9), Vector2(0.12, 0.12), Vector3(0.5, -2.5, 0.3), 3000)
+	splash = _splashes()
 	# sinov: --weather=Yomg'ir|Qor|Tuman|Ochiq, --season=Bahor|Yoz|Kuz|Qish (ob-havo qotib qoladi)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--weather="):
@@ -70,11 +72,60 @@ func _particles(c: Color, size: Vector2, grav: Vector3, amount: int) -> GPUParti
 	add_child(p)
 	return p
 
+## Yerdagi sachrashlar: tekis halqa 0.3 s ichida kattalashib so'nadi.
+func _splashes() -> GPUParticles3D:
+	var p := GPUParticles3D.new()
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(14, 0, 14)
+	pm.gravity = Vector3.ZERO
+	pm.initial_velocity_min = 0.0
+	pm.initial_velocity_max = 0.0
+	pm.scale_min = 0.6
+	pm.scale_max = 1.4
+	var sc := Curve.new()
+	sc.add_point(Vector2(0, 0.2))
+	sc.add_point(Vector2(1, 1))
+	var sct := CurveTexture.new()
+	sct.curve = sc
+	pm.scale_curve = sct
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 0.4))
+	g.set_color(1, Color(1, 1, 1, 0))
+	var gt := GradientTexture1D.new()
+	gt.gradient = g
+	pm.color_ramp = gt
+	p.process_material = pm
+	var q := QuadMesh.new()
+	q.size = Vector2(0.22, 0.22)
+	q.orientation = PlaneMesh.FACE_Y
+	var m := ShaderMaterial.new()
+	m.shader = Shader.new()
+	m.shader.code = """shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled;
+void fragment() {
+	float r = length(UV - 0.5) * 2.0;
+	float ring = smoothstep(0.55, 0.8, r) * (1.0 - smoothstep(0.85, 1.0, r));
+	ALBEDO = vec3(0.82, 0.86, 0.92);
+	ALPHA = ring * COLOR.a;
+}"""
+	m.render_priority = 1
+	q.material = m
+	p.draw_pass_1 = q
+	p.amount = 900
+	p.lifetime = 0.3
+	p.visibility_aabb = AABB(Vector3(-16, -2, -16), Vector3(32, 4, 32))
+	p.emitting = false
+	p.local_coords = false
+	add_child(p)
+	return p
+
 func set_weather(w: String) -> void:
 	if _forced:
 		return
 	weather = w
 	rain.emitting = w in ["Yomg'ir", "Momaqaldiroq"]
+	splash.emitting = rain.emitting
 	snow.emitting = w == "Qor"
 	_change_t = randf_range(180.0, 420.0)
 
@@ -170,6 +221,9 @@ func _sl_process(delta: float) -> void:
 	var cam: Camera3D = main.cam
 	rain.global_position = cam.global_position + Vector3(0, 14, 0)
 	snow.global_position = cam.global_position + Vector3(0, 14, 0)
+	var gy := Terrain.h(cam.global_position.x, cam.global_position.z)
+	splash.global_position = Vector3(cam.global_position.x, gy + 0.06, cam.global_position.z)
+	splash.visible = cam.global_position.y - gy < 25.0   # baland kamerada ko'rinmaydi
 	_lightning(delta)
 	wet = move_toward(wet, 1.0 if weather in ["Yomg'ir", "Momaqaldiroq"] else 0.0, delta * 0.05)
 	# qor ~3 daqiqada qoplaydi, ~15 daqiqada eriydi (qishda sekinroq)
