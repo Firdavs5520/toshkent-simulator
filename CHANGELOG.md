@@ -1,5 +1,9 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.101 (2026-12-17)
+- Tuzatildi: ba'zi kompyuterlarda hovli uylari qora ko'rinardi (oyna shaderi xatosi).
+- Juma masjididagi chuqur soya va yorug'lik zamonaviy va davlat binolariga ham qo'llandi; 10 ta mashhur binoda chuqurroq bo'rtma va tokchalar.
+
 ## v0.9.100 (2026-12-17)
 - Fasllar: kuzda sariq barglar, qishda notekis qor qoplami, yomg'irda ho'l yer.
 - Uylar endi yer relyefiga o'tiradi va bir-biriga yopishgan holda turadi.
