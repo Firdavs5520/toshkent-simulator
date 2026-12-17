@@ -1025,7 +1025,7 @@ func set_night(nt: float) -> void:
 	if chil:
 		chil.set_night(nt)
 	for l in lamps:
-		l.light_energy = nt * 1.4
+		l.light_energy = nt * nt * 1.4   # yomg'irli kunduz (nt ~0.4): ho'l yerda oq dog' bermasin, tunda o'sha 1.4
 
 ## Faqat o'yinchiga yaqin 24 ta chiroq haqiqiy yorug'lik beradi (FPS uchun).
 func update_lamps(p: Vector3, max_lights := 24) -> void:
