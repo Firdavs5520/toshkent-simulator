@@ -137,7 +137,9 @@ var waypoint = null
 var view_distance := 700.0
 ## Kamera uzoq chegarasi: Nest One (266 m) kabi baland mashhur binolar SHX ning narigi chetidan ham ko'rinsin.
 ## Shahar plitkalari baribir view_distance bo'yicha yuklanadi; bu faqat uzoqdagi baland narsalarni kesmaydi.
-const SKYLINE_FAR := 3500.0
+## 3500 da uzoqdagi plitkalar ham chizilib draw call 785 -> ~1750 bo'ldi (kartatur o'lchovi 12-17), shuning uchun
+## hozircha o'chiq (0 = eski view_distance + 300). Baland binolar uchun alohida "skyline" qatlami kerak.
+const SKYLINE_FAR := 0.0
 var max_lights := 24
 var in_prison := 0.0
 var melee    # melee.gd: qo'l jangi, jarohat (25)
@@ -270,7 +272,7 @@ func _boot() -> void:
 	cam = Camera3D.new()
 	cam.fov = 68.0
 	cam.near = 0.1
-	cam.far = SKYLINE_FAR
+	cam.far = maxf(1500.0, SKYLINE_FAR)
 	add_child(cam)
 	cam.current = true
 	# kamera va _process da siljiydigan narsalar interpolyatsiyasiz

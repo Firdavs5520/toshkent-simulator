@@ -1988,6 +1988,9 @@ func _water_global() -> void:
 		var k: String = l["k"]
 		var w := float(l["w"])
 		if k == "water" and _is_canal(l):
+			if l.has("_merged"):
+				continue
+			line = l.get("_chain", line)
 			var ka := Vector2i(roundi(line[0].x / 3.0), roundi(line[0].y / 3.0))
 			var kb := Vector2i(roundi(line[line.size() - 1].x / 3.0), roundi(line[line.size() - 1].y / 3.0))
 			_canal_trench(line, w, cwater, cbank, ccope, cfaces, ends.get(ka, 0) == 1, ends.get(kb, 0) == 1)
@@ -1999,8 +2002,10 @@ func _water_global() -> void:
 				var wl := ws + 0.3 + 0.25 / (0.14 - yw + 0.25) * (hf - ws - 0.3)
 				reeds.append_array(RD.spots(line, wl, yw - 0.05, reeds.size(), func(q: Vector2) -> bool: return _tree_on_road(q, true)))
 			# kanal bo'yida 5 m gacha nam, qoramtir tuproq (suv sizib chiqadi)
-			damp.ribbon(line, w / 2.0 + 0.45, w / 2.0 + 0.45 + 5.0, Y_AREA + 0.025, Color(1, 1, 1))
-			damp.ribbon(line, -w / 2.0 - 0.45 - 5.0, -w / 2.0 - 0.45, Y_AREA + 0.025, Color(0, 0, 0))
+			for run: PackedVector2Array in _off_road_runs(line, w / 2.0 + 1.0):
+				damp.ribbon(run, w / 2.0 + 0.45, w / 2.0 + 0.45 + 5.0, Y_AREA + 0.025, Color(1, 1, 1))
+			for run: PackedVector2Array in _off_road_runs(line, -w / 2.0 - 1.0):
+				damp.ribbon(run, -w / 2.0 - 0.45 - 5.0, -w / 2.0 - 0.45, Y_AREA + 0.025, Color(0, 0, 0))
 		elif k == "water":
 			var bw := 1.2 if w > 3.0 else 0.35
 			water.ribbon(line, -w / 2.0, w / 2.0, Y_WATER - 0.6 if w > 3.0 else Y_WATER, Color(w / 64.0, 0, 0))
@@ -2063,6 +2068,78 @@ var canal_water_mat: ShaderMaterial
 var canal_bank_mat: ShaderMaterial
 
 
+## Bir kanalning ketma-ket OSM bo'laklarini (bir xil en, uchida faqat ikkalasi tutashgan) bitta chiziqqa
+## ulaydi: alohida chizilganda burchakli tutashuvda tekis uchlar orasida pona qolardi (yer va suvda tirqish,
+## Sag'bon ko'prigi yonida). Birinchi bo'lakda l["_chain"], qolganlarida l["_merged"].
+func _chain_canals() -> void:
+	var ls: Array = []
+	var at := {}   # uch kaliti -> [[line indeksi, 0 bosh / 1 oxir], ...]
+	for l in doc["lines"]:
+		if l["k"] != "water" or float(l["w"]) <= 3.0:
+			continue
+		var ln := P(l["pts"])
+		if ln.size() < 2:
+			continue
+		var i := ls.size()
+		ls.append([l, ln])
+		for s in 2:
+			var q: Vector2 = ln[0] if s == 0 else ln[ln.size() - 1]
+			var key := Vector2i((q * 2.0).round())
+			if not at.has(key):
+				at[key] = []
+			at[key].append([i, s])
+	# i chizig'ining s uchidagi yagona qo'shnisi (bir xil en), yo'q bo'lsa []
+	var nb := func(i: int, s: int) -> Array:
+		var ln: PackedVector2Array = ls[i][1]
+		var q: Vector2 = ln[0] if s == 0 else ln[ln.size() - 1]
+		var lst: Array = at[Vector2i((q * 2.0).round())]
+		if lst.size() != 2:
+			return []
+		var o: Array = lst[0] if lst[1][0] == i else lst[1]
+		if o[0] == i or float(ls[o[0]][0]["w"]) != float(ls[i][0]["w"]):
+			return []
+		return o
+	var used := {}
+	for i in ls.size():
+		if used.has(i):
+			continue
+		# zanjir boshini topish: bosh uchidan orqaga yuramiz
+		var cur := i
+		var cs := 0
+		var seen := {i: true}
+		while true:
+			var o: Array = nb.call(cur, cs)
+			if o.is_empty() or seen.has(o[0]):
+				break
+			cur = o[0]
+			cs = 1 - int(o[1])
+			seen[cur] = true
+		# cur ning cs uchidan boshlab oldinga yig'amiz
+		var chain := PackedVector2Array()
+		var members: Array = []
+		var s0 := cs
+		while true:
+			used[cur] = true
+			members.append(cur)
+			var ln: PackedVector2Array = ls[cur][1]
+			if s0 == 1:
+				ln = ln.duplicate()
+				ln.reverse()
+			if chain.is_empty():
+				chain = ln
+			else:
+				chain.append_array(ln.slice(1))
+			var o: Array = nb.call(cur, 1 - s0)
+			if o.is_empty() or used.has(o[0]):
+				break
+			cur = o[0]
+			s0 = int(o[1])
+		if members.size() > 1:
+			ls[members[0]][0]["_chain"] = chain
+			for m in members.slice(1):
+				ls[m][0]["_merged"] = true
+
+
 func _is_canal(l: Dictionary) -> bool:
 	return shx_only and l["k"] == "water" and float(l["w"]) > 3.0 and l.has("_canal")
 
@@ -2083,11 +2160,12 @@ func _canal_corridors() -> Array:
 	_canal_done = true
 	if not shx_only:
 		return _canal_corr
+	_chain_canals()
 	var lim := SHX.grow(700.0)
 	for l in doc["lines"]:
 		if l["k"] != "water" or float(l["w"]) <= 3.0:
 			continue
-		var line := P(l["pts"])
+		var line: PackedVector2Array = l.get("_chain", P(l["pts"]))
 		if line.size() < 2:
 			continue
 		var bb := Rect2(line[0], Vector2.ZERO)
@@ -2096,6 +2174,8 @@ func _canal_corridors() -> Array:
 		if not bb.intersects(lim):
 			continue
 		l["_canal"] = true
+		if l.has("_merged"):
+			continue   # zanjir boshi butun chiziqni kesadi
 		var half := float(l["w"]) * 0.5 + 0.45     # tepasidagi beton bordyur ham kesiladi
 		for poly in Geometry2D.offset_polyline(line, half, Geometry2D.JOIN_MITER, Geometry2D.END_BUTT):
 			_canal_corr.append([poly, bb.grow(half + 1.0)])
@@ -2194,13 +2274,19 @@ func _canal_trench(line: PackedVector2Array, w: float, water: _Mesh, bank: _Mesh
 	var ws := maxf(half - (0.0 - yw) * 0.6, half * 0.45)
 	# rang: r = suv eni / 64 (shader chetni biladi), g = quvur og'ziga yaqinlik (ko'pik, 0..1, 10 m da so'nadi)
 	water.ribbon(line, -ws - 0.3, ws + 0.3, yw, Color((2.0 * ws + 0.6) / 64.0, 0, 0), 10.0 if foam_a else 0.0, 10.0 if foam_b else 0.0)
-	cope.ribbon(line, -half - 0.45, -half, 0.14)                 # bordyur tepasi
-	cope.ribbon(line, half, half + 0.45, 0.14)
-	cope.wall(line, -half - 0.45, 0.0, 0.14, true)              # bordyurning tashqi yon yuzi
-	cope.wall(line, half + 0.45, 0.0, 0.14, false)
+	# bordyur ko'prik ostida (yo'l + trotuar ustida) chizilmaydi: aks holda asfalt ustidan 14 sm to'siq o'tardi
+	for run: PackedVector2Array in _off_road_runs(line, -half - 0.22):
+		cope.ribbon(run, -half - 0.45, -half, 0.14)                 # bordyur tepasi
+		cope.wall(run, -half - 0.45, 0.0, 0.14, true)              # bordyurning tashqi yon yuzi
+	for run: PackedVector2Array in _off_road_runs(line, half + 0.22):
+		cope.ribbon(run, half, half + 0.45, 0.14)
+		cope.wall(run, half + 0.45, 0.0, 0.14, false)
 	# qiya qirg'oq (suv ostiga kirib turadi); ikkalasida ham UV.x = 0 suv tomonda
-	bank.slope(line, -ws - 0.3, yw - 0.25, -half, 0.14)
-	bank.slope(line, ws + 0.3, yw - 0.25, half, 0.14)
+	# qiyalik tepasi (0.14) yo'l sathidan baland: ko'prik ostida asfaltdan ingichka chiziq bo'lib chiqardi
+	for run: PackedVector2Array in _off_road_runs(line, -half):
+		bank.slope(run, -ws - 0.3, yw - 0.25, -half, 0.14)
+	for run: PackedVector2Array in _off_road_runs(line, half):
+		bank.slope(run, ws + 0.3, yw - 0.25, half, 0.14)
 	for sd in [-1.0, 1.0]:
 		var P2 := RoadGraph.offset_line(line, sd * (half + 0.2))
 		for i in P2.size() - 1:
@@ -2215,6 +2301,30 @@ func _canal_trench(line: PackedVector2Array, w: float, water: _Mesh, bank: _Mesh
 				var A := Vector3(p0.x, 0.0, p0.y); var B := Vector3(p1.x, 0.0, p1.y)
 				var up := Vector3(0, 1.3, 0)
 				faces.append_array([A, B, B + up, A, B + up, A + up])
+
+
+## Chiziqni 1 m qadam bilan bo'laklarga ajratadi: off yon masofadagi nuqta yo'l/trotuar ustida bo'lmagan qismlari.
+func _off_road_runs(line: PackedVector2Array, off: float) -> Array:
+	var runs: Array = []
+	var cur := PackedVector2Array()
+	for i in line.size() - 1:
+		var a := line[i]
+		var b := line[i + 1]
+		var n := maxi(1, ceili(a.distance_to(b)))
+		var nrm := (b - a).normalized().orthogonal()
+		for k in n + 1:
+			if k == 0 and i > 0:
+				continue
+			var q := a.lerp(b, float(k) / n)
+			if _tree_on_road(q - nrm * off, true):
+				if cur.size() >= 2:
+					runs.append(cur)
+				cur = PackedVector2Array()
+			else:
+				cur.append(q)
+	if cur.size() >= 2:
+		runs.append(cur)
+	return runs
 
 
 func _canal_mats() -> void:
@@ -6640,9 +6750,11 @@ class _Mesh:
 			var A1 := Vector3(a.x, y1, a.y); var B1 := Vector3(b.x, y1, b.y)
 			var u0 := acc / ux; var u1 := (acc + L) / ux
 			var v0 := -y0 / vy; var v1 := -y1 / vy
-			var q := [[A0, Vector2(u0, v0)], [B1, Vector2(u1, v1)], [B0, Vector2(u1, v0)], [A0, Vector2(u0, v0)], [A1, Vector2(u0, v1)], [B1, Vector2(u1, v1)]]
+			# Godot: old yuz soat strelkasi bo'yicha. Avval teskari edi: tashqaridan qaraganda yaqin devor
+			# kesilib, bino ichi bo'm-bo'sh, tomi esa havoda osilgan plita bo'lib ko'rinardi.
+			var q := [[A0, Vector2(u0, v0)], [B0, Vector2(u1, v0)], [B1, Vector2(u1, v1)], [A0, Vector2(u0, v0)], [B1, Vector2(u1, v1)], [A1, Vector2(u0, v1)]]
 			if sgn < 0.0:
-				q = [[A0, Vector2(u0, v0)], [B0, Vector2(u1, v0)], [B1, Vector2(u1, v1)], [A0, Vector2(u0, v0)], [B1, Vector2(u1, v1)], [A1, Vector2(u0, v1)]]
+				q = [[A0, Vector2(u0, v0)], [B1, Vector2(u1, v1)], [B0, Vector2(u1, v0)], [A0, Vector2(u0, v0)], [A1, Vector2(u0, v1)], [B1, Vector2(u1, v1)]]
 			for e in q:
 				_push(e[0], N, e[1], c)
 			acc += L

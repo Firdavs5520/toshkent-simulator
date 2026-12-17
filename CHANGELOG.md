@@ -1,5 +1,15 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.99 (2026-12-17)
+- Binolar ichi bo'sh ko'rinishi tuzatildi: devorlar endi har tomondan ko'rinadi.
+- Baland mashhur binolar (Nest One va boshqalar) uzoqdan ham ko'rinadi, tezlikka deyarli ta'sirsiz.
+- Ariqlar uzluksiz, ko'priklar ustida ariq cheti chiqib qolmaydi.
+- Piyodalar va mashinalar uchun yo'l tarmog'i (yo'laklar, o'tish joylari, bo'laklar) tayyorlandi.
+
+## v0.9.98 (2026-12-17)
+- Toshkent City'da Nest One osmono'par binosi (266 m).
+- Tezlik cheklovi belgilari (30/40/50/70) haqiqiy joylarda.
+
 ## v0.9.97 (2026-12-17)
 - Asfalt real rasmga yaqinroq: silliqroq, iliq kulrang, katta ko'chalar ochroq.
 - Ariq ko'priklari panjarali; Urda tosh ko'prigi va Navro'z bog'idagi osma piyodalar ko'prigi.
