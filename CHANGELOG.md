@@ -1,5 +1,9 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.94 (2026-12-17)
+- Piyodalar yo'laklari eskirgan va har xil (yoriqlar, yamoqlar).
+- Avtoturargohlarda mashina joylari chiziqlar bilan belgilangan.
+
 ## v0.9.93 (2026-12-17)
 - Rivier savdo markazi va Juma masjidi real rasmlarga o'xshatildi (yashil gumbazlar, krem devorlar).
 - Mashhur joylarda eskirish izlari bir tekis.
