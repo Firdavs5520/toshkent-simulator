@@ -42,9 +42,9 @@ func setup() -> bool:
 	# mayda narsalar (yer yuzida yotadi, tebranmaydi): [mesh, m2 ga, rang a, rang b]; quruq/ochiq joyda ko'proq
 	for L in [[_stone(), 3.0, Color(0.3, 0.28, 0.25), Color(0.72, 0.68, 0.6)],
 			[_leaf(), 1.2, Color(0.42, 0.3, 0.12), Color(0.55, 0.45, 0.16)],
-			[_brick(), 0.3, Color(0.3, 0.17, 0.12), Color(0.42, 0.25, 0.18)],
+			[_brick(), 0.12, Color(0.33, 0.25, 0.2), Color(0.41, 0.31, 0.25)],   # changli, rangi o'chgan g'isht siniqlari
 			[_paper(), 0.06, Color(0.7, 0.7, 0.66), Color(0.82, 0.8, 0.74)],
-			[_paper(0.06, 0.04), 0.05, Color(0.42, 0.2, 0.17), Color(0.22, 0.3, 0.42)]]:
+			[_paper(0.06, 0.04), 0.03, Color(0.4, 0.3, 0.26), Color(0.3, 0.32, 0.35)]]:   # quyoshda rangi o'chgan o'ramlar
 		_field(base, L[0], LIT_S, L[1], LIT_FADE, 1, L[2], L[3], 17 + _mats.size())
 	return true
 
@@ -113,7 +113,7 @@ static func _leaf() -> ArrayMesh:
 ## G'isht siniqi: 5x3x2.5 sm quti (pastki yuzisiz).
 static func _brick() -> ArrayMesh:
 	var bm := BoxMesh.new()
-	bm.size = Vector3(0.05, 0.025, 0.03)
+	bm.size = Vector3(0.035, 0.018, 0.024)
 	var st := SurfaceTool.new()
 	st.create_from(bm, 0)
 	var arr := st.commit_to_arrays()
