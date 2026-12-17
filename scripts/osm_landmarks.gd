@@ -141,7 +141,8 @@ func set_night(nt: float) -> void:
 ## OSM izidan katta bo'lsa kichraytiriladi. Yonidagi .col fayli: to'qnashuv qutilari (lokal).
 var lawn_mat: Material = null
 ## Yangi soya/yorug'lik (Juma namunasi, Firdavs 12-17 tasdiqladi) shu binolarda; bino turlari birma-bir qo'shiladi.
-const LIGHT_SAMPLE := ["juma", "hazrati_imom", "kokaldosh", "minor", "tilla_shayx", "barakxon", "muyi_muborak", "islom_markazi", "kaffol_shoshiy", "yunusxon", "kaldirgochbiy", "hovendi"]
+const LIGHT_SAMPLE := ["juma", "hazrati_imom", "kokaldosh", "minor", "tilla_shayx", "barakxon", "muyi_muborak", "islom_markazi", "kaffol_shoshiy", "yunusxon", "kaldirgochbiy", "hovendi",
+	"sohil", "dostlik", "bunyodkor", "hilton", "nest", "navoi", "amir_temur", "chorsu", "ezgulik", "taxtapul"]
 
 
 func _place_kit_mats() -> void:
