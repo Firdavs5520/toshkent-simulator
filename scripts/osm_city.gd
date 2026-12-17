@@ -63,6 +63,7 @@ const APRON_W := 1.6
 ## Yer maydonlari (park, maysa, mahalla, qurilish) chetidan tashqariga notekis o'tish kengligi, m
 const AREA_FRINGE := 3.0
 var apron_mat: ShaderMaterial
+var walk_var_mat: ShaderMaterial    # odatiy trotuar: har xil eskirgan, yamoqli
 var walk_slab_mat: ShaderMaterial   # eski beton plita trotuar: singan, yo'q, cho'kkan plitalar (master 130)
 var curb_mat: StandardMaterial3D
 var median_mat: StandardMaterial3D
@@ -491,6 +492,56 @@ void fragment() {
 }
 """
 	walk_slab_mat.shader = ssh
+	walk_var_mat = ShaderMaterial.new()
+	var vsh := Shader.new()
+	vsh.code = """
+shader_type spatial;
+// G'isht-plitka trotuar, lekin hamma joyi ideal emas: ko'cha bo'laklari har xil eskirgan va changli,
+// ba'zi joyda plitka o'rniga asfalt yamoq, yo'q/cho'kkan plitkalar, choklarda o't va tuproq.
+uniform sampler2D pav : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+varying vec3 wp;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+float hk(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+float vn(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hk(i), hk(i + vec2(1, 0)), f.x), mix(hk(i + vec2(0, 1)), hk(i + vec2(1, 1)), f.x), f.y); }
+void fragment() {
+	vec2 q = wp.xz;
+	vec3 col = texture(pav, q * 0.5).rgb * vec3(0.8, 0.79, 0.77);
+	// g'isht katagi (0.25 x 0.125 m, yarim siljigan qatorlar)
+	float row = floor(q.y / 0.125);
+	vec2 id = vec2(floor((q.x + 0.125 * mod(row, 2.0)) / 0.25), row);
+	float h = hk(id + 1.3);
+	// eskirgan/changli bo'laklar (30-60 m) va mayda dog'lar
+	float age = vn(q / 41.0 + 3.1) * 0.65 + vn(q / 13.0 + 7.7) * 0.35;
+	vec3 dust = vec3(0.47, 0.43, 0.36);
+	col = mix(col, dust * (0.85 + 0.3 * vn(q * 3.0)), smoothstep(0.45, 0.85, age) * 0.55);
+	col *= 0.86 + 0.2 * vn(q / 2.3 + 5.0);
+	col *= 1.0 - 0.25 * smoothstep(0.7, 0.9, vn(q / 1.1 + 9.0)) * smoothstep(0.5, 0.8, age);  // moy/suv dog'i
+	float zone = vn(q / 37.0 + 11.0);
+	float rough = 0.92;
+	if (zone > 0.8) {
+		// plitka o'rniga eski asfalt yamoq, qirrasi notekis
+		float edge = smoothstep(0.8, 0.83, zone + 0.03 * vn(q * 2.0));
+		vec3 asf = vec3(0.33, 0.33, 0.32) * (0.82 + 0.18 * vn(q * 23.0) + 0.12 * vn(q * 61.0)) * (0.9 + 0.2 * vn(q / 3.0));
+		col = mix(col, asf, edge);
+		rough = mix(0.92, 0.85, edge);
+	} else {
+		float jn = 1.0 - step(0.012, min(fract(q.y / 0.125) * 0.125, (1.0 - fract(q.y / 0.125)) * 0.125));
+		if (h < 0.012 + 0.03 * smoothstep(0.5, 0.9, age)) {
+			col = vec3(0.4, 0.33, 0.25) * (0.75 + 0.35 * vn(q * 9.0));       // plitka yo'q: tuproq
+			rough = 1.0;
+		} else if (h > 0.965) {
+			col *= 0.72;                                                       // cho'kkan, nam plitka
+		}
+		float weed = step(0.6, vn(q * 0.7 + 2.0)) * smoothstep(0.4, 0.8, age);
+		col = mix(col, vec3(0.24, 0.3, 0.12) * (0.7 + 0.5 * vn(q * 13.0)), jn * weed * 0.7);
+	}
+	ALBEDO = col;
+	ROUGHNESS = rough;
+}
+"""
+	walk_var_mat.shader = vsh
+	walk_var_mat.set_shader_parameter("pav", _brick_paver_tex())
 	walk_mat = StandardMaterial3D.new()
 	walk_mat.albedo_texture = _brick_paver_tex()
 	walk_mat.uv1_triplanar = true
@@ -2692,7 +2743,7 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 			_signals_for(j, poles, sig_x)
 	if apron_mat == null:
 		apron_mat = _apron_mat()
-	var parts := [[apron, apron_mat, true], [road, road_mat, true], [jm, road_mat, true], [walk, walk_mat, true], [walk_old, walk_old_mat, true], [walk_slab, walk_slab_mat, true], [pave, walk_mat, true], [curb, curb_mat, true], [curb_bw, _curb_bw_mat(), true], [med, median_mat, true]]
+	var parts := [[apron, apron_mat, true], [road, road_mat, true], [jm, road_mat, true], [walk, walk_var_mat, true], [walk_old, walk_old_mat, true], [walk_slab, walk_slab_mat, true], [pave, walk_var_mat, true], [curb, curb_mat, true], [curb_bw, _curb_bw_mat(), true], [med, median_mat, true]]
 	for p in parts:
 		var mi := _add_mesh(node, (p[0] as _Mesh).commit(), p[1], false)
 		if mi:
