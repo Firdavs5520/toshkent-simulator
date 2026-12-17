@@ -1,5 +1,10 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.90 (2026-12-17)
+- Kanal suvi rangi Anhordagidek: loyqa nefrit-yashil.
+- Suv sathi qirg'oqdan 0.5-0.8 m pastda (avval 2.3 m gacha chuqur edi).
+- Kanal qirg'oq toshlari eskirgan, iflos, har xil (toza oq emas).
+
 ## v0.9.89 (2026-12-17)
 - Kanal bo'yida qamish tuplari va nam loy chizig'i.
 - Kanal suvi endi loyqa yashil-kulrang (hovuz ko'k emas).
