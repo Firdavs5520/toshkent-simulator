@@ -278,6 +278,41 @@ def median_of(r, f, b):
     return 0.0
 
 
+def lots_to_asphalt(h):
+    """Parkovka ichidagi yo'laklar (parking_aisle yoki o'rtasi amenity=parking ichidagi service yo'l) ko'cha emas:
+    bordyur, trotuar, chorraha "dog'i"siz, maydon bilan bir xil keng asfalt bo'lib chiziladi (Sohil oldi)."""
+    from shapely.geometry import Polygon, LineString
+    from shapely.strtree import STRtree
+    lots = []
+    for a in h.areas:
+        if a["kind"] == "parking" and len(a["pts"]) >= 3:
+            pg = Polygon(a["pts"])
+            if pg.is_valid and pg.area > 30.0:
+                lots.append(pg.buffer(1.0))
+    tree = STRtree(lots) if lots else None
+    # ko'chaga ulangan yo'lak (kirish/chiqish) grafda qoladi: mashina parkovkaga kira olsin
+    street = set()
+    for r in h.roads:
+        if r["hw"] != "service":
+            street.update(r["refs"])
+    keep, moved = [], 0
+    for r in h.roads:
+        t = r["tags"]
+        inside = False
+        if r["hw"] == "service" and t.get("service") in (None, "parking_aisle") and tree is not None:
+            ln = LineString(r["pts"])
+            if ln.length > 0.5:
+                mid = ln.interpolate(0.5, normalized=True)
+                inside = any(lots[i].contains(mid) for i in tree.query(mid))
+        if r["hw"] == "service" and (t.get("service") == "parking_aisle" or inside) and not (set(r["refs"]) & street):
+            h.lines.append({"kind": "priv", "pts": r["pts"], "w": 6.0, "name": ""})
+            moved += 1
+        else:
+            keep.append(r)
+    h.roads = keep
+    print(f"parkovka yo'laklari asfaltga: {moved}", file=sys.stderr)
+
+
 def build_roads(h):
     # tugun -> nechta yo'lda ishlatiladi
     use = defaultdict(int)
@@ -999,6 +1034,7 @@ def main(src, dst):
     h.apply_file(src, locations=True, idx="flex_mem")
     print(f"yo'l {len(h.roads)}, bino {len(h.buildings)}, maydon {len(h.areas)}, chiziq {len(h.lines)}, "
           f"svetofor {len(h.signals)}, bekat {len(h.stations)}", file=sys.stderr)
+    lots_to_asphalt(h)
     edges, nodes = build_roads(h)
     add_islands(h, edges)
     blds = build_buildings(h)
