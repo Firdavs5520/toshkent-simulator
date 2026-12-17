@@ -484,7 +484,7 @@ void fragment() {
 	}
 	// qor tepaga qaragan yuzada, yomg'irda plitka qorayadi va yaltiraydi
 	float snw = snow_amt((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, wp.xz) * 0.92;
-	col = mix(col * (1.0 - 0.35 * wetness), SNOW_COL, snw);
+	col = mix(col * (1.0 - 0.35 * wetness), snow_col(col, wp.xz), snw);
 	rough = mix(mix(rough, 0.35, wetness), 0.62, snw);
 	ALBEDO = col;
 	ROUGHNESS = rough;
@@ -539,7 +539,7 @@ void fragment() {
 	}
 	// qor tepaga qaragan yuzada, yomg'irda plitka qorayadi va yaltiraydi
 	float snw = snow_amt((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, wp.xz) * 0.92;
-	col = mix(col * (1.0 - 0.35 * wetness), SNOW_COL, snw);
+	col = mix(col * (1.0 - 0.35 * wetness), snow_col(col, wp.xz), snw);
 	rough = mix(mix(rough, 0.35, wetness), 0.62, snw);
 	ALBEDO = col;
 	ROUGHNESS = rough;
@@ -806,7 +806,7 @@ void fragment() {
 	vec3 c = tri(tex, an) * tri(det, an) * mul;
 	c = season_tint(c, leaf_k);
 	float sn = snow_amt(n.y, wp.xz);
-	ALBEDO = mix(c * (1.0 - 0.35 * wetness), SNOW_COL, sn);
+	ALBEDO = mix(c * (1.0 - 0.35 * wetness), snow_col(c, wp.xz), sn);
 	ROUGHNESS = mix(mix(rough, 0.4, wetness * (1.0 - leaf_k)), 0.65, sn);
 }
 """)
@@ -1237,7 +1237,7 @@ void fragment() {
 	float trk = n > 0.5 ? 1.0 - smoothstep(0.05, 0.16, min(abs(ln - 0.27), abs(ln - 0.73))) : 0.0;
 	float snr = sv * (n > 0.5 && !(cls > 0.5 && cls < 1.5) ? mix(0.7, 0.08, trk) * smoothstep(0.0, 0.8, snow_cover) : 0.85);
 	ALBEDO *= 1.0 - 0.3 * snow_cover * (1.0 - snr);
-	ALBEDO = mix(ALBEDO, mix(vec3(0.6, 0.61, 0.63), SNOW_COL, sv), snr);
+	ALBEDO = mix(ALBEDO, mix(vec3(0.6, 0.61, 0.63), snow_col(ALBEDO * 1.25, wp.xz), sv), snr);
 	ROUGHNESS = mix(mix(ROUGHNESS, 0.25, snow_cover * trk), 0.6, snr);
 	EMISSION *= 1.0 - snr;
 	ns *= 1.0 - snr;
@@ -1383,7 +1383,7 @@ void fragment() {
 	vec3 dust = mix(c0, c1, n2);
 	// bordyur tagida 15 sm qoramtir tuproq (soya, nam, axlat)
 	dust *= mix(0.72, 1.0, smoothstep(0.03, 0.2, d)) * (0.88 + 0.24 * n3);
-	ALBEDO = mix(dust * (1.0 - 0.3 * wetness), SNOW_COL, snow_amt(1.0, wp.xz));
+	ALBEDO = mix(dust * (1.0 - 0.3 * wetness), snow_col(dust * 0.6, wp.xz), snow_amt(1.0, wp.xz));
 	ALPHA = clamp(a, 0.0, 1.0) * amax;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.2;
@@ -1602,7 +1602,7 @@ void fragment() {
 	// fasl, qor, namlik (weather.gd global uniformlari)
 	c = season_tint(c, 1.0);
 	float sn = snow_amt(normalize(wn).y, wp.xz);
-	c = mix(c * (1.0 - 0.35 * wetness), SNOW_COL, sn);
+	c = mix(c * (1.0 - 0.35 * wetness), snow_col(c, wp.xz), sn);
 	ALBEDO = c;
 	vec3 n = mix(mix(texture(g_nrm, u1).rgb, texture(g_nrm, u2).rgb, 0.5), mix(texture(d_nrm, u1).rgb, texture(d_nrm, u2).rgb, 0.5), max(wd, wt));
 	NORMAL_MAP = n;
@@ -2538,7 +2538,7 @@ void fragment() {
 	float chip = smoothstep(0.78, 0.84, texture(noise, q / 0.35 + vec2(0.13, 0.9)).r);
 	c = mix(c, vec3(0.33, 0.31, 0.28), chip * 0.7);
 	float sn = snow_amt((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, wp.xz);
-	ALBEDO = mix(c * (1.0 - 0.35 * wetness), SNOW_COL, sn);
+	ALBEDO = mix(c * (1.0 - 0.35 * wetness), snow_col(c, wp.xz), sn);
 	ROUGHNESS = mix(mix(0.92, 0.5, wetness), 0.65, sn);
 }
 """

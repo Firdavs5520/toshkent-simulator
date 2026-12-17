@@ -23,9 +23,22 @@ vec3 season_tint(vec3 c, float leafy) {
 float snow_amt(float up, vec2 xz) {
 	if (snow_cover < 0.001) return 0.0;
 	float n = _sn(xz * 0.35) * 0.65 + _sn(xz * 1.7) * 0.35;
-	return smoothstep(0.55, 0.85, up) * smoothstep(0.1, 0.45, snow_cover * 1.25 + (n - 0.5) * 0.7);
+	float a = smoothstep(0.55, 0.85, up) * smoothstep(0.1, 0.45, snow_cover * 1.25 + (n - 0.5) * 0.7);
+	// to'liq qorda ham yupqa joylar: 20-60 m li dog'larda o't/tuproq qor ostidan bilinib turadi
+	float m = _sn(xz * 0.031 + vec2(5.3, 1.7)) * 0.7 + _sn(xz * 0.11) * 0.3;
+	return a * (1.0 - 0.62 * smoothstep(0.47, 0.75, m) * (0.6 + 0.4 * _sn(xz * 2.3)));
 }
-const vec3 SNOW_COL = vec3(0.86, 0.88, 0.92);
+const vec3 SNOW_COL = vec3(0.78, 0.8, 0.84);   // AgX da 0.86+ oqarib ketib, notekislik yo'qolardi
+// qor bir tekis oq choyshab emas: ostidagi yerning notekisligi (do'nglik, chuqurcha, relyef soyasi) qor ustida
+// ham ko'rinadi, shamol uyumlari va izlar qo'shiladi. c = qor tushmagan yuza rangi.
+vec3 snow_col(vec3 c, vec2 xz) {
+	float l = dot(c, vec3(0.3, 0.59, 0.11));
+	float under = clamp(l / 0.27, 0.72, 1.2);
+	float drift = _sn(xz * 0.21 + vec2(3.1, 7.7)) * 0.6 + _sn(xz * 0.93) * 0.3 + _sn(xz * 4.1) * 0.1;
+	float big = _sn(xz * 0.017 + vec2(9.1, 2.3)) * 0.65 + _sn(xz * 0.06) * 0.35;   // katta uyumlar va soyali pastliklar
+	float k = mix(0.86, 1.0, under - 0.2) * (0.9 + 0.14 * drift) * (0.76 + 0.32 * big);
+	return SNOW_COL * k * mix(vec3(1.0), vec3(0.95, 0.97, 1.03), 1.0 - drift);
+}
 """
 
 static func inject(code: String) -> String:
