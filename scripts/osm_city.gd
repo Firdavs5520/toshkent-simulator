@@ -1945,9 +1945,18 @@ void fragment() {
 	float amp = 1.0 + 2.5 * ch;
 	vec3 nm = normalize(vec3(((n1 - 0.5) * 0.16 + (n2 - 0.5) * 0.12 + (st - 0.5) * 0.08) * amp, 1.0, (n2 - 0.5) * 0.16 * amp));
 	NORMAL = normalize((VIEW_MATRIX * vec4(nm, 0.0)).xyz);
-	ROUGHNESS = 0.5 + 0.35 * foam;
+	// osmon aksi (Fresnel): tepadan ozgina, past burchakdan kuchli; loyqa suvda ko'k emas, kulrang-ko'kimtir.
+	// Aks EMISSION da: yorug'likka bog'liq emas, tepadan ham "suv" bo'lib o'qiladi (to'lqin bo'ylab yaltiraydi)
+	vec3 rv = reflect(-VIEW, NORMAL);
+	float ry = (INV_VIEW_MATRIX * vec4(rv, 0.0)).y;
+	float fr = 0.04 + 0.4 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0);
+	vec3 sky = mix(vec3(0.44, 0.46, 0.43), vec3(0.3, 0.34, 0.35), smoothstep(0.0, 0.7, ry));
+	fr *= 1.0 - foam;
+	ALBEDO = col * (1.0 - fr);
+	EMISSION = sky * fr * 0.6;
+	ROUGHNESS = 0.22 + 0.6 * foam;
 	METALLIC = 0.0;
-	SPECULAR = 0.15;
+	SPECULAR = 0.35;
 }
 """
 	canal_water_mat = ShaderMaterial.new()
