@@ -45,6 +45,7 @@ func build(c) -> void:
 	city = c
 	_materials()
 	var t0 := Time.get_ticks_msec()
+	_OsmGrass.clears.clear()     # a rebuilt city must not stack old clears
 	var made := 0
 	var js = JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH))
 	var data: Dictionary = js.get("landmarks", {}) if js is Dictionary else {}
@@ -147,6 +148,7 @@ func _place_kit(key: String, glb: String, o: Array) -> void:
 		kit_mat.set_shader_parameter("orm_tex", load("res://assets/bldkit/atlas_orm.png"))
 		kit_glass = ShaderMaterial.new()
 		kit_glass.shader = load("res://scripts/shaders/bldkit_glass.gdshader")
+		kit_glass.set_shader_parameter("solo", 1.0)
 	var fr := _front(o)
 	var f: Vector2 = fr[0]
 	var X := Vector3(f.y, 0, -f.x)
@@ -254,6 +256,12 @@ func _hide_inside(o: Array, margin: float) -> void:
 ## OBB tomonlaridan qaysi biri ko'chaga qaraydi: [old yo'nalish (birlik), shu tomonning uzunligi, chuqurlik]
 ## Binoga piyoda yetib kelish: atrofida maysazor (tuproq emas) va eng yaqin ko'chaning trotuarigacha tosh yo'lak.
 ## Yo'lak trotuar chetida tugaydi (trotuarning o'zini xarita oqimi quradi).
+## Modern landmarks get grey granite paths; DOOR_X = local x of the main door when it is not at the bbox centre.
+const _OsmGrass := preload("res://scripts/osm_grass.gd")
+const MODERN := ["sohil", "hilton", "islom_markazi", "dostlik", "bunyodkor"]
+const DOOR_X := {"sohil": 0.0}
+
+
 func _approach(key: String, c: Vector2, X: Vector3, Z: Vector3, s: float, aabb: AABB, plaza_bb: Array[AABB]) -> void:
 	var ax := Vector2(X.x, X.z)
 	var az := Vector2(Z.x, Z.z)
@@ -277,6 +285,7 @@ func _approach(key: String, c: Vector2, X: Vector3, Z: Vector3, s: float, aabb: 
 				break
 			m += 4.0
 		mg[i] = m
+	_OsmGrass.clears.append(PackedVector2Array([W.call(lx0, lz0), W.call(lx1, lz0), W.call(lx1, lz1), W.call(lx0, lz1)]))   # paved square: no tufts
 	var lawn := PackedVector2Array([W.call(lx0 - mg[0], lz0 - mg[2]), W.call(lx1 + mg[1], lz0 - mg[2]), W.call(lx1 + mg[1], lz1 + mg[3]), W.call(lx0 - mg[0], lz1 + mg[3])])
 	if lawn_mat == null:      # parvarish qilingan maysa: quruq/tuproq dog'larisiz
 		lawn_mat = city._ground_mat(0.0, 0.0, Color(0.98, 1.04, 0.94)) if city.has_method("_ground_mat") and ResourceLoader.exists("res://assets/textures/ground_grass/ground_grass_albedo.png") else city.area_mats.get("park", null)
@@ -284,13 +293,21 @@ func _approach(key: String, c: Vector2, X: Vector3, Z: Vector3, s: float, aabb: 
 	if lm:
 		_ground_quad(lawn, 0.035, lm, "Lawn_" + key)
 	# --- old tomondan ko'chaga yo'lak
-	var start: Vector2 = W.call((lx0 + lx1) * 0.5, lz1 - 1.0)
-	var rr: Dictionary = city.graph.nearest_road(start + az * 6.0, 160.0)
-	if rr.is_empty():
-		return
-	var rp: Vector2 = rr["point"]
-	var away := (start - rp).normalized()
-	var stop := rp + away * (_road_clear(int(rr["edge"])) - 0.4)
+	var start: Vector2 = W.call(float(DOOR_X.get(key, (lx0 + lx1) * 0.5 / s)) * s, lz1 - 1.0)
+	var stop := Vector2.INF
+	var dm := 6.0     # straight out of the door first: a skewed path across the lawn looks accidental
+	while dm < 140.0:
+		var r2: Dictionary = city.graph.nearest_road(start + az * dm, 40.0)
+		if not r2.is_empty() and sqrt(float(r2["d2"])) < _road_clear(int(r2["edge"])) - 0.4:
+			stop = start + az * maxf(dm - 2.0, 1.5)
+			break
+		dm += 1.0
+	if stop == Vector2.INF:
+		var rr: Dictionary = city.graph.nearest_road(start + az * 6.0, 160.0)
+		if rr.is_empty():
+			return
+		var rp: Vector2 = rr["point"]
+		stop = rp + (start - rp).normalized() * (_road_clear(int(rr["edge"])) - 0.4)
 	var dirp := stop - start
 	var Lp := dirp.length()
 	if Lp < 1.5 or Lp > 140.0:
@@ -298,8 +315,12 @@ func _approach(key: String, c: Vector2, X: Vector3, Z: Vector3, s: float, aabb: 
 	var t := dirp / Lp
 	var n := Vector2(-t.y, t.x) * 3.5
 	var rs := stop - t * 1.5        # oxirgi 1.5 m: trotuar balandligiga (Y_WALK 0.22) pandus
-	_ground_quad(PackedVector2Array([start - n, rs - n, rs + n, start + n]), 0.06, kit_mat, "Path_" + key, 19.0, Color(0.86, 0.82, 0.74))
-	_ground_quad(PackedVector2Array([rs - n, stop - n, stop + n, rs + n]), 0.06, kit_mat, "Ramp_" + key, 19.0, Color(0.86, 0.82, 0.74), 0.23)
+	var reg := 16.0 if key in MODERN else 19.0        # grey granite at modern buildings, warm limestone at old ones
+	var pc := Color(0.74, 0.74, 0.74) if key in MODERN else Color(0.86, 0.82, 0.74)
+	_ground_quad(PackedVector2Array([start - n, rs - n, rs + n, start + n]), 0.06, kit_mat, "Path_" + key, reg, pc)
+	var nk := n * 1.1
+	_OsmGrass.clears.append(PackedVector2Array([start - nk, stop - nk, stop + nk, start + nk]))
+	_ground_quad(PackedVector2Array([rs - n, stop - n, stop + n, rs + n]), 0.06, kit_mat, "Ramp_" + key, reg, pc, 0.23)
 	# yo'lak bo'ylab kerb (past chekka) va daraxtlarni tozalash
 	for sgn in [-1.0, 1.0]:
 		var e: Vector2 = n.normalized() * (3.5 + 0.2) * float(sgn)

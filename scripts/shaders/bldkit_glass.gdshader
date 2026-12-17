@@ -4,6 +4,7 @@ shader_type spatial;
 render_mode cull_back, depth_draw_opaque;
 
 uniform float night = 0.0;
+uniform float solo = 0.0;   // 1 = plain MeshInstance (landmarks), no per-instance data
 
 varying vec3 lp;      // modul fazosida nuqta
 varying vec3 lcam;    // modul fazosida kamera
@@ -34,15 +35,27 @@ vec3 palette(float r) {
 void fragment() {
 	float kind = COLOR.a;
 	vec2 sz = COLOR.rg * 4.0;
-	float sd = fract(COLOR.b * 7.13 + ins_rand * 3.71);
+	bool curt = kind > 0.8 && kind < 0.9;   // curtain wall (mall/office): open floor behind tinted glass
+	// landmark meshes are no MultiMesh instances: INSTANCE_CUSTOM is garbage there (flickered per pixel in game)
+	float sd = solo > 0.5 ? fract(floor(COLOR.b * 255.0 + 0.5) / 255.0 * 7.13) : fract(COLOR.b * 7.13 + ins_rand * 3.71);   // landmarks: snap the seed, in game it carries tiny per-pixel noise that the hashes blew up into speckle
 	vec2 uv = vec2(UV.x, 1.0 - UV.y);   // glTF: UV.y 0 = tepa; bu yerda 0 = past
 	// xona: oyna orqasida, oyna tekisligidan ichkariga
 	vec3 rd = normalize(lp - lcam);
 	bool hall = kind > 0.6 && kind < 0.7;
-	float depth = kind > 0.2 && kind < 0.3 ? 1.0 : (kind > 0.9 ? 5.0 : (hall ? 14.0 : 3.6));
+	if (curt) {   // landmark glass faces any way in model space: build the room ray from the face itself (x along wall, y up)
+		vec3 upv = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
+		vec3 xv = cross(upv, NORMAL);
+		if (length(xv) > 0.3) {
+			xv = normalize(xv);
+			vec3 vv = normalize(VERTEX);
+			rd = vec3(dot(vv, xv), dot(vv, cross(NORMAL, xv)), dot(vv, NORMAL));
+		}
+	}
+	float depth = kind > 0.2 && kind < 0.3 ? 1.0 : (kind > 0.9 ? 5.0 : (hall ? 14.0 : (curt ? 9.0 : 3.6)));
 	vec3 p = vec3(uv * sz, 0.0);
 	vec3 bmin = vec3(-0.7, -0.9, -depth);
 	vec3 bmax = vec3(sz.x + 0.7, sz.y + 0.45, 0.0);
+	if (curt) { bmin.x = -200.0; bmax.x = 200.0; }   // one open floor across all panes: no side walls
 	vec3 t1 = (bmin - p) / rd;
 	vec3 t2 = (bmax - p) / rd;
 	vec3 tf = max(t1, t2);
@@ -159,6 +172,21 @@ void fragment() {
 		inner = hw * (0.16 * dist_fade + night * (0.6 + glow * 1.5)) * vec3(1.0, 0.92, 0.8);
 		tul = 0.0;
 	}
+	// parda devor: ochiq qavat, shiftda yorug' panellar to'ri, kul rang pol, ichi kunduzi ham yorug'
+	if (curt) {
+		vec3 iw = vec3(0.86, 0.85, 0.82);
+		if (face == 3.0) {
+			// light strips parallel to the facade: depend on depth only, so they run on unbroken across pane joints
+			float g = fract(h.z / 2.4);
+			float pan = step(0.42, g) * step(g, 0.58);
+			float aa = clamp(fwidth(h.z / 2.4) * 3.0, 0.0, 1.0);   // far away the strips melt into their mean (no shimmer)
+			iw = mix(mix(vec3(0.72), vec3(1.0, 0.98, 0.92) * 1.9, pan), vec3(0.88, 0.87, 0.84), aa);
+		}
+		if (face == 2.0) iw = vec3(0.5, 0.49, 0.47);
+		if (face == 0.0 && hash(floor(h.x / 2.5) + sd * 31.0) < 0.3) iw = palette(hash(floor(h.x / 2.5) + sd * 7.0)) * 0.9;   // shop fronts inside
+		inner = iw * (0.16 * dist_fade + night * 0.7);
+		tul = 0.0;
+	}
 	// chiroq (podyezd lampasi)
 	if (kind > 0.7 && kind < 0.8) {
 		inner = mix(vec3(0.5, 0.5, 0.48) * 0.4, vec3(1.0, 0.85, 0.6) * 4.0, night);
@@ -170,6 +198,19 @@ void fragment() {
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	vec3 sky = mix(vec3(0.32, 0.38, 0.44), vec3(0.55, 0.66, 0.78), clamp(-rd.y * 2.0 + 0.5, 0.0, 1.0));
 	EMISSION = inner * (1.0 - fres * 0.6) + sky * (0.06 + fres * 0.5) * (1.0 - night * 0.85);
+	if (curt) {
+		vec3 tint = vec3(0.62, 0.78, 0.82);
+		// mirror of a vertical pane: looking up shows sky, looking down shows the paved square
+		vec3 env = mix(vec3(0.2, 0.2, 0.19), mix(vec3(0.62, 0.68, 0.72), vec3(0.34, 0.5, 0.72), clamp(rd.y * 2.2, 0.0, 1.0)), smoothstep(-0.12, 0.06, rd.y));
+		float pane = hash(floor(p.x / 1.5) * 1.7 + floor(p.y / 4.0) * 5.3 + sd * 13.0);
+		env *= 0.88 + pane * 0.24;
+		EMISSION = inner * tint * (1.0 - fres * 0.7) + env * tint * (0.24 + fres * 0.6) * (1.0 - night * 0.85);
+		// mullions about every 1.5 m and a transom about every 3 m: thin aluminium lines
+		vec2 q = fract(uv * max(vec2(1.0), round(sz / vec2(1.5, 3.0))));   // even bays per pane, a bar on each pane edge
+		float mul = max(step(q.x, 0.035), step(q.y, 0.02));
+		EMISSION = mix(EMISSION, vec3(0.42, 0.44, 0.47) * (1.0 - night * 0.8), mul);
+		ALBEDO = mix(ALBEDO, vec3(0.5, 0.52, 0.55), mul);
+	}
 	ROUGHNESS = 0.04 + dirt * 0.3;
 	METALLIC = 0.0;
 	SPECULAR = 0.6;
