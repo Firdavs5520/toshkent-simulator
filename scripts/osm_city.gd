@@ -7300,6 +7300,20 @@ func _tile_signs(node: Node3D, k: String, td: Dictionary) -> void:
 					kind = "main_road"
 			if kind != "":
 				put.call(kind, e, sp[0], d)
+		# tezlik cheklovi (OSM maxspeed): belgi keyingi chorrahagacha amal qiladi, shuning uchun har chorrahadan keyin
+		var kmh := roundi(graph.e_spd[e] * 3.6)
+		if cls >= 3 and kmh in [30, 40, 50, 70]:
+			for st in [0, 1]:
+				if (st == 0 and fw == 0) or (st == 1 and bw == 0):
+					continue
+				var nd0: int = graph.e_a[e] if st == 0 else graph.e_b[e]
+				var fresh: bool = (graph.node_edges[nd0] as Array).size() >= 3
+				for o in graph.node_edges[nd0]:
+					if o != e and roundi(graph.e_spd[o] * 3.6) != kmh:
+						fresh = true
+				if fresh:
+					var sp_s: Array = at.call(e, cut.x + 10.0 if st == 0 else L - cut.y - 10.0)
+					put.call("speed%d" % kmh, e, sp_s[0], sp_s[1] if st == 0 else -(sp_s[1] as Vector2))
 		# bir tomonlama ko'cha (2..5 turdagi ko'chalar)
 		if cls >= 2 and cls <= 5 and (fw == 0) != (bw == 0):
 			var fwd := fw > 0

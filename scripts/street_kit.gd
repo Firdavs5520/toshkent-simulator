@@ -769,7 +769,8 @@ static func tuft(kind: String) -> Array:
 
 ## O'zbekiston yo'l belgilari (Vena konvensiyasi, GOST ga yaqin), noldan koddan chizilgan.
 ## Turlar: give_way 2.4, main_road 2.1, stop 2.5, crossing 5.19, one_way 5.5, no_entry 3.1, bump 1.17, children 1.23.
-const SIGN_KINDS := ["give_way", "main_road", "stop", "crossing", "one_way", "no_entry", "bump", "children", "parking"]
+const SIGN_KINDS := ["give_way", "main_road", "stop", "crossing", "one_way", "no_entry", "bump", "children", "parking",
+	"speed30", "speed40", "speed50", "speed70"]
 const _SIGN_PX := 96
 const _RED := Color(0.78, 0.1, 0.1)
 const _BLUE := Color(0.05, 0.3, 0.68)
@@ -810,7 +811,12 @@ static func _walker(p: Vector2, c: Vector2, s: float) -> bool:
 const _GLYPH := {"S": ["01111", "10000", "10000", "01110", "00001", "00001", "11110"],
 	"T": ["11111", "00100", "00100", "00100", "00100", "00100", "00100"],
 	"O": ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
-	"P": ["11110", "10001", "10001", "11110", "10000", "10000", "10000"]}
+	"P": ["11110", "10001", "10001", "11110", "10000", "10000", "10000"],
+	"0": ["01110", "10001", "10011", "10101", "11001", "10001", "01110"],
+	"3": ["11110", "00001", "00001", "01110", "00001", "00001", "11110"],
+	"4": ["00010", "00110", "01010", "10010", "11111", "00010", "00010"],
+	"5": ["11111", "10000", "11110", "00001", "00001", "10001", "01110"],
+	"7": ["11111", "00001", "00010", "00100", "01000", "01000", "01000"]}
 
 static func _text(p: Vector2, s: String, c: Vector2, h: float) -> bool:
 	var cw := h / 7.0
@@ -826,6 +832,11 @@ static func _text(p: Vector2, s: String, c: Vector2, h: float) -> bool:
 
 ## Belgi rangi p nuqtada (p: -1..1, y yuqoriga). a = 0 bo'lsa belgi tashqarisi.
 static func _sign_px(kind: String, p: Vector2) -> Color:
+	if kind.begins_with("speed"):   # 3.24 "Eng yuqori tezlik": oq doira, qizil halqa, qora son
+		var r := p.length()
+		if r > 0.98: return Color(0, 0, 0, 0)
+		if r > 0.76: return _RED
+		return _BLK if _text(p, kind.substr(5), Vector2.ZERO, 0.62) else _WHITE
 	match kind:
 		"give_way":
 			var d := _convex(p, PackedVector2Array([Vector2(-0.98, 0.84), Vector2(0.0, -0.86), Vector2(0.98, 0.84)]))
