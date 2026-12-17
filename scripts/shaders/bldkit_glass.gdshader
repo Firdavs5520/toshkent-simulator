@@ -5,7 +5,8 @@ render_mode cull_back, depth_draw_opaque;
 
 uniform float night = 0.0;
 uniform float solo = 0.0;   // 1 = plain MeshInstance (landmarks), no per-instance data
-instance uniform float sample2 = 0.0;   // 1 = yangi yorug'lik namunasi (Juma), bldkit_lm bilan bir xil
+uniform float sample2 = 0.0;   // 1 = yangi yorug'lik namunasi (Juma), bldkit_lm bilan bir xil
+// oddiy uniform: instance uniform har bir uy oynasida 4096 lik buferni to'ldirib, uylar qora chiqardi (v0.9.100)
 
 varying vec3 lp;      // modul fazosida nuqta
 varying vec3 lcam;    // modul fazosida kamera
