@@ -2326,14 +2326,14 @@ def sign_text(m, text, x0, y0, z, hgt, col=srgb(255, 246, 228), back=srgb(34, 38
     return adv
 
 
-def clad_wall(m, A, B, y0, y1, seed, win=True):
+def clad_wall(m, A, B, y0, y1, seed, win=True, tones=None):
     """Composite-panel facade on segment A->B (outward to the right): vertical panels in three close greys,
     a dark window slot on every third panel per floor, shadow joint lines."""
     part = L("tmp")
     W = math.dist(A, B)
     n = max(1, int(W / 1.5))
     pw = W / n
-    tones = [srgb(222, 224, 226), srgb(208, 211, 214), srgb(232, 232, 230)]
+    tones = tones or [srgb(222, 224, 226), srgb(208, 211, 214), srgb(232, 232, 230)]
     fh = 4.5
     nf = max(1, int((y1 - y0) / fh))
     for i in range(n):
@@ -2354,6 +2354,11 @@ def clad_wall(m, A, B, y0, y1, seed, win=True):
     # dark joint plane behind the 4 cm gaps
     part.quad((-W / 2, y0, -0.05), (W / 2, y0, -0.05), (W / 2, y1, -0.05), (-W / 2, y1, -0.05), "door_steel", srgb(60, 62, 66))
     place(m, part, A, B)
+
+
+# the real mall is clad in a bright fire orange (owner's words: like the new orange phone)
+SOHIL_OR = [srgb(255, 184, 96), srgb(250, 172, 84), srgb(255, 194, 110)]   # light in vertex colour: AgX + atlas albedo turn it a deep orange
+FIN_OR = (srgb(255, 196, 112), srgb(252, 178, 90), srgb(244, 164, 78))
 
 
 def build_sohil():
@@ -2384,13 +2389,13 @@ def build_sohil():
         n = int(w / step)
         for i in range(n + 1):
             x = -w / 2 + i * w / n
-            c = (srgb(236, 238, 240), srgb(214, 218, 222), srgb(196, 200, 206))[(i * 5) % 3]
+            c = FIN_OR[(i * 5) % 3]
             d = dep * (1.0 if i % 4 else 1.6)
             part.box(x - 0.09, ya, 0.0, x + 0.09, yb, d, "aluminium", c, skip=("back",))
         place(m, part, A, B)
 
     # west end and back: cladding (west end with window slots), dark granite plinth
-    clad_wall(m, (-69.0, -34.3), (-69.0, 34.3), y0, H, 0.1, win=False)
+    clad_wall(m, (-69.0, -34.3), (-69.0, 34.3), y0, H, 0.1, win=False, tones=SOHIL_OR)
     for za, zb in ((17.0, 32.5), (-21.0, -15.0)):   # tall glazed bays: corner food court and a stair core
         gp = L("tmp")
         w = zb - za
@@ -2401,7 +2406,7 @@ def build_sohil():
         for xx in (-w / 2, w / 2):
             gp.box(xx - 0.25, y0, 0.0, xx + 0.25, H, 0.45, "paint_white", srgb(240, 240, 238), skip=("back",))
         place(m, gp, (-69.0, za), (-69.0, zb))
-    clad_wall(m, (26.3, -34.3), (-69.0, -34.3), y0, H, 0.4, win=False)
+    clad_wall(m, (26.3, -34.3), (-69.0, -34.3), y0, H, 0.4, win=False, tones=SOHIL_OR)
     fins((26.3, -34.3), (-69.0, -34.3), GF, H - 0.6, 3.0, 0.4)
     plinth((-69.0, -34.3), (-69.0, 34.3))
     plinth((26.3, -34.3), (-69.0, -34.3))
@@ -2433,7 +2438,7 @@ def build_sohil():
                       (w / 4.0, (yb - ya - sp) / 4.0, (i * 0.137 + f * 0.29) % 1.0, GLASS_CW), uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
             part.box(-w / 2, ya + sp - 0.08, 0.0, w / 2, ya + sp + 0.04, 0.35, "aluminium", srgb(220, 224, 228), skip=("back",))   # slab edge
         part.box(-0.07, y0, 0.0, 0.07, H, 0.5, "aluminium", srgb(228, 232, 236), skip=("back",))
-        part.box(-w / 2 - 0.02, H, -0.2, w / 2 + 0.02, H + 2.8, 0.3, "aluminium", srgb(236, 238, 240), skip=("back",))      # crown band
+        part.box(-w / 2 - 0.02, H, -0.2, w / 2 + 0.02, H + 2.8, 0.3, "aluminium", srgb(255, 184, 96), skip=("back",))      # crown band
         place(m, part, b_, a_)
     m.hpoly(sm + [(26.3, 31.5)], H + 2.8, "aluminium", srgb(206, 210, 214))
     # name on the crown at the junction nose
@@ -2472,7 +2477,7 @@ def build_sohil():
         part.box(-w / 2, GF, 0.0, w / 2, GF + 0.35, 2.6, "paint_white", srgb(236, 236, 234))                     # canopy
         part.box(-w / 2, GF + 0.35, 0.0, w / 2, GF + 0.5, 0.15, "aluminium", GOLD, skip=("back",))                # gold accent line
         place(m, part, (xa, za), (xb, zb))
-        clad_wall(m, (xa, za + 0.01), (xb, zb + 0.01), GF + 0.5, H - 4.6, 0.7 if xa < 0 else 0.2, win=False)
+        clad_wall(m, (xa, za + 0.01), (xb, zb + 0.01), GF + 0.5, H - 4.6, 0.7 if xa < 0 else 0.2, win=False, tones=SOHIL_OR)
         fins((xa, za + 0.02), (xb, zb + 0.02), GF + 0.5, H - 4.6)
         part = L("tmp")
         part.poly([(-w / 2, H - 4.6, -0.3), (w / 2, H - 4.6, -0.3), (w / 2, H - 0.4, -0.3), (-w / 2, H - 0.4, -0.3)], "glass",
@@ -2522,10 +2527,10 @@ def build_sohil():
     for (x, z) in ((-10, -24), (-3, -24), (4, -24), (11, -24), (18, -20), (30, -22), (40, -18)):
         m.box(x - 2.0, H, z - 1.4, x + 2.0, H + 1.8, z + 1.4, "corrugated", srgb(176, 180, 184))
     CX0, CX1, CZ0, CZ1, CH = -66.0, -30.0, -31.0, 12.0, H + 8.0
-    clad_wall(m, (CX0, CZ1), (CX1, CZ1), H, CH, 0.9, win=False)
-    clad_wall(m, (CX1, CZ1), (CX1, CZ0), H, CH, 0.3, win=False)
-    clad_wall(m, (CX1, CZ0), (CX0, CZ0), H, CH, 0.5, win=False)
-    clad_wall(m, (CX0, CZ0), (CX0, CZ1), H, CH, 0.6, win=False)
+    clad_wall(m, (CX0, CZ1), (CX1, CZ1), H, CH, 0.9, win=False, tones=SOHIL_OR)
+    clad_wall(m, (CX1, CZ1), (CX1, CZ0), H, CH, 0.3, win=False, tones=SOHIL_OR)
+    clad_wall(m, (CX1, CZ0), (CX0, CZ0), H, CH, 0.5, win=False, tones=SOHIL_OR)
+    clad_wall(m, (CX0, CZ0), (CX0, CZ1), H, CH, 0.6, win=False, tones=SOHIL_OR)
     m.hpoly(rect2(CX0, CZ0, CX1, CZ1), CH, "bitumen", srgb(90, 90, 92))
     m.box(CX0 + 2.0, H + 1.5, CZ1, CX1 - 2.0, CH - 1.0, CZ1 + 0.12, "paint_white", DARK, skip=("back",))
     sign_text(m, "KINO", (CX0 + CX1) / 2, H + 3.0, CZ1 + 0.12, 3.0, col=srgb(236, 190, 90), back=None, center=True)
