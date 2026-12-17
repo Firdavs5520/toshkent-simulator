@@ -2,7 +2,9 @@
 """Shayxontohur o't xaritasi: qayerda 3D o't tuplari o'sadi (zichlik) va qanchalik quruq.
 
 assets/city/tashkent.city dan o'qiydi -> assets/city/shx_grass.bin (gzip):
-  f32 x0, z0, cell, 0; i32 nx, nz; keyin nx*nz juft u8 (zichlik 0..255, quruqlik 0..255), qator = z.
+  f32 x0, z0, cell, 0; i32 nx, nz; keyin nx*nz uchlik u8 (zichlik, quruqlik, yer sathi), qator = z.
+  Yer sathi: B / 255 * 0.2 - 0.2 m = Terrain.h ga qo'shimcha (osm_city: ochiq yer -TERR_SAG, maydonlar
+  -TERR_SAG*0.66 + Y_AREA, turar joy Y_AREA - 0.02), mayda narsalar yer ichida qolmasin/havoda turmasin.
 O'tsiz: yo'l + trotuar (+1.5 m zaxira), binolar (+0.8 m), suv, avtoturargoh, sport, maydon, piyoda yo'lkalar, devorlar.
 
     python3 tools/osm/build_grass_mask.py
@@ -30,6 +32,10 @@ KIND = {
 }
 
 
+def lv(y):
+    return int(round((y + 0.2) / 0.2 * 255))
+
+
 def load():
     b = gzip.open(SRC).read()
     n = struct.unpack("<I", b[:4])[0]
@@ -53,7 +59,8 @@ def main():
 
     dens = Image.new("L", (nx, nz), int(BASE[0] * 255))
     dry = Image.new("L", (nx, nz), int(BASE[1] * 255))
-    dd, dr = ImageDraw.Draw(dens), ImageDraw.Draw(dry)
+    lev = Image.new("L", (nx, nz), lv(-0.15))
+    dd, dr, dl = ImageDraw.Draw(dens), ImageDraw.Draw(dry), ImageDraw.Draw(lev)
     inr = lambda p: (p[:, 0].max() > x0 and p[:, 0].min() < x1 and p[:, 1].max() > z0 and p[:, 1].min() < z1)
     # katta area avval, kichigi ustidan (park ichidagi gazon/sport ustun)
     areas = [a for a in J["areas"] if a["pts"][1] >= 3]
@@ -65,6 +72,7 @@ def main():
         v = KIND.get((a["k"], a.get("s", "")), KIND.get((a["k"], ""), BASE))
         dd.polygon(px(p), fill=int(v[0] * 255))
         dr.polygon(px(p), fill=int(v[1] * 255))
+        dl.polygon(px(p), fill=lv(-0.15 * 0.66 + 0.04 - (0.02 if a["k"] == "residential" else 0.0)))
     block = Image.new("L", (nx, nz), 0)
     bd = ImageDraw.Draw(block)
     for b in J["buildings"]:
@@ -100,7 +108,7 @@ def main():
     # chetlar yumshoq: tuplar yo'l/bino chetiga yaqinlashganda siyraklashadi
     D = ndimage.gaussian_filter(D, 1.0)
     D[block | (np.asarray(road) > 0)] = 0
-    out = np.stack([D.astype(np.uint8), np.asarray(dry)], -1)
+    out = np.stack([D.astype(np.uint8), np.asarray(dry), np.asarray(lev)], -1)
     hdr = struct.pack("<ffffii", x0, z0, CELL, 0.0, nx, nz)
     with gzip.open(OUT, "wb", 6) as f:
         f.write(hdr + out.tobytes())

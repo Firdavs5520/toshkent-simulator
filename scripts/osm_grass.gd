@@ -9,8 +9,10 @@ const S := 40.0          # maydon tomoni, m
 const PER_M2 := 8.0      # eng zich joyda tup / m2
 const FADE_R := 19.0     # shu radiusda so'nib yo'qoladi (maydon chegarasi ko'rinmasin)
 
-var _mat: ShaderMaterial
-var _mmi: MultiMeshInstance3D
+const LIT_S := 30.0     # mayda narsalar maydoni, m
+const LIT_FADE := 14.0
+
+var _mats: Array[ShaderMaterial] = []
 
 
 ## Fayl yo'q bo'lsa false (o't chiqmaydi).
@@ -25,40 +27,118 @@ func setup() -> bool:
 	var cell := raw.decode_float(8)
 	var nx := raw.decode_s32(16)
 	var nz := raw.decode_s32(20)
-	var mask := Image.create_from_data(nx, nz, false, Image.FORMAT_RG8, raw.slice(24))
-	_mat = ShaderMaterial.new()
-	_mat.shader = _shader()
-	_mat.set_shader_parameter("mask", ImageTexture.create_from_image(mask))
-	_mat.set_shader_parameter("mrect", Vector4(x0, z0, cell * nx, cell * nz))
+	var mask := Image.create_from_data(nx, nz, false, Image.FORMAT_RGB8, raw.slice(24))
+	var base := ShaderMaterial.new()
+	base.shader = _shader()
+	base.set_shader_parameter("mask", ImageTexture.create_from_image(mask))
+	base.set_shader_parameter("mrect", Vector4(x0, z0, cell * nx, cell * nz))
 	if Terrain.on:
 		var him := Image.create_from_data(Terrain.nx, Terrain.nz, false, Image.FORMAT_RF, Terrain.hs.to_byte_array())
-		_mat.set_shader_parameter("hmap", ImageTexture.create_from_image(him))
-		_mat.set_shader_parameter("hrect", Vector4(Terrain.x0, Terrain.z0, Terrain.cell * Terrain.nx, Terrain.cell * Terrain.nz))
-		_mat.set_shader_parameter("hon", 1.0)
-	_mat.set_shader_parameter("S", S)
-	_mat.set_shader_parameter("fade_r", FADE_R)
+		base.set_shader_parameter("hmap", ImageTexture.create_from_image(him))
+		# tekstura teksel markazi = (i + 0.5) katak, Terrain.h esa i nuqtada: yarim katakka suriladi (aks holda 5 m siljib, 10+ sm xato)
+		base.set_shader_parameter("hrect", Vector4(Terrain.x0 - Terrain.cell * 0.5, Terrain.z0 - Terrain.cell * 0.5, Terrain.cell * Terrain.nx, Terrain.cell * Terrain.nz))
+		base.set_shader_parameter("hon", 1.0)
+	_field(base, _tuft(), S, PER_M2, FADE_R, 0, Color(), Color(), 91)
+	# mayda narsalar (yer yuzida yotadi, tebranmaydi): [mesh, m2 ga, rang a, rang b]; quruq/ochiq joyda ko'proq
+	for L in [[_stone(), 3.0, Color(0.3, 0.28, 0.25), Color(0.72, 0.68, 0.6)],
+			[_leaf(), 1.2, Color(0.42, 0.3, 0.12), Color(0.55, 0.45, 0.16)],
+			[_brick(), 0.3, Color(0.3, 0.17, 0.12), Color(0.42, 0.25, 0.18)],
+			[_paper(), 0.06, Color(0.7, 0.7, 0.66), Color(0.82, 0.8, 0.74)],
+			[_paper(0.06, 0.04), 0.05, Color(0.42, 0.2, 0.17), Color(0.22, 0.3, 0.42)]]:
+		_field(base, L[0], LIT_S, L[1], LIT_FADE, 1, L[2], L[3], 17 + _mats.size())
+	return true
+
+
+## Bitta maydon: s x s m da tasodifiy nusxalar (har biri shaderda kamera atrofiga o'raladi).
+func _field(base: ShaderMaterial, mesh: Mesh, s: float, per_m2: float, fade: float, kind: int, ca: Color, cb: Color, sd: int) -> void:
+	var mt: ShaderMaterial = base.duplicate()
+	mt.set_shader_parameter("S", s)
+	mt.set_shader_parameter("fade_r", fade)
+	mt.set_shader_parameter("kind", kind)
+	mt.set_shader_parameter("ca", Vector3(ca.r, ca.g, ca.b))
+	mt.set_shader_parameter("cb", Vector3(cb.r, cb.g, cb.b))
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = _tuft()
-	var n := int(S * S * PER_M2)
+	mm.mesh = mesh
+	var n := int(s * s * per_m2)
 	mm.instance_count = n
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 91
+	rng.seed = sd
 	for i in n:
-		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(rng.randf() * S, 0.0, rng.randf() * S)))
-	_mmi = MultiMeshInstance3D.new()
-	_mmi.multimesh = mm
-	_mmi.material_override = _mat
-	_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_mmi.custom_aabb = AABB(Vector3(-1e5, -200.0, -1e5), Vector3(2e5, 600.0, 2e5))
-	add_child(_mmi)
-	return true
+		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(rng.randf() * s, 0.0, rng.randf() * s)))
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = mt
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.custom_aabb = AABB(Vector3(-1e5, -200.0, -1e5), Vector3(2e5, 600.0, 2e5))
+	add_child(mmi)
+	_mats.append(mt)
 
 
 func _process(_d: float) -> void:
 	var cam := get_viewport().get_camera_3d()
-	if _mat and cam:
-		_mat.set_shader_parameter("cam", cam.global_position)
+	if cam:
+		for mt in _mats:
+			mt.set_shader_parameter("cam", cam.global_position)
+
+
+## Yassi tosh: 7 qirrali past ko'pburchak, 1 sm atrofida (nusxada 0.5-1.5x).
+static func _stone() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var top := Vector3(0, 0.012, 0)
+	var ring: Array[Vector3] = []
+	for k in 7:
+		var a := TAU * k / 7.0
+		var r := rng.randf_range(0.012, 0.022)
+		ring.append(Vector3(cos(a) * r, rng.randf_range(0.0, 0.004), sin(a) * r * 0.8))
+	for k in 7:
+		var p0 := ring[k]
+		var p1 := ring[(k + 1) % 7]
+		var nrm := (p1 - top).cross(p0 - top).normalized()
+		for p in [top, p1, p0]:
+			st.set_uv(Vector2(0.5, 1.0))
+			st.set_normal(nrm)
+			st.add_vertex(p)
+	return st.commit()
+
+
+## Quruq barg: ozgina egilgan romb, 4-6 sm.
+static func _leaf() -> ArrayMesh:
+	return _quad([Vector3(-0.025, 0.004, 0), Vector3(0, 0.001, -0.012), Vector3(0.025, 0.006, 0), Vector3(0, 0.001, 0.012)])
+
+
+## G'isht siniqi: 5x3x2.5 sm quti (pastki yuzisiz).
+static func _brick() -> ArrayMesh:
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.05, 0.025, 0.03)
+	var st := SurfaceTool.new()
+	st.create_from(bm, 0)
+	var arr := st.commit_to_arrays()
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	for i in v.size():
+		v[i].y += 0.008
+	arr[Mesh.ARRAY_VERTEX] = v
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return m
+
+
+## Qog'oz / o'ram: yerdan biroz ko'tarilgan g'ijim to'rtburchak.
+static func _paper(w := 0.1, d := 0.07) -> ArrayMesh:
+	return _quad([Vector3(-w / 2, 0.003, -d / 2), Vector3(w / 2, 0.01, -d / 2), Vector3(w / 2, 0.002, d / 2), Vector3(-w / 2, 0.008, d / 2)])
+
+
+static func _quad(p: Array) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in [0, 1, 2, 0, 2, 3]:
+		st.set_uv(Vector2(0.5, 1.0))
+		st.set_normal(Vector3.UP)
+		st.add_vertex(p[i])
+	return st.commit()
 
 
 ## Bitta tup: 9 ta ingichka egilgan barg (har biri 2 uchburchak), UV.y = barg bo'yicha balandlik ulushi.
@@ -107,6 +187,9 @@ uniform float hon = 0.0;
 uniform vec3 cam;
 uniform float S = 40.0;
 uniform float fade_r = 19.0;
+uniform int kind = 0;
+uniform vec3 ca;
+uniform vec3 cb;
 varying vec3 col;
 varying float hf;
 float hs(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -116,29 +199,42 @@ void vertex() {
 	// nusxani kamera atrofiga o'raymiz: dunyoda joyi S qadamda qat'iy (kamera yurganda suzmaydi)
 	vec2 w = cam.xz + mod(o.xz - cam.xz + S * 0.5, S) - S * 0.5;
 	float r1 = hs(floor(w * 3.7)), r2 = hs(floor(w * 3.7) + 17.3), r3 = hs(floor(w * 3.7) + 41.9);
-	vec2 m = texture(mask, (w - mrect.xy) / mrect.zw).rg;
+	vec3 m = texture(mask, (w - mrect.xy) / mrect.zw).rgb;
 	float d = length(w - cam.xz);
-	float keep = step(r1, m.r) * (1.0 - smoothstep(fade_r * 0.35, fade_r, d));
-	float sc = keep * mix(0.55, 1.35, r2) * mix(1.0, 0.75, m.g);
+	float fade = 1.0 - smoothstep(fade_r * 0.35, fade_r, d);
+	// o't: zichlik xaritasi bo'yicha; mayda narsa: o't o'sadigan har joyda, quruq/ochiq yerda ko'proq
+	float keep = kind == 0 ? step(r1, m.r) : step(0.02, m.r) * step(r1, mix(0.25, 1.0, m.g) * (1.0 - m.r * 0.5));
+	float sc = keep * fade * (kind == 0 ? mix(0.55, 1.35, r2) * mix(1.0, 0.75, m.g) : mix(0.9, 2.2, r2));
 	float a = r3 * 6.2832;
-	lv.xz = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * lv.xz;
+	mat2 rot = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a)));
+	lv.xz = rot * lv.xz;
 	lv *= sc;
-	float y = hon > 0.5 ? texture(hmap, (w - hrect.xy) / hrect.zw).r - 0.1 : -0.1;
-	// shamol: sekin katta to'lqin + mayda titrash, barg uchiga qarab kuchayadi
-	float t = TIME;
-	float sw = sin(t * 1.6 + w.x * 0.31 + w.y * 0.23) * 0.7 + sin(t * 3.7 + w.x * 1.7 - w.y * 1.1) * 0.3;
-	lv.xz += vec2(0.8, 0.6) * sw * 0.06 * UV.y * UV.y * sc;
-	VERTEX = vec3(w.x, y, w.y) + lv;
-	NORMAL = normalize(vec3(0.0, 1.0, 0.0) + vec3(lv.x, 0.0, lv.z) * 0.6);
-	vec3 g = mix(vec3(0.13, 0.22, 0.05), vec3(0.2, 0.27, 0.08), r2);
-	vec3 dr = mix(vec3(0.36, 0.32, 0.19), vec3(0.28, 0.26, 0.16), r1);
-	col = mix(g, dr, clamp(m.g * 1.1 + (r3 - 0.5) * 0.3, 0.0, 1.0));
-	hf = UV.y;
+	float lev = m.b * 0.2 - 0.2;
+	// relyefsiz: ochiq yer y=0, maydonlar Y_AREA (relyefda ular -TERR_SAG ga tushirilgan)
+	float y = hon > 0.5 ? texture(hmap, (w - hrect.xy) / hrect.zw).r + lev : (lev + 0.15) * 0.44;
+	if (kind == 1) {
+		// maydonlar 24 m li tekis uchburchak: relyefdan bir necha sm farq qiladi, ko'milib ketmasin deb +2 sm
+		VERTEX = vec3(w.x, y + 0.02, w.y) + lv;
+		NORMAL.xz = rot * NORMAL.xz;
+		col = mix(ca, cb, r2) * mix(0.85, 1.1, r1);
+		hf = 1.0;
+	} else {
+		// shamol: sekin katta to'lqin + mayda titrash, barg uchiga qarab kuchayadi
+		float t = TIME;
+		float sw = sin(t * 1.6 + w.x * 0.31 + w.y * 0.23) * 0.7 + sin(t * 3.7 + w.x * 1.7 - w.y * 1.1) * 0.3;
+		lv.xz += vec2(0.8, 0.6) * sw * 0.06 * UV.y * UV.y * sc;
+		VERTEX = vec3(w.x, y, w.y) + lv;
+		NORMAL = normalize(vec3(0.0, 1.0, 0.0) + vec3(lv.x, 0.0, lv.z) * 0.6);
+		vec3 g = mix(vec3(0.13, 0.22, 0.05), vec3(0.2, 0.27, 0.08), r2);
+		vec3 dr = mix(vec3(0.36, 0.32, 0.19), vec3(0.28, 0.26, 0.16), r1);
+		col = mix(g, dr, clamp(m.g * 1.1 + (r3 - 0.5) * 0.3, 0.0, 1.0));
+		hf = UV.y;
+	}
 }
 void fragment() {
 	// cull_disabled: orqa yuzda Godot normalni teskari qiladi -> barg qora ko'rinardi
 	if (!FRONT_FACING) { NORMAL = -NORMAL; }
-	ALBEDO = col * mix(0.65, 1.15, hf);
+	ALBEDO = kind == 0 ? col * mix(0.65, 1.15, hf) : col;
 	BACKLIGHT = col * 0.4;
 	ROUGHNESS = 0.8;
 	SPECULAR = 0.25;
