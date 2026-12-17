@@ -1,5 +1,11 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.92 (2026-12-17)
+- Avtoturargohlar bitta keng asfalt maydon (tor ko'chalar emas).
+- "Sohil" savdo markazi: haqiqiy shisha devor, do'kon vitrinalari, to'q sariq rang, granit yo'lak.
+- Mashinasiz yurish: avtobus, metro va taksi (taksi chetda to'xtaydi, qizil chiroqda kutadi).
+- Metroda o't ko'rinmaydi, gumbaz chiroqlari tekis yoritilgan.
+
 ## v0.9.91 (2026-12-17)
 - Yangi mashhur joy: Juma masjidi (Xoja Ahror Valiy), Chorsu yonida.
 - Yangi mashhur joy: "Sohil" savdo markazi (Sebzor va Nurafshon chorrahasi).
