@@ -1422,16 +1422,25 @@ void fragment() {
 	if (near > 0.001) {
 		// ochiq tuproqda shag'al: 4-12 sm toshlar, quruq o't orasida kamroq
 		float bare = clamp(wt + wd * 0.35, 0.0, 1.0);
-		vec3 pv = vor(wp.xz / 0.11);
-		float prad = mix(0.14, 0.34, fract(pv.z * 13.7));
-		float peb = step(pv.z, 0.03 + 0.14 * bare) * (1.0 - smoothstep(prad - 0.06, prad, pv.x));
+		// toshlar bir xil yumaloq chuqurchaga o'xshamasin: chetlari shovqin bilan buralgan (notekis shakl), o'lchami
+		// 1-5 sm gacha farqli, zichligi 5 m li dog'larda to'p-to'p; yorug' tomonida chet yaltiraydi (bo'rtiq ko'rinadi)
+		vec2 pw = (vec2(texture(macro, wp.xz / 0.37).r, texture(macro, wp.xz / 0.37 + vec2(0.5, 0.21)).r) - 0.5) * 0.3;
+		vec2 pq = wp.xz / 0.11 + pw;
+		float pden = (0.03 + 0.14 * bare) * (0.35 + 1.3 * texture(macro, wp.xz / 5.3 + vec2(0.7, 0.3)).r);
+		vec3 pv = vor(pq);
+		float prad = mix(0.1, 0.42, fract(pv.z * 13.7));
+		float peb = step(pv.z, pden) * (1.0 - smoothstep(prad - 0.06, prad, pv.x));
 		vec3 pc = mix(c, mix(vec3(0.42, 0.39, 0.34), vec3(0.55, 0.51, 0.45), fract(pv.z * 31.1)) * tint, 0.45);
 		// tosh soyasi: siljitilgan nuqtada tosh bor-u bu yerda yo'q bo'lsa, quyoshga teskari tomonda soya
-		vec3 pv2 = vor((wp.xz - vec2(0.014, 0.01)) / 0.11);
-		float prad2 = mix(0.14, 0.34, fract(pv2.z * 13.7));
-		float peb2 = step(pv2.z, 0.03 + 0.14 * bare) * (1.0 - smoothstep(prad2 - 0.06, prad2, pv2.x));
-		c *= 1.0 - max(peb2 - peb, 0.0) * 0.35 * near * bare;
-		c = mix(c, pc * (0.85 + 0.3 * (1.0 - pv.x / max(prad, 0.01))), peb * near * bare);
+		vec3 pv2 = vor(pq - vec2(0.014, 0.01) / 0.11);
+		float prad2 = mix(0.1, 0.42, fract(pv2.z * 13.7));
+		float peb2 = step(pv2.z, pden) * (1.0 - smoothstep(prad2 - 0.06, prad2, pv2.x));
+		vec3 pv3 = vor(pq + vec2(0.014, 0.01) / 0.11);
+		float prad3 = mix(0.1, 0.42, fract(pv3.z * 13.7));
+		float peb3 = step(pv3.z, pden) * (1.0 - smoothstep(prad3 - 0.06, prad3, pv3.x));
+		c *= 1.0 - max(peb2 - peb, 0.0) * 0.3 * near * bare;
+		float lit = 1.0 + max(peb - peb3, 0.0) * 0.28;
+		c = mix(c, pc * (0.9 + 0.15 * (1.0 - pv.x / max(prad, 0.01))) * lit, peb * near * bare);
 		// quruq o't tuplari: o't bor joyda 30-50 sm li to'p-to'p o'simlik, tuproq ustida siyrak
 		vec3 tv = vor(wp.xz / 0.32 + vec2(3.1, 1.7));
 		float tden = (0.18 * wd + 0.12 * (1.0 - wd) * (1.0 - wt)) * (1.0 - mown);
