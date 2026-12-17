@@ -21,6 +21,12 @@ func _ready() -> void:
 	if OS.get_environment("NB") != "": sun.shadow_normal_bias = float(OS.get_environment("NB"))
 	if OS.get_environment("SB") != "": sun.shadow_bias = float(OS.get_environment("SB"))
 	var w = Weather.new()
+	var sea := OS.get_environment("SEASON")     # SEASON=Qish : fasl (quyosh balandligi va rangi o'yindagidek)
+	if sea != "":
+		M.state = load("res://scripts/game_state.gd").new()
+		M.state.day = 1 + 10 * maxi(0, Weather.SEASONS.find(sea))
+		w.main = M
+		M.weather = w
 	var lm = load("res://scripts/osm_landmarks.gd").new()
 	var g := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
