@@ -168,6 +168,10 @@ func build() -> void:
 	_near_stop(Vector2.ZERO, 0.0)     # bekat to'rini asosiy oqimda quramiz (fon oqimlar faqat o'qiydi)
 	_areas_global()
 	_water_global()
+	# kanal ustidagi ko'priklar: plita yon yuzi, panjara, to'qnashuv (osm_bridges.gd, binolar oqimi)
+	var br := preload("res://scripts/osm_bridges.gd").new()
+	br.build(self)
+	stats["bridges"] = br.stats
 	# 3D o't tuplari (yer qatlami): faqat Shayxontohur rejimida, --nograss o'chiradi
 	if shx_only and not "--nograss" in OS.get_cmdline_user_args():
 		var gr := preload("res://scripts/osm_grass.gd").new()
