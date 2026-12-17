@@ -8,6 +8,7 @@ uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, re
 uniform sampler2D orm_tex : hint_default_white, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float bounce = 0.09;
 uniform float weather = 1.0;
+instance uniform float wear = 1.0;   // per landmark: new buildings get less dust and streaks
 uniform float flood = 0.0;       // tunda pastdan yoritish (projektorlar)     // eskirish: chang, yomg'ir izlari, dog'lar (0 = yangi)
 const float COLS = 4.0;
 const float ROWS = 5.0;
@@ -48,9 +49,10 @@ void fragment() {
 	float blot = vn(wp.xz * 0.09 + wp.y * 0.05) * 0.6 + vn(wp.xz * 0.6 + wp.y * 0.4) * 0.4;
 	vec3 dust = vec3(0.74, 0.66, 0.54);
 	float dmix = (0.10 + 0.22 * smoothstep(2.5, 0.0, wy) + 0.18 * clamp(wnv.y, 0.0, 1.0)) * (1.0 - 0.8 * metal);
-	a = mix(a, a * dust * 1.25, dmix * weather);
-	a *= 1.0 - weather * (0.10 * streak + 0.07 * (blot - 0.5));
-	orm.g = clamp(orm.g + weather * 0.08 * streak, 0.0, 1.0);
+	float wt = weather * wear;
+	a = mix(a, a * dust * 1.25, dmix * wt);
+	a *= 1.0 - wt * (0.10 * streak + 0.07 * (blot - 0.5));
+	orm.g = clamp(orm.g + wt * 0.08 * streak, 0.0, 1.0);
 	ALBEDO = a;
 	NORMAL_MAP = textureGrad(normal_tex, auv, dx, dy).rgb;
 	AO = orm.r;

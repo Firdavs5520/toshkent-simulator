@@ -24,7 +24,7 @@ const LIST := [
 	["kaffol_shoshiy", 41.33818, 69.23808, "Qaffol Shoshiy maqbarasi"],
 	["islom_markazi", 41.33523, 69.24036, "Islom sivilizatsiyasi markazi"],
 	["juma", 41.323653, 69.237311, "Juma masjidi (Xoja Ahror Valiy)"],
-	["sohil", 41.33986, 69.25428, "Sohil savdo markazi"],
+	["sohil", 41.33986, 69.25428, "Rivier savdo markazi"],
 	["chorsu", 41.32650, 69.23430, ""],
 	["amir_temur", 41.31110, 69.27970, ""],
 ]
@@ -164,6 +164,7 @@ func _place_kit(key: String, glb: String, o: Array) -> void:
 			var nm := sm.resource_name if sm else ""
 			var glass := nm.begins_with("glass") or (nm == "" and si == 1)
 			m.set_surface_override_material(si, kit_glass if glass else kit_mat)
+		m.set_instance_shader_parameter("wear", 0.25 if key in MODERN else 1.0)   # new buildings: little dust, no rain streaks
 		m.visibility_range_end = 4500.0
 		if m.name.begins_with("plaza"):       # maydon tosh yo'lagi: o'lcham/masshtabga kirmaydi
 			m.visibility_range_end = 900.0
