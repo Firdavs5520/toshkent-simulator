@@ -14,7 +14,7 @@ KZ = math.pi * _A * (1 - _E2) / (180 * _W ** 3)
 
 BBOX = (69.17, 41.262, 69.312, 41.356)   # build_city.py bilan bir xil
 # OSM da izi yo'q yoki noto'g'ri: qo'lda (tools/bldkit, 2026-12-13). Qayta yig'ishda shular saqlanadi.
-KEEP_FROM_OLD = ["juma", "kokaldosh", "hazrati_imom", "taxtapul", "hovendi", "kaldirgochbiy", "yunusxon", "chorsu", "amir_temur", "barakxon", "muyi_muborak", "tilla_shayx", "kaffol_shoshiy", "islom_markazi"]
+KEEP_FROM_OLD = ["juma", "sohil", "kokaldosh", "hazrati_imom", "taxtapul", "hovendi", "kaldirgochbiy", "yunusxon", "chorsu", "amir_temur", "barakxon", "muyi_muborak", "tilla_shayx", "kaffol_shoshiy", "islom_markazi"]
 
 WANT = {
     "minor": ("Минор", "mosque"),

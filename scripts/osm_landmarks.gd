@@ -24,6 +24,7 @@ const LIST := [
 	["kaffol_shoshiy", 41.33818, 69.23808, "Qaffol Shoshiy maqbarasi"],
 	["islom_markazi", 41.33523, 69.24036, "Islom sivilizatsiyasi markazi"],
 	["juma", 41.323653, 69.237311, "Juma masjidi (Xoja Ahror Valiy)"],
+	["sohil", 41.33986, 69.25428, "Sohil savdo markazi"],
 	["chorsu", 41.32650, 69.23430, ""],
 	["amir_temur", 41.31110, 69.27970, ""],
 ]
