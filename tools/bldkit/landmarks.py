@@ -2195,7 +2195,7 @@ def build_juma():
         arch_wall(part, -W / 2, W / 2, y0 + 4.9, H - 1.1, 0.0, hi, "plaster", JM_BRICK, 0.4, GLASS_HALL, True)
         part.quad((-W / 2, H - 1.1, 0.0), (W / 2, H - 1.1, 0.0), (W / 2, H - 0.45, 0.0), (-W / 2, H - 0.45, 0.0), "plaster", JM_BRICK)
         tile_diamonds(part, -W / 2 + 0.4, H - 1.05, W / 2 - 0.4, H - 0.5, 0.02, band, 0.22, 0.85, vertical=False)
-        part.box(-W / 2 - 0.15, H - 0.45, -0.2, W / 2 + 0.15, H - 0.2, 0.16, "plaster", JM_BRICK, skip=("back",))
+        part.box(-W / 2 - 0.15, H - 0.45, -0.2, W / 2 + 0.15, H - 0.2, 0.16, "glazed", JM_SILVER, skip=("back",))   # green cornice (photos)
         part.box(-W / 2 - 0.25, H - 0.2, -0.2, W / 2 + 0.25, H, 0.26, "plaster", JM_BRICK, skip=("back",))
         return part
     for (A, B) in [((BX, ZG), (BX, Z0)), ((BX, Z0), (-BX, Z0)), ((-BX, Z0), (-BX, ZG))]:
@@ -2227,7 +2227,7 @@ def build_juma():
     for (xa, xb) in ((-W / 2, -PW / 2), (PW / 2, W / 2)):
         part.quad((xa, y0 + 8.0, 0.0), (xb, y0 + 8.0, 0.0), (xb, y0 + 8.7, 0.0), (xa, y0 + 8.7, 0.0), "plaster", JM_BRICK)
         tile_diamonds(part, xa + 0.5, y0 + 8.05, xb - 0.5, y0 + 8.65, 0.02, band, 0.24, 0.9, vertical=False)
-        part.box(xa - 0.2, y0 + 8.7, -0.2, xb + 0.2, y0 + 9.1, 0.25, "plaster", JM_BRICK, skip=("back",))
+        part.box(xa - 0.2, y0 + 8.7, -0.2, xb + 0.2, y0 + 9.1, 0.25, "glazed", JM_SILVER, skip=("back",))
     place(m, part, (-BX, ZG), (BX, ZG))
     GY = y0 + 8.0
     NB = ZG + 0.9 - 3.2      # portal niche back: gallery ceiling and roof stop there in the middle
@@ -2255,7 +2255,8 @@ def build_juma():
     # three silver domes on low drums with four windows, big one over the middle of the hall
     for (cx, R, hh) in ((0.0, 8.0, 4.2), (-16.5, 5.2, 3.0), (16.5, 5.2, 3.0)):   # tall drums with a ring of arched windows (photos)
         cz = (Z0 + ZH) / 2
-        m.prism(oct_(cx, cz, R * 1.12), H, H + 0.9, "plaster", JM_BRICK)
+        m.prism(oct_(cx, cz, R * 1.12), H, H + 0.6, "plaster", JM_BRICK)
+        m.prism(oct_(cx, cz, R * 1.16), H + 0.6, H + 0.9, "glazed", JM_SILVER)      # stepped green band under the drum
         nb = 16
         for i in range(nb):
             a0, a1 = 2 * math.pi * i / nb, 2 * math.pi * (i + 1) / nb
