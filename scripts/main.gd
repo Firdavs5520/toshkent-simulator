@@ -135,6 +135,9 @@ var target_name := ""
 var job_target = null
 var waypoint = null
 var view_distance := 700.0
+## Kamera uzoq chegarasi: Nest One (266 m) kabi baland mashhur binolar SHX ning narigi chetidan ham ko'rinsin.
+## Shahar plitkalari baribir view_distance bo'yicha yuklanadi; bu faqat uzoqdagi baland narsalarni kesmaydi.
+const SKYLINE_FAR := 3500.0
 var max_lights := 24
 var in_prison := 0.0
 var melee    # melee.gd: qo'l jangi, jarohat (25)
@@ -267,7 +270,7 @@ func _boot() -> void:
 	cam = Camera3D.new()
 	cam.fov = 68.0
 	cam.near = 0.1
-	cam.far = 1500.0
+	cam.far = SKYLINE_FAR
 	add_child(cam)
 	cam.current = true
 	# kamera va _process da siljiydigan narsalar interpolyatsiyasiz
@@ -1290,7 +1293,7 @@ func _grade_lut() -> GradientTexture1D:
 func apply_quality(q: int, vd: float) -> void:
 	view_distance = vd
 	if cam:
-		cam.far = vd + 300.0
+		cam.far = maxf(vd + 300.0, SKYLINE_FAR)
 	env.ssao_enabled = q >= 1
 	# RTX 3050 (yuqori) da 60+ FPS: qimmat effektlar faqat ultra'da (v0.7 da SDFGI+SSIL FPS ni 70 dan 35 ga tushirgan)
 	env.ssr_enabled = q >= 3
@@ -7057,7 +7060,7 @@ func _perf_guard(delta: float) -> void:
 		1:
 			view_distance = maxf(300.0, view_distance - 150.0)
 			if cam:
-				cam.far = view_distance + 300.0
+				cam.far = maxf(view_distance + 300.0, SKYLINE_FAR)
 		2:
 			# avval qimmat GI/effektlar o'chadi; SSAO (yarim o'lchamda arzon) sahnani "uchib turgan"dek
 			# ko'rsatmaslik uchun oxirigacha saqlanadi

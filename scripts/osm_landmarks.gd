@@ -25,6 +25,7 @@ const LIST := [
 	["islom_markazi", 41.33523, 69.24036, "Islom sivilizatsiyasi markazi"],
 	["juma", 41.323653, 69.237311, "Juma masjidi (Xoja Ahror Valiy)"],
 	["sohil", 41.33986, 69.25428, "Rivier savdo markazi"],
+	["nest", 41.31207, 69.25195, "Nest One"],
 	["chorsu", 41.32650, 69.23430, ""],
 	["amir_temur", 41.31110, 69.27970, ""],
 ]
@@ -259,7 +260,7 @@ func _hide_inside(o: Array, margin: float) -> void:
 ## Yo'lak trotuar chetida tugaydi (trotuarning o'zini xarita oqimi quradi).
 ## Modern landmarks get grey granite paths; DOOR_X = local x of the main door when it is not at the bbox centre.
 const _OsmGrass := preload("res://scripts/osm_grass.gd")
-const MODERN := ["sohil", "hilton", "islom_markazi", "dostlik", "bunyodkor"]
+const MODERN := ["nest", "sohil", "hilton", "islom_markazi", "dostlik", "bunyodkor"]
 const DOOR_X := {"sohil": 0.0}
 
 
