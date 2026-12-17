@@ -15,6 +15,11 @@ var snow_cover := 0.0
 var season_i := 1
 var _forced := false
 var _pushed := false
+## Chaqmoq: 0..1 yorug'lik chaqnashi (main._set_daylight qo'shadi), keyin 0.4-3 s da momaqaldiroq ovozi.
+var flash := 0.0
+var _bolt_t := 6.0
+var _boom_t := -1.0
+var _flick := 0.0
 ## Toshkent (41.3° sh.k.): [chiqish, botish, peshin balandligi°] har fasl uchun (bahor/kuz = tengkunlik).
 const SUN := {"Bahor": [6.3, 18.9, 52.0], "Yoz": [4.9, 19.9, 71.0], "Kuz": [6.6, 18.3, 45.0], "Qish": [7.9, 17.1, 26.0]}
 const SEASONS := ["Bahor", "Yoz", "Kuz", "Qish"]
@@ -67,9 +72,28 @@ func set_weather(w: String) -> void:
 	if _forced:
 		return
 	weather = w
-	rain.emitting = w == "Yomg'ir"
+	rain.emitting = w in ["Yomg'ir", "Momaqaldiroq"]
 	snow.emitting = w == "Qor"
 	_change_t = randf_range(180.0, 420.0)
+
+func _lightning(delta: float) -> void:
+	flash = maxf(0.0, flash - delta * 6.0)
+	if _flick > 0.0:            # ikkinchi chaqnash (haqiqiy chaqmoq 2-3 marta yonadi)
+		_flick -= delta
+		if _flick <= 0.0:
+			flash = 0.8
+	if _boom_t >= 0.0:
+		_boom_t -= delta
+		if _boom_t < 0.0 and main.get("snd") != null and main.snd.has("thunder"):
+			main.snd.play("thunder", randf_range(-6.0, 0.0), "Ambience", 0.12)
+	if weather != "Momaqaldiroq":
+		return
+	_bolt_t -= delta
+	if _bolt_t <= 0.0:
+		_bolt_t = randf_range(7.0, 22.0)
+		flash = 1.0
+		_flick = randf_range(0.08, 0.16)
+		_boom_t = randf_range(0.4, 3.0)
 
 ## Toshkent iqlimi: yozda deyarli yomg'ir yo'q, qor faqat qishda, bahorda yomg'ir ko'p, kuz/qish tongi tumanli.
 static func pick_weather(season: String, r: float) -> String:
@@ -77,7 +101,7 @@ static func pick_weather(season: String, r: float) -> String:
 	if r < t[0]:
 		return "Ochiq"
 	if r < t[1]:
-		return "Yomg'ir"
+		return "Momaqaldiroq" if season == "Bahor" and r > t[1] - 0.06 else "Yomg'ir"   # bahorda ba'zan momaqaldiroq
 	if r < t[2]:
 		return "Tuman"
 	return "Qor"
@@ -142,6 +166,7 @@ func _sl_process(delta: float) -> void:
 	var cam: Camera3D = main.cam
 	rain.global_position = cam.global_position + Vector3(0, 14, 0)
 	snow.global_position = cam.global_position + Vector3(0, 14, 0)
+	_lightning(delta)
 	wet = move_toward(wet, 1.0 if weather in ["Yomg'ir", "Momaqaldiroq"] else 0.0, delta * 0.05)
 	# qor ~3 daqiqada qoplaydi, ~15 daqiqada eriydi (qishda sekinroq)
 	var melt := 1.0 / (900.0 if season_name() != "Qish" else 2400.0)

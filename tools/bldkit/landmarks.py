@@ -938,8 +938,37 @@ def build_kokaldosh():
         guldasta(m, sx * (BX + 0.4), -(BZ + 0.4), 14.5, 1.9)
     m.col += [(-BX, 0, -BZ, BX, H, -CZ), (-BX, 0, CZ, BX, H, BZ), (-BX, 0, -CZ, -CX, H, CZ), (CX, 0, -CZ, BX, H, CZ),
               (-PW / 2, 0, BZ, -4.7, PH, BZ + 1.4), (4.7, 0, BZ, PW / 2, PH, BZ + 1.4)]
-    pl = plaza("plaza", -36.0, BZ + 1.5, 36.0, BZ + 13.5, "steps", (0.8, 0.74, 0.64, 0))   # brick-tiled square towards Chorsu
-    return [m, pl]
+    # photo k1c: the madrasa stands on a raised brick terrace (retaining wall ~2.5 m) above the street,
+    # with a grass bank and a wide stair up to the portal
+    TER = 2.4
+    out = L("kokaldosh")
+    add_part(out, m, dy=TER)
+    TX, TZ0, TZ1 = BX + 3.0, -(BZ + 3.0), BZ + 9.0
+    out.box(-TX, 0.0, TZ0, TX, TER, TZ1, "brick", srgb(250, 244, 232))
+    out.prism(rect2(-TX, TZ0, TX, TZ1), TER, TER + 0.02, "steps", (0.8, 0.74, 0.62, 0))
+    for (x0, z0, x1, z1) in [(-TX, TZ1 - 0.4, -7.0, TZ1), (7.0, TZ1 - 0.4, TX, TZ1), (-TX, TZ0, -TX + 0.4, TZ1), (TX - 0.4, TZ0, TX, TZ1)]:
+        out.box(x0, TER, z0, x1, TER + 0.9, z1, "brick", srgb(244, 236, 220))          # parapet
+        out.box(x0 - 0.05, TER + 0.9, z0 - 0.05, x1 + 0.05, TER + 1.0, z1 + 0.05, "limestone", srgb(214, 204, 184))
+    for i in range(int(TX // 4.0)):           # weep holes + buttress strips on the retaining wall
+        for sx in (-1, 1):
+            x = sx * (8.5 + i * 4.0)
+            if x * sx < TX - 1.0:
+                out.box(x - 0.3, 0.0, TZ1, x + 0.3, TER, TZ1 + 0.25, "brick", srgb(238, 228, 210))
+    NS = 14
+    for j in range(NS):                       # stair: 14 steps, 7 m deep, 14 m wide, with brick cheeks
+        y = TER * (j + 1) / NS
+        z = TZ1 + 7.0 * (NS - 1 - j) / NS
+        out.box(-7.0, 0.0, z, 7.0, y, z + 7.0 / NS + 0.02, "steps", (0.78, 0.72, 0.62, 0))
+    for sx in (-1, 1):
+        out.prism([(sx * 7.0, TZ1), (sx * 7.6, TZ1), (sx * 7.6, TZ1 + 7.0), (sx * 7.0, TZ1 + 7.0)][:: (1 if sx > 0 else -1)], 0.0, 0.5, "brick", srgb(244, 236, 220))
+        out.box(min(sx * 7.0, sx * 7.6), 0.5, TZ1, max(sx * 7.0, sx * 7.6), TER + 0.9, TZ1 + 0.6, "brick", srgb(244, 236, 220))
+    out.col = [(x0, y0 + TER, z0, x1, y1 + TER, z1) for (x0, y0, z0, x1, y1, z1) in m.col] + [(-TX, 0.0, TZ0, TX, TER, TZ1)]
+    for j in range(0, NS, 2):
+        y = TER * (j + 1) / NS
+        z = TZ1 + 7.0 * (NS - 1 - j) / NS
+        out.col.append((-7.0, 0.0, z, 7.0, y, z + 7.0 / NS * 2))
+    pl = plaza("plaza", -36.0, TZ1 + 7.2, 36.0, TZ1 + 14.0, "steps", (0.8, 0.74, 0.62, 0))   # brick-tiled square towards Chorsu
+    return [out, pl]
 
 
 # ------------------------------------------------------------------ Hazrati Imom jome masjidi (2007)

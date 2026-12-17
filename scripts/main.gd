@@ -1320,7 +1320,7 @@ func _set_daylight(n: float) -> void:
 	nt = n
 	var bad := 0.0
 	if weather:
-		bad = 0.6 if weather.weather in ["Yomg'ir", "Qor"] else (0.4 if weather.weather == "Tuman" else 0.0)
+		bad = 0.6 if weather.weather in ["Yomg'ir", "Momaqaldiroq", "Qor"] else (0.4 if weather.weather == "Tuman" else 0.0)
 	# bulutli osmon: yomg'ir/qorda deyarli to'liq kulrang (0.6 da tepasi hali ko'k qolardi)
 	var ov := 0.0
 	if weather:
@@ -1357,6 +1357,9 @@ func _set_daylight(n: float) -> void:
 	sky_mat.ground_horizon_color = sky_mat.sky_horizon_color
 	sun.light_energy = lerpf(lerpf(sun_e, 0.8, bad), 0.22, n)
 	sun.light_color = sun_c.lerp(gc, g * 0.85).lerp(Color(0.55, 0.65, 1.0), n)
+	if weather and weather.flash > 0.0:     # chaqmoq: bir lahzaga oq-ko'k yorug'lik
+		sun.light_energy += weather.flash * 5.0
+		sun.light_color = sun.light_color.lerp(Color(0.85, 0.9, 1.0), weather.flash)
 	env.ambient_light_color = Color(0.55, 0.65, 0.8).lerp(Color(0.22, 0.27, 0.42), n)
 	# kunduzi kamroq tarqoq yorug'lik: soyalar va qiyaliklar o'qilsin (0.75 da hammasi tekis kulrang edi)
 	env.ambient_light_energy = lerpf(0.6, 1.3, n)
