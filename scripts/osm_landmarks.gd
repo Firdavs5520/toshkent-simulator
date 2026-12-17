@@ -33,6 +33,7 @@ const LIST := [
 const NO_APPROACH := ["chorsu", "amir_temur"]
 
 const DATA_PATH := "res://assets/city/landmarks.city"
+const SeasonGLSL := preload("res://scripts/season_glsl.gd")
 
 var city
 var _body: StaticBody3D      # har bino o'z jismida (umumiy static_body kattalashmasin)
@@ -147,7 +148,8 @@ const LIGHT_SAMPLE := ["juma", "hazrati_imom", "kokaldosh", "minor", "tilla_shay
 
 func _place_kit_mats() -> void:
 	kit_mat = ShaderMaterial.new()
-	kit_mat.shader = load("res://scripts/shaders/bldkit_lm.gdshader")
+	kit_mat.shader = Shader.new()
+	kit_mat.shader.code = SeasonGLSL.inject((load("res://scripts/shaders/bldkit_lm.gdshader") as Shader).code)
 	kit_mat.set_shader_parameter("albedo_tex", load("res://assets/bldkit/atlas_albedo.png"))
 	kit_mat.set_shader_parameter("normal_tex", load("res://assets/bldkit/atlas_normal.png"))
 	kit_mat.set_shader_parameter("orm_tex", load("res://assets/bldkit/atlas_orm.png"))

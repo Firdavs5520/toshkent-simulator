@@ -89,4 +89,11 @@ void fragment() {
 		a * vec3(1.0, 0.82, 0.62) * bounce * down * 1.2 * hfall * orm.r * (1.0 - gi), s2);
 	float lit = mix(0.3, 1.0, side) * (0.45 + 0.55 * exp(-max(wy, 0.0) * 0.035)) * orm.r;
 	EMISSION += a * vec3(1.0, 0.9, 0.74) * flood * 0.42 * lit;
+#ifdef SEASON
+	// maydon toshi va gumbaz tepalari: yomg'irda ho'l, qishda qor (osm_landmarks SeasonGLSL.inject qiladi)
+	float sn = snow_amt(min(normalize(wn).y * 1.15, 1.0), wp.xz);
+	ALBEDO = mix(ALBEDO * (1.0 - 0.3 * wetness * clamp(wn.y, 0.0, 1.0)), snow_col(ALBEDO, wp.xz), sn);
+	ROUGHNESS = mix(mix(ROUGHNESS, 0.35, wetness * clamp(wn.y, 0.0, 1.0)), 0.65, sn);
+	EMISSION *= 1.0 - sn;
+#endif
 }
