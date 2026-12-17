@@ -769,7 +769,7 @@ static func tuft(kind: String) -> Array:
 
 ## O'zbekiston yo'l belgilari (Vena konvensiyasi, GOST ga yaqin), noldan koddan chizilgan.
 ## Turlar: give_way 2.4, main_road 2.1, stop 2.5, crossing 5.19, one_way 5.5, no_entry 3.1, bump 1.17, children 1.23.
-const SIGN_KINDS := ["give_way", "main_road", "stop", "crossing", "one_way", "no_entry", "bump", "children"]
+const SIGN_KINDS := ["give_way", "main_road", "stop", "crossing", "one_way", "no_entry", "bump", "children", "parking"]
 const _SIGN_PX := 96
 const _RED := Color(0.78, 0.1, 0.1)
 const _BLUE := Color(0.05, 0.3, 0.68)
@@ -844,6 +844,10 @@ static func _sign_px(kind: String, p: Vector2) -> Color:
 			var r := p.length()
 			if r > 0.98: return Color(0, 0, 0, 0)
 			return _WHITE if absf(p.y) < 0.17 and absf(p.x) < 0.68 else _RED
+		"parking":     # 6.4 "Joy to'xtash joyi": ko'k kvadrat, oq P
+			if absf(p.x) > 0.96 or absf(p.y) > 0.96: return Color(0, 0, 0, 0)
+			if absf(p.x) > 0.9 or absf(p.y) > 0.9: return _WHITE
+			return _WHITE if _text(p, "P", Vector2.ZERO, 1.25) else _BLUE
 		"crossing", "one_way":
 			if absf(p.x) > 0.96 or absf(p.y) > 0.96: return Color(0, 0, 0, 0)
 			if absf(p.x) > 0.9 or absf(p.y) > 0.9: return _WHITE
@@ -894,7 +898,7 @@ static func road_sign(kind: String) -> Array:
 		return _cache[key]
 	var k := Kit.new()
 	k.cyl("m", Vector3.ZERO, 0.035, 2.72, 8)
-	k.cbox("m", Vector3(0, 2.3, -0.035), Vector3(0.06, 0.5, 0.03), 0.01)   # kronshteyn
+	k.cbox("m", Vector3(0, 2.3, 0.045), Vector3(0.06, 0.5, 0.03), 0.01)   # kronshteyn: ustun va plita orasida
 	var mm := mats()
 	if not mm.has("m"):
 		mm["m"] = _paint(Color(0.55, 0.56, 0.57), 31)
@@ -905,7 +909,7 @@ static func road_sign(kind: String) -> Array:
 	var c := Vector3(0, 2.3, 0.0)
 	var h := s * 0.5
 	for side in [0, 1]:
-		var z := 0.0 if side == 0 else -0.012
+		var z := 0.072 if side == 0 else 0.06     # plita ustun oldida (ustun yuzini to'smasin)
 		var nz := 1.0 if side == 0 else -1.0
 		var u0 := 0.0 if side == 0 else 0.5
 		# old tomonda x o'ngga, orqada teskari (tekstura ko'zgulangan)
@@ -913,7 +917,7 @@ static func road_sign(kind: String) -> Array:
 		var uv := [Vector2(u0, 1), Vector2(u0 + 0.5, 1), Vector2(u0 + 0.5, 0), Vector2(u0, 0)]
 		if side == 1:
 			uv = [Vector2(1.0, 1), Vector2(0.5, 1), Vector2(0.5, 0), Vector2(1.0, 0)]
-		var idx := [0, 1, 2, 0, 2, 3] if side == 0 else [0, 2, 1, 0, 3, 2]
+		var idx := [0, 2, 1, 0, 3, 2] if side == 0 else [0, 1, 2, 0, 2, 3]     # Godot old yuzasi = soat strelkasi bo'yicha (aks holda yuz orqadan, ko'zgulangan ko'rinardi)
 		for i in idx:
 			st.set_normal(Vector3(0, 0, nz))
 			st.set_uv(uv[i])

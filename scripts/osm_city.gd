@@ -1857,6 +1857,45 @@ func _stall_hits(a: Vector2, b: Vector2) -> bool:
 	return false
 
 
+## Parkovka kirishlarida "P" belgisi: ko'cha grafidagi yo'l (kirish) parkovka poligoni chetini kesib o'tgan joyda,
+## kiruvchi haydovchining o'ng tomonida, unga qaragan. Bitta lotga ko'pi bilan 2 ta.
+func _lot_signs(lots: Array) -> void:
+	var xf := []
+	for lt in lots:
+		var poly: PackedVector2Array = lt[1]
+		var box: Rect2 = lt[0]
+		var n := 0
+		for e in graph.edges_near(box.get_center(), box.size.length() / 2.0 + 10.0):
+			if graph.e_rank[e] > 0:
+				continue     # faqat kirish yo'li (xizmat yo'li); parkovka burchagini kesgan katta ko'cha emas
+			var line: PackedVector2Array = graph.e_pts[e]
+			for i in line.size() - 1:
+				if n >= 2:
+					break
+				for j in poly.size():
+					var hit: Variant = Geometry2D.segment_intersects_segment(line[i], line[i + 1], poly[j], poly[(j + 1) % poly.size()])
+					if hit == null:
+						continue
+					var d := (line[i + 1] - line[i]).normalized()
+					if not _in_lots(hit + d * 2.0, lots):
+						d = -d     # kirish yo'nalishi: parkovka ichiga
+					var c: Vector2 = hit - d * 1.5 + Vector2(-d.y, d.x) * (graph.carriage_width(e) / 2.0 + 0.6)
+					if _tree_on_road(c, false, e):
+						continue
+					var fz := -d
+					xf.append(Transform3D(Basis(Vector3(fz.y, 0, -fz.x), Vector3.UP, Vector3(fz.x, 0, fz.y)), Vector3(c.x, Y_AREA + 0.03, c.y)))     # _mm yer balandligini o'zi qo'shadi
+					n += 1
+					break
+	if xf.is_empty():
+		return
+	var root := Node3D.new()
+	root.name = "LotSigns"
+	# visibility_range yo'q: butun xarita bitta MultiMesh, masofa AABB markazidan o'lchanadi (aks holda hech ko'rinmaydi)
+	for sf in StreetKit.road_sign("parking"):
+		_mm(root, xf, sf[0], sf[1], true)
+	add_child(root)
+
+
 ## Parkovka chetidagi past qora temir panjara (0.8-0.95 m) faqat ko'chaga qaragan qirralarda (trotuar yonida),
 ## Riviera oldidagi kabi. Kirish joylarida (parkovka yo'lagi yoki ko'cha qirrani kesib o'tsa) bo'sh qoladi.
 ## shortcut: to'qnashuv yuzasi yo'q (piyoda o'tib ketadi), map-only rejimdan chiqqanda qo'shish kerak.
@@ -1980,6 +2019,8 @@ func _water_global() -> void:
 	_add_mesh(self, priv.commit(), area_mats["parking"], false)
 	if not stalls.v.is_empty():
 		_add_mesh(self, stalls.commit(), _stall_mat(), false)
+	if layers >= 7:     # yo'l belgilari 7-qatlam (ko'cha jihozlari)
+		_lot_signs(lots)
 	var lrail := _lot_rails(lots)
 	if not lrail.v.is_empty():
 		_add_mesh(self, lrail.commit(), fence_mat, false)
