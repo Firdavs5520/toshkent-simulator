@@ -6750,9 +6750,11 @@ class _Mesh:
 			var A1 := Vector3(a.x, y1, a.y); var B1 := Vector3(b.x, y1, b.y)
 			var u0 := acc / ux; var u1 := (acc + L) / ux
 			var v0 := -y0 / vy; var v1 := -y1 / vy
-			var q := [[A0, Vector2(u0, v0)], [B1, Vector2(u1, v1)], [B0, Vector2(u1, v0)], [A0, Vector2(u0, v0)], [A1, Vector2(u0, v1)], [B1, Vector2(u1, v1)]]
+			# Godot: old yuz soat strelkasi bo'yicha. Avval teskari edi: tashqaridan qaraganda yaqin devor
+			# kesilib, bino ichi bo'm-bo'sh, tomi esa havoda osilgan plita bo'lib ko'rinardi.
+			var q := [[A0, Vector2(u0, v0)], [B0, Vector2(u1, v0)], [B1, Vector2(u1, v1)], [A0, Vector2(u0, v0)], [B1, Vector2(u1, v1)], [A1, Vector2(u0, v1)]]
 			if sgn < 0.0:
-				q = [[A0, Vector2(u0, v0)], [B0, Vector2(u1, v0)], [B1, Vector2(u1, v1)], [A0, Vector2(u0, v0)], [B1, Vector2(u1, v1)], [A1, Vector2(u0, v1)]]
+				q = [[A0, Vector2(u0, v0)], [B1, Vector2(u1, v1)], [B0, Vector2(u1, v0)], [A0, Vector2(u0, v0)], [A1, Vector2(u0, v1)], [B1, Vector2(u1, v1)]]
 			for e in q:
 				_push(e[0], N, e[1], c)
 			acc += L

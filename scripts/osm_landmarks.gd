@@ -212,6 +212,7 @@ func _place_kit(key: String, glb: String, o: Array) -> void:
 					v += st
 				u += st
 	city.add_child(root)
+	preload("res://scripts/skyline_proxy.gd").track(city, root, aabb.size.y * s)   # uzoqdan osmon chizig'ida ko'rinsin
 	if not key in NO_APPROACH:
 		_approach(key, c, X, Z, s, aabb, plaza_bb)
 	var cf := FileAccess.open(glb.replace(".glb", ".col"), FileAccess.READ)
