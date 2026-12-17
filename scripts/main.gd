@@ -1315,8 +1315,11 @@ func apply_quality(q: int, vd: float) -> void:
 	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW,
 		RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][q])
 	sun.light_angular_distance = [0.0, 0.3, 0.5, 0.6][q]
+	_sun_ang = sun.light_angular_distance
 	if car and car.head_light:
 		car.head_light.shadow_enabled = q >= 2
+
+var _sun_ang := 0.5   # sifat bo'yicha quyosh diski (bulutda shundan 4 ga yoyiladi)
 
 func _set_daylight(n: float) -> void:
 	nt = n
@@ -1386,6 +1389,29 @@ func _set_daylight(n: float) -> void:
 	env.glow_intensity = lerpf(0.3, 0.7, n)
 	if car:
 		car.head_light.light_energy = n * 8.0
+	_tash_look(n, ov, se)
+
+## Toshkent ko'rinishi (Firdavs Juma namunasida tasdiqlagan, 12-17 18:03; tools/qa/lm_light.gd _look bilan bir xil):
+## yozda osmon oqish-changli, quyosh oqroq; iliq tarqoq yorug'lik; bulutda soya juda yumshoq va xira.
+func _tash_look(n: float, ov: float, se: String) -> void:
+	var day := (1.0 - golden) * (1.0 - n)
+	var inside: bool = interiors != null and interiors.inside != ""
+	if ov == 0.0 and se == "Yoz":
+		sky_mat.sky_top_color = sky_mat.sky_top_color.lerp(Color(0.36, 0.52, 0.76), 0.45 * day)
+		sky_mat.sky_horizon_color = sky_mat.sky_horizon_color.lerp(Color(0.86, 0.83, 0.74), 0.3 * day)
+		sky_mat.ground_horizon_color = sky_mat.sky_horizon_color
+		sun.light_energy *= lerpf(1.0, 1.08, day)
+		sun.light_color = sun.light_color.lerp(Color(1.0, 0.95, 0.86), 0.5 * day)
+		if not inside:
+			env.fog_density += 0.0004 * day
+			env.fog_light_color = env.fog_light_color.lerp(Color(0.88, 0.83, 0.72), 0.5 * day)
+	if not inside:
+		env.ambient_light_color = env.ambient_light_color.lerp(Color(0.7, 0.68, 0.62), 0.35 * (1.0 - n))
+		env.ambient_light_energy *= lerpf(1.0, 1.6, ov)
+		env.ambient_light_sky_contribution = lerpf(env.ambient_light_sky_contribution, 1.0, ov)
+	sun.shadow_opacity = lerpf(1.0, 0.22, ov)
+	sun.light_specular = lerpf(0.5, 0.08, ov)
+	sun.light_angular_distance = lerpf(_sun_ang, 4.0, ov)
 
 func _update_env(force := false) -> void:
 	var n: float = weather.night_factor(state.hour)
