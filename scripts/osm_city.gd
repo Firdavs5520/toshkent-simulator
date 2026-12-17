@@ -1715,7 +1715,7 @@ func _water_global() -> void:
 			if shx_only:
 				# qamish suv chizig'ida: qiya qirg'oq suv sathini kesib o'tgan joy (_canal_trench geometriyasi)
 				var hf := w * 0.5
-				var yw := -_canal_depth(w) + 0.55
+				var yw := _canal_water_y(w)
 				var ws := maxf(hf - (0.0 - yw) * 0.6, hf * 0.45)
 				var wl := ws + 0.3 + 0.25 / (0.14 - yw + 0.25) * (hf - ws - 0.3)
 				reeds.append_array(RD.spots(line, wl, yw - 0.05, reeds.size(), func(q: Vector2) -> bool: return _tree_on_road(q, true)))
@@ -1782,6 +1782,11 @@ func _is_canal(l: Dictionary) -> bool:
 ## O'zan chuqurligi kengligiga qarab: 6 m li ariq-kanal ~1.3 m, 14 m li Anhor ~2.8 m.
 func _canal_depth(w: float) -> float:
 	return clampf(w * 0.2, 1.2, 2.8)
+
+
+## Suv sathi: Anhor/Bo'zsuvda suv bordyurdan atigi 0.5-0.8 m pastda oqadi (chuqur o'zan suv ostida).
+func _canal_water_y(w: float) -> float:
+	return -clampf(_canal_depth(w) * 0.3, 0.5, 0.8)
 
 
 func _canal_corridors() -> Array:
@@ -1897,8 +1902,7 @@ func _ground_with_canals(c: Vector2, sz: Vector2, gm: Material) -> void:
 ## to'siq (o'yinchi kanalga tushmaydi); yo'l yoki trotuar kesib o'tgan joyda (ko'prik) to'siq yo'q.
 func _canal_trench(line: PackedVector2Array, w: float, water: _Mesh, bank: _Mesh, cope: _Mesh, faces: PackedVector3Array, foam_a := false, foam_b := false) -> void:
 	var half := w * 0.5
-	var D := _canal_depth(w)
-	var yw := -D + 0.55                       # suv sathi
+	var yw := _canal_water_y(w)               # suv sathi
 	var ws := maxf(half - (0.0 - yw) * 0.6, half * 0.45)
 	# rang: r = suv eni / 64 (shader chetni biladi), g = quvur og'ziga yaqinlik (ko'pik, 0..1, 10 m da so'nadi)
 	water.ribbon(line, -ws - 0.3, ws + 0.3, yw, Color((2.0 * ws + 0.6) / 64.0, 0, 0), 10.0 if foam_a else 0.0, 10.0 if foam_b else 0.0)
