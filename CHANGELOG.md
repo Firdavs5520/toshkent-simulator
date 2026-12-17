@@ -1,5 +1,10 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.88 (2026-12-17)
+- Yerda mayda axlat: qog'oz, shisha, plastik.
+- Qiyaliklarda o't tuplari yer ostiga kirib ketmaydi.
+- Kanal suvida osmon aksi ko'rinadi.
+
 ## v0.9.87 (2026-12-17)
 - Yerda haqiqiy 3D o't tuplari bor, ular shamolda chayqaladi.
 
