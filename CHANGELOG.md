@@ -1,5 +1,12 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.89 (2026-12-17)
+- Kanal bo'yida qamish tuplari va nam loy chizig'i.
+- Kanal suvi endi loyqa yashil-kulrang (hovuz ko'k emas).
+- Maysa va tuproq chegarasi qiyaliklarda keskin emas.
+- Tosh va g'isht siniqlari: kichikroq, changli, har xil shaklda.
+- Tumandan tashqaridagi yer qismlari kamaytirildi: tezroq ishlaydi.
+
 ## v0.9.88 (2026-12-17)
 - Yerda mayda axlat: qog'oz, shisha, plastik.
 - Qiyaliklarda o't tuplari yer ostiga kirib ketmaydi.
