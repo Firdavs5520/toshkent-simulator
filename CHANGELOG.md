@@ -1,5 +1,9 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.93 (2026-12-17)
+- Rivier savdo markazi va Juma masjidi real rasmlarga o'xshatildi (yashil gumbazlar, krem devorlar).
+- Mashhur joylarda eskirish izlari bir tekis.
+
 ## v0.9.92 (2026-12-17)
 - Avtoturargohlar bitta keng asfalt maydon (tor ko'chalar emas).
 - "Sohil" savdo markazi: haqiqiy shisha devor, do'kon vitrinalari, to'q sariq rang, granit yo'lak.
