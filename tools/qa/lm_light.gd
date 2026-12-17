@@ -61,8 +61,6 @@ func _ready() -> void:
 			M.golden = clampf(1.0 - absf(elev - 0.12) / 0.22, 0.0, 1.0)
 			M._set_daylight(0.0)
 			if OS.get_environment("AE") != "": env.ambient_light_energy *= float(OS.get_environment("AE"))
-			if OS.get_environment("LOOK") != "":
-				_look(M, env, sun)
 			sun.rotation_degrees = Vector3(w.sun_angle(hr), w.sun_yaw(hr), 0)
 			lm.set_night(0.0)
 			# quyosh qayerdan keladi (yerda): kamera quyosh tomonida = yoritilgan fasad, qarshisida = soya
@@ -147,27 +145,3 @@ func _quality(env: Environment, sun: DirectionalLight3D, q: int) -> void:
 	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW,
 		RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][q])
 
-
-## LOOK=1: Toshkent ranglari taklifi (namuna uchun; egasi tasdiqlasa main._set_daylight ga o'tadi).
-## Yoz osmoni oqishroq-changli (to'q ko'k emas), quyosh oqroq va kuchliroq, havo iliq. Bulutli kunda soya deyarli yo'q.
-func _look(M, env: Environment, sun: DirectionalLight3D) -> void:
-	var ov := 0.0
-	if M.weather:
-		ov = {"Yomg'ir": 0.92, "Momaqaldiroq": 0.97, "Qor": 0.95, "Tuman": 0.75}.get(M.weather.weather, 0.0)
-	var se: String = M.weather.season_name() if M.weather else "Yoz"
-	var day: float = 1.0 - M.golden
-	if ov == 0.0 and se == "Yoz":
-		M.sky_mat.sky_top_color = M.sky_mat.sky_top_color.lerp(Color(0.36, 0.52, 0.76), 0.45 * day)
-		M.sky_mat.sky_horizon_color = M.sky_mat.sky_horizon_color.lerp(Color(0.86, 0.83, 0.74), 0.3 * day)
-		M.sky_mat.ground_horizon_color = M.sky_mat.sky_horizon_color
-		sun.light_energy *= 1.08
-		sun.light_color = sun.light_color.lerp(Color(1.0, 0.95, 0.86), 0.5 * day)
-		env.fog_density += 0.0004
-		env.fog_light_color = env.fog_light_color.lerp(Color(0.88, 0.83, 0.72), 0.5)
-	env.ambient_light_color = env.ambient_light_color.lerp(Color(0.7, 0.68, 0.62), 0.35)
-	# bulut: quyosh diski yo'q -> soya juda yumshoq va xira, tarqoq yorug'lik ko'proq
-	sun.shadow_opacity = lerpf(1.0, 0.22, ov)
-	sun.light_specular = lerpf(0.5, 0.08, ov)   # bulutda gumbazda quyosh "chaqnashi" yo'q
-	sun.light_angular_distance = lerpf(sun.light_angular_distance, 4.0, ov)
-	env.ambient_light_energy *= lerpf(1.0, 1.6, ov)
-	env.ambient_light_sky_contribution = lerpf(env.ambient_light_sky_contribution, 1.0, ov)
