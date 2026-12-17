@@ -170,7 +170,7 @@ void fragment() {
 		if (h.y > 1.2 && h.y < 2.0) hw = vec3(0.12, 0.35, 0.55);
 		if (face == 2.0) hw = vec3(0.5, 0.12, 0.1);
 		float glow = exp(-length(h.xy - vec2(sz.x * 0.5, sz.y + 2.0)) * 0.25);
-		inner = hw * (mix(0.16, 0.08, step(0.5, sample2)) * dist_fade + night * (0.6 + glow * 1.5)) * vec3(1.0, 0.92, 0.8);
+		inner = hw * (mix(0.16, 0.05, step(0.5, sample2)) * dist_fade + night * (0.6 + glow * 1.5)) * vec3(1.0, 0.92, 0.8);
 		tul = 0.0;
 	}
 	// parda devor: ochiq qavat, shiftda yorug' panellar to'ri, kul rang pol, ichi kunduzi ham yorug'
@@ -217,7 +217,7 @@ void fragment() {
 		// bir xil "yonib" turardi). Ichki rangning 3/4 qismi ALBEDO ga o'tadi va tashqi soya/quyoshga bo'ysunadi.
 		vec3 ip = (curt ? inner * vec3(0.62, 0.78, 0.82) * (1.0 - fres * 0.7) : inner * (1.0 - fres * 0.6)) * (1.0 - night) * 0.75;
 		EMISSION = max(EMISSION - ip, vec3(0.0));
-		ALBEDO += ip;
+		ALBEDO += ip * 0.4;   // haqiqiy foto: kunduzi ichkari tashqaridan ancha qorong'i (oyna asosan osmonni aks ettiradi)
 	}
 	ROUGHNESS = 0.04 + dirt * 0.3;
 	METALLIC = 0.0;

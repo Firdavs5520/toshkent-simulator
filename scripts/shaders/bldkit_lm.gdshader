@@ -64,7 +64,9 @@ void fragment() {
 	// yerga tegish: devor tagidagi 1.5 m da burchak qorong'iligi (bino yerga "o'tiradi", havoda turmaydi)
 	float contact = mix(0.55, 1.0, smoothstep(0.0, 1.5, wy));
 	float s2 = step(0.5, sample2);
-	AO = orm.r * mix(1.0, mix(0.78 - 0.18 * down0, 1.0, gi) * contact, s2);
+	// namuna: tarqoq yorug'lik umuman kamroq (ayniqsa tepaga qaragan maydon/karnizda) -> quyoshdan tushgan soyalar quyuqroq
+	float up0 = clamp(wn0.y, 0.0, 1.0);
+	AO = orm.r * mix(1.0, mix(0.78 - 0.18 * down0, 1.0, gi) * contact * mix(0.88, 0.72, up0), s2);
 	AO_LIGHT_AFFECT = 0.3;
 	// uzoqda normal va yaltirashni yumshatish (g'isht choklarida "uchqun" bo'lmasin)
 	float vd = length(VERTEX);
@@ -75,7 +77,7 @@ void fragment() {
 	if (s2 > 0.5) {
 		// material bo'yicha yaltirash: sirlangan koshin va silliq marmar quyoshda yaltiraydi, suvoq va ohaktosh xira
 		float gl = 1.0 - smoothstep(30.0, 120.0, vd);
-		if (r == 17.0) { ROUGHNESS = mix(ROUGHNESS, 0.24, gl); SPECULAR = 0.6; }
+		if (r == 17.0) { ROUGHNESS = mix(ROUGHNESS, 0.4, gl); SPECULAR = 0.5; }
 		else if (r == 16.0) { ROUGHNESS = mix(ROUGHNESS, 0.32, gl); SPECULAR = 0.55; }
 		else if (r == 11.0 || r == 19.0 || r == 10.0) { ROUGHNESS = max(ROUGHNESS, 0.88); SPECULAR = 0.3; }
 	}
