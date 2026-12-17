@@ -140,6 +140,8 @@ func set_night(nt: float) -> void:
 ## Model: lokal X old fasad bo'ylab, +Z old fasaddan ko'chaga, markaz izning o'rtasida. Haqiqiy o'lchamda;
 ## OSM izidan katta bo'lsa kichraytiriladi. Yonidagi .col fayli: to'qnashuv qutilari (lokal).
 var lawn_mat: Material = null
+## Yangi soya/yorug'lik avval faqat shu binolarda (Firdavs 12-17: bitta namuna, 10/10 dan keyin hammasiga).
+const LIGHT_SAMPLE := ["juma"]
 
 
 func _place_kit_mats() -> void:
@@ -161,6 +163,7 @@ func apply_kit_mats(m: MeshInstance3D, key: String) -> void:
 		var glass := nm.begins_with("glass") or (nm == "" and si == 1)
 		m.set_surface_override_material(si, kit_glass if glass else kit_mat)
 	m.set_instance_shader_parameter("wear", 0.25 if key in MODERN else 1.0)   # new buildings: little dust, no rain streaks
+	m.set_instance_shader_parameter("sample2", 1.0 if key in LIGHT_SAMPLE else 0.0)
 
 
 func _place_kit(key: String, glb: String, o: Array) -> void:

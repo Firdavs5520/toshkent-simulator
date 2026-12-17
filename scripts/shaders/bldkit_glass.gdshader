@@ -5,6 +5,7 @@ render_mode cull_back, depth_draw_opaque;
 
 uniform float night = 0.0;
 uniform float solo = 0.0;   // 1 = plain MeshInstance (landmarks), no per-instance data
+instance uniform float sample2 = 0.0;   // 1 = yangi yorug'lik namunasi (Juma), bldkit_lm bilan bir xil
 
 varying vec3 lp;      // modul fazosida nuqta
 varying vec3 lcam;    // modul fazosida kamera
@@ -169,7 +170,7 @@ void fragment() {
 		if (h.y > 1.2 && h.y < 2.0) hw = vec3(0.12, 0.35, 0.55);
 		if (face == 2.0) hw = vec3(0.5, 0.12, 0.1);
 		float glow = exp(-length(h.xy - vec2(sz.x * 0.5, sz.y + 2.0)) * 0.25);
-		inner = hw * (0.08 * dist_fade + night * (0.6 + glow * 1.5)) * vec3(1.0, 0.92, 0.8);
+		inner = hw * (mix(0.16, 0.08, step(0.5, sample2)) * dist_fade + night * (0.6 + glow * 1.5)) * vec3(1.0, 0.92, 0.8);
 		tul = 0.0;
 	}
 	// parda devor: ochiq qavat, shiftda yorug' panellar to'ri, kul rang pol, ichi kunduzi ham yorug'
@@ -211,7 +212,7 @@ void fragment() {
 		EMISSION = mix(EMISSION, vec3(0.42, 0.44, 0.47) * (1.0 - night * 0.8), mul);
 		ALBEDO = mix(ALBEDO, vec3(0.5, 0.52, 0.55), mul);
 	}
-	if (solo > 0.5) {
+	if (solo > 0.5 && sample2 > 0.5) {
 		// mashhur binolar: kunduzi ichkari quyosh tushgan tomonda yorug', soya tomonida qorong'i (avval hamma oyna
 		// bir xil "yonib" turardi). Ichki rangning 3/4 qismi ALBEDO ga o'tadi va tashqi soya/quyoshga bo'ysunadi.
 		vec3 ip = (curt ? inner * vec3(0.62, 0.78, 0.82) * (1.0 - fres * 0.7) : inner * (1.0 - fres * 0.6)) * (1.0 - night) * 0.75;
