@@ -3737,6 +3737,50 @@ func _stage_mat() -> StandardMaterial3D:
 		_mass_mat.vertex_color_use_as_albedo = layers == 4
 	return _mass_mat
 
+## Devori umumiy (kamida 2 ta burchagi ustma-ust) bir xil turdagi qo'shni OSM binolari bitta urug' oladi:
+## bir rang, bir material, bir uy turi. Avval bitta uy ikki xil rangli, ikki xil tomli yarimlardan iborat
+## bo'lib "xato" kabi ko'rinardi. Qaytaradi: bino indeksi -> guruh urug'i (faqat guruhdagilar).
+func _joined_seeds(list: Array, blds: Array) -> Dictionary:
+	var at := {}      # burchak kaliti (10 sm) -> [bino]
+	var par := {}
+	for bi in list:
+		var b: Array = blds[bi]
+		var k := int(b[1])
+		if k != KIND_MAHALLA and k != KIND_LOW:
+			continue
+		var poly := P(b[0])
+		for q in poly:
+			var key := Vector2i(roundi(q.x * 10.0), roundi(q.y * 10.0))
+			if not at.has(key):
+				at[key] = []
+			at[key].append(int(bi))
+	var shared := {}  # juftlik -> nechta umumiy burchak
+	for key in at:
+		var ids: Array = at[key]
+		for i in ids.size():
+			for j in range(i + 1, ids.size()):
+				if ids[i] == ids[j] or int(blds[ids[i]][1]) != int(blds[ids[j]][1]):
+					continue
+				var pk := Vector2i(mini(ids[i], ids[j]), maxi(ids[i], ids[j]))
+				shared[pk] = int(shared.get(pk, 0)) + 1
+	var root := func(x: int) -> int:
+		while par.has(x) and int(par[x]) != x:
+			x = int(par[x])
+		return x
+	for pk in shared:
+		if int(shared[pk]) < 2:
+			continue
+		var a: int = root.call(pk.x)
+		var c: int = root.call(pk.y)
+		if a != c:
+			par[maxi(a, c)] = mini(a, c)
+			par[mini(a, c)] = mini(a, c)
+	var out := {}
+	for x in par:
+		out[int(x)] = int(blds[root.call(int(x))][5])
+	return out
+
+
 func _tile_buildings(node: Node3D, list: Array) -> void:
 	var walls := {}       # material -> _Mesh
 	var roofs := _Mesh.new()
@@ -3749,6 +3793,7 @@ func _tile_buildings(node: Node3D, list: Array) -> void:
 	var occ_v := PackedVector3Array()
 	var occ_i := PackedInt32Array()
 	var blds: Array = doc["buildings"]
+	var joined := _joined_seeds(list, blds)
 	for bi in list:
 		if _hidden_b.has(int(bi)):
 			continue
@@ -3758,7 +3803,7 @@ func _tile_buildings(node: Node3D, list: Array) -> void:
 			continue
 		var kind := int(b[1])
 		var h := float(b[2])
-		var seed_v := int(b[5])
+		var seed_v := int(joined.get(int(bi), int(b[5])))
 		var obb: Array = b[6]
 		if h >= 4.0 and minf(float(obb[3]), float(obb[4])) >= 5.0 and _rectness(poly, obb) > 0.85:
 			_occ_box(occ_v, occ_i, obb, h * 0.92)
