@@ -818,6 +818,8 @@ float vn(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 
 void fragment() {
 	// asfalt: tosh donachalari (aggregate) 2 masshtabda + katta dog'lar
 	vec3 ag = texture(agg, wp.xz * 0.35).rgb * 0.6 + texture(agg, wp.xz * 0.083 + 0.37).rgb * 0.4;
+	// haqiqiy suratda (Parkent ko'chasi) donachalar 2 m dan ko'rinmaydi: kontrast yarmi, quyoshda iliq-neytral kulrang
+	ag = mix(vec3(0.225), ag, 0.5) * vec3(1.05, 1.0, 0.93);
 	float macro = texture(noise, wp.xz * 0.012).r;
 	vec3 base = ag * (0.86 + macro * 0.55);
 	float n = u2.x;
@@ -849,7 +851,7 @@ void fragment() {
 		float sec_id = floor(v / 55.0);
 		float sec_r = fract(sin(sec_id * 17.31 + floor(wp.x / 300.0) * 3.7 + floor(wp.z / 300.0) * 1.3) * 4375.85);
 		float age = sec_r;                       // 0 yangi .. 1 eski
-		if (cls > 4.5 && cls < 5.5) age = sec_r * 0.45;          // prospekt: yangi qora asfalt
+		if (cls > 4.5 && cls < 5.5) age = 0.3 + sec_r * 0.45;    // prospekt: suratdagidek och kulrang, bir oz yangiroq
 		else if (cls > 3.5 && cls < 4.5) age = 0.35 + 0.65 * sec_r;
 		else if (cls > 1.5) age = 0.65 + 0.35 * sec_r;            // mahalla, tor ko'cha: eski
 		// chorraha chegarasida chok ko'rinmasin (118): uchlarda yosh chorrahaniki bilan bir xil (0.55) ga o'tadi
