@@ -2935,7 +2935,98 @@ def build_sohil():
         p.box(x - 0.03, 0.06, FZ + 2.2, x + 0.03, 0.85, FZ + 2.26, "door_steel", srgb(60, 64, 70))
     return [m, p]
 
-BUILD = {"minor": build_minor, "kokaldosh": build_kokaldosh, "hazrati_imom": build_hazrati_imom, "navoi": build_navoi, "ezgulik": build_ezgulik, "hilton": build_hilton, "dostlik": build_dostlik, "bunyodkor": build_bunyodkor, "taxtapul": build_taxtapul, "hovendi": build_hovendi, "kaldirgochbiy": build_kaldirgochbiy, "yunusxon": build_yunusxon, "chorsu": build_chorsu, "amir_temur": build_amir_temur, "barakxon": build_barakxon, "muyi_muborak": build_muyi_muborak, "tilla_shayx": build_tilla_shayx, "kaffol_shoshiy": build_kaffol_shoshiy, "islom_markazi": build_islom_markazi, "juma": build_juma, "sohil": build_sohil}
+
+# ------------------------------------------------------------------ Nest One (Toshkent Siti, 2024)
+
+def chamfer_rect(hx, hz, c):
+    return ccw([(hx, hz - c), (hx - c, hz), (-hx + c, hz), (-hx, hz - c), (-hx, -hz + c), (-hx + c, -hz), (hx - c, -hz), (hx, -hz + c)])
+
+
+def build_nest():
+    """Nest One, the tallest building in Uzbekistan (266.5 m, 51 floors, Toshkent Siti lot 4). From photos
+    (Wikimedia Commons, view only): dark blue-grey glass with a light mullion grid, copper vertical bands up
+    the cut corners, the top narrows in four setbacks to an open crown frame; glass podium; two lower towers
+    beside it (white-grid residential one, blue glass one). Footprint = OSM podium 184 x 61 m; +Z = front."""
+    m = L("nest")
+    PX, PZ = 90.0, 29.0
+    COPPER = srgb(184, 104, 66)
+    FRAME = srgb(150, 160, 172)
+    m.prism(rect2(-PX - 1.0, -PZ - 1.0, PX + 1.0, PZ + 1.0), 0.0, 0.35, "limestone", srgb(196, 192, 184))
+    curtain(m, rect2(-PX, -PZ, PX, PZ), 0.35, 22.0, 5.4, kind=GLASS_CW, spandrel=0.9, frame=srgb(120, 126, 132), seed=0.2)
+    m.prism(rect2(-PX - 0.4, -PZ - 0.4, PX + 0.4, PZ + 0.4), 22.0, 23.2, "paint_white", srgb(226, 228, 228))
+
+    def fins(plan, y0, y1, step, col, d=0.35, w=0.16):
+        plan = ccw(plan)
+        for i in range(len(plan)):
+            (x0, z0), (x1, z1) = plan[i], plan[(i + 1) % len(plan)]
+            L_ = math.hypot(x1 - x0, z1 - z0)
+            if L_ < 5.0:
+                continue
+            tx, tz = (x1 - x0) / L_, (z1 - z0) / L_
+            nx, nz = tz, -tx
+            if nx * (x0 + x1) + nz * (z0 + z1) < 0:
+                nx, nz = -nx, -nz
+            k = max(1, int(L_ / step))
+            for j in range(1, k):
+                x, z = x0 + tx * L_ * j / k, z0 + tz * L_ * j / k
+                q = [(x - tx * w, z - tz * w), (x + tx * w, z + tz * w), (x + tx * w + nx * d, z + tz * w + nz * d), (x - tx * w + nx * d, z - tz * w + nz * d)]
+                m.prism(q, y0, y1, "aluminium", col)
+
+    def corners(plan, y0, y1, col, d=0.7):
+        """Copper band over each short chamfer side, standing proud of the glass."""
+        plan = ccw(plan)
+        for i in range(len(plan)):
+            (x0, z0), (x1, z1) = plan[i], plan[(i + 1) % len(plan)]
+            L_ = math.hypot(x1 - x0, z1 - z0)
+            if L_ > 6.0:
+                continue
+            tx, tz = (x1 - x0) / L_, (z1 - z0) / L_
+            nx, nz = tz, -tx
+            if nx * (x0 + x1) + nz * (z0 + z1) < 0:
+                nx, nz = -nx, -nz
+            mx, mz = (x0 + x1) / 2, (z0 + z1) / 2      # a 1.6 m strip down the middle of the cut corner (photos: thin copper line)
+            a0, a1 = (mx - tx * 0.8, mz - tz * 0.8), (mx + tx * 0.8, mz + tz * 0.8)
+            m.prism([a0, a1, (a1[0] + nx * d, a1[1] + nz * d), (a0[0] + nx * d, a0[1] + nz * d)], y0, y1, "paint_white", col)
+
+    # main tower: four stages, each narrower; copper bands on the cut corners all the way up
+    stages = [(23.2, 266.5 - 70.0, 22.0, 18.5, 3.2), (266.5 - 70.0, 266.5 - 44.0, 19.0, 15.5, 4.0),
+              (266.5 - 44.0, 266.5 - 22.0, 15.5, 12.0, 4.0), (266.5 - 22.0, 266.5 - 9.0, 11.0, 8.0, 3.0)]
+    for k, (y0, y1, hx, hz, c) in enumerate(stages):
+        plan = chamfer_rect(hx, hz, c)
+        curtain(m, plan, y0, y1, 4.4, kind=GLASS_CW, spandrel=0.75, frame=FRAME, seed=0.31 * k)
+        fins(plan, y0, y1, 3.0, srgb(206, 212, 218))
+        corners(plan, y0, y1 + 0.8, COPPER)
+        m.prism(chamfer_rect(hx + 0.3, hz + 0.3, c), y1, y1 + 0.8, "paint_white", srgb(222, 226, 228))
+    # open crown frame on top: four corner posts and two rings
+    hx, hz = 9.5, 6.5
+    y0, y1 = 266.5 - 8.2, 266.5
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            m.prism(rect2(sx * hx - 0.9, sz * hz - 0.9, sx * hx + 0.9, sz * hz + 0.9), y0, y1, "paint_white", COPPER)
+    for yy in (y0 + 3.5, y1 - 1.0):
+        for a, b in [((-hx, -hz), (hx, -hz)), ((hx, -hz), (hx, hz)), ((hx, hz), (-hx, hz)), ((-hx, hz), (-hx, -hz))]:
+            dx, dz = b[0] - a[0], b[1] - a[1]
+            ln = math.hypot(dx, dz)
+            nx, nz = -dz / ln * 0.4, dx / ln * 0.4
+            m.prism([(a[0] - nx, a[1] - nz), (b[0] - nx, b[1] - nz), (b[0] + nx, b[1] + nz), (a[0] + nx, a[1] + nz)], yy, yy + 1.0, "aluminium", srgb(214, 218, 222))
+    m.prism(rect2(-4.0, -3.0, 4.0, 3.0), y0, y0 + 2.0, "aluminium", srgb(90, 96, 104))   # roof plant box inside the crown
+    # white-grid residential tower (east end) and blue glass tower (west end)
+    E = rect2(54.0, -12.0, 80.0, 12.0)
+    curtain(m, E, 23.2, 104.0, 3.3, kind=GLASS_CW, spandrel=1.1, frame=srgb(236, 238, 238), seed=0.7)
+    fins(E, 23.2, 104.0, 2.4, srgb(242, 242, 240), d=0.45, w=0.22)
+    m.prism(rect2(53.6, -12.4, 80.4, 12.4), 104.0, 106.0, "paint_white", srgb(240, 240, 238))
+    Wt = chamfer_rect(12.0, 11.0, 2.5)
+    Wt = [(x - 66.0, z) for x, z in Wt]
+    curtain(m, Wt, 23.2, 92.0, 3.6, kind=GLASS_CW, spandrel=0.55, frame=srgb(70, 96, 136), seed=0.9)
+    fins(Wt, 23.2, 92.0, 3.0, srgb(110, 140, 176))
+    m.prism([(x - 66.0, z) for x, z in chamfer_rect(12.3, 11.3, 2.5)], 92.0, 93.4, "paint_white", srgb(226, 228, 230))
+    m.col += [(-PX - 1.0, 0.0, -PZ - 1.0, PX + 1.0, 23.2, PZ + 1.0), (-22.0, 23.2, -18.5, 22.0, 266.5, 18.5),
+              (54.0, 23.2, -12.0, 80.0, 106.0, 12.0), (-78.0, 23.2, -11.0, -54.0, 93.4, 11.0)]
+    pl = plaza("plaza", -PX - 4.0, PZ + 1.0, PX + 4.0, PZ + 16.0, "limestone", (0.82, 0.8, 0.76, 0))
+    return [m, pl]
+
+
+BUILD = {"minor": build_minor, "kokaldosh": build_kokaldosh, "hazrati_imom": build_hazrati_imom, "navoi": build_navoi, "ezgulik": build_ezgulik, "hilton": build_hilton, "dostlik": build_dostlik, "bunyodkor": build_bunyodkor, "taxtapul": build_taxtapul, "hovendi": build_hovendi, "kaldirgochbiy": build_kaldirgochbiy, "yunusxon": build_yunusxon, "chorsu": build_chorsu, "amir_temur": build_amir_temur, "barakxon": build_barakxon, "muyi_muborak": build_muyi_muborak, "tilla_shayx": build_tilla_shayx, "kaffol_shoshiy": build_kaffol_shoshiy, "islom_markazi": build_islom_markazi, "juma": build_juma, "sohil": build_sohil, "nest": build_nest}
 
 
 def main():
