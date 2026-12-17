@@ -1403,6 +1403,15 @@ void fragment() {
 	if (mown > 0.0) {
 		float sv = dot(wp.xz, vec2(0.87, 0.5)) / 4.5;
 		c *= 1.0 + mown * 0.08 * sin(sv * 3.14159) * smoothstep(0.2, 0.6, 1.0 - wt);
+		// haqiqiy maysa bir tekis emas: sug'orilmagan sarg'ish joylar (5-25 m), oyoq bosgan siyrak dog'lar (1-3 m)
+		float lq = texture(macro, mat2(vec2(0.6, 0.8), vec2(-0.8, 0.6)) * wp.xz / 19.0 + vec2(0.37, 0.11)).r * 0.7
+			+ texture(macro, wp.xz / 5.3 + vec2(0.05, 0.83)).r * 0.3;
+		float dry_l = smoothstep(0.52, 0.74, lq) * mown;
+		c = mix(c, mix(lum, d, 0.6) * vec3(1.05, 1.0, 0.86) * tint, dry_l * 0.5);
+		float worn = smoothstep(0.7, 0.9, texture(macro, mat2(vec2(0.31, -0.95), vec2(0.95, 0.31)) * wp.xz / 2.9 + vec2(0.7, 0.2)).r * 0.75
+			+ texture(macro, wp.xz / 0.9 + vec2(0.2, 0.5)).r * 0.25) * mown;
+		c = mix(c, mix(c, t * tint, 0.7), worn * 0.6);
+		c = mix(vec3(dot(c, vec3(0.333))), c, 1.0 - 0.15 * mown);
 	}
 	// g'ildirak izlari (qurilish joyi) va piyoda so'qmoqlari (hovli/bo'sh yer): egri, siyrak chiziqlar
 	if (ruts + paths > 0.0) {
