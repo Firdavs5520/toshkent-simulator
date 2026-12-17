@@ -1,5 +1,13 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.96 (2026-12-17)
+- Chorsu bozori gumbazi real rasmlarga o'xshatib qayta qurildi: oq uchli kamarlar, ko'k naqsh, och feruza gumbaz, granit supa va zinalar.
+- Ko'kaldosh madrasasi qayta qurildi: sariq g'isht, baland peshtoq, ikki qavat ayvonlar, naqshli minoralar, ichki hovli.
+- Juma masjidining old tomoni va gumbazlari rasmlarga moslandi.
+- Yo'l belgilari endi haydovchiga qaragan; avtoturargohlarga ko'k "P" belgilari.
+- Quyosh endi janubdan tushadi, qishda kun qisqa va quyosh past, yozda baland.
+- Ob-havo Toshkent iqlimiga mos: yozda qor yo'q, bahorda yomg'ir ko'p; yomg'ir va qorda osmon bulutli kulrang; yozda yengil chang-tuman.
+
 ## v0.9.95 (2026-12-17)
 - Avtoturargohlar chetida past qora panjara.
 
