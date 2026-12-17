@@ -169,7 +169,7 @@ void fragment() {
 		if (h.y > 1.2 && h.y < 2.0) hw = vec3(0.12, 0.35, 0.55);
 		if (face == 2.0) hw = vec3(0.5, 0.12, 0.1);
 		float glow = exp(-length(h.xy - vec2(sz.x * 0.5, sz.y + 2.0)) * 0.25);
-		inner = hw * (0.16 * dist_fade + night * (0.6 + glow * 1.5)) * vec3(1.0, 0.92, 0.8);
+		inner = hw * (0.08 * dist_fade + night * (0.6 + glow * 1.5)) * vec3(1.0, 0.92, 0.8);
 		tul = 0.0;
 	}
 	// parda devor: ochiq qavat, shiftda yorug' panellar to'ri, kul rang pol, ichi kunduzi ham yorug'

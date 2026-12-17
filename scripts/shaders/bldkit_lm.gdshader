@@ -8,6 +8,7 @@ uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, re
 uniform sampler2D orm_tex : hint_default_white, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float bounce = 0.09;
 uniform float weather = 1.0;
+uniform float gi = 0.0;          // 1 = SDFGI yoniq (ultra): qaytgan yorug'likni dvigatel o'zi hisoblaydi, soxtasi o'chadi
 instance uniform float wear = 1.0;   // per landmark: new buildings get less dust and streaks
 uniform float flood = 0.0;       // tunda pastdan yoritish (projektorlar)     // eskirish: chang, yomg'ir izlari, dog'lar (0 = yangi)
 const float COLS = 4.0;
@@ -55,16 +56,25 @@ void fragment() {
 	orm.g = clamp(orm.g + wt * 0.08 * streak, 0.0, 1.0);
 	ALBEDO = a;
 	NORMAL_MAP = textureGrad(normal_tex, auv, dx, dy).rgb;
-	AO = orm.r;
+	// GI yo'q sifatlarda: yon/pastga qaragan yuzaga osmondan ko'k yorug'lik kamroq tushadi (yarmini bino va yer to'sadi);
+	// o'rniga yerdan iliq qaytgan yorug'lik (EMISSION) keladi. SDFGI dagi soya tomoni rangiga yaqin.
+	vec3 wn0 = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+	float down0 = clamp(0.5 - 0.5 * wn0.y, 0.0, 1.0);
+	AO = orm.r * (1.0 - 0.8 * down0 * (1.0 - gi));
 	AO_LIGHT_AFFECT = 0.3;
 	// uzoqda normal va yaltirashni yumshatish (g'isht choklarida "uchqun" bo'lmasin)
 	float vd = length(VERTEX);
 	NORMAL_MAP_DEPTH = mix(1.0, 0.25, smoothstep(8.0, 60.0, vd));
 	ROUGHNESS = mix(orm.g, max(orm.g, 0.75), (1.0 - metal) * smoothstep(5.0, 40.0, vd));
 	METALLIC = orm.b;
-	SPECULAR = 0.5;
+	SPECULAR = mix(0.5, 0.3, (1.0 - metal) * down0 * (1.0 - gi));   // soya tomonida osmon aksi devorni ko'k-kulrang qilmasin
 	vec3 wn = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
-	EMISSION = a * vec3(1.0, 0.86, 0.66) * bounce * (1.0 - 0.7 * clamp(wn.y, 0.0, 1.0)) * orm.r;
+	// yerdan qaytgan iliq yorug'lik (Toshkent: och sarg'ish tuproq/plitka quyoshda yonadi): faqat yerga
+	// qaragan va yon yuzalarga, pastda kuchli, tepada kamroq; ravoq/ayvon ichida (AO) kam. Soyali tomon
+	// sovuq ko'k-kulrang bo'lib qolmaydi, tepaga qaragan tom/gumbaz esa qo'shimcha yorishmaydi.
+	float down = clamp(0.5 - 0.5 * wn.y, 0.0, 1.0);
+	float hfall = 0.6 + 0.4 * exp(-max(wy, 0.0) * 0.04);
+	EMISSION = a * vec3(1.0, 0.82, 0.62) * bounce * down * 7.0 * hfall * orm.r * (1.0 - gi);
 	float lit = mix(0.3, 1.0, side) * (0.45 + 0.55 * exp(-max(wy, 0.0) * 0.035)) * orm.r;
 	EMISSION += a * vec3(1.0, 0.9, 0.74) * flood * 0.42 * lit;
 }

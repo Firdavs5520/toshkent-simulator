@@ -133,6 +133,8 @@ func set_night(nt: float) -> void:
 	if kit_mat:
 		kit_mat.set_shader_parameter("bounce", 0.09 * (1.0 - nt))
 		kit_mat.set_shader_parameter("flood", smoothstep(0.4, 0.9, nt))
+		var we: Environment = city.get_viewport().world_3d.environment if city and city.is_inside_tree() else null
+		kit_mat.set_shader_parameter("gi", 1.0 if we and we.sdfgi_enabled else 0.0)
 
 
 ## Model: lokal X old fasad bo'ylab, +Z old fasaddan ko'chaga, markaz izning o'rtasida. Haqiqiy o'lchamda;
@@ -140,16 +142,30 @@ func set_night(nt: float) -> void:
 var lawn_mat: Material = null
 
 
+func _place_kit_mats() -> void:
+	kit_mat = ShaderMaterial.new()
+	kit_mat.shader = load("res://scripts/shaders/bldkit_lm.gdshader")
+	kit_mat.set_shader_parameter("albedo_tex", load("res://assets/bldkit/atlas_albedo.png"))
+	kit_mat.set_shader_parameter("normal_tex", load("res://assets/bldkit/atlas_normal.png"))
+	kit_mat.set_shader_parameter("orm_tex", load("res://assets/bldkit/atlas_orm.png"))
+	kit_glass = ShaderMaterial.new()
+	kit_glass.shader = load("res://scripts/shaders/bldkit_glass.gdshader")
+	kit_glass.set_shader_parameter("solo", 1.0)
+
+
+## O'yindagi va tools/qa/lm_light.gd dagi materiallar bir xil bo'lsin.
+func apply_kit_mats(m: MeshInstance3D, key: String) -> void:
+	for si in m.mesh.get_surface_count():
+		var sm := m.mesh.surface_get_material(si)
+		var nm := sm.resource_name if sm else ""
+		var glass := nm.begins_with("glass") or (nm == "" and si == 1)
+		m.set_surface_override_material(si, kit_glass if glass else kit_mat)
+	m.set_instance_shader_parameter("wear", 0.25 if key in MODERN else 1.0)   # new buildings: little dust, no rain streaks
+
+
 func _place_kit(key: String, glb: String, o: Array) -> void:
 	if kit_mat == null:
-		kit_mat = ShaderMaterial.new()
-		kit_mat.shader = load("res://scripts/shaders/bldkit_lm.gdshader")
-		kit_mat.set_shader_parameter("albedo_tex", load("res://assets/bldkit/atlas_albedo.png"))
-		kit_mat.set_shader_parameter("normal_tex", load("res://assets/bldkit/atlas_normal.png"))
-		kit_mat.set_shader_parameter("orm_tex", load("res://assets/bldkit/atlas_orm.png"))
-		kit_glass = ShaderMaterial.new()
-		kit_glass.shader = load("res://scripts/shaders/bldkit_glass.gdshader")
-		kit_glass.set_shader_parameter("solo", 1.0)
+		_place_kit_mats()
 	var fr := _front(o)
 	var f: Vector2 = fr[0]
 	var X := Vector3(f.y, 0, -f.x)
@@ -160,12 +176,7 @@ func _place_kit(key: String, glb: String, o: Array) -> void:
 	var first := true
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
-		for si in m.mesh.get_surface_count():
-			var sm := m.mesh.surface_get_material(si)
-			var nm := sm.resource_name if sm else ""
-			var glass := nm.begins_with("glass") or (nm == "" and si == 1)
-			m.set_surface_override_material(si, kit_glass if glass else kit_mat)
-		m.set_instance_shader_parameter("wear", 0.25 if key in MODERN else 1.0)   # new buildings: little dust, no rain streaks
+		apply_kit_mats(m, key)
 		m.visibility_range_end = 4500.0
 		if m.name.begins_with("plaza"):       # maydon tosh yo'lagi: o'lcham/masshtabga kirmaydi
 			m.visibility_range_end = 900.0
