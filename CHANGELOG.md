@@ -1,5 +1,9 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.104 (2026-12-17)
+- Chorsu maydoni, mashhur binolar oldidagi maydonlar va gumbazlar: yomg'irda ho'l, qishda qor bilan qoplanadi.
+- Avtoturargohlarda ham qor yotadi.
+
 ## v0.9.103 (2026-12-17)
 - Oddiy uylarga ham Juma masjididagi yorug'lik uslubi: chuqur soyalar, kunduzi qorong'iroq derazalar.
 
