@@ -74,6 +74,24 @@ func _ready() -> void:
 				"close": [ctr + Vector3(R * 0.15, 1.7, aabb.end.z + maxf(6.0, R * 0.3)), ctr + Vector3(0, H * 0.5, aabb.end.z * 0.6)],
 				"air": [ctr + sd.rotated(Vector3.UP, 2.2) * (R * 1.1 + 20.0) + Vector3(0, H + R * 0.6, 0), ctr + Vector3(0, H * 0.3, 0)],
 			}
+			if OS.get_environment("GRAZE") != "":     # GRAZE=1 : old fasad quyoshga 35 gradus qiya (soyalar eng yaxshi o'qiladi)
+				var ya := atan2(sd.x, sd.z) + deg_to_rad(55.0)
+				root.rotation.y = ya
+				ctr = Vector3.ZERO
+				var fz := Vector3(sin(ya), 0, cos(ya))      # old fasad normali
+				var fx := Vector3(cos(ya), 0, -sin(ya))
+				var zf := aabb.end.z
+				var sx := 1.0 if fx.dot(sd) > 0.0 else -1.0
+				views = {
+					"graze": [fz * (zf + R * 0.55) + fx * sx * R * 0.45 + Vector3(0, 1.7, 0), fz * zf * 0.5 + Vector3(0, H * 0.35, 0)],
+					"graze_near": [fz * (zf + 9.0) + fx * sx * R * 0.3 + Vector3(0, 1.7, 0), fz * zf - fx * sx * R * 0.1 + Vector3(0, H * 0.3, 0)],
+					"graze_air": [fz * (zf + R * 0.7) + fx * sx * R * 0.5 + Vector3(0, H * 0.9, 0), Vector3(0, H * 0.2, 0)],
+				}
+			if OS.get_environment("RING") != "":     # RING=30 : 8 ta kadr bino atrofida, shu masofada, ko'z balandligida
+				views = {}
+				for i in 8:
+					var dv := Vector3(0, 0, 1).rotated(Vector3.UP, TAU * i / 8.0)
+					views["ring%d" % i] = [ctr + dv * (R * 0.5 + float(OS.get_environment("RING"))) + Vector3(0, 1.7, 0), ctr + Vector3(0, H * 0.25, 0)]
 			for v in views:
 				cam.look_at_from_position(views[v][0], views[v][1])
 				for f in 12:
