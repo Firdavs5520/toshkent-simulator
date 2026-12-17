@@ -3,6 +3,7 @@ extends RefCounted
 ## snow_cover 0..1, wetness 0..1). inject(code) bo'lakni "void vertex()" (yo'q bo'lsa "void fragment()") dan oldin qo'yadi.
 
 const CODE := """
+#define SEASON
 global uniform float season;
 global uniform float snow_cover;
 global uniform float wetness;
@@ -46,3 +47,33 @@ static func inject(code: String) -> String:
 	if i < 0:
 		i = code.find("void fragment()")
 	return code if i < 0 else code.substr(0, i) + CODE + "\n" + code.substr(i)
+
+
+## Qor qatlami: tom materiallariga next_pass sifatida (StandardMaterial3D kodini o'zgartirmasdan):
+## o'sha geometriya ustidan tepaga qaragan joyga qor chizadi, qor yo'q bo'lsa hech narsa chizmaydi.
+static var _over: ShaderMaterial
+static func snow_overlay() -> ShaderMaterial:
+	if _over:
+		return _over
+	var sh := Shader.new()
+	sh.code = inject("""
+shader_type spatial;
+render_mode blend_mix, depth_draw_never, cull_back;
+varying vec3 wp;
+varying vec3 wn;
+void vertex() {
+	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	VERTEX += NORMAL * 0.02;
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+void fragment() {
+	float a = snow_amt(wn.y, wp.xz);
+	if (a < 0.01) { discard; }
+	ALBEDO = snow_col(vec3(0.27), wp.xz);
+	ALPHA = a * 0.95;
+	ROUGHNESS = 0.65;
+}
+""")
+	_over = ShaderMaterial.new()
+	_over.shader = sh
+	return _over

@@ -33,6 +33,7 @@ void fragment() {
 	// tepaga qaragan yuzada; devor tagida yerga tegish qorong'iligi. Quyosh tushgan joy deyarli o'zgarmaydi (AO faqat tarqoq yorug'likka).
 	vec3 wn = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 	float down = clamp(0.5 - 0.5 * wn.y, 0.0, 1.0);
+	// shortcut: wy is world height, so on relief terrain (houses lifted to the ground) this and the dust band only work near y=0; needs a global terrain height texture
 	float contact = mix(0.6, 1.0, smoothstep(0.0, 1.5, wy));
 	AO = orm.r * (0.78 - 0.18 * down) * contact * mix(0.88, 0.72, clamp(wn.y, 0.0, 1.0));
 	AO_LIGHT_AFFECT = 0.3;
@@ -42,4 +43,12 @@ void fragment() {
 	// pastga va yon tomonga qaragan sirtlar yerdan iliq yorug'lik oladi
 	float hfall = 0.6 + 0.4 * exp(-max(wy, 0.0) * 0.04);
 	EMISSION = a * vec3(1.0, 0.82, 0.62) * bounce * down * 1.2 * hfall * orm.r;
+#ifdef SEASON
+	// fasl (bld_kit.gd SeasonGLSL.inject bilan yoqiladi): tom va tokchalarda qor, yomg'irda qoraroq
+	vec3 wpos = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float sn = snow_amt(min(normalize(wn).y * 1.15, 1.0), wpos.xz);   // 30° li tomlar ham to'liq oqarsin
+	ALBEDO = mix(ALBEDO * (1.0 - 0.25 * wetness), snow_col(ALBEDO, wpos.xz), sn);
+	ROUGHNESS = mix(ROUGHNESS, 0.65, sn);
+	EMISSION *= 1.0 - sn;
+#endif
 }
