@@ -4,6 +4,7 @@ extends Node3D
 ## (mod S), qayerda o'sishi va quruqligi assets/city/shx_grass.bin dan (tools/osm/build_grass_mask.py),
 ## balandligi Terrain dan. CPU har kadr faqat bitta uniform (kamera joyi) yozadi: qotish yo'q.
 
+const SeasonGLSL = preload("res://scripts/season_glsl.gd")
 const MASK := "res://assets/city/shx_grass.bin"
 const S := 40.0          # maydon tomoni, m
 const PER_M2 := 8.0      # eng zich joyda tup / m2
@@ -219,6 +220,8 @@ void vertex() {
 	// o't: zichlik xaritasi bo'yicha; mayda narsa: o't o'sadigan har joyda, quruq/ochiq yerda ko'proq
 	float keep = kind == 0 ? step(r1, m.r) : step(0.02, m.r) * step(r1, mix(0.25, 1.0, m.g) * (1.0 - m.r * 0.5));
 	float sc = keep * fade * (kind == 0 ? mix(0.55, 1.35, r2) * mix(1.0, 0.75, m.g) : mix(0.9, 2.2, r2));
+	// qor ostida o't pasayadi, mayda narsa ko'milib yo'qoladi
+	sc *= 1.0 - smoothstep(0.15, 0.9, snow_cover) * (kind == 0 ? 0.7 : 1.0);
 	float a = r3 * 6.2832;
 	mat2 rot = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a)));
 	lv.xz = rot * lv.xz;
@@ -248,10 +251,12 @@ void vertex() {
 void fragment() {
 	// cull_disabled: orqa yuzda Godot normalni teskari qiladi -> barg qora ko'rinardi
 	if (!FRONT_FACING) { NORMAL = -NORMAL; }
-	ALBEDO = kind == 0 ? col * mix(0.65, 1.15, hf) : col;
-	BACKLIGHT = col * 0.4;
+	vec3 c = kind == 0 ? season_tint(col * mix(0.65, 1.15, hf), 1.0) : col;
+	ALBEDO = mix(c * (1.0 - 0.3 * wetness), SNOW_COL, kind == 0 ? snow_cover * 0.55 * hf : 0.0);
+	BACKLIGHT = c * 0.4 * (1.0 - snow_cover * 0.6);
 	ROUGHNESS = 0.8;
 	SPECULAR = 0.25;
 }
 """
+	sh.code = SeasonGLSL.inject(sh.code)
 	return sh

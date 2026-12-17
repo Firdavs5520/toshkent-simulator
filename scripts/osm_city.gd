@@ -12,6 +12,7 @@ extends "res://scripts/city.gd"
 const RoadGraph = preload("res://scripts/road_graph.gd")
 const StreetKit = preload("res://scripts/street_kit.gd")
 const TreeKit = preload("res://scripts/tree_kit.gd")
+const SeasonGLSL = preload("res://scripts/season_glsl.gd")
 const DATA_PATH := "res://assets/city/tashkent.city"
 const TILE := 256.0
 const LOAD_R := 620.0          # to'liq bo'laklar radiusi
@@ -57,7 +58,7 @@ var _queue: Array[String] = []
 var _hidden_b := {}            # bino indeksi -> true (qo'lda qurilgan joy o'rnida)
 var _junction_of_node := {}    # tugun -> chorraha yozuvi
 var road_mat: ShaderMaterial
-var walk_old_mat: StandardMaterial3D
+var walk_old_mat: ShaderMaterial
 var walk_mat: StandardMaterial3D
 const APRON_W := 1.6
 ## Yer maydonlari (park, maysa, mahalla, qurilish) chetidan tashqariga notekis o'tish kengligi, m
@@ -66,7 +67,7 @@ var apron_mat: ShaderMaterial
 var walk_var_mat: ShaderMaterial    # odatiy trotuar: har xil eskirgan, yamoqli
 var walk_slab_mat: ShaderMaterial   # eski beton plita trotuar: singan, yo'q, cho'kkan plitalar (master 130)
 var curb_mat: StandardMaterial3D
-var median_mat: StandardMaterial3D
+var median_mat: ShaderMaterial
 var bank_mat: StandardMaterial3D
 var canal_cope_mat: ShaderMaterial
 var water_mat: StandardMaterial3D
@@ -444,18 +445,9 @@ func _materials() -> void:
 	road_mat.set_shader_parameter("noise", noise_color(0.05, Color(0.24, 0.24, 0.25), Color(0.31, 0.31, 0.32), 512))
 	road_mat.set_shader_parameter("nrm", asphalt_normal)
 	road_mat.set_shader_parameter("agg", _asphalt_tex())
-	walk_old_mat = StandardMaterial3D.new()
 	# eski asfalt trotuar (mahalla, ba'zi o'rta ko'chalar): och kulrang, donador, yamoqli (16, 81)
-	walk_old_mat.albedo_texture = _asphalt_tex()
-	walk_old_mat.uv1_triplanar = true
-	walk_old_mat.uv1_world_triplanar = true
-	walk_old_mat.uv1_scale = Vector3(0.35, 0.35, 0.35)
-	walk_old_mat.albedo_color = Color(1.5, 1.47, 1.4)
-	walk_old_mat.roughness = 0.95
-	walk_old_mat.detail_enabled = true
-	walk_old_mat.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
-	walk_old_mat.detail_albedo = noise_color(0.04, Color(0.72, 0.7, 0.66), Color(1.0, 1.0, 1.0), 256)
-	walk_old_mat.detail_uv_layer = BaseMaterial3D.DETAIL_UV_1
+	walk_old_mat = _season_tri(_asphalt_tex(), 0.35, Color(1.5, 1.47, 1.4), 0.95, 0.0,
+		noise_color(0.04, Color(0.72, 0.7, 0.66), Color(1.0, 1.0, 1.0), 256))
 	walk_slab_mat = ShaderMaterial.new()
 	var ssh := Shader.new()
 	ssh.code = """
@@ -490,11 +482,16 @@ void fragment() {
 		col = mix(col, vec3(0.16, 0.14, 0.11), j);
 		col = mix(col, vec3(0.22, 0.29, 0.11) * (0.7 + 0.4 * vn(wp.xz * 11.0)), j * step(0.62, vn(wp.xz * 0.9 + 4.0)) * 0.8);   // choklarda o't
 	}
+	// qor tepaga qaragan yuzada, yomg'irda plitka qorayadi va yaltiraydi
+	float snw = snow_amt((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, wp.xz) * 0.92;
+	col = mix(col * (1.0 - 0.35 * wetness), SNOW_COL, snw);
+	rough = mix(mix(rough, 0.35, wetness), 0.62, snw);
 	ALBEDO = col;
 	ROUGHNESS = rough;
 	NORMAL_MAP = vec3(0.5 + 0.25 * (step(f.x, 0.04) - step(0.96, f.x)), 0.5 + 0.25 * (step(f.y, 0.04) - step(0.96, f.y)), 1.0);
 }
 """
+	ssh.code = SeasonGLSL.inject(ssh.code)
 	walk_slab_mat.shader = ssh
 	walk_var_mat = ShaderMaterial.new()
 	var vsh := Shader.new()
@@ -540,10 +537,15 @@ void fragment() {
 		float weed = step(0.6, vn(q * 0.7 + 2.0)) * smoothstep(0.4, 0.8, age);
 		col = mix(col, vec3(0.24, 0.3, 0.12) * (0.7 + 0.5 * vn(q * 13.0)), jn * weed * 0.7);
 	}
+	// qor tepaga qaragan yuzada, yomg'irda plitka qorayadi va yaltiraydi
+	float snw = snow_amt((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, wp.xz) * 0.92;
+	col = mix(col * (1.0 - 0.35 * wetness), SNOW_COL, snw);
+	rough = mix(mix(rough, 0.35, wetness), 0.62, snw);
 	ALBEDO = col;
 	ROUGHNESS = rough;
 }
 """
+	vsh.code = SeasonGLSL.inject(vsh.code)
 	walk_var_mat.shader = vsh
 	walk_var_mat.set_shader_parameter("pav", _brick_paver_tex())
 	walk_mat = StandardMaterial3D.new()
@@ -564,12 +566,7 @@ void fragment() {
 	curb_mat.uv1_triplanar = true
 	curb_mat.uv1_world_triplanar = true
 	curb_mat.uv1_scale = Vector3(1.0, 1.0, 1.0)
-	median_mat = StandardMaterial3D.new()
-	median_mat.albedo_texture = noise_color(0.08, Color(0.25, 0.31, 0.16), Color(0.36, 0.37, 0.22), 256)
-	median_mat.uv1_triplanar = true
-	median_mat.uv1_world_triplanar = true
-	median_mat.uv1_scale = Vector3(0.15, 0.15, 0.15)
-	median_mat.roughness = 1.0
+	median_mat = _season_tri(noise_color(0.08, Color(0.25, 0.31, 0.16), Color(0.36, 0.37, 0.22), 256), 0.15, Color.WHITE, 1.0, 1.0)
 	bank_mat = StandardMaterial3D.new()
 	bank_mat.albedo_texture = noise_color(0.06, Color(0.55, 0.54, 0.5), Color(0.7, 0.69, 0.65), 256)
 	bank_mat.uv1_triplanar = true
@@ -781,6 +778,48 @@ void fragment() {
 	hm.size = Vector3(0.45, 0.18, 1.1)
 	head_mesh = hm
 	head_mesh = lamp[1]
+
+
+static var _tri_sh: Shader
+## Dunyo triplanar tekstura (StandardMaterial3D uv1_world_triplanar o'rniga) + fasl/qor/namlik.
+## leafy 1 = o'simlik (kuz/qishda rangi o'zgaradi), 0 = tosh/asfalt. det = ko'paytiriladigan ikkinchi tekstura.
+func _season_tri(tex: Texture2D, scale: float, mul: Color, rough: float, leafy: float, det: Texture2D = null) -> ShaderMaterial:
+	if _tri_sh == null:
+		_tri_sh = Shader.new()
+		_tri_sh.code = SeasonGLSL.inject("""
+shader_type spatial;
+uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D det : source_color, hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform float scale = 1.0;
+uniform vec3 mul = vec3(1.0);
+uniform float rough = 1.0;
+uniform float leaf_k = 0.0;
+varying vec3 wp;
+varying vec3 wnv;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wnv = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz; }
+vec3 tri(sampler2D t, vec3 an) {
+	return (texture(t, wp.zy * scale).rgb * an.x + texture(t, wp.xz * scale).rgb * an.y + texture(t, wp.xy * scale).rgb * an.z) / (an.x + an.y + an.z);
+}
+void fragment() {
+	vec3 n = normalize(wnv);
+	vec3 an = abs(n);
+	vec3 c = tri(tex, an) * tri(det, an) * mul;
+	c = season_tint(c, leaf_k);
+	float sn = snow_amt(n.y, wp.xz);
+	ALBEDO = mix(c * (1.0 - 0.35 * wetness), SNOW_COL, sn);
+	ROUGHNESS = mix(mix(rough, 0.4, wetness * (1.0 - leaf_k)), 0.65, sn);
+}
+""")
+	var m := ShaderMaterial.new()
+	m.shader = _tri_sh
+	m.set_shader_parameter("tex", tex)
+	if det:
+		m.set_shader_parameter("det", det)
+	m.set_shader_parameter("scale", scale)
+	m.set_shader_parameter("mul", Vector3(mul.r, mul.g, mul.b))
+	m.set_shader_parameter("rough", rough)
+	m.set_shader_parameter("leaf_k", leafy)
+	return m
 
 
 func _road_shader() -> Shader:
@@ -1191,10 +1230,22 @@ void fragment() {
 	// yoritiladi, shuning uchun z-fighting oq chiziqli bant bo'lib ko'rinmaydi (tangent mesh ga bog'liq emas)
 	vec2 nt = texture(nrm, wp.xz * 0.25).rg * 2.0 - 1.0;
 	float ns = 0.35 * (1.0 - wet * 0.7) * (1.0 - water);
+	// qor: qatnov qismida g'ildirak izlari qorasiz (nam, qoramtir), chekka va hovli yo'llari oq;
+	// trotuar/hovlida ko'proq qoladi
+	float sv = snow_amt(1.0, wp.xz);
+	float ln = fract(UV.x) + (vn(vec2(UV.y * 0.05, floor(UV.x) * 7.1)) - 0.5) * 0.14;   // izlar to'g'ri chiziq emas
+	float trk = n > 0.5 ? 1.0 - smoothstep(0.05, 0.16, min(abs(ln - 0.27), abs(ln - 0.73))) : 0.0;
+	float snr = sv * (n > 0.5 && !(cls > 0.5 && cls < 1.5) ? mix(0.7, 0.08, trk) * smoothstep(0.0, 0.8, snow_cover) : 0.85);
+	ALBEDO *= 1.0 - 0.3 * snow_cover * (1.0 - snr);
+	ALBEDO = mix(ALBEDO, mix(vec3(0.6, 0.61, 0.63), SNOW_COL, sv), snr);
+	ROUGHNESS = mix(mix(ROUGHNESS, 0.25, snow_cover * trk), 0.6, snr);
+	EMISSION *= 1.0 - snr;
+	ns *= 1.0 - snr;
 	vec3 wn = normalize(vec3(nt.x * ns, 1.0, nt.y * ns));
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 }
 """
+	sh.code = SeasonGLSL.inject(sh.code)
 	return sh
 
 
@@ -1332,12 +1383,13 @@ void fragment() {
 	vec3 dust = mix(c0, c1, n2);
 	// bordyur tagida 15 sm qoramtir tuproq (soya, nam, axlat)
 	dust *= mix(0.72, 1.0, smoothstep(0.03, 0.2, d)) * (0.88 + 0.24 * n3);
-	ALBEDO = dust;
+	ALBEDO = mix(dust * (1.0 - 0.3 * wetness), SNOW_COL, snow_amt(1.0, wp.xz));
 	ALPHA = clamp(a, 0.0, 1.0) * amax;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.2;
 }
 """
+	sh.code = SeasonGLSL.inject(sh.code)
 	var mt := ShaderMaterial.new()
 	mt.shader = sh
 	var nt := NoiseTexture2D.new()
@@ -1547,12 +1599,16 @@ void fragment() {
 		NORMAL = normalize((VIEW_MATRIX * vec4(bn, 0.0)).xyz);
 		c *= 1.0 + ((ha - 0.5) * 0.1 + (hb - 0.5) * 0.06) * ba;
 	}
+	// fasl, qor, namlik (weather.gd global uniformlari)
+	c = season_tint(c, 1.0);
+	float sn = snow_amt(normalize(wn).y, wp.xz);
+	c = mix(c * (1.0 - 0.35 * wetness), SNOW_COL, sn);
 	ALBEDO = c;
 	vec3 n = mix(mix(texture(g_nrm, u1).rgb, texture(g_nrm, u2).rgb, 0.5), mix(texture(d_nrm, u1).rgb, texture(d_nrm, u2).rgb, 0.5), max(wd, wt));
 	NORMAL_MAP = n;
 	// normal ham uzoqda so'nadi: tepadan ko'rinadigan uchburchak naqsh shu edi
 	NORMAL_MAP_DEPTH = 1.2 * k;
-	ROUGHNESS = 0.97 + rough_add;
+	ROUGHNESS = mix(mix(0.97 + rough_add, 0.45, wetness), 0.7, sn);
 #ifdef FRINGE
 	// maydon cheti: to'g'ri chiziq o'rniga zig-zag chegara; ~7 m li dog'larda chet 0.25..fw-0.85 m tashqariga chiqadi.
 	// lenta tashqi qirrasigacha yetmaydi (u to'g'ri chiziq bo'lardi)
@@ -1563,6 +1619,7 @@ void fragment() {
 #endif
 }
 """
+		_ground_shader_res.code = SeasonGLSL.inject(_ground_shader_res.code)
 	var mt := ShaderMaterial.new()
 	mt.shader = _ground_shader_res
 	mt.set_shader_parameter("g_alb", load(TEX + "ground_grass/ground_grass_albedo.png"))
@@ -2480,10 +2537,12 @@ void fragment() {
 	// uchgan joylar: mayda qoramtir dog'lar (shag'al ko'rinib qolgan)
 	float chip = smoothstep(0.78, 0.84, texture(noise, q / 0.35 + vec2(0.13, 0.9)).r);
 	c = mix(c, vec3(0.33, 0.31, 0.28), chip * 0.7);
-	ALBEDO = c;
-	ROUGHNESS = 0.92;
+	float sn = snow_amt((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, wp.xz);
+	ALBEDO = mix(c * (1.0 - 0.35 * wetness), SNOW_COL, sn);
+	ROUGHNESS = mix(mix(0.92, 0.5, wetness), 0.65, sn);
 }
 """
+	cs.code = SeasonGLSL.inject(cs.code)
 	canal_cope_mat = ShaderMaterial.new()
 	canal_cope_mat.shader = cs
 	canal_cope_mat.set_shader_parameter("noise", nt)
@@ -4405,9 +4464,11 @@ func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 				var mm := MultiMesh.new()
 				mm.transform_format = MultiMesh.TRANSFORM_3D
 				mm.use_custom_data = true
+				mm.use_colors = true     # GL compat: rangsiz MultiMesh da COLOR = 0 bo'lardi (barg AO va fasl tasodifi yo'qolardi)
 				mm.mesh = TreeKit.mesh(sp, variant, lod)
 				mm.instance_count = ids.size()
 				for j in ids.size():
+					mm.set_instance_color(j, Color.WHITE)
 					mm.set_instance_transform(j, _th(g[0][ids[j]]))
 					mm.set_instance_custom_data(j, g[1][ids[j]])
 				var mi := MultiMeshInstance3D.new()

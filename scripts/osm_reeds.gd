@@ -90,7 +90,7 @@ static func build(parent: Node3D, tfs: Array) -> void:
 	var mesh := reed_mesh()
 	var m := ShaderMaterial.new()
 	m.shader = Shader.new()
-	m.shader.code = SHADER
+	m.shader.code = SeasonGLSL.inject(SHADER)
 	# 128 m li kataklarga bo'linadi: visibility_range AABB markazidan o'lchanadi, bitta katta MultiMesh hech ko'rinmasdi
 	var cells := {}
 	for tf in tfs:
@@ -120,6 +120,7 @@ static func build(parent: Node3D, tfs: Array) -> void:
 		parent.add_child(mi)
 
 
+const SeasonGLSL = preload("res://scripts/season_glsl.gd")
 const SHADER := """
 shader_type spatial;
 render_mode cull_disabled;
@@ -145,6 +146,7 @@ void fragment() {
 	c = mix(c, vec3(0.3, 0.18, 0.09), head);
 	// pastki 15 sm: loy yuqi
 	c = mix(vec3(0.2, 0.17, 0.11), c, smoothstep(0.0, 0.12, hv) * (1.0 - head) + head);
+	c = season_tint(c, 1.0 - head) * (1.0 - 0.25 * wetness);
 	ALBEDO = c;
 	BACKLIGHT = c * 0.35 * (1.0 - head);
 	ROUGHNESS = 0.75;
