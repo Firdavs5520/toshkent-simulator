@@ -453,6 +453,12 @@ func _wait_train(di: int) -> void:
 		if xi >= 0 and xi != here:
 			dest = xi
 			_final = di
+		elif xi == here:
+			# o'tish shu bekatning o'zida: avval yo'lak orqali boshqa liniya platformasiga
+			_final = di
+			main.hud.overhear("Navbatchi", "%s liniyasiga o'tish yo'lagi o'ng tomonda, to'lov olinmaydi." % name_of(di), 3.5)
+			_transfer()
+			return
 	stage = "waiting"
 	_t = 0.5 if I.instant else 7.0
 	main.hud.overhear("Diktor", "Hurmatli yo'lovchilar, poyezd yaqinlashmoqda. Sariq chiziqdan o'tmang!", 4.0)
