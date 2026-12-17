@@ -72,6 +72,8 @@ func setup(m) -> void:
 	noise.color_ramp = grad
 	pav.albedo_texture = noise
 	floor_mi.material_override = pav
+	if main.city.has_method("_season_tri"):   # yomg'irda ho'l, qishda qor (xarita fasl shaderi)
+		floor_mi.material_override = main.city._season_tri(noise, 0.6, Color.WHITE, 0.95, 0.0)
 	floor_mi.position = C + Vector3(0, 0.03, 0)
 	add_child(floor_mi)
 	var stall := 0

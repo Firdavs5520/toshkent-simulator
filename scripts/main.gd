@@ -785,11 +785,14 @@ func clear_area(p: Vector2, r: float) -> void:
 		return
 	# bino markazi emas, uning chetlari ham hisobga olinadi (katta binolar ham olinadi)
 	var blds: Array = city.doc["buildings"]
+	var n0: int = city._hidden_b.size()
 	for i in blds.size():
 		var o: Array = blds[i][6]
 		var half := maxf(float(o[3]), float(o[4])) * 0.5
 		if Vector2(o[0], o[1]).distance_to(p) < r + half * 0.8:
 			city._hidden_b[i] = true
+	if city._hidden_b.size() > n0 and city.has_method("refresh_far") and not city.far_tiles.is_empty():
+		city.refresh_far()
 	# daraxt va to'xtab turgan mashinalar ham bu doirada qo'yilmaydi
 	if "_tree_clear" in city:
 		city._tree_clear.append([p, r])

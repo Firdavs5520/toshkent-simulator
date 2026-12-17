@@ -681,6 +681,11 @@ void fragment() {
 	far_mat.emission_texture = far_mat.albedo_texture
 	far_mat.emission = Color(1.0, 0.85, 0.55)
 	far_mat.emission_energy_multiplier = 0.0
+	# yaqinda batafsil bino bor: kit uylari OSM balandligidan past bo'lsa siluet qutisining derazali tomi
+	# ustidan chiqib qolardi -> quti faqat yaqin bo'laklar tugaydigan masofadan boshlab ko'rinadi (piksel bo'yicha)
+	far_mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+	far_mat.distance_fade_min_distance = FAR_NEAR - 60.0
+	far_mat.distance_fade_max_distance = FAR_NEAR
 	window_mats.append(far_mat)
 	far_road_mat = StandardMaterial3D.new()
 	far_road_mat.vertex_color_use_as_albedo = true
@@ -2575,6 +2580,16 @@ func _add_mesh(parent: Node, am: ArrayMesh, mt: Material, shadows := true, vis_e
 ## Doim ko'rinadi; yaqin bo'lak yuklanganda uning batafsil binolari biroz kattaroq bo'lgani uchun
 ## silueti ichida qoladi (devorlar 0.4 m ichkariga, tom 0.4 m pastga), z-fighting bo'lmaydi.
 const FAR_CELL := 1024.0
+const FAR_NEAR := LOAD_R - 140.0   # siluet qutilari faqat yaqin bo'laklar tugaydigan joydan boshlab
+## main.clear_area binoni keyin yashirsa: uzoq siluet qayta quriladi (aks holda yaqin bino o'rnida
+## derazali "sharpa" quti qolardi, tomi ham deraza teksturali, qorsiz)
+func refresh_far() -> void:
+	for k in far_tiles:
+		(far_tiles[k] as Node).queue_free()
+	far_tiles.clear()
+	_far_lod()
+
+
 func _far_lod() -> void:
 	var per := {}
 	var blds: Array = doc["buildings"]
