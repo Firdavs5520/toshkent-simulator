@@ -1988,6 +1988,9 @@ func _water_global() -> void:
 		var k: String = l["k"]
 		var w := float(l["w"])
 		if k == "water" and _is_canal(l):
+			if l.has("_merged"):
+				continue
+			line = l.get("_chain", line)
 			var ka := Vector2i(roundi(line[0].x / 3.0), roundi(line[0].y / 3.0))
 			var kb := Vector2i(roundi(line[line.size() - 1].x / 3.0), roundi(line[line.size() - 1].y / 3.0))
 			_canal_trench(line, w, cwater, cbank, ccope, cfaces, ends.get(ka, 0) == 1, ends.get(kb, 0) == 1)
@@ -2063,6 +2066,78 @@ var canal_water_mat: ShaderMaterial
 var canal_bank_mat: ShaderMaterial
 
 
+## Bir kanalning ketma-ket OSM bo'laklarini (bir xil en, uchida faqat ikkalasi tutashgan) bitta chiziqqa
+## ulaydi: alohida chizilganda burchakli tutashuvda tekis uchlar orasida pona qolardi (yer va suvda tirqish,
+## Sag'bon ko'prigi yonida). Birinchi bo'lakda l["_chain"], qolganlarida l["_merged"].
+func _chain_canals() -> void:
+	var ls: Array = []
+	var at := {}   # uch kaliti -> [[line indeksi, 0 bosh / 1 oxir], ...]
+	for l in doc["lines"]:
+		if l["k"] != "water" or float(l["w"]) <= 3.0:
+			continue
+		var ln := P(l["pts"])
+		if ln.size() < 2:
+			continue
+		var i := ls.size()
+		ls.append([l, ln])
+		for s in 2:
+			var q: Vector2 = ln[0] if s == 0 else ln[ln.size() - 1]
+			var key := Vector2i((q * 2.0).round())
+			if not at.has(key):
+				at[key] = []
+			at[key].append([i, s])
+	# i chizig'ining s uchidagi yagona qo'shnisi (bir xil en), yo'q bo'lsa []
+	var nb := func(i: int, s: int) -> Array:
+		var ln: PackedVector2Array = ls[i][1]
+		var q: Vector2 = ln[0] if s == 0 else ln[ln.size() - 1]
+		var lst: Array = at[Vector2i((q * 2.0).round())]
+		if lst.size() != 2:
+			return []
+		var o: Array = lst[0] if lst[1][0] == i else lst[1]
+		if o[0] == i or float(ls[o[0]][0]["w"]) != float(ls[i][0]["w"]):
+			return []
+		return o
+	var used := {}
+	for i in ls.size():
+		if used.has(i):
+			continue
+		# zanjir boshini topish: bosh uchidan orqaga yuramiz
+		var cur := i
+		var cs := 0
+		var seen := {i: true}
+		while true:
+			var o: Array = nb.call(cur, cs)
+			if o.is_empty() or seen.has(o[0]):
+				break
+			cur = o[0]
+			cs = 1 - int(o[1])
+			seen[cur] = true
+		# cur ning cs uchidan boshlab oldinga yig'amiz
+		var chain := PackedVector2Array()
+		var members: Array = []
+		var s0 := cs
+		while true:
+			used[cur] = true
+			members.append(cur)
+			var ln: PackedVector2Array = ls[cur][1]
+			if s0 == 1:
+				ln = ln.duplicate()
+				ln.reverse()
+			if chain.is_empty():
+				chain = ln
+			else:
+				chain.append_array(ln.slice(1))
+			var o: Array = nb.call(cur, 1 - s0)
+			if o.is_empty() or used.has(o[0]):
+				break
+			cur = o[0]
+			s0 = int(o[1])
+		if members.size() > 1:
+			ls[members[0]][0]["_chain"] = chain
+			for m in members.slice(1):
+				ls[m][0]["_merged"] = true
+
+
 func _is_canal(l: Dictionary) -> bool:
 	return shx_only and l["k"] == "water" and float(l["w"]) > 3.0 and l.has("_canal")
 
@@ -2083,11 +2158,12 @@ func _canal_corridors() -> Array:
 	_canal_done = true
 	if not shx_only:
 		return _canal_corr
+	_chain_canals()
 	var lim := SHX.grow(700.0)
 	for l in doc["lines"]:
 		if l["k"] != "water" or float(l["w"]) <= 3.0:
 			continue
-		var line := P(l["pts"])
+		var line: PackedVector2Array = l.get("_chain", P(l["pts"]))
 		if line.size() < 2:
 			continue
 		var bb := Rect2(line[0], Vector2.ZERO)
@@ -2096,6 +2172,8 @@ func _canal_corridors() -> Array:
 		if not bb.intersects(lim):
 			continue
 		l["_canal"] = true
+		if l.has("_merged"):
+			continue   # zanjir boshi butun chiziqni kesadi
 		var half := float(l["w"]) * 0.5 + 0.45     # tepasidagi beton bordyur ham kesiladi
 		for poly in Geometry2D.offset_polyline(line, half, Geometry2D.JOIN_MITER, Geometry2D.END_BUTT):
 			_canal_corr.append([poly, bb.grow(half + 1.0)])
