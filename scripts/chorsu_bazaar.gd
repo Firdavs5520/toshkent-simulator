@@ -102,16 +102,7 @@ func setup(m) -> void:
 		elif _rng.randf() < 0.5:
 			Humanoid.prop(n, "bag", true)
 		people.append({"node": n, "anims": [an, "O_Savdo", "O_Yoq"], "lines": BUYER_LINES, "who": "Xaridor", "bubble": null, "t": _rng.randf_range(2, 8), "said": 0.0})
-	# kirishdagi katta yozuv
-	var gate := Label3D.new()
-	gate.text = "CHORSU BOZORI"
-	gate.font_size = 160
-	gate.pixel_size = 0.03
-	gate.modulate = Color(1.0, 0.82, 0.3)
-	gate.outline_size = 18
-	gate.outline_modulate = Color(0.1, 0.25, 0.4)
-	gate.position = C + Vector3(0, 16.5, 34.0)
-	add_child(gate)
+	# real Chorsu has no floating sign over the entrance (photo check 12-17): label removed
 	_make_porter()
 
 ## Shahar detali 58: aravakash: bozor yo'lagida temir arava itarib yuradi, odam yaqin
