@@ -813,6 +813,8 @@ def build_kokaldosh():
 
     def loggia_tiers(part, xa, xb, centres, depth=2.0, rails=True):
         """Two tiers of big arched bays between xa..xb at the given centres (local x), front at z = 0."""
+        if DEEP:
+            depth += 0.3
         bw = 4.2
         low = [(cx, bw, y0 + 0.4, y0 + 3.6, 1.7) for cx in centres]
         up = [(cx, bw, y0 + 6.4, y0 + 9.0, 1.6) for cx in centres]
@@ -837,7 +839,7 @@ def build_kokaldosh():
             for sx in (-1, 1):
                 x = cx + sx * 2.85
                 if xa + 0.3 < x < xb - 0.3:
-                    part.box(x - 0.35, y0, -0.05, x + 0.35, H - 1.3, 0.3, "brick", WHITE, skip=("back",))
+                    part.box(x - 0.35, y0, -0.05, x + 0.35, H - 1.3, 0.4 if DEEP else 0.3, "brick", WHITE, skip=("back",))
 
     # outer walls
     sides = [((-BX, BZ), (BX, BZ)), ((BX, BZ), (BX, -BZ)), ((BX, -BZ), (-BX, -BZ)), ((-BX, -BZ), (-BX, BZ))]
@@ -2544,17 +2546,19 @@ def ts_bays(W, y0, H, n, seed):
     ow = min(3.8, bw * 0.56)
     ys0 = y0 + 3.5
     ar = [(-W / 2 + bw * (i + 0.5), ow, y0 + 0.2, ys0, (H - 2.75) - ys0) for i in range(n)]   # tall: apex under the tile panel
-    arch_wall(part, -W / 2, W / 2, y0, H - 0.6, 0.0, ar, "brick", WHITE, 0.45, GLASS_HALL, False)
+    TD = deepen(1.0) if DEEP else 0.45     # Juma: glass ~1 m back, the doors/tracery sit on the glass
+    pf = 0.4 if DEEP else 0.18             # recessed frame edges stand this far proud
+    arch_wall(part, -W / 2, W / 2, y0, H - 0.6, 0.0, ar, "brick", WHITE, 0.45 if not DEEP else 1.0, GLASS_HALL, False)
     for (cx, w, yb, ys, ah) in ar:
         fw = min(bw - 0.9, w + 1.6)
         # recessed frame edges (pilasters) and the grille panel
         for sx in (-1, 1):
             xa, xb = sorted((cx + sx * fw / 2, cx + sx * (fw / 2 + 0.35)))
-            part.box(xa, y0, 0.0, xb, ys + ah + 0.9, 0.18, "brick", WHITE, skip=("back",))
-        part.box(cx - fw / 2 - 0.35, ys + ah + 0.9, 0.0, cx + fw / 2 + 0.35, ys + ah + 1.15, 0.18, "brick", WHITE, skip=("back",))
+            part.box(xa, y0, 0.0, xb, ys + ah + 0.9, pf, "brick", WHITE, skip=("back",))
+        part.box(cx - fw / 2 - 0.35, ys + ah + 0.9, 0.0, cx + fw / 2 + 0.35, ys + ah + 1.15, pf, "brick", WHITE, skip=("back",))
         girih_panel(part, cx - fw / 2 + 0.2, H - 2.3, cx + fw / 2 - 0.2, H - 1.05, 0.03, srgb(58, 98, 170), srgb(206, 222, 236), 0.34)
         # wooden doors (two leaves with glass) and tracery
-        gz = -0.3
+        gz = -TD + 0.12 if DEEP else -0.3
         part.box(cx - w / 2, yb, gz, cx + w / 2, yb + 0.12, gz + 0.1, "paint_white", TS_WOOD)
         for xx in (cx - w / 2, cx - w / 4 - 0.05, cx - 0.09, cx + w / 4 - 0.05, cx + w / 2 - 0.18):
             part.box(xx, yb, gz, xx + (0.18 if abs(xx - cx) > w / 2 - 0.2 or abs(xx - cx + 0.09) < 0.01 else 0.1), ys, gz + 0.1, "paint_white", TS_WOOD)
@@ -2576,7 +2580,7 @@ def ts_bays(W, y0, H, n, seed):
             q4 = [(cx - nx_, ys - ny_, gz + 0.11), (cx + nx_, ys + ny_, gz + 0.11), (px + nx_, py + ny_, gz + 0.11), (px - nx_, py - ny_, gz + 0.11)]
             part.poly(q4 if dx < 0 else q4[::-1], "paint_white", TS_WOOD)
     part.quad((-W / 2, y0, 0.01), (W / 2, y0, 0.01), (W / 2, y0 + 0.35, 0.01), (-W / 2, y0 + 0.35, 0.01), "brick", srgb(200, 186, 164))
-    part.box(-W / 2 - 0.15, H - 0.6, -0.2, W / 2 + 0.15, H, 0.3, "brick", WHITE, skip=("back",))
+    part.box(-W / 2 - 0.15, H - 0.6, -0.2, W / 2 + 0.15, H, 0.7 if DEEP else 0.3, "brick", WHITE, skip=("back",))
     return part
 
 
