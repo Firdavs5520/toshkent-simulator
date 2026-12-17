@@ -21,6 +21,7 @@ import kit  # noqa: E402  (Mod, REGION, glass kinds, palette)
 from kit import Mod, REGION, srgb  # noqa: E402
 
 GLASS_HALL = 0.65     # big lit hall behind lattice (mosques, theatre)
+GLASS_CW = 0.85       # curtain wall: tinted glass, open lit floor behind (malls, offices)
 
 WHITE = (1.0, 1.0, 1.0, 0)
 MARBLE = (1.0, 1.0, 1.0, 0)
@@ -38,6 +39,20 @@ class L(Mod):
         super().__init__(name)
         self.smooth = set()
         self.col = []        # collision boxes in local space: (x0, y0, z0, x1, y1, z1)
+
+    def poly(self, pts, mat, col=(1, 1, 1, 1), uvs=None):
+        """Glass colour carries the pane size in 4 m units (rg) and vertex colours are clamped to 1 on import,
+        so a glass quad over 4 m is split into pieces under 3.6 m (else the room behind it shrinks into stripes)."""
+        if mat != "glass" or uvs is None or len(pts) != 4 or (col[0] <= 0.9 and col[1] <= 0.9):
+            return super().poly(pts, mat, col, uvs)
+        nu, nv = max(1, math.ceil(col[0] / 0.9)), max(1, math.ceil(col[1] / 0.9))
+        def at(u, v):    # bilinear over the quad by its own uv corners (uvs are the 0/1 corners)
+            w = [(1 - abs(uu - u)) * (1 - abs(vv - v)) for uu, vv in uvs]
+            return tuple(sum(w[k] * pts[k][i] for k in range(4)) for i in range(3))
+        for i in range(nu):
+            for j in range(nv):
+                q = [at((i + uu) / nu, (j + vv) / nv) for uu, vv in uvs]
+                super().poly(q, mat, (col[0] / nu, col[1] / nv, (col[2] + i * 0.137 + j * 0.31) % 1.0, col[3]), uvs)
 
     def spoly(self, pts, mat, col=(1, 1, 1, 0)):
         self.smooth.add(len(self.f))
@@ -228,7 +243,7 @@ def to_bpy_tiled(m, mats):
                     uu, vv = p[0], p[1]
                 uvl.data[li].uv = (uu / 4.0, vv / 4.0)
                 uv2.data[li].uv = (reg + 0.5, 0.0)
-            col.data[li].color = kit.ao_col(m, pi, k, c)
+            col.data[li].color = c if mat == "glass" else kit.ao_col(m, pi, k, c)   # glass colour = size/seed/kind data, never darkened
     me.validate()
     if m.smooth:
         # each face has its own vertices; weld the ones of smooth faces so domes, columns and the
@@ -2255,28 +2270,45 @@ def build_juma():
 
 # stroke font on a 4 x 6 grid: letters as line segments (x0, y0, x1, y1)
 STROKE = {
-    "S": [(4, 6, 0, 6), (0, 6, 0, 3), (0, 3, 4, 3), (4, 3, 4, 0), (4, 0, 0, 0)],
-    "O": [(0, 0, 4, 0), (4, 0, 4, 6), (4, 6, 0, 6), (0, 6, 0, 0)],
+    "A": [(0, 0, 0, 4), (0, 4, 2, 6), (2, 6, 4, 4), (4, 4, 4, 0), (0, 3, 4, 3)],
+    "B": [(0, 0, 0, 6), (0, 6, 3, 6), (3, 6, 4, 5), (4, 5, 3, 3), (0, 3, 3, 3), (3, 3, 4, 2), (4, 2, 4, 1), (4, 1, 3, 0), (3, 0, 0, 0)],
+    "D": [(0, 0, 0, 6), (0, 6, 2.5, 6), (2.5, 6, 4, 4.5), (4, 4.5, 4, 1.5), (4, 1.5, 2.5, 0), (2.5, 0, 0, 0)],
+    "E": [(4, 6, 0, 6), (0, 6, 0, 0), (0, 0, 4, 0), (0, 3, 3, 3)],
+    "G": [(4, 6, 0, 6), (0, 6, 0, 0), (0, 0, 4, 0), (4, 0, 4, 3), (4, 3, 2, 3)],
     "H": [(0, 0, 0, 6), (4, 0, 4, 6), (0, 3, 4, 3)],
     "I": [(1, 0, 1, 6)],
-    "L": [(0, 6, 0, 0), (0, 0, 4, 0)],
+    "J": [(4, 6, 4, 0), (4, 0, 0, 0), (0, 0, 0, 2)],
     "K": [(0, 0, 0, 6), (0, 3, 4, 6), (0, 3, 4, 0)],
+    "L": [(0, 6, 0, 0), (0, 0, 4, 0)],
+    "M": [(0, 0, 0, 6), (0, 6, 2, 3), (2, 3, 4, 6), (4, 6, 4, 0)],
     "N": [(0, 0, 0, 6), (0, 6, 4, 0), (4, 0, 4, 6)],
+    "O": [(0, 0, 4, 0), (4, 0, 4, 6), (4, 6, 0, 6), (0, 6, 0, 0)],
+    "Q": [(0, 0, 4, 0), (4, 0, 4, 6), (4, 6, 0, 6), (0, 6, 0, 0), (2.5, 1.5, 4.6, -0.6)],
+    "R": [(0, 0, 0, 6), (0, 6, 4, 6), (4, 6, 4, 3), (4, 3, 0, 3), (1.5, 3, 4, 0)],
+    "S": [(4, 6, 0, 6), (0, 6, 0, 3), (0, 3, 4, 3), (4, 3, 4, 0), (4, 0, 0, 0)],
+    "T": [(0, 6, 4, 6), (2, 6, 2, 0)],
+    "U": [(0, 6, 0, 0), (0, 0, 4, 0), (4, 0, 4, 6)],
+    "V": [(0, 6, 2, 0), (2, 0, 4, 6)],
+    "X": [(0, 0, 4, 6), (0, 6, 4, 0)],
+    "Y": [(0, 6, 2, 3), (4, 6, 2, 3), (2, 3, 2, 0)],
+    "Z": [(0, 6, 4, 6), (4, 6, 0, 0), (0, 0, 4, 0)],
+    " ": [],
 }
+LW = {"I": 2.0, " ": 2.0}
 
 
-def sign_text(m, text, x0, y0, z, hgt, col=srgb(255, 246, 228), back=srgb(34, 38, 44)):
-    """Channel letters (white acrylic) on a dark backing bar, face at +z."""
+def sign_text(m, text, x0, y0, z, hgt, col=srgb(255, 246, 228), back=srgb(34, 38, 44), center=False):
+    """Channel letters (acrylic) at +z, optionally on a dark backing bar (back=None: none). Returns the width."""
     u = hgt / 6.0
     t = u * 0.9
-    adv = 0.0
-    for ch in text:
-        w = 2.0 if ch == "I" else 4.0
-        adv += (w + 1.6) * u
-    m.box(x0 - u * 1.2, y0 - u * 1.2, z - 0.25, x0 + adv + u * 0.2, y0 + hgt + u * 1.2, z, "door_steel", back, skip=("back",))
+    adv = sum((LW.get(ch, 4.0) + 1.6) * u for ch in text) - 1.6 * u
+    if center:
+        x0 -= adv / 2
+    if back is not None:
+        m.box(x0 - u * 1.2, y0 - u * 1.2, z - 0.25, x0 + adv + u * 1.2, y0 + hgt + u * 1.2, z, "door_steel", back, skip=("back",))
     x = x0
     for ch in text:
-        w = 2.0 if ch == "I" else 4.0
+        w = LW.get(ch, 4.0)
         for (a, b, c, d) in STROKE[ch]:
             pa, pb = (x + a * u, y0 + b * u), (x + c * u, y0 + d * u)
             dx, dy = pb[0] - pa[0], pb[1] - pa[1]
@@ -2291,6 +2323,7 @@ def sign_text(m, text, x0, y0, z, hgt, col=srgb(255, 246, 228), back=srgb(34, 38
                 m.quad((ax_, ay_, z + 0.22), (ax_, ay_, z), (bx_, by_, z), (bx_, by_, z + 0.22), "plastic_white", col)
             m.poly([(qx, qy, z + 0.22) for qx, qy in q], "plastic_white", col)
         x += (w + 1.6) * u
+    return adv
 
 
 def clad_wall(m, A, B, y0, y1, seed, win=True):
@@ -2324,88 +2357,169 @@ def clad_wall(m, A, B, y0, y1, seed, win=True):
 
 
 def build_sohil():
-    """Big shopping and entertainment centre at Sebzor x Nurafshon (2020): 4 floors, light composite cladding,
-    a full-height glass rotunda at the junction end with the name on top, glass entrance atrium facing
-    Nurafshon, cinema box on the roof, parking forecourt. Own name "SOHIL", no real brand or logo.
-    Footprint = OSM building (ТРЦ, tashkent.city 15013) in local coords; +Z = front (Nurafshon)."""
+    """Big shopping and entertainment centre at Sebzor x Nurafshon (2020): 4 floors, light composite cladding
+    with vertical fins, a full-height glass rotunda at the junction end with the name on its crown, a glass
+    entrance atrium facing Nurafshon, shop units with their own signs, cinema box on the roof, a planted walk.
+    Own name "SOHIL", invented shop names, no real brand or logo.
+    Footprint = OSM building (tashkent.city 15013) in local coords; +Z = front (Nurafshon)."""
     m = L("sohil")
     FP = [(-69.0, 34.3), (-69.0, -34.3), (26.3, -34.3), (53.4, -30.6), (65.1, -12.3), (67.6, -7.5), (69.1, -1.8), (68.9, 4.3), (63.4, 30.5), (62.0, 31.5)]
-    y0, H = 0.3, 18.3
-    m.prism([(x * 1.01, z * 1.02) for x, z in FP], 0.0, y0, "limestone", srgb(196, 192, 186))
-    # straight walls: back, west end, front (cladding); the curved east end = glass rotunda
-    clad_wall(m, (-69.0, -34.3), (-69.0, 34.3), y0, H, 0.1)
+    y0, GF, H = 0.3, 6.0, 19.0           # plinth top, ground floor top, roof
+    FZ = 34.3
+    AX0, AX1 = -14.0, 14.0               # entrance atrium (centred: the approach path comes in at x = 0)
+    DARK = srgb(56, 60, 66)
+    GOLD = srgb(214, 172, 96)
+    m.prism([(x * 1.01, z * 1.02) for x, z in FP], 0.0, y0, "marble", srgb(168, 170, 172))
+
+    def plinth(A, B):
+        part = L("tmp")
+        w = math.dist(A, B)
+        part.box(-w / 2, y0, 0.0, w / 2, y0 + 0.9, 0.12, "marble", srgb(92, 90, 88), skip=("back",))
+        place(m, part, A, B)
+
+    def fins(A, B, ya, yb, step=1.5, dep=0.55):
+        """Vertical aluminium fins over the cladding (shadow rhythm), three tones."""
+        part = L("tmp")
+        w = math.dist(A, B)
+        n = int(w / step)
+        for i in range(n + 1):
+            x = -w / 2 + i * w / n
+            c = (srgb(236, 238, 240), srgb(214, 218, 222), srgb(196, 200, 206))[(i * 5) % 3]
+            d = dep * (1.0 if i % 4 else 1.6)
+            part.box(x - 0.09, ya, 0.0, x + 0.09, yb, d, "aluminium", c, skip=("back",))
+        place(m, part, A, B)
+
+    # west end and back: cladding (west end with window slots), dark granite plinth
+    clad_wall(m, (-69.0, -34.3), (-69.0, 34.3), y0, H, 0.1, win=False)
+    for za, zb in ((17.0, 32.5), (-21.0, -15.0)):   # tall glazed bays: corner food court and a stair core
+        gp = L("tmp")
+        w = zb - za
+        gp.poly([(-w / 2, y0 + 0.9, 0.08), (w / 2, y0 + 0.9, 0.08), (w / 2, H - 0.4, 0.08), (-w / 2, H - 0.4, 0.08)], "glass",
+                (w / 4.0, (H - 1.3 - y0) / 4.0, 0.3 + za * 0.01, GLASS_CW), uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
+        for yy in (GF, GF + 4.33, GF + 8.66):
+            gp.box(-w / 2, yy - 0.3, 0.08, w / 2, yy + 0.25, 0.3, "aluminium", srgb(214, 218, 222), skip=("back",))
+        for xx in (-w / 2, w / 2):
+            gp.box(xx - 0.25, y0, 0.0, xx + 0.25, H, 0.45, "paint_white", srgb(240, 240, 238), skip=("back",))
+        place(m, gp, (-69.0, za), (-69.0, zb))
     clad_wall(m, (26.3, -34.3), (-69.0, -34.3), y0, H, 0.4, win=False)
+    fins((26.3, -34.3), (-69.0, -34.3), GF, H - 0.6, 3.0, 0.4)
+    plinth((-69.0, -34.3), (-69.0, 34.3))
+    plinth((26.3, -34.3), (-69.0, -34.3))
+    for k in range(4):        # loading bays with roller shutters and a canopy
+        x = -50.0 + k * 9.0
+        m.box(x - 2.0, y0, -34.6, x + 2.0, 4.5, -34.35, "corrugated", srgb(150, 154, 160), skip=("back",))
+    m.box(-56.0, 4.8, -37.5, -19.0, 5.1, -34.3, "paint_white", DARK)
+    # rotunda: smoothed glass curve, spandrels per floor, mullion fins, crown band with the name
     rot = [(26.3, -34.3), (53.4, -30.6), (65.1, -12.3), (67.6, -7.5), (69.1, -1.8), (68.9, 4.3), (63.4, 30.5), (62.0, 31.5)]
-    # smooth the rotunda: resample through the points (Catmull-Rom-like by subdividing)
     sm = []
     for i in range(len(rot) - 1):
-        a, b = rot[i], rot[i + 1]
-        k = max(1, int(math.dist(a, b) / 3.0))
+        a_, b_ = rot[i], rot[i + 1]
+        k = max(1, int(math.dist(a_, b_) / 3.0))
         for j in range(k):
-            sm.append((a[0] + (b[0] - a[0]) * j / k, a[1] + (b[1] - a[1]) * j / k))
+            sm.append((a_[0] + (b_[0] - a_[0]) * j / k, a_[1] + (b_[1] - a_[1]) * j / k))
     sm.append(rot[-1])
     for it in range(3):
         sm = [sm[0]] + [((sm[i - 1][0] + 2 * sm[i][0] + sm[i + 1][0]) / 4, (sm[i - 1][1] + 2 * sm[i][1] + sm[i + 1][1]) / 4) for i in range(1, len(sm) - 1)] + [sm[-1]]
-    for i in range(len(sm) - 1):          # curtain wall per segment (outward to the right of A->B going round CCW seen from +y)
-        a, b = sm[i], sm[i + 1]
-        w = math.dist(a, b)
+    fl = [y0, GF, GF + 4.33, GF + 8.66, H]
+    for i in range(len(sm) - 1):
+        a_, b_ = sm[i], sm[i + 1]
+        w = math.dist(a_, b_)
         part = L("tmp")
         for f in range(4):
-            ya = y0 + f * 4.5
-            part.quad((-w / 2, ya, 0.0), (w / 2, ya, 0.0), (w / 2, ya + 0.7, 0.0), (-w / 2, ya + 0.7, 0.0), "aluminium", srgb(200, 206, 212))
-            part.poly([(-w / 2, ya + 0.7, 0.0), (w / 2, ya + 0.7, 0.0), (w / 2, ya + 4.5, 0.0), (-w / 2, ya + 4.5, 0.0)], "glass",
-                      (w / 4.0, 1.0, (i * 0.137 + f * 0.29) % 1.0, 0.0), uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
-        part.box(-0.06, y0, 0.0, 0.06, H, 0.45, "aluminium", srgb(226, 230, 234), skip=("back",))     # vertical mullion fin
-        place(m, part, b, a)
-    # front: ground floor shop glazing + canopy, upper floors cladding, entrance atrium in the middle
-    AX0, AX1 = -22.0, 2.0
-    FZ = 34.3
+            ya, yb = fl[f], fl[f + 1]
+            sp = 0.25 if f == 0 else 0.8
+            part.quad((-w / 2, ya, 0.0), (w / 2, ya, 0.0), (w / 2, ya + sp, 0.0), (-w / 2, ya + sp, 0.0), "aluminium", srgb(196, 202, 208))
+            part.poly([(-w / 2, ya + sp, -0.05), (w / 2, ya + sp, -0.05), (w / 2, yb, -0.05), (-w / 2, yb, -0.05)], "glass",
+                      (w / 4.0, (yb - ya - sp) / 4.0, (i * 0.137 + f * 0.29) % 1.0, GLASS_CW), uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
+            part.box(-w / 2, ya + sp - 0.08, 0.0, w / 2, ya + sp + 0.04, 0.35, "aluminium", srgb(220, 224, 228), skip=("back",))   # slab edge
+        part.box(-0.07, y0, 0.0, 0.07, H, 0.5, "aluminium", srgb(228, 232, 236), skip=("back",))
+        part.box(-w / 2 - 0.02, H, -0.2, w / 2 + 0.02, H + 2.8, 0.3, "aluminium", srgb(236, 238, 240), skip=("back",))      # crown band
+        place(m, part, b_, a_)
+    m.hpoly(sm + [(26.3, 31.5)], H + 2.8, "aluminium", srgb(206, 210, 214))
+    # name on the crown at the junction nose
+    ni = min(range(len(sm)), key=lambda i: -sm[i][0])
+    A, B = sm[min(len(sm) - 1, ni + 3)], sm[max(0, ni - 3)]
+    part = L("tmp")
+    sign_text(part, "SOHIL", 0.0, H + 0.55, 0.32, 1.8, col=srgb(40, 92, 156), back=None, center=True)
+    place(m, part, A, B)
+    # front: shop units with their own signs below a canopy, fins above, glass ribbon on the top floor
+    SHOPS = [("KIYIM", srgb(160, 40, 48)), ("TEXNO", srgb(30, 70, 140)), ("BOLAJON", srgb(230, 150, 40)), ("OYOQ KIYIM", srgb(40, 40, 44)),
+             ("KITOB", srgb(40, 120, 80)), ("GULDON", srgb(196, 60, 110)), ("SAVDO", srgb(26, 120, 150)), ("UY JIHOZ", srgb(120, 80, 50)),
+             ("MEVA", srgb(70, 140, 40)), ("SOAT", srgb(30, 30, 34)), ("ZARGAR", srgb(150, 110, 40)), ("TELEFON", srgb(40, 60, 120))]
+    si = 0
     for (xa, xb) in ((-69.0, AX0), (AX1, 62.0)):
-        za, zb = (FZ, FZ) if xb < 60 else (FZ, 31.5)
-        part = L("tmp")
+        za, zb = FZ, (FZ if xb < 60 else 31.5)
         w = xb - xa
-        n = int(w / 6.0)
+        n = max(1, int(w / 11.0))
+        part = L("tmp")
         for i in range(n):
-            a, b = -w / 2 + i * w / n, -w / 2 + (i + 1) * w / n
-            part.quad((a, y0, 0.0), (a + 0.25, y0, 0.0), (a + 0.25, 5.2, 0.0), (a, 5.2, 0.0), "aluminium", srgb(70, 74, 80))
-            part.poly([(a + 0.25, y0, -0.1), (b, y0, -0.1), (b, 5.2, -0.1), (a + 0.25, 5.2, -0.1)], "glass", ((b - a) / 4, 1.2, (i * 0.37) % 1.0, kit.GLASS_WIN), uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
-        part.box(-w / 2, 5.2, 0.0, w / 2, 5.6, 2.6, "paint_white", srgb(70, 74, 80))     # canopy
+            a_, b_ = -w / 2 + i * w / n, -w / 2 + (i + 1) * w / n
+            part.box(a_, y0, -0.05, a_ + 0.45, GF, 0.25, "aluminium", DARK, skip=("back",))          # pier between units
+            part.poly([(a_ + 0.45, y0, -0.15), (b_, y0, -0.15), (b_, 4.4, -0.15), (a_ + 0.45, 4.4, -0.15)], "glass",
+                      ((b_ - a_) / 4, 1.0, (i * 0.37 + xa * 0.01) % 1.0, GLASS_CW), uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
+            for k in range(1, 4):   # glazing bars
+                xx = a_ + 0.45 + (b_ - a_ - 0.45) * k / 4
+                part.box(xx - 0.04, y0, -0.15, xx + 0.04, 4.4, -0.05, "aluminium", DARK, skip=("back",))
+            dc = (a_ + b_) / 2       # doors
+            for ex in (dc - 1.1, dc - 0.03, dc + 1.04):      # glass double door: frame bars, head and push bars
+                part.box(ex, y0, -0.12, ex + 0.06, 2.6, -0.04, "aluminium", srgb(70, 74, 80), skip=("back",))
+            part.box(dc - 1.1, 2.54, -0.12, dc + 1.1, 2.62, -0.04, "aluminium", srgb(70, 74, 80), skip=("back",))
+            part.box(dc - 0.9, 1.0, -0.04, dc + 0.9, 1.05, 0.0, "aluminium", srgb(200, 204, 208), skip=("back",))
+            nm, colr = SHOPS[si % len(SHOPS)]
+            si += 1
+            part.box(a_ + 0.45, 4.4, -0.1, b_, GF, 0.1, "paint_white", colr, skip=("back",))
+            sign_text(part, nm, dc, 4.75, 0.1, 0.9, col=srgb(250, 248, 240), back=None, center=True)
+        part.box(-w / 2, GF, 0.0, w / 2, GF + 0.35, 2.6, "paint_white", srgb(236, 236, 234))                     # canopy
+        part.box(-w / 2, GF + 0.35, 0.0, w / 2, GF + 0.5, 0.15, "aluminium", GOLD, skip=("back",))                # gold accent line
         place(m, part, (xa, za), (xb, zb))
-        clad_wall(m, (xa, za + 0.01), (xb, zb + 0.01), 5.6, H - 4.6, 0.7 if xa < 0 else 0.2)
-        part = L("tmp")      # top floor (food court, cinema foyer): continuous glass ribbon under a deep white cornice
+        clad_wall(m, (xa, za + 0.01), (xb, zb + 0.01), GF + 0.5, H - 4.6, 0.7 if xa < 0 else 0.2, win=False)
+        fins((xa, za + 0.02), (xb, zb + 0.02), GF + 0.5, H - 4.6)
+        part = L("tmp")
         part.poly([(-w / 2, H - 4.6, -0.3), (w / 2, H - 4.6, -0.3), (w / 2, H - 0.4, -0.3), (-w / 2, H - 0.4, -0.3)], "glass",
-                  (w / 4.0, 1.0, 0.6 if xa < 0 else 0.2, kit.GLASS_WIN), uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
+                  (w / 4.0, 1.0, 0.6 if xa < 0 else 0.2, GLASS_CW), uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
         for i in range(int(w / 3.0) + 1):
             xx = -w / 2 + i * w / int(w / 3.0)
             part.box(xx - 0.08, H - 4.6, -0.3, xx + 0.08, H - 0.4, 0.0, "aluminium", srgb(210, 214, 218), skip=("back",))
         part.box(-w / 2 - 0.3, H - 0.4, -0.3, w / 2 + 0.3, H + 1.1, 1.6, "paint_white", srgb(244, 244, 242), skip=("back",))
         place(m, part, (xa, za), (xb, zb))
-    # entrance atrium: full-height glass box pushed 4 m out, white frame, sign above
-    m.prism(rect2(AX0, FZ, AX1, FZ + 4.0), 0.0, y0, "limestone", srgb(200, 196, 190))
-    curtain(m, rect2(AX0 + 0.3, FZ - 0.5, AX1 - 0.3, FZ + 3.8), y0, 5.2, 4.9, kind=kit.GLASS_WIN, spandrel=0.35, frame=srgb(236, 238, 240), seed=0.4)
-    curtain(m, rect2(AX0 + 0.3, FZ - 0.5, AX1 - 0.3, FZ + 3.8), 5.2, H + 1.5, 4.6, kind=kit.GLASS_WIN, spandrel=0.35, frame=srgb(236, 238, 240), seed=0.7)
-    m.box(AX0 - 0.4, H + 1.5, FZ - 0.6, AX1 + 0.4, H + 2.4, FZ + 4.2, "paint_white", srgb(240, 240, 238))
-    m.box(AX0 - 3.0, 5.4, FZ + 3.8, AX1 + 3.0, 6.0, FZ + 9.0, "paint_white", srgb(240, 240, 238), skip=())   # entrance canopy
-    for x in (AX0 - 2.4, AX1 + 2.4):
-        m.column(x, FZ + 8.4, y0, 5.4, 0.22, "aluminium", WHITE, seg=8, base=False)
-    sign_text(m, "SOHIL", (AX0 + AX1) / 2 - 7.0, H - 3.6, FZ + 4.25, 2.6)
-    # roof: bitumen, parapet, skylight strip, HVAC units; cinema box at the west end
+    # entrance atrium: glass box 5 m out, white portal surround, dark name band with big letters, canopy, doors
+    AZ = FZ + 5.0
+    m.prism(rect2(AX0 - 2.0, FZ, AX1 + 2.0, AZ + 1.0), 0.0, y0, "marble", srgb(176, 178, 180))
+    curtain(m, rect2(AX0 + 1.2, FZ - 0.5, AX1 - 1.2, AZ - 0.2), y0, H - 3.0, 4.2, kind=GLASS_CW, spandrel=0.25, frame=srgb(232, 234, 236), seed=0.4)
+    for sx in (AX0, AX1 - 1.2):
+        m.box(sx, y0, FZ, sx + 1.2, H + 2.0, AZ + 0.4, "paint_white", srgb(246, 246, 244))
+    m.box(AX0, H - 3.0, FZ, AX1, H + 2.0, AZ + 0.4, "paint_white", DARK)
+    sign_text(m, "SOHIL", 0.0, H - 2.2, AZ + 0.4, 3.4, col=srgb(255, 250, 240), back=None, center=True)
+    m.box(AX0 - 0.2, H + 2.0, FZ, AX1 + 0.2, H + 2.4, AZ + 0.6, "paint_white", srgb(246, 246, 244))
+    m.box(AX0 - 4.0, 5.2, AZ - 0.2, AX1 + 4.0, 5.55, AZ + 6.5, "paint_white", srgb(244, 244, 242))      # canopy
+    for x in (AX0 - 3.2, AX1 + 3.2):
+        m.column(x, AZ + 5.8, y0, 5.2, 0.2, "aluminium", WHITE, seg=10, base=False)
+    for x in (-7.0, 0.0, 7.0):          # three revolving doors (glass drums with a dark cap)
+        for j in range(16):
+            a0, a1 = math.pi * j / 16, math.pi * (j + 1) / 16      # front half drum, glass between thin posts
+            p0 = (x + 1.6 * math.cos(a0), AZ - 0.2 + 1.6 * math.sin(a0))
+            p1 = (x + 1.6 * math.cos(a1), AZ - 0.2 + 1.6 * math.sin(a1))
+            m.poly([(p1[0], y0, p1[1]), (p0[0], y0, p0[1]), (p0[0], 2.7, p0[1]), (p1[0], 2.7, p1[1])], "glass",
+                   (0.16, 0.6, 0.1 * j, GLASS_CW), uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
+        m.column(x, AZ - 0.2, y0, 2.7, 0.09, "aluminium", srgb(200, 204, 208), seg=8, base=False)
+        m.poly([(x - 1.5, y0, AZ - 0.2), (x + 1.5, y0, AZ - 0.2), (x + 1.5, 2.7, AZ - 0.2), (x - 1.5, 2.7, AZ - 0.2)], "glass",
+               (0.75, 0.6, 0.5, GLASS_CW), uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])     # door wing
+        m.lathe(x, AZ - 0.2, [(1.62, 2.7), (1.62, 3.0), (0.0, 3.05)], 16, "aluminium", DARK)
+    # roof: bitumen, parapet, skylights, HVAC units; cinema box at the west end
     m.hpoly(FP, H, "bitumen", srgb(90, 90, 92))
     for i in range(len(FP)):
-        a, b = FP[i], FP[(i + 1) % len(FP)]
-        if a[0] > 25 and b[0] > 25 and not (a[1] > 31 and b[1] > 31):
-            continue      # rotunda edge: glass goes to the top, its own cornice below
-        dx, dz = b[0] - a[0], b[1] - a[1]
+        a_, b_ = FP[i], FP[(i + 1) % len(FP)]
+        if a_[0] > 25 and b_[0] > 25 and not (a_[1] > 31 and b_[1] > 31):
+            continue
+        dx, dz = b_[0] - a_[0], b_[1] - a_[1]
         ln = math.hypot(dx, dz)
         nx, nz = dz / ln * 0.3, -dx / ln * 0.3
-        m.prism([a, b, (b[0] - nx, b[1] - nz), (a[0] - nx, a[1] - nz)], H, H + 1.1, "paint_white", srgb(230, 230, 228))
-    m.hpoly([(sm[i][0], sm[i][1]) for i in range(len(sm))] + [(26.3, 31.5)], H + 0.6, "aluminium", srgb(214, 218, 222))
-    m.prism([(x, z) for x, z in sm] + [(26.3, 31.5)], H, H + 0.6, "aluminium", srgb(214, 218, 222), top=False)
+        m.prism([a_, b_, (b_[0] - nx, b_[1] - nz), (a_[0] - nx, a_[1] - nz)], H, H + 1.1, "paint_white", srgb(230, 230, 228))
     for k in range(5):
-        x = -40.0 + k * 14.0
+        x = -24.0 + k * 12.0
         m.box(x - 1.3, H, -4.1, x + 1.3, H + 1.2, 4.1, "aluminium", srgb(190, 196, 202), skip=("top", "bottom"))
-        m.poly([(x - 1.3, H + 1.2, 4.1), (x + 1.3, H + 1.2, 4.1), (x + 1.3, H + 1.2, -4.1), (x - 1.3, H + 1.2, -4.1)], "glass", (0.6, 2.0, 0.2 * k, kit.GLASS_WIN), uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
-    for (x, z) in ((-10, -24), (-3, -24), (4, -24), (11, -24), (18, -20), (30, -22)):
+        m.poly([(x - 1.3, H + 1.2, 4.1), (x + 1.3, H + 1.2, 4.1), (x + 1.3, H + 1.2, -4.1), (x - 1.3, H + 1.2, -4.1)], "glass", (0.6, 2.0, 0.2 * k, GLASS_CW), uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
+    for (x, z) in ((-10, -24), (-3, -24), (4, -24), (11, -24), (18, -20), (30, -22), (40, -18)):
         m.box(x - 2.0, H, z - 1.4, x + 2.0, H + 1.8, z + 1.4, "corrugated", srgb(176, 180, 184))
     CX0, CX1, CZ0, CZ1, CH = -66.0, -30.0, -31.0, 12.0, H + 8.0
     clad_wall(m, (CX0, CZ1), (CX1, CZ1), H, CH, 0.9, win=False)
@@ -2413,22 +2527,32 @@ def build_sohil():
     clad_wall(m, (CX1, CZ0), (CX0, CZ0), H, CH, 0.5, win=False)
     clad_wall(m, (CX0, CZ0), (CX0, CZ1), H, CH, 0.6, win=False)
     m.hpoly(rect2(CX0, CZ0, CX1, CZ1), CH, "bitumen", srgb(90, 90, 92))
-    for x in (CX0 + 3.0, CX1 - 3.0):      # vertical light strips on the cinema box
-        m.poly([(x - 0.3, H + 0.5, CZ1 + 0.06), (x + 0.3, H + 0.5, CZ1 + 0.06), (x + 0.3, CH - 0.5, CZ1 + 0.06), (x - 0.3, CH - 0.5, CZ1 + 0.06)], "glass", (0.3, 2.0, 0.5, kit.GLASS_LAMP), uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
-    sign_text(m, "KINO", (CX0 + CX1) / 2 - 6.5, H + 2.5, CZ1 + 0.05, 2.4)
-    # back service side: loading bays with roller shutters
-    for k in range(4):
-        x = -50.0 + k * 9.0
-        m.box(x - 2.0, y0, -34.6, x + 2.0, 4.5, -34.35, "corrugated", srgb(150, 154, 160), skip=("back",))
-    m.col += [(-69.0, 0.0, -34.3, 26.3, H, 34.3), (26.3, 0.0, -30.0, 66.0, H, 31.5), (AX0, 0.0, FZ, AX1, H, FZ + 4.0), (CX0, H, CZ0, CX1, CH, CZ1)]
-    # paved walk along the front (the parking lot itself is OSM data and the map draws it)
+    m.box(CX0 + 2.0, H + 1.5, CZ1, CX1 - 2.0, CH - 1.0, CZ1 + 0.12, "paint_white", DARK, skip=("back",))
+    sign_text(m, "KINO", (CX0 + CX1) / 2, H + 3.0, CZ1 + 0.12, 3.0, col=srgb(236, 190, 90), back=None, center=True)
+    m.col += [(-69.0, 0.0, -34.3, 26.3, H, 34.3), (26.3, 0.0, -30.0, 66.0, H, 31.5), (AX0, 0.0, FZ, AX1, H, AZ + 0.4), (CX0, H, CZ0, CX1, CH, CZ1)]
+    # planted walk along the front (the parking lot itself is OSM data and the map draws it)
     p = L("plaza")
-    p.hpoly(rect2(-69.0, FZ, 62.0, FZ + 9.0), 0.06, "limestone", srgb(200, 194, 184))
-    for x in range(-64, 62, 12):
-        if AX0 - 4.0 < x < AX1 + 4.0:
+    p.hpoly(rect2(-69.0, FZ, 62.0, FZ + 9.0), 0.06, "marble", srgb(172, 174, 176))
+    for x in range(-63, 60, 9):
+        if AX0 - 6.0 < x < AX1 + 6.0:
             continue
-        p.column(float(x), FZ + 8.2, 0.06, 6.0, 0.09, "door_steel", srgb(60, 64, 70), seg=6, base=False)
-        p.box(x - 0.6, 6.0, FZ + 8.0, x + 0.6, 6.2, FZ + 8.4, "door_steel", srgb(60, 64, 70))
+        if (x // 9) % 2 == 0:       # planter with clipped shrubs
+            p.prism(rect2(x - 2.0, FZ + 5.6, x + 2.0, FZ + 7.4), 0.0, 0.55, "limestone", srgb(170, 166, 160))
+            p.hpoly(rect2(x - 1.8, FZ + 5.8, x + 1.8, FZ + 7.2), 0.5, "plaster", srgb(70, 60, 44))
+            for k in range(3):
+                p.prism(oct_(x - 1.2 + k * 1.2, FZ + 6.5, 0.55, 8), 0.5, 1.2 + 0.15 * (k % 2), "plaster", srgb(58, 98, 44))
+        else:                        # bench + lamp
+            p.box(x - 1.0, 0.42, FZ + 6.3, x + 1.0, 0.5, FZ + 6.8, "wood_boards", srgb(150, 96, 56))
+            for ex in (x - 0.85, x + 0.85):
+                p.box(ex - 0.05, 0.06, FZ + 6.3, ex + 0.05, 0.42, FZ + 6.8, "door_steel", srgb(40, 44, 48))
+            p.column(float(x), FZ + 8.3, 0.06, 6.0, 0.09, "door_steel", srgb(60, 64, 70), seg=6, base=False)
+            p.box(x - 0.6, 6.0, FZ + 8.1, x + 0.6, 6.2, FZ + 8.5, "door_steel", srgb(60, 64, 70))
+    for k, x in enumerate((AX1 + 6.0, AX1 + 8.0, AX1 + 10.0)):    # flagpoles
+        p.column(x, FZ + 8.0, 0.06, 11.0, 0.07, "aluminium", WHITE, seg=6, base=False)
+        p.box(x + 0.05, 9.0, FZ + 7.98, x + 2.4, 10.6, FZ + 8.02, "plastic_white", (srgb(30, 110, 190), srgb(240, 240, 240), srgb(40, 140, 70))[k])
+    for k in range(6):                # bicycle hoops
+        x = AX0 - 10.0 + k * 0.9
+        p.box(x - 0.03, 0.06, FZ + 2.2, x + 0.03, 0.85, FZ + 2.26, "door_steel", srgb(60, 64, 70))
     return [m, p]
 
 BUILD = {"minor": build_minor, "kokaldosh": build_kokaldosh, "hazrati_imom": build_hazrati_imom, "navoi": build_navoi, "ezgulik": build_ezgulik, "hilton": build_hilton, "dostlik": build_dostlik, "bunyodkor": build_bunyodkor, "taxtapul": build_taxtapul, "hovendi": build_hovendi, "kaldirgochbiy": build_kaldirgochbiy, "yunusxon": build_yunusxon, "chorsu": build_chorsu, "amir_temur": build_amir_temur, "barakxon": build_barakxon, "muyi_muborak": build_muyi_muborak, "tilla_shayx": build_tilla_shayx, "kaffol_shoshiy": build_kaffol_shoshiy, "islom_markazi": build_islom_markazi, "juma": build_juma, "sohil": build_sohil}
