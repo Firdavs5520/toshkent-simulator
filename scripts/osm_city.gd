@@ -1477,12 +1477,12 @@ void fragment() {
 	NORMAL_MAP_DEPTH = 1.2 * k;
 	ROUGHNESS = 0.97 + rough_add;
 #ifdef FRINGE
-	// maydon cheti: to'g'ri chiziq o'rniga notekis, 0.3..3 m ichkariga kirib-chiqadigan chegara
-	float f1 = texture(macro, wp.xz / 9.1 + vec2(0.13, 0.41)).r;
+	// maydon cheti: to'g'ri chiziq o'rniga zig-zag chegara; ~7 m li dog'larda chet 0.25..fw-0.85 m tashqariga chiqadi.
+	// lenta tashqi qirrasigacha yetmaydi (u to'g'ri chiziq bo'lardi)
+	float f1 = texture(macro, mat2(vec2(0.88, 0.47), vec2(-0.47, 0.88)) * wp.xz / 23.0 + vec2(0.13, 0.41)).r;
 	float f2 = texture(macro, wp.xz / 1.3 + vec2(0.61, 0.27)).r;
-	// pastki chegara 0.6 m: kichik reach da chet uzuq-uzuq nuqtalarga bo'linib ketardi
-	float reach = fw * (0.2 + 0.8 * smoothstep(0.3, 0.72, f1)) + 0.35 * (f2 - 0.5);
-	ALPHA = 1.0 - smoothstep(reach * 0.2, reach, fd);
+	float reach = (fw - 0.9) * smoothstep(0.3, 0.72, f1) + 0.3 + 0.3 * (f2 - 0.5);
+	ALPHA = 1.0 - smoothstep(reach - 0.4, reach + 0.4, fd);
 #endif
 }
 """
@@ -1558,6 +1558,8 @@ func _areas_global() -> void:
 	var groups := {}
 	var fringes := {}
 	var tris := 0
+	# faqat Shayxontohur rejimida: hudud chegarasidan 300 m tashqaridagi maydonlar ko'rinmaydi (devor + tuman)
+	var keep := play_rect.grow(300.0)
 	for a in doc["areas"]:
 		var mk: String = a["k"] + ":" + a.get("s", "")
 		if not area_mats.has(mk):
@@ -1567,6 +1569,8 @@ func _areas_global() -> void:
 			continue
 		var poly0 := P(a["pts"])
 		if poly0.size() < 3:
+			continue
+		if shx_only and not keep.intersects(_bbox(poly0)):
 			continue
 		var pieces: Array = [poly0] if a["k"] == "water" else _cut_canals(poly0)
 		var c := poly0[0]
@@ -1582,7 +1586,11 @@ func _areas_global() -> void:
 			y = Y_ROAD + 0.04
 		var arr: PackedVector3Array = groups[gk][0]
 		for poly0b: PackedVector2Array in pieces:
-			for poly: PackedVector2Array in _grid_pieces(poly0b, 24.0):
+			# 12 m: relyefda bir-birining ustidagi maydonlar (hovli ustida maysa) 2 sm farq bilan turadi; 24 m li
+			# uchburchaklarda pastdagisi tepadagidan chiqib, to'g'ri qirrali tuproq dog'lari berardi
+			for poly: PackedVector2Array in _grid_pieces(poly0b, 12.0):
+				if shx_only and not keep.has_point(poly[0]):
+					continue
 				var idx := Geometry2D.triangulate_polygon(poly)
 				for i in idx:
 					arr.append(Vector3(poly[i].x, y + (Terrain.at(poly[i]) - TERR_SAG * 0.66 if Terrain.on else 0.0), poly[i].y))
@@ -1592,7 +1600,10 @@ func _areas_global() -> void:
 			if not fringes.has(gk):
 				var fm := _Mesh.new()
 				fringes[gk] = [fm, _fringe_mat(mt)]
-			_area_fringe(fringes[gk][0], poly0, y - (TERR_SAG * 0.66 if Terrain.on else 0.0) + 0.006)
+			# hamma chet lentalari bitta balandlikda, barcha maydonlardan yuqorida: bir xil balandlikdagi ikki maydon
+			# (maysa ustidagi kampus, quruq hovli) chegarasi ham ikki tomondan aralashadi. +3.5 sm: relyefda maydon 24 m li
+			# uchburchaklarda, lenta 8 m da egiladi; kichikroq farqda lenta joy-joyida maydon ostida qolib, chet to'g'ri chiqardi
+			_area_fringe(fringes[gk][0], poly0, Y_AREA + 0.012 - (TERR_SAG * 0.66 if Terrain.on else 0.0))
 	for gk in fringes:
 		_add_mesh(self, fringes[gk][0].commit(), fringes[gk][1], false)
 	for gk in groups:
@@ -7209,3 +7220,10 @@ func _clip_tile(td: Dictionary) -> Dictionary:
 			e2.append(ei)
 	out["e"] = e2
 	return out
+
+
+static func _bbox(poly: PackedVector2Array) -> Rect2:
+	var bb := Rect2(poly[0], Vector2.ZERO)
+	for q in poly:
+		bb = bb.expand(q)
+	return bb
