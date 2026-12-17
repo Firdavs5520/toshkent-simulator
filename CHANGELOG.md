@@ -1,5 +1,9 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.86 (2026-12-17)
+- Yer teksturalarini o'zimiz yasadik: tuproq, quruq o't va maysa.
+- Yaqindan qaraganda yerda mayda do'nglik va chuqurchalar soya beradi.
+
 ## v0.9.85 (2026-12-17)
 - Ochiq kunlarda havo tiniqroq, ranglar yorqinroq: uzoqdagi joylar tumanda yo'qolib ketmaydi.
 - Yerda katta dog'lar: quyoshda oqargan, nam qoraygan va kuygan joylar.
