@@ -6,6 +6,8 @@
 - Juma masjidiga yangi yorug'lik va chuqur soyalar.
 - Toshkent yorug'ligi: yozda iliq changli osmon, bulutli kunda yumshoq soya.
 - Tilla Shayx masjidi va Baroqxon madrasasi rasmlarga mos qurildi.
+- Juma masjididagi yorug'lik uslubi 11 ta masjid, madrasa va maqbaraga qo'llandi.
+- Hovlilarda omborxona va qo'shimcha imoratlar, uzun mahalla uylari qator bo'lib turadi.
 
 ## v0.9.99 (2026-12-17)
 - Binolar ichi bo'sh ko'rinishi tuzatildi: devorlar endi har tomondan ko'rinadi.
