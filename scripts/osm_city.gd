@@ -1670,6 +1670,8 @@ func _water_global() -> void:
 	var ccope := _Mesh.new()
 	var cfaces := PackedVector3Array()
 	var damp := _Mesh.new()
+	var reeds := []
+	var RD := preload("res://scripts/osm_reeds.gd")
 	_canal_corridors()
 	# kanal uchlari: boshqa kanal bo'lagi davom etmaydigan uch = quvur (culvert) og'zi yoki shalola: u yerda ko'pik
 	var ends := {}
@@ -1690,6 +1692,13 @@ func _water_global() -> void:
 			var ka := Vector2i(roundi(line[0].x / 3.0), roundi(line[0].y / 3.0))
 			var kb := Vector2i(roundi(line[line.size() - 1].x / 3.0), roundi(line[line.size() - 1].y / 3.0))
 			_canal_trench(line, w, cwater, cbank, ccope, cfaces, ends.get(ka, 0) == 1, ends.get(kb, 0) == 1)
+			if shx_only:
+				# qamish suv chizig'ida: qiya qirg'oq suv sathini kesib o'tgan joy (_canal_trench geometriyasi)
+				var hf := w * 0.5
+				var yw := -_canal_depth(w) + 0.55
+				var ws := maxf(hf - (0.0 - yw) * 0.6, hf * 0.45)
+				var wl := ws + 0.3 + 0.25 / (0.14 - yw + 0.25) * (hf - ws - 0.3)
+				reeds.append_array(RD.spots(line, wl, yw - 0.05, reeds.size(), func(q: Vector2) -> bool: return _tree_on_road(q, true)))
 			# kanal bo'yida 5 m gacha nam, qoramtir tuproq (suv sizib chiqadi)
 			damp.ribbon(line, w / 2.0 + 0.45, w / 2.0 + 0.45 + 5.0, Y_AREA + 0.025, Color(1, 1, 1))
 			damp.ribbon(line, -w / 2.0 - 0.45 - 5.0, -w / 2.0 - 0.45, Y_AREA + 0.025, Color(0, 0, 0))
@@ -1724,6 +1733,7 @@ func _water_global() -> void:
 	dm.set_shader_parameter("c1", Color(0.27, 0.29, 0.17))
 	dm.set_shader_parameter("amax", 0.72)
 	_add_mesh(self, damp.commit(), dm, false)
+	RD.build(self, reeds)
 	if not cfaces.is_empty():
 		var cs := CollisionShape3D.new()
 		var sh := ConcavePolygonShape3D.new()
@@ -2001,6 +2011,13 @@ void fragment() {
 	con = mix(con, con * vec3(0.62, 0.63, 0.56), wet * 0.75);
 	float alg = smoothstep(0.45, 0.7, n2 + 0.3 * n) * wet;
 	con = mix(con, vec3(0.2, 0.26, 0.12), alg * 0.75);
+	// suv chizig'i (UV.x ~0.26): loyqa cho'kindi bandi, ustki cheti notekis; uning ustida suv sathi tushganda qolgan iz
+	float mtop = 0.48 + 0.2 * n2 + 0.08 * n3;
+	float mud = 1.0 - smoothstep(mtop - 0.07, mtop, lvl);
+	vec3 mc = mix(vec3(0.21, 0.18, 0.12), vec3(0.33, 0.28, 0.19), smoothstep(0.22, 0.45, lvl)) * (0.88 + 0.24 * n3);
+	con = mix(con, mc, mud * 0.85);
+	float tide = 1.0 - smoothstep(0.0, 0.035, abs(lvl - mtop - 0.16 - 0.06 * n));
+	con = mix(con, con * vec3(0.78, 0.74, 0.66), tide * 0.6);
 	// tepadan oqib tushgan zang/kir izlari
 	// izlar ingichka (~0.4 m) va uzuq (1-2 m): butun balandlik bo'ylab bir xil chiziq bo'lib ko'rinmasin
 	float streak = smoothstep(0.66, 0.82, texture(noise, vec2(UV.y * 1.3, UV.x * 0.12)).r)
