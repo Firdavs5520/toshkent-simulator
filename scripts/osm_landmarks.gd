@@ -154,6 +154,7 @@ func _place_kit_mats() -> void:
 	kit_glass = ShaderMaterial.new()
 	kit_glass.shader = load("res://scripts/shaders/bldkit_glass.gdshader")
 	kit_glass.set_shader_parameter("solo", 1.0)
+	kit_glass.set_shader_parameter("sample2", 1.0)   # all landmarks use the Juma glass look (one shared material)
 
 
 ## O'yindagi va tools/qa/lm_light.gd dagi materiallar bir xil bo'lsin.
