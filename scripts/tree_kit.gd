@@ -453,6 +453,9 @@ void fragment() {
 	c = mix(c, fall, au * smoothstep(0.0, 0.6, fract(lr * 7.3) + fr * 0.4) * (0.5 + 0.5 * fract(fr * 13.7)));   // ba'zi daraxt hali yashilroq
 	c = mix(c, vec3(0.45, 0.36, 0.22) * l * 2.2, wi);
 	c = mix(c, c * vec3(1.05, 1.08, 0.9), _sw(0.0) * deciduous);
+	// yoz: Toshkent chinor/qayrag'och tojlari to'q, changli yashil (suratlarda och "laym" emas)
+	float sl = dot(c, vec3(0.3, 0.59, 0.11));
+	c = mix(c, mix(vec3(sl), c, 0.82) * vec3(0.8, 0.82, 0.8), _sw(1.0) * deciduous);
 	vec3 wn = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 	c = mix(c, SNOW_COL, snow_amt(wn.y, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz) * 0.6);
 	ALBEDO = c;
@@ -466,7 +469,7 @@ void fragment() {
 	SPECULAR = 0.12;
 	AO = ao;
 	AO_LIGHT_AFFECT = 0.45;
-	BACKLIGHT = mix(vec3(0.32, 0.4, 0.1), vec3(0.45, 0.32, 0.08), au) * (0.4 + 0.6 * ao);
+	BACKLIGHT = mix(vec3(0.2, 0.26, 0.07), vec3(0.45, 0.32, 0.08), au) * (0.4 + 0.6 * ao);
 }
 """
 	_lsh.code = SeasonGLSL.inject(_lsh.code)
