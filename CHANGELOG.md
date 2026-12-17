@@ -1,5 +1,11 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.97 (2026-12-17)
+- Asfalt real rasmga yaqinroq: silliqroq, iliq kulrang, katta ko'chalar ochroq.
+- Ariq ko'priklari panjarali; Urda tosh ko'prigi va Navro'z bog'idagi osma piyodalar ko'prigi.
+- Ko'kaldosh madrasasi rasmdagidek baland g'isht supada, keng zina bilan.
+- Momaqaldiroq: yomg'ir, chaqmoq va momaqaldiroq ovozi.
+
 ## v0.9.96 (2026-12-17)
 - Chorsu bozori gumbazi real rasmlarga o'xshatib qayta qurildi: oq uchli kamarlar, ko'k naqsh, och feruza gumbaz, granit supa va zinalar.
 - Ko'kaldosh madrasasi qayta qurildi: sariq g'isht, baland peshtoq, ikki qavat ayvonlar, naqshli minoralar, ichki hovli.
