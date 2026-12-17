@@ -577,6 +577,7 @@ void fragment() {
 		area_mats["sport"] = _ground_mat(0.0, 0.0, Color(0.95, 1.05, 0.95))
 		var asf := StandardMaterial3D.new()
 		asf.albedo_texture = load(TEX + "ground_cracked_asphalt/ground_cracked_asphalt_albedo.png")
+		asf.albedo_color = Color(0.66, 0.66, 0.66)   # parkovka asfalti ko'cha asfaltiga yaqin to'q, beton kabi oq emas
 		asf.normal_enabled = true
 		asf.normal_texture = load(TEX + "ground_cracked_asphalt/ground_cracked_asphalt_normal_gl.png")
 		asf.roughness_texture = load(TEX + "ground_cracked_asphalt/ground_cracked_asphalt_roughness.png")
