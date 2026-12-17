@@ -566,7 +566,9 @@ void fragment() {
 	curb_mat.uv1_triplanar = true
 	curb_mat.uv1_world_triplanar = true
 	curb_mat.uv1_scale = Vector3(1.0, 1.0, 1.0)
-	median_mat = _season_tri(noise_color(0.08, Color(0.25, 0.31, 0.16), Color(0.36, 0.37, 0.22), 256), 0.15, Color.WHITE, 1.0, 1.0)
+	# ajratuvchi o'tloq: o't teksturasi + katta quruq/sarg'aygan dog'lar (bir tekis och-yashil "plastik" emas)
+	median_mat = _season_tri(load("res://assets/textures/ground_grass/ground_grass_albedo.png"), 0.33, Color(0.95, 0.76, 0.55), 1.0, 1.0,
+		noise_color(0.008, Color(0.78, 0.66, 0.44), Color(1.0, 1.0, 1.0), 256))
 	bank_mat = StandardMaterial3D.new()
 	bank_mat.albedo_texture = noise_color(0.06, Color(0.55, 0.54, 0.5), Color(0.7, 0.69, 0.65), 256)
 	bank_mat.uv1_triplanar = true
@@ -6177,7 +6179,7 @@ func _inner_median(line: PackedVector2Array, cw: float, e: int, curb_m: _Mesh, m
 	for i in n:
 		var half := maxf(gaps[i] * 0.5, 0.2)
 		kl.append(-hw - minf(0.2, half)); kr.append(-hw)
-		ml.append(-hw - half); mr.append(-hw - minf(0.2, half))
+		ml.append(-hw - half - 0.15); mr.append(-hw - minf(0.2, half))   # 0.15 m ustma-ust: ikki yarim o'rtasida qora chiziq qolmasin
 	curb_m.vribbon(pts, kl, kr, Y_WALK + 0.01)
 	curb_m.wall(pts, -hw, Y_ROAD, Y_WALK + 0.01, false)
 	med_m.vribbon(pts, ml, mr, Y_WALK)
