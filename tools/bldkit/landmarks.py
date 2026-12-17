@@ -32,6 +32,21 @@ OCHRE = srgb(214, 160, 60)
 CREAM = srgb(244, 236, 214)
 
 
+# Juma treatment (Firdavs 12-17: deep openings, proud frames, real cornice overhang) for the older landmarks
+# built before it: main() sets DEEP for every key in DEEP_KEYS. Juma keeps its own measured numbers.
+DEEP = False
+DEEP_KEYS = {"hazrati_imom", "kokaldosh", "tilla_shayx", "barakxon", "muyi_muborak", "islom_markazi",
+             "kaffol_shoshiy", "yunusxon", "kaldirgochbiy", "hovendi"}
+
+
+def deepen(d):
+    """Reveal depth under DEEP: thin 0.3-0.6 m reveals read as painted holes in low sun; real brick/stone
+    walls of these buildings are 0.8-1.2 m. Deep loggias (> 1.1 m) and hairline faces stay as built."""
+    if not DEEP or d < 0.1:
+        return d
+    return d * 1.7 if d < 0.6 else max(d, min(1.1, d * 1.6))
+
+
 class L(Mod):
     """Mod with landmark helpers. smooth: indices of faces to shade smooth (domes, columns)."""
 
@@ -141,6 +156,7 @@ def arch_curve(cx, w, ys, ah, n=7):
 def arch_wall(m, x0, x1, y0, y1, z, arches, mat, col, depth=0.5, glass=None, lattice=False, back=True):
     """Wall plane facing +Z with pointed-arch openings. arches: [(cx, w, y_bottom, y_spring, arch_h)].
     Openings get reveals of `depth`; glass kind (or None = open, e.g. a gallery) and optional lattice."""
+    depth = deepen(depth)
     cuts = sorted(a for a in arches)
     xs = [x0]
     for a in cuts:
@@ -609,6 +625,8 @@ def pishtaq(PW, PH, PD, y0, nw, nh, ah, mat, col, frame=COBALT, frame2=TURQ, doo
     niche, glazed border bands with diamonds, stepped half-vault (muqarnas-like) and a door + window
     at the niche back. Returns an L part."""
     part = L("pishtaq")
+    if DEEP:
+        PD = max(PD, PD * 1.35)
     arch_wall(part, -PW / 2, PW / 2, y0, PH, 0.0, [(0.0, nw, y0, y0 + nh, ah)], mat, col, PD, None, back=False)
     band = min(1.0, PW * 0.055)
     for (x0b, y0b, x1b, y1b) in [(-PW / 2 + 0.5, y0 + 0.3, -PW / 2 + 0.5 + band, PH - 0.5), (PW / 2 - 0.5 - band, y0 + 0.3, PW / 2 - 0.5, PH - 0.5),
@@ -627,7 +645,12 @@ def pishtaq(PW, PH, PD, y0, nw, nh, ah, mat, col, frame=COBALT, frame2=TURQ, doo
         rr = min(0.9, (PW / 2 - band - nw / 2) * 0.4)
         part.poly([(x, y, 0.03) for x, y in kit.reg(rx, ry, rr, 8)], "glazed", frame)
         part.poly([(x, y, 0.045) for x, y in kit.reg(rx, ry, rr * 0.55, 8, math.pi / 8)], "glazed", WHITE)
-    part.box(-PW / 2 - 0.25, PH, -0.3, PW / 2 + 0.25, PH + 0.45, 0.35, mat, col, skip=("back",))
+    if DEEP:   # outer frame stands 0.35 m proud of the portal face (pilaster-like jambs and head band)
+        for (fx0, fx1) in ((-PW / 2, -PW / 2 + 0.5), (PW / 2 - 0.5, PW / 2)):
+            part.box(fx0, y0, 0.0, fx1, PH, 0.35, mat, col, skip=("back",))
+        part.box(-PW / 2 + 0.5, PH - 0.5, 0.0, PW / 2 - 0.5, PH, 0.35, mat, col, skip=("back", "left", "right"))
+    co = 0.65 if DEEP else 0.35
+    part.box(-PW / 2 - 0.25, PH, -0.3, PW / 2 + 0.25, PH + 0.45, co, mat, col, skip=("back",))
     if merlons:
         k = max(4, int(PW / 1.4))
         for i in range(k):
@@ -1796,7 +1819,10 @@ def drum(m, cx, cz, y, r, hh, nb, mat="brick", col=SH_BRICK, win=True):
         ww = min(0.9, W * 0.34)
         arch_wall(part, -W / 2, W / 2, y, y + hh, 0.0, [(0.0, ww, y + hh * 0.28, y + hh * 0.62, ww * 0.55)], mat, col, 0.35,
                   GLASS_HALL if win else None, win, back=not win)
-        part.quad((-W / 2, y + hh, 0.0), (W / 2, y + hh, 0.0), (W / 2, y + hh + 0.45, 0.0), (-W / 2, y + hh + 0.45, 0.0), mat, col)
+        if DEEP:
+            part.box(-W / 2 - 0.1, y + hh, -0.2, W / 2 + 0.1, y + hh + 0.45, 0.4, mat, col, skip=("back",))
+        else:
+            part.quad((-W / 2, y + hh, 0.0), (W / 2, y + hh, 0.0), (W / 2, y + hh + 0.45, 0.0), (-W / 2, y + hh + 0.45, 0.0), mat, col)
         place(m, part, B, A)
     m.hpoly([(cx + r * math.cos(2 * math.pi * i / nb), cz + r * math.sin(2 * math.pi * i / nb)) for i in range(nb)], y + hh + 0.45, "steps", SH_ROOF)
 
@@ -1836,8 +1862,9 @@ def mz_side(W, y0, H, niches, mat=SH_BRICK, gaps=(), deep=0.6, band=None):
             for i in range(int((b - a) / 0.55)):
                 x = a + 0.3 + i * 0.55
                 part.poly([(x - 0.16, H - 0.78, 0.02), (x, H - 0.98, 0.02), (x + 0.16, H - 0.78, 0.02), (x, H - 0.58, 0.02)], "brick", BRICK_D)
-        part.box(a - 0.12, H - 0.45, -0.2, b + 0.12, H - 0.2, 0.14, "brick", mat, skip=("back",))
-        part.box(a - 0.22, H - 0.2, -0.2, b + 0.22, H, 0.24, "brick", mat, skip=("back",))
+        c1, c2 = (0.35, 0.6) if DEEP else (0.14, 0.24)
+        part.box(a - 0.12, H - 0.45, -0.2, b + 0.12, H - 0.2, c1, "brick", mat, skip=("back",))
+        part.box(a - 0.22, H - 0.2, -0.2, b + 0.22, H, c2, "brick", mat, skip=("back",))
     return part
 
 
@@ -3257,6 +3284,8 @@ def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     name = argv[0] if argv else "minor"
     out = argv[1] if len(argv) > 1 else "assets/bldkit/lm_%s.glb" % name
+    global DEEP
+    DEEP = name in DEEP_KEYS
     mods = BUILD[name]()
     export(mods, out)
     with open(out.replace(".glb", ".col"), "w") as f:
