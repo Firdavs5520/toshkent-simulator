@@ -814,8 +814,11 @@ void fragment() {
 	vec3 c = tri(tex, an) * tri(det, an) * mul;
 	c = season_tint(c, leaf_k);
 	float sn = snow_amt(n.y, wp.xz);
-	ALBEDO = mix(c * (1.0 - 0.35 * wetness), snow_col(c, wp.xz), sn);
-	ROUGHNESS = mix(mix(rough, 0.4, wetness * (1.0 - leaf_k)), 0.65, sn);
+	// ho'l tosh/qum quruqdan ~45% to'q va yaltiroq (och rangli maydonlar yomg'irda quruq ko'rinardi)
+	float wk = wetness * (1.0 - 0.5 * leaf_k) * clamp(n.y, 0.0, 1.0);
+	ALBEDO = mix(c * (1.0 - wk * mix(0.3, 0.55, smoothstep(0.15, 0.5, dot(c, vec3(0.33))))), snow_col(c, wp.xz), sn);
+	ROUGHNESS = mix(mix(rough, 0.22, wk * (1.0 - leaf_k)), 0.65, sn);
+	SPECULAR = mix(0.5, 0.65, wk * (1.0 - leaf_k));
 }
 """)
 	var m := ShaderMaterial.new()
