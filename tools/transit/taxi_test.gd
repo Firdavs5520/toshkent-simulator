@@ -54,6 +54,10 @@ func run(m) -> void:
 		if T.state == "come" and shots and t > 3.0 and not seen.has("come_shot"):
 			seen["come_shot"] = t
 			await main._shot("/tmp/taxi_come.png")
+			T.s = maxf(T.s, T.line_len() - 30.0)   # dasturiy GL juda sekin: rasm uchun yo'lni qisqartiramiz
+		if T.state == "ride" and shots and seen.has("ride") and not seen.has("ride_skip") and t > float(seen["ride"]) + 4.0:
+			seen["ride_skip"] = t
+			T.s = maxf(T.s, T.line_len() - 70.0)
 		if T.state == "ride" and shots:
 			T.fast = true
 	Engine.time_scale = 1.0

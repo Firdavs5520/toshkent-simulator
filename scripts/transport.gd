@@ -38,6 +38,7 @@ var _plan_req := Vector2.INF   # avtobus chaqirilgan bekat (bir marta)
 var bseq: Node              # avtobusga chiqish/tushish sahnasi
 var taxi: Node              # taksi safari (taxi_ride.gd)
 var _ride_bus: Node3D = null
+var _left_bus: Node3D = null  # hozirgina tushilgan avtobus: eshigi yana "kirish" taklif qilmaydi
 
 func setup(m) -> void:
 	main = m
@@ -149,6 +150,7 @@ func _on_bus_alighted(_sp: Vector2, nm: String) -> void:
 	# turib, eshikka borib, trotuarga tushadi (avtobus shu vaqt eshigini ochiq tutadi)
 	if is_instance_valid(_ride_bus):
 		var b: Node3D = _ride_bus
+		_left_bus = b
 		var dur: float = bseq.alight(b, main.foot.global_position, func(): _plan_t = 0.0)
 		var bd: Dictionary = _buses()._dict(b)
 		if not bd.is_empty():
@@ -366,7 +368,9 @@ func plan_line() -> Array:
 func _bus_at_door(p: Vector3):
 	var bs = _buses()
 	for b in bs.active:
-		if b["state"] != "dwell" or float(b["door"]) < 0.5:
+		if b["node"] == _left_bus and b["state"] != "dwell":
+			_left_bus = null      # jo'nab ketdi: keyingi safar yana minish mumkin
+		if b["state"] != "dwell" or float(b["door"]) < 0.5 or b["node"] == _left_bus:
 			continue
 		for d in b["doors"]:
 			if float(d[2]) > 0.0 and Vector2((d[0] as Node3D).global_position.x - p.x, (d[0] as Node3D).global_position.z - p.z).length() < 3.0:

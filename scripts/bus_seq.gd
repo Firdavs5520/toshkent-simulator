@@ -117,7 +117,7 @@ func alight(b: Node3D, end: Vector3, done: Callable) -> float:
 	var le := b.to_local(end)
 	le.y = gy
 	if sat:
-		_k(sp, "M_SitToStand" if Humanoid.has_anim(actor, "M_SitToStand") else "Idle", 1.0, "in", 0.0)
+		_k(sp, "M_SitToStand" if Humanoid.has_anim(actor, "M_SitToStand") else "Idle", _alen("M_SitToStand", 1.0), "in", 0.0)
 		_k(Vector3(0.0, FLOOR, _sl(seat).z + 0.3), "Walk", 0.6, "in")
 	_k(Vector3(-0.25, FLOOR, DOOR_Z + 0.15), "Walk", -1.0, "in")
 	_k(Vector3(-W / 2.0 + 0.35, FLOOR, DOOR_Z), "Walk", -1.0, "in")
@@ -126,6 +126,13 @@ func alight(b: Node3D, end: Vector3, done: Callable) -> float:
 	_k(le, "Idle", 0.35, "out")
 	seat = null
 	return _start()
+
+## Animatsiya to'liq tugashi uchun uzunligi (yarmida kesilsa odam egilib qoladi).
+func _alen(anim: String, fallback: float) -> float:
+	var ap: AnimationPlayer = actor.get_meta("ap", null) if is_instance_valid(actor) else null
+	if ap == null or not ap.has_animation(anim):
+		return fallback
+	return clampf(ap.get_animation(anim).length * 0.95, 0.6, 2.4)
 
 func _start() -> float:
 	ki = 0

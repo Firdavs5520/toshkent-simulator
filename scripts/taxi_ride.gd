@@ -69,7 +69,7 @@ func call_taxi(to: Vector2, price: int, tier_name := "Ekonom", nm := "", done :=
 	var path: PackedVector2Array = g.route(src, pick["point"])
 	if path.size() < 2:
 		return false
-	_set_line(RoadGraph.offset_line(path, LANE))
+	_set_line(_kerb_tail(_lane_line(g, path), 0.9))
 	dest = to
 	dest_name = nm
 	fare = price
@@ -124,6 +124,57 @@ func ride_from(node: Node3D, car_spec: Dictionary, to: Vector2, price: int, nm :
 	_begin_board()
 	return true
 
+## Yo'l chetidagi qator: bu qirraning eng o'ng qatori markazi (o'qdan metr).
+func _kerb_off(g, e: int) -> float:
+	if e < 0:
+		return LANE
+	var two: bool = g.e_f[e] > 0 and g.e_bk[e] > 0
+	var n: int = maxi(1, g.e_f[e]) if two else maxi(1, g.e_f[e] + g.e_bk[e])
+	var off: float = (g.e_med[e] / 2.0 + (n - 0.5) * g.e_lw[e]) if two else ((n - 1) * g.e_lw[e] / 2.0)
+	return maxf(off, LANE * 0.7)
+
+## Oxirgi 30 m da mashina o'rta qatordan yo'l chetiga silliq o'tadi (o'ng tomonga).
+static func _kerb_tail(l: PackedVector2Array, extra: float) -> PackedVector2Array:
+	if extra <= 0.05 or l.size() < 2:
+		return l
+	# uzun to'g'ri bo'laklarni 4 m dan bo'lamiz: o'tish 30 m da silliq bo'lsin
+	var dl := PackedVector2Array([l[0]])
+	for i in range(1, l.size()):
+		var n := int(ceil(l[i].distance_to(l[i - 1]) / 4.0))
+		for k in range(1, n + 1):
+			dl.append(l[i - 1].lerp(l[i], float(k) / n))
+	l = dl
+	var out := l.duplicate()
+	var acc := 0.0
+	for i in range(l.size() - 1, -1, -1):
+		if i < l.size() - 1:
+			acc += l[i].distance_to(l[i + 1])
+		var u := clampf(1.0 - acc / 30.0, 0.0, 1.0)
+		if u <= 0.0:
+			break
+		var a := l[maxi(i - 1, 0)]
+		var b := l[mini(i + 1, l.size() - 1)]
+		var d := (b - a).normalized()
+		var right := Vector2(-d.y, d.x)
+		out[i] = l[i] + right * extra * u * u * (3.0 - 2.0 * u)
+	return out
+
+## Yo'l bo'ylab o'ng chetki qator: har nuqtada o'sha ko'chaning qatorlari bo'yicha siljitiladi.
+func _lane_line(g, path: PackedVector2Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var n := path.size()
+	for i in n:
+		var a := path[maxi(i - 1, 0)]
+		var b := path[mini(i + 1, n - 1)]
+		var d := (b - a).normalized()
+		var off := LANE
+		var mid := path[i].lerp(b, 0.5) if i < n - 1 else path[i].lerp(a, 0.5)
+		var nr: Dictionary = g.nearest_road(mid, 12.0)
+		if not nr.is_empty():
+			off = _kerb_off(g, int(nr["edge"]))
+		out.append(path[i] + Vector2(-d.y, d.x) * off)
+	return out
+
 func line_len() -> float:
 	return cum[cum.size() - 1] if cum.size() > 0 else 0.0
 
@@ -152,9 +203,22 @@ func _corner_v() -> float:
 	var ang := absf(a.angle_to(b))
 	return lerpf(vmax, 4.0, clampf(ang / 1.1, 0.0, 1.0))
 
+var _lt := 0.0
+var _ls := {}
+
 func _drive(delta: float) -> bool:
 	var rem := line_len() - s
 	var tv := minf(_corner_v(), sqrt(2.0 * DEC * maxf(rem - 0.5, 0.0)))
+	# svetofor: qizilda to'xtash chizig'i oldida turadi (avtobuslar kabi city.light_state_for)
+	_lt -= delta
+	if _lt <= 0.0 and main.city.has_method("light_state_for"):
+		_lt = 0.25
+		var sm := _at(s)
+		_ls = main.city.light_state_for((sm[0] as Vector2) + (sm[1] as Vector2).normalized() * 2.2, (sm[1] as Vector2).normalized(), 45.0)
+	if not _ls.is_empty() and not bool(_ls.get("night", false)) and state != "board":
+		var stop_at := float(_ls["dist"]) - 9.0
+		if (_ls["state"] == "red" or (_ls["state"] == "yellow" and stop_at > 6.0)) and stop_at > -1.0:
+			tv = minf(tv, maxf(0.0, stop_at * 0.45))
 	v = move_toward(v, tv, (ACC if tv > v else DEC) * delta)
 	s = minf(s + v * delta, line_len())
 	_place()
@@ -213,9 +277,24 @@ func _begin_board() -> void:
 	var door := _door_world()
 	door.y = fp.y
 	var seat := car.to_global(Vector3(-0.35, float(main.city.Y_WALK), -0.45))
-	_start_walk([[fp, door, maxf(0.3, fp.distance_to(door) / WALK_V), "Walk"],
-		[door, door, 0.5, "Idle"],
-		[door, seat, 0.9, "M_Sit"]])
+	var keys := []
+	var hw := float(spec["W"]) / 2.0
+	var hl := float(spec["L"]) / 2.0
+	var lp := car.to_local(fp)
+	var prev := fp
+	if lp.x > -hw - 0.3:
+		# o'yinchi mashinaning narigi tomonida yoki yonida: orqasidan aylanib o'tadi
+		var c1 := car.to_global(Vector3(clampf(lp.x, -hw - 0.8, hw + 0.8), 0.0, -hl - 0.9))
+		var c2 := car.to_global(Vector3(-hw - 0.8, 0.0, -hl - 0.9))
+		c1.y = fp.y
+		c2.y = fp.y
+		for c in [c1, c2]:
+			keys.append([prev, c, maxf(0.2, prev.distance_to(c) / WALK_V), "Walk"])
+			prev = c
+	keys.append([prev, door, maxf(0.3, prev.distance_to(door) / WALK_V), "Walk"])
+	keys.append([door, door, 0.5, "Idle"])
+	keys.append([door, seat, 0.9, "M_Sit"])
+	_start_walk(keys)
 
 func _begin_ride() -> void:
 	if is_instance_valid(actor):
@@ -227,7 +306,7 @@ func _begin_ride() -> void:
 	var path: PackedVector2Array = g.route(here, tgt["point"] if not tgt.is_empty() else dest)
 	if path.size() < 2:
 		path = PackedVector2Array([here, dest])
-	_set_line(RoadGraph.offset_line(path, LANE))
+	_set_line(_kerb_tail(_lane_line(g, path), 0.9))
 	state = "ride"
 	main.hud.toast("Haydovchi: Qani, ketdik! %s tomonga." % (dest_name if dest_name != "" else "manzil"), UI.CYAN)
 
@@ -245,7 +324,9 @@ func _begin_drop() -> void:
 	door.y = seat.y
 	var kerb := car.to_global(Vector3(-float(spec["W"]) / 2.0 - 2.6, 0.0, -1.4))
 	kerb.y = seat.y
-	_start_walk([[seat, seat, 0.8, "M_SitToStand"], [seat, door, 0.7, "Walk"], [door, kerb, 1.3, "Walk"], [kerb, kerb, 0.3, "Idle"]])
+	var ap: AnimationPlayer = actor.get_meta("ap", null)
+	var st_len := clampf(ap.get_animation("M_SitToStand").length * 0.95, 0.6, 2.4) if ap != null and ap.has_animation("M_SitToStand") else 0.8
+	_start_walk([[seat, seat, st_len, "M_SitToStand"], [seat, door, 0.7, "Walk"], [door, kerb, 1.3, "Walk"], [kerb, kerb, 0.3, "Idle"]])
 
 func _end() -> void:
 	if is_instance_valid(actor):
