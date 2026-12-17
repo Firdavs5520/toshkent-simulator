@@ -56,25 +56,25 @@ void fragment() {
 	orm.g = clamp(orm.g + wt * 0.08 * streak, 0.0, 1.0);
 	ALBEDO = a;
 	NORMAL_MAP = textureGrad(normal_tex, auv, dx, dy).rgb;
-	// GI yo'q sifatlarda: yon/pastga qaragan yuzaga osmondan ko'k yorug'lik kamroq tushadi (yarmini bino va yer to'sadi);
-	// o'rniga yerdan iliq qaytgan yorug'lik (EMISSION) keladi. SDFGI dagi soya tomoni rangiga yaqin.
+	// GI yo'q sifatlarda osmon yorug'ligi kamroq (soya tomoni yorqin-tekis emas, chuqurroq; tom va gumbaz ham),
+	// yon/pastga qaragan yuzada yana kamroq: yarmini bino va yer to'sadi.
 	vec3 wn0 = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 	float down0 = clamp(0.5 - 0.5 * wn0.y, 0.0, 1.0);
-	AO = orm.r * (1.0 - 0.8 * down0 * (1.0 - gi));
+	// yerga tegish: devor tagidagi 1.5 m da burchak qorong'iligi (bino yerga "o'tiradi", havoda turmaydi)
+	float contact = mix(0.55, 1.0, smoothstep(0.0, 1.5, wy));
+	AO = orm.r * mix(0.78 - 0.18 * down0, 1.0, gi) * contact;
 	AO_LIGHT_AFFECT = 0.3;
 	// uzoqda normal va yaltirashni yumshatish (g'isht choklarida "uchqun" bo'lmasin)
 	float vd = length(VERTEX);
 	NORMAL_MAP_DEPTH = mix(1.0, 0.25, smoothstep(8.0, 60.0, vd));
 	ROUGHNESS = mix(orm.g, max(orm.g, 0.75), (1.0 - metal) * smoothstep(5.0, 40.0, vd));
 	METALLIC = orm.b;
-	SPECULAR = mix(0.5, 0.3, (1.0 - metal) * down0 * (1.0 - gi));   // soya tomonida osmon aksi devorni ko'k-kulrang qilmasin
+	SPECULAR = 0.5;
 	vec3 wn = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
-	// yerdan qaytgan iliq yorug'lik (Toshkent: och sarg'ish tuproq/plitka quyoshda yonadi): faqat yerga
-	// qaragan va yon yuzalarga, pastda kuchli, tepada kamroq; ravoq/ayvon ichida (AO) kam. Soyali tomon
-	// sovuq ko'k-kulrang bo'lib qolmaydi, tepaga qaragan tom/gumbaz esa qo'shimcha yorishmaydi.
+	// yerdan qaytgan iliq yorug'lik: ozgina, faqat yon va pastga qaragan yuzalarga (avvalgi tekis "nur" soyani yuvib yuborardi)
 	float down = clamp(0.5 - 0.5 * wn.y, 0.0, 1.0);
 	float hfall = 0.6 + 0.4 * exp(-max(wy, 0.0) * 0.04);
-	EMISSION = a * vec3(1.0, 0.82, 0.62) * bounce * down * 7.0 * hfall * orm.r * (1.0 - gi);
+	EMISSION = a * vec3(1.0, 0.82, 0.62) * bounce * down * 1.2 * hfall * orm.r * (1.0 - gi);
 	float lit = mix(0.3, 1.0, side) * (0.45 + 0.55 * exp(-max(wy, 0.0) * 0.035)) * orm.r;
 	EMISSION += a * vec3(1.0, 0.9, 0.74) * flood * 0.42 * lit;
 }

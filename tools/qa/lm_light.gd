@@ -68,6 +68,7 @@ func _ready() -> void:
 			var views := {
 				"lit": [ctr + sd.rotated(Vector3.UP, 0.5) * dist + Vector3(0, 1.7, 0), ctr + Vector3(0, H * 0.4, 0)],
 				"litnear": [ctr + sd.rotated(Vector3.UP, 0.35) * (R * 0.45 + 14.0) + Vector3(0, 1.7, 0), ctr + Vector3(0, H * 0.45, 0)],
+				"far": [ctr + sd.rotated(Vector3.UP, 0.9) * (R * 1.5 + 90.0) + Vector3(0, 6.0, 0), ctr + Vector3(0, H * 0.3, 0)],
 				"shade": [ctr - sd.rotated(Vector3.UP, 0.5) * dist + Vector3(0, 1.7, 0), ctr + Vector3(0, H * 0.4, 0)],
 				"eye": [ctr + Vector3(0, 1.7, aabb.end.z + R * 0.6 + 8.0), ctr + Vector3(0, H * 0.45, 0)],
 				"close": [ctr + Vector3(R * 0.15, 1.7, aabb.end.z + maxf(6.0, R * 0.3)), ctr + Vector3(0, H * 0.5, aabb.end.z * 0.6)],

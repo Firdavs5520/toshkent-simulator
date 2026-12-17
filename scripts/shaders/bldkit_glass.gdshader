@@ -211,6 +211,13 @@ void fragment() {
 		EMISSION = mix(EMISSION, vec3(0.42, 0.44, 0.47) * (1.0 - night * 0.8), mul);
 		ALBEDO = mix(ALBEDO, vec3(0.5, 0.52, 0.55), mul);
 	}
+	if (solo > 0.5) {
+		// mashhur binolar: kunduzi ichkari quyosh tushgan tomonda yorug', soya tomonida qorong'i (avval hamma oyna
+		// bir xil "yonib" turardi). Ichki rangning 3/4 qismi ALBEDO ga o'tadi va tashqi soya/quyoshga bo'ysunadi.
+		vec3 ip = (curt ? inner * vec3(0.62, 0.78, 0.82) * (1.0 - fres * 0.7) : inner * (1.0 - fres * 0.6)) * (1.0 - night) * 0.75;
+		EMISSION = max(EMISSION - ip, vec3(0.0));
+		ALBEDO += ip;
+	}
 	ROUGHNESS = 0.04 + dirt * 0.3;
 	METALLIC = 0.0;
 	SPECULAR = 0.6;
