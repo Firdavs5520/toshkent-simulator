@@ -1,5 +1,17 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.91 (2026-12-17)
+- Yangi mashhur joy: Juma masjidi (Xoja Ahror Valiy), Chorsu yonida.
+- Yangi mashhur joy: "Sohil" savdo markazi (Sebzor va Nurafshon chorrahasi).
+- Mashhur joylar ichida eski qutilar endi ko'rinmaydi.
+- Ariqlar: eskirgan beton, tinch loyqa suv.
+- Maysalar notekis: quruq sarg'ish dog'lar va oyoq izlari.
+
+## v0.9.90 (2026-12-17)
+- Kanal suvi rangi Anhordagidek: loyqa nefrit-yashil.
+- Suv sathi qirg'oqdan 0.5-0.8 m pastda (avval 2.3 m gacha chuqur edi).
+- Kanal qirg'oq toshlari eskirgan, iflos, har xil (toza oq emas).
+
 ## v0.9.89 (2026-12-17)
 - Kanal bo'yida qamish tuplari va nam loy chizig'i.
 - Kanal suvi endi loyqa yashil-kulrang (hovuz ko'k emas).
