@@ -201,7 +201,7 @@ func put_gate(batch: Batch, a: Vector2, b: Vector2, ht: float, col: Color, gate_
 
 ## Eski shahar hovli uylari (tools/bldkit/houses.py): model qaysi o'lchamga qurilgan (uzun tomon, chuqurlik).
 ## +z = ko'cha tomoni, -z = hovli (ayvon). Uzoqda "_lo" varianti (HOUSE_NEAR dan nari).
-const HOUSE_DIMS := {"h0": Vector2(10.0, 8.0), "h1": Vector2(11.0, 8.0), "h2": Vector2(10.0, 8.0), "h3": Vector2(11.0, 8.0), "h4": Vector2(10.0, 8.0), "h5": Vector2(11.0, 8.0), "h6": Vector2(10.0, 8.0), "h7": Vector2(10.0, 8.0), "h8": Vector2(11.0, 8.0), "h9": Vector2(11.0, 8.0)}
+const HOUSE_DIMS := {"h0": Vector2(10.0, 8.0), "h1": Vector2(11.0, 8.0), "h2": Vector2(10.0, 8.0), "h3": Vector2(11.0, 8.0), "h4": Vector2(10.0, 8.0), "h5": Vector2(11.0, 8.0), "h6": Vector2(10.0, 8.0), "h7": Vector2(10.0, 8.0), "h8": Vector2(11.0, 8.0), "h9": Vector2(11.0, 8.0), "h10": Vector2(5.0, 3.6), "h11": Vector2(5.0, 3.6)}
 const HOUSE_NEAR := 140.0
 const HOUSE_LO := 260.0       # undan nari eng yengil "_far" quti (~40 uchburchak)
 ## Eski shahar devor bo'yoqlari: ohak oq, krem, och havorang, och yashil, och oxra.
@@ -252,8 +252,16 @@ func put_house(batch: Batch, obb: Array, street: Vector2, two: bool, seed_v: int
 	elif rare > 0.96 and meshes.has("mh/h8"):
 		nm = "h8"
 	var d: Vector2 = HOUSE_DIMS[nm]
-	var sx := L / d.x; var sz := W / d.y
-	if sx < 0.6 or sx > 1.8 or sz < 0.55 or sz > 1.6:
+	# hovlidagi kichik bino (3-7 m): omborxona / oshxona / garaj, uyning kichraytirilgani emas
+	var small := not two and (L < d.x * 0.6 or W < d.y * 0.55) and meshes.has("mh/h10")
+	if small:
+		nm = "h11" if hf(seed_v, 47) < 0.4 else "h10"
+		d = HOUSE_DIMS[nm]
+	# uzun / chuqur iz (bir nechta yonma-yon uy bitta OSM binosi): bir xil uylar qatori, bitta uslub
+	var nl := maxi(1, ceili(L / (d.x * 1.8)))
+	var nw := maxi(1, ceili(W / (d.y * 1.6)))
+	var sx := L / nl / d.x; var sz := W / nw / d.y
+	if sx < 0.6 or sx > 1.8 or sz < 0.55 or sz > 1.6 or nl * nw > 6:
 		return false
 	var ang := float(obb[2])
 	var x3 := Vector3(cos(ang), 0, sin(ang))
@@ -261,21 +269,26 @@ func put_house(batch: Batch, obb: Array, street: Vector2, two: bool, seed_v: int
 	if Vector2(z3.x, z3.z).dot(street) < 0.0:
 		x3 = -x3; z3 = -z3
 	var sy := 0.95 + 0.1 * hf(seed_v, 42)
-	var t := Transform3D(Basis(x3 * sx, Vector3.UP * sy, z3 * sz), Vector3(float(obb[0]), 0, float(obb[1])))
+	var o2 := Vector2(float(obb[0]), float(obb[1]))
 	var pc: Color = HOUSE_PAINT[h32(seed_v, 43) % HOUSE_PAINT.size()]
-	batch.set_cell(Vector2(float(obb[0]), float(obb[1])))
+	batch.set_cell(o2)
 	var own := is_nan(batch.lift)
 	if own:
-		var o2 := Vector2(float(obb[0]), float(obb[1]))
 		var hx := Vector2(x3.x, x3.z) * L * 0.5; var hz := Vector2(z3.x, z3.z) * W * 0.5
 		batch.begin(PackedVector2Array([o2 - hx - hz, o2 + hx - hz, o2 + hx + hz, o2 - hx + hz]))
 	var ic := Color(pc.r, pc.g, pc.b, hf(seed_v, 44))
-	batch.put("mh/" + nm, t, ic)
-	var tf := t
-	if two:
-		tf.basis.y *= 1.83
-	# uzoq quti katta (256 m) bo'laklarda: shahar chetigacha kam chizish chaqiruvi
-	batch._put("mh/hfar@F%d,%d" % [floori(float(obb[0]) / 256.0), floori(float(obb[1]) / 256.0)], tf, ic)
+	for i in nl:
+		for j in nw:
+			var off := x3 * (L * ((i + 0.5) / nl - 0.5)) + z3 * (W * ((j + 0.5) / nw - 0.5))
+			var t := Transform3D(Basis(x3 * sx, Vector3.UP * sy, z3 * sz), Vector3(o2.x, 0, o2.y) + off)
+			batch.put("mh/" + nm, t, ic)
+			var tf := t
+			if two:
+				tf.basis.y *= 1.83
+			elif small:   # uzoq quti 10 x 8 m uy uchun: kichik binoga siqiladi
+				tf.basis = Basis(x3 * (L / nl / 10.0), Vector3.UP * sy * 0.78, z3 * (W / nw / 8.0))
+			# uzoq quti katta (256 m) bo'laklarda: shahar chetigacha kam chizish chaqiruvi
+			batch._put("mh/hfar@F%d,%d" % [floori(o2.x / 256.0), floori(o2.y / 256.0)], tf, ic)
 	if own:
 		batch.end()
 	return true

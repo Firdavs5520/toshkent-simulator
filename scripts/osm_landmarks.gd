@@ -140,8 +140,9 @@ func set_night(nt: float) -> void:
 ## Model: lokal X old fasad bo'ylab, +Z old fasaddan ko'chaga, markaz izning o'rtasida. Haqiqiy o'lchamda;
 ## OSM izidan katta bo'lsa kichraytiriladi. Yonidagi .col fayli: to'qnashuv qutilari (lokal).
 var lawn_mat: Material = null
-## Yangi soya/yorug'lik avval faqat shu binolarda (Firdavs 12-17: bitta namuna, 10/10 dan keyin hammasiga).
-const LIGHT_SAMPLE := ["juma"]
+## Yangi soya/yorug'lik (Juma namunasi, Firdavs 12-17 tasdiqladi) shu binolarda; bino turlari birma-bir qo'shiladi.
+const LIGHT_SAMPLE := ["juma", "hazrati_imom", "kokaldosh", "minor", "tilla_shayx", "barakxon", "muyi_muborak", "islom_markazi", "kaffol_shoshiy", "yunusxon", "kaldirgochbiy", "hovendi",
+	"sohil", "dostlik", "bunyodkor", "hilton", "nest", "navoi", "amir_temur", "chorsu", "ezgulik", "taxtapul"]
 
 
 func _place_kit_mats() -> void:
@@ -153,6 +154,7 @@ func _place_kit_mats() -> void:
 	kit_glass = ShaderMaterial.new()
 	kit_glass.shader = load("res://scripts/shaders/bldkit_glass.gdshader")
 	kit_glass.set_shader_parameter("solo", 1.0)
+	kit_glass.set_shader_parameter("sample2", 1.0)   # all landmarks use the Juma glass look (one shared material)
 
 
 ## O'yindagi va tools/qa/lm_light.gd dagi materiallar bir xil bo'lsin.
