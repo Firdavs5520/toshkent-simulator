@@ -1,5 +1,8 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.87 (2026-12-17)
+- Yerda haqiqiy 3D o't tuplari bor, ular shamolda chayqaladi.
+
 ## v0.9.86 (2026-12-17)
 - Yer teksturalarini o'zimiz yasadik: tuproq, quruq o't va maysa.
 - Yaqindan qaraganda yerda mayda do'nglik va chuqurchalar soya beradi.
