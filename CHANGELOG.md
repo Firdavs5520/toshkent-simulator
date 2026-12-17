@@ -1,5 +1,9 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.105 (2026-12-17)
+- Chorsu bozori oldidagi maydon ham yomg'irda ho'l, qishda qorli.
+- Tuzatildi: ba'zi tomlar ustida uzoqdagi soddalashtirilgan binoning qutisi chiqib turardi.
+
 ## v0.9.104 (2026-12-17)
 - Chorsu maydoni, mashhur binolar oldidagi maydonlar va gumbazlar: yomg'irda ho'l, qishda qor bilan qoplanadi.
 - Avtoturargohlarda ham qor yotadi.
