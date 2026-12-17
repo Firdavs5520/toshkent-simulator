@@ -1,5 +1,8 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.106 (2026-12-17)
+- Yomg'irda maydonlar va bozor poli qorayib, yaltiraydi (ho'l bo'lib ko'rinadi).
+
 ## v0.9.105 (2026-12-17)
 - Chorsu bozori oldidagi maydon ham yomg'irda ho'l, qishda qorli.
 - Tuzatildi: ba'zi tomlar ustida uzoqdagi soddalashtirilgan binoning qutisi chiqib turardi.
