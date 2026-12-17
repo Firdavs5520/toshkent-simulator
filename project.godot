@@ -55,6 +55,14 @@ worker_pool/low_priority_thread_ratio=0.5
 
 [shader_globals]
 
+terrain_h={
+"type": "sampler2D",
+"value": ""
+}
+terrain_rect={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 season={
 "type": "float",
 "value": 1.0

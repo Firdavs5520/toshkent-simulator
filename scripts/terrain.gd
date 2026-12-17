@@ -29,6 +29,18 @@ static func load_once() -> void:
 	nz = b.decode_s32(20)
 	hs = b.slice(24).to_float32_array()
 	on = hs.size() == nx * nz
+	publish()
+
+
+## Relyefni shaderlarga beradi: global terrain_h (RF, metr) + terrain_rect (x0, z0, eni, bo'yi).
+## O'chiq bo'lsa rect o'lchami 0: shaderlar dunyo y ni ishlatadi. uv = (xz - x0z0 + cell/2) / size (yarim teksel).
+static func publish() -> void:
+	if not on:
+		RenderingServer.global_shader_parameter_set("terrain_rect", Vector4.ZERO)
+		return
+	var img := Image.create_from_data(nx, nz, false, Image.FORMAT_RF, hs.to_byte_array())
+	RenderingServer.global_shader_parameter_set("terrain_h", ImageTexture.create_from_image(img))
+	RenderingServer.global_shader_parameter_set("terrain_rect", Vector4(x0, z0, nx * cell, nz * cell))
 
 
 ## (x, z) dagi yer balandligi, bilinear. Relyef o'chiq bo'lsa 0.

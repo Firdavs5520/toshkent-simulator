@@ -10,12 +10,19 @@ uniform float wet = 0.0;
 uniform float bounce = 0.09;   // quyoshli kunda yerdan (qum, asfalt) qaytgan iliq yorug'lik: soya tomon ko'kimtir bo'lib qolmasin
 
 varying vec3 tint;
-varying float wy;
+varying float wy;   // height above the ground under the vertex (relief-aware)
+global uniform sampler2D terrain_h : filter_linear, repeat_disable;
+global uniform vec4 terrain_rect;
 varying float ins_rand;
 
 void vertex() {
 	tint = mix(vec3(1.0), INSTANCE_CUSTOM.rgb, COLOR.a);
-	wy = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
+	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wy = wp.y;
+	if (terrain_rect.z > 0.0) {
+		vec2 tuv = (wp.xz - terrain_rect.xy) / terrain_rect.zw + 0.5 / vec2(textureSize(terrain_h, 0));   // DEM points sit on texel centres
+		wy -= textureLod(terrain_h, tuv, 0.0).r;
+	}
 	ins_rand = INSTANCE_CUSTOM.a;
 }
 
@@ -33,7 +40,6 @@ void fragment() {
 	// tepaga qaragan yuzada; devor tagida yerga tegish qorong'iligi. Quyosh tushgan joy deyarli o'zgarmaydi (AO faqat tarqoq yorug'likka).
 	vec3 wn = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 	float down = clamp(0.5 - 0.5 * wn.y, 0.0, 1.0);
-	// shortcut: wy is world height, so on relief terrain (houses lifted to the ground) this and the dust band only work near y=0; needs a global terrain height texture
 	float contact = mix(0.6, 1.0, smoothstep(0.0, 1.5, wy));
 	AO = orm.r * (0.78 - 0.18 * down) * contact * mix(0.88, 0.72, clamp(wn.y, 0.0, 1.0));
 	AO_LIGHT_AFFECT = 0.3;
