@@ -1,5 +1,11 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.102 (2026-12-17)
+- Qishda tomlarda ham qor yotadi.
+- Yomg'irda yerga tushgan tomchilar sachraydi.
+- Panel uylarning derazalari chuqurroq, soyasi aniq.
+- Tilla Shayx oynalari ichkariroq, Ko'kaldosh ayvonlari chuqurroq.
+
 ## v0.9.101 (2026-12-17)
 - Tuzatildi: ba'zi kompyuterlarda hovli uylari qora ko'rinardi (oyna shaderi xatosi).
 - Juma masjididagi chuqur soya va yorug'lik zamonaviy va davlat binolariga ham qo'llandi; 10 ta mashhur binoda chuqurroq bo'rtma va tokchalar.
