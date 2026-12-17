@@ -707,7 +707,7 @@ func _ceiling(py: float, pc: float, pl: float, wall: Color, acc: Color, lc: Colo
 	var top := py + 5.25
 	match ceil:
 		"domes", "hidden":
-			var dm: StandardMaterial3D = I._m(wall.lightened(0.12), 0.5)
+			var dm: StandardMaterial3D = I._m(wall.lightened(0.3), 0.5, 0.0, "", 1.2, 0.7)
 			var rim: StandardMaterial3D = I._m(acc, 0.3, 0.7)
 			var glow: StandardMaterial3D = I._m(lc, 0.2, 0.0, "", 1.2, 2.2 if ceil == "hidden" else 0.0)
 			for k in 9:
@@ -715,29 +715,30 @@ func _ceiling(py: float, pc: float, pl: float, wall: Color, acc: Color, lc: Colo
 				if z > PLAT_Z1 - 1.0:
 					break
 				for x in ([0.0] if ceil == "hidden" else [-5.6, 0.0, 5.6]):
-					# gumbaz pastdan botiq ko'rinadi: ichi tashqi tomonga qaragan yarim shar
+					# gumbaz o'rni: shiftga yopishgan yumaloq yorug' panel (yarim shar shift ortida qolib ketardi)
 					var mi := MeshInstance3D.new()
-					var sm := SphereMesh.new()
-					sm.radius = 2.3 if x == 0.0 else 1.6
-					sm.height = sm.radius
-					sm.is_hemisphere = true
-					sm.flip_faces = true
-					sm.radial_segments = 24
-					sm.rings = 6
-					mi.mesh = sm
+					var cm := CylinderMesh.new()
+					var rr := 2.3 if x == 0.0 else 1.6
+					cm.top_radius = rr
+					cm.bottom_radius = rr * 0.92
+					cm.height = 0.08
+					cm.radial_segments = 32
+					cm.rings = 1
+					mi.mesh = cm
 					mi.material_override = glow if ceil == "hidden" else dm
-					mi.position = Vector3(x, top - 0.02, z)
-					mi.scale = Vector3(1, 0.32, 1)
+					mi.position = Vector3(x, top - 0.06, z)
 					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 					I.room.add_child(mi)
+					var sm := cm
 					var ring := MeshInstance3D.new()
 					var tm := TorusMesh.new()
-					tm.inner_radius = sm.radius - 0.08
-					tm.outer_radius = sm.radius + 0.06
+					tm.inner_radius = sm.top_radius - 0.08
+					tm.outer_radius = sm.top_radius + 0.06
 					tm.rings = 24
 					ring.mesh = tm
 					ring.material_override = rim
-					ring.position = Vector3(x, top - 0.05, z)
+					ring.position = Vector3(x, top - 0.1, z)
+					ring.scale = Vector3(1, 0.5, 1)
 					ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 					I.room.add_child(ring)
 		"alu":

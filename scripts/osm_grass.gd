@@ -89,6 +89,9 @@ func _field(base: ShaderMaterial, mesh: Mesh, s: float, per_m2: float, fade: flo
 func _process(_d: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam:
+		# ichki xonada (metro bekati, uy, do'kon) o't ko'rinmasin: maska faqat ko'cha uchun
+		var m = get_tree().current_scene
+		visible = not (m != null and m.get("interiors") != null and String(m.interiors.inside) != "")
 		for mt in _mats:
 			mt.set_shader_parameter("cam", cam.global_position)
 

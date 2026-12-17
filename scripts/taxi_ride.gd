@@ -82,6 +82,8 @@ func call_taxi(to: Vector2, price: int, tier_name := "Ekonom", nm := "", done :=
 	car.name = "taksi"
 	car.add_child(CarFactory.build(spec, tier_name != "Biznes"))
 	main.add_child(car)
+	if main.car != null and main.mode == "foot":
+		_trim_before(main.car.global_position)
 	# bir tomonlama ko'chalar yo'lni uzaytirsa ham taksi ~2 daqiqadan ko'p kutdirmaydi
 	s = maxf(0.0, line_len() - 380.0)
 	v = 6.0
@@ -174,6 +176,22 @@ func _lane_line(g, path: PackedVector2Array) -> PackedVector2Array:
 			off = _kerb_off(g, int(nr["edge"]))
 		out.append(path[i] + Vector2(-d.y, d.x) * off)
 	return out
+
+## Oxiridagi to'siq (o'yinchining o'z mashinasi) ustiga to'xtamasin: yo'l oxirini oldinroq kesadi.
+func _trim_before(p: Vector3) -> void:
+	for k in 6:
+		var end: Vector2 = _at(line_len())[0]
+		if end.distance_to(Vector2(p.x, p.z)) > 6.5 or line_len() < 12.0:
+			return
+		var cut := line_len() - 3.0
+		var l := PackedVector2Array()
+		for i in line.size():
+			if cum[i] < cut:
+				l.append(line[i])
+		l.append(_at(cut)[0])
+		var keep_s := s
+		_set_line(l)
+		s = minf(keep_s, line_len())
 
 func line_len() -> float:
 	return cum[cum.size() - 1] if cum.size() > 0 else 0.0

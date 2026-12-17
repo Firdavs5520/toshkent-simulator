@@ -3041,6 +3041,9 @@ func _ui_check(nm: String) -> int:
 	return bad
 
 func _shot(path: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		await get_tree().process_frame   # headless: kadr chizilmaydi, testlar rasm siz davom etadi
+		return
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(path)
 
@@ -4773,6 +4776,10 @@ func _metro_test() -> void:
 	_exit_car()
 	await get_tree().create_timer(2.0).timeout
 	var mt: Array = city.metro[0]
+	var want := OS.get_environment("METRO_START")   # masalan "Paxtakor": boshqa bekat rasmlari uchun
+	for m in city.metro:
+		if want != "" and String(m[0]).findn(want) >= 0:
+			mt = m
 	foot.position = Vector3(mt[1].x + 1.0, 0.3, mt[1].y + 1.0)
 	await get_tree().create_timer(0.5).timeout
 	print("METRO prompt: ", transport.prompt(foot.position))
@@ -4808,7 +4815,11 @@ func _metro_test() -> void:
 	cam.global_position = o + Vector3(2.0, -8.0, 42.0)
 	cam.look_at(o + Vector3(0, -8.5, 80), Vector3.UP)
 	await _shot("/tmp/metro_2.png")
-	M._wait_train(5 if city.metro.size() > 5 else 1)
+	var di := 5 if city.metro.size() > 5 else 1
+	if OS.get_environment("METRO_DEST") != "":
+		di = M.idx_of(OS.get_environment("METRO_DEST"))
+	M._wait_train(di)
+	print("METRO to ", M.name_of(di), " via-dest ", M.name_of(M.dest), " final ", M._final)
 	await get_tree().create_timer(0.9).timeout
 	cam.global_position = o + Vector3(-3.0, -7.8, 60.0)
 	cam.look_at(o + Vector3(7.5, -9.0, 80), Vector3.UP)
@@ -4829,6 +4840,18 @@ func _metro_test() -> void:
 		if interiors.metro and interiors.metro.stage == "arrived":
 			break
 	print("METRO arrived at ", interiors.metro.name_of(interiors.metro.here) if interiors.metro else "?", " stage ", interiors.metro.stage if interiors.metro else "-")
+	if interiors.metro and interiors.metro.stage == "transfer":
+		var mx: int = state.money
+		print("METRO transfer prompt: ", interiors.metro._plat_prompt() if interiors.metro.has_method("_plat_prompt") else "")
+		interiors.metro._transfer()
+		for k in 120:
+			await get_tree().create_timer(0.2).timeout
+			var M2 = interiors.metro
+			if M2.stage == "ride":
+				M2._t = minf(M2._t, 1.0)
+			if M2.stage == "arrived":
+				break
+		print("METRO after transfer at ", interiors.metro.name_of(interiors.metro.here), " stage ", interiors.metro.stage, " paid again ", mx - int(state.money))
 	o = interiors.origin
 	cam.global_position = o + Vector3(-2.5, -8.0, 50.0)
 	cam.look_at(o + Vector3(2, -8.8, 85), Vector3.UP)
