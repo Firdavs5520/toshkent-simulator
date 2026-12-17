@@ -600,7 +600,7 @@ void fragment() {
 	grass.normal_enabled = true
 	grass.normal_texture = noise_normal(0.2, 1.4, 256)
 	# maydon plitkasi: yomg'irda ho'l, qishda qor (StandardMaterial fasl bilmaydi)
-	var plaza := _season_tri(walk_mat.albedo_texture, 0.5, Color(0.84, 0.81, 0.75), 0.95, 0.0)
+	var plaza := _season_tri(walk_mat.albedo_texture, 0.5, Color(0.84, 0.81, 0.75).srgb_to_linear(), 0.95, 0.0)   # eski StandardMaterial rangi (sRGB) chiziqliga
 	var parking := m(Color(0.27, 0.27, 0.28), 0.85)
 	var dry := grass.duplicate() as StandardMaterial3D
 	dry.albedo_color = Color(1.1, 1.0, 0.75)
