@@ -2,6 +2,7 @@
 
 ## v0.9.138 (2026-12-18)
 - Chorrahalardagi asfalt endi har xil rangli yamoq bo'lmaydi: atrofdagi yo'llarga mos.
+- Samarqand Darvoza kabi katta chorrahalar endi bitta toza asfalt maydon.
 
 ## v0.9.137 (2026-12-18)
 - Qiya joydagi binolar endi tagida poydevor bilan turadi, havoda osilmaydi.
