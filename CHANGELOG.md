@@ -1,5 +1,9 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.122 (2026-12-18)
+- Mahalla masjidlarining gumbaz va minoralari silliq.
+- Eski ko'chalarda elektr ustunlari yo'l chetida to'g'ri balandlikda; xarita xatosi tuzatildi.
+
 ## v0.9.121 (2026-12-18)
 - Ba'zi ichki videokartalarda (AMD Radeon) o'yin yuklanishda yopilib qolardi: endi bir marta yiqilsa, o'yin o'zi OpenGL bilan qayta ishga tushadi va shuni eslab qoladi.
 
