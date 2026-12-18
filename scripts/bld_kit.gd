@@ -140,6 +140,8 @@ func put_gate(batch: Batch, a: Vector2, b: Vector2, ht: float, col: Color, gate_
 		v = 4
 	elif meshes.has("mh/gate5") and wr < 0.24:
 		v = 5
+	elif meshes.has("mh/gate6") and hf(seed_v, 33) < 0.25:   # zarhal kovka naqshli yangi darvoza
+		v = 6
 	var gc := Color(gate_col.r, gate_col.g, gate_col.b, hf(seed_v, 32))
 	# 335: ~15% darvozaning bir tavaqasi hovliga ochiq turadi (so'ri, tandir, gulzor ko'rinadi); to'y chodiri bor joyda emas
 	var gkey := "mh/gate%d" % v
@@ -255,6 +257,10 @@ func put_wall(batch: Batch, a: Vector2, b: Vector2, ht: float, col: Color, seed_
 			v = 5
 		elif r < 0.42 and meshes.has("mh/wall6"):
 			v = 6
+		elif r < 0.62 and meshes.has("mh/wall7"):   # yangi sariq g'isht devor
+			v = 7
+		elif r < 0.72 and meshes.has("mh/wall8"):   # arzon profnastil to'siq
+			v = 8
 		else:
 			v = h32(ls, 50) % 3
 	var mid := (a + b) * 0.5
@@ -671,8 +677,18 @@ static func _win_style(x: float) -> String:
 	return "pvc"
 
 
+## Quti (~3x3 m) butunlay tom ustidami: markazi va 4 burchagi izning ichida.
+static func _on_roof(poly: PackedVector2Array, p: Vector2, ax: Vector2) -> bool:
+	var n := Vector2(-ax.y, ax.x)
+	for o in [Vector2.ZERO, (ax + n) * 1.6, (ax - n) * 1.6, (-ax + n) * 1.6, (-ax - n) * 1.6]:
+		if not Geometry2D.is_point_in_polygon(p + o, poly):
+			return false
+	return true
+
+
 ## Tomdagi lift/zinapoya qutilari (podyezd soni bo'yicha).
-func add_roof(batch: Batch, kit: String, obb: Array, roof_y: float, seed_v: int) -> void:
+## poly: binoning izi; L/U shaklli va hovlili binolarda OBB o'qi hovli ustidan o'tadi, quti havoda qolmasin.
+func add_roof(batch: Batch, kit: String, obb: Array, roof_y: float, seed_v: int, poly := PackedVector2Array()) -> void:
 	var L := float(obb[3])
 	var ENT := float((dims[kit] as Dictionary).get("ENT", 16.5))
 	var ang := float(obb[2])
@@ -683,6 +699,8 @@ func add_roof(batch: Batch, kit: String, obb: Array, roof_y: float, seed_v: int)
 	for k in nent:
 		var u := -L / 2.0 + (float(k) + 0.5) * L / nent
 		var p := c + ax * u
+		if not poly.is_empty() and not _on_roof(poly, p, ax):
+			continue
 		batch.put(kit + "/roofbox", Transform3D(b, Vector3(p.x, roof_y, p.y)), Color(0.9, 0.89, 0.86, 0.5))
 
 

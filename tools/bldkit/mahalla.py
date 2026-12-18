@@ -211,6 +211,93 @@ def m_gate_wood():
     return m
 
 
+GOLD = (0.95, 0.74, 0.36, 0)    # gilded forged ornament (zarhal kovka)
+
+
+def _ribbon(m, pts, w, zf, mat, col):
+    """Flat strip of width w along the 2D polyline pts, on both faces of a sheet (front +zf, back -zf)."""
+    for i in range(len(pts) - 1):
+        (x0, y0), (x1, y1) = pts[i], pts[i + 1]
+        dx, dy = x1 - x0, y1 - y0
+        ln = math.hypot(dx, dy) or 1.0
+        nx, ny = -dy / ln * w / 2, dx / ln * w / 2
+        q = [(x0 - nx, y0 - ny), (x1 - nx, y1 - ny), (x1 + nx, y1 + ny), (x0 + nx, y0 + ny)]
+        for s in (1, -1):
+            pp = [(x, y, s * zf) for x, y in q]
+            m.poly(pp if s > 0 else pp[::-1], mat, col)
+
+
+def _scroll(cx, cy, r, a0, turns, sx=1.0, n=18):
+    """Points of a C/S scroll: spiral from radius r down to r*0.25 starting at angle a0, mirrored by sx."""
+    out = []
+    for i in range(n + 1):
+        t = i / n
+        a = a0 + t * turns * 2 * math.pi
+        rr = r * (1 - 0.75 * t)
+        out.append((cx + sx * rr * math.cos(a), cy + rr * math.sin(a)))
+    return out
+
+
+def m_gate_forged():
+    """gate6: newer solid steel darvoza with gilded forged ornament (kovka): full sheet leaves in the instance
+    paint, a gold inset border, a big scroll medallion per leaf, gold spears on top and gold bosses. Very common
+    on rebuilt Tashkent hovlis since the 2000s."""
+    m = Mod("gate6")
+    h = GW / 2
+    zf = T / 2 + 0.01
+    for x0, x1 in ((-h, -0.01), (0.01, h)):
+        tube(m, x0, 0.04, x1, GH, 0.0)
+        m.box(x0 + 0.05, 0.09, -T / 2, x1 - 0.05, GH - 0.05, T / 2, "enamel", PAINT)
+        xm = (x0 + x1) / 2
+        w = x1 - x0
+        # inset border (gold line)
+        bx0, bx1, by0, by1 = x0 + 0.13, x1 - 0.13, 0.22, GH - 0.18
+        _ribbon(m, [(bx0, by0), (bx1, by0), (bx1, by1), (bx0, by1), (bx0, by0)], 0.03, zf, "gold", GOLD)
+        # medallion: four mirrored scrolls round a rosette
+        cy = GH * 0.55
+        r = min(0.4, w * 0.36)
+        # stem with leaf scrolls above and below the medallion, corner scrolls in the border
+        for ya, yb in ((0.75, cy - r * 1.05), (cy + r * 1.05, by1 - 0.12)):
+            if yb - ya > 0.15:
+                _ribbon(m, [(xm, ya), (xm, yb)], 0.022, zf, "gold", GOLD)
+                k = 0
+                yy = ya + 0.1
+                while yy < yb - 0.05:
+                    sx = 1.0 if k % 2 == 0 else -1.0
+                    _ribbon(m, _scroll(xm + sx * 0.09, yy, 0.09, math.pi if sx > 0 else 0.0, 0.75, sx=1.0), 0.016, zf, "gold", GOLD)
+                    yy += 0.16
+                    k += 1
+        for (xx, yy, a0) in ((bx0 + 0.1, by0 + 0.1, math.pi), (bx1 - 0.1, by0 + 0.1, 1.5 * math.pi), (bx1 - 0.1, by1 - 0.1, 0.0), (bx0 + 0.1, by1 - 0.1, 0.5 * math.pi)):
+            _ribbon(m, _scroll(xx, yy, 0.09, a0, 0.8), 0.018, zf, "gold", GOLD)
+        for sx in (1.0, -1.0):
+            for sy, a0 in ((1, 0.0), (-1, math.pi)):
+                pts = _scroll(xm + sx * r * 0.55, cy + sy * r * 0.5, r * 0.55, a0 if sx > 0 else math.pi - a0, 0.85, sx=1.0)
+                _ribbon(m, pts, 0.022, zf, "gold", GOLD)
+        ros = [(xm + 0.1 * math.cos(2 * math.pi * k / 8), cy + 0.1 * math.sin(2 * math.pi * k / 8)) for k in range(9)]
+        _ribbon(m, ros, 0.03, zf, "gold", GOLD)
+        # lower panel: horizontal S-scroll pair
+        for sx in (1.0, -1.0):
+            _ribbon(m, _scroll(xm + sx * 0.2, 0.5, 0.18, 0.5 * math.pi, 0.8, sx=sx), 0.022, zf, "gold", GOLD)
+        # gold bosses at the border corners
+        for xx in (bx0, bx1):
+            for yy in (by0, by1):
+                m.box(xx - 0.03, yy - 0.03, -zf - 0.01, xx + 0.03, yy + 0.03, zf + 0.01, "gold", GOLD)
+        # spears on the top rail
+        n = max(3, int(w / 0.22))
+        for i in range(n):
+            x = x0 + 0.08 + (w - 0.16) * (i + 0.5) / n
+            m.box(x - 0.012, GH, -0.012, x + 0.012, GH + 0.16, 0.012, "rail_steel", PAINT)
+            for sg in (1, -1):
+                m.poly([(x - 0.035, GH + 0.16, 0.0), (x + 0.035, GH + 0.16, 0.0), (x, GH + 0.27, 0.0)][::sg], "gold", GOLD)
+    # handle, lock and hinges
+    m.box(0.08, 1.0, T / 2, 0.14, 1.06, T / 2 + 0.06, "gold", GOLD)
+    m.box(0.08, 1.0, -T / 2 - 0.06, 0.14, 1.06, -T / 2, "gold", GOLD)
+    for sg in (-1, 1):
+        for yy in (0.35, GH - 0.35):
+            m.cyl(sg * (h + 0.01), yy - 0.08, yy + 0.08, 0.0, 0.025, "rail_steel", (0.4, 0.4, 0.4, 0), seg=6)
+    return m
+
+
 def m_gate_planks():
     """gate5: plain old plank darvoza most poor or old hovlis still have: weathered vertical boards with small
     gaps, two iron straps with nail heads on the street face, Z-braces on the yard face, a hasp, and a heavy
@@ -400,6 +487,64 @@ def m_wall_dado(variant):
     m.hcyl(-h - 0.02, h + 0.02, GAS_WY, zz, 0.032, "enamel", GAS, seg=4)
     for x in (-0.75, 0.75):
         m.box(x - 0.02, GAS_WY - 0.06, WT, x + 0.02, GAS_WY - 0.03, zz, "rail_steel", (0.4, 0.4, 0.4, 0), skip=("back",))
+    return m
+
+
+YBRICK = (0.98, 0.93, 0.74, 0)    # yellow face brick (sariq g'isht), the usual new street wall
+
+
+def m_wall_brick():
+    """wall7: newer street wall of yellow face brick: piers every 1.5 m standing proud with cement caps, a
+    see-through brick lattice course under the top (panjara terish), cement coping, gas line. Raw brick colour."""
+    m = Mod("wall7")
+    h = WL / 2
+    yl, yc = WH - 0.42, WH - 0.08          # lattice from yl to yc, coping above
+    m.box(-h, 0.0, -WT - 0.02, h, 0.2, WT + 0.02, "plinth", (0.46, 0.44, 0.41, 0), skip=("bottom", "left", "right"))
+    m.box(-h, 0.2, -WT + 0.04, h, yl, WT - 0.04, "brick", YBRICK, skip=("bottom", "left", "right", "top"))
+    # lattice: brick blocks with gaps between two solid courses
+    m.box(-h, yl, -WT + 0.04, h, yl + 0.07, WT - 0.04, "brick", YBRICK, skip=("left", "right"))
+    m.box(-h, yc - 0.07, -WT + 0.04, h, yc, WT - 0.04, "brick", YBRICK, skip=("left", "right"))
+    for k in range(12):
+        x = -h + 0.06 + k * WL / 12
+        m.box(x, yl + 0.07, -WT + 0.04, x + 0.13, yc - 0.07, WT - 0.04, "brick", YBRICK, skip=("top", "bottom"))
+    m.box(-h, yc, -WT - 0.0, h, WH, WT + 0.0, "plaster", (0.8, 0.79, 0.76, 0), skip=("left", "right"))
+    for x in (-h, 0.0):                    # piers (the one at +h is the next segment's -h)
+        m.box(x - 0.19, 0.2, -WT - 0.02, x + 0.19, WH + 0.1, WT + 0.02, "brick", YBRICK, skip=("bottom",))
+        m.box(x - 0.23, WH + 0.1, -WT - 0.06, x + 0.23, WH + 0.17, WT + 0.06, "plaster", (0.82, 0.81, 0.78, 0))
+    z = WT - 0.035
+    tops = [0.5, 0.58, 0.52, 0.6, 0.55]
+    for i in range(4):                     # dust splash at the foot
+        a, b = -h + WL * i / 4, -h + WL * (i + 1) / 4
+        m.poly([(a, 0.2, z), (b, 0.2, z), (b, tops[i + 1], z), (a, tops[i], z)], "brick", (0.78, 0.68, 0.52, 0))
+    zz = WT + 0.1
+    m.hcyl(-h - 0.02, h + 0.02, GAS_WY, zz, 0.032, "enamel", GAS, seg=4)
+    for x in (-0.75, 0.75):
+        m.box(x - 0.02, GAS_WY - 0.06, WT, x + 0.02, GAS_WY - 0.03, zz, "rail_steel", (0.4, 0.4, 0.4, 0), skip=("back",))
+    return m
+
+
+PROF = (0.34, 0.16, 0.11, 0)      # profnastil sheet: the common maroon-brown (RAL 8017-like)
+
+
+def m_wall_prof():
+    """wall8: cheap modern fence: plastered plinth 0.6 m, square steel posts every 1.5 m and maroon profiled sheet
+    (profnastil) with vertical ribs on the street face, a thin top flashing. Gas line on the posts."""
+    m = Mod("wall8")
+    h = WL / 2
+    yp = 0.6
+    m.box(-h, 0.0, -WT, h, yp, WT, "plaster", PAINT, skip=("bottom", "left", "right"))
+    m.box(-h, yp, -0.012, h, WH - 0.04, 0.012, "enamel", PROF, skip=("left", "right"))
+    for k in range(int(WL / 0.2)):
+        x = -h + 0.06 + k * 0.2
+        m.box(x, yp, 0.012, x + 0.06, WH - 0.04, 0.035, "enamel", (PROF[0] * 1.15, PROF[1] * 1.15, PROF[2] * 1.15, 0), skip=("back", "top", "bottom"))
+    m.box(-h, WH - 0.04, -0.03, h, WH, 0.05, "enamel", (PROF[0] * 0.85, PROF[1] * 0.85, PROF[2] * 0.85, 0))
+    for x in (-h, 0.0):
+        m.box(x - 0.04, yp, -0.07, x + 0.04, WH + 0.05, -0.012, "rail_steel", (0.3, 0.29, 0.28, 0))
+    _streak(m, -0.5, 0.25, yp, 0.25, WT + 0.004)
+    zz = 0.1
+    m.hcyl(-h - 0.02, h + 0.02, GAS_WY, zz, 0.032, "enamel", GAS, seg=4)
+    for x in (-0.75, 0.75):
+        m.box(x - 0.02, GAS_WY - 0.06, 0.035, x + 0.02, GAS_WY - 0.03, zz, "rail_steel", (0.4, 0.4, 0.4, 0), skip=("back",))
     return m
 
 
@@ -1962,7 +2107,7 @@ def main():
     out = argv[0] if argv else "assets/bldkit/mh.glb"
     bpy.ops.wm.read_factory_settings(use_empty=True)
     import houses
-    mods = [m_gate(v) for v in range(4)] + [m_gate(v, True) for v in range(4)] + [m_gate_wood(), m_gate_planks(), m_post(), m_suri(), m_firewood(), m_tap(), m_gate_canopy()] + [m_wall(v) for v in range(4)] + [m_wall_paxsa(), m_wall_dado(5), m_wall_dado(6)] + [m_gas_bend(), m_wall_green(0), m_wall_green(1), m_emeter(), m_tandir(), m_flowerbed(), m_shamiyona(), m_pitch(), m_flag(), m_veranda(), m_campus_gate(), m_clinic(), m_mfy(), m_masjid(), m_choyxona(), m_hammom(), m_novvoy(), m_jome(), m_qassob(), m_ustaxona()] + [m_garaj(v) for v in range(3)] + [m_karkas(), m_kran(), m_qfence(), m_bytovka(), m_qum()] + houses.house_mods()
+    mods = [m_gate(v) for v in range(4)] + [m_gate(v, True) for v in range(4)] + [m_gate_wood(), m_gate_planks(), m_gate_forged(), m_post(), m_suri(), m_firewood(), m_tap(), m_gate_canopy()] + [m_wall(v) for v in range(4)] + [m_wall_paxsa(), m_wall_dado(5), m_wall_dado(6), m_wall_brick(), m_wall_prof()] + [m_gas_bend(), m_wall_green(0), m_wall_green(1), m_emeter(), m_tandir(), m_flowerbed(), m_shamiyona(), m_pitch(), m_flag(), m_veranda(), m_campus_gate(), m_clinic(), m_mfy(), m_masjid(), m_choyxona(), m_hammom(), m_novvoy(), m_jome(), m_qassob(), m_ustaxona()] + [m_garaj(v) for v in range(3)] + [m_karkas(), m_kran(), m_qfence(), m_bytovka(), m_qum()] + houses.house_mods()
     mats = kit.make_mats()
     tris = 0
     for m in mods:
