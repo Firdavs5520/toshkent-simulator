@@ -211,6 +211,39 @@ def m_gate_wood():
     return m
 
 
+def m_gate_planks():
+    """gate5: plain old plank darvoza most poor or old hovlis still have: weathered vertical boards with small
+    gaps, two iron straps with nail heads on the street face, Z-braces on the yard face, a hasp, and a heavy
+    beam on top under a short tin drip. Own grey-brown wood colour, each board a touch different."""
+    m = Mod("gate5")
+    rng = random.Random(55)
+    h = GW / 2
+    for x0, x1 in ((-h, -0.01), (0.01, h)):
+        n = 6
+        bw = (x1 - x0) / n
+        for k in range(n):
+            g = rng.uniform(0.85, 1.08)
+            col = (0.5 * g, 0.42 * g, 0.33 * g, 0)
+            top = GH - rng.uniform(0.0, 0.05)
+            m.box(x0 + k * bw + 0.008, 0.06, -0.025, x0 + (k + 1) * bw - 0.008, top, 0.025, "wood_boards", col)
+        for yy in (0.35, GH - 0.4):                       # iron straps
+            m.box(x0 + 0.04, yy - 0.035, 0.025, x1 - 0.04, yy + 0.035, 0.033, "rail_steel", (0.24, 0.2, 0.17, 0), skip=("back",))
+            for k in range(5):
+                xx = x0 + 0.08 + (x1 - x0 - 0.16) * k / 4
+                m.box(xx - 0.012, yy - 0.012, 0.033, xx + 0.012, yy + 0.012, 0.042, "rail_steel", (0.15, 0.14, 0.13, 0), skip=("back",))
+        for yy in (0.3, GH - 0.35):                       # yard-side rails + diagonal brace
+            m.box(x0 + 0.03, yy - 0.06, -0.06, x1 - 0.03, yy + 0.06, -0.025, "wood_boards", (0.44, 0.36, 0.28, 0), skip=("front",))
+        ya, yb = 0.36, GH - 0.41
+        xa, xb = (x0 + 0.06, x1 - 0.06) if x0 < 0 else (x1 - 0.06, x0 + 0.06)
+        m.poly([(xa, ya, -0.045), (xa + 0.09 * (1 if xb > xa else -1), ya, -0.045), (xb, yb, -0.045), (xb - 0.09 * (1 if xb > xa else -1), yb, -0.045)][::(-1 if xb > xa else 1)],
+               "wood_boards", (0.42, 0.34, 0.27, 0))
+    m.box(-0.12, 1.1, 0.025, 0.12, 1.16, 0.045, "rail_steel", (0.2, 0.2, 0.2, 0), skip=("back",))   # hasp
+    m.box(-h - 0.25, GH, -0.13, h + 0.25, GH + 0.2, 0.13, "wood_boards", (0.4, 0.33, 0.26, 0))
+    m.quad((-h - 0.3, GH + 0.2, -0.15), (h + 0.3, GH + 0.2, -0.15), (h + 0.3, GH + 0.27, 0.0), (-h - 0.3, GH + 0.27, 0.0), "corrugated", (0.5, 0.5, 0.48, 0))
+    m.quad((-h - 0.3, GH + 0.27, 0.0), (h + 0.3, GH + 0.27, 0.0), (h + 0.3, GH + 0.2, 0.18), (-h - 0.3, GH + 0.2, 0.18), "corrugated", (0.5, 0.5, 0.48, 0))
+    return m
+
+
 def m_post():
     """Gate post 0.45 x 0.45 (brick, plastered, painted in the wall colour), 2.6 m nominal, with a cap."""
     m = Mod("gpost")
@@ -231,7 +264,8 @@ GRIME = (0.74, 0.71, 0.66, 1)
 
 
 def _streak(m, x, w, y0, ln, z):
-    m.poly([(x, y0, z), (x + w, y0, z), (x + w * 0.7, y0 - ln, z), (x + w * 0.3, y0 - ln, z)], "plaster", (0.66, 0.64, 0.6, 1))
+    # counter-clockwise seen from +z (front): the old order faced the wall and the streaks never showed
+    m.poly([(x + w * 0.3, y0 - ln, z), (x + w * 0.7, y0 - ln, z), (x + w, y0, z), (x, y0, z)], "plaster", (0.84, 0.82, 0.78, 1))
 
 
 def m_wall(variant):
@@ -280,6 +314,92 @@ def m_wall(variant):
         m.hcyl(-h - 0.02, h + 0.02, GAS_WY, z, 0.032, "enamel", GAS, seg=4)
         for x in (-0.75, 0.75):
             m.box(x - 0.02, GAS_WY - 0.06, WT, x + 0.02, GAS_WY - 0.03, z, "rail_steel", (0.4, 0.4, 0.4, 0), skip=("back",))
+    return m
+
+
+PAXSA = (0.62, 0.5, 0.37, 0)      # raw rammed clay with straw
+PAXSA_D = (0.5, 0.4, 0.3, 0)      # course joints, damp foot
+DADO = {5: (0.6, 0.29, 0.21, 0), 6: (0.36, 0.47, 0.55, 0)}   # oil-paint lower band: brick red / grey-blue
+
+
+def m_wall_paxsa():
+    """wall4: old unplastered paxsa wall (rammed clay laid in ~0.55 m lifts): clay body, slightly overhanging lift
+    lines, a darker damp foot eaten back by salt, an eroded rounded top under a row of loose fired bricks, a few
+    vertical shrinkage cracks, and the street gas line on brackets. Same frame as m_wall (+z = street)."""
+    m = Mod("wall4")
+    h = WL / 2
+    wt = WT + 0.05                                   # paxsa walls are thick: ~45 cm
+    yt = WH - 0.22
+    m.box(-h, 0.0, -wt + 0.04, h, 0.42, wt - 0.04, "plaster", PAXSA_D, skip=("bottom", "left", "right", "top"))
+    m.box(-h, 0.42, -wt, h, yt, wt, "plaster", PAXSA, skip=("bottom", "left", "right", "top"))
+    m.box(-h, 0.4, -wt - 0.005, h, 0.44, wt + 0.005, "plaster", PAXSA_D, skip=("left", "right", "bottom"))  # undercut lip over the foot
+    rng = random.Random(44)
+    for y in (0.97, 1.52, 2.07):                    # lift joints: faint, a little wavy, broken where the clay slumped
+        x = -h
+        while x < h - 0.05:
+            ln = rng.uniform(0.35, 0.8)
+            yy = y + rng.uniform(-0.04, 0.04)
+            if rng.random() > 0.2:
+                m.box(x, yy - 0.012, -wt - 0.008, min(h, x + ln), yy + 0.012, wt + 0.008, "plaster", (0.56, 0.45, 0.33, 0), skip=("left", "right", "bottom"))
+            x += ln
+    for _ in range(5):                               # lumps of fresher / weathered clay
+        cx, cy = rng.uniform(-h + 0.3, h - 0.3), rng.uniform(0.6, yt - 0.3)
+        w_, hh = rng.uniform(0.25, 0.6), rng.uniform(0.15, 0.35)
+        g = rng.choice((0.94, 1.05))
+        m.poly([(cx - w_ / 2, cy - hh / 2, wt + 0.002), (cx + w_ / 2, cy - hh / 2 + 0.03, wt + 0.002), (cx + w_ * 0.4, cy + hh / 2, wt + 0.002), (cx - w_ * 0.45, cy + hh / 2 - 0.02, wt + 0.002)],
+               "plaster", (PAXSA[0] * g, PAXSA[1] * g, PAXSA[2] * g, 0))
+    for sg in (1, -1):                               # eroded rounded crown
+        pts = [(-h, yt, sg * wt), (h, yt, sg * wt), (h, yt + 0.12, sg * wt * 0.55), (-h, yt + 0.12, sg * wt * 0.55)]
+        m.poly(pts if sg > 0 else [pts[1], pts[0], pts[3], pts[2]], "plaster", PAXSA)
+    m.box(-h, yt + 0.12, -wt * 0.55, h, yt + 0.13, wt * 0.55, "plaster", PAXSA, skip=("left", "right", "bottom"))
+    x = -h
+    while x < h - 0.05:                              # loose brick course on top, gaps and skew
+        bw = rng.uniform(0.2, 0.27)
+        if rng.random() > 0.12:
+            y0 = yt + 0.13
+            m.box(x, y0, -0.11 + rng.uniform(-0.02, 0.02), min(h, x + bw - 0.015), y0 + 0.065, 0.11 + rng.uniform(-0.02, 0.02),
+                  "brick", (0.86, 0.66, 0.52, 0), skip=("bottom",))
+        x += bw
+    for cx, ln in ((-0.85, 0.9), (0.4, 0.6), (1.1, 1.2)):   # shrinkage cracks from the crown: three jagged pieces, tapering
+        y, x = yt - 0.02, cx
+        for k in range(3):
+            w0, w1 = 0.03 * (1 - k / 3), 0.03 * (1 - (k + 1) / 3) + 0.004
+            x2, y2 = x + rng.uniform(-0.09, 0.09), y - ln / 3
+            m.poly([(x2, y2, wt + 0.003), (x2 + w1, y2, wt + 0.003), (x + w0, y, wt + 0.003), (x, y, wt + 0.003)], "plaster", (0.4, 0.31, 0.24, 0))
+            x, y = x2, y2
+    z = wt + 0.1
+    m.hcyl(-h - 0.02, h + 0.02, GAS_WY, z, 0.032, "enamel", GAS, seg=4)
+    for x in (-0.75, 0.75):
+        m.box(x - 0.02, GAS_WY - 0.06, wt, x + 0.02, GAS_WY - 0.03, z, "rail_steel", (0.4, 0.4, 0.4, 0), skip=("back",))
+    return m
+
+
+def m_wall_dado(variant):
+    """wall5/6: plastered street wall with the oil-painted lower band most old-city owners give their wall
+    (brick red or grey-blue, ~1 m, scuffed top line), plaster above in the instance colour, cement coping,
+    rain streaks, gas line. Same frame as m_wall."""
+    m = Mod("wall%d" % variant)
+    h = WL / 2
+    yc = WH - 0.12
+    dc = DADO[variant]
+    dt = (dc[0] * 0.8, dc[1] * 0.8, dc[2] * 0.8, 0)
+    m.box(-h, 0.0, -WT - 0.02, h, 0.18, WT + 0.02, "plinth", (0.46, 0.44, 0.41, 0), skip=("bottom", "left", "right"))
+    m.box(-h, 0.18, -WT, h, yc, WT, "plaster", PAINT, skip=("bottom", "left", "right", "top"))
+    m.box(-h, yc, -WT - 0.05, h, WH, WT + 0.05, "plaster", (0.82, 0.81, 0.78, 0), skip=("left", "right"))
+    tops = [1.02, 1.0, 1.04, 0.99, 1.03]
+    z = WT + 0.005
+    for i in range(4):                               # painted band, edge a touch uneven (painted by hand)
+        a, b = -h + WL * i / 4, -h + WL * (i + 1) / 4
+        m.poly([(a, 0.18, z), (b, 0.18, z), (b, tops[i + 1], z), (a, tops[i], z)], "enamel", dc)
+        m.poly([(a, tops[i], z + 0.001), (b, tops[i + 1], z + 0.001), (b, tops[i + 1] + 0.035, z + 0.001), (a, tops[i] + 0.035, z + 0.001)], "enamel", dt)
+    for cx, w_, y0, y1 in ((-1.1, 0.22, 0.3, 0.44), (0.3, 0.3, 0.22, 0.34), (0.95, 0.12, 0.62, 0.74)):   # chipped paint, plaster shows
+        m.poly([(cx, y0, z + 0.002), (cx + w_, y0 + 0.03, z + 0.002), (cx + w_ * 0.8, y1, z + 0.002), (cx + 0.05, y1 - 0.04, z + 0.002)], "plaster", (0.8, 0.77, 0.7, 0))
+    _streak(m, -0.4, 0.2, yc, 0.6, WT + 0.004)
+    _streak(m, 0.8, 0.14, yc, 0.4, WT + 0.004)
+    zz = WT + 0.1
+    m.hcyl(-h - 0.02, h + 0.02, GAS_WY, zz, 0.032, "enamel", GAS, seg=4)
+    for x in (-0.75, 0.75):
+        m.box(x - 0.02, GAS_WY - 0.06, WT, x + 0.02, GAS_WY - 0.03, zz, "rail_steel", (0.4, 0.4, 0.4, 0), skip=("back",))
     return m
 
 
@@ -1842,7 +1962,7 @@ def main():
     out = argv[0] if argv else "assets/bldkit/mh.glb"
     bpy.ops.wm.read_factory_settings(use_empty=True)
     import houses
-    mods = [m_gate(v) for v in range(4)] + [m_gate(v, True) for v in range(4)] + [m_gate_wood(), m_post(), m_suri(), m_firewood(), m_tap(), m_gate_canopy()] + [m_wall(v) for v in range(4)] + [m_gas_bend(), m_wall_green(0), m_wall_green(1), m_emeter(), m_tandir(), m_flowerbed(), m_shamiyona(), m_pitch(), m_flag(), m_veranda(), m_campus_gate(), m_clinic(), m_mfy(), m_masjid(), m_choyxona(), m_hammom(), m_novvoy(), m_jome(), m_qassob(), m_ustaxona()] + [m_garaj(v) for v in range(3)] + [m_karkas(), m_kran(), m_qfence(), m_bytovka(), m_qum()] + houses.house_mods()
+    mods = [m_gate(v) for v in range(4)] + [m_gate(v, True) for v in range(4)] + [m_gate_wood(), m_gate_planks(), m_post(), m_suri(), m_firewood(), m_tap(), m_gate_canopy()] + [m_wall(v) for v in range(4)] + [m_wall_paxsa(), m_wall_dado(5), m_wall_dado(6)] + [m_gas_bend(), m_wall_green(0), m_wall_green(1), m_emeter(), m_tandir(), m_flowerbed(), m_shamiyona(), m_pitch(), m_flag(), m_veranda(), m_campus_gate(), m_clinic(), m_mfy(), m_masjid(), m_choyxona(), m_hammom(), m_novvoy(), m_jome(), m_qassob(), m_ustaxona()] + [m_garaj(v) for v in range(3)] + [m_karkas(), m_kran(), m_qfence(), m_bytovka(), m_qum()] + houses.house_mods()
     mats = kit.make_mats()
     tris = 0
     for m in mods:

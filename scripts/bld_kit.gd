@@ -127,8 +127,14 @@ func put_gate(batch: Batch, a: Vector2, b: Vector2, ht: float, col: Color, gate_
 	var gw := L - 0.8
 	var gh := ht + 0.15
 	var v := h32(seed_v, 31) % 4
-	if meshes.has("mh/gate4") and hf(seed_v, 30) < 0.2:   # eski o'ymakor yog'och darvoza
+	# yog'och darvozalar: o'ymakor (gate4) va oddiy taxta (gate5); paxsa devorli eski hovlida ko'pincha yog'och
+	var wr := hf(seed_v, 30)
+	if paxsa_lot(seed_v):
+		wr *= 0.32
+	if meshes.has("mh/gate4") and wr < 0.1:
 		v = 4
+	elif meshes.has("mh/gate5") and wr < 0.24:
+		v = 5
 	var gc := Color(gate_col.r, gate_col.g, gate_col.b, hf(seed_v, 32))
 	# 335: ~15% darvozaning bir tavaqasi hovliga ochiq turadi (so'ri, tandir, gulzor ko'rinadi); to'y chodiri bor joyda emas
 	var gkey := "mh/gate%d" % v
@@ -213,9 +219,15 @@ const HOUSE_PAINT := [Color(1.0, 0.99, 0.96), Color(0.98, 0.93, 0.84), Color(0.8
 	Color(1.0, 0.92, 0.76), Color(0.96, 0.95, 0.92), Color(0.78, 0.88, 0.97), Color(0.84, 0.95, 0.88),
 	Color(0.95, 0.84, 0.62), Color(0.97, 0.97, 0.88), Color(1.0, 0.86, 0.7), Color(0.93, 0.9, 0.86)]
 
+## Shu hovli (lot urug'i) devori suvalmagan eski paxsami (~14%).
+static func paxsa_lot(lot: int) -> bool:
+	return hf(lot, 51) < 0.14
+
+
 ## Ko'cha devori bo'lagi a..b (hovli devori, mh/wall*): balandlik ht, rang col (instance bo'yoq).
 ## street: devordan ko'cha tomonga birlik vektor (gaz quvuri, chang izi shu tomonda); ZERO = ichki devor.
-func put_wall(batch: Batch, a: Vector2, b: Vector2, ht: float, col: Color, seed_v: int, street: Vector2) -> bool:
+## lot: shu hovli urug'i: devor turi (paxsa / pastki bo'yoq yo'li / tepa qoplama) butun hovli bo'yi bir xil.
+func put_wall(batch: Batch, a: Vector2, b: Vector2, ht: float, col: Color, seed_v: int, street: Vector2, lot := -1) -> bool:
 	if not meshes.has("mh/wall0"):
 		return false
 	var L := a.distance_to(b)
@@ -228,7 +240,16 @@ func put_wall(batch: Batch, a: Vector2, b: Vector2, ht: float, col: Color, seed_
 		if z3.dot(Vector3(street.x, 0, street.y)) < 0.0:
 			z3 = -z3
 			d = -d
-		v = h32(seed_v, 51) % 3
+		var ls := seed_v if lot < 0 else lot
+		var r := hf(ls, 51)
+		if r < 0.14 and meshes.has("mh/wall4"):
+			v = 4
+		elif r < 0.3 and meshes.has("mh/wall5"):
+			v = 5
+		elif r < 0.42 and meshes.has("mh/wall6"):
+			v = 6
+		else:
+			v = h32(ls, 50) % 3
 	var mid := (a + b) * 0.5
 	batch.set_cell(mid)
 	var t := Transform3D(Basis(Vector3(d.x, 0, d.y) * ((L + 0.1) / 3.0), Vector3.UP * (ht / 2.6), z3), Vector3(mid.x, 0, mid.y))
