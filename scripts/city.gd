@@ -42,7 +42,7 @@ var _t := 0.0
 var plaster_normal: NoiseTexture2D
 var asphalt_normal: NoiseTexture2D
 var balconies: Array[Transform3D] = []
-var lamps: Array[OmniLight3D] = []
+var lamps: Array[Light3D] = []
 var lamp_mat: StandardMaterial3D
 var no_tree: Array[Vector2] = []
 var road_mats: Array[StandardMaterial3D] = []
@@ -1024,10 +1024,14 @@ func set_night(nt: float) -> void:
 		lmk.set_night(nt)
 	if chil:
 		chil.set_night(nt)
+	var gm = get("_glow_mat")
+	if gm != null:
+		gm.set_shader_parameter("night", nt * nt)
 	for l in lamps:
-		l.light_energy = nt * nt * 1.4   # yomg'irli kunduz (nt ~0.4): ho'l yerda oq dog' bermasin, tunda o'sha 1.4
+		l.light_energy = nt * nt * float(l.get_meta("e", 1.4))   # yomg'irli kunduz (nt ~0.4): ho'l yerda oq dog' bermasin, tunda o'sha 1.4
 
 ## Faqat o'yinchiga yaqin 24 ta chiroq haqiqiy yorug'lik beradi (FPS uchun).
+var lamp_h := 7.6   # chiroq boshi balandligi (osm_city: 8.35)
 func update_lamps(p: Vector3, max_lights := 24) -> void:
 	if _night < 0.05:
 		for l in lamps:
@@ -1041,7 +1045,7 @@ func update_lamps(p: Vector3, max_lights := 24) -> void:
 	near.sort_custom(func(a, b): return a[0] < b[0])
 	for i in lamps.size():
 		if i < near.size() and i < max_lights:
-			lamps[i].position = near[i][1] + Vector3(0, 7.6, 0)
+			lamps[i].position = near[i][1] + Vector3(0, lamp_h, 0)
 			lamps[i].visible = true
 		else:
 			lamps[i].visible = false

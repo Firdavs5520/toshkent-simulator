@@ -495,6 +495,9 @@ func run(m) -> void:
 				cam.far = 1000.0
 			for f in 4:
 				await get_tree().process_frame
+			if city.has_method("update_lamps"):     # tungi kadr: haqiqiy chiroqlar kamera atrofida (o'yinchi yonida emas)
+				city.update_lamps(cp, main.max_lights)
+				await get_tree().process_frame
 			await main._shot("/tmp/tour/%02d_%s_%s.png" % [pi, nm, v[0]])
 			var tri := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 			var dc := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
