@@ -112,9 +112,23 @@ void fragment() {
 		inner = mix(inner, vec3(0.06, 0.05, 0.04), stuff * 0.7);
 	}
 	// do'kon: kunduzi ham yorug', javonlar
+	// do'kon: kunduzi ham yorug'; orqa va yon devorlarda javonlar, har bir tovar o'z rangida, pol plitka, shiftda lampalar
 	if (kind > 0.9) {
-		float shelf = step(0.5, fract(h.y * 2.2)) * step(h.z, -1.5);
-		inner = mix(vec3(0.95, 0.93, 0.88), vec3(0.6 + 0.3 * hash(floor(h.x * 3.0)), 0.4, 0.3), shelf * 0.6) * (0.55 + night * 0.6);
+		vec3 iw = mix(vec3(0.86, 0.84, 0.8), palette(hash(sd * 47.0)), 0.35);
+		if (face < 1.5) {
+			float yy = h.y + 0.9;                       // pol ustidan balandlik
+			float coord = face == 0.0 ? h.x : -h.z;
+			float band = fract(yy * 2.4);
+			float inshelf = step(0.2, yy) * step(yy, 2.7);
+			vec2 cell = vec2(floor(coord * 5.0), floor(yy * 2.4));
+			vec3 goods = pow(palette(hash(cell.x * 7.1 + cell.y * 13.3 + sd * 5.0)), vec3(2.2)) * (0.7 + 0.8 * hash(cell.x * 3.3 + cell.y * 1.7 + sd));
+			float item = step(0.14, fract(coord * 5.0)) * step(0.22, band) * step(band, 0.22 + 0.7 * (0.5 + 0.5 * hash(cell.x + cell.y * 5.0)));
+			iw = mix(iw, goods, item * inshelf);
+			iw = mix(iw, vec3(0.3, 0.29, 0.27), step(band, 0.07) * inshelf);
+		}
+		if (face == 2.0) iw = mix(vec3(0.66, 0.64, 0.6), vec3(0.56, 0.55, 0.52), step(0.5, fract(floor(h.x * 2.0) * 0.5 + floor(h.z * 2.0) * 0.5)));
+		if (face == 3.0) iw = mix(vec3(0.95, 0.94, 0.9), vec3(1.6, 1.58, 1.5), step(0.8, fract(h.x * 0.8)) * step(0.5, fract(h.z * 0.6)));
+		inner = iw * (0.24 * dist_fade + 0.06 + night * 0.6);
 	}
 	// tyul va pardalar
 	float tul = 0.0;
