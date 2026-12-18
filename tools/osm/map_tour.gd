@@ -16,6 +16,9 @@ func run(m) -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--tourhour="):     # --tourhour=21.5 : tungi kadrlar
 			main.state.hour = a.get_slice("=", 1).to_float()
+		if a.begins_with("--tourwx="):       # --tourwx=Yomg'ir : nam asfalt / yomg'ir kadrlari
+			main.weather.set_weather(a.get_slice("=", 1))
+			main.weather.wet = 1.0
 	main._update_env(true)
 	await get_tree().create_timer(2.0).timeout
 	DirAccess.make_dir_recursive_absolute("/tmp/tour")
