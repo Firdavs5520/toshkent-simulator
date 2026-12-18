@@ -31,8 +31,14 @@ var _hint: Label
 const MENU_SPOTS := [["kaldosh", Vector3(38, 12, 30), 9.0], ["hazrati imom", Vector3(-40, 14, 36), 8.0], ["taxtapul", Vector3(24, 7, 22), 5.0],
 	["xalqlar do'stligi", Vector3(-130, 45, 120), 10.0]]
 
+## Menyu orqasida uchiladigan o'zimiz modellagan mashhur joylar (tartib bo'yicha).
+const MENU_LM := ["hazrati_imom", "kokaldosh", "sohil", "minor", "juma"]
+
 func menu_shots() -> Array:
-	var out := []
+	var out := _menu_lm_shots()
+	if out.size() >= 2:
+		return out
+	out = []
 	if bool(main.get("real_map")) and main.city != null and main.city.get("labels") != null:
 		for sp in MENU_SPOTS:
 			for l in main.city.labels:
@@ -48,6 +54,73 @@ func menu_shots() -> Array:
 		var off: Vector3 = main.real_xy3(sh[2]) - (sh[2] as Vector3)
 		out.append([sh[0] + off, sh[1] + off, sh[2] + off, sh[3] + off, sh[4]])
 	return out
+
+## Mashhur joy o'ng uchdan birida, chapdagi menyu ustunidan uzoqda: uch-chorak burchak, sekin yon parvoz,
+## kamera yer relyefidan balandda (avval tekis y bilan yer ichiga tushib qolishi mumkin edi).
+func _menu_lm_shots() -> Array:
+	var out := []
+	var lm = main.city.get("landmarks") if main.city != null else null
+	if lm == null:
+		return out
+	var doc = main.city.get("doc")
+	for key in MENU_LM:
+		if not lm.obbs.has(key):
+			continue
+		var o: Array = lm.obbs[key]
+		var R: float = maxf(float(o[3]), float(o[4])) * 0.5
+		var C := Vector3(float(o[0]), 0.0, float(o[1]))
+		C.y = Terrain.h(C.x, C.z)
+		var dist := R * 2.4 + 45.0
+		var f: Vector2 = o[5] if o.size() > 5 else Vector2(cos(float(o[2])), sin(float(o[2])))
+		var near := _near_blds(doc, Vector2(C.x, C.z), dist + 60.0, R * 1.15)
+		var aim := C + Vector3(0, R * 0.22, 0)
+		# 12 burchakdan atrofdagi binolar eng kam to'sadiganini tanlaymiz (old tomon va uch-chorak afzal)
+		var best_d := Vector3.ZERO
+		var best_n := 1 << 30
+		for i in 12:
+			var yaw := 0.55 + float((i + 1) / 2) * (0.5236 if i % 2 == 1 else -0.5236)
+			var d := Vector3(f.x, 0.0, f.y).normalized().rotated(Vector3.UP, yaw)
+			var p := C + d * dist
+			p.y = maxf(C.y, Terrain.h(p.x, p.z)) + R * 0.75 + 8.0
+			var n := _blocked(near, p, aim, C.y)
+			if n < best_n:
+				best_n = n
+				best_d = d
+		var p0 := C + best_d.rotated(Vector3.UP, -0.18) * dist
+		var p1 := C + best_d.rotated(Vector3.UP, 0.18) * dist * 0.92
+		p0.y = maxf(C.y, Terrain.h(p0.x, p0.z)) + R * 0.75 + 8.0
+		p1.y = maxf(C.y, Terrain.h(p1.x, p1.z)) + R * 0.7 + 8.0
+		var right0 := (aim - p0).normalized().cross(Vector3.UP).normalized()
+		var right1 := (aim - p1).normalized().cross(Vector3.UP).normalized()
+		out.append([p0, p1, aim - right0 * R * 0.85, aim - right1 * R * 0.85, 16.0])
+	return out
+
+## Markazdan r ichidagi binolar [x, z, burchak, yarim_L, yarim_W, balandlik] (mashhur joyning o'zi tashqari).
+static func _near_blds(doc, c: Vector2, r: float, skip_r: float) -> Array:
+	var out := []
+	if not doc is Dictionary or not doc.has("buildings"):
+		return out
+	for b in doc["buildings"]:
+		var o: Array = b[6]
+		var q := Vector2(float(o[0]), float(o[1]))
+		var dd := q.distance_to(c)
+		if dd < r and dd > skip_r:
+			out.append([q.x, q.y, float(o[2]), float(o[3]) * 0.5, float(o[4]) * 0.5, maxf(maxf(float(b[2]), float(b[3]) * 3.0), 3.0)])
+	return out
+
+## Kameradan nishongacha bo'lgan nurdagi 24 nuqtadan nechtasi bino ichiga tushadi.
+static func _blocked(near: Array, p: Vector3, aim: Vector3, gy: float) -> int:
+	var n := 0
+	for k in range(1, 24):
+		var q := p.lerp(aim, float(k) / 24.0)
+		for b in near:
+			if q.y - gy > float(b[5]) + 1.0:
+				continue
+			var lq := Vector2(q.x - float(b[0]), q.z - float(b[1])).rotated(-float(b[2]))
+			if absf(lq.x) < float(b[3]) and absf(lq.y) < float(b[4]):
+				n += 1
+				break
+	return n
 
 ## Bosh menyu orqa foni: Chilonzor, xiyobon, TV minorasi, Chorsu ustidan sekin kadrlar.
 const MENU_SHOTS := [
