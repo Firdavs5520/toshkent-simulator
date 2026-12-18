@@ -10,8 +10,17 @@ const MAX_ANGLE := 1.05      # ~60 gradus
 const SCAN := 0.25           # odam qidirish oralig'i (s)
 const BLEND := 4.0           # kirish/chiqish tezligi (1/s)
 
+## Diqqatgohlar (osm_landmarks to'ldiradi): odam bo'lmasa qahramon yaqin turgan masjid/minoraga qaraydi (vauv 20).
+static var poi: Array[Vector3] = []
+const POI_RANGE := 70.0
+const POI_DOT := 0.45        # oldinga ~60 gradusgacha
+
 var enabled := true
 var target: Node3D = null
+var _aim := Vector3.ZERO     # qaraladigan nuqta (dunyo): odam boshi, diqqatgoh yoki atrofga nazar
+var _still := 0.0            # qancha vaqt joyida turibdi
+var _last := Vector3.ZERO
+var _pt := false
 var _w := 0.0
 var _scan := 0.0
 var _head := -1
@@ -60,20 +69,52 @@ func _pick(sk: Skeleton3D) -> Node3D:
 		best = m
 	return best
 
+## Odam yo'q bo'lsa: oldindagi eng yaqin diqqatgoh; u ham bo'lmasa joyida 3 s turganda goh chapga, goh o'ngga nazar.
+func _pick_point(sk: Skeleton3D) -> bool:
+	var me := sk.global_position
+	var fwd := sk.global_transform.basis.z
+	fwd = Vector3(fwd.x, 0, fwd.z).normalized()
+	var bd := POI_RANGE
+	var ok := false
+	for p in poi:
+		var d := Vector3(p.x - me.x, 0, p.z - me.z)
+		var dist := d.length()
+		if dist < 6.0 or dist > bd or fwd.dot(d / dist) < POI_DOT:
+			continue
+		bd = dist
+		_aim = p
+		ok = true
+	if ok or _still < 3.0:
+		return ok
+	var side := 1.0 if int(_still / 3.5) % 2 == 0 else -1.0
+	if int(_still / 3.5) % 3 == 2:
+		return false                                  # oradagi pauza: oldinga qaraydi
+	_aim = me + fwd.rotated(Vector3.UP, 0.8 * side) * 10.0 + Vector3.UP * 1.6
+	return true
+
 func _process_modification_with_delta(delta: float) -> void:
 	var sk := get_skeleton()
 	if sk == null or _head < 0 or not sk.is_inside_tree():
 		return
+	var gp := sk.global_position
+	_still = _still + delta if gp.distance_squared_to(_last) < 0.0004 else 0.0
+	_last = gp
 	_scan -= delta
+	var has := false
 	if _scan <= 0.0:
 		_scan = SCAN
 		target = _pick(sk) if enabled else null
-	var want := 1.0 if target != null and is_instance_valid(target) else 0.0
-	_w = move_toward(_w, want, delta * BLEND)
-	if _w <= 0.001 or target == null or not is_instance_valid(target):
+		_pt = enabled and target == null and _pick_point(sk)
+	if target != null and is_instance_valid(target):
+		_aim = target.global_position + Vector3.UP * 1.55
+		has = true
+	else:
+		has = _pt
+	_w = move_toward(_w, 1.0 if has else 0.0, delta * BLEND * (1.0 if target != null else 0.5))   # nazar sekinroq
+	if _w <= 0.001:
 		return
 	var hg := sk.get_bone_global_pose(_head)
-	var aim := sk.global_transform.affine_inverse() * (target.global_position + Vector3.UP * 1.55)
+	var aim := sk.global_transform.affine_inverse() * _aim
 	var cur := (hg.basis * _fwd_head).normalized()
 	var dir := (aim - hg.origin).normalized()
 	var ang := minf(cur.angle_to(dir), MAX_ANGLE) * _w

@@ -246,6 +246,7 @@ func _place_kit(key: String, glb: String, o: Array) -> void:
 				hs += Terrain.h(c.x + X.x * lc.x + Z.x * lc.z, c.y + X.z * lc.x + Z.z * lc.z)
 			pm.position.y = maxf(0.0, hs / 5.0 - gy) / s
 	root.name = "LandmarkKit_" + key
+	HeadLook.poi.append(Vector3(c.x, gy + aabb.size.y * s * 0.55, c.y))   # piyoda qahramon qaraydi (vauv 20)
 	for pm in plaza_mi:
 		plaza_tops.append(pm)
 	# model OSM izidan katta bo'lsa, uning ostidagi OSM binolarini ham yashiramiz
