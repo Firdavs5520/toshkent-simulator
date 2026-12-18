@@ -1,5 +1,8 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.125 (2026-12-18)
+- Devorlarda haqiqiy suvoq va beton yuzasi (CC0 teksturalar); ko'chgan suvoq joylari endi notekis.
+
 ## v0.9.124 (2026-12-18)
 - Masjid va madrasalarda koshin naqshlari (yulduzli plitkalar, peshtoq ravoqlari).
 
