@@ -27,6 +27,10 @@ GALV = (0.64, 0.65, 0.64, 0)          # galvanised gutters
 GAS_Y = 2.92                          # pipe height: above the street windows, below the eaves
 ABANDON = False                       # building an empty, boarded-up house (h7)
 RICH = False                          # building the rich two-storey hovli (h9)
+GANCH = False                         # street windows get a carved ganch hood (h0, h5, h9)
+PAXSA = False                         # plaster fallen off the street wall in places: the paxsa shows (h1, h4, h6)
+GANCH_C = (0.97, 0.96, 0.92, 0)       # ganch: carved gypsum, whiter than any wall paint
+PAXSA_C = (0.62, 0.5, 0.37, 0)
 
 
 # ------------------------------------------------------------------ helpers
@@ -69,8 +73,10 @@ def hwin(m, x0, y0, x1, y1, frame=BLUE, bars_=False, shutters=False, wear=True):
         if not kit.SIMPLE:
             for xs, w, ln in ((x0 + 0.08, 0.16, 0.75), (x1 - 0.2, 0.12, 0.55)):
                 if y0 - 0.06 - ln > 0.55:
-                    m.poly([(xs, y0 - 0.06, 0.004), (xs + w, y0 - 0.06, 0.004), (xs + w * 0.7, y0 - 0.06 - ln, 0.004), (xs + w * 0.35, y0 - 0.06 - ln, 0.004)],
-                           "plaster", (0.64, 0.62, 0.58, 1))
+                    m.poly([(xs + w * 0.35, y0 - 0.06 - ln, 0.004), (xs + w * 0.7, y0 - 0.06 - ln, 0.004), (xs + w, y0 - 0.06, 0.004), (xs, y0 - 0.06, 0.004)],   # CCW = faces +z
+                           "plaster", (0.9, 0.88, 0.85, 1))
+    if GANCH and bars_ and not kit.SIMPLE:
+        ganch_hood(m, x0, x1, y1)
     m.reveal(x0, y0, x1, y1, d, "plaster", PAINT)
     fz = -d + 0.07
     fw = 0.06
@@ -108,6 +114,29 @@ def hwin(m, x0, y0, x1, y1, frame=BLUE, bars_=False, shutters=False, wear=True):
             for k in range(3):
                 yy = y0 + (y1 - y0) * (k + 0.5) / 3
                 m.box(a + 0.05, yy - 0.15, 0.035, b - 0.05, yy + 0.15, 0.05, "wood_boards", WOOD_D, skip=("back",))
+
+
+def ganch_hood(m, x0, x1, y1):
+    """Carved ganch panel over a street window (wall frame, wall plane z = 0): a pointed-arch tympanum in white
+    gypsum on top of the lintel, a recessed field with a row of small rosettes, a thin moulded frame."""
+    w = x1 - x0 + 0.3
+    cx = (x0 + x1) / 2
+    yb = y1 + 0.14
+    hh = 0.27
+    n = 8
+    arch = []
+    for i in range(1, n):                          # pointed arch, left to right (end points = the base corners)
+        t = i / n
+        a = math.pi * (1 - t)
+        arch.append((cx + w / 2 * math.cos(a), yb + hh * (math.sin(a) ** 0.7) + 0.08 * (1 - abs(1 - 2 * t)), 0.03))
+    m.poly([(cx - w / 2, yb, 0.03), (cx + w / 2, yb, 0.03)] + arch[::-1], "plaster", GANCH_C)   # CCW seen from +z
+    inner = [(cx + (x - cx) * 0.8, yb + 0.05 + (y - yb) * 0.72, 0.034) for x, y, _ in arch]
+    m.poly([(cx - w * 0.4, yb + 0.05, 0.034), (cx + w * 0.4, yb + 0.05, 0.034)] + inner[::-1], "plaster", (0.8, 0.8, 0.78, 0))   # carved field in shadow
+    m.box(cx - w / 2, yb - 0.02, 0.0, cx + w / 2, yb + 0.02, 0.05, "plaster", GANCH_C, skip=("back",))
+    for k in range(5):                             # rosettes in the field
+        rx = cx - w * 0.32 + w * 0.64 * k / 4
+        ry = yb + 0.15 + 0.1 * (1 - abs(k - 2) / 2)
+        kit.star8(m, rx, ry, 0.065, 0.034, 0.055, "plaster", GANCH_C)
 
 
 def carved_door(m, x0, x1, y0, y1):
@@ -342,6 +371,16 @@ def grime(m, W, y0, h=0.42, seed=0):
                    "plaster", (0.97, 0.96, 0.93, 0))
 
 
+def paxsa_patch(m, x, y, w, h):
+    """Plaster fallen off a paxsa house wall: an irregular patch of clay with a darker broken plaster rim."""
+    if kit.SIMPLE:
+        return
+    pts = [(x, y + h * 0.3), (x + w * 0.35, y), (x + w * 0.8, y + h * 0.1), (x + w, y + h * 0.55), (x + w * 0.75, y + h), (x + w * 0.2, y + h * 0.9)]
+    rim = [(px + (px - (x + w / 2)) * 0.08, py + (py - (y + h / 2)) * 0.1) for px, py in pts]
+    m.poly([(px, py, 0.002) for px, py in rim], "plaster", (0.7, 0.67, 0.6, 1))
+    m.poly([(px, py, 0.004) for px, py in pts], "plaster", PAXSA_C)
+
+
 def crack_patch(m, x, y, w, h):
     """Plaster fallen off near a corner: a ragged patch of the brick underneath, a little behind the plaster."""
     if kit.SIMPLE:
@@ -382,11 +421,16 @@ def street_life(m, fn, Lb, PL, seed, riser):
     patch near a corner."""
     s = Mod("x")
     grime(s, Lb, PL, seed=seed)
-    gas_pipe(s, -Lb / 2 - 0.48, Lb / 2 + 0.48, riser=riser)      # to the model edge: meets the neighbour's pipe
+    # to the model edge: meets the neighbour's pipe; over ganch hoods it runs just under the eaves
+    gas_pipe(s, -Lb / 2 - 0.48, Lb / 2 + 0.48, y=3.15 if GANCH else GAS_Y, riser=riser)
     if seed % 2 == 0:
         crack_patch(s, -Lb / 2 + 0.2, 0.8, 0.9, 0.6)
     else:
         crack_patch(s, Lb / 2 - 1.15, 0.85, 0.8, 0.55)
+    if PAXSA:
+        paxsa_patch(s, -Lb / 6, 1.0, 1.3, 0.85)
+        paxsa_patch(s, Lb / 2 - 2.6, 1.9, 0.75, 0.95)
+        paxsa_patch(s, -Lb / 2 + 1.4, 0.55, 0.6, 0.45)
     place(m, s, fn)
 
 
@@ -813,17 +857,29 @@ def house_ombor(name, L=5.0, W=3.6, brick=False):
     return m
 
 
+def flags(fn, ganch=False, paxsa=False):
+    """Build fn with the GANCH / PAXSA facade flags set (reset afterwards)."""
+    def run(n):
+        global GANCH, PAXSA
+        GANCH, PAXSA = ganch, paxsa
+        try:
+            return fn(n)
+        finally:
+            GANCH = PAXSA = False
+    return run
+
+
 HOUSES = [
-    ("h0", lambda n: house_hip(n)),
-    ("h1", lambda n: house_gable(n)),
+    ("h0", flags(lambda n: house_hip(n), ganch=True)),
+    ("h1", flags(lambda n: house_gable(n), paxsa=True)),
     ("h2", lambda n: house_flat(n)),
     ("h3", lambda n: house_two(n)),
-    ("h4", lambda n: house_hip(n, roof_col=(0.6, 0.6, 0.6, 0))),
-    ("h5", lambda n: house_gable(n, roof_col=(0.36, 0.5, 0.4, 0))),      # green-painted tin
-    ("h6", lambda n: house_hip(n, roof_col=(0.56, 0.3, 0.24, 0))),       # red-brown tin
+    ("h4", flags(lambda n: house_hip(n, roof_col=(0.6, 0.6, 0.6, 0)), paxsa=True)),
+    ("h5", flags(lambda n: house_gable(n, roof_col=(0.36, 0.5, 0.4, 0)), ganch=True)),      # green-painted tin
+    ("h6", flags(lambda n: house_hip(n, roof_col=(0.56, 0.3, 0.24, 0)), paxsa=True)),       # red-brown tin
     ("h7", house_abandoned),                                               # empty, boarded up
     ("h8", house_site),                                                    # under construction
-    ("h9", house_rich),                                                    # rich two-storey hovli
+    ("h9", flags(house_rich, ganch=True)),                                                  # rich two-storey hovli
     ("h10", lambda n: house_ombor(n)),                                     # yard outbuilding, plaster, tin
     ("h11", lambda n: house_ombor(n, brick=True)),                         # yard outbuilding, raw brick
 ]
