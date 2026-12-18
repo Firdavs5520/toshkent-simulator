@@ -56,6 +56,23 @@ def tint(col, var):
     return col[None, None, :] * var[..., None]
 
 
+CC0 = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "textures", "cc0")
+
+
+def cc0_detail(name, metres=2.0, w=0.5):
+    """Real surface detail from an ambientCG CC0 scan (assets/textures/cc0/<name>, source files only):
+    its luminance, normalised to mean 1, tiled every `metres` m across the 4 m region. Returns
+    (albedo multiplier HxW, height delta HxW). w = contrast kept; the region keeps its own colour and layout."""
+    img = Image.open(os.path.join(CC0, name, name + "_Color.png")).convert("RGB")
+    t = int(round(M * metres))
+    a = np.asarray(img.resize((t, t), Image.LANCZOS), np.float32) / 255.0
+    lum = (a ** 2.2) @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+    n = int(np.ceil(R / t))
+    lum = np.tile(lum, (n, n))[:R, :R]
+    d = lum / max(float(lum.mean()), 1e-4)
+    return 1.0 + (np.clip(d, 0.4, 1.8) - 1.0) * w, (d - 1.0) * 0.25
+
+
 REGIONS = {}
 
 
@@ -76,8 +93,9 @@ def panel():
     pores = (rng.random((R, R)) < 0.0012).astype(np.float32)
     streak = blur_y((noise(1.0, 0.02, 0.3) > 0.74).astype(np.float32) * noise(2.0, 0.0, 0.1), 110)
     v = base - pores * 0.12 - np.clip(streak, 0, 1) * 0.06
-    alb = tint(C(226, 216, 196), v)
-    h = 0.5 + 0.12 * noise(1.2, 0.03, 0.4) - pores * 0.3
+    dm, dh = cc0_detail("Concrete046", 4.0, 0.25)
+    alb = tint(C(226, 216, 196), v * dm)
+    h = 0.5 + 0.12 * noise(1.2, 0.03, 0.4) - pores * 0.3 + dh * 0.5
     rough = 0.86 + 0.08 * noise(1.0, 0.02, 0.3)
     return alb, h, rough, np.zeros_like(h), 1.0
 
@@ -89,8 +107,9 @@ def plinth():
     dirt = np.clip(1.0 - YY / (M * 0.8), 0, 1) ** 2   # image row 0 = v 4 m ... see flip in save; row R-1 = ground
     dirt = dirt[::-1]
     v = v * (1 - 0.35 * dirt * (0.6 + 0.4 * noise(1.0, 0.02, 0.3)))
-    alb = tint(C(168, 164, 156), v)
-    h = 0.5 + 0.3 * noise(0.9, 0.03, 0.5)
+    dm, dh = cc0_detail("Concrete046", 4.0, 0.4)
+    alb = tint(C(168, 164, 156), v * dm)
+    h = 0.5 + 0.3 * noise(0.9, 0.03, 0.5) + dh
     return alb, h, np.full_like(h, 0.93), np.zeros_like(h), 1.6
 
 
@@ -100,8 +119,9 @@ def paint_white():
     v = 0.93 + 0.05 * noise(1.2, 0.01, 0.3)
     cracks = (noise(0.2, 0.15, 0.5) > 0.8).astype(np.float32) * 0.12
     grime = noise(2.2, 0.0, 0.06) * 0.08
-    alb = tint(C(238, 236, 230), v - cracks - grime)
-    h = 0.5 + 0.2 * noise(0.8, 0.1, 0.5) - cracks
+    dm, dh = cc0_detail("Plaster002", 2.0, 0.3)
+    alb = tint(C(238, 236, 230), (v - cracks - grime) * dm)
+    h = 0.5 + 0.2 * noise(0.8, 0.1, 0.5) - cracks + dh * 0.6
     return alb, h, 0.45 + 0.2 * noise(1.0, 0.02, 0.3), np.zeros_like(h), 1.0
 
 
@@ -208,8 +228,9 @@ def brick():
 def plaster():
     """Lime plaster (mahalla walls, stairwells): soft blotches. Vertex colour tints it."""
     v = 0.88 + 0.08 * noise(1.8, 0.002, 0.1) + 0.05 * noise(0.4, 0.15, 0.5)
-    alb = tint(C(236, 232, 222), v)
-    h = 0.5 + 0.35 * noise(0.5, 0.1, 0.5)
+    dm, dh = cc0_detail("Plaster007", 4.0, 0.4)      # old lime render: chips, patches, brush marks
+    alb = tint(C(236, 232, 222), v * dm)
+    h = 0.5 + 0.35 * noise(0.5, 0.1, 0.5) + dh
     return alb, h, np.full_like(h, 0.92), np.zeros_like(h), 2.0
 
 
