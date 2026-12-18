@@ -4,6 +4,8 @@ shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 
 uniform float night = 0.0;
+uniform float near_min = 0.0;   // maydon chiroqlari: yaqinda ham biroz qoladi (SpotLight hamma chiroqqa yetmaydi)
+uniform float gain = 0.32;
 varying float cam_d;
 
 void vertex() {
@@ -13,6 +15,6 @@ void vertex() {
 void fragment() {
 	float r = length(UV - 0.5) * 2.0;
 	float k = exp(-r * r * 3.2) * (1.0 - smoothstep(0.82, 1.0, r));
-	float far = smoothstep(40.0, 80.0, cam_d) * (1.0 - smoothstep(650.0, 900.0, cam_d));
-	ALBEDO = vec3(1.0, 0.72, 0.42) * k * night * far * 0.32;
+	float far = max(smoothstep(40.0, 80.0, cam_d), near_min) * (1.0 - smoothstep(650.0, 900.0, cam_d));
+	ALBEDO = vec3(1.0, 0.72, 0.42) * k * night * far * gain;
 }
