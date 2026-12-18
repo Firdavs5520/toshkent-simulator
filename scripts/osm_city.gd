@@ -7698,8 +7698,16 @@ func _build_plazas() -> void:
 		mi.transform = Transform3D(Basis(Vector3.UP, atan2(dvec.x, dvec.y)), Vector3((a.x + b.x) * 0.5, y - 0.015, (a.y + b.y) * 0.5))
 		root.add_child(mi)
 		_hide_buildings_along(a, b, float(w[2]) * 0.5)
+	var GR := preload("res://scripts/osm_grass.gd")
 	for pr in PLAZA_RECTS:
 		_plaza_rect(root, pr["r"], bench_xf, lamp_xf)
+		var R: Rect2 = pr["r"]
+		GR.clears.append(PackedVector2Array([R.position, Vector2(R.end.x, R.position.y), R.end, Vector2(R.position.x, R.end.y)]))   # tosh maydonda o't tuplari o'smaydi
+	for pl in PLAZAS:
+		var disc := PackedVector2Array()
+		for i in 16:
+			disc.append(pl["c"] + Vector2.from_angle(TAU * i / 16.0) * float(pl["r"]))
+		GR.clears.append(disc)
 	for s in StreetKit.bench():
 		_mm(root, bench_xf, s[0], s[1], true)
 	var lamp: Array = StreetKit.street_lamp()
