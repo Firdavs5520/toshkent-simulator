@@ -1,5 +1,8 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.112 (2026-12-18)
+- Eski shahar hovlilari: paxsa devorlar, bo'yalgan pastki qism, taxta darvozalar, ganch soyabonlar.
+
 ## v0.9.111 (2026-12-18)
 - Kuzda yerda xazon: to'kilgan sariq barglar.
 - Soyalar uzoqroqqacha va aniqroq; ertalab va kechqurun iliq oltin yorug'lik.
