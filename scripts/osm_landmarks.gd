@@ -224,7 +224,7 @@ func _place_kit(key: String, glb: String, o: Array) -> void:
 	var cw := c + Vector2(X.x, X.z) * ac.x + Vector2(Z.x, Z.z) * ac.z
 	_hide_inside([cw.x, cw.y, atan2(X.z, X.x), aabb.size.x * s, aabb.size.z * s], 2.0)
 	if "_tree_clear" in city:      # model ustida/ichida daraxt o'smasin
-		city._tree_clear.append([c, Vector2(aabb.size.x, aabb.size.z).length() * s * 0.5 + (4.0 if key in NO_APPROACH else 22.0)])   # + maydoncha
+		city._tree_clear.append([c, Vector2(aabb.size.x, aabb.size.z).length() * s * 0.5 + (4.0 if key in NO_APPROACH or key in OWN_GROUNDS else 22.0)])   # + maydoncha
 	for pb in plaza_bb:      # maydon ustida daraxt va OSM binolari bo'lmasin
 		var pc := pb.get_center() * s
 		var pw := c + Vector2(X.x, X.z) * pc.x + Vector2(Z.x, Z.z) * pc.z
@@ -246,6 +246,11 @@ func _place_kit(key: String, glb: String, o: Array) -> void:
 	var ang := atan2(X.z, X.x)
 	while cf and not cf.eof_reached():
 		var p := cf.get_line().split(" ", false)
+		if p.size() == 4 and p[0] == "T":      # bog' daraxti (landmarks.py garden): o'yin daraxt to'plamida chiziladi
+			if "tree_extra" in city:
+				var tl := Vector3(float(p[1]), 0, float(p[2])) * s
+				city.tree_extra.append([c + Vector2(X.x, X.z) * tl.x + Vector2(Z.x, Z.z) * tl.z, int(p[3])])
+			continue
 		if p.size() < 6:
 			continue
 		var x0 := float(p[0]) * s; var y0 := float(p[1]) * s; var z0 := float(p[2]) * s
@@ -304,6 +309,7 @@ func _hide_inside(o: Array, margin: float) -> void:
 ## Yo'lak trotuar chetida tugaydi (trotuarning o'zini xarita oqimi quradi).
 ## Modern landmarks get grey granite paths; DOOR_X = local x of the main door when it is not at the bbox centre.
 const _OsmGrass := preload("res://scripts/osm_grass.gd")
+const OWN_GROUNDS := ["hazrati_imom"]   # plaza + garden meshes cover the grounds: no extra 22 m tree-free ring (park trees around stay)
 const MODERN := ["nest", "sohil", "hilton", "islom_markazi", "dostlik", "bunyodkor", "hazrati_imom"]   # hazrati_imom: built 2007
 const BRICK_K := {"hazrati_imom": 1.22, "tilla_shayx": 1.15}   # pale honey brick in real photos (atlas brick reads orange-brown)
 const DOOR_X := {"sohil": 0.0}
@@ -428,15 +434,7 @@ func _clear_box(r: Rect2) -> void:
 			continue       # nomli tarixiy binolar qoladi
 		if r.has_point(Vector2(float(q[0]), float(q[1]))):
 			city._hidden_b[int(i)] = true
-	if "_tree_clear" in city:
-		var st := 30.0
-		var x := r.position.x
-		while x <= r.end.x:
-			var z := r.position.y
-			while z <= r.end.y:
-				city._tree_clear.append([Vector2(x, z), st * 0.72])
-				z += st
-			x += st
+	# daraxtlar qoladi: majmua atrofi OSM da park (maysa, archa qatorlari); maydon va binolar ustini plaza_bb tozalaydi
 
 
 func _front(o: Array) -> Array:

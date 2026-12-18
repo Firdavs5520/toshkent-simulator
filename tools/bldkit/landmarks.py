@@ -54,6 +54,7 @@ class L(Mod):
         super().__init__(name)
         self.smooth = set()
         self.col = []        # collision boxes in local space: (x0, y0, z0, x1, y1, z1)
+        self.trees = []      # game trees on the grounds (x, z, TreeKit species): written as 'T x z k' lines in the .col file
 
     def poly(self, pts, mat, col=(1, 1, 1, 1), uvs=None):
         """Glass colour carries the pane size in 4 m units (rg) and vertex colours are clamped to 1 on import,
@@ -620,7 +621,7 @@ def tile_diamonds(part, x0, y0, x1, y1, z, cols, size=0.32, step=1.1, vertical=T
             part.poly([(x, y - size, z), (x + size * 0.85, y, z), (x, y + size, z), (x - size * 0.85, y, z)], "glazed", cols[i % len(cols)])
 
 
-def pishtaq(PW, PH, PD, y0, nw, nh, ah, mat, col, frame=COBALT, frame2=TURQ, door=True, merlons=True, back_mat=None, band=None, vault=None, big_door=False):
+def pishtaq(PW, PH, PD, y0, nw, nh, ah, mat, col, frame=COBALT, frame2=TURQ, door=True, merlons=True, back_mat=None, band=None, vault=None, big_door=False, niche_k=1.0, tymp=None):
     """Portal (pishtaq) in local space, front face at z = 0: tall rectangular frame with a deep pointed
     niche, glazed border bands with diamonds, stepped half-vault (muqarnas-like) and a door + window
     at the niche back. Returns an L part."""
@@ -658,7 +659,8 @@ def pishtaq(PW, PH, PD, y0, nw, nh, ah, mat, col, frame=COBALT, frame2=TURQ, doo
             part.box(x - 0.28, PH + 0.45, -0.2, x + 0.28, PH + 1.15, 0.2, mat, col)
     # niche back wall
     bz = -PD
-    part.quad((-nw / 2, y0, bz), (nw / 2, y0, bz), (nw / 2, y0 + nh, bz), (-nw / 2, y0 + nh, bz), back_mat or mat, col)
+    ncol = (col[0] * niche_k, col[1] * niche_k, col[2] * niche_k, col[3])   # niche_k < 1: baked shade deep in the niche
+    part.quad((-nw / 2, y0, bz), (nw / 2, y0, bz), (nw / 2, y0 + nh, bz), (-nw / 2, y0 + nh, bz), back_mat or mat, ncol)
     # tympanum: closes the pointed arch above the niche back (seen through the stepped vault)
     ct = arch_curve(0.0, nw, y0 + nh, ah)
     cb = (0.0, y0 + nh)
@@ -667,7 +669,7 @@ def pishtaq(PW, PH, PD, y0, nw, nh, ah, mat, col, frame=COBALT, frame2=TURQ, doo
         tri = [cb, a, b]
         if (a[0] - cb[0]) * (b[1] - cb[1]) - (a[1] - cb[1]) * (b[0] - cb[0]) < 0:
             tri = [cb, b, a]
-        part.poly([(x, y, bz + 0.005) for x, y in tri], "glazed", koshin(frame2))
+        part.poly([(x, y, bz + 0.005) for x, y in tri], "glazed", koshin(tymp or frame2))
     if door:
         dw, dh = (nw * 0.46, nh * 0.56) if big_door else (min(3.6, nw * 0.4), min(4.6, nh * 0.42))
         part.box(-dw / 2, y0, bz, dw / 2, y0 + dh, bz + 0.15, "wood_boards", (0.55, 0.33, 0.2, 0))
@@ -750,6 +752,57 @@ def plaza(name, x0, z0, x1, z1, mat, base, cut=None, y=0.05):
                     p.box(ex - 0.05, y, zz - 0.22, ex + 0.05, y + 0.42, zz + 0.22, "door_steel", srgb(40, 44, 48))
     for (a, b, c, d) in [(x0 - 0.3, z0 - 0.3, X1 + 0.3, z0), (x0 - 0.3, Z1, X1 + 0.3, Z1 + 0.3), (x0 - 0.3, z0, x0, Z1), (X1, z0, X1 + 0.3, Z1)]:
         p.prism(rect2(a, b, c, d), 0.0, y + 0.12, mat, edge)
+    return p
+
+
+def garden(name, x0, z0, x1, z1, y=0.05, seed=1):
+    """Mosque garden (real Hast Imam grounds: paved walks between kerbed lawns under rows of plane trees
+    and dark junipers, benches along the walks). A central walk on x = 0, one cross walk, a border walk;
+    trees go to p.trees (drawn by the game's tree kit), not into the mesh."""
+    import random
+    rnd = random.Random(seed)
+    p = L(name)
+    PAVE, PAVE2, KERB = srgb(206, 202, 194), srgb(192, 188, 180), srgb(160, 156, 148)
+    LAWN = [srgb(84, 122, 56), srgb(92, 128, 60), srgb(78, 116, 54)]
+    zc = (z0 + z1) / 2
+    walks = [rect2(x0, z0, x1, z1)]
+    p.hpoly(rect2(x0, z0, x1, z1), y, "marble", PAVE)
+    for i in range(int((z1 - z0) // 4)):        # slab rows along the walks (two close tones)
+        zz = z0 + i * 4.0
+        p.hpoly(rect2(-2.0, zz + 0.1, 2.0, zz + 2.0), y + 0.004, "marble", PAVE2)
+    quads = [(x0 + 3.0, z0 + 3.0, -3.0, zc - 2.5), (3.0, z0 + 3.0, x1 - 3.0, zc - 2.5),
+             (x0 + 3.0, zc + 2.5, -3.0, z1 - 3.0), (3.0, zc + 2.5, x1 - 3.0, z1 - 3.0)]
+    for qi, (a, b, c, d) in enumerate(quads):
+        p.prism(rect2(a - 0.2, b - 0.2, c + 0.2, d + 0.2), 0.0, y + 0.16, "marble", KERB)
+        p.hpoly(rect2(a, b, c, d), y + 0.18, "plaster", LAWN[qi % 3])
+        # trees: a row of plane trees along the central walk, junipers and mulberries inside
+        xin = c - 1.6 if a < 0 else a + 1.6
+        zz = b + 2.5
+        while zz < d - 1.5:
+            p.trees.append((xin + rnd.uniform(-0.3, 0.3), zz, 0))
+            zz += rnd.uniform(7.0, 8.5)
+        for k in range(int((c - a) * (d - b) / 95.0)):
+            tx, tz = rnd.uniform(a + 2.0, c - 2.0), rnd.uniform(b + 2.0, d - 2.0)
+            if abs(tx - xin) < 3.5:
+                continue
+            p.trees.append((tx, tz, rnd.choice((4, 4, 1, 6, 5))))
+        for k in range(3):        # clipped shrub clumps
+            cx, cz = rnd.uniform(a + 1.5, c - 1.5), rnd.uniform(b + 1.0, d - 1.0)
+            p.prism(oct_(cx, cz, rnd.uniform(0.6, 1.0), 8), y + 0.18, y + rnd.uniform(0.7, 1.1), "plaster", srgb(58, 100, 44))
+    # benches facing the central walk
+    for zb in [z0 + 6.0 + i * 9.0 for i in range(int((z1 - z0 - 8.0) // 9.0))]:
+        if abs(zb - zc) < 4.0:
+            continue
+        for sx in (-1, 1):
+            bx = sx * 2.55
+            p.box(bx - 0.25, y + 0.42, zb - 1.0, bx + 0.25, y + 0.5, zb + 1.0, "wood_boards", srgb(150, 96, 56))
+            b0 = bx + 0.2 if sx > 0 else bx - 0.25
+            p.box(b0, y + 0.5, zb - 1.0, b0 + 0.05, y + 0.95, zb + 1.0, "wood_boards", srgb(150, 96, 56))
+            for ez in (zb - 0.85, zb + 0.85):
+                p.box(bx - 0.22, y, ez - 0.05, bx + 0.22, y + 0.42, ez + 0.05, "door_steel", srgb(40, 44, 48))
+    for (lx, lz) in [(sx * 2.6, z0 + 10.5 + i * 18.0) for sx in (-1, 1) for i in range(int((z1 - z0 - 10.0) // 18.0) + 1)]:
+        p.column(lx, lz, y, y + 4.2, 0.07, "door_steel", srgb(40, 44, 48), seg=6, base=False)
+        p.box(lx - 0.22, y + 4.2, lz - 0.22, lx + 0.22, y + 4.6, lz + 0.22, "plastic_white", srgb(255, 240, 210))
     return p
 
 
@@ -1010,7 +1063,7 @@ def wood_column(m, cx, cz, y0, y1, r=0.28, wd=(0.55, 0.36, 0.22, 0), base="marbl
 
 
 HI_WOOD = srgb(150, 80, 52)       # dark red-brown carved columns and eaves (real photos)
-HI_DOME = srgb(128, 204, 192)     # pale turquoise-green smooth glazed domes
+HI_DOME = srgb(112, 198, 206)     # pale turquoise-green smooth glazed domes
 HI_LATT = srgb(178, 200, 214)     # grey-blue girih net of the portal side panels
 HI_BASE = srgb(52, 78, 68)        # dark green stone skirting
 HI_BLUE = srgb(44, 86, 170)       # cobalt of calligraphy bands and spandrels (COBALT read black in shade)
@@ -1116,7 +1169,7 @@ def build_hazrati_imom():
     m.prism(rect2(X0, Z0, X1, Z1), 0.0, y0, "limestone", srgb(226, 214, 192))
     for k in range(4):               # wide steps up to the portal
         m.prism(rect2(-16.0, Z1, 16.0, Z1 + 0.45 * (k + 1)), 0.0, y0 - 0.3 * (k + 1), "limestone", srgb(226, 214, 192))
-    HY = 12.0
+    HY = 15.5                        # real: aivan eaves reach ~2/3 of the portal height
     HX, HZ0, HZ1 = 31.0, -26.0, 14.5
     BAND = (HY - 1.6, HY - 0.5)
 
@@ -1172,18 +1225,18 @@ def build_hazrati_imom():
     for sx in (-1, 1):
         cx, cz = sx * 24.5, -18.0
         m.prism(sq(cx, cz, 7.5), HY, HY + 2.0, "brick")
-        hi_dome(m, cx, cz, HY + 2.0, 6.6)
+        hi_dome(m, cx, cz, HY + 2.0, 7.2)
     # front wall behind the aivans: tall arched doors and windows
     for sx in (-1, 1):
         xa, xb = sorted((sx * 11.5, sx * HX))
         W = xb - xa
         part = L("tmp")
         n = 5
-        ar = [(-W / 2 + W * (i + 0.5) / n, 2.4, y0 + 2.9, y0 + 7.6, 1.5) for i in range(n)]
-        arch_wall(part, -W / 2, W / 2, y0 + 2.6, HY, 0.0, ar, "brick", WHITE, 0.5, GLASS_HALL, True)
+        ar = [(-W / 2 + W * (i + 0.5) / n, 2.6, y0 + 3.9, y0 + 10.2, 1.6) for i in range(n)]
+        arch_wall(part, -W / 2, W / 2, y0 + 3.6, HY, 0.0, ar, "brick", WHITE, 0.5, GLASS_HALL, True)
         add_part(m, part, dx=(xa + xb) / 2, dz=HZ1)
     # aivans: raised floor on a brick podium, dark red-brown carved columns, heavy wooden eaves
-    AZ1, AY, AH = 22.6, y0 + 2.6, 7.0
+    AZ1, AY, AH = 22.6, y0 + 3.6, 9.2
     for sx in (-1, 1):
         xa, xb = sorted((sx * 11.5, sx * (HX + 0.6)))
         m.box(xa, y0, HZ1, xb, AY, AZ1, "brick", WHITE, skip=("bottom",))
@@ -1207,15 +1260,17 @@ def build_hazrati_imom():
         m.box(xe - 0.6, y0, HZ1, xe + 0.6, HY, AZ1 + 0.2, "brick", WHITE)
     # central pishtaq
     PW, PH, PD = 23.0, 24.5, 4.5
-    pp = pishtaq(PW, PH, PD, y0, 11.0, 9.6, 5.2, "brick", WHITE, frame=HI_BLUE, frame2=srgb(236, 222, 190), door=True, merlons=False, band=0.45,
-                 vault=(srgb(214, 186, 140), srgb(236, 222, 190)), big_door=True)   # real: buff stepped vault, tall carved wooden door
+    NW, NH, NA = 11.8, 11.6, 5.4     # real niche: half the portal width, apex at ~3/4 of its height
+    pp = pishtaq(PW, PH, PD, y0, NW, NH, NA, "brick", WHITE, frame=HI_BLUE, frame2=srgb(236, 222, 190), door=True, merlons=False, band=0.45,
+                 vault=(srgb(214, 186, 140), srgb(236, 222, 190)), big_door=True, niche_k=0.72, tymp=HI_BLUE)   # real: buff stepped vault, tall carved wooden door
+    if DEEP:
+        PD *= 1.35      # the depth pishtaq() used: else the hall block below closes the niche in front of the door
     callig_band(pp, -PW / 2 + 1.6, PH - 3.0, PW / 2 - 1.6, PH - 1.0, 0.05, 7)
     for sx in (-1, 1):
         xa, xb = sorted((sx * 7.0, sx * (PW / 2 - 1.7)))
         girih_panel(pp, xa, y0 + 1.6, xb, y0 + 10.2, 0.05, HI_PANEL, HI_NET, 0.5, 0.3)
         girih_panel(pp, xa, y0 + 11.0, xb, PH - 3.8, 0.05, HI_PANEL, HI_NET, 0.5, 0.3)
-        xs0, xs1 = sorted((sx * 5.9, sx * 1.0))
-        girih_panel(pp, xs0, y0 + 9.6 + 5.6, xs1, PH - 3.8, 0.05, HI_LATT, HI_BLUE, 0.45, 0.36)
+    girih_panel(pp, -NW / 2 - 0.4, y0 + NH + NA + 0.7, NW / 2 + 0.4, PH - 3.8, 0.05, HI_LATT, HI_BLUE, 0.45, 0.36)
     pp.quad((-PW / 2, y0, 0.05), (PW / 2, y0, 0.05), (PW / 2, y0 + 0.9, 0.05), (-PW / 2, y0 + 0.9, 0.05), "glazed", HI_BASE)
     add_part(m, pp, dz=AZ1 + 1.2)
     m.box(-PW / 2, y0, HZ1, PW / 2, PH, AZ1 + 1.2 - PD - 0.5, "brick", WHITE, skip=("bottom",))
@@ -1229,12 +1284,14 @@ def build_hazrati_imom():
         m.col.append((xa, y0, HZ1, xb, AY, AZ1))
         m.col.append((sx * 34.6 - 3.0, 0, 16.4, sx * 34.6 + 3.0, 53.0, 22.4))
         m.col.append((sx * 24.5 - 7.5, HY, -25.5, sx * 24.5 + 7.5, HY + 14.0, -10.5))
-    pl = plaza("plaza", -52.0, -36.0, 52.0, 76.0, "limestone", (0.86, 0.8, 0.7, 0), cut=(X0, Z0, X1, Z1))
+    pl = plaza("plaza", -52.0, -36.0, 52.0, 76.0, "marble", srgb(206, 202, 194), cut=(X0, Z0, X1, Z1))   # real square: pale grey granite slabs
+    gd = garden("plaza_garden", -52.0, -76.0, 52.0, -36.0, seed=11)   # grounds behind the mosque (OSM: park patches, no buildings)
     zc = (Z0 + Z1 + 1.2) / 2
-    for mm in (m, pl):
+    for mm in (m, pl, gd):
         mm.v = [(x, y, z - zc) for (x, y, z) in mm.v]
     m.col = [(a, b, c - zc, d, e, f - zc) for (a, b, c, d, e, f) in m.col]
-    return [m, pl]
+    gd.trees = [(x, z - zc, k) for (x, z, k) in gd.trees]
+    return [m, pl, gd]
 
 
 # ------------------------------------------------------------------ Alisher Navoi theatre (1947)
@@ -3306,6 +3363,8 @@ def main():
         for m in mods:
             for b in m.col:
                 f.write(" ".join("%.2f" % v for v in b) + "\n")
+            for (x, z, k) in m.trees:
+                f.write("T %.2f %.2f %d\n" % (x, z, k))
 
 
 if __name__ == "__main__":
