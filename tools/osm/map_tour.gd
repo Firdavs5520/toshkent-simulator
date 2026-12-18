@@ -231,6 +231,11 @@ func run(m) -> void:
 			await get_tree().process_frame
 			guard += 1
 		await get_tree().create_timer(1.5).timeout
+		var fc_bad: Array = []
+		if "--floatcheck" in OS.get_cmdline_user_args():     # 38: havoda turgan / ko'milgan narsalar
+			for f9 in 4:
+				await get_tree().physics_frame
+			fc_bad = _floatcheck(city, p, nm)
 		var bad := 0
 		for tp in city.tree_points:
 			if (tp as Vector2).distance_to(p) < 120.0 and city._tree_on_road(tp, false):
@@ -464,6 +469,15 @@ func run(m) -> void:
 			if String(ta).begins_with("--tourtop="):
 				var P7 := Vector3(p.x, 0, p.y)
 				views = [["tepa", P7 + Vector3(0, 45, 0.001), P7, float(String(ta).get_slice("=", 1))]]
+		var fc_seen := {}     # har turdan eng yomoni bittadan, 4 tagacha
+		for fr in (fc_bad if "--floatviews" in OS.get_cmdline_user_args() else []):
+			if fc_seen.size() >= 4 or fc_seen.has(fr[1]) or not (fr[1] as String).contains(OS.get_environment("FCKIND")):
+				continue
+			fc_seen[fr[1]] = true
+			var F3: Vector3 = fr[2]
+			F3.y -= Terrain.h(F3.x, F3.z) if Terrain.on else 0.0     # ko'rinishlarga yer balandligi keyin qo'shiladi
+			print("[floatcheck] ko'rinish havoda_%d: %s %s" % [fc_seen.size(), fr[1], fr[2]])
+			views.append(["havoda_%d" % fc_seen.size(), F3 + Vector3(3.0, 1.4, 2.5), F3 + Vector3(0, 0.4, 0)])
 		if look.x != INF:
 			var L3 := Vector3(look.x, 0, look.y)
 			views.append(["look", L3 + Vector3(9, 4, 7), L3])
@@ -585,6 +599,104 @@ func _perf_round(tag: String, main: Node) -> void:
 
 ## Yo'l xatolari: har qirraning trotuar o'rta chizig'i bo'ylab 3 m da nuqta, boshqa qirraning qatnov
 ## qismiga tushsa xato. Natija: 30 m kataklar bo'yicha guruhlangan, eng ko'p xatoli joylar avval.
+## 38: joy atrofidagi 150 m dagi har MultiMesh nusxasining pastki nuqtasini yer bilan solishtiradi. Yer = nusxa
+## yonidan (0.7 m, 4 tomonda) pastga nur, mediana (o'z kollayderiga tegmasin). >0.6 m baland = havoda, >0.25 m
+## past = ko'milgan (nur narsaning pastidan 1.2 m yuqoridan: tepadagi tom/shox hisobga kirmaydi). Tashlab ketiladi:
+## devor/tomga osilganlar (1.2 m ichida tik yuza), tekis panellar, birlik kub/silindr bo'laklari, ko'prik ostidagi o'zan.
+## Hisobot /tmp/tour/floatcheck_<joy>.txt; --floatviews har turdan eng yomonining kadrini oladi.
+var fc_facade := RegEx.create_from_string("^[a-z]{1,2}[0-9]_")
+func _floatcheck(city, p: Vector2, nm: String) -> Array:
+	var space: PhysicsDirectSpaceState3D = city.get_world_3d().direct_space_state
+	var out: Array = []
+	var per := {}
+	var mx := {}
+	var n := 0
+	var stack: Array = [city]
+	while not stack.is_empty():
+		var nd: Node = stack.pop_back()
+		for ch in nd.get_children():
+			stack.append(ch)
+		if not (nd is MultiMeshInstance3D):
+			continue
+		var mmi := nd as MultiMeshInstance3D
+		var mm := mmi.multimesh
+		if mm == null or mm.mesh == null or mm.instance_count == 0:
+			continue
+		var ab := mm.mesh.get_aabb()
+		if ab.size.y < 0.3 or ab.size.x > 12.0 or ab.size.z > 12.0:
+			continue     # tekis narsalar (dog', chiziq) va katta bloklar emas
+		if minf(ab.size.x, ab.size.z) < 0.06:
+			continue     # tekis panel (e'lon qog'ozi, narvon, shit yuzasi): biror narsaga yopishgan
+		if mm.mesh.resource_name == "" and is_equal_approx(ab.size.y, 1.0) and ab.size.x <= 1.0 and ab.size.z <= 1.0:
+			continue     # birlik kub/silindr: belgi va ustun bo'laklari, joyi o'z skripti bilan
+		var kind := mm.mesh.resource_name if mm.mesh.resource_name != "" else String(mm.mesh.resource_path).get_file()
+		if fc_facade.search(kind) != null:
+			continue     # bino fasad bo'laklari (deraza, balkon): devorga osilgan, yerga tegmaydi
+		if kind == "":
+			kind = "%s/%.1fx%.1fx%.1f" % [String(mmi.get_parent().name), ab.size.x, ab.size.y, ab.size.z]
+		for i in mm.instance_count:
+			var t: Transform3D = mmi.global_transform * mm.get_instance_transform(i)
+			var o := t.origin
+			if Vector2(o.x, o.z).distance_to(p) > 150.0 or t.basis.get_scale().y < 0.05:
+				continue
+			var base := (t * ab).position.y     # dunyodagi pastki chet (aylantirilgan bo'laklar ham)
+			if base > o.y + 0.05:
+				base = o.y     # kit bo'lagi origin dan yuqorida (shit, traversa): yerga origin tegadi
+			var wall := false     # devorga/tomga osilgan narsa (gaz quvuri, hisoblagich, narvon) yerga tegmaydi
+			for dv in [Vector3(1.2, 0, 0), Vector3(-1.2, 0, 0), Vector3(0, 0, 1.2), Vector3(0, 0, -1.2)]:
+				var wq := PhysicsRayQueryParameters3D.create(Vector3(o.x, base + 0.3, o.z), Vector3(o.x, base + 0.3, o.z) + dv)
+				var wh: Dictionary = space.intersect_ray(wq)
+				if not wh.is_empty() and absf((wh["normal"] as Vector3).y) < 0.5:
+					wall = true
+					break
+			if wall:
+				continue
+			var hs: Array = []
+			var hc := ""
+			for dv in [Vector3(0.7, 0, 0), Vector3(-0.7, 0, 0), Vector3(0, 0, 0.7), Vector3(0, 0, -0.7)]:
+				var q := PhysicsRayQueryParameters3D.create(Vector3(o.x, base, o.z) + dv + Vector3(0, 1.2, 0), Vector3(o.x, base, o.z) + dv - Vector3(0, 3.0, 0))
+				var h: Dictionary = space.intersect_ray(q)
+				if not h.is_empty():
+					hs.append((h["position"] as Vector3).y)
+					hc = String((h["collider"] as Node).get_path()).get_slice("/", 4) + "/" + String((h["collider"] as Node).name)
+			if hs.size() < 2:
+				continue
+			hs.sort()
+			var gy: float = hs[hs.size() / 2]
+			n += 1
+			var T0: float = Terrain.h(o.x, o.z) if Terrain.on else 0.0
+			if gy < T0 - 0.4:
+				continue     # ostida ariq/kanal o'zani: ko'prik ustidagi narsa (ko'prik kollayderi yo'q)
+			# ko'rinadigan sath: kollayder faqat yer va binolarda; yo'l (Y_ROAD) va trotuar (Y_WALK) koddan
+			var T: float = Terrain.h(o.x, o.z) if Terrain.on else 0.0
+			var top := maxf(gy, T + city.Y_AREA + 0.03)
+			var bot := gy
+			if city._tree_on_road(Vector2(o.x, o.z), true):
+				top = maxf(gy, T + city.Y_WALK)
+				bot = minf(gy, T + city.Y_ROAD - 0.05)
+			var dz := 0.0
+			var tag := ""
+			if base > top + 0.6:     # 0.6: past to'siqli gulzorlar (kollayderi yo'q) ~0.5 m
+				tag = "havoda"; dz = base - top
+			elif base < bot - 0.25:
+				tag = "komilgan"; dz = bot - base
+			if tag != "":
+				var key := tag + " " + kind
+				per[key] = int(per.get(key, 0)) + 1
+				mx[key] = maxf(float(mx.get(key, 0.0)), dz)
+				out.append([dz, key, o, hc])
+	out.sort_custom(func(a, b): return a[0] > b[0])
+	var fo := FileAccess.open("/tmp/tour/floatcheck_%s.txt" % nm, FileAccess.WRITE)
+	fo.store_line("tekshirildi %d, xato %d" % [n, out.size()])
+	for k in per:
+		fo.store_line("%5d  max %.2f m  %s" % [per[k], mx[k], k])
+	for r in out.slice(0, 60):
+		fo.store_line("%.2f m  %s  %s  %s" % [r[0], r[1], r[2], r[3]])
+	fo.close()
+	print("[floatcheck] ", nm, " checked=", n, " bad=", out.size(), " ", per)
+	return out
+
+
 func _roadcheck(city, g) -> Array:
 	var cells := {}
 	var total := 0
