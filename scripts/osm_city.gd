@@ -93,7 +93,7 @@ var crown_meshes: Array = []
 var crown_far: Array = []
 const TREE_NEAR := 65.0     # to'liq daraxt (soyali)
 const TREE_MID := 170.0     # soddalashgan
-const TREE_CELL := [32.0, 64.0, 256.0]
+const TREE_CELL := [32.0, 64.0, 128.0]     # uzoq LOD katagi 256 edi: yarim diagonali 181 m > TREE_MID, burchakdagi daraxt kamera yonida ham shar bo'lib chiqardi (xato ovchisi d04)
 const TREE_FAR := 600.0
 var leaf_mat: ShaderMaterial
 var trunk_mat: StandardMaterial3D
