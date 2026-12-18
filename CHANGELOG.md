@@ -1,5 +1,8 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.110 (2026-12-18)
+- Katta ko'chalar o'rtasida Toshkentdagidek ikki qo'lli chiroq ustunlari, har 32 metrda.
+
 ## v0.9.109 (2026-12-18)
 - Chorsu maydoni endi kulrang-bej granit tosh rangida (loy kabi jigarrang emas).
 
