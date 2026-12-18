@@ -4007,6 +4007,15 @@ func _kit_swapped(kb, faces: PackedVector3Array, bi: int, obb: Array) -> bool:
 ## 4 = tekis rang (bino turi bo'yicha, teksturasiz); 5 = materiallar (devor teksturalari); 6+ = to'liq (bino to'plami, detallar).
 var _mass_mat: StandardMaterial3D
 
+const SLOPE_BURY := 1.0   # qiya yerda bino tepa tomoni ko'pi bilan shuncha (m) ko'miladi
+var _plinth_m: StandardMaterial3D
+func _plinth_mat() -> StandardMaterial3D:
+	if _plinth_m == null:
+		_plinth_m = StandardMaterial3D.new()
+		_plinth_m.vertex_color_use_as_albedo = true
+		_plinth_m.roughness = 0.95
+	return _plinth_m
+
 func _stage_mat() -> StandardMaterial3D:
 	if _mass_mat == null:
 		_mass_mat = StandardMaterial3D.new()
@@ -4085,9 +4094,18 @@ func _tile_buildings(node: Node3D, list: Array) -> void:
 		var obb: Array = b[6]
 		if h >= 4.0 and minf(float(obb[3]), float(obb[4])) >= 5.0 and _rectness(poly, obb) > 0.85:
 			_occ_box(occ_v, occ_i, obb, h * 0.92)
-		var bh := _Mesh._low(poly) if Terrain.on else NAN
+		var bh := _Mesh._base(poly) if Terrain.on else NAN
 		for mm_ in [roofs, tins, domes, balc]:
 			mm_.bld_h = bh
+		if Terrain.on and layers >= 3:   # qiya yerdagi bino: past tomonda havoda qolmasin, beton sokol yerga tushadi
+			var g0 := _Mesh._low(poly)
+			if bh - g0 > 0.05:
+				var pm := _plinth_mat()
+				if not walls.has(pm):
+					walls[pm] = _Mesh.new()
+				var pw: _Mesh = walls[pm]
+				pw.bld_h = g0
+				pw.prism(poly, 0.0, bh - g0, Color(0.62, 0.61, 0.58), 4.0, 4.0, false)
 		var full := layers >= 6
 		if full and (_kit_mosque(kb, faces, kind, obb) or _kit_swapped(kb, faces, int(bi), obb)):
 			continue
@@ -7442,7 +7460,16 @@ class _Mesh:
 		var m := Terrain.at(_cen(poly))
 		for q in poly:
 			m = minf(m, Terrain.at(q))
-		return m - 0.25   # bld_kit.Batch.base_h bilan bir xil
+		return m - 0.25
+	## Bino poydevori: qiyalikda eng past burchakka qo'yilsa tepa tomoni 5 m gacha ko'milardi; endi tepa tomon
+	## ko'pi SLOPE_BURY m ko'miladi, past tomondagi bo'shliqni _tile_buildings sokoli yopadi. bld_kit.Batch.base_h bilan bir xil.
+	static func _base(poly: PackedVector2Array) -> float:
+		var m := Terrain.at(_cen(poly))
+		var hi := m
+		for q in poly:
+			m = minf(m, Terrain.at(q))
+			hi = maxf(hi, Terrain.at(q))
+		return maxf(m, hi - SLOPE_BURY) - 0.25
 
 	## Yer sathidagi (y < 1 m) va 6 m dan katta shakl: qattiq jism emas, relyefga egiladi.
 	static func _ground_level(poly: PackedVector2Array, y: float) -> bool:
