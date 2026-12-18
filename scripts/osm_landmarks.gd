@@ -279,18 +279,23 @@ func _blds_in(r: Rect2) -> Array:
 				out.append_array(t.get("b", []))
 	return out
 
+const TOWER_REACH := 45.0   ## minorasimon OSM binolar landmark OBB sidan shu masofagacha yashiriladi
+
 func _hide_inside(o: Array, margin: float) -> void:
 	var c := Vector2(float(o[0]), float(o[1]))
 	var ax := Vector2(cos(float(o[2])), sin(float(o[2])))
 	var ay := Vector2(-ax.y, ax.x)
 	var blds: Array = city.doc["buildings"]
-	var rr := float(o[3]) + margin + 5.0
+	var rr := float(o[3]) + margin + 5.0 + TOWER_REACH
 	for i in _blds_in(Rect2(c - Vector2(rr, rr), Vector2(rr, rr) * 2.0)):
 		var q: Array = blds[i][6]
 		var d := Vector2(float(q[0]), float(q[1])) - c
-		if d.length() > float(o[3]) + margin + 5.0:
+		# OSM minarets of the complex: thin tall footprints just outside the OBB (our model has its own);
+		# drawn as plain buildings they read as a white tower block beside the mosque
+		var m := margin + (TOWER_REACH if float(blds[i][2]) >= 15.0 and maxf(float(q[3]), float(q[4])) < 10.0 else 0.0)
+		if d.length() > float(o[3]) + m + 5.0:
 			continue
-		if absf(d.dot(ax)) <= float(o[3]) * 0.5 + margin and absf(d.dot(ay)) <= float(o[4]) * 0.5 + margin:
+		if absf(d.dot(ax)) <= float(o[3]) * 0.5 + m and absf(d.dot(ay)) <= float(o[4]) * 0.5 + m:
 			city._hidden_b[int(i)] = true      # tiles JSON gives float indices; tile build looks up int keys
 
 
