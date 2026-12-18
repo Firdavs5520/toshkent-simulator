@@ -1024,6 +1024,9 @@ func set_night(nt: float) -> void:
 		lmk.set_night(nt)
 	if chil:
 		chil.set_night(nt)
+	var hz = get("haze_mat")
+	if hz != null:
+		hz.set_shader_parameter("night", clampf(nt * 1.15, 0.0, 1.0))
 	var gm = get("_glow_mat")
 	if gm != null:
 		gm.set_shader_parameter("night", nt * nt)
