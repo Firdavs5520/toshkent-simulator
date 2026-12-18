@@ -1564,7 +1564,14 @@ func _build_shisha(m, city) -> void:
 	add_child(sig_icon)
 	if FrostPanel.lavha:
 		_lavha_restyle()
-	if String(main.settings.data.get("hud_look", "neo")) == "neo":
+	if bool(main.settings.data.get("ui_mob", true)):
+		# mobil-birinchi HUD (12-18): hud.neo bilan bir xil interfeys
+		neo = load("res://scripts/hud_mob.gd").new()
+		add_child(neo)
+		neo.setup(main, self)
+		neo.adopt_map(map)
+		_neo_hide()
+	elif String(main.settings.data.get("hud_look", "neo")) == "neo":
 		neo = HudNeo.new()
 		add_child(neo)
 		neo.setup(main, self)

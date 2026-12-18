@@ -34,6 +34,8 @@ var data := {
 	"ui_scale": 1.0,
 	"hud_map": true,
 	"hud_speedo": true,
+	"ui_mob": true,         # mobil-birinchi bosh menyu va HUD (12-18); false = eski "Tungi shahar"
+	"touch_ui": 0,          # sensorli boshqaruv: 0 avto (telefonda yoqiq), 1 doim, 2 o'chiq
 	"hud_look": "neo",      # "neo" Tungi shahar (UI prototipi) yoki "lavha" Ko'k lavha
 	"hud_gauge": 0,         # 0 to'liq asboblar, 1 faqat tezlik
 	"hud_alpha": 8.0,       # Ko'k lavha shaffofligi, % (0-20)
@@ -61,6 +63,8 @@ var main  # o'yin skripti (grafika sozlamalarini qo'llash uchun)
 
 func _ready() -> void:
 	load_cfg()
+	if OS.get_environment("UI_MOB_OFF") == "1":   # sinov suratlari: eski UI (oldin/keyin)
+		data["ui_mob"] = false
 	_setup_actions()
 
 func _setup_actions() -> void:
