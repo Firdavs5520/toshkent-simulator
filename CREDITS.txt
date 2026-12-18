@@ -64,3 +64,5 @@ O'zimiz sintez qilgan ovozlar: karnay-surnay, Navro'z qo'shig'i, mashina signali
 Terrain3D (c) 2023-2026 Cory Petkovsek, Roope Palmroos and contributors, MIT License (addons/terrain_3d/LICENSE.txt).
 
 CC0 textures (assets/textures/cc0): ambientCG, https://ambientcg.com, CC0 1.0. Bricks105, Plaster002, Plaster007, Concrete046, CorrugatedSteel005, Tiles142, Ground109, Planks037A.
+
+Own synthesized audio (no third-party samples): assets/audio/theme_main.ogg main theme "Toshkent oqshomi" (tools/audio/theme.py), assets/audio/amb_wind/wind.ogg (tools/audio/wind.py).

@@ -8,7 +8,11 @@ const SpikeLog = preload("res://scripts/spike_log.gd")
 const ROOT := "res://assets/audio/"
 const BUSES := ["Music", "SFX", "Ambience", "UI", "Voice"]
 ## Shahar fon ovozlari: nom -> papka
-const AMB := ["amb_city_day", "amb_city_night", "amb_rain", "amb_crowd", "amb_park", "amb_kids", "amb_tv", "amb_pigeons", "amb_yard"]
+const AMB := ["amb_city_day", "amb_city_night", "amb_rain", "amb_crowd", "amb_park", "amb_kids", "amb_tv", "amb_pigeons", "amb_yard", "amb_wind", "water_loop"]
+## Joy ovozi (vauv 17-18): masjid maydonlari tinch va kaptarli, savdo markazi oldida olomon, kanal bo'yida suv.
+const QUIET_LM := ["hazrati_imom", "kokaldosh", "minor", "juma", "barakxon", "islom_markazi"]
+const BUSY_LM := ["sohil"]
+const WATER_CELL := 40.0
 ## Tuman ovoz foni (yo'l xaritasi 131): eski shaharda kaptarlar va olomon, mahallalarda hovli ovozlari
 ## (gilam qoqish, usta bolg'asi) va qushlar, markazda shahar shovqini kuchliroq.
 const OLD_KEYS := ["kaldosh", "hazrati imom", "taxtapul", "chorsu", "xovendi"]
@@ -275,9 +279,13 @@ func _sl_process(d: float) -> void:
 		_amb_want["amb_city_day"] = 0.7 * (1.0 - night)
 	_amb_want["amb_park"] = (0.22 if foot and h > 5.5 and h < 19.0 and not winter and kind != "center" else 0.0) * (1.0 - rain)
 	_amb_want["amb_crowd"] = 0.6 * crowd * (1.0 - night * 0.7)
+	_place_sound(Vector2(pp.x, pp.z), day, foot)
+	# baland uchganda shamol (jim emas): 15 m dan boshlab, 160 m da to'liq
+	var lalt: float = pp.y - Terrain.h(pp.x, pp.z)
+	_amb_want["amb_wind"] = clampf((lalt - 15.0) / 145.0, 0.0, 1.0) * 0.55 + (0.15 * rain if lalt > 8.0 else 0.0)
 	if alt_k < 1.0:
 		for k in _amb_want.keys():
-			if k != "amb_rain":
+			if k != "amb_rain" and k != "amb_wind":
 				_amb_want[k] = float(_amb_want[k]) * alt_k
 	# mashina ichida shahar ovozi bo'g'iq va pastroq
 	var in_car: bool = main.mode == "car"
@@ -287,6 +295,57 @@ func _sl_process(d: float) -> void:
 		lp.cutoff_hz = 900.0 if indoor else (1400.0 if in_car else 20000.0)
 	AudioServer.set_bus_volume_db(a, (-14.0 if indoor else (-5.0 if in_car else 0.0)) + lerpf(0.0, -8.0, _duck))
 	_fade_amb(d)
+
+var _water := {}           # katak -> Array[Vector2] (kanal o'qidagi nuqtalar, har ~8 m)
+var _water_done := false
+
+## Masjid maydoni, savdo markazi va kanal yaqinida ovozni o'zgartiradi (_amb_want ga yozadi).
+func _place_sound(p: Vector2, day: float, foot: bool) -> void:
+	var lm = main.city.get("landmarks") if main.city != null else null
+	if lm != null:
+		for key in lm.obbs:
+			var o: Array = lm.obbs[key]
+			var d: float = p.distance_to(Vector2(float(o[0]), float(o[1]))) - maxf(float(o[3]), float(o[4])) * 0.5
+			if key in QUIET_LM and d < 70.0:
+				var k := 1.0 - clampf(d / 70.0, 0.0, 1.0)
+				_amb_want["amb_pigeons"] = maxf(float(_amb_want.get("amb_pigeons", 0.0)), 0.6 * k * day)
+				_amb_want["amb_crowd"] = maxf(float(_amb_want.get("amb_crowd", 0.0)), 0.18 * k * day)
+				_amb_want["amb_city_day"] = float(_amb_want.get("amb_city_day", 0.0)) * (1.0 - 0.5 * k)   # devor ortida tinch
+			elif key in BUSY_LM and d < 90.0:
+				var k2 := 1.0 - clampf(d / 90.0, 0.0, 1.0)
+				_amb_want["amb_crowd"] = maxf(float(_amb_want.get("amb_crowd", 0.0)), 0.55 * k2 * (0.4 + 0.6 * day))
+	var wd := _water_dist(p)
+	_amb_want["water_loop"] = (0.5 if foot else 0.25) * (1.0 - clampf(wd / 35.0, 0.0, 1.0))
+
+## Eng yaqin kanal o'qigacha masofa (m); kanal yo'q bo'lsa 1e9. Katak jadvali bir marta quriladi.
+func _water_dist(p: Vector2) -> float:
+	if not _water_done:
+		_water_done = true
+		var doc = main.city.get("doc") if main.city != null else null
+		if doc is Dictionary and doc.has("lines"):
+			for l in doc["lines"]:
+				if not l.get("_canal", false):
+					continue
+				var pts: PackedVector2Array = l.get("_chain", main.city.P(l["pts"]))
+				for i in range(pts.size() - 1):
+					var a: Vector2 = pts[i]
+					var b: Vector2 = pts[i + 1]
+					var n := maxi(1, int(a.distance_to(b) / 8.0))
+					for j in n + 1:
+						var q := a.lerp(b, float(j) / n)
+						var c := Vector2i(floori(q.x / WATER_CELL), floori(q.y / WATER_CELL))
+						if not _water.has(c):
+							_water[c] = []
+						_water[c].append(q)
+	if _water.is_empty():
+		return 1e9
+	var c0 := Vector2i(floori(p.x / WATER_CELL), floori(p.y / WATER_CELL))
+	var best := 1e9
+	for dx in range(-1, 2):
+		for dy in range(-1, 2):
+			for q in _water.get(c0 + Vector2i(dx, dy), []):
+				best = minf(best, p.distance_to(q))
+	return best
 
 ## Joy turi: shahar yorliqlaridan topilgan langarlarga masofa bo'yicha.
 func _district_kind(p: Vector2) -> String:

@@ -91,8 +91,15 @@ func setup(m) -> void:
 	theme_player = AudioStreamPlayer.new()
 	theme_player.bus = "Music"
 	add_child(theme_player)
-	# menyu kuyi endi bir marta orqa oqimda tayyorlanadi (avval har kadr namuna-namuna hisoblanardi: ~8 ms/kadr)
-	_theme_task = WorkerThreadPool.add_task(_render_theme_task, true, "menu theme")
+	# bosh kuy "Toshkent oqshomi" (o'zimiz sintez qilgan, tools/audio/theme.py); bo'lmasa eski kodli kuy orqa oqimda
+	if ResourceLoader.exists(THEME_OGG):
+		var og := load(THEME_OGG) as AudioStreamOggVorbis
+		if og:
+			og.loop = true
+			og.loop_offset = THEME_LOOP
+			_theme_wav = og
+	if _theme_wav == null:
+		_theme_task = WorkerThreadPool.add_task(_render_theme_task, true, "menu theme")
 	_scan()
 
 func _gen_player(rate := RATE) -> AudioStreamPlayer:
@@ -209,27 +216,36 @@ func menu_music(on: bool) -> void:
 	_theme_sync(true)
 
 var theme_player: AudioStreamPlayer
-var _theme_wav: AudioStreamWAV
+var _theme_wav: AudioStream
 var _theme_task := -1
 var _theme_vol := -1.0
+var _theme_fade := 1.0                 # 0..1: kirish sahnasi tugagach kuy sekin so'nadi
+const THEME_OGG := "res://assets/audio/theme_main.ogg"
+const THEME_LOOP := 4 * 4 * 60.0 / 84.0   # 4 taktli kirishdan keyin aylanadi
 
-## Menyu kuyini (_menu) WAV pleyerga moslaydi: tayyor bo'lsa chaladi, o'chsa to'xtatadi.
+## Bosh kuy menyuda va "faqat xarita" kirish sahnasida (parvozda) chaladi; boshqa paytda sekin so'nadi.
 func _theme_sync(restart := false) -> void:
 	if _theme_task >= 0 and WorkerThreadPool.is_task_completed(_theme_task):
 		WorkerThreadPool.wait_for_task_completion(_theme_task)
 		_theme_task = -1
 	if theme_player == null or _theme_wav == null:
 		return
-	if _menu:
+	var want: bool = _menu or (main != null and bool(main.get("opening_active")))
+	if want:
+		_theme_fade = 1.0
 		if theme_player.stream != _theme_wav:
 			theme_player.stream = _theme_wav
 		if not theme_player.playing or restart:
 			theme_player.play()
-		if _theme_vol != volume:
-			_theme_vol = volume
-			theme_player.volume_db = linear_to_db(maxf(0.0001, volume))
 	elif theme_player.playing:
-		theme_player.stop()
+		_theme_fade -= get_process_delta_time() / 3.0
+		if _theme_fade <= 0.0 or restart:
+			theme_player.stop()
+			_theme_fade = 1.0
+	var v := volume * _theme_fade
+	if _theme_vol != v:
+		_theme_vol = v
+		theme_player.volume_db = linear_to_db(maxf(0.0001, v))
 
 ## Orqa oqimda: 18 takt kuyni hisoblab, 2-taktdan 18-taktgacha aylanadigan WAV yasaydi.
 func _render_theme_task() -> void:
