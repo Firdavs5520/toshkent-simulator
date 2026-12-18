@@ -18,6 +18,7 @@ import random
 import sys
 
 import bpy
+import bmesh
 
 REGION = {n: i for i, n in enumerate([
     "panel", "plinth", "paint_white", "paint_brown", "aluminium", "door_steel", "rail_steel", "corrugated",
@@ -39,6 +40,7 @@ class Mod:
         self.name = name
         self.v = []      # (x, y, z)
         self.f = []      # (indices, mat, uvs or None, color)
+        self.smooth = set()   # face indices shaded smooth (domes, round shafts)
 
     # ---- primitives
     def poly(self, pts, mat, col=(1, 1, 1, 1), uvs=None):
@@ -1605,6 +1607,7 @@ def to_bpy(m, mats):
     for pi, (idx, mat, uvs, c) in enumerate(m.f):
         poly = me.polygons[pi]
         poly.material_index = 1 if mat == "glass" else (2 if mat == "sign" else 0)
+        poly.use_smooth = pi in m.smooth
         pts = [m.v[i] for i in idx]
         if mat not in ("glass", "sign"):
             # face normal in module coords -> projection axis
@@ -1628,6 +1631,14 @@ def to_bpy(m, mats):
                 uvl.data[li].uv = region_uv(mat, uu, vv)
             col.data[li].color = ao_col(m, pi, k, c)
     me.validate()
+    if m.smooth:
+        # weld the vertices of smooth faces so domes and round shafts shade smooth (loop UVs/colours kept)
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        sv = list({v for f in bm.faces if f.smooth for v in f.verts})
+        bmesh.ops.remove_doubles(bm, verts=sv, dist=1e-4)
+        bm.to_mesh(me)
+        bm.free()
     me.update()
     o = bpy.data.objects.new(m.name, me)
     bpy.context.collection.objects.link(o)
