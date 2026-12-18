@@ -17,6 +17,7 @@ const ACTIONS := [
 
 var data := {
 	"quality": 2,          # 0 past, 1 o'rta, 2 yuqori, 3 ultra
+	"gl_fallback": false,  # Vulkan yuklanmay yopilgan kompyuter: o'yin OpenGL bilan qayta ishga tushadi
 	"fps_limit": 0,        # 0 = cheksiz
 	"vsync": true,
 	"fullscreen": true,
@@ -212,6 +213,31 @@ func boot_begin() -> void:
 	if f:
 		f.store_string("%d|%s" % [failed_boots, Time.get_datetime_string_from_system()])
 		f.close()
+
+## Ba'zi ichki kartalarda (12-18: AMD Radeon iGPU) Vulkan shader keshini yuklashda o'yin xabarsiz yopiladi.
+## Ichki kartada 1 marta yoki istalgan kartada 2 marta yuklash tugamasa, keyingi safar o'yin OpenGL
+## (gl_compatibility) bilan o'zini qayta ishga tushiradi va buni eslab qoladi. true = chaqiruvchi chiqishi kerak.
+func gl_fallback_relaunch() -> bool:
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility" or OS.has_feature("editor") or _headless():
+		return false
+	if "--no-gl-fallback" in OS.get_cmdline_user_args():
+		return false
+	var integrated := RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU
+	if failed_boots >= 2 or (failed_boots >= 1 and integrated):
+		data["gl_fallback"] = true
+		save_cfg()
+	if not bool(data.get("gl_fallback", false)):
+		return false
+	var args := PackedStringArray(["--rendering-method", "gl_compatibility", "--rendering-driver", "opengl3"])
+	args.append_array(OS.get_cmdline_args())
+	var ua := OS.get_cmdline_user_args()
+	if not ua.is_empty():
+		args.append("--")
+		args.append_array(ua)
+	# shortcut: qulf o'chiriladi, shunda OpenGL nusxasi xavfsiz (past) rejimga tushmaydi; OpenGL ham yiqilsa hisob yo'qoladi
+	boot_end()
+	print("BOOT: Vulkan bu kompyuterda yuklanmadi, OpenGL bilan qayta ishga tushirilmoqda")
+	return OS.create_process(OS.get_executable_path(), args) > 0
 
 func boot_end() -> void:
 	if FileAccess.file_exists(BOOT_LOCK):

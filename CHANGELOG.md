@@ -1,5 +1,8 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.121 (2026-12-18)
+- Ba'zi ichki videokartalarda (AMD Radeon) o'yin yuklanishda yopilib qolardi: endi bir marta yiqilsa, o'yin o'zi OpenGL bilan qayta ishga tushadi va shuni eslab qoladi.
+
 ## v0.9.120 (2026-12-18)
 - Ko'chalarda elektr ustunlari va osilgan simlar.
 - Qayrag'och va yong'oq daraxtlari, har xil yoshda; tanalari har xil oqlangan.

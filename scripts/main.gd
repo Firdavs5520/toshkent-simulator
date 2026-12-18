@@ -211,6 +211,9 @@ func _boot() -> void:
 	# chizib, shader kompilyatsiya qilib vaqt yeyardi. Isitishda va yuklash tugaganda qayta yoqiladi.
 	get_viewport().disable_3d = true
 	settings.boot_begin()
+	if settings.gl_fallback_relaunch():
+		get_tree().quit()
+		return
 	Humanoid.low_mem = settings.low_ram()
 	print("RAM: %.1f GB, kam xotira rejimi=%s" % [float(OS.get_memory_info().get("physical", 0)) / 1073741824.0, Humanoid.low_mem])
 	menus.show_loading(0.02, Lang.t("Yuklanmoqda"))
