@@ -468,6 +468,7 @@ func run(m) -> void:
 			var L3 := Vector3(look.x, 0, look.y)
 			views.append(["look", L3 + Vector3(9, 4, 7), L3])
 			views.append(["lookfar", L3 + Vector3(0.1, 30, 8), L3])
+			views.append(["lookup", L3 + Vector3(16, 2.5, 13), L3 + Vector3(0, 5.5, 0)])     # baland narsa (shit, ustun)
 		for v in views:
 			if v.size() == 4 and v[3] is String:
 				city.set_ariq_season(v[3])
