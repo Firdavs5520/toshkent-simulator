@@ -1416,6 +1416,8 @@ func _set_daylight(n: float) -> void:
 	if se == "Yoz" and bad == 0.0:
 		env.fog_density += 0.0005 * (1.0 - n)          # yozgi chang-tuman (ufq oqaradi)
 		env.fog_light_color = env.fog_light_color.lerp(Color(0.86, 0.82, 0.72), 0.4 * (1.0 - n))
+	if opening_active:
+		env.fog_density *= 0.5                       # kirish parvozi: havodan shahar tiniq ko'rinsin
 	if interiors != null and interiors.inside != "":
 		env.fog_density = 0.0
 	else:
@@ -1823,15 +1825,15 @@ func _map_only_opening() -> void:
 	if hs.length() < 0.1:
 		hs = Vector3.RIGHT
 	var back := -hs                                   # quyosh orqada: oltin yuzalar ko'rinadi
-	var a0 := C + back.rotated(Vector3.UP, -0.55) * (R + 200.0) + Vector3(0, 95, 0)
+	var a0 := C + back.rotated(Vector3.UP, -0.55) * (R + 160.0) + Vector3(0, 70, 0)
 	var a1 := C + back.rotated(Vector3.UP, -0.1) * (R + 130.0) + Vector3(0, 55, 0)
-	# oxirgi kadr: quyosh yonboshda, ~14 m balanddan (dron kabi). Bino/daraxt to'smaydigan burchak tanlanadi
-	var look_end := C + Vector3(0, 12.0, 0)
+	# oxirgi kadr: quyosh yonboshda, ~24 m balanddan (daraxt tojlaridan yuqori; daraxtlarda kolliziya yo'q). Bino to'smaydigan burchak tanlanadi
+	var look_end := C + Vector3(0, 8.0, 0)
 	var b1 := Vector3.ZERO
 	var space := get_world_3d().direct_space_state
 	for ang in [1.05, 0.75, 1.35, 0.45, 1.65, -0.4]:
-		var cand := C + back.rotated(Vector3.UP, ang) * (R + 75.0)
-		cand.y = Terrain.h(cand.x, cand.z) + 14.0
+		var cand := C + back.rotated(Vector3.UP, ang) * (R + 60.0)
+		cand.y = Terrain.h(cand.x, cand.z) + 24.0
 		if b1 == Vector3.ZERO:
 			b1 = cand
 		var q := PhysicsRayQueryParameters3D.create(cand, look_end)
@@ -1839,6 +1841,8 @@ func _map_only_opening() -> void:
 		if hit.is_empty() or (hit["position"] as Vector3).distance_to(look_end) < R * 0.7:
 			b1 = cand
 			break
+	b1 = a1.lerp(b1, 0.62)                            # to'liq yaqinlashganda oldingi minora/bino to'sib qolardi
+	b1.y = maxf(b1.y, Terrain.h(b1.x, b1.z) + 24.0)
 	var shots := [
 		[a0, a1, C + Vector3(0, 18, 0), C + Vector3(0, 14, 0), 8.0, func(): city.set_focus(a1)],
 		[a1, b1, C + Vector3(0, 14, 0), look_end, 8.0, func():
@@ -1851,12 +1855,16 @@ func _map_only_opening() -> void:
 func _opening_end(at: Vector3, look: Vector3) -> void:
 	opening_active = false
 	cinema.letterbox(false, 0.9)
+	_update_env(true)                                 # kirishdagi siyrak tumanni qaytaradi
 	var d := (look - at).normalized()
 	mapcam.begin(Vector3(at.x, 0.3, at.z))
 	cam.global_position = at
 	mapcam.yaw = atan2(-d.x, -d.z)
 	mapcam.pitch = asin(clampf(d.y, -1.0, 1.0))
 	cam.rotation = Vector3(mapcam.pitch, mapcam.yaw, 0)
+	# birinchi SMS (vauv 22): onadan, hikoya ohangida
+	get_tree().create_timer(1.6).timeout.connect(func():
+		cinema.subtitle(Lang.t("SMS · Onam"), Lang.t("Toshkentga yetib keldingmi, bolam? Hazrati Imomga borsang, duo qilib qo'y. Ehtiyot bo'l!"), 5.5))
 
 ## Kirish sahnasini o'tkazib yuborish (Enter/Esc).
 func skip_opening() -> void:
@@ -1866,6 +1874,7 @@ func skip_opening() -> void:
 	var sh: Array = cinema._shots[cinema._shots.size() - 1] if not cinema._shots.is_empty() else []
 	if sh.is_empty():
 		opening_active = false
+		_update_env(true)
 		return
 	_opening_end(sh[1], sh[3])
 
@@ -2969,6 +2978,13 @@ func _camera(delta: float) -> void:
 		var right := Vector3(cos(cam_yaw), 0, -sin(cam_yaw))
 		var run_k: float = clampf(float(foot.speed) / 6.0, 0.0, 1.0)
 		var head: Vector3 = foot.get_global_transform_interpolated().origin + Vector3.UP * 1.55
+		# qadam hissi (vauv 10): yurganda kamera qadam bilan yengil tebranadi, yugurganda kuchliroq va FOV kengayadi
+		var fsp: float = float(foot.speed) if foot.is_on_floor() else 0.0
+		_bob_ph += delta * (4.2 + fsp * 0.9) * minf(fsp, 1.0)
+		_bob_k = move_toward(_bob_k, clampf(fsp / 1.4, 0.0, 1.0), delta * 3.0)
+		var bob_a := (0.018 + run_k * 0.03) * _bob_k * float(settings.data.get("cam_bob", 1.0))
+		head += Vector3.UP * absf(sin(_bob_ph)) * bob_a * 1.6 + right * sin(_bob_ph) * bob_a * 0.6
+		cam.fov += run_k * run_k * 6.0
 		# yelka siljishi ham devorga kirmasin (tor yo'lak, devor yonida)
 		var pivot: Vector3 = _cam_clip(head, head - right * 0.5, foot.get_rid())
 		# ichkarida xonalar tor: kamera yaqinroq (1266)
@@ -2983,6 +2999,9 @@ func _camera(delta: float) -> void:
 		else:
 			cam.position = cam.position.lerp(want2, minf(1.0, delta * 12.0))
 		cam.look_at(pivot, Vector3.UP)
+
+var _bob_ph := 0.0
+var _bob_k := 0.0
 
 ## Ekran effektlari (3D ustida, interfeys ostida): tezlikda harakat xiralashuvi, vinyetka, yengil don.
 var fx_mat: ShaderMaterial
