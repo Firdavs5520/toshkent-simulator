@@ -167,6 +167,8 @@ func apply_kit_mats(m: MeshInstance3D, key: String) -> void:
 		var glass := nm.begins_with("glass") or (nm == "" and si == 1)
 		m.set_surface_override_material(si, kit_glass if glass else kit_mat)
 	m.set_instance_shader_parameter("wear", 0.25 if key in MODERN else 1.0)   # new buildings: little dust, no rain streaks
+	if BRICK_K.has(key):
+		m.set_instance_shader_parameter("brick_k", BRICK_K[key])
 	m.set_instance_shader_parameter("sample2", 1.0 if key in LIGHT_SAMPLE else 0.0)
 
 
@@ -287,7 +289,8 @@ func _hide_inside(o: Array, margin: float) -> void:
 ## Yo'lak trotuar chetida tugaydi (trotuarning o'zini xarita oqimi quradi).
 ## Modern landmarks get grey granite paths; DOOR_X = local x of the main door when it is not at the bbox centre.
 const _OsmGrass := preload("res://scripts/osm_grass.gd")
-const MODERN := ["nest", "sohil", "hilton", "islom_markazi", "dostlik", "bunyodkor"]
+const MODERN := ["nest", "sohil", "hilton", "islom_markazi", "dostlik", "bunyodkor", "hazrati_imom"]   # hazrati_imom: built 2007
+const BRICK_K := {"hazrati_imom": 1.22}   # pale honey brick in real photos (atlas brick reads orange-brown)
 const DOOR_X := {"sohil": 0.0}
 
 

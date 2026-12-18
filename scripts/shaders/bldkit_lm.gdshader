@@ -9,7 +9,8 @@ uniform sampler2D orm_tex : hint_default_white, filter_linear_mipmap_anisotropic
 uniform float bounce = 0.09;
 uniform float weather = 1.0;
 uniform float gi = 0.0;          // 1 = SDFGI yoniq (ultra): qaytgan yorug'likni dvigatel o'zi hisoblaydi, soxtasi o'chadi
-instance uniform float wear = 1.0;   // per landmark: new buildings get less dust and streaks
+instance uniform float wear = 1.0;
+instance uniform float brick_k = 1.0;   // per landmark: lighter honey brick (Hazrati Imom, real photos) without a new atlas cell   // per landmark: new buildings get less dust and streaks
 instance uniform float sample2 = 0.0; // 1 = yangi soya/yorug'lik namunasi (hozircha faqat Juma masjidi, egasi 10/10 deguncha)
 uniform float flood = 0.0;       // tunda pastdan yoritish (projektorlar)     // eskirish: chang, yomg'ir izlari, dog'lar (0 = yangi)
 const float COLS = 4.0;
@@ -40,6 +41,7 @@ void fragment() {
 	vec2 dx = dFdx(UV) / vec2(COLS, ROWS);
 	vec2 dy = dFdy(UV) / vec2(COLS, ROWS);
 	vec3 a = textureGrad(albedo_tex, auv, dx, dy).rgb * COLOR.rgb;
+	if (r == 10.0) a = min(a * brick_k, vec3(1.0));
 	vec3 orm = textureGrad(orm_tex, auv, dx, dy).rgb;
 	a *= mix(0.8, 1.0, smoothstep(0.0, 1.5, wy));
 	// --- eskirish (Toshkent changi, yomg'ir izlari) ---

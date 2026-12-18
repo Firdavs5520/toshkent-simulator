@@ -620,7 +620,7 @@ def tile_diamonds(part, x0, y0, x1, y1, z, cols, size=0.32, step=1.1, vertical=T
             part.poly([(x, y - size, z), (x + size * 0.85, y, z), (x, y + size, z), (x - size * 0.85, y, z)], "glazed", cols[i % len(cols)])
 
 
-def pishtaq(PW, PH, PD, y0, nw, nh, ah, mat, col, frame=COBALT, frame2=TURQ, door=True, merlons=True, back_mat=None):
+def pishtaq(PW, PH, PD, y0, nw, nh, ah, mat, col, frame=COBALT, frame2=TURQ, door=True, merlons=True, back_mat=None, band=None):
     """Portal (pishtaq) in local space, front face at z = 0: tall rectangular frame with a deep pointed
     niche, glazed border bands with diamonds, stepped half-vault (muqarnas-like) and a door + window
     at the niche back. Returns an L part."""
@@ -628,7 +628,7 @@ def pishtaq(PW, PH, PD, y0, nw, nh, ah, mat, col, frame=COBALT, frame2=TURQ, doo
     if DEEP:
         PD = max(PD, PD * 1.35)
     arch_wall(part, -PW / 2, PW / 2, y0, PH, 0.0, [(0.0, nw, y0, y0 + nh, ah)], mat, col, PD, None, back=False)
-    band = min(1.0, PW * 0.055)
+    band = min(1.0, PW * 0.055) if band is None else band
     for (x0b, y0b, x1b, y1b) in [(-PW / 2 + 0.5, y0 + 0.3, -PW / 2 + 0.5 + band, PH - 0.5), (PW / 2 - 0.5 - band, y0 + 0.3, PW / 2 - 0.5, PH - 0.5),
                                  (-PW / 2 + 0.5, PH - 0.5 - band, PW / 2 - 0.5, PH - 0.5)]:
         part.quad((x0b, y0b, 0.03), (x1b, y0b, 0.03), (x1b, y1b, 0.03), (x0b, y1b, 0.03), "glazed", frame)
@@ -1010,12 +1010,12 @@ def wood_column(m, cx, cz, y0, y1, r=0.28, wd=(0.55, 0.36, 0.22, 0), base="marbl
 
 
 HI_WOOD = srgb(120, 58, 38)       # dark red-brown carved columns and eaves (real photos)
-HI_DOME = srgb(112, 186, 176)     # pale turquoise-green smooth glazed domes
+HI_DOME = srgb(128, 204, 192)     # pale turquoise-green smooth glazed domes
 HI_LATT = srgb(178, 200, 214)     # grey-blue girih net of the portal side panels
 HI_BASE = srgb(52, 78, 68)        # dark green stone skirting
 HI_BLUE = srgb(44, 86, 170)       # cobalt of calligraphy bands and spandrels (COBALT read black in shade)
-HI_PANEL = srgb(122, 150, 186)    # grey-blue field of the tall side panels
-HI_NET = srgb(214, 226, 234)      # pale net on them
+HI_PANEL = srgb(222, 212, 188)    # pale buff field of the tall side panels (real photo: light lattice; blue read navy in shade)
+HI_NET = srgb(108, 146, 186)      # blue-grey girih lines on them
 
 
 def hi_minaret(m, cx, cz, H):
@@ -1082,7 +1082,7 @@ def callig_band(part, x0, y0, x1, y1, z, seed):
     part.quad((x0, y1, z), (x1, y1, z), (x1, y1 + 0.14, z), (x0, y1 + 0.14, z), "glazed", TURQ)
 
 
-def girih_panel(part, x0, y0, x1, y1, z, base=COBALT, net=HI_LATT, step=0.62):
+def girih_panel(part, x0, y0, x1, y1, z, base=COBALT, net=HI_LATT, step=0.62, dk=0.44):
     """Tile panel: coloured field with a net of pale diamonds (reads as the girih lattice from the square)."""
     part.quad((x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z), "glazed", base)
     nx, ny = max(1, int((x1 - x0) / step)), max(1, int((y1 - y0) / step))
@@ -1090,7 +1090,7 @@ def girih_panel(part, x0, y0, x1, y1, z, base=COBALT, net=HI_LATT, step=0.62):
     for i in range(nx):
         for j in range(ny):
             cx, cy = x0 + (i + 0.5) * sx, y0 + (j + 0.5) * sy
-            a, b = sx * 0.44, sy * 0.44
+            a, b = sx * dk, sy * dk
             part.poly([(cx, cy - b, z + 0.01), (cx + a, cy, z + 0.01), (cx, cy + b, z + 0.01), (cx - a, cy, z + 0.01)], "glazed", net)
             if (i + j) % 2 == 0:
                 part.poly([(cx, cy - b * 0.4, z + 0.02), (cx + a * 0.4, cy, z + 0.02), (cx, cy + b * 0.4, z + 0.02), (cx - a * 0.4, cy, z + 0.02)], "glazed", base)
@@ -1145,7 +1145,7 @@ def build_hazrati_imom():
         arch_wall(part, xa, xb, y0, HY + 2.0, 0.6, [((xa + xb) / 2, 5.0, y0, y0 + 6.6, 2.8)], "brick", WHITE, 1.6, None, back="door")
         girih_panel(part, xa + 0.6, y0 + 10.2, xb - 0.6, HY + 1.6, 0.63, HI_BLUE, HI_LATT, 0.55)
         for xe in (xa + 0.6, xb - 1.6):
-            girih_panel(part, xe, y0 + 1.0, xe + 1.0, y0 + 9.6, 0.63, HI_PANEL, HI_NET, 0.5)
+            girih_panel(part, xe, y0 + 1.0, xe + 1.0, y0 + 9.6, 0.63, HI_PANEL, HI_NET, 0.5, 0.3)
         part.quad((xa, y0, 0.62), (xb, y0, 0.62), (xb, y0 + 0.9, 0.62), (xa, y0 + 0.9, 0.62), "glazed", HI_BASE)
         part.box(xa - 0.15, HY + 2.0, 0.2, xb + 0.15, HY + 2.45, 0.85, "brick", WHITE)
         for xx in (xa, xb):
@@ -1157,7 +1157,7 @@ def build_hazrati_imom():
     part = L("tmp")
     callig_band(part, -13.6, RY - 2.2, 13.6, RY - 0.4, 0.02, 99)
     for xx in (-10.5, -3.5, 3.5, 10.5):
-        girih_panel(part, xx - 2.4, HY + 0.4, xx + 2.4, RY - 2.6, 0.02, HI_PANEL, HI_NET, 0.5)
+        girih_panel(part, xx - 2.4, HY + 0.4, xx + 2.4, RY - 2.6, 0.02, HI_PANEL, HI_NET, 0.5, 0.3)
     place(m, part, (14.0, HZ0), (-14.0, HZ0))
     m.box(-14.2, RY, HZ0 - 0.2, 14.2, RY + 0.45, HZ1 - 5.8, "brick", WHITE, skip=("bottom",))
     m.hpoly(rect2(-HX, HZ0, HX, HZ1), HY + 0.02, "steps", (0.66, 0.62, 0.55, 0))
@@ -1200,14 +1200,14 @@ def build_hazrati_imom():
         m.box(xe - 0.6, y0, HZ1, xe + 0.6, HY, AZ1 + 0.2, "brick", WHITE)
     # central pishtaq
     PW, PH, PD = 23.0, 24.5, 4.5
-    pp = pishtaq(PW, PH, PD, y0, 11.0, 9.6, 5.2, "brick", WHITE, frame=COBALT, frame2=TURQ, door=True, merlons=False)
+    pp = pishtaq(PW, PH, PD, y0, 11.0, 9.6, 5.2, "brick", WHITE, frame=HI_BLUE, frame2=srgb(236, 222, 190), door=True, merlons=False, band=0.45)
     callig_band(pp, -PW / 2 + 1.6, PH - 3.0, PW / 2 - 1.6, PH - 1.0, 0.05, 7)
     for sx in (-1, 1):
         xa, xb = sorted((sx * 7.0, sx * (PW / 2 - 1.7)))
-        girih_panel(pp, xa, y0 + 1.6, xb, y0 + 10.2, 0.05, HI_PANEL, HI_NET, 0.5)
-        girih_panel(pp, xa, y0 + 11.0, xb, PH - 3.8, 0.05, HI_PANEL, HI_NET, 0.5)
+        girih_panel(pp, xa, y0 + 1.6, xb, y0 + 10.2, 0.05, HI_PANEL, HI_NET, 0.5, 0.3)
+        girih_panel(pp, xa, y0 + 11.0, xb, PH - 3.8, 0.05, HI_PANEL, HI_NET, 0.5, 0.3)
         xs0, xs1 = sorted((sx * 5.9, sx * 1.0))
-        girih_panel(pp, xs0, y0 + 9.6 + 5.6, xs1, PH - 3.8, 0.05, HI_BLUE, HI_LATT, 0.45)
+        girih_panel(pp, xs0, y0 + 9.6 + 5.6, xs1, PH - 3.8, 0.05, HI_LATT, HI_BLUE, 0.45, 0.36)
     pp.quad((-PW / 2, y0, 0.05), (PW / 2, y0, 0.05), (PW / 2, y0 + 0.9, 0.05), (-PW / 2, y0 + 0.9, 0.05), "glazed", HI_BASE)
     add_part(m, pp, dz=AZ1 + 1.2)
     m.box(-PW / 2, y0, HZ1, PW / 2, PH, AZ1 + 1.2 - PD - 0.5, "brick", WHITE, skip=("bottom",))
