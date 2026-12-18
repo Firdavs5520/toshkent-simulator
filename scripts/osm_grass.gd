@@ -243,7 +243,9 @@ void vertex() {
 		float cl = smoothstep(0.35, 0.75, _sn(w * 0.11) * 0.7 + _sn(w * 0.43) * 0.3);
 		keep = step(0.02, m.r + 0.03) * step(hs(o.xz * 1.37 + 5.1), _sw(2.0) * mix(0.25, 1.0, cl));   // nusxa o'z tasodifi: 27 sm katakda hammasi bir xil chiqmasin
 	}
-	float sc = keep * fade * (kind == 0 ? mix(0.55, 1.35, r2) * mix(1.0, 0.75, m.g) : (kind == 2 ? mix(1.0, 1.7, hs(o.xz * 2.9)) : mix(0.9, 2.2, r2)));
+	// balandlik dog'lari (31): 8-25 m li o'rilmagan baland o't, oyoq bosgan past joylar; quruq o't pastroq
+	float tall = kind == 0 ? mix(0.55, 1.75, smoothstep(0.25, 0.8, _sn(w * 0.06 + 3.1) * 0.65 + _sn(w * 0.19) * 0.35)) : 1.0;
+	float sc = keep * fade * (kind == 0 ? mix(0.55, 1.35, r2) * mix(1.0, 0.7, m.g) * tall : (kind == 2 ? mix(1.0, 1.7, hs(o.xz * 2.9)) : mix(0.9, 2.2, r2)));
 	// qor ostida o't pasayadi, mayda narsa ko'milib yo'qoladi
 	sc *= 1.0 - smoothstep(0.15, 0.9, snow_cover) * (kind == 0 ? 0.7 : 1.0);
 	float a = r3 * 6.2832;

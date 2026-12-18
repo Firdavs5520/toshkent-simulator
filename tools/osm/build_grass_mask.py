@@ -108,7 +108,11 @@ def main():
     # chetlar yumshoq: tuplar yo'l/bino chetiga yaqinlashganda siyraklashadi
     D = ndimage.gaussian_filter(D, 1.0)
     D[block | (np.asarray(road) > 0)] = 0
-    out = np.stack([D.astype(np.uint8), np.asarray(dry), np.asarray(lev)], -1)
+    # yo'l chetidagi 0-4 m: chang, tuz, tepilgan joy -> o't quruqroq (31); bino tagidagi soyada emas
+    dist = ndimage.distance_transform_edt(np.asarray(road) == 0) * CELL
+    R = np.asarray(dry).astype(np.float32)
+    R = np.maximum(R, np.minimum(255.0, R + 140.0 * np.clip(1.0 - (dist - 0.5) / 3.5, 0.0, 1.0)))
+    out = np.stack([D.astype(np.uint8), R.astype(np.uint8), np.asarray(lev)], -1)
     hdr = struct.pack("<ffffii", x0, z0, CELL, 0.0, nx, nz)
     with gzip.open(OUT, "wb", 6) as f:
         f.write(hdr + out.tobytes())
