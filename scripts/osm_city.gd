@@ -5298,6 +5298,7 @@ func _tile_walls(node: Node3D, k: String, lines: Array) -> void:
 		var col: Color = WALL_COLS[abs(hs) % WALL_COLS.size()] if kind == "mwall" else Color(0.78, 0.76, 0.72)
 		var gate_col: Color = GATE_COLS[abs(hs / 7) % GATE_COLS.size()]
 		var acc := 0.0
+		var lot_seed: int = absi(hs / 11)   # hovli urug'i: har darvozadan keyin yangi hovli
 		var next_gate := 6.0 + float(abs(hs / 13) % 9)
 		for i in line.size() - 1:
 			var a := line[i]
@@ -5321,6 +5322,7 @@ func _tile_walls(node: Node3D, k: String, lines: Array) -> void:
 				next_gate = acc + 14.0 + float(abs(hs / (int(acc) + 3)) % 14)
 				# har hovli o'z devori: yangi rang va balandlik
 				var lot: int = absi(hs / (int(acc) + 7))
+				lot_seed = lot
 				col = WALL_COLS[lot % WALL_COLS.size()]
 				gate_col = GATE_COLS[(lot / 7) % GATE_COLS.size()]
 				ht = float(l["w"]) + float(lot % 5) * 0.12 - 0.25
@@ -5354,7 +5356,7 @@ func _tile_walls(node: Node3D, k: String, lines: Array) -> void:
 						var rm := (raw[ri] + raw[ri + 1]) * 0.5
 						var nr: Dictionary = graph.nearest_road(rm, 40.0, 0)
 						street_dir[ri] = Vector2.ZERO if nr.is_empty() else (Vector2(nr["point"]) - rm).normalized()
-					kit_ok = kit.put_wall(gb, a, b, ht, col, absi(hs / (i + 3)), street_dir[ri])
+					kit_ok = kit.put_wall(gb, a, b, ht, col, absi(hs / (i + 3)), street_dir[ri], lot_seed)
 				if not kit_ok:
 					wm.box_prism(mid, ang, L + 0.12, 0.24, 0.0, ht, col)
 					wm.box_prism(mid, ang, L + 0.14, 0.34, ht, ht + 0.07, col.darkened(0.18))
