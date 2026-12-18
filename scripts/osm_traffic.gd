@@ -303,7 +303,7 @@ func _start_turn(c: Dictionary) -> void:
 
 func pos_of(c: Dictionary) -> Vector3:
 	var p: Vector2 = c["p"]
-	return Vector3(p.x, 0, p.y)
+	return Vector3(p.x, Terrain.h(p.x, p.y), p.y)   # relyef (faqat xarita rejimi)
 
 
 func fwd_of(c: Dictionary) -> Vector3:

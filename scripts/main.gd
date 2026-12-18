@@ -290,15 +290,15 @@ func _boot() -> void:
 	await _frames(1)
 	traffic = OsmTraffic.new() if real_map else Traffic.new()
 	add_child(traffic)
-	if map_only: _off(traffic)   # faqat xarita: o'chiq tizim sozlanmaydi
-	else: traffic.setup(city, self, float(settings.data["traffic"]))
+	if map_only and not MAP_LIFE: _off(traffic)   # faqat xarita: o'chiq tizim sozlanmaydi
+	else: traffic.setup(city, self, 0.3 if map_only else float(settings.data["traffic"]))
 	await _frames(1)   # Windows "javob bermayapti" demasin
 	# fasl almashsa world_life peds.reseason() chaqiradi: odamlar uzoqda qayta paydo bo'lganda kiyim almashtiradi
 	Humanoid.season = WorldLife.season_of(int(state.day))
 	peds = OsmPeds.new() if real_map else Peds.new()
 	add_child(peds)
-	if map_only: _off(peds)
-	else: peds.setup(city, self, int(140 * float(settings.data["traffic"])))
+	if map_only and not MAP_LIFE: _off(peds)
+	else: peds.setup(city, self, 28 if map_only else int(140 * float(settings.data["traffic"])))
 	await _frames(1)   # Windows "javob bermayapti" demasin
 	police = Police.new()
 	add_child(police)
@@ -488,6 +488,11 @@ func _boot() -> void:
 		var hs: Node = load("res://tools/qa/headlook_shot.gd").new()
 		add_child(hs)
 		await hs.run(self)
+		get_tree().quit()
+	elif "--lifeshots" in args:
+		var ls: Node = load("res://tools/qa/life_shots.gd").new()
+		add_child(ls)
+		await ls.run(self)
 		get_tree().quit()
 	elif "--flyclip" in args:
 		var fc: Node = load("res://tools/qa/flyclip_test.gd").new()
@@ -1807,6 +1812,7 @@ func start_game(slot: int, fresh: bool) -> void:
 		var sp: Vector2 = city.spawn if "spawn" in city else Vector2.ZERO
 		_map_only_apply()
 		mapcam.begin(Vector3(sp.x, 0.3, sp.y))
+		_plaza_life()
 		if opening:
 			cam.global_transform = menu_xf
 			cam.fov = menu_fov
@@ -1956,8 +1962,22 @@ static func _has_test_arg(args: PackedStringArray) -> bool:
 	return false
 
 ## "Faqat xarita": xaritadan boshqa hamma tizim to'xtatiladi va yashiriladi (hech narsa o'chirilmaydi).
+var plaza_life: Node3D = null
+func _plaza_life() -> void:
+	if not MAP_LIFE or plaza_life != null or city.get("landmarks") == null:
+		return
+	var ob: Array = city.landmarks.obbs.get("hazrati_imom", [])
+	if ob.is_empty():
+		return
+	plaza_life = preload("res://scripts/plaza_life.gd").new()
+	plaza_life.name = "PlazaLife"
+	add_child(plaza_life)
+	plaza_life.setup(self, Vector3(float(ob[0]), 0.0, float(ob[1])))
+
+## Faqat xarita rejimida ham ko'cha hayoti (vauv 13-16): oz odam va oz mashina kamera atrofida.
+var MAP_LIFE := not "--nolife" in OS.get_cmdline_user_args()   # --nolife: oldingi holat (oldin/keyin suratlar)
 func _map_only_apply() -> void:
-	for n in [traffic, peds, police, prison, melee, jobs, life, world, tablo, fuel_st, crash, route_line, street,
+	for n in ([] if MAP_LIFE else [traffic, peds]) + [police, prison, melee, jobs, life, world, tablo, fuel_st, crash, route_line, street,
 			story, acts, style, transport, places, interiors, decor, bazaar, crime, radars, assist, car, phone]:
 		if n == null or not is_instance_valid(n):
 			continue

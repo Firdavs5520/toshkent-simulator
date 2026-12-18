@@ -30,6 +30,10 @@ var shutter_mat: ShaderMaterial   # do'kon jalyuzisi: faqat kechasi (set_night)
 var ok := false
 
 
+## Hovlidagi tandirlar (plaza_life.gd tutun chiqaradi). Plitkalar oqimlarda quriladi, shuning uchun qulf bilan.
+var tandirs := PackedVector2Array()
+var tandir_mx := Mutex.new()
+
 func load_kits() -> void:
 	var alb := load("res://assets/bldkit/atlas_albedo.png") as Texture2D
 	if alb == null:
@@ -260,6 +264,10 @@ func put_gate(batch: Batch, a: Vector2, b: Vector2, ht: float, col: Color, gate_
 		var key := "mh/tandir" if pick < 0.3 else ("mh/gulzor" if pick < 0.65 else "")
 		if key != "" and not _obb_hit(q, obbs) and not _obb_hit(q + inw * 1.0, obbs) and not _obb_hit(q - Vector2(x3.x, x3.z) * 1.6, obbs) and not _obb_hit(q + Vector2(x3.x, x3.z) * 1.6, obbs):
 			batch.put(key, Transform3D(Basis(x3, Vector3.UP, z3), Vector3(q.x, 0, q.y)), Color(1, 1, 1, 0))
+			if key == "mh/tandir":
+				tandir_mx.lock()
+				tandirs.append(q)
+				tandir_mx.unlock()
 	# so'ri: darvozadan 4 m ichkarida, bino ichiga tushmasa
 	if not obbs.is_empty() and not toy and hf(seed_v, 33) < 0.5 and meshes.has("mh/suri"):
 		var side := -1.6 if hf(seed_v, 34) < 0.5 else 1.6

@@ -894,6 +894,8 @@ func _sl_process(delta: float) -> void:
 		_bag.global_position = _bag_hand.global_position + Vector3(0, -0.04, 0)
 		_bag.global_rotation = Vector3(0, _hero.global_rotation.y, 0)
 	if not active or _shots.is_empty():
+		if _dof != null and main.cam != null and main.cam.attributes == _dof:
+			main.cam.attributes = null      # o'yinda DOF yo'q: faqat kino kadrlarida
 		return
 	var sh: Array = _shots[_i]
 	var dur: float = sh[4]
@@ -910,6 +912,7 @@ func _sl_process(delta: float) -> void:
 	var tf := 55.0 if menu_mode else 48.0
 	# menyu (55) -> kirish (48): sekin o'tadi (uzluksiz Start); o'yindan kesilgan sahnalarda darhol
 	cam.fov = tf if absf(cam.fov - tf) > 8.0 else move_toward(cam.fov, tf, delta * 4.0)
+	_apply_dof(cam, cam.global_position.distance_to((sh[2] as Vector3).lerp(sh[3], e)))
 	if menu_mode and _t > dur - 0.7 and fade.color.a < 0.01:
 		fade_to(1.0, 0.6)
 	if _t >= dur:
@@ -925,6 +928,28 @@ func _sl_process(delta: float) -> void:
 				return
 		if menu_mode:
 			fade_to(0.0, 0.8)
+
+## Kino kadrlarida maydon chuqurligi (vauv 11): qaralgan nuqta tiniq, uzoq fon va juda yaqin narsalar sal xira.
+## Faqat yuqori/ultra sifatda (Forward+; Compatibility renderer DOF ni o'zi e'tiborsiz qoldiradi).
+var _dof: CameraAttributesPractical = null
+func _apply_dof(cam: Camera3D, focus: float) -> void:
+	var q: int = int(main.settings.data.get("quality", 2)) if main.get("settings") != null else 2
+	if q < 2:
+		if cam.attributes == _dof and _dof != null:
+			cam.attributes = null
+		return
+	if _dof == null:
+		_dof = CameraAttributesPractical.new()
+		_dof.dof_blur_far_enabled = true
+		_dof.dof_blur_amount = 0.12
+	focus = clampf(focus, 4.0, 900.0)
+	_dof.dof_blur_far_distance = focus * 1.25 + 20.0
+	_dof.dof_blur_far_transition = focus * 1.5 + 60.0
+	_dof.dof_blur_near_enabled = focus < 40.0
+	_dof.dof_blur_near_distance = focus * 0.35
+	_dof.dof_blur_near_transition = focus * 0.3
+	if cam.attributes != _dof:
+		cam.attributes = _dof
 
 ## Uyqu (97-maslahat): ekran qorayadi, shisha soat millari kechadan ertalabgacha aylanadi, "TONG" yozuvi.
 var sleeping := false
