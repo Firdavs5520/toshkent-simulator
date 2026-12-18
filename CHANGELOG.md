@@ -1,5 +1,9 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.126 (2026-12-18)
+- Kamera ko'rish burchagi torroq (60°): ekran chetidagi ustun va daraxtlar endi qiyshiq ko'rinmaydi; mashina kamerasi ham biroz torroq.
+- Chorrahalarda asfalt rangi yo'l bilan bir xil, median uchlari to'mtoq, yolg'iz burchak panjaralari olib tashlandi, ariq suvi tinchroq.
+
 ## v0.9.125 (2026-12-18)
 - Devorlarda haqiqiy suvoq va beton yuzasi (CC0 teksturalar); ko'chgan suvoq joylari endi notekis.
 

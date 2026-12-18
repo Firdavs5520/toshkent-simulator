@@ -33,7 +33,7 @@ func begin(at: Vector3) -> void:
 	main.cam.global_position = at + Vector3(0, 18.0, 22.0)
 	yaw = 0.0
 	pitch = -0.45
-	main.cam.fov = 70.0
+	main.cam.fov = float(main.settings.data.get("fov", 60.0))
 	_hint.visible = true
 	_upd_hint()
 

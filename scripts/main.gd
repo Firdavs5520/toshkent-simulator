@@ -275,7 +275,7 @@ func _boot() -> void:
 	foot.visible = false
 	foot.process_mode = Node.PROCESS_MODE_DISABLED
 	cam = Camera3D.new()
-	cam.fov = 68.0
+	cam.fov = float(settings.data.get("fov", 60.0))
 	cam.near = 0.1
 	cam.far = maxf(1500.0, SKYLINE_FAR)
 	add_child(cam)
@@ -2826,7 +2826,7 @@ func _camera(delta: float) -> void:
 		# past, yaqin quvish kamerasi: tezlik oshsa orqaga tortiladi, burilishda biroz og'adi
 		var spd: float = absf(car.v)
 		var sk: float = clampf(spd / 32.0, 0.0, 1.0)
-		cam.fov = 66.0 + sk * 14.0
+		cam.fov = 58.0 + sk * 12.0   # 12-18: 66 da chekkadagi ustunlar qiyshayardi
 		var f: Vector3 = ct.basis.z.normalized()
 		# orqaga yurganda kamera orqaga qaraydi (yordamchilar 32), burilishda oldinroq qaraydi (31)
 		var rev_on: bool = assist != null and assist.is_on("rear_cam") and car.v < -1.2 and cam_mode == 0
@@ -2854,7 +2854,7 @@ func _camera(delta: float) -> void:
 			cam.fov = minf(cam.fov + 10.0, 92.0)
 		_set_blur(clampf((spd - 14.0) / 30.0, 0.0, 1.0) * 0.06 + (0.03 if car.nitro_on else 0.0))
 	else:
-		cam.fov = 68.0
+		cam.fov = float(settings.data.get("fov", 60.0))
 		_set_blur(0.0)
 		# yelka ortidan kamera: biroz o'ngda, yugurganda biroz uzoqlashadi
 		var right := Vector3(cos(cam_yaw), 0, -sin(cam_yaw))
