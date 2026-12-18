@@ -19,6 +19,7 @@ import bmesh
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kit  # noqa: E402  (Mod, REGION, glass kinds, palette)
 from kit import Mod, REGION, srgb  # noqa: E402
+import houses  # noqa: E402  (hip_roof: tin roof with ridge caps)
 
 GLASS_HALL = 0.65     # big lit hall behind lattice (mosques, theatre)
 GLASS_CW = 0.85       # curtain wall: tinted glass, open lit floor behind (malls, offices)
@@ -1174,6 +1175,9 @@ def girih_panel(part, x0, y0, x1, y1, z, base=COBALT, net=HI_LATT, step=0.62, dk
                 part.poly([(cx, cy - b * 0.4, z + 0.02), (cx + a * 0.4, cy, z + 0.02), (cx, cy + b * 0.4, z + 0.02), (cx - a * 0.4, cy, z + 0.02)], "glazed", base)
 
 
+HI_TIN = srgb(255, 226, 136)   # weathered golden-ochre tin roofs (corrugated atlas is mid grey: colour near 1)
+
+
 def build_hazrati_imom():
     """Hazrati Imom Friday mosque (2007), from real photos: buff-brick building on a stone platform facing
     Hast Imam square; a 23 m wide pishtaq with a deep pointed niche, a cobalt calligraphy band on top, girih
@@ -1238,7 +1242,10 @@ def build_hazrati_imom():
         girih_panel(part, xx - 2.4, HY + 0.4, xx + 2.4, RY - 2.6, 0.02, HI_PANEL, HI_NET, 0.5, 0.3)
     place(m, part, (14.0, HZ0), (-14.0, HZ0))
     m.box(-14.2, RY, HZ0 - 0.2, 14.2, RY + 0.45, HZ1 - 5.8, "brick", WHITE, skip=("bottom",))
-    m.hpoly(rect2(-HX, HZ0, HX, HZ1), HY + 0.02, "steps", (0.66, 0.62, 0.55, 0))
+    # real (aerial photos): low hipped roofs of weathered golden-ochre tin over the hall, the raised block and
+    # each aivan; from the opening flight a flat grey slab read as an unfinished box
+    houses.hip_roof(m, -HX - 0.3, HX + 0.3, HZ0 - 0.3, HZ1 + 0.3, HY + 0.45, 2.6, HI_TIN)
+    houses.hip_roof(m, -14.4, 14.4, HZ0 - 0.4, HZ1 - 5.6, RY + 0.45, 2.2, HI_TIN)
     # corner dome halls at the back
     for sx in (-1, 1):
         cx, cz = sx * 24.5, -18.0
@@ -1273,6 +1280,7 @@ def build_hazrati_imom():
         m.box(xa - 0.4, yt + 0.55, HZ1, xb + 0.4, yt + 1.4, AZ1 + 1.1, "wood_boards", srgb(132, 68, 44), skip=("back",))
         m.box(xa + 0.2, yt - 0.06, HZ1 + 0.1, xb - 0.2, yt, AZ1 - 0.1, "wood_boards", srgb(118, 62, 40), skip=("top",))
         m.box(xa - 0.4, yt + 1.4, HZ1, xb + 0.4, yt + 1.7, AZ1 + 1.1, "steps", (0.66, 0.62, 0.55, 0), skip=("bottom",))
+        houses.hip_roof(m, xa - 0.5, xb + 0.5, HZ1 - 0.4, AZ1 + 1.2, yt + 1.7, 1.3, HI_TIN)
         # end wall of the aivan towards the minaret
         xe = xb if sx > 0 else xa
         m.box(xe - 0.6, y0, HZ1, xe + 0.6, HY, AZ1 + 0.2, "brick", WHITE)
