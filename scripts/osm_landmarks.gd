@@ -23,6 +23,7 @@ const LIST := [
 	["tilla_shayx", 41.33676, 69.23990, "Tilla Shayx masjidi"],
 	["kaffol_shoshiy", 41.33818, 69.23808, "Qaffol Shoshiy maqbarasi"],
 	["islom_markazi", 41.33523, 69.24036, "Islom sivilizatsiyasi markazi"],
+	["muftiyat", 41.33800, 69.24240, "O'zbekiston musulmonlari idorasi"],
 	["juma", 41.323653, 69.237311, "Juma masjidi (Xoja Ahror Valiy)"],
 	["sohil", 41.33986, 69.25428, "Rivier savdo markazi"],
 	["nest", 41.31207, 69.25195, "Nest One"],
@@ -168,7 +169,7 @@ func set_night(nt: float) -> void:
 var lawn_mat: Material = null
 var _head_mat: StandardMaterial3D = null
 ## Yangi soya/yorug'lik (Juma namunasi, Firdavs 12-17 tasdiqladi) shu binolarda; bino turlari birma-bir qo'shiladi.
-const LIGHT_SAMPLE := ["juma", "hazrati_imom", "kokaldosh", "minor", "tilla_shayx", "barakxon", "muyi_muborak", "islom_markazi", "kaffol_shoshiy", "yunusxon", "kaldirgochbiy", "hovendi",
+const LIGHT_SAMPLE := ["muftiyat", "juma", "hazrati_imom", "kokaldosh", "minor", "tilla_shayx", "barakxon", "muyi_muborak", "islom_markazi", "kaffol_shoshiy", "yunusxon", "kaldirgochbiy", "hovendi",
 	"sohil", "dostlik", "bunyodkor", "hilton", "nest", "navoi", "amir_temur", "chorsu", "ezgulik", "taxtapul"]
 
 
@@ -380,7 +381,7 @@ func _hide_inside(o: Array, margin: float) -> void:
 ## Modern landmarks get grey granite paths; DOOR_X = local x of the main door when it is not at the bbox centre.
 const _OsmGrass := preload("res://scripts/osm_grass.gd")
 const OWN_GROUNDS := ["hazrati_imom"]   # plaza + garden meshes cover the grounds: no extra 22 m tree-free ring (park trees around stay)
-const MODERN := ["nest", "sohil", "hilton", "islom_markazi", "dostlik", "bunyodkor", "hazrati_imom"]   # hazrati_imom: built 2007
+const MODERN := ["muftiyat", "nest", "sohil", "hilton", "islom_markazi", "dostlik", "bunyodkor", "hazrati_imom"]   # hazrati_imom: built 2007
 const BRICK_K := {"hazrati_imom": 1.22, "tilla_shayx": 1.15}   # pale honey brick in real photos (atlas brick reads orange-brown)
 const DOOR_X := {"sohil": 0.0}
 

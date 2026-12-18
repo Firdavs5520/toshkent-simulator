@@ -35,7 +35,7 @@ CREAM = srgb(244, 236, 214)
 # Juma treatment (Firdavs 12-17: deep openings, proud frames, real cornice overhang) for the older landmarks
 # built before it: main() sets DEEP for every key in DEEP_KEYS. Juma keeps its own measured numbers.
 DEEP = False
-DEEP_KEYS = {"hazrati_imom", "kokaldosh", "tilla_shayx", "barakxon", "muyi_muborak", "islom_markazi",
+DEEP_KEYS = {"muftiyat", "hazrati_imom", "kokaldosh", "tilla_shayx", "barakxon", "muyi_muborak", "islom_markazi",
              "kaffol_shoshiy", "yunusxon", "kaldirgochbiy", "hovendi"}
 
 
@@ -2618,6 +2618,82 @@ def build_muyi_muborak():
     return [m]
 
 
+MF_WOOD = srgb(176, 124, 74)     # Muslim Board galleries: honey-coloured carved wood (not Hazrati Imom's dark red-brown)
+
+
+def build_muftiyat():
+    """Muslim Board of Uzbekistan (O'zbekiston musulmonlari idorasi, Hast Imam, built 2007 by folk masters),
+    from real photos: two-storey buff-brick block; the front to the square has a tiled portal in the middle
+    and two-storey galleries of carved honey-coloured wooden columns either side, carved wooden lattice
+    windows behind; plain sides with two rows of arched windows; flat roof behind a parapet."""
+    m = L("muftiyat")
+    hx, hz, y0 = 28.0, 13.2, 0.45
+    F2, H = 5.6, 11.0
+    m.prism(rect2(-hx - 0.4, -hz - 0.4, hx + 0.4, hz + 1.2), 0.0, y0, "limestone", srgb(196, 186, 168))
+    GZ = 3.2                       # gallery depth: front wall stands this far behind the column line
+    PW, PH = 12.0, 15.6
+
+    def win_rows(W, n, deep, glass, lattice):
+        part = L("tmp")
+        ar1 = [(-W / 2 + 1.2 + (W - 2.4) * (i + 0.5) / n, 1.6, y0 + 0.9, y0 + 3.3, 0.9) for i in range(n)]
+        ar2 = [(a[0], 1.5, F2 + 0.8, F2 + 3.1, 0.85) for a in ar1]
+        arch_wall(part, -W / 2, W / 2, y0, F2, 0.0, ar1, "brick", SH_BRICK, deep, glass, lattice)
+        arch_wall(part, -W / 2, W / 2, F2, H - 1.2, 0.0, ar2, "brick", SH_BRICK, deep, glass, lattice)
+        part.box(-W / 2, F2 - 0.1, -0.2, W / 2, F2 + 0.15, 0.22, "brick", BRICK_D, skip=("back",))     # floor band
+        part.quad((-W / 2, H - 1.2, 0.0), (W / 2, H - 1.2, 0.0), (W / 2, H - 0.5, 0.0), (-W / 2, H - 0.5, 0.0), "brick", SH_BRICK)
+        tile_diamonds(part, -W / 2 + 0.5, H - 1.15, W / 2 - 0.5, H - 0.55, 0.02, [TURQ, WHITE, COBALT], 0.22, 0.9, vertical=False)
+        c1 = 0.5 if DEEP else 0.25
+        part.box(-W / 2 - 0.15, H - 0.5, -0.2, W / 2 + 0.15, H, c1, "brick", SH_BRICK, skip=("back",))
+        return part
+
+    # sides and back: two rows of glazed arched windows
+    for si, (A, B) in enumerate([((hx, hz), (hx, -hz)), ((hx, -hz), (-hx, -hz)), ((-hx, -hz), (-hx, hz))]):
+        W = math.dist(A, B)
+        place(m, win_rows(W, max(3, int(W // 4.2)), 0.6, GLASS_HALL, True), A, B)
+    # front wall behind the galleries (both halves), lattice windows
+    zf = hz - GZ
+    for sx in (-1, 1):
+        xa, xb = sorted((sx * PW / 2, sx * hx))
+        part = win_rows(xb - xa, int((xb - xa) // 3.6), 0.4, GLASS_HALL, True)
+        place(m, part, (xa, zf), (xb, zf))
+        # side return walls of the gallery
+        xe = xb if sx > 0 else xa
+        m.box(xe - 0.5 if sx > 0 else xe, y0, zf, xe if sx > 0 else xe + 0.5, H, hz + 0.3, "brick", SH_BRICK)
+        # gallery floors, columns (two tiers), balustrade, ceilings and eaves
+        m.hpoly(rect2(xa, zf, xb, hz), y0 + 0.01, "marble", srgb(206, 202, 194))
+        n = int((xb - xa) // 3.0)
+        for i in range(n + 1):
+            x = xa + 0.5 + (xb - xa - 1.0) * i / n
+            wood_column(m, x, hz - 0.35, y0, F2 - 0.3, 0.22, MF_WOOD, "marble")
+            wood_column(m, x, hz - 0.35, F2 + 0.3, H - 1.4, 0.2, MF_WOOD, "limestone")
+        m.box(xa, F2 - 0.3, zf, xb, F2 + 0.3, hz + 0.05, "wood_boards", MF_WOOD, skip=("back",))          # first-floor slab edge
+        m.box(xa, F2 + 0.3, hz - 0.45, xb, F2 + 1.25, hz - 0.3, "wood_boards", srgb(150, 104, 62), skip=("back",))   # balustrade
+        for i in range(int((xb - xa) / 0.35)):
+            x = xa + 0.2 + i * 0.35
+            m.box(x - 0.04, F2 + 0.3, hz - 0.42, x + 0.04, F2 + 1.2, hz - 0.33, "wood_boards", MF_WOOD)
+        m.box(xa - 0.2, H - 1.4, zf, xb + 0.2, H - 0.8, hz + 0.6, "wood_boards", MF_WOOD, skip=("back",))   # eave beam
+        for i in range(int((xb - xa) / 0.8)):
+            x = xa + 0.4 + i * 0.8
+            m.box(x - 0.09, H - 1.62, hz - 0.3, x + 0.09, H - 1.4, hz + 0.55, "wood_boards", MF_WOOD, skip=("back",))
+        m.box(xa - 0.3, H - 0.8, zf, xb + 0.3, H - 0.35, hz + 0.8, "wood_boards", srgb(150, 100, 60), skip=("back",))
+        m.box(xa + 0.1, F2 - 0.36, zf + 0.1, xb - 0.1, F2 - 0.3, hz - 0.1, "wood_boards", srgb(140, 92, 56), skip=("top",))   # painted ceiling
+        m.box(xa - 0.3, H - 0.35, zf, xb + 0.3, H, hz + 0.8, "steps", (0.66, 0.62, 0.55, 0), skip=("bottom",))
+    # middle portal to the square
+    pp = pishtaq(PW, PH, 1.6, y0, 5.4, 7.0, 2.6, "brick", SH_BRICK, frame=HI_BLUE, frame2=TURQ, merlons=False, band=0.4)
+    girih_panel(pp, -PW / 2 + 1.4, PH - 3.4, PW / 2 - 1.4, PH - 1.3, 0.05, HI_BLUE, srgb(236, 222, 190), 0.5, 0.36)
+    add_part(m, pp, dz=hz - 0.2)
+    m.box(-PW / 2, y0, zf, PW / 2, H, hz - 1.6, "brick", SH_BRICK, skip=("bottom",))       # portal block behind the frame
+    # flat roof behind a parapet, small corner turrets
+    m.hpoly(rect2(-hx, -hz, hx, hz), H - 0.02, "steps", SH_ROOF)
+    for (cx, cz) in [(-hx, -hz), (hx, -hz), (-hx, hz), (hx, hz)]:
+        guldasta(m, cx, cz, H + 2.2, 0.75, col=SH_BRICK)
+    m.col += [(-hx, 0.0, -hz, hx, H, zf), (-PW / 2, 0.0, zf, PW / 2, PH, hz + 0.4)]
+    for sx in (-1, 1):
+        xe = sx * (hx - 0.25)
+        m.col.append((xe - 0.25, 0.0, zf, xe + 0.25, H, hz + 0.3))
+    return [m]
+
+
 TS_WOOD = srgb(128, 70, 46)      # Tilla Shayx door/tracery wood: red-brown (photo)
 
 
@@ -3366,7 +3442,7 @@ def build_nest():
     return [m, pl]
 
 
-BUILD = {"minor": build_minor, "kokaldosh": build_kokaldosh, "hazrati_imom": build_hazrati_imom, "navoi": build_navoi, "ezgulik": build_ezgulik, "hilton": build_hilton, "dostlik": build_dostlik, "bunyodkor": build_bunyodkor, "taxtapul": build_taxtapul, "hovendi": build_hovendi, "kaldirgochbiy": build_kaldirgochbiy, "yunusxon": build_yunusxon, "chorsu": build_chorsu, "amir_temur": build_amir_temur, "barakxon": build_barakxon, "muyi_muborak": build_muyi_muborak, "tilla_shayx": build_tilla_shayx, "kaffol_shoshiy": build_kaffol_shoshiy, "islom_markazi": build_islom_markazi, "juma": build_juma, "sohil": build_sohil, "nest": build_nest}
+BUILD = {"minor": build_minor, "kokaldosh": build_kokaldosh, "hazrati_imom": build_hazrati_imom, "navoi": build_navoi, "ezgulik": build_ezgulik, "hilton": build_hilton, "dostlik": build_dostlik, "bunyodkor": build_bunyodkor, "taxtapul": build_taxtapul, "hovendi": build_hovendi, "kaldirgochbiy": build_kaldirgochbiy, "yunusxon": build_yunusxon, "chorsu": build_chorsu, "amir_temur": build_amir_temur, "barakxon": build_barakxon, "muyi_muborak": build_muyi_muborak, "tilla_shayx": build_tilla_shayx, "kaffol_shoshiy": build_kaffol_shoshiy, "islom_markazi": build_islom_markazi, "juma": build_juma, "sohil": build_sohil, "nest": build_nest, "muftiyat": build_muftiyat}
 
 
 def main():
