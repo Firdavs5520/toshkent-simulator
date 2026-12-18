@@ -398,18 +398,41 @@ static func _bark_shader() -> Shader:
 	_bsh = Shader.new()
 	_bsh.code = """
 shader_type spatial;
-// INSTANCE_CUSTOM.x > 0.5: tananing pastki 1.1 m qismi ohak bilan oqlangan (Toshkent ko'chalari)
+// INSTANCE_CUSTOM.x > 0.5: tananing pastki qismi ohak bilan oqlangan (Toshkent ko'chalari). Har daraxt boshqacha (30):
+// balandligi 0.85-1.55 m, chekkasi notekis, oqaroq yangi yoki eskirib po'stloq ko'rinadigan, ba'zisi mis kuporosli
+// ko'kish ohak, yuqori chekkadan oqib tushgan izlar, pastida loy sachrashi.
 uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_enable;
 varying float ly;
 varying float wash;
+varying vec3 th;   // daraxt hashlari: x balandlik, y eskilik, z ko'kish
+float _h1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float _vn(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(_h1(i), _h1(i + vec2(1, 0)), f.x), mix(_h1(i + vec2(0, 1)), _h1(i + vec2(1, 1)), f.x), f.y);
+}
 void vertex() {
 	ly = VERTEX.y;
 	wash = INSTANCE_CUSTOM.x;
+	vec2 o = floor(MODEL_MATRIX[3].xz * 2.0);
+	th = vec3(_h1(o), _h1(o + 17.0), _h1(o + 41.0));
 }
 void fragment() {
 	vec3 c = texture(tex, UV * vec2(1.0, 0.5)).rgb;
-	float w = step(0.5, wash) * (1.0 - smoothstep(1.02, 1.12, ly + 0.04 * sin(UV.x * 18.0)));
-	vec3 lime = vec3(0.86, 0.86, 0.82) * (0.9 + 0.1 * c.r);
+	float top = 0.85 + 0.7 * th.x;
+	float edge = top + 0.05 * sin(UV.x * 18.0 + th.y * 6.0) + 0.06 * (_vn(vec2(UV.x * 9.0, th.x * 7.0)) - 0.5);
+	// oqib tushgan izlar: chekkadan pastga 5-20 sm ingichka chiziqlar
+	float drip = step(0.82, _vn(vec2(UV.x * 40.0, 3.0))) * (1.0 - smoothstep(0.0, 0.05 + 0.15 * _vn(vec2(UV.x * 40.0, 9.0)), ly - edge));
+	float w = step(0.5, wash) * max(1.0 - smoothstep(edge - 0.03, edge + 0.02, ly), drip * step(edge - 0.02, ly));
+	// eskilik: ohak ko'chgan joylardan po'stloq ko'rinadi
+	float age = th.y;
+	float peel = smoothstep(0.55, 0.75, _vn(vec2(UV.x * 7.0, ly * 6.0) + th.z * 9.0) + age * 0.35 - 0.2);
+	w *= 1.0 - peel * smoothstep(0.6, 0.95, age);
+	vec3 lime = mix(vec3(0.88, 0.88, 0.84), vec3(0.8, 0.86, 0.86), step(0.8, th.z));
+	lime *= mix(1.0, 0.82, age) * (0.9 + 0.1 * c.r);
+	lime = mix(lime, lime * vec3(0.95, 0.92, 0.86), age * _vn(vec2(UV.x * 5.0, ly * 3.0)));
+	// pastki 25 sm loy sachrashi
+	float mud = (1.0 - smoothstep(0.05, 0.28, ly)) * (0.4 + 0.6 * _vn(vec2(UV.x * 22.0, ly * 30.0)));
+	lime = mix(lime, vec3(0.5, 0.43, 0.34), mud * 0.7);
 	ALBEDO = mix(c, lime, w);
 	ROUGHNESS = mix(0.92, 0.8, w);
 	SPECULAR = 0.2;
