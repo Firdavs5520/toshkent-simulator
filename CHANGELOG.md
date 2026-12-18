@@ -1,5 +1,8 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.138 (2026-12-18)
+- Chorrahalardagi asfalt endi har xil rangli yamoq bo'lmaydi: atrofdagi yo'llarga mos.
+
 ## v0.9.137 (2026-12-18)
 - Qiya joydagi binolar endi tagida poydevor bilan turadi, havoda osilmaydi.
 - Ariqlardagi suv endi surtilgan bo'yoqdek emas.
