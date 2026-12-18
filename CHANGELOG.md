@@ -1,5 +1,11 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.116 (2026-12-18)
+- Mahalla tomlari xilma-xil; panel uylarda egalar o'zgartirgan oynali balkonlar va konditsionerlar.
+- Devorlarda yomg'ir izlari va o'chgan bo'yoq, tunuka tomlarda zang.
+- Yomg'irda yo'l chetida ko'lmaklar: osmon aksi va tomchi doiralari.
+- Yozgi issiqda uzoqda havo titrashi (kuchli sozlamalarda).
+
 ## v0.9.115 (2026-12-18)
 - Kuchsizroq sozlamalarda ham yerdan qaytgan yumshoq yorug'lik: soya tomonlar qop-qora emas.
 
