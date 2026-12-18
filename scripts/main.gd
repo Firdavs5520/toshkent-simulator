@@ -484,6 +484,11 @@ func _boot() -> void:
 		var sk: Node = load("res://scripts/opening_skip_test.gd").new()
 		add_child(sk)
 		await sk.run(self, float(_arg_val(args, "--openingskip")))
+	elif "--flyclip" in args:
+		var fc: Node = load("res://tools/qa/flyclip_test.gd").new()
+		add_child(fc)
+		await fc.run(self)
+		get_tree().quit()
 	elif "--openingshots" in args:
 		var os_n: Node = load("res://tools/qa/opening_shots.gd").new()
 		add_child(os_n)

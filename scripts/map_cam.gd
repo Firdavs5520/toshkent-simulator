@@ -91,7 +91,18 @@ func _process(delta: float) -> void:
 	if Input.is_physical_key_pressed(KEY_SPACE): v.y += 1.0
 	if Input.is_physical_key_pressed(KEY_C): v.y -= 1.0
 	var sp := speed * (4.0 if Input.is_physical_key_pressed(KEY_SHIFT) else 1.0)
-	var p: Vector3 = main.cam.global_position + v.normalized() * sp * delta
+	var cur: Vector3 = main.cam.global_position
+	var mv: Vector3 = v.normalized() * sp * delta
+	var p: Vector3 = cur + mv
+	# devor va tomlardan o'tib ketmaslik (vauv 12): urilsa devor bo'ylab sirpanadi. Orqa yuza urilmaydi: ichkarida qolgan kamera chiqa oladi
+	if mv.length_squared() > 1e-8:
+		var q := PhysicsRayQueryParameters3D.create(cur, p + mv.normalized() * 0.6)
+		q.hit_back_faces = false
+		q.exclude = [main.foot.get_rid()]
+		var hit: Dictionary = main.get_world_3d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty():
+			var n: Vector3 = hit["normal"]
+			p = cur + (mv - n * mv.dot(n))
 	p.y = clampf(p.y, Terrain.h(p.x, p.z) + 1.2, 600.0)
 	# tumandan chiqib ketmaslik: o'yin maydoni (Shayxontohur) chegarasi
 	var r = main.city.get("play_rect")
