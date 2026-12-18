@@ -4,6 +4,7 @@
 - Xaritada uchganda kamera endi devor va mashhur binolar ichidan o'tib ketmaydi.
 - Islom sivilizatsiyasi markazi gumbazi suratlardagidek och firuza, oltin hoshiyali.
 - Hazrati Imom binosi eshigidan endi zal ichiga yurib kirib bo'lmaydi.
+- Qahramon yonidagi mashhur binolarga boshini burib qaraydi, turganda atrofga ko'z tashlaydi.
 
 ## v0.9.133 (2026-12-18)
 - Ko'p qavatli uylarning tekis tomlari har xil: rangi, bitum yamoqlari, parapet, ventilyatsiya, antenna va likopchalar.
