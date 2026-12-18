@@ -1,5 +1,8 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.114 (2026-12-18)
+- Panel uylarning yon devorlari koshinli, qavatma-qavat mozaika chiziqlari.
+
 ## v0.9.113 (2026-12-18)
 - Kechasi ko'cha chiroqlari yo'lga yorug' doiralar tushiradi, uzoqdan chiroqlar yaltiraydi.
 - Qishda yo'l chetlari va o'rta bo'laklarda qor uyumlari.
