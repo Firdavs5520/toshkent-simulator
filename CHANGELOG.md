@@ -1,5 +1,9 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.130 (2026-12-18)
+- Tuzatildi: boshlanishda qora ekranda Esc bosilsa o'yin qotib qolardi.
+- Hazrati Imom majmuasi suratlarga yaqinroq: peshtoq, ayvonlar, gumbazlar, bog' va atrofdagi daraxtlar.
+
 ## v0.9.129 (2026-12-18)
 - Yangi osmon: bulutlar, shimoli-sharqda tog'lar, tunda yulduzlar; quyosh nurlari.
 - Boshlash endi Hazrati Imom maydonida oltin soatda: kino chiziqlari, nom va birinchi SMS (Enter/Esc/Space o'tkazib yuboradi).
