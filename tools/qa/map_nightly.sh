@@ -20,8 +20,8 @@ IFS=';' read -ra PL <<< "$PLACES"
 for p in "${PL[@]}"; do
   # bitta joy = bitta ishga tushirish (bir nechtasi bir ishda vaqtdan oshib ketardi)
   timeout ${TO:-900} xvfb-run -a -s "-screen 0 1280x720x24" "$G" --path . --resolution 1280x720 --rendering-driver opengl3 \
-    -- --osm --maptour --layers=7 --season=Yoz --weather=Ochiq --tourhour=13 --tourplaces="$p" > "/tmp/nightly_${p%%:*}.log" 2>&1
-  cp /tmp/tour/*.png "$OUT"/ 2>/dev/null
+    -- --osm --maptour --layers=7 --season=Yoz --weather=Ochiq --tourhour=13 --floatcheck --tourplaces="$p" > "/tmp/nightly_${p%%:*}.log" 2>&1
+  cp /tmp/tour/*.png /tmp/tour/floatcheck_*.txt "$OUT"/ 2>/dev/null
   rm -rf /tmp/tour
   rm -f "$U/boot.lock"
 done
@@ -31,4 +31,5 @@ n=$(ls "$OUT"/*.png 2>/dev/null | wc -l)
 LAST=$(ls -d "$PREV"/map-nightly/*/ 2>/dev/null | grep -v "/$DAY/" | sort | tail -1)
 python3 -I "$(pwd)/tools/qa/ui_diff.py" "$OUT" "${LAST%/}" "$DAY"
 grep -a -h "SCRIPT ERROR\|SHADER ERROR" /tmp/nightly_*.log | sort | uniq -c | head -20 > "$OUT/xatolar.txt"
+grep -a -h "^\[floatcheck\]" /tmp/nightly_*.log > "$OUT/havoda.txt"     # 38: havoda/ko'milgan narsalar soni joy bo'yicha
 echo "nightly: $OUT ($n shots, errors: $(wc -l < "$OUT/xatolar.txt"))"
