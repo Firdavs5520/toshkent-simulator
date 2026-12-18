@@ -1304,7 +1304,10 @@ def build_hazrati_imom():
     for sx in (-1, 1):
         hi_minaret(m, sx * 34.6, 19.4, 53.0)
     m.col += [(X0, 0, Z0, X1, y0, Z1), (-HX, y0, HZ0, HX, HY, HZ1), (-14.0, HY, HZ0, 14.0, RY, HZ1 - 6.0),
-              (-PW / 2, y0, AZ1 + 1.2 - PD - 0.5, -5.5, PH, AZ1 + 1.2), (5.5, y0, AZ1 + 1.2 - PD - 0.5, PW / 2, PH, AZ1 + 1.2)]
+              (-PW / 2, y0, AZ1 + 1.2 - PD - 0.5, -NW / 2, PH, AZ1 + 1.2), (NW / 2, y0, AZ1 + 1.2 - PD - 0.5, PW / 2, PH, AZ1 + 1.2),
+              # block behind the portal up to the niche back wall + door (was open: walked through the door into the hall)
+              (-PW / 2, y0, HZ1, PW / 2, PH, AZ1 + 1.2 - PD),
+              (-NW / 2, y0 + NH + NA, AZ1 + 1.2 - PD, NW / 2, PH, AZ1 + 1.2)]   # solid portal above the arch apex
     for sx in (-1, 1):
         xa, xb = sorted((sx * 11.5, sx * (HX + 0.6)))
         m.col.append((xa, y0, HZ1, xb, AY, AZ1))
