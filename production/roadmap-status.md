@@ -14,6 +14,11 @@ To'liq ro'yxat: production/audit/hisob-2026-12-14.md; sahifa https://claude.ai/a
 Bu fayldagi 1-363 uchun tuzatishlar: 10, 128, 130, 237 qisman; 139 bajarildi; 60 almashtirildi; 47, 175, 224, 242, 251 mobil yoki keyinga (egasi qarori).
 "Bor, lekin sodda" (menyudagi eski tizim, haqiqiy joy va qadamlar yo'q): 33, 51, 87-89, 213-217, 219, 220, 240, 262, 263, 265-267, 269, 272, 274-278, 328, 329, 335-351, 353.
 
+## Xarita kamchiliklari ovchisi (2026-12-18, skill map-defect-hunter)
+- Skill: .claude/skills/map-defect-hunter (SKILL.md + vision-checklist.md, 28 band). Har xarita/bino/vauv hisobotidan oldin majburiy; "ideal" faqat TOZA hukmdan keyin.
+- Ishga tushirish: `bash tools/qa/defect_hunt.sh shx` (1-o'tish tekshiruvlar, 2-o'tish ultra grafikada kadrlar). Kod: tools/qa/defect_hunt.gd (`--defecthunt`), tools/qa/defect_report.py (`--selftest`, `--merge-vision`).
+- Hisobotlar: production/qa/defects-<sana>-<nom>.md, rasmlar /mnt/project-files/status/defects/<sana>-<nom>/.
+
 ## Mashinasiz safar: avtobus, metro, taksi (2026-12-17, transport thread)
 - Yo'l rejasi: scripts/transit_plan.gd (piyoda / avtobus / 2 avtobus / metro / taksi, eng tezi; metro o'tishlari bepul). Test: tests/unit/transit/test_transit_plan.gd.
 - transport.gd: _plan_update (GPS birinchi bekatga, HUD yuqori qatori plan_line), rejadagi avtobus bekatda kafolatli keladi.
