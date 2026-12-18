@@ -4727,6 +4727,12 @@ func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 			pts.append(p); kinds.append(5 if yk < 0.3 else (1 if yk < 0.5 else (7 if yk < 0.62 else (3 if yk < 0.76 else (6 if yk < 0.86 else (0 if yk < 0.94 else 2)))))); washed.append(yk < 0.5)
 			ages[pts.size() - 1] = r.randf_range(0.6, 1.3)
 	_tile_bushes(node, bushes, rects, r)
+	var forced := pts.size()     # pts from here on: landmark garden trees, kept even inside clear zones
+	for te in tree_extra:
+		var tp: Vector2 = te[0]
+		if absf(tp.x - c.x) <= TILE / 2.0 and absf(tp.y - c.y) <= TILE / 2.0:
+			pts.append(tp); kinds.append(int(te[1])); washed.append(false)
+			ages[pts.size() - 1] = r.randf_range(0.75, 1.2)
 	if pts.is_empty():
 		return
 	# binolar ichidagi daraxtlarni olib tashlash (OSM daraxtlari bundan mustasno emas)
@@ -4738,7 +4744,7 @@ func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 		var p := pts[i]
 		var s := r.randf_range(0.82, 1.22) * float(ages.get(i, 1.0))
 		var kd := kinds[i]
-		if _tree_blocked(p) or _tree_on_road(p) or _in_obbs(p, rects, 1.5):
+		if i < forced and (_tree_blocked(p) or _tree_on_road(p) or _in_obbs(p, rects, 1.5)):
 			continue
 		var tilt := Vector3(r.randf_range(-1, 1), 0, r.randf_range(-1, 1)).normalized()
 		var bs := Basis(Vector3.UP, r.randf() * TAU)
@@ -6314,6 +6320,7 @@ func _tile_bushes(node: Node3D, bushes: Array[Vector2], rects: Array, r: RandomN
 
 ## Maydonlar (Amir Temur haykali atrofi) va qo'lda quriladigan joylarda daraxt o'smaydi.
 var _tree_clear: Array = []
+var tree_extra: Array = []     # [Vector2, TreeKit species] planted by landmark grounds (osm_landmarks .col 'T' lines); not cleared
 func _tree_blocked(p: Vector2) -> bool:
 	# Amir Temur xiyobonlari: haykaldan 8 ta radial yo'lak (daraxtsiz, 7 m eni)
 	var dl := p.length()
@@ -8315,7 +8322,16 @@ func _plaza_rect(root: Node3D, R: Rect2, bench_xf: Array, lamp_xf: Array) -> voi
 			q = Vector2(R.end.x - (t - R.size.x - R.size.y), R.end.y - 1.5); fz = Vector2(0, -1)
 		else:
 			q = Vector2(R.position.x + 1.5, R.end.y - (t - R.size.x * 2.0 - R.size.y)); fz = Vector2(1, 0)
+		if _on_landmark_square(q):
+			continue      # landmark plaza has its own lamps (the square's west edge runs through the mosque portal)
 		lamp_xf.append(Transform3D(Basis(Vector3(fz.y, 0, -fz.x), Vector3.UP, Vector3(fz.x, 0, fz.y)), Vector3(q.x, y + 4.25, q.y)))
+
+
+func _on_landmark_square(q: Vector2) -> bool:
+	for poly: PackedVector2Array in preload("res://scripts/osm_grass.gd").clears:
+		if Geometry2D.is_point_in_polygon(q, poly):
+			return true
+	return false
 
 
 ## Faqat Shayxontohur rejimida chegaradagi plitka: hududdan (40 m zaxira bilan) tashqaridagi binolar va ikki uchi
