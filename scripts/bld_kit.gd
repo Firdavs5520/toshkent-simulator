@@ -285,9 +285,9 @@ func put_gate(batch: Batch, a: Vector2, b: Vector2, ht: float, col: Color, gate_
 
 ## Eski shahar hovli uylari (tools/bldkit/houses.py): model qaysi o'lchamga qurilgan (uzun tomon, chuqurlik).
 ## +z = ko'cha tomoni, -z = hovli (ayvon). Uzoqda "_lo" varianti (HOUSE_NEAR dan nari).
-const HOUSE_DIMS := {"h0": Vector2(10.0, 8.0), "h1": Vector2(11.0, 8.0), "h2": Vector2(10.0, 8.0), "h3": Vector2(11.0, 8.0), "h4": Vector2(10.0, 8.0), "h5": Vector2(11.0, 8.0), "h6": Vector2(10.0, 8.0), "h7": Vector2(10.0, 8.0), "h8": Vector2(11.0, 8.0), "h9": Vector2(11.0, 8.0), "h10": Vector2(5.0, 3.6), "h11": Vector2(5.0, 3.6)}
+const HOUSE_DIMS := {"h0": Vector2(10.0, 8.0), "h1": Vector2(11.0, 8.0), "h2": Vector2(10.0, 8.0), "h3": Vector2(11.0, 8.0), "h4": Vector2(10.0, 8.0), "h5": Vector2(11.0, 8.0), "h6": Vector2(10.0, 8.0), "h7": Vector2(10.0, 8.0), "h8": Vector2(11.0, 8.0), "h9": Vector2(11.0, 8.0), "h10": Vector2(5.0, 3.6), "h11": Vector2(5.0, 3.6), "h12": Vector2(11.0, 8.0), "h13": Vector2(11.0, 8.0)}
 ## Uy turi -> tom chetining balandligi (houses.py YE): qishki muzlar shu chetga osiladi. Tekis tom, qurilish, ombor: yo'q.
-const ICE_YE := {"h0": 3.45, "h1": 3.3, "h3": 6.3, "h4": 3.45, "h5": 3.3, "h6": 3.45, "h7": 3.45, "h9": 6.3}
+const ICE_YE := {"h0": 3.45, "h1": 3.3, "h3": 6.3, "h4": 3.45, "h5": 3.3, "h6": 3.45, "h7": 3.45, "h9": 6.3, "h12": 3.65, "h13": 6.5}
 const HOUSE_NEAR := 140.0
 const HOUSE_LO := 260.0       # undan nari eng yengil "_far" quti (~40 uchburchak)
 ## Eski shahar devor bo'yoqlari: ohak oq, krem, och havorang, och yashil, och oxra.
@@ -350,6 +350,13 @@ func put_house(batch: Batch, obb: Array, street: Vector2, two: bool, seed_v: int
 	var nm: String = "h3" if two else names[h32(seed_v, 41) % names.size()]
 	if two and meshes.has("mh/h9") and hf(seed_v, 46) < 0.3:   # boy hovli: oq ustunli ikki qavatli
 		nm = "h9"
+	# ko'chaga qaragan eski shahar uyi (qizil/kulrang sokol, oq panjarali katta derazalar, chuqur bo'g'ot)
+	# faqat uy old devori ko'chaga yaqin bo'lsa (o'qdan 3.2 m gacha): orada hovli devori bo'lmaydi
+	var a0 := float(obb[2])
+	var gap := absf(street.dot(Vector2(-sin(a0), cos(a0)))) - float(obb[4]) * 0.5
+	var along := absf(street.dot(Vector2(cos(a0), sin(a0))))   # yo'l uyning uzun tomoni ro'parasida bo'lsin, yonida emas
+	if meshes.has("mh/h13") and street != Vector2.ZERO and gap > 0.5 and gap < 3.2 and along < float(obb[3]) * 0.4 and hf(seed_v, 48) < 0.7:
+		nm = "h13" if two else "h12"
 	# kam uchraydigan uylar: tashlandiq (~3%) va qurilayotgan (~4%)
 	var rare := hf(seed_v, 45)
 	if not two and rare < 0.03 and meshes.has("mh/h7"):
@@ -364,6 +371,8 @@ func put_house(batch: Batch, obb: Array, street: Vector2, two: bool, seed_v: int
 		d = HOUSE_DIMS[nm]
 	# uzun / chuqur iz (bir nechta yonma-yon uy bitta OSM binosi): bir xil uylar qatori, bitta uslub
 	var nl := maxi(1, ceili(L / (d.x * 1.8)))
+	if nm == "h12" or nm == "h13":   # ko'cha uyi cho'zilmasin (eshik/derazalar kattalashib ketardi): qator qilib bo'linadi
+		nl = maxi(1, ceili(L / (d.x * 1.25)))
 	var nw := maxi(1, ceili(W / (d.y * 1.6)))
 	var sx := L / nl / d.x; var sz := W / nw / d.y
 	if sx < 0.6 or sx > 1.8 or sz < 0.55 or sz > 1.6 or nl * nw > 6:
