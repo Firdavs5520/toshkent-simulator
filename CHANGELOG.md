@@ -1,5 +1,8 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.115 (2026-12-18)
+- Kuchsizroq sozlamalarda ham yerdan qaytgan yumshoq yorug'lik: soya tomonlar qop-qora emas.
+
 ## v0.9.114 (2026-12-18)
 - Panel uylarning yon devorlari koshinli, qavatma-qavat mozaika chiziqlari.
 
