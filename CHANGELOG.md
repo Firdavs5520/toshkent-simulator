@@ -1,5 +1,9 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.113 (2026-12-18)
+- Kechasi ko'cha chiroqlari yo'lga yorug' doiralar tushiradi, uzoqdan chiroqlar yaltiraydi.
+- Qishda yo'l chetlari va o'rta bo'laklarda qor uyumlari.
+
 ## v0.9.112 (2026-12-18)
 - Eski shahar hovlilari: paxsa devorlar, bo'yalgan pastki qism, taxta darvozalar, ganch soyabonlar.
 
