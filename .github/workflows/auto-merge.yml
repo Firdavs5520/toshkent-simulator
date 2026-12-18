@@ -26,7 +26,7 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository &&
       startsWith(github.event.pull_request.head.ref, 'claude/')
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -73,7 +73,16 @@ jobs:
           fail=0
           for t in tests/unit/**/test_*.gd; do
             echo "== $t"
-            timeout 120 ~/godot/godot --headless --path . -s "$t" > ut.log 2>&1 || true
+            # Godot -s ba'zan RESULT dan keyin chiqmay osilib qoladi: RESULT chiqqach 3 s kutib to'xtatamiz
+            timeout 120 ~/godot/godot --headless --path . -s "$t" > ut.log 2>&1 &
+            pid=$!
+            for i in $(seq 1 240); do
+              grep -q "^RESULT" ut.log && { sleep 3; break; }
+              kill -0 $pid 2>/dev/null || break
+              sleep 0.5
+            done
+            kill $pid 2>/dev/null || true
+            wait $pid 2>/dev/null || true
             grep -E "^(PASS|FAIL|RESULT)" ut.log || true
             if ! grep -q "RESULT fails=0" ut.log || grep -qE "SCRIPT ERROR|Parse Error" ut.log; then
               echo "::error::$t o'tmadi"; tail -30 ut.log; fail=1
