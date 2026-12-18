@@ -348,8 +348,9 @@ def m_balcony(st, kind, top=False):
     door = (-1.2, 0.02, -0.42, 2.22)
     win = (-0.3, st.sill, 1.2, st.sill + st.win_h)
     m.wall(st.BW, st.FH, [door, win])
-    window(m, *win, "wood" if kind != "alu" else "pvc", kind=GLASS_BALC)
-    window(m, *door, "wood" if kind != "alu" else "pvc", kind=GLASS_BALC)
+    ws = "wood" if kind in ("open", "diy") else "pvc"
+    window(m, *win, ws, kind=GLASS_BALC)
+    window(m, *door, ws, kind=GLASS_BALC)
     D = 1.05             # balcony depth
     W2 = st.BW / 2 - 0.12
     # slab (balcony floor), with a little drip edge
@@ -368,15 +369,16 @@ def m_balcony(st, kind, top=False):
             m.hcyl(-W2 + 0.05, W2 - 0.05, 2.1, 0.3 + k * 0.25, 0.008, "plastic_white", (0.85, 0.85, 0.82, 0), seg=4)
     else:
         # lower parapet
-        pm = "corrugated" if kind == "alu" else "wood_boards"
-        pc = (0.95, 0.95, 0.93, 1) if kind == "alu" else (1, 1, 1, 0)
+        # 'pvc' = newer white plastic glazing over a white plastic panel, 'pvct' = the same over a painted teal sheet
+        pm = {"alu": "corrugated", "pvc": "plastic_white", "pvct": "plastic_white"}.get(kind, "wood_boards")
+        pc = {"alu": (0.95, 0.95, 0.93, 1), "pvc": (0.95, 0.95, 0.93, 0), "pvct": srgb(138, 192, 186)}.get(kind, (1, 1, 1, 0))
         m.box(-W2, 0.0, D - 0.06, W2, 1.0, D, pm, pc)
         for s in (-1, 1):
             m.box(s * W2 - 0.03, 0.0, 0.03, s * W2 + 0.03, 1.0, D, pm, pc)
         # glazing up to the slab above
         ytop = st.FH - 0.16
-        fm = "aluminium" if kind == "alu" else "paint_white"
-        n = 4
+        fm = {"alu": "aluminium", "pvc": "plastic_white", "pvct": "plastic_white"}.get(kind, "paint_white")
+        n = 3 if kind in ("pvc", "pvct") else 4
         m.box(-W2, 1.0, D - 0.07, W2, 1.06, D + 0.02, fm)
         m.box(-W2, ytop - 0.05, D - 0.07, W2, ytop, D + 0.02, fm)
         for i in range(n + 1):
@@ -389,7 +391,7 @@ def m_balcony(st, kind, top=False):
             m.glass(xa, 1.06, xb, ytop - 0.05, zz, GLASS_BALC)
         for s in (-1, 1):   # side glazing / boards
             sx = s * W2
-            m.box(sx - 0.03, 1.0, 0.03, sx + 0.03, ytop, D, fm if kind == "alu" else "wood_boards")
+            m.box(sx - 0.03, 1.0, 0.03, sx + 0.03, ytop, D, "wood_boards" if kind == "diy" else fm)
         if top:   # residents' roof over the top balcony
             m.quad((-W2 - 0.1, st.FH + 0.05, -0.02), (W2 + 0.1, st.FH + 0.05, -0.02), (W2 + 0.1, ytop + 0.15, D + 0.15),
                    (-W2 - 0.1, ytop + 0.15, D + 0.15), "corrugated", (0.75, 0.78, 0.8, 0))
@@ -802,12 +804,17 @@ def m_loggia(st, kind, top=False):
         for k in range(0 if SIMPLE else 3):
             m.hcyl(-W2 + 0.05, W2 - 0.05, 2.15, -0.3 - k * 0.3, 0.004, "rubber", seg=4)
     else:
-        screen(m, -W2, 0.0, W2, hs, 0.0, 0.12) if kind == "alu" else m.box(-W2, 0.0, -0.06, W2, hs, 0.0, "wood_boards", skip=("back",))
-        fm = "aluminium" if kind == "alu" else "paint_white"
+        if kind == "alu":
+            screen(m, -W2, 0.0, W2, hs, 0.0, 0.12)
+        else:
+            pm = {"pvc": "plastic_white", "pvct": "plastic_white"}.get(kind, "wood_boards")
+            pc = {"pvc": (0.95, 0.95, 0.93, 0), "pvct": srgb(138, 192, 186)}.get(kind, (1, 1, 1, 0))
+            m.box(-W2, 0.0, -0.06, W2, hs, 0.0, pm, pc, skip=("back",))
+        fm = {"alu": "aluminium", "pvc": "plastic_white", "pvct": "plastic_white"}.get(kind, "paint_white")
         ytop = st.FH - 0.24
         m.box(-W2, hs, -0.1, W2, hs + 0.06, 0.0, fm)
         m.box(-W2, ytop - 0.05, -0.1, W2, ytop, 0.0, fm)
-        n = 4
+        n = 3 if kind in ("pvc", "pvct") else 4
         for i in range(n + 1):
             x = -W2 + 2 * W2 * i / n
             m.box(x - 0.025, hs + 0.06, -0.1, x + 0.025, ytop - 0.05, -0.0, fm)
@@ -1075,6 +1082,9 @@ def build_p9():
         mods.append(m_loggia(st, k))
     mods.append(m_loggia(st, "alu", top=True))
     mods.append(m_loggia(st, "diy", top=True))
+    for k in ("pvc", "pvct"):
+        mods.append(m_loggia(st, k))
+        mods.append(m_loggia(st, k, top=True))
     mods.append(m_blank(st))
     mods.append(m_blank(st, gf=True))
     mods.append(m_blank_girih(st))
@@ -1108,6 +1118,9 @@ def build_p5():
         mods.append(m_balcony(st, k))
     mods.append(m_balcony(st, "alu", top=True))
     mods.append(m_balcony(st, "diy", top=True))
+    for k in ("pvc", "pvct"):
+        mods.append(m_balcony(st, k))
+        mods.append(m_balcony(st, k, top=True))
     mods.append(m_blank(st))
     mods.append(m_blank(st, gf=True))
     mods.append(m_blank(st, orn=True))
