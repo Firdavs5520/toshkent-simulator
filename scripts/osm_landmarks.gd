@@ -244,8 +244,19 @@ func _place_kit(key: String, glb: String, o: Array) -> void:
 		_approach(key, c, X, Z, s, aabb, plaza_bb)
 	var cf := FileAccess.open(glb.replace(".glb", ".col"), FileAccess.READ)
 	var ang := atan2(X.z, X.x)
+	var lamp_pts: Array[Vector3] = []
 	while cf and not cf.eof_reached():
 		var p := cf.get_line().split(" ", false)
+		if p.size() == 4 and p[0] == "P":      # maydon chirog'i boshi: tunda shahar chiroqlari kabi yonadi (SpotLight + yerdagi dog')
+			var lp := Vector3(float(p[1]), 0, float(p[3]))
+			var lift := 0.0
+			for pm in plaza_mi:
+				var pb := pm.get_aabb()
+				if lp.x >= pb.position.x - 1.0 and lp.x <= pb.end.x + 1.0 and lp.z >= pb.position.z - 1.0 and lp.z <= pb.end.z + 1.0:
+					lift = pm.position.y
+			var lw := c + Vector2(X.x, X.z) * lp.x * s + Vector2(Z.x, Z.z) * lp.z * s
+			lamp_pts.append(Vector3(lw.x, gy + (lift + 0.05) * s, lw.y))
+			continue
 		if p.size() == 4 and p[0] == "T":      # bog' daraxti (landmarks.py garden): o'yin daraxt to'plamida chiziladi
 			if "tree_extra" in city:
 				var tl := Vector3(float(p[1]), 0, float(p[2])) * s
@@ -258,6 +269,10 @@ func _place_kit(key: String, glb: String, o: Array) -> void:
 		var lc := Vector3((x0 + x1) * 0.5, 0, (z0 + z1) * 0.5)
 		var w := c + Vector2(X.x, X.z) * lc.x + Vector2(Z.x, Z.z) * lc.z
 		_col_box(w, ang, x1 - x0, z1 - z0, y0, y1)
+	if not lamp_pts.is_empty() and "_lamp_pts" in city:
+		city._lamp_pts.append_array(lamp_pts)
+		if city.has_method("_lamp_glow"):
+			city._lamp_glow(city, lamp_pts)   # world-space points: not under the rotated, scaled root
 
 
 # ------------------------------------------------------------ yordamchilar
