@@ -4543,6 +4543,7 @@ func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 	var pts: Array[Vector2] = []
 	var kinds: Array[int] = []     # TreeKit.SPECIES indeksi: 0 chinor, 1 tut, 2 terak, 3 akatsiya, 4 archa, 5 o'rik
 	var washed: Array[bool] = []   # ko'cha daraxti: tanasi pastdan oqlangan
+	var ages: Dictionary = {}      # pts indeksi -> o'lcham ko'paytmasi (yosh daraxt / qari daraxt)
 	var bushes: Array[Vector2] = []
 	# OSM dagi daraxtlar
 	var tr := P(doc["trees"])
@@ -4583,6 +4584,40 @@ func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 			continue
 		if rank < 1 or rank > 5:
 			continue
+		# ariq bo'yidagi qator (27): ariq tashqi labidan 0.7 m da, ko'chada bitta tur (mahallada tut, katta
+		# ko'chada chinor), tut zichroq ekiladi; ba'zan bo'sh joy yoki o'rniga ekilgan yosh ko'chat, ba'zan qari daraxt.
+		var acls := road_cls(e)
+		var ariq_sides: Array = []
+		if acls >= 3 and acls <= 5 and graph.e_sw[e] > 0.0 and SHX.has_point(graph.e_pts[e][0]):
+			ariq_sides = [1.0 if (e % 2) == 0 else -1.0] if acls == 3 else [1.0, -1.0]
+			var hr := absi(hash(e * 31 + 7)) % 100
+			var a_sp: int
+			if acls == 3:
+				a_sp = 1 if hr < 55 else (0 if hr < 80 else 5)
+			elif acls == 4:
+				a_sp = 0 if hr < 50 else (1 if hr < 80 else 3)
+			else:
+				a_sp = 0 if hr < 85 else 1
+			var a_step := 6.0 if a_sp == 1 else (5.0 if a_sp == 5 else 9.0)
+			var a_off: float = graph.carriage_width(e) / 2.0 + graph.e_sw[e] + 0.15 + 0.5 + 0.7
+			var aL: float = graph.e_len[e]
+			var acut: Vector2 = graph.e_cut[e]
+			for sd: float in ariq_sides:
+				var ad := acut.x + 4.0 + r.randf() * a_step
+				while ad < aL - acut.y - 4.0:
+					var asp: Array = RoadGraph.sample(graph.e_pts[e], ad)
+					var aq: Vector2 = asp[0]
+					var adir: Vector2 = asp[1]
+					var gap := r.randf()
+					if tile_key(aq) == k and gap > 0.08:
+						pts.append(aq + Vector2(-adir.y, adir.x) * sd * (a_off + r.randf_range(-0.15, 0.35)) + adir * r.randf_range(-0.6, 0.6))
+						var odd := r.randf() < 0.12
+						kinds.append(([0, 1, 3, 5][r.randi() % 4]) if odd else a_sp); washed.append(true)
+						if gap < 0.2:
+							ages[pts.size() - 1] = r.randf_range(0.45, 0.65)   # o'rniga ekilgan yosh ko'chat
+						elif gap > 0.93:
+							ages[pts.size() - 1] = r.randf_range(1.2, 1.4)     # qari daraxt
+					ad += a_step * r.randf_range(0.8, 1.25)
 		var line: PackedVector2Array = graph.e_pts[e]
 		var L: float = graph.e_len[e]
 		var cut: Vector2 = graph.e_cut[e]
@@ -4602,7 +4637,7 @@ func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 				var rt := Vector2(-dir.y, dir.x)
 				var off := cw / 2.0 + maxf(sw, 2.0) + 1.2
 				for side in [-1.0, 1.0]:
-					if r.randf() < 0.92:
+					if r.randf() < 0.92 and not ariq_sides.has(side):
 						pts.append(q + rt * off * side + dir * r.randf_range(-1.0, 1.0))
 						kinds.append(row_sp); washed.append(true)
 					# katta ko'chalarda ikkinchi qator chinorlar (Toshkent ko'chalari soyali xiyobon)
@@ -4669,7 +4704,7 @@ func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 	var groups := {}   # tur -> [[Transform3D], [Color custom]]
 	for i in pts.size():
 		var p := pts[i]
-		var s := r.randf_range(0.82, 1.22)
+		var s := r.randf_range(0.82, 1.22) * float(ages.get(i, 1.0))
 		var kd := kinds[i]
 		if _tree_blocked(p) or _tree_on_road(p) or _in_obbs(p, rects, 1.5):
 			continue
