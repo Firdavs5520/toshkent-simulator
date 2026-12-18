@@ -3158,7 +3158,7 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 		var b_sig: bool = graph.node_signal[graph.e_b[e]] == 1
 		var a_j := _junction_of_node.has(graph.e_a[e])
 		var b_j := _junction_of_node.has(graph.e_b[e])
-		var zebra := rank >= 2 and sw > 0.0
+		var zebra := rank >= 2 and sw > 0.0 and not (a_j and b_j and s1 - s0 < 8.0)   # ko'p tugunli chorraha ichidagi ulagichda zebra yo'q
 		var cw: float = graph.carriage_width(e)
 		var npieces := maxi(1, ceili((s1 - s0) / PIECE))
 		var plen := (s1 - s0) / npieces
@@ -3325,6 +3325,20 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 		if idx.is_empty():
 			continue
 		jm.tris(poly, idx, Y_ROAD - 0.007, _junction_cls(int(j["n"])))
+		# ko'p tugunli chorraha: qisqa ulagich bilan qo'shni chorraha orasidagi tirqishlar (asfaltsiz och ponalar,
+		# Samarqand darvoza) ikki chorraha qobig'i bilan pastdan yopiladi
+		var jn := int(j["n"])
+		for e in graph.node_edges[jn]:
+			var on: int = graph.e_b[e] if graph.e_a[e] == jn else graph.e_a[e]
+			if on <= jn or not _junction_of_node.has(on):
+				continue
+			if float(graph.e_len[e]) - graph.e_cut[e].x - graph.e_cut[e].y > 8.0:
+				continue
+			var oj: Dictionary = _junction_of_node[on]
+			var hull := Geometry2D.convex_hull(poly + _junction_poly(on, P(oj["poly"])))
+			var hi := Geometry2D.triangulate_polygon(hull)
+			if not hi.is_empty():
+				jm.tris(hull, hi, Y_ROAD - 0.009, _junction_cls(jn))
 		var corner := _junction_corners(int(j["n"]))
 		if corner.size() >= 3:
 			# burchak plitkasi = qobiq minus barcha qatnov qismlari (yo'l ustida plitka qolmasin, z-fighting bo'lmasin)
@@ -3332,14 +3346,15 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 				var ci := Geometry2D.triangulate_polygon(cp)
 				if ci.is_empty():
 					continue
-				# burchak trotuar balandligida, yo'l tomonida bordyur: ilgari yo'l sathida edi va trotuar
-				# chorraha burchagida 13 sm pastga keskin tushib, bordyur to'satdan uzilardi
-				pave.tris(cp, ci, Y_WALK - 0.006)
+				var segs: Array = []
+				var per := 0.0
+				var road_len := 0.0
 				for i in cp.size():
 					var a: Vector2 = cp[i]
 					var b: Vector2 = cp[(i + 1) % cp.size()]
 					if a.distance_to(b) < 0.05:
 						continue
+					per += a.distance_to(b)
 					var mid := (a + b) * 0.5
 					var nn := (b - a).normalized().orthogonal() * 0.3
 					var road_side := false
@@ -3347,9 +3362,19 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 						if Geometry2D.is_point_in_polygon(q, poly) or _tree_on_road(q, false):
 							road_side = true
 					if road_side:
-						var seg := PackedVector2Array([a, b])
-						curb.wall(seg, 0.0, Y_ROAD - 0.01, Y_WALK, false)
-						curb.wall(seg, 0.0, Y_ROAD - 0.01, Y_WALK, true)
+						segs.append(PackedVector2Array([a, b]))
+						road_len += a.distance_to(b)
+				# atrofi deyarli butunlay yo'l: bu burchak emas, ko'p tugunli chorraha o'rtasidagi tirqish (Samarqand
+				# darvoza): u yer trotuar orolcha emas, asfalt
+				if road_len > 0.8 * per:
+					jm.tris(cp, ci, Y_ROAD - 0.008, _junction_cls(int(j["n"])))
+					continue
+				# burchak trotuar balandligida, yo'l tomonida bordyur: ilgari yo'l sathida edi va trotuar
+				# chorraha burchagida 13 sm pastga keskin tushib, bordyur to'satdan uzilardi
+				pave.tris(cp, ci, Y_WALK - 0.006)
+				for seg: PackedVector2Array in segs:
+					curb.wall(seg, 0.0, Y_ROAD - 0.01, Y_WALK, false)
+					curb.wall(seg, 0.0, Y_ROAD - 0.01, Y_WALK, true)
 		if j["sig"]:
 			_signals_for(j, poles, sig_x)
 	if apron_mat == null:
@@ -6458,7 +6483,15 @@ func _corner_pave(hull: PackedVector2Array, jpoly: PackedVector2Array) -> Array:
 	for q in hull:
 		R = maxf(R, q.distance_to(c))
 	var cutters: Array = []
+	var seen := {}
 	for e in graph.edges_near(c, R + 10.0):
+		# ko'p tugunli chorrahada qo'shni chorrahaning asfalti ham kesiladi: aks holda burchak plitkasi
+		# chorraha o'rtasida orolcha bo'lib qolardi (defekt median_chorrahada, Samarqand darvoza)
+		for nd: int in [graph.e_a[e], graph.e_b[e]]:
+			if _junction_of_node.has(nd) and not seen.has(nd):
+				seen[nd] = true
+				var oj: Dictionary = _junction_of_node[nd]
+				cutters.append(_junction_poly(nd, P(oj["poly"])))
 		var line: PackedVector2Array = graph.e_pts[e]
 		var L: float = graph.e_len[e]
 		var s := _proj_on(line, c)
