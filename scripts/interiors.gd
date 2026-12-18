@@ -17,6 +17,7 @@ const HomeFlat = preload("res://scripts/home_flat.gd")
 const ShayxRooms = preload("res://scripts/shayx_rooms.gd")
 const CarPlaces = preload("res://scripts/car_places.gd")
 const ServiceFlows = preload("res://scripts/service_flows.gd")
+const RivierMall = preload("res://scripts/rivier_mall.gd")
 
 const BASE := Vector3(16000, 0, 16000)
 const H := 4.2
@@ -58,6 +59,8 @@ const ROOMS := {
 	"tuning": {"t": "Avtoservis \"Usta Bahrom\"", "k": "car_place", "w": 14.0, "d": 16.0, "h": [8, 20], "slot": 20},
 	"moyka": {"t": "Avtomoyka \"Toza\"", "k": "car_place", "w": 10.0, "d": 14.0, "h": [7, 23], "slot": 21},
 	"texkorik": {"t": "Texnik ko'rik markazi \"Ishonch\"", "k": "car_place", "w": 16.0, "d": 18.0, "h": [8, 18], "slot": 22},
+	# "Rivier" savdo markazi ichi (rivier_mall.gd, binolar threadi): tashqi bino osm_landmarks "sohil"
+	"rivier": {"t": "\"Rivier\" savdo markazi", "k": "rivier", "w": 40.0, "d": 34.0, "h": [10, 22], "slot": 23},
 }
 
 const MONTHS := ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"]
@@ -1088,6 +1091,8 @@ func _build(id: String) -> void:
 			ShayxRooms.build(self, id, w, d)
 		"car_place":
 			CarPlaces.build(self, id, w, d)
+		"rivier":
+			RivierMall.build(self, id, w, d)
 		"metro":
 			metro = MetroStation.new()
 			room.add_child(metro)
@@ -1104,6 +1109,9 @@ func _on_enter(id: String) -> void:
 		return
 	if CarPlaces.has(id):
 		CarPlaces.on_enter(self, id)
+		return
+	if RivierMall.has(id):
+		RivierMall.on_enter(self, id)
 		return
 	match id:
 		"dxm":
@@ -3315,6 +3323,7 @@ func place_entrances(force := false) -> void:
 		return
 	ShayxRooms.seed_pois(main.city)
 	CarPlaces.seed_pois(main.city)
+	RivierMall.seed_pois(main.city)
 	var pp: Vector3 = main.player_pos()
 	for id in ROOMS:
 		if id == "home" or entrances.has(id) or not main.city.real_pois.has(id):
