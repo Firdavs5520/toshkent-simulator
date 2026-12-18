@@ -1,5 +1,9 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.119 (2026-12-18)
+- Tilla Shayx masjidi haqiqiy suratlarga yaqinroq; mashhur joylar maydonchalari yerga ko'milmaydi.
+- Svetoforlar haqiqiy joylarida; ariqlar bo'ylab daraxt qatorlari.
+
 ## v0.9.118 (2026-12-18)
 - Hazrati Imom majmuasi haqiqiy suratlarga yaqinroq: g'isht rangi va peshtoq ravog'i.
 - Ko'chalarda har xil axlat qutilari, skameykalar va o'z nomli reklama taxtalari.
