@@ -1,5 +1,10 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.132 (2026-12-18)
+- Bosh menyu orqasida parvoz endi o'zimiz qurgan mashhur joylar ustidan: Hazrati Imom, Ko'kaldosh, Rivier; bino menyu yozuvlarini to'smaydi.
+- Hazrati Imom maydonida tungi chiroqlar, yonida Musulmonlar idorasi binosi.
+- Maydonlar toshida endi o't chiqmaydi.
+
 ## v0.9.131 (2026-12-18)
 - O'yinning o'z bosh kuyi "Toshkent oqshomi" (dutor, nay, doira): menyuda va boshlanishdagi parvozda chaladi.
 - Joyga qarab ovoz: masjid maydonlarida tinch va kaptarlar, savdo markazi oldida olomon, kanal bo'yida suv, baland uchganda shamol.
