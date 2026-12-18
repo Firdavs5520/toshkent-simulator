@@ -1,5 +1,9 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.108 (2026-12-18)
+- Tuzatildi: yozda Chorsu maydoni oppoq ko'rinardi, endi avvalgidek iliq kulrang-bej.
+- Yo'l o'rtasidagi maysalar haqiqiy o't, quruq changli joylari bilan.
+
 ## v0.9.107 (2026-12-17)
 - Yozda daraxtlar to'qroq, changli yashil rangda.
 - Ko'cha chiroqlari bulutli kunduzi ho'l yerni oppoq yoritmaydi, kechasi avvalgidek.
