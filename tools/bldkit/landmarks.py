@@ -262,7 +262,7 @@ def to_bpy_tiled(m, mats):
                 else:
                     uu, vv = p[0], p[1]
                 uvl.data[li].uv = (uu / 4.0, vv / 4.0)
-                uv2.data[li].uv = (reg + 0.5, 0.0)
+                uv2.data[li].uv = (reg + 0.5, 1.0 if mat == "glazed" and len(c) > 3 and c[3] >= 0.5 else 0.0)
             col.data[li].color = c if mat == "glass" else kit.ao_col(m, pi, k, c)   # glass colour = size/seed/kind data, never darkened
     me.validate()
     if m.smooth:
@@ -639,7 +639,7 @@ def pishtaq(PW, PH, PD, y0, nw, nh, ah, mat, col, frame=COBALT, frame2=TURQ, doo
     cur = arch_curve(0.0, nw + 0.9, y0 + nh, ah + 0.5)
     cin = arch_curve(0.0, nw, y0 + nh, ah)
     for k in range(len(cur) - 1):
-        part.quad((cin[k][0], cin[k][1], 0.03), (cin[k + 1][0], cin[k + 1][1], 0.03), (cur[k + 1][0], cur[k + 1][1], 0.03), (cur[k][0], cur[k][1], 0.03), "glazed", frame2)
+        part.quad((cin[k][0], cin[k][1], 0.03), (cin[k + 1][0], cin[k + 1][1], 0.03), (cur[k + 1][0], cur[k + 1][1], 0.03), (cur[k][0], cur[k][1], 0.03), "glazed", koshin(frame2))
     for sx in (-1, 1):
         rx, ry = sx * (nw / 2 + (PW / 2 - 0.5 - band - nw / 2) * 0.5), y0 + nh + ah * 0.55
         rr = min(0.9, (PW / 2 - band - nw / 2) * 0.4)
@@ -667,7 +667,7 @@ def pishtaq(PW, PH, PD, y0, nw, nh, ah, mat, col, frame=COBALT, frame2=TURQ, doo
         tri = [cb, a, b]
         if (a[0] - cb[0]) * (b[1] - cb[1]) - (a[1] - cb[1]) * (b[0] - cb[0]) < 0:
             tri = [cb, b, a]
-        part.poly([(x, y, bz + 0.005) for x, y in tri], "glazed", frame2)
+        part.poly([(x, y, bz + 0.005) for x, y in tri], "glazed", koshin(frame2))
     if door:
         dw, dh = (nw * 0.46, nh * 0.56) if big_door else (min(3.6, nw * 0.4), min(4.6, nh * 0.42))
         part.box(-dw / 2, y0, bz, dw / 2, y0 + dh, bz + 0.15, "wood_boards", (0.55, 0.33, 0.2, 0))
@@ -1062,6 +1062,12 @@ def hi_dome(m, cx, cz, y, R):
     finial(m, cx, cz, yb + R * 1.3, 1.1)
 
 
+def koshin(c):
+    """Glazed colour flagged for the shader's koshin pattern (8-point stars, white outlines, ochre crosses):
+    alpha 0.5 -> UV2.y = 1 in to_bpy_tiled (glTF flips V: the game sees 0, every other face 1)."""
+    return (c[0], c[1], c[2], 0.5)
+
+
 def callig_band(part, x0, y0, x1, y1, z, seed):
     """Cobalt tile band with white thuluth-like strokes (abstract, not real text)."""
     import random
@@ -1082,9 +1088,10 @@ def callig_band(part, x0, y0, x1, y1, z, seed):
     part.quad((x0, y1, z), (x1, y1, z), (x1, y1 + 0.14, z), (x0, y1 + 0.14, z), "glazed", TURQ)
 
 
-def girih_panel(part, x0, y0, x1, y1, z, base=COBALT, net=HI_LATT, step=0.62, dk=0.44):
-    """Tile panel: coloured field with a net of pale diamonds (reads as the girih lattice from the square)."""
-    part.quad((x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z), "glazed", base)
+def girih_panel(part, x0, y0, x1, y1, z, base=COBALT, net=HI_LATT, step=0.62, dk=0.44, kos=True):
+    """Tile panel: coloured field with a net of pale diamonds (reads as the girih lattice from the square);
+    kos: the field carries the shader's koshin star pattern (off for window grilles)."""
+    part.quad((x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z), "glazed", koshin(base) if kos else base)
     nx, ny = max(1, int((x1 - x0) / step)), max(1, int((y1 - y0) / step))
     sx, sy = (x1 - x0) / nx, (y1 - y0) / ny
     for i in range(nx):
@@ -2557,7 +2564,7 @@ def ts_bays(W, y0, H, n, seed):
             xa, xb = sorted((cx + sx * fw / 2, cx + sx * (fw / 2 + 0.35)))
             part.box(xa, y0, 0.0, xb, ys + ah + 0.9, pf, "brick", WHITE, skip=("back",))
         part.box(cx - fw / 2 - 0.35, ys + ah + 0.9, 0.0, cx + fw / 2 + 0.35, ys + ah + 1.15, pf, "brick", WHITE, skip=("back",))
-        girih_panel(part, cx - fw / 2 + 0.2, H - 2.3, cx + fw / 2 - 0.2, H - 1.05, 0.03, srgb(196, 212, 228), srgb(70, 108, 176), 0.34, 0.34)   # photo: pale blue-white grille, blue lines
+        girih_panel(part, cx - fw / 2 + 0.2, H - 2.3, cx + fw / 2 - 0.2, H - 1.05, 0.03, srgb(196, 212, 228), srgb(70, 108, 176), 0.34, 0.34, kos=False)   # photo: pale blue-white grille, blue lines
         # wooden doors (two leaves with glass) and tracery
         gz = -TD + 0.12 if DEEP else -0.3
         part.box(cx - w / 2, yb, gz, cx + w / 2, yb + 0.12, gz + 0.1, "paint_white", TS_WOOD)
