@@ -620,7 +620,7 @@ def tile_diamonds(part, x0, y0, x1, y1, z, cols, size=0.32, step=1.1, vertical=T
             part.poly([(x, y - size, z), (x + size * 0.85, y, z), (x, y + size, z), (x - size * 0.85, y, z)], "glazed", cols[i % len(cols)])
 
 
-def pishtaq(PW, PH, PD, y0, nw, nh, ah, mat, col, frame=COBALT, frame2=TURQ, door=True, merlons=True, back_mat=None, band=None):
+def pishtaq(PW, PH, PD, y0, nw, nh, ah, mat, col, frame=COBALT, frame2=TURQ, door=True, merlons=True, back_mat=None, band=None, vault=None, big_door=False):
     """Portal (pishtaq) in local space, front face at z = 0: tall rectangular frame with a deep pointed
     niche, glazed border bands with diamonds, stepped half-vault (muqarnas-like) and a door + window
     at the niche back. Returns an L part."""
@@ -669,7 +669,7 @@ def pishtaq(PW, PH, PD, y0, nw, nh, ah, mat, col, frame=COBALT, frame2=TURQ, doo
             tri = [cb, b, a]
         part.poly([(x, y, bz + 0.005) for x, y in tri], "glazed", frame2)
     if door:
-        dw, dh = min(3.6, nw * 0.4), min(4.6, nh * 0.42)
+        dw, dh = (nw * 0.46, nh * 0.56) if big_door else (min(3.6, nw * 0.4), min(4.6, nh * 0.42))
         part.box(-dw / 2, y0, bz, dw / 2, y0 + dh, bz + 0.15, "wood_boards", (0.55, 0.33, 0.2, 0))
         for (xa, xb) in ((-dw / 2 + 0.1, -0.04), (0.04, dw / 2 - 0.1)):
             nrow = 4
@@ -689,7 +689,7 @@ def pishtaq(PW, PH, PD, y0, nw, nh, ah, mat, col, frame=COBALT, frame2=TURQ, doo
         w = nw * (1 - t * 0.85)
         c1 = arch_curve(0.0, w, y0 + nh, ah * (1 - t * 0.7))
         zk, zk2 = -PD * (0.12 + 0.88 * t), -PD * (0.12 + 0.88 * t2)
-        colk = frame if k % 2 == 0 else frame2
+        colk = (vault or (frame, frame2))[k % 2]
         for j in range(len(c1) - 1):
             (xa, ya), (xb, yb2) = c1[j], c1[j + 1]
             part.quad((xa * 0.88, ya - 0.35, zk), (xb * 0.88, yb2 - 0.35, zk), (xb, yb2, zk), (xa, ya, zk), "glazed", colk)
@@ -1009,7 +1009,7 @@ def wood_column(m, cx, cz, y0, y1, r=0.28, wd=(0.55, 0.36, 0.22, 0), base="marbl
                      (r * 1.2, y1 - 0.55), (r * 1.6, y1 - 0.25), (r * 1.9, y1)], 10, "wood_boards", wd)
 
 
-HI_WOOD = srgb(120, 58, 38)       # dark red-brown carved columns and eaves (real photos)
+HI_WOOD = srgb(150, 80, 52)       # dark red-brown carved columns and eaves (real photos)
 HI_DOME = srgb(128, 204, 192)     # pale turquoise-green smooth glazed domes
 HI_LATT = srgb(178, 200, 214)     # grey-blue girih net of the portal side panels
 HI_BASE = srgb(52, 78, 68)        # dark green stone skirting
@@ -1192,15 +1192,16 @@ def build_hazrati_imom():
         for i in range(int((xb - xa) / 0.9)):           # bracket ends of the ceiling joists under the eave
             x = xa + 0.45 + i * 0.9
             m.box(x - 0.11, yt - 0.28, AZ1 - 0.2, x + 0.11, yt, AZ1 + 0.85, "wood_boards", HI_WOOD, skip=("back",))
-        m.box(xa - 0.4, yt + 0.55, HZ1, xb + 0.4, yt + 1.4, AZ1 + 1.1, "wood_boards", srgb(104, 50, 32), skip=("back",))
-        m.box(xa + 0.2, yt - 0.06, HZ1 + 0.1, xb - 0.2, yt, AZ1 - 0.1, "wood_boards", srgb(82, 40, 26), skip=("top",))
+        m.box(xa - 0.4, yt + 0.55, HZ1, xb + 0.4, yt + 1.4, AZ1 + 1.1, "wood_boards", srgb(132, 68, 44), skip=("back",))
+        m.box(xa + 0.2, yt - 0.06, HZ1 + 0.1, xb - 0.2, yt, AZ1 - 0.1, "wood_boards", srgb(118, 62, 40), skip=("top",))
         m.box(xa - 0.4, yt + 1.4, HZ1, xb + 0.4, yt + 1.7, AZ1 + 1.1, "steps", (0.66, 0.62, 0.55, 0), skip=("bottom",))
         # end wall of the aivan towards the minaret
         xe = xb if sx > 0 else xa
         m.box(xe - 0.6, y0, HZ1, xe + 0.6, HY, AZ1 + 0.2, "brick", WHITE)
     # central pishtaq
     PW, PH, PD = 23.0, 24.5, 4.5
-    pp = pishtaq(PW, PH, PD, y0, 11.0, 9.6, 5.2, "brick", WHITE, frame=HI_BLUE, frame2=srgb(236, 222, 190), door=True, merlons=False, band=0.45)
+    pp = pishtaq(PW, PH, PD, y0, 11.0, 9.6, 5.2, "brick", WHITE, frame=HI_BLUE, frame2=srgb(236, 222, 190), door=True, merlons=False, band=0.45,
+                 vault=(srgb(214, 186, 140), srgb(236, 222, 190)), big_door=True)   # real: buff stepped vault, tall carved wooden door
     callig_band(pp, -PW / 2 + 1.6, PH - 3.0, PW / 2 - 1.6, PH - 1.0, 0.05, 7)
     for sx in (-1, 1):
         xa, xb = sorted((sx * 7.0, sx * (PW / 2 - 1.7)))
