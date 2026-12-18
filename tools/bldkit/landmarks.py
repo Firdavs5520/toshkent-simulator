@@ -1304,7 +1304,10 @@ def build_hazrati_imom():
     for sx in (-1, 1):
         hi_minaret(m, sx * 34.6, 19.4, 53.0)
     m.col += [(X0, 0, Z0, X1, y0, Z1), (-HX, y0, HZ0, HX, HY, HZ1), (-14.0, HY, HZ0, 14.0, RY, HZ1 - 6.0),
-              (-PW / 2, y0, AZ1 + 1.2 - PD - 0.5, -5.5, PH, AZ1 + 1.2), (5.5, y0, AZ1 + 1.2 - PD - 0.5, PW / 2, PH, AZ1 + 1.2)]
+              (-PW / 2, y0, AZ1 + 1.2 - PD - 0.5, -NW / 2, PH, AZ1 + 1.2), (NW / 2, y0, AZ1 + 1.2 - PD - 0.5, PW / 2, PH, AZ1 + 1.2),
+              # block behind the portal up to the niche back wall + door (was open: walked through the door into the hall)
+              (-PW / 2, y0, HZ1, PW / 2, PH, AZ1 + 1.2 - PD),
+              (-NW / 2, y0 + NH + NA, AZ1 + 1.2 - PD, NW / 2, PH, AZ1 + 1.2)]   # solid portal above the arch apex
     for sx in (-1, 1):
         xa, xb = sorted((sx * 11.5, sx * (HX + 0.6)))
         m.col.append((xa, y0, HZ1, xb, AY, AZ1))
@@ -2825,6 +2828,8 @@ def build_islom_markazi():
     BX, BZ, y0, H = 74.0, 50.0, 1.2, 24.0
     STONE_W = srgb(236, 230, 216)
     BLUE = srgb(44, 92, 168)
+    DOME = srgb(118, 196, 206)
+    GOLD_T = srgb(214, 170, 82)
     m.prism(rect2(-BX - 2.0, -BZ - 2.0, BX + 2.0, BZ + 2.0), 0.0, y0, "marble", (0.86, 0.84, 0.8, 0))
     sides = [((-BX, BZ), (BX, BZ)), ((BX, BZ), (BX, -BZ)), ((BX, -BZ), (-BX, -BZ)), ((-BX, -BZ), (-BX, BZ))]
     for si, (A, B) in enumerate(sides):
@@ -2863,7 +2868,17 @@ def build_islom_markazi():
         arch_wall(part, -W / 2, W / 2, yd, yd + 9.0, 0.0, [(0.0, 2.6, yd + 1.4, yd + 6.2, 1.4)], "marble", STONE_W, 0.6, GLASS_HALL, True)
         part.quad((-W / 2, yd + 9.0, 0.0), (W / 2, yd + 9.0, 0.0), (W / 2, yd + 10.4, 0.0), (-W / 2, yd + 10.4, 0.0), "glazed", BLUE)
         place(m, part, B, A)
-    ribbed_dome(m, 0.0, 0.0, yd + 10.4, R, BLUE, ribs=32, h=1.32, bulb=1.05)
+    # real (photos 2026): the dome is pale turquoise glazed tile with a fine blue pattern and gold bands,
+    # not plain cobalt (in the evening flight it read as a black-purple ball)
+    ribbed_dome(m, 0.0, 0.0, yd + 10.4, R, DOME, ribs=32, h=1.32, bulb=1.05)
+    for (f0, f1, k) in ((0.02, 0.06, 1.065), (0.36, 0.39, 1.09)):       # gold bands around the dome, just outside its ribs
+        rr = R * k
+        seg = 64
+        for i in range(seg):
+            a0, a1 = 2 * math.pi * i / seg, 2 * math.pi * (i + 1) / seg
+            y_0, y_1 = yd + 10.4 + R * f0, yd + 10.4 + R * f1
+            m.quad((rr * math.cos(a1), y_0, rr * math.sin(a1)), (rr * math.cos(a0), y_0, rr * math.sin(a0)),
+                   (rr * math.cos(a0), y_1, rr * math.sin(a0)), (rr * math.cos(a1), y_1, rr * math.sin(a1)), "glazed", GOLD_T)
     finial(m, 0.0, 0.0, yd + 10.4 + R * 1.32, 2.6)
     m.col += [(-BX, 0.0, -BZ, BX, H, BZ)]
     return [m]
