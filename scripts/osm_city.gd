@@ -910,7 +910,7 @@ void fragment() {
 	// chorraha yamog'i ko'cha uchidagi asfaltdan och va iliqroq chiqardi (tepadan o'lchandi: chorraha 92, ko'cha uchi 66-72,
 	// ko'k ulushi ko'proq): o'lchov bo'yicha moslangan, chegarada to'q/och to'rtburchak ko'rinmasin
 	// (prospektda ko'cha yangiroq va ochroq: 0.72, qolganlarida 0.62)
-	if (n < 0.5) base *= (cls > 4.5 && cls < 5.5 ? 0.72 : 0.62) * vec3(0.96, 1.0, 1.04);
+	if (n < 0.5) base *= (cls > 3.5 && cls < 5.5 ? 0.72 : 0.62) * vec3(0.96, 1.0, 1.04);   // o'rta ko'cha (4) ham: Taxtapul darvozada 0.62 uchlaridan 15% to'q
 	if (n > 0.5) {
 		bool lined = u2y >= 99.5;
 		float c = lined ? u2y - 100.0 : u2y;
@@ -5027,15 +5027,23 @@ func road_cls(e: int) -> int:
 	return c
 
 
-## Chorraha asfalti: eng katta ko'chaning turi (tuproq/plita/tosh yo'llar orasida esa eski asfalt emas, o'sha tur).
+## Chorraha asfalti: ko'p tarmog'i qaysi turda bo'lsa o'sha (teng bo'lsa eng katta ko'chaniki). Faqat eng kattasini
+## olganda 3 ta o'rta ko'cha + 1 prospekt chorrahasi prospekt rangida chiqib, ko'cha uchlaridan och yamoq bo'lardi.
 func _junction_cls(n: int) -> int:
-	var best := -1
-	var bc := 0
+	var cnt := {}
+	var top := {}
 	for e in graph.node_edges[n]:
 		var r: int = graph.e_rank[e]
-		if r > best:
-			best = r
-			bc = road_cls(e)
+		var c := road_cls(e)
+		cnt[c] = int(cnt.get(c, 0)) + (1 if r >= 2 else 0) * 10 + 1   # hovli/xizmat yo'llari faqat teng holatda hisob
+		top[c] = maxi(int(top.get(c, -1)), r)
+	var bc := 0
+	var bk := -1
+	for c in cnt:
+		var k: int = int(cnt[c]) * 100 + int(top[c])
+		if k > bk:
+			bk = k
+			bc = c
 	return bc
 
 
