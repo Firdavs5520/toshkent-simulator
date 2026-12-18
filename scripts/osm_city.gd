@@ -5053,23 +5053,25 @@ void vertex() {
 void fragment() {
 	if (fill < 0.02) { discard; }
 	float t = TIME * (0.5 + 0.9 * fill) * (1.0 - ice);
-	vec2 q = vec2(UV.x * 3.0, UV.y * 2.2 - t * 1.6);     // 1.2 edi: oqim bo'ylab uzun och chiziqlar = surtilgan bo'yoq
+	// dunyo koordinatasida: burilishda lenta UV si cho'zilib, och pona dog'lar = surtilgan bo'yoq (xato ovchisi d02/d03)
+	vec2 q = wp.xz * 2.4 + vec2(0.0, -t * 1.6);
 	float e = 0.06;
 	float h0 = an(q) + 0.5 * an(q * 2.3 + vec2(7.0, -t));
 	float hx = an(q + vec2(e, 0)) + 0.5 * an((q + vec2(e, 0)) * 2.3 + vec2(7.0, -t));
 	float hy = an(q + vec2(0, e)) + 0.5 * an((q + vec2(0, e)) * 2.3 + vec2(7.0, -t));
-	float amp = mix(0.22, 0.05, ice);
+	float amp = mix(0.12, 0.04, ice);
 	vec3 wn = normalize(vec3(-(hx - h0) / e * amp, 1.0, -(hy - h0) / e * amp));
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 	// loyqa: kanal suvi kabi sutli yashil, osmonni oyna kabi aks ettirmaydi
-	vec3 murk = mix(vec3(0.18, 0.22, 0.16), vec3(0.24, 0.27, 0.2), an(wp.xz * 0.4));
+	vec3 murk = mix(vec3(0.17, 0.19, 0.14), vec3(0.23, 0.23, 0.17), an(wp.xz * 0.4));
 	// ko'pik: oqim chetlarida va mayda uyurmalarda
 	float edge = smoothstep(0.08, 0.0, min(UV.x, abs(UV.x - 0.36)));
-	float foam = smoothstep(0.78, 0.95, h0 * 0.7 + edge * 0.5) * (1.0 - ice) * fill;
+	// chetdagi uzluksiz ko'pik chizig'i surtilgan oq bo'yoqdek ko'rinardi (xato ovchisi d02): faqat siyrak dog'lar
+	float foam = smoothstep(0.82, 0.96, an(wp.xz * 13.0 + vec2(0.0, -t * 2.5)) + edge * 0.08) * 0.45 * (1.0 - ice) * fill;
 	vec3 icec = mix(vec3(0.5, 0.56, 0.58), vec3(0.72, 0.76, 0.78), an(wp.xz * 3.0));
 	ALBEDO = mix(mix(murk, vec3(0.75, 0.74, 0.68), foam), icec, ice);
 	ROUGHNESS = mix(0.34, 0.4, ice);
-	SPECULAR = 0.14;     // past burchakda osmon aksi butun ariqni och yashil-kulrang qilardi
+	SPECULAR = 0.07;     // past burchakda osmon aksi butun ariqni och yashil-kulrang qilardi
 	ALPHA = mix(mix(0.62, 0.88, fill), 0.78, ice);
 }
 """
@@ -5096,7 +5098,7 @@ void fragment() {
 	float rough = mix(0.5, 1.0, dry);
 	// suv o'ti: oqim bo'ylab cho'zilgan yashil iplar (o'rtada ko'p)
 	float ctr = 1.0 - smoothstep(0.05, 0.18, abs(UV.x - 0.18));
-	float al = an(vec2(UV.x * 26.0, UV.y * 1.3)) * an(wp.xz * 0.35 + 3.1);
+	float al = an(vec2(UV.x * 26.0, UV.y * 5.0)) * an(wp.xz * 0.35 + 3.1);     // 1.3 = metrlab cho'zilgan yashil tasma
 	float am = smoothstep(0.32, 0.5, al) * algae * (0.4 + 0.6 * ctr);
 	vec3 alc = mix(vec3(0.13, 0.25, 0.08), vec3(0.3, 0.33, 0.12), an(wp.xz * 5.0));
 	alc = mix(alc, vec3(0.35, 0.3, 0.2), dry);   // qurigan suv o'ti jigarrang
