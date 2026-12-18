@@ -296,7 +296,10 @@ func run(m) -> void:
 					var nv2 := cv.split(":")
 					var ab := nv2[1].split(">")
 					var pa := ab[0].split(","); var ta := ab[1].split(",")
-					views.append([nv2[0], Vector3(float(pa[0]), float(pa[1]), float(pa[2])), Vector3(float(ta[0]), float(ta[1]), float(ta[2]))])
+					# "+1.7" balandlik = shu nuqtadagi yer ustidan (relyefda kamera yer ostida qolmasin)
+					var py := float(pa[1]) + (Terrain.at(Vector2(float(pa[0]), float(pa[2]))) if pa[1].begins_with("+") else 0.0)
+					var ty := float(ta[1]) + (Terrain.at(Vector2(float(ta[0]), float(ta[2]))) if ta[1].begins_with("+") else 0.0)
+					views.append([nv2[0], Vector3(float(pa[0]), py, float(pa[2])), Vector3(float(ta[0]), ty, float(ta[2]))])
 		if "--tourba" in OS.get_cmdline_user_args():     # oldin/keyin: eng yaqin maydoncha, garaj, axlat joyi, turargoh
 			views = []
 			var best := {}

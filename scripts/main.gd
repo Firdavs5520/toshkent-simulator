@@ -2,6 +2,7 @@ extends Node3D
 const PedLife = preload("res://scripts/ped_life.gd")
 const Uniforms = preload("res://scripts/uniforms.gd")
 const SpikeLog = preload("res://scripts/spike_log.gd")
+const SkyTash = preload("res://scripts/sky_tash.gd")
 const Hero = preload("res://scripts/hero.gd")
 ## Toshkent Simulator: asosiy skript.
 ## Hamma tizimlarni birlashtiradi: shahar, transport, piyodalar, militsiya, ishlar,
@@ -116,7 +117,7 @@ var sun: DirectionalLight3D
 var gfx_q := 1   # grafika sifati 0..3 (apply_quality)
 var bounce: DirectionalLight3D   # SDFGI yo'q PC larda yerdan qaytgan iliq yorug'lik (_bounce_update)
 var env: Environment
-var sky_mat: ProceduralSkyMaterial
+var sky_mat: SkyTash
 var marker: Node3D
 var marker_mat: StandardMaterial3D
 var marker_label: Label3D
@@ -281,6 +282,7 @@ func _boot() -> void:
 	add_child(cam)
 	cam.current = true
 	cam.add_child(preload("res://scripts/heat_haze.gd").new(self))   # yozgi issiq havo titrashi + uzoq chang
+	cam.add_child(preload("res://scripts/sun_shafts.gd").new(self))   # quyosh nurlari (vauv 6)
 	# kamera va _process da siljiydigan narsalar interpolyatsiyasiz
 	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_marker()
@@ -478,6 +480,10 @@ func _boot() -> void:
 	elif "--npcgap" in args:
 		await _npc_gap_test()
 		get_tree().quit()
+	elif "--openingshots" in args:
+		var os_n: Node = load("res://tools/qa/opening_shots.gd").new()
+		add_child(os_n)
+		await os_n.run(self)
 	elif "--mapshots" in args:
 		await _map_only_shots()
 		get_tree().quit()
@@ -1232,7 +1238,7 @@ func _warmup() -> void:
 # ---------- muhit ----------
 
 func _env() -> void:
-	sky_mat = ProceduralSkyMaterial.new()
+	sky_mat = SkyTash.new()
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
 	env = Environment.new()
@@ -1410,11 +1416,17 @@ func _set_daylight(n: float) -> void:
 	if se == "Yoz" and bad == 0.0:
 		env.fog_density += 0.0005 * (1.0 - n)          # yozgi chang-tuman (ufq oqaradi)
 		env.fog_light_color = env.fog_light_color.lerp(Color(0.86, 0.82, 0.72), 0.4 * (1.0 - n))
+	if opening_active:
+		env.fog_density *= 0.5                       # kirish parvozi: havodan shahar tiniq ko'rinsin
 	if interiors != null and interiors.inside != "":
 		env.fog_density = 0.0
 	else:
 		env.ambient_light_energy += 0.25 * snowc * (1.0 - n)   # qor yorug'likni qaytaradi
 	env.glow_intensity = lerpf(0.3, 0.7, n)
+	# osmon (vauv 7): fasl bo'yicha siyrak to'p bulutlar, yomon havoda to'liq; tumanda tog' ko'rinmaydi
+	sky_mat.cloud_cover = maxf({"Yoz": 0.22, "Kuz": 0.36, "Bahor": 0.42, "Qish": 0.45}.get(se, 0.3), ov)
+	sky_mat.night = n
+	sky_mat.mountains = (1.0 - ov) * (1.0 - bad)
 	_tash_look(n, ov, se)
 
 ## Toshkent ko'rinishi (Firdavs Juma namunasida tasdiqlagan, 12-17 18:03; tools/qa/lm_light.gd _look bilan bir xil):
@@ -1774,6 +1786,97 @@ func start_game(slot: int, fresh: bool) -> void:
 		var sp: Vector2 = city.spawn if "spawn" in city else Vector2.ZERO
 		_map_only_apply()
 		mapcam.begin(Vector3(sp.x, 0.3, sp.y))
+		if fresh and not _has_test_arg(OS.get_cmdline_user_args()):
+			_map_only_opening()
+
+## Oqshom oltin soati: quyosh ufqdan ~8° balandda bo'lgan soat (fasl bo'yicha).
+func golden_evening_hour() -> float:
+	var top: float = float(weather.SUN[weather.season_name()][2])
+	var hr := 13.0
+	while hr < 21.5 and weather.sun_elev(hr) * top > 8.0:
+		hr += 0.02
+	return hr
+
+## "Vauv" kirish (vauv 2-4): Start bosilganda yuklash ekrani o'rniga kamera oltin soatda osmondan Hazrati Imom
+## maydoniga sekin tushadi, kino chiziqlari, nom yozuvi; oxirida o'sha joydan erkin uchish boshlanadi.
+## Enter/Esc bosilsa darhol o'tadi. Faqat yangi o'yinda (map-only), sinov rejimlarida emas.
+var opening_active := false
+func _map_only_opening() -> void:
+	var ob: Array = city.landmarks.obbs.get("hazrati_imom", []) if city.get("landmarks") != null else []
+	if ob.is_empty():
+		return
+	opening_active = true
+	var C := Vector3(float(ob[0]), 0.0, float(ob[1]))
+	C.y = Terrain.h(C.x, C.z)
+	var R: float = maxf(float(ob[3]), float(ob[4])) * 0.5
+	state.hour = golden_evening_hour()
+	_update_env(true)
+	cinema.fade.color.a = 1.0
+	cinema.letterbox(true, 0.01)
+	mapcam.flying = false
+	mapcam._hint.visible = false
+	free_cam = true
+	city.set_focus(C)
+	var w0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - w0 < 2500:     # maydon atrofi yuklanib ulgursin (qora ekran ostida)
+		await get_tree().process_frame
+	var to_sun: Vector3 = sun.global_basis.z
+	var hs := Vector3(to_sun.x, 0.0, to_sun.z).normalized()
+	if hs.length() < 0.1:
+		hs = Vector3.RIGHT
+	var back := -hs                                   # quyosh orqada: oltin yuzalar ko'rinadi
+	var a0 := C + back.rotated(Vector3.UP, -0.55) * (R + 160.0) + Vector3(0, 70, 0)
+	var a1 := C + back.rotated(Vector3.UP, -0.1) * (R + 130.0) + Vector3(0, 55, 0)
+	# oxirgi kadr: quyosh yonboshda, ~24 m balanddan (daraxt tojlaridan yuqori; daraxtlarda kolliziya yo'q). Bino to'smaydigan burchak tanlanadi
+	var look_end := C + Vector3(0, 8.0, 0)
+	var b1 := Vector3.ZERO
+	var space := get_world_3d().direct_space_state
+	for ang in [1.05, 0.75, 1.35, 0.45, 1.65, -0.4]:
+		var cand := C + back.rotated(Vector3.UP, ang) * (R + 60.0)
+		cand.y = Terrain.h(cand.x, cand.z) + 24.0
+		if b1 == Vector3.ZERO:
+			b1 = cand
+		var q := PhysicsRayQueryParameters3D.create(cand, look_end)
+		var hit := space.intersect_ray(q)
+		if hit.is_empty() or (hit["position"] as Vector3).distance_to(look_end) < R * 0.7:
+			b1 = cand
+			break
+	b1 = a1.lerp(b1, 0.62)                            # to'liq yaqinlashganda oldingi minora/bino to'sib qolardi
+	b1.y = maxf(b1.y, Terrain.h(b1.x, b1.z) + 24.0)
+	var shots := [
+		[a0, a1, C + Vector3(0, 18, 0), C + Vector3(0, 14, 0), 8.0, func(): city.set_focus(a1)],
+		[a1, b1, C + Vector3(0, 14, 0), look_end, 8.0, func():
+			city.set_focus(C)
+			cinema.title_card("Toshkent", "Hazrati Imom maydoni", 4.0)],
+	]
+	cinema.fade_to(0.0, 1.4)
+	cinema.play_shots(shots, false, func(): _opening_end(b1, look_end))
+
+func _opening_end(at: Vector3, look: Vector3) -> void:
+	opening_active = false
+	cinema.letterbox(false, 0.9)
+	_update_env(true)                                 # kirishdagi siyrak tumanni qaytaradi
+	var d := (look - at).normalized()
+	mapcam.begin(Vector3(at.x, 0.3, at.z))
+	cam.global_position = at
+	mapcam.yaw = atan2(-d.x, -d.z)
+	mapcam.pitch = asin(clampf(d.y, -1.0, 1.0))
+	cam.rotation = Vector3(mapcam.pitch, mapcam.yaw, 0)
+	# birinchi SMS (vauv 22): onadan, hikoya ohangida
+	get_tree().create_timer(1.6).timeout.connect(func():
+		cinema.subtitle(Lang.t("SMS · Onam"), Lang.t("Toshkentga yetib keldingmi, bolam? Hazrati Imomga borsang, duo qilib qo'y. Ehtiyot bo'l!"), 5.5))
+
+## Kirish sahnasini o'tkazib yuborish (Enter/Esc).
+func skip_opening() -> void:
+	if not opening_active:
+		return
+	cinema.stop()
+	var sh: Array = cinema._shots[cinema._shots.size() - 1] if not cinema._shots.is_empty() else []
+	if sh.is_empty():
+		opening_active = false
+		_update_env(true)
+		return
+	_opening_end(sh[1], sh[3])
 
 ## "Faqat xarita" rejimi rasmlari: Start bosilgandagi holat, uchish kadrlari va piyoda.
 func _map_only_shots() -> void:
@@ -2336,6 +2439,10 @@ func _radial_tick(delta: float) -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if not booted:
 		return
+	if opening_active and e is InputEventKey and e.pressed and (e as InputEventKey).keycode in [KEY_ENTER, KEY_ESCAPE, KEY_SPACE]:
+		skip_opening()
+		get_viewport().set_input_as_handled()
+		return
 	if menus.rebinding != "":
 		return
 	if cinema.busy():
@@ -2567,6 +2674,16 @@ func _sl_physics_process(delta: float) -> void:
 		elif foot.process_mode != Node.PROCESS_MODE_DISABLED:   # o'chirilgan tana fizika olamida yo'q
 			foot.walk(delta, inp, cam_yaw)
 
+## bulutlar shamolda sekin suriladi; 0.2 s da bir yangilanadi (osmon yoritilishi har kadr qayta hisoblanmasin)
+var _wind_t := 0.0
+var _wind := Vector2(0.37, 0.11)
+func _sky_wind(delta: float) -> void:
+	_wind_t += delta
+	if _wind_t < 0.2 or sky_mat == null:
+		return
+	sky_mat.wind_off = sky_mat.wind_off + _wind * 0.006 * _wind_t
+	_wind_t = 0.0
+
 func _process(delta: float) -> void:
 	SpikeLog.begin("main:p")
 	_sl_process(delta)
@@ -2577,6 +2694,7 @@ func _sl_process(delta: float) -> void:
 		_radial_tick(delta)
 	if not booted:
 		return
+	_sky_wind(delta)
 	_perf_guard(delta)
 	_reset_cd = maxf(_reset_cd - delta, 0.0)
 	if not running:
@@ -2860,6 +2978,13 @@ func _camera(delta: float) -> void:
 		var right := Vector3(cos(cam_yaw), 0, -sin(cam_yaw))
 		var run_k: float = clampf(float(foot.speed) / 6.0, 0.0, 1.0)
 		var head: Vector3 = foot.get_global_transform_interpolated().origin + Vector3.UP * 1.55
+		# qadam hissi (vauv 10): yurganda kamera qadam bilan yengil tebranadi, yugurganda kuchliroq va FOV kengayadi
+		var fsp: float = float(foot.speed) if foot.is_on_floor() else 0.0
+		_bob_ph += delta * (4.2 + fsp * 0.9) * minf(fsp, 1.0)
+		_bob_k = move_toward(_bob_k, clampf(fsp / 1.4, 0.0, 1.0), delta * 3.0)
+		var bob_a := (0.018 + run_k * 0.03) * _bob_k * float(settings.data.get("cam_bob", 1.0))
+		head += Vector3.UP * absf(sin(_bob_ph)) * bob_a * 1.6 + right * sin(_bob_ph) * bob_a * 0.6
+		cam.fov += run_k * run_k * 6.0
 		# yelka siljishi ham devorga kirmasin (tor yo'lak, devor yonida)
 		var pivot: Vector3 = _cam_clip(head, head - right * 0.5, foot.get_rid())
 		# ichkarida xonalar tor: kamera yaqinroq (1266)
@@ -2874,6 +2999,9 @@ func _camera(delta: float) -> void:
 		else:
 			cam.position = cam.position.lerp(want2, minf(1.0, delta * 12.0))
 		cam.look_at(pivot, Vector3.UP)
+
+var _bob_ph := 0.0
+var _bob_k := 0.0
 
 ## Ekran effektlari (3D ustida, interfeys ostida): tezlikda harakat xiralashuvi, vinyetka, yengil don.
 var fx_mat: ShaderMaterial

@@ -44,6 +44,12 @@ func _ready() -> void:
 	cam.fov = 60.0
 	cam.far = 3000.0
 	add_child(cam)
+	if OS.get_environment("SHAFT") == "1":     # SHAFT=1 : quyosh nurlari (scripts/sun_shafts.gd), o'yindagidek
+		if M.weather == null:
+			w.main = M
+			M.weather = w
+		M.gfx_q = q
+		cam.add_child(load("res://scripts/sun_shafts.gd").new(M))
 	DirAccess.make_dir_recursive_absolute("/tmp/lml")
 	var hours := OS.get_environment("HOURS") if OS.get_environment("HOURS") != "" else "11"
 	for key in OS.get_environment("LM").split(","):

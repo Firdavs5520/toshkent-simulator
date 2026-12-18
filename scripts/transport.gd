@@ -345,7 +345,7 @@ func guide_point():
 
 ## Tepadagi qator matni (hud.top_info).
 func plan_line() -> Array:
-	if taxi.top_line() != "":
+	if taxi != null and taxi.top_line() != "":
 		return ["route", taxi.top_line()]
 	if plan.is_empty():
 		return []
