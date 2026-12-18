@@ -81,10 +81,8 @@ func _input(e: InputEvent) -> void:
 		elif idx == _cam_id:
 			var d := sp - _cam_last
 			_cam_last = sp
-			var iy := -1.0 if main.settings.data.get("invert_y", false) else 1.0
 			var k := CAM_K * float(main.settings.data.get("mouse", 100)) * 0.01 * 1.6
-			main.cam_yaw -= d.x * k
-			main.cam_pitch = clampf(main.cam_pitch - d.y * k * iy, -1.2, 0.5)
+			main.look_by(d.x * k, d.y * k)
 			get_viewport().set_input_as_handled()
 		return
 	if pressed:

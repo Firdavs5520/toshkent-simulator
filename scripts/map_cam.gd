@@ -4,6 +4,8 @@ extends Node
 ## main.map_only bo'lganda main.gd yaratadi; o'yin tizimlari o'chiq, faqat xarita qatlamlari ko'rinadi.
 
 const UI = preload("res://scripts/ui_kit.gd")
+const MobUI = preload("res://scripts/mob_ui.gd")
+const TouchPad = preload("res://scripts/touch_pad.gd")
 
 var main
 var flying := true
@@ -20,7 +22,25 @@ func setup(m) -> void:
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	main.ui_root.add_child(_hint)
+	if MobUI.touch_on():
+		_touch_ui()
 	_upd_hint()
+
+## Telefon: HUD o'chiq bo'lsa ham joystik, kamera surish, uchish/yurish va pauza tugmalari.
+func _touch_ui() -> void:
+	var st = MobUI.Stage.new()
+	st.name = "MapTouch"
+	main.ui_root.add_child(st)
+	var pad = TouchPad.new()
+	st.add_child(pad)
+	pad.setup(main, st)
+	for b in [["menu", "menu", Vector2(1, 0), Vector2(-40, 40)], ["user", "enter_car", Vector2(1, 1), Vector2(-70, -260)]]:
+		var rb = MobUI.RoundBtn.new(b[0], 124.0)
+		rb.add_to_group("mob_btn")
+		var act: String = b[1]
+		rb.down.connect(func(): TouchPad.send(act, true))
+		rb.up.connect(func(): TouchPad.send(act, false))
+		st.pin(rb, b[2].x, b[2].y, b[3], Vector2(124, 124))
 
 ## Rejimni boshlaydi: kamera o'yinchi turgan joy ustida, uchish holatida.
 func begin(at: Vector3) -> void:
@@ -61,6 +81,10 @@ func toggle() -> void:
 func _upd_hint() -> void:
 	if _hint == null:
 		return
+	if MobUI.touch_on():
+		_hint.text = ("Chap barmoq: uchish (qarab turgan tomonga), o'ng barmoq: qarash, pastki tugma: yurish" if flying
+			else "Chap barmoq: yurish, o'ng barmoq: qarash, pastki tugma: uchish")
+		return
 	_hint.text = ("Faqat xarita · qatlam 1-%d   ·   WASD uchish, Space/C yuqori-past, Shift tez, F yurish" if flying
 		else "Faqat xarita · qatlam 1-%d   ·   piyoda, F uchish") % int(main.MAP_LAYERS)
 
@@ -90,9 +114,15 @@ func _process(delta: float) -> void:
 	if Input.is_physical_key_pressed(KEY_A): v -= right
 	if Input.is_physical_key_pressed(KEY_SPACE): v.y += 1.0
 	if Input.is_physical_key_pressed(KEY_C): v.y -= 1.0
-	var sp := speed * (4.0 if Input.is_physical_key_pressed(KEY_SHIFT) else 1.0)
+	var stk: Vector2 = TouchPad.stick if TouchPad.stick != Vector2.ZERO else TouchPad.pad_move()
+	if stk != Vector2.ZERO:
+		# sensor/geympad: qarab turgan tomonga uchadi (pastga qarasa pasayadi), kuch = tezlik
+		var look: Vector3 = -main.cam.global_transform.basis.z
+		v += look * stk.y + right * stk.x
+	var fast := Input.is_physical_key_pressed(KEY_SHIFT) or TouchPad.running or Input.is_action_pressed("run")
+	var sp := speed * (4.0 if fast else 1.0)
 	var cur: Vector3 = main.cam.global_position
-	var mv: Vector3 = v.normalized() * sp * delta
+	var mv: Vector3 = v.limit_length(1.0) * sp * delta if stk != Vector2.ZERO else v.normalized() * sp * delta
 	var p: Vector3 = cur + mv
 	# devor va tomlardan o'tib ketmaslik (vauv 12): urilsa devor bo'ylab sirpanadi. Orqa yuza urilmaydi: ichkarida qolgan kamera chiqa oladi
 	if mv.length_squared() > 1e-8:
