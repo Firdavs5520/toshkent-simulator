@@ -2536,7 +2536,7 @@ def build_muyi_muborak():
     return [m]
 
 
-TS_WOOD = srgb(165, 96, 60)      # Tilla Shayx door/tracery wood: mid brown (photo)
+TS_WOOD = srgb(128, 70, 46)      # Tilla Shayx door/tracery wood: red-brown (photo)
 
 
 def ts_bays(W, y0, H, n, seed):
@@ -2557,7 +2557,7 @@ def ts_bays(W, y0, H, n, seed):
             xa, xb = sorted((cx + sx * fw / 2, cx + sx * (fw / 2 + 0.35)))
             part.box(xa, y0, 0.0, xb, ys + ah + 0.9, pf, "brick", WHITE, skip=("back",))
         part.box(cx - fw / 2 - 0.35, ys + ah + 0.9, 0.0, cx + fw / 2 + 0.35, ys + ah + 1.15, pf, "brick", WHITE, skip=("back",))
-        girih_panel(part, cx - fw / 2 + 0.2, H - 2.3, cx + fw / 2 - 0.2, H - 1.05, 0.03, srgb(58, 98, 170), srgb(206, 222, 236), 0.34)
+        girih_panel(part, cx - fw / 2 + 0.2, H - 2.3, cx + fw / 2 - 0.2, H - 1.05, 0.03, srgb(196, 212, 228), srgb(70, 108, 176), 0.34, 0.34)   # photo: pale blue-white grille, blue lines
         # wooden doors (two leaves with glass) and tracery
         gz = -TD + 0.12 if DEEP else -0.3
         part.box(cx - w / 2, yb, gz, cx + w / 2, yb + 0.12, gz + 0.1, "paint_white", TS_WOOD)
@@ -2620,7 +2620,9 @@ def build_tilla_shayx():
     guldasta(m, -hx - 0.4, -hz - 0.4, 26.0, 1.35, col=WHITE, dome_col=HI_DOME)
     m.prism(sq(-hx - 0.4, -hz - 0.4, 1.9), 0.0, H + 0.6, "brick")
     m.col += [(-hx, 0.0, -hz, hx, H, hz), (-hx - 0.6, 0.0, -hz - 0.6, hx + 0.6, y0, hz + 0.6), (-hx - 2.3, 0.0, -hz - 2.3, -hx + 1.5, 26.0, -hz + 1.5)]
-    return [m]
+    # paved forecourt: in the Hast Imom complex the mosque stands on paving, not in grass
+    pl = plaza("plaza", -hx - 6.0, -hz - 5.0, hx + 6.0, hz + 16.0, "limestone", (0.84, 0.8, 0.72, 0), cut=(-hx - 0.6, -hz - 0.6, hx + 0.6, hz + 0.6))
+    return [m, pl]
 
 
 def build_kaffol_shoshiy():
