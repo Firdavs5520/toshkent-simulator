@@ -2,9 +2,10 @@ extends Node
 ## "Vauv" kirish sahnasi (main._map_only_opening) kadrlari: osmondan Hazrati Imom maydoniga tushish.
 ## Run: godot --path . --rendering-driver opengl3 --rendering-method gl_compatibility -- --osm --maponly --openingshots
 ## -> /tmp/opening/NN_<kadr>_<ulush>.png, oxirida erkin uchish holati tekshiriladi ("OPENING ok/FAIL").
+## OPENING_SKIP=pre|mid: qora ekranda yoki 1-kadr o'rtasida Esc bosiladi (o'tkazib yuborish sinovi).
 ## Bulutdagi sekin GPU da o'yin vaqti sekinlashadi, shuning uchun kadrlar soat bo'yicha emas, sahna ulushi bo'yicha olinadi.
 
-const MARKS := [[0, 0.04], [0, 0.5], [0, 0.97], [1, 0.3], [1, 0.65], [1, 0.98]]
+var MARKS := [[0, 0.04], [0, 0.5], [0, 0.97], [1, 0.3], [1, 0.65], [1, 0.98]]
 
 func _shot(n: String) -> void:
 	await RenderingServer.frame_post_draw
@@ -16,6 +17,14 @@ func run(main) -> void:
 	main._map_only_opening()
 	var t0 := Time.get_ticks_msec()
 	var mi := 0
+	var skip := OS.get_environment("OPENING_SKIP")
+	var worst := 0.0
+	var last := Time.get_ticks_usec()
+	if skip == "pre":
+		await get_tree().create_timer(0.3).timeout
+		_esc()
+	if skip != "":
+		MARKS.clear()
 	while mi < MARKS.size() and Time.get_ticks_msec() - t0 < 900000:
 		await get_tree().process_frame
 		var c = main.cinema
@@ -28,9 +37,28 @@ func run(main) -> void:
 			mi += 1
 	while main.opening_active and Time.get_ticks_msec() - t0 < 960000:
 		await get_tree().process_frame
+		var now := Time.get_ticks_usec()
+		worst = maxf(worst, (now - last) / 1000.0)
+		last = now
+		if skip == "mid" and main.cinema.active and main.cinema._i == 0 and main.cinema._t > 2.0:
+			_esc()
+			skip = "done"
+	var w0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - w0 < 30000 and main.cinema.fade.color.a > 0.02:   # fade/letterbox tugasin (sekin GPU)
+		await get_tree().process_frame
 	for i in 3:
 		await get_tree().process_frame
 	await _shot("%02d_erkin" % MARKS.size())
 	var ok: bool = not main.opening_active and main.mapcam.flying and not main.cinema.active
-	print("OPENING %s flying=%s cinema=%s cam=%s" % ["ok" if ok else "FAIL", main.mapcam.flying, main.cinema.active, main.cam.global_position])
+	ok = ok and main.cinema.fade.color.a < 0.05
+	print("OPENING %s skip=%s flying=%s cinema=%s fade=%.2f worst_frame=%.0f ms real=%.0f s cam=%s" % ["ok" if ok else "FAIL", OS.get_environment("OPENING_SKIP"),
+		main.mapcam.flying, main.cinema.active, main.cinema.fade.color.a, worst, (Time.get_ticks_msec() - t0) / 1000.0, main.cam.global_position])
 	get_tree().quit()
+
+
+func _esc() -> void:
+	var e := InputEventKey.new()
+	e.keycode = KEY_ESCAPE
+	e.pressed = true
+	Input.parse_input_event(e)
+	print("[opening] Esc")
