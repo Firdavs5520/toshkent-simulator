@@ -1030,6 +1030,9 @@ func set_night(nt: float) -> void:
 	var gm = get("_glow_mat")
 	if gm != null:
 		gm.set_shader_parameter("night", nt * nt)
+	var pg = get("_plaza_glow_mat")
+	if pg != null:
+		pg.set_shader_parameter("night", nt * nt)
 	for l in lamps:
 		l.light_energy = nt * nt * float(l.get_meta("e", 1.4))   # yomg'irli kunduz (nt ~0.4): ho'l yerda oq dog' bermasin, tunda o'sha 1.4
 

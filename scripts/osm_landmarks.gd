@@ -141,6 +141,7 @@ func set_night(nt: float) -> void:
 ## Model: lokal X old fasad bo'ylab, +Z old fasaddan ko'chaga, markaz izning o'rtasida. Haqiqiy o'lchamda;
 ## OSM izidan katta bo'lsa kichraytiriladi. Yonidagi .col fayli: to'qnashuv qutilari (lokal).
 var lawn_mat: Material = null
+var _head_mat: StandardMaterial3D = null
 ## Yangi soya/yorug'lik (Juma namunasi, Firdavs 12-17 tasdiqladi) shu binolarda; bino turlari birma-bir qo'shiladi.
 const LIGHT_SAMPLE := ["juma", "hazrati_imom", "kokaldosh", "minor", "tilla_shayx", "barakxon", "muyi_muborak", "islom_markazi", "kaffol_shoshiy", "yunusxon", "kaldirgochbiy", "hovendi",
 	"sohil", "dostlik", "bunyodkor", "hilton", "nest", "navoi", "amir_temur", "chorsu", "ezgulik", "taxtapul"]
@@ -245,9 +246,10 @@ func _place_kit(key: String, glb: String, o: Array) -> void:
 	var cf := FileAccess.open(glb.replace(".glb", ".col"), FileAccess.READ)
 	var ang := atan2(X.z, X.x)
 	var lamp_pts: Array[Vector3] = []
+	var heads: Array[Transform3D] = []
 	while cf and not cf.eof_reached():
 		var p := cf.get_line().split(" ", false)
-		if p.size() == 4 and p[0] == "P":      # maydon chirog'i boshi: tunda shahar chiroqlari kabi yonadi (SpotLight + yerdagi dog')
+		if p.size() >= 4 and p[0] == "P":      # maydon chirog'i boshi: tunda shahar chiroqlari kabi yonadi (SpotLight + yerdagi dog')
 			var lp := Vector3(float(p[1]), 0, float(p[3]))
 			var lift := 0.0
 			for pm in plaza_mi:
@@ -256,6 +258,9 @@ func _place_kit(key: String, glb: String, o: Array) -> void:
 					lift = pm.position.y
 			var lw := c + Vector2(X.x, X.z) * lp.x * s + Vector2(Z.x, Z.z) * lp.z * s
 			lamp_pts.append(Vector3(lw.x, gy + (lift + 0.05) * s, lw.y))
+			if p.size() >= 7:      # yonib turadigan bosh (plastic_white qutini sal kattaroq quti yopadi)
+				var hb := Basis(X * (float(p[4]) + 0.03) * s, Vector3.UP * (float(p[5]) + 0.02) * s, Z * (float(p[6]) + 0.03) * s)
+				heads.append(Transform3D(hb, Vector3(lw.x, gy + (lift + float(p[2])) * s, lw.y)))
 			continue
 		if p.size() == 4 and p[0] == "T":      # bog' daraxti (landmarks.py garden): o'yin daraxt to'plamida chiziladi
 			if "tree_extra" in city:
@@ -272,7 +277,30 @@ func _place_kit(key: String, glb: String, o: Array) -> void:
 	if not lamp_pts.is_empty() and "_lamp_pts" in city:
 		city._lamp_pts.append_array(lamp_pts)
 		if city.has_method("_lamp_glow"):
-			city._lamp_glow(city, lamp_pts)   # world-space points: not under the rotated, scaled root
+			city._lamp_glow(city, lamp_pts, true)   # world-space points: not under the rotated, scaled root
+	if not heads.is_empty():
+		if _head_mat == null:
+			_head_mat = StandardMaterial3D.new()
+			_head_mat.albedo_color = Color(1.0, 0.95, 0.84)
+			_head_mat.emission_enabled = true
+			_head_mat.emission = Color(1.0, 0.86, 0.62)
+			_head_mat.emission_energy_multiplier = 0.0
+			if "window_mats" in city:
+				city.window_mats.append(_head_mat)   # set_night yoqadi
+		var bm := BoxMesh.new()
+		bm.size = Vector3.ONE
+		var hmm := MultiMesh.new()
+		hmm.transform_format = MultiMesh.TRANSFORM_3D
+		hmm.mesh = bm
+		hmm.instance_count = heads.size()
+		for i in heads.size():
+			hmm.set_instance_transform(i, heads[i])
+		var hmi := MultiMeshInstance3D.new()
+		hmi.multimesh = hmm
+		hmi.material_override = _head_mat
+		hmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		hmi.visibility_range_end = 900.0
+		city.add_child(hmi)
 
 
 # ------------------------------------------------------------ yordamchilar

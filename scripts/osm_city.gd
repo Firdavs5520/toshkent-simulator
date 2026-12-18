@@ -6718,7 +6718,11 @@ var _glow_mat: ShaderMaterial
 
 ## Uzoqdagi chiroqlar (haqiqiy yorug'lik faqat eng yaqin 24 tasida): har chiroq ostida yerga yotgan iliq yorug'lik
 ## dog'i (12-18 ro'yxat 18). Tunda yonadi, yaqinda (haqiqiy SpotLight bor joyda) so'nadi, ikki marta yorishmasin.
-func _lamp_glow(node: Node3D, pts: Array) -> void:
+var _plaza_glow_mesh: QuadMesh
+var _plaza_glow_mat: ShaderMaterial
+## plaza = true: piyoda maydon chiroqlari (Hast Imom va b.). Dog' yaqinda ham qoladi: 24 ta SpotLight
+## asosan ko'cha chiroqlariga ketadi, maydon esa yaqindan ham yoritilgan ko'rinishi kerak.
+func _lamp_glow(node: Node3D, pts: Array, plaza := false) -> void:
 	if pts.is_empty():
 		return
 	if _glow_mesh == null:
@@ -6728,9 +6732,18 @@ func _lamp_glow(node: Node3D, pts: Array) -> void:
 		_glow_mat = ShaderMaterial.new()
 		_glow_mat.shader = preload("res://scripts/shaders/lamp_glow.gdshader")
 		_glow_mesh.material = _glow_mat
+	if plaza and _plaza_glow_mesh == null:
+		_plaza_glow_mesh = QuadMesh.new()
+		_plaza_glow_mesh.size = Vector2(17.0, 17.0)
+		_plaza_glow_mesh.orientation = PlaneMesh.FACE_Y
+		_plaza_glow_mat = ShaderMaterial.new()
+		_plaza_glow_mat.shader = _glow_mat.shader
+		_plaza_glow_mat.set_shader_parameter("near_min", 0.7)
+		_plaza_glow_mat.set_shader_parameter("gain", 0.55)
+		_plaza_glow_mesh.material = _plaza_glow_mat
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = _glow_mesh
+	mm.mesh = _plaza_glow_mesh if plaza else _glow_mesh
 	mm.instance_count = pts.size()
 	for i in pts.size():
 		var q: Vector3 = pts[i]
@@ -7715,7 +7728,7 @@ func _build_plazas() -> void:
 	for t: Transform3D in lamp_xf:
 		lpts.append(Vector3(t.origin.x, Terrain.at(Vector2(t.origin.x, t.origin.z)), t.origin.z))
 	_lamp_pts.append_array(lpts)
-	_lamp_glow(root, lpts)
+	_lamp_glow(root, lpts, true)
 	for kind in flowers:
 		var tf: Array = StreetKit.tuft(kind)
 		_mm(root, flowers[kind], tf[0], tf[1])

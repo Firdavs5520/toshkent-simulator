@@ -708,8 +708,9 @@ def pishtaq(PW, PH, PD, y0, nw, nh, ah, mat, col, frame=COBALT, frame2=TURQ, doo
     return part
 
 
-def plaza(name, x0, z0, x1, z1, mat, base, cut=None, y=0.05):
-    """Paved forecourt as its own mesh (kept out of the model's fit/scale): 4 m stone slabs in two
+def plaza(name, x0, z0, x1, z1, mat, base, cut=None, y=0.05, inner=0.0):
+    """inner > 0: also a grid of lamps that far apart across the open paving (big squares are dark at night
+    with edge lamps only). Paved forecourt as its own mesh (kept out of the model's fit/scale): 4 m stone slabs in two
     close tones, a darker 1.6 m border band and a low kerb. cut = (x0, z0, x1, z1) left open
     (the building platform)."""
     p = L(name)
@@ -753,6 +754,18 @@ def plaza(name, x0, z0, x1, z1, mat, base, cut=None, y=0.05):
                 p.box(bx - 1.0, y + 0.5, bz0, bx + 1.0, y + 0.95, bz0 + 0.05, "wood_boards", srgb(150, 96, 56))
                 for ex in (bx - 0.85, bx + 0.85):
                     p.box(ex - 0.05, y, zz - 0.22, ex + 0.05, y + 0.42, zz + 0.22, "door_steel", srgb(40, 44, 48))
+    if inner > 0:
+        xs = [x0 + inner / 2 + i * inner for i in range(int((X1 - x0) // inner))]
+        zs = [z0 + inner / 2 + j * inner for j in range(int((Z1 - z0) // inner))]
+        for xx in xs:
+            for zz in zs:
+                if abs(xx) < 5.0 or (cut and cut[0] - 4 <= xx <= cut[2] + 4 and cut[1] - 4 <= zz <= cut[3] + 4):
+                    continue      # keep the walk to the door and the platform clear
+                p.column(xx, zz, y, y + 5.5, 0.09, "door_steel", srgb(40, 44, 48), seg=6, base=False)
+                p.box(xx - 0.35, y + 5.5, zz - 0.35, xx + 0.35, y + 5.8, zz + 0.35, "door_steel", srgb(40, 44, 48))
+                v0 = len(p.v)
+                p.box(xx - 0.28, y + 5.38, zz - 0.28, xx + 0.28, y + 5.5, zz + 0.28, "plastic_white", srgb(255, 240, 210))
+                p.lamps.append((v0, len(p.v)))
     for (a, b, c, d) in [(x0 - 0.3, z0 - 0.3, X1 + 0.3, z0), (x0 - 0.3, Z1, X1 + 0.3, Z1 + 0.3), (x0 - 0.3, z0, x0, Z1), (X1, z0, X1 + 0.3, Z1)]:
         p.prism(rect2(a, b, c, d), 0.0, y + 0.12, mat, edge)
     return p
@@ -1289,7 +1302,7 @@ def build_hazrati_imom():
         m.col.append((xa, y0, HZ1, xb, AY, AZ1))
         m.col.append((sx * 34.6 - 3.0, 0, 16.4, sx * 34.6 + 3.0, 53.0, 22.4))
         m.col.append((sx * 24.5 - 7.5, HY, -25.5, sx * 24.5 + 7.5, HY + 14.0, -10.5))
-    pl = plaza("plaza", -52.0, -36.0, 52.0, 76.0, "marble", srgb(206, 202, 194), cut=(X0, Z0, X1, Z1))   # real square: pale grey granite slabs
+    pl = plaza("plaza", -52.0, -36.0, 52.0, 76.0, "marble", srgb(206, 202, 194), cut=(X0, Z0, X1, Z1), inner=24.0)   # real square: pale grey granite slabs
     gd = garden("plaza_garden", -52.0, -76.0, 52.0, -36.0, seed=11)   # grounds behind the mosque (OSM: park patches, no buildings)
     zc = (Z0 + Z1 + 1.2) / 2
     for mm in (m, pl, gd):
@@ -3372,7 +3385,9 @@ def main():
                 f.write("T %.2f %.2f %d\n" % (x, z, k))
             for (a, b) in m.lamps:     # vertex ranges: any later shift of m.v is already in them
                 vs = m.v[a:b]
-                f.write("P %.2f %.2f %.2f\n" % tuple(sum(q[i] for q in vs) / len(vs) for i in range(3)))
+                cen = [sum(q[i] for q in vs) / len(vs) for i in range(3)]
+                ext = [max(q[i] for q in vs) - min(q[i] for q in vs) for i in range(3)]
+                f.write("P %.2f %.2f %.2f %.2f %.2f %.2f\n" % tuple(cen + ext))   # centre + size (game draws a lit head over it)
 
 
 if __name__ == "__main__":
