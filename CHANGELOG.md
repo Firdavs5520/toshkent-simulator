@@ -3,6 +3,7 @@
 ## v0.9.134 (2026-12-18)
 - Xaritada uchganda kamera endi devor va mashhur binolar ichidan o'tib ketmaydi.
 - Islom sivilizatsiyasi markazi gumbazi suratlardagidek och firuza, oltin hoshiyali.
+- Hazrati Imom binosi eshigidan endi zal ichiga yurib kirib bo'lmaydi.
 
 ## v0.9.133 (2026-12-18)
 - Ko'p qavatli uylarning tekis tomlari har xil: rangi, bitum yamoqlari, parapet, ventilyatsiya, antenna va likopchalar.
