@@ -480,6 +480,10 @@ func _boot() -> void:
 	elif "--npcgap" in args:
 		await _npc_gap_test()
 		get_tree().quit()
+	elif _arg_val(args, "--openingskip") != "":
+		var sk: Node = load("res://scripts/opening_skip_test.gd").new()
+		add_child(sk)
+		await sk.run(self, float(_arg_val(args, "--openingskip")))
 	elif "--openingshots" in args:
 		var os_n: Node = load("res://tools/qa/opening_shots.gd").new()
 		add_child(os_n)
@@ -1910,6 +1914,13 @@ func _map_only_shots() -> void:
 	await _shot("/tmp/maponly_walk.png")
 
 ## Sinov/skrinshot argumenti bormi ("--osm" dan boshqa har qanday "--" argument).
+## "--name=value" argumentining qiymati, yo'q bo'lsa "".
+static func _arg_val(args: PackedStringArray, name: String) -> String:
+	for a in args:
+		if String(a).begins_with(name + "="):
+			return String(a).substr(name.length() + 1)
+	return ""
+
 static func _has_test_arg(args: PackedStringArray) -> bool:
 	for a in args:
 		if String(a).begins_with("--") and not a in ["--osm", "--maponly", "--mapshots"]:
