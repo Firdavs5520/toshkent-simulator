@@ -1,5 +1,9 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.135 (2026-12-18)
+- Hazrati Imom maydonida hayot: sayr qilayotgan odamlar, skameykada otaxonlar, yomg'irda soyabonlar, ko'chada ozgina mashina.
+- Kino kadrlarda va menyu parvozida orqa fon kinodagidek yumshoq xiralashadi (yuqori grafikada).
+
 ## v0.9.134 (2026-12-18)
 - Xaritada uchganda kamera endi devor va mashhur binolar ichidan o'tib ketmaydi.
 - Islom sivilizatsiyasi markazi gumbazi suratlardagidek och firuza, oltin hoshiyali.
