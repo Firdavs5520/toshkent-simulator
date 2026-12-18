@@ -87,6 +87,11 @@ func _setup_actions() -> void:
 	_joy_btn("menu", JOY_BUTTON_START)
 	_joy_btn("phone", JOY_BUTTON_DPAD_UP)
 	_joy_btn("radio", JOY_BUTTON_DPAD_RIGHT)
+	_joy_btn("run", JOY_BUTTON_LEFT_STICK)       # chap tayoqchani bosish: yugurish
+	_joy_btn("punch", JOY_BUTTON_B)
+	_joy_btn("block", JOY_BUTTON_LEFT_SHOULDER)
+	_joy_btn("horn", JOY_BUTTON_RIGHT_STICK)
+	_joy_btn("reset", JOY_BUTTON_DPAD_DOWN)
 	# musht: chap tugma, himoya: o'ng tugma
 	for pair in [["punch", MOUSE_BUTTON_LEFT], ["block", MOUSE_BUTTON_RIGHT]]:
 		var mb := InputEventMouseButton.new()
@@ -145,7 +150,7 @@ func load_cfg() -> void:
 		_auto_detect()
 	Lang.lang = data["lang"]
 
-const DETECT_VER := "0.9.4"
+const DETECT_VER := "0.9.4"   # o'zgartirilsa hamma o'yinchida sozlama qayta aniqlanadi
 
 ## Birinchi ishga tushishda: ichki (integratsiyalashgan) videokarta bo'lsa yengil sozlamalar.
 func _auto_detect() -> void:
@@ -182,9 +187,25 @@ func _auto_detect() -> void:
 		data["traffic"] = minf(float(data["traffic"]), 0.7)
 		data["view_distance"] = minf(float(data["view_distance"]), 450.0)
 		data["quality"] = mini(int(data["quality"]), 1)
+	if OS.has_feature("mobile"):
+		_mobile_preset()
 	data["detect_ver"] = DETECT_VER
 	print("GPU: ", gpu, " kuchsiz=", weak, " orta=", mid)
 	save_cfg()
+
+## Telefon/planshet: Mobile renderer, batareyani tejaydigan boshlang'ich sozlama.
+## 4 GB gacha: past sifat, 30 FPS; undan ko'p: o'rta, 60 FPS. O'yinchi keyin sozlamada o'zgartira oladi.
+func _mobile_preset(gb := -1.0) -> void:
+	if gb < 0.0:
+		gb = float(OS.get_memory_info().get("physical", 0)) / 1073741824.0
+	var small := gb > 0.0 and gb <= 4.5
+	data["quality"] = 0 if small else 1
+	data["render_scale"] = 0.7 if small else 0.85
+	data["view_distance"] = 350.0 if small else 450.0
+	data["traffic"] = 0.4 if small else 0.6
+	data["fps_limit"] = 30 if small else 60
+	data["vsync"] = true
+	data["fullscreen"] = true
 
 ## Kompyuterda 8 GB yoki kamroq operativ xotira bormi.
 static func low_ram() -> bool:
@@ -215,6 +236,7 @@ func boot_begin() -> void:
 		data["traffic"] = minf(float(data["traffic"]), 0.6)
 		print("BOOT: oldingi yuklash tugamagan, xavfsiz grafika yoqildi")
 	_shot_max_apply()
+	_mobile_sim_apply()
 	var f := FileAccess.open(BOOT_LOCK, FileAccess.WRITE)
 	if f:
 		f.store_string("%d|%s" % [failed_boots, Time.get_datetime_string_from_system()])
@@ -250,6 +272,7 @@ func boot_end() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(BOOT_LOCK))
 
 var shot_max := false
+var mobile_sim := false
 
 ## Skrinshot/tur ishga tushishida grafika doim eng yuqori (Firdavs, 2026-12-18): ultra, to'liq
 ## o'lcham, eng uzoq ko'rish masofasi; xavfsiz rejimni ham bosib o'tadi. Faylga yozilmaydi.
@@ -265,6 +288,18 @@ func _shot_max_apply() -> void:
 	data["render_scale"] = 1.0
 	data["view_distance"] = 1000.0
 	print("SHOTS: grafika eng yuqori (ultra)")
+
+## Bulutda telefonni o'lchash: "--mobilesim" (6 GB telefon) yoki "--mobilesim=4" (4 GB). Faylga yozilmaydi.
+func _mobile_sim_apply() -> void:
+	for a in OS.get_cmdline_user_args():
+		if String(a).begins_with("--mobilesim"):
+			mobile_sim = true
+			for k in ["quality", "render_scale", "view_distance", "traffic", "fps_limit"]:
+				if not _user_vals.has(k):
+					_user_vals[k] = data[k]
+			_mobile_preset(float(String(a).get_slice("=", 1)) if "=" in a else 6.0)
+			print("MOBILESIM: ", data["quality"], " scale=", data["render_scale"], " view=", data["view_distance"])
+			return
 
 ## Argumentlarda skrinshot, tur yoki kadr olish bormi ("--maxgfx" majburlaydi).
 static func is_shot_run(args: PackedStringArray) -> bool:
@@ -282,7 +317,7 @@ var _user_vals := {}
 func save_cfg() -> void:
 	var cf := ConfigFile.new()
 	for k in data.keys():
-		cf.set_value("s", k, _user_vals[k] if (safe_mode or shot_max) and _user_vals.has(k) else data[k])
+		cf.set_value("s", k, _user_vals[k] if (safe_mode or shot_max or mobile_sim) and _user_vals.has(k) else data[k])
 	cf.save(PATH)
 
 func set_value(k: String, v) -> void:

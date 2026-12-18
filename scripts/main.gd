@@ -2643,8 +2643,20 @@ func _inp() -> Dictionary:
 		"brk": 0.0 if blocked else Input.get_action_strength("brake"),
 		"st": 0.0 if blocked else Input.get_action_strength("left") - Input.get_action_strength("right"),
 		"analog": not blocked and _analog_in(),
-		"stick": Vector2.ZERO if blocked else TouchPad.stick,   # sensorli joystik (analog, piyoda)
+		"stick": Vector2.ZERO if blocked else (TouchPad.stick if TouchPad.stick != Vector2.ZERO else TouchPad.pad_move()),   # sensorli joystik yoki geympad (analog, piyoda)
 	}
+
+## Geympad o'ng tayoqchasi: kamerani aylantirish (tez surilsa tezroq).
+func _pad_look(delta: float) -> void:
+	if ui_open() or radial.visible:
+		return
+	var v := TouchPad.pad_vec(Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)))
+	if v == Vector2.ZERO:
+		return
+	var k: float = float(settings.data["mouse"]) * 12.0 * delta * (0.5 + 0.5 * v.length())
+	var iy := -1.0 if settings.data.get("invert_y", false) else 1.0
+	cam_yaw -= v.x * k
+	cam_pitch = clampf(cam_pitch - v.y * k * 0.7 * iy, -1.2, 0.5)
 
 ## Geympad tugmasi to'liq bosilmagan (0 va 1 orasida) bo'lsa analog kiritish.
 func _analog_in() -> bool:
@@ -2782,6 +2794,7 @@ func _sl_process(delta: float) -> void:
 			_menu_camera(delta)
 		radio.engine_vol = 0.0
 		return
+	_pad_look(delta)
 	_camera(delta)
 	# tovush
 	if mode == "car":
