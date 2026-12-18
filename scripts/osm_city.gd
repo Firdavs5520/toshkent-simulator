@@ -66,7 +66,7 @@ const AREA_FRINGE := 3.0
 var apron_mat: ShaderMaterial
 var walk_var_mat: ShaderMaterial    # odatiy trotuar: har xil eskirgan, yamoqli
 var walk_slab_mat: ShaderMaterial   # eski beton plita trotuar: singan, yo'q, cho'kkan plitalar (master 130)
-var curb_mat: StandardMaterial3D
+var curb_mat: ShaderMaterial
 var median_mat: ShaderMaterial
 var bank_mat: StandardMaterial3D
 var canal_cope_mat: ShaderMaterial
@@ -559,13 +559,7 @@ void fragment() {
 	walk_mat.normal_enabled = true
 	walk_mat.normal_texture = noise_normal(0.1, 1.5, 256)
 	walk_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	curb_mat = m(Color(0.72, 0.71, 0.68), 0.9)
-	curb_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	curb_mat.albedo_color = Color(0.86, 0.86, 0.85)
-	curb_mat.albedo_texture = _curb_tex()
-	curb_mat.uv1_triplanar = true
-	curb_mat.uv1_world_triplanar = true
-	curb_mat.uv1_scale = Vector3(1.0, 1.0, 1.0)
+	curb_mat = _curb_var_mat()
 	# ajratuvchi o'tloq: o't teksturasi + katta quruq/sarg'aygan dog'lar (bir tekis och-yashil "plastik" emas)
 	median_mat = _season_tri(load("res://assets/textures/ground_grass/ground_grass_albedo.png"), 0.33, Color(0.95, 0.76, 0.55), 1.0, 1.0,
 		noise_color(0.008, Color(0.78, 0.66, 0.44), Color(1.0, 1.0, 1.0), 256))
@@ -3038,6 +3032,51 @@ func _pole_ads(node: Node3D, k: String, poles: Array[Transform3D]) -> void:
 
 var _cbw: ShaderMaterial
 ## Oq-qora navbatlashgan bordyur bo'yog'i: tepa yuzada UV.y (ko'cha bo'ylab metr), yon devorda UV.x.
+## Bordyur (24): har ko'chada boshqacha (oqlangan / kulrang / eski qoramtir), 1 m bloklar choki bilan,
+## blok sayin tus farqi, ba'zisi siniq (qirrasi uvalangan, qoramtir), ba'zisi qayta oqlangan; pastda kir.
+func _curb_var_mat() -> ShaderMaterial:
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode cull_disabled;
+uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_enable;
+varying vec3 wn;
+varying vec3 wp;
+void vertex() { wn = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+float h(float x) { return fract(sin(x * 91.7) * 43758.5); }
+void fragment() {
+	bool top = abs(wn.y) > 0.5;
+	float u = top ? UV.y : dot(wp.xz, normalize(vec2(-wn.z, wn.x) + 1e-5));   // yon yuzada devor bo'ylab metr
+	float blk = floor(u);
+	// ko'cha bo'lagi (~70 m): 0 oqlangan, 1 kulrang beton, 2 eski qoramtir
+	float st = _sn(wp.xz / 70.0 + 5.0);
+	float hb = h(blk + floor(wp.x / 97.0) * 13.0 + floor(wp.z / 97.0) * 7.0);
+	vec3 grey = texture(tex, wp.xz * 0.5 + wp.y).rgb * 0.86 * (0.88 + 0.2 * hb);
+	vec3 lime = vec3(0.86, 0.86, 0.82) * (0.92 + 0.08 * hb);
+	vec3 old = grey * vec3(0.72, 0.71, 0.68);
+	vec3 c = st < 0.38 ? lime : (st < 0.68 ? grey : old);
+	// oqlangan ko'chada ham ohak ba'zi bloklarda ko'chgan, kulrangda ba'zan bitta oqlangan blok
+	if (st < 0.38 && hb > 0.8) c = mix(lime, grey, 0.7);
+	if (st >= 0.38 && hb > 0.93) c = lime * 0.95;
+	// siniq blok: qoramtir, chetida uvalangan dog'
+	float broken = step(0.9, h(blk * 1.7 + 3.0 + floor(wp.x / 53.0)));
+	c = mix(c, old * 0.7, broken * (0.6 + 0.4 * _sn(wp.xz * 6.0)));
+	// choklar va yon yuzaning pastki qismida kir
+	float j = 1.0 - smoothstep(0.0, 0.02, min(fract(u), 1.0 - fract(u)));
+	c *= 1.0 - 0.5 * j;
+	if (!top) c *= 0.85;   // yon yuza kirroq, soyada
+	c *= mix(1.0, 0.65, wetness);
+	c = mix(c, SNOW_COL, top ? snow_amt(1.0, wp.xz) : 0.0);
+	ALBEDO = c;
+	ROUGHNESS = mix(0.88, 0.45, wetness);
+}
+"""
+	sh.code = SeasonGLSL.inject(sh.code)
+	var mt := ShaderMaterial.new()
+	mt.shader = sh
+	mt.set_shader_parameter("tex", _curb_tex())
+	return mt
+
 func _curb_bw_mat() -> ShaderMaterial:
 	if _cbw == null:
 		var sh := Shader.new()
@@ -3045,7 +3084,8 @@ func _curb_bw_mat() -> ShaderMaterial:
 shader_type spatial;
 render_mode cull_disabled;
 varying vec3 wn;
-void vertex() { wn = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz; }
+varying vec3 wp;
+void vertex() { wn = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 float h(float x) { return fract(sin(x * 91.7) * 43758.5); }
 void fragment() {
 	float u = abs(wn.y) > 0.5 ? UV.y : UV.x;
@@ -3056,10 +3096,19 @@ void fragment() {
 	// bo'yoq eskirgan: ba'zi joylarda kulrang beton ko'rinadi
 	float worn = step(0.82, h(seg * 3.1 + floor(UV.x * 4.0)));
 	vec3 c = mix(white, black, blk);
-	ALBEDO = mix(c, vec3(0.6, 0.59, 0.56), worn * 0.7);
-	ROUGHNESS = 0.8;
+	// ko'cha bo'lagi sayin (~90 m): yangi bo'yalgan .. o'chib ketgan; bo'yoq dog'-dog' ko'chgan, siniq bloklar
+	float fade = smoothstep(0.35, 0.85, _sn(wp.xz / 90.0 + 2.0));
+	float chip = smoothstep(0.55, 0.75, _sn(wp.xz * 3.0 + seg)) * (0.4 + fade);
+	vec3 conc = vec3(0.55, 0.54, 0.51) * (0.85 + 0.2 * h(seg * 5.3));
+	c = mix(c, conc, clamp(max(worn * 0.7, max(fade * 0.55, chip)), 0.0, 1.0));
+	c = mix(c, conc * 0.6, step(0.94, h(seg * 2.3 + 7.0)) * 0.8);
+	c *= mix(1.0, 0.68, wetness);
+	c = mix(c, SNOW_COL, abs(wn.y) > 0.5 ? snow_amt(1.0, wp.xz) : 0.0);
+	ALBEDO = c;
+	ROUGHNESS = mix(0.8, 0.45, wetness);
 }
 """
+		sh.code = SeasonGLSL.inject(sh.code)
 		_cbw = ShaderMaterial.new()
 		_cbw.shader = sh
 	return _cbw
