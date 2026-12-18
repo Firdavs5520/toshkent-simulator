@@ -1,5 +1,8 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.124 (2026-12-18)
+- Masjid va madrasalarda koshin naqshlari (yulduzli plitkalar, peshtoq ravoqlari).
+
 ## v0.9.123 (2026-12-18)
 - "Faqat xarita" rejimida endi tayyor qatlamlarning hammasi ko'rinadi (1-9): binolar, mashhur joylar, daraxtlar, ko'cha jihozlari, yorug'lik va fasllar. Oldin faqat yer va yo'llar ko'rinardi.
 
