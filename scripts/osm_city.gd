@@ -1848,6 +1848,8 @@ func _areas_global() -> void:
 		_add_mesh(self, fringes[gk][0].commit(), fringes[gk][1], false)
 	for gk in groups:
 		var verts: PackedVector3Array = groups[gk][0]
+		if verts.is_empty():
+			continue     # guruhning hamma maydonlari o'yin chegarasidan tashqarida: bo'sh surface xato beradi
 		var nr := PackedVector3Array()
 		nr.resize(verts.size())
 		nr.fill(Vector3.UP)
@@ -5564,16 +5566,17 @@ func _tile_power_lines(node: Node3D, k: String, td: Dictionary) -> void:
 			s += 28.0 + float(absi(hash(Vector2i(j, e))) % 13)
 			j += 1
 		var wp: Array = StreetKit.wire_pts(v)
+		var py := Y_ROAD - 0.02 if old or graph.e_sw[e] <= 0.0 else Y_WALK   # eski ko'cha chekkasi trotuarsiz
 		for i in ps.size():
 			var c: Vector2 = ps[i][0]
 			if tile_key(c) != k or not ps[i][2]:
 				continue
-			(poles[v] as Array).append(Transform3D(ps[i][1], Vector3(c.x, Y_WALK, c.y)))
+			(poles[v] as Array).append(Transform3D(ps[i][1], Vector3(c.x, py, c.y)))
 			if i + 1 >= ps.size() or not ps[i + 1][2]:
 				continue
 			var c2: Vector2 = ps[i + 1][0]
-			var o1 := Vector3(c.x, Y_WALK + gh.call(c), c.y)
-			var o2 := Vector3(c2.x, Y_WALK + gh.call(c2), c2.y)
+			var o1 := Vector3(c.x, py + gh.call(c), c.y)
+			var o2 := Vector3(c2.x, py + gh.call(c2), c2.y)
 			var sag := 0.35 + float(absi(hash(Vector2i(e, i * 7))) % 45) * 0.01
 			for w in wp.size():
 				var a: Vector3 = o1 + (ps[i][1] as Basis) * (wp[w] as Vector3)
