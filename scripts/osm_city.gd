@@ -2973,6 +2973,7 @@ func _fill_tile(node: Node3D, k: String) -> void:
 		_tile_street_names(node, k, td)
 		_tile_gas_pipes(node, k, td.get("l", []))
 		_tile_street_items(node, k)
+		_tile_furniture(node, k, td)
 	_tile_street_ariqs(node, k, td)
 
 
@@ -5332,6 +5333,10 @@ func _tile_street_items(node: Node3D, k: String) -> void:
 		StreetKit.road_sign(kind)
 	StreetKit.road_camera()
 	StreetKit.bump_modules()
+	for v in 3:
+		StreetKit.bin(v)
+	StreetKit.billboard()
+	StreetKit.bench()
 	print("road signs prewarm %d ms" % (Time.get_ticks_msec() - t0))
 	var map := {"bank": "atm", "atm": "atm", "post_office": "pochta", "pharmacy": "dorixona", "convenience": "terminal", "supermarket": "terminal"}
 	var used := {}
@@ -5361,6 +5366,111 @@ func _tile_street_items(node: Node3D, k: String) -> void:
 		var fz := -rt
 		it.transform = Transform3D(Basis(Vector3(fz.y, 0, -fz.x), Vector3.UP, Vector3(fz.x, 0, fz.y)), Vector3(c.x, Y_WALK, c.y))
 		node.add_child(it)
+
+
+## O'zimizning (o'ylab topilgan) reklama nomlari: hech qaysi haqiqiy brend emas.
+const ADS := [["RIVIER", "savdo markazi", Color(0.95, 0.45, 0.08)], ["LAZZAT NON", "har kuni issiq", Color(0.75, 0.2, 0.12)],
+	["TOSHMOBIL", "4G hamma joyda", Color(0.12, 0.35, 0.75)], ["OQ BULUT", "toza ichimlik suvi", Color(0.2, 0.6, 0.85)],
+	["KOBRA", "yangi model", Color(0.12, 0.12, 0.14)], ["BOG'BON", "mevali sharbat", Color(0.25, 0.55, 0.2)],
+	["SHARQ CHOY", "ko'k choy", Color(0.1, 0.4, 0.35)], ["TEZKOR BANK", "kredit 0%", Color(0.45, 0.15, 0.55)]]
+var _ad_face_mats := {}
+## Ko'cha jihozlari (25): trotuar chetida axlat qutilari (3 xil, ko'cha sayin turi har xil, 35-75 m),
+## ba'zisi yonida skameyka; katta ko'chalarda ~300 m da o'z nomli reklama shiti. Bir tomonlama
+## (egizak) qirrada faqat o'ng (tashqi) tomonda.
+func _tile_furniture(node: Node3D, k: String, td: Dictionary) -> void:
+	var tk := k.split(",")
+	if not SHX.intersects(Rect2(float(tk[0]) * TILE, float(tk[1]) * TILE, TILE, TILE)):
+		return
+	var bins: Array = [[], [], []]
+	var benches: Array = []
+	var boards: Array = []
+	for ei in td.get("e", []):
+		var e: int = ei
+		var rk: int = graph.e_rank[e]
+		var sw: float = graph.e_sw[e]
+		if rk < 2 or sw < 2.0:
+			continue
+		var L: float = graph.e_len[e]
+		var cut: Vector2 = graph.e_cut[e]
+		var cw: float = graph.carriage_width(e)
+		var hv := absi(hash(e * 7919))
+		var bv := hv % 3     # bir ko'chada bir xil quti turi
+		var sides := [1.0] if graph.e_bk[e] == 0 else [1.0, -1.0]
+		for sd in sides:
+			var s := cut.x + 12.0 + float(hv % 23)
+			while s < L - cut.y - 8.0:
+				var sp: Array = RoadGraph.sample(graph.e_pts[e], s)
+				var d: Vector2 = sp[1]
+				var rt: Vector2 = Vector2(-d.y, d.x) * float(sd)
+				var c: Vector2 = (sp[0] as Vector2) + rt * (cw / 2.0 + sw - 0.4)
+				var hs := absi(hash(Vector2i(int(c.x * 3.0), int(c.y * 3.0))))
+				if tile_key(c) == k and SHX.has_point(c) and not _tree_on_road(c, false, e):
+					var fz: Vector2 = -rt
+					var xf := Transform3D(Basis(Vector3(fz.y, 0, -fz.x), Vector3.UP, Vector3(fz.x, 0, fz.y)).rotated(Vector3.UP, (hs % 30 - 15) * 0.01), Vector3(c.x, Y_WALK, c.y))
+					(bins[bv] as Array).append(xf)
+					if hs % 10 < 3 and rk >= 3:
+						benches.append(Transform3D(xf.basis, Vector3(c.x, Y_WALK, c.y) + Vector3(d.x, 0, d.y) * 1.6))
+				s += 35.0 + float(hs % 40)
+			if rk >= 4 and L > 120.0 and (hv / 3) % 2 == (0 if sd > 0.0 else 1):
+				# daraxt tojiga kirib ketmasin: 7 m ichida daraxt bo'lmagan joyni qidiradi
+				var trs: Array = node.get_meta("trees", [])
+				var sb := cut.x + 40.0 + float(hv % 60)
+				while sb < L - cut.y - 20.0:
+					var sp2: Array = RoadGraph.sample(graph.e_pts[e], sb)
+					var d2: Vector2 = sp2[1]
+					var rt2: Vector2 = Vector2(-d2.y, d2.x) * float(sd)
+					var c2: Vector2 = (sp2[0] as Vector2) + rt2 * (cw / 2.0 + sw + 2.2)
+					var free := tile_key(c2) == k and SHX.has_point(c2) and not _tree_on_road(c2, false, e)
+					for tp in trs:
+						if free and (tp as Vector2).distance_squared_to(c2) < 49.0:
+							free = false
+					if free:
+						boards.append([c2, d2, hv % ADS.size()])
+						break
+					sb += 9.0
+	for v in 3:
+		for s in StreetKit.bin(v):
+			_mm(node, bins[v], s[0], s[1], true)
+	for s in StreetKit.bench():
+		_mm(node, benches, s[0], s[1], true)
+	var bxf: Array = []
+	for b in boards:
+		var c: Vector2 = b[0]
+		var d: Vector2 = b[1]
+		# shit yo'lga ko'ndalang emas, 70 gradusga burilgan: ikkala yo'nalishdan ko'rinadi
+		var bs := Basis(Vector3.UP, atan2(d.x, d.y) + 1.22)
+		bxf.append(Transform3D(bs, Vector3(c.x, Y_WALK, c.y)))
+		var ad: Array = ADS[b[2]]
+		var gy := Y_WALK + (Terrain.h(c.x, c.y) if Terrain.on else 0.0)
+		for fs in [1.0, -1.0]:
+			var face := MeshInstance3D.new()
+			var qm := QuadMesh.new()
+			qm.size = Vector2(6.0, 3.0)
+			face.mesh = qm
+			if not _ad_face_mats.has(b[2]):
+				var fm := StandardMaterial3D.new()
+				fm.albedo_color = ad[2]
+				fm.roughness = 0.6
+				_ad_face_mats[b[2]] = fm
+			face.material_override = _ad_face_mats[b[2]]
+			face.transform = Transform3D(bs.rotated(Vector3.UP, 0.0 if fs > 0.0 else PI), Vector3(c.x, gy + 7.3, c.y) + bs.z * 0.18 * fs)
+			face.visibility_range_end = 400.0
+			node.add_child(face)
+			for li in 2:
+				var lb := Label3D.new()
+				lb.text = ad[0] if li == 0 else ad[1]
+				lb.font_size = 160 if li == 0 else 72
+				lb.pixel_size = 0.01
+				lb.outline_size = 0
+				lb.modulate = Color(0.98, 0.97, 0.94)
+				lb.double_sided = false
+				lb.width = 560.0
+				lb.autowrap_mode = TextServer.AUTOWRAP_OFF
+				lb.visibility_range_end = 250.0
+				lb.transform = face.transform.translated_local(Vector3(0, 0.45 if li == 0 else -0.85, 0.01))
+				node.add_child(lb)
+	for s in StreetKit.billboard():
+		_mm(node, bxf, s[0], s[1], true)
 
 
 var pipe_mesh: CylinderMesh
@@ -7856,7 +7966,7 @@ func _tile_signs(node: Node3D, k: String, td: Dictionary) -> void:
 					var c: Vector2 = (r["point"] as Vector2) + rt * (graph.carriage_width(e) / 2.0 + maxf(graph.e_sw[e], 1.0) - 0.4)
 					if _tree_on_road(c, false, e):
 						continue
-					var fz := -rt
+					var fz: Vector2 = -rt
 					cams.append(Transform3D(Basis(Vector3(fz.y, 0, -fz.x), Vector3.UP, Vector3(fz.x, 0, fz.y)), Vector3(c.x, Y_WALK, c.y)))
 	# notekislik: qatnov qismi bo'ylab 0.5 m li sariq-qora rezina modullar
 	for b in bump_at:

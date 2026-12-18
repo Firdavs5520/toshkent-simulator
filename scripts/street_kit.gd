@@ -564,6 +564,43 @@ static func bench() -> Array:
 	return _cache["skameyka"]
 
 
+## Ko'cha axlat qutisi (25). v 0: yashil metall chelak ikki ustunda (aylanadi), 1: beton gultuvak-urna,
+## 2: kulrang plastik quti qopqoqli. [mesh, material] ro'yxati (MultiMesh uchun), old tomoni +Z.
+static func bin(v: int) -> Array:
+	var key := "urna_%d" % v
+	if not _cache.has(key):
+		var k := Kit.new()
+		match v:
+			0:
+				for x in [-0.3, 0.3]:
+					k.cbox("dark", Vector3(x, 0.45, 0), Vector3(0.05, 0.9, 0.05), 0.01)
+				k.cbox("dark", Vector3(0, 0.62, 0), Vector3(0.62, 0.04, 0.04), 0.01)
+				k.cyl("green", Vector3(0, 0.3, 0), 0.2, 0.48, 12, 0.23, false)
+				k.cyl("dark", Vector3(0, 0.3, 0), 0.19, 0.02, 12)
+			1:
+				k.cyl("grey", Vector3(0, 0, 0), 0.3, 0.62, 12, 0.27, false)
+				k.cyl("dark", Vector3(0, 0.56, 0), 0.24, 0.02, 12)
+				k.cyl("grey", Vector3(0, 0.6, 0), 0.31, 0.05, 12)
+			_:
+				k.cbox("grey", Vector3(0, 0.42, 0), Vector3(0.48, 0.84, 0.48), 0.03)
+				k.cbox("blue", Vector3(0, 0.87, 0), Vector3(0.52, 0.06, 0.52), 0.02)
+				k.cbox("dark", Vector3(0, 0.75, 0.245), Vector3(0.3, 0.08, 0.01), 0.005)
+		_cache[key] = k.commit(mats())
+	return _cache[key]
+
+## Reklama shiti (25): 6 x 3 m ikki tomonlama, bitta ustunda 5.5 m, ostida yoritgich kronshteynlari.
+## Reklama yuzi alohida (osm_city o'z nomli reklamani Label3D bilan yozadi). Old tomoni +Z.
+static func billboard() -> Array:
+	if not _cache.has("shit"):
+		var k := Kit.new()
+		k.cyl("grey", Vector3(0, 0, 0), 0.2, 5.6, 12, 0.16)
+		k.cbox("grey", Vector3(0, 5.75, 0), Vector3(1.2, 0.3, 0.5), 0.02)
+		k.cbox("dark", Vector3(0, 7.3, 0), Vector3(6.3, 3.3, 0.34), 0.03)
+		for z in [-0.6, 0.6]:
+			k.cbox("dark", Vector3(0, 5.85, z), Vector3(5.6, 0.06, 0.06), 0.01)
+		_cache["shit"] = k.commit(mats())
+	return _cache["shit"]
+
 # ------------------------------------------------------------------ avtobus bekati
 
 ## Avtobus bekati (6): egilgan tom, orqa va yon shisha, yog'och o'rindiq, yoritilgan e'lon qutisi,
