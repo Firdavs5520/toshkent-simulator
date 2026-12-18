@@ -14,7 +14,7 @@ const MAX_SPARROW := 60
 const Y_WALK := 0.22
 
 const SHOP_KINDS := ["bakery", "cafe", "fast_food", "restaurant", "confectionery", "convenience", "supermarket"]
-const SQUARE_KINDS := ["place_of_worship", "marketplace", "artwork", "memorial", "city_gate"]
+const SQUARE_KINDS := ["place_of_worship", "attraction", "marketplace", "artwork", "memorial", "city_gate"]
 
 var city: Node3D
 var graph
@@ -44,7 +44,7 @@ func setup(c: Node3D) -> void:
 		mi.multimesh = mm
 		mi.material_override = mat
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.custom_aabb = AABB(Vector3(-1e5, -10, -1e5), Vector3(2e5, 200, 2e5))
+		mi.custom_aabb = AABB(Vector3(-1e5, -100, -1e5), Vector3(2e5, 1200, 2e5))
 		add_child(mi)
 		_mm[kind] = mm
 	# non ushoqlari: mayda och-sariq bo'lakchalar
@@ -63,7 +63,7 @@ func setup(c: Node3D) -> void:
 	_crumb_mmi.multimesh = cm
 	_crumb_mmi.material_override = cmat
 	_crumb_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_crumb_mmi.custom_aabb = AABB(Vector3(-1e5, -10, -1e5), Vector3(2e5, 200, 2e5))
+	_crumb_mmi.custom_aabb = AABB(Vector3(-1e5, -100, -1e5), Vector3(2e5, 1200, 2e5))
 	add_child(_crumb_mmi)
 
 
@@ -134,6 +134,21 @@ func _rebuild(f: Vector2) -> void:
 				var p: Vector2 = q + Vector2(-t.y, t.x) * side * (graph.carriage_width(e) / 2.0 + sw * 0.55)
 				cands.append(["kaptar", p, hs % 7 == 0])
 			d += 45.0
+	# 3) mashhur binolar (masjid, madrasa) old maydoni: kaptarlar to'dasi (vauv 3, Hazrati Imom). Maydon daraxtsiz zona
+	#    (_tree_clear) bo'lgani uchun daraxt tekshiruvi o'tkazib yuboriladi
+	var lm = city.get("landmarks")
+	if lm != null:
+		for key in lm.obbs:
+			var o: Array = lm.obbs[key]
+			var c := Vector2(float(o[0]), float(o[1]))
+			if absf(c.x - f.x) > RANGE + 40.0 or absf(c.y - f.y) > RANGE + 40.0:
+				continue
+			var fr: Array = lm._front(o)
+			var dir: Vector2 = fr[0]
+			var side := Vector2(-dir.y, dir.x)
+			var base: Vector2 = c + dir * (float(fr[2]) * 0.5 + 22.0)   # OBB fasaddan kattaroq: portal oldidagi ochiq maydon
+			cands.append(["kaptar", base + side * 4.0, true, true])
+			cands.append(["kaptar", base - side * 7.0 + dir * 8.0, false, true])
 	for cd in cands:
 		var kind: String = cd[0]
 		var p0: Vector2 = cd[1]
@@ -141,7 +156,7 @@ func _rebuild(f: Vector2) -> void:
 		if have.has(id):
 			continue
 		var p := p0
-		if cd[0] == "chumchuq" or cd[2]:
+		if cd.size() < 4 and (cd[0] == "chumchuq" or cd[2]):
 			# do'kon nuqtasi bino ichida bo'ladi: eng yaqin trotuar chetiga
 			var nr: Dictionary = graph.nearest_road(p0, 40.0, 1)
 			if nr.is_empty():
@@ -153,7 +168,7 @@ func _rebuild(f: Vector2) -> void:
 			var dd: Vector2 = nr["dir"]
 			var sd := 1.0 if (p0 - (nr["point"] as Vector2)).dot(Vector2(-dd.y, dd.x)) >= 0.0 else -1.0
 			p = (nr["point"] as Vector2) + Vector2(-dd.y, dd.x) * sd * (graph.carriage_width(e) / 2.0 + sw * 0.7)
-		if city._tree_blocked(p) or city._tree_on_road(p, false):
+		if cd.size() < 4 and (city._tree_blocked(p) or city._tree_on_road(p, false)):
 			continue
 		var n := 0
 		var hs := _h(p, 3)
@@ -167,7 +182,11 @@ func _rebuild(f: Vector2) -> void:
 			if nspr + n > MAX_SPARROW:
 				continue
 			nspr += n
-		_flocks.append(_make_flock(id, kind, p, n, cd[2]))
+		var fl_new := _make_flock(id, kind, p, n, cd[2])
+		fl_new["gy"] = _ground(p)                # relyef / ko'tarilgan maydon ustida (avval y=0 da, ko'milib qolardi)
+		if is_nan(float(fl_new["gy"])):           # tom yoki ayvon ustiga tushdi
+			continue
+		_flocks.append(fl_new)
 		have[id] = true
 	_write_crumbs()
 	stats["flocks"] = _flocks.size()
@@ -198,7 +217,7 @@ func _write_crumbs() -> void:
 			if i >= cm.instance_count:
 				break
 			var a := float(absi(hash(q)) % 628) / 100.0
-			cm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, a), Vector3(q.x, Y_WALK + 0.006, q.y)))
+			cm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, a), Vector3(q.x, Y_WALK + 0.006 + float(fl.get("gy", 0.0)), q.y)))
 			cm.set_instance_color(i, Color(0.86, 0.74, 0.5) if i % 3 else Color(0.95, 0.9, 0.78))
 			i += 1
 	cm.visible_instance_count = i
@@ -251,7 +270,7 @@ func _step(f: Vector2, delta: float) -> void:
 			if i >= mm.instance_count:
 				break
 			var sc: float = b["tone"] * 0.06 + 0.97
-			mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, b["yaw"]).scaled(Vector3(sc, sc, sc)), b["p"]))
+			mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, b["yaw"]).scaled(Vector3(sc, sc, sc)), (b["p"] as Vector3) + Vector3(0.0, float(fl.get("gy", 0.0)), 0.0)))
 			mm.set_instance_color(i, Color(b["tone"], b["tone"], b["tone"]))
 			var peck := 1.0 if fl["state"] == 0 and b["wait"] > 0.0 else 0.0
 			mm.set_instance_custom_data(i, Color(b["fly"], b["ph"], peck, 0.0))
@@ -428,3 +447,25 @@ void fragment() {
 }
 """
 	return sh
+
+
+## Yer balandligi: landmark maydoni sirti, bo'lmasa to'qnashuvli sirt (ko'tarilgan landmark maydoni, relyef) bo'yicha, bo'lmasa Terrain.h.
+## Tom yoki ayvon ustiga tushsa (ostida yana sirt bor) NAN. Faqat to'da yasalganda chaqiriladi (kamdan-kam).
+func _ground(p: Vector2) -> float:
+	var th := Terrain.h(p.x, p.y)
+	var lm = city.get("landmarks")
+	if lm != null:
+		var pt: float = lm.plaza_top(p)
+		if not is_nan(pt):
+			return pt - 0.2
+	if not is_inside_tree():
+		return th
+	var ss := get_world_3d().direct_space_state
+	var hit := ss.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(p.x, th + 60.0, p.y), Vector3(p.x, th - 60.0, p.y)))
+	if hit.is_empty():
+		return th
+	var y1 := float((hit["position"] as Vector3).y)
+	var below := ss.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(p.x, y1 - 0.3, p.y), Vector3(p.x, th - 60.0, p.y)))
+	if not below.is_empty() and y1 - float((below["position"] as Vector3).y) > 2.5:
+		return NAN
+	return y1 - 0.2                              # Y_WALK (0.22) trotuar balandligi uchun edi: sirt ustida 2 sm

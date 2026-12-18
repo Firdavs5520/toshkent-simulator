@@ -200,6 +200,11 @@ func build() -> void:
 	_update_tiles(true)
 	stats["near_ms"] = Time.get_ticks_msec() - t0
 	await _yield()
+	# kaptarlar (vauv 3): masjid va maydon oldida, "faqat xarita" (qatlam 1-9) da ham; ikki MultiMesh, arzon
+	birds = preload("res://scripts/osm_birds.gd").new()
+	birds.name = "Birds"
+	add_child(birds)
+	birds.setup(self)
 	if layers < 10:
 		building = false
 		print("[osm] qatlamlar=%d " % layers, stats)
@@ -213,10 +218,6 @@ func build() -> void:
 	stats["parked_ms"] = Time.get_ticks_msec() - t0
 	stats["parked"] = parked.stats
 	await _yield()
-	birds = preload("res://scripts/osm_birds.gd").new()
-	birds.name = "Birds"
-	add_child(birds)
-	birds.setup(self)
 	# avtobuslar: haqiqiy OSM yo'nalishlari bo'ylab (osm_buses.gd, o'yin threadi API si)
 	if not bus_routes.is_empty():
 		buses = preload("res://scripts/osm_buses.gd").new()

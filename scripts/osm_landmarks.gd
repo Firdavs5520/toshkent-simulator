@@ -41,6 +41,31 @@ var obbs := {}          # kalit -> OBB (map_tour kadrlari uchun)
 var mats := {}
 var meshes := {}       # material kaliti -> _Mesh
 var stats := {}
+var plaza_tops: Array = []   # landmark maydon (plaza*) MeshInstance lari: plaza_top() uchun
+
+
+## p nuqtasi landmark maydoni ustida bo'lsa uning sirti (dunyo y), aks holda NAN. Kaptarlar va boshqa
+## yer ustidagi mayda narsalar uchun (maydon relyefdan ko'tarilgan, to'qnashuv jismi yo'q).
+func plaza_top(p: Vector2) -> float:
+	for pm in plaza_tops:
+		if not is_instance_valid(pm) or not (pm as Node3D).is_inside_tree():
+			continue
+		var mi := pm as MeshInstance3D
+		var l := mi.global_transform.affine_inverse() * Vector3(p.x, 0.0, p.y)
+		var bb := mi.get_aabb()
+		if l.x < bb.position.x or l.x > bb.end.x or l.z < bb.position.z or l.z > bb.end.z:
+			continue
+		# AABB tepasi emas (zinapoya/devor bo'lishi mumkin): mesh uchburchaklariga yuqoridan nur
+		if not _plaza_tri.has(mi):
+			_plaza_tri[mi] = mi.mesh.generate_triangle_mesh()
+		var tm: TriangleMesh = _plaza_tri[mi]
+		if tm == null:
+			continue
+		var r := tm.intersect_ray(Vector3(l.x, bb.end.y + 1.0, l.z), Vector3.DOWN)
+		if not r.is_empty():
+			return (mi.global_transform * (r["position"] as Vector3)).y
+	return NAN
+var _plaza_tri := {}
 
 
 func build(c) -> void:
@@ -219,6 +244,8 @@ func _place_kit(key: String, glb: String, o: Array) -> void:
 				hs += Terrain.h(c.x + X.x * lc.x + Z.x * lc.z, c.y + X.z * lc.x + Z.z * lc.z)
 			pm.position.y = maxf(0.0, hs / 5.0 - gy) / s
 	root.name = "LandmarkKit_" + key
+	for pm in plaza_mi:
+		plaza_tops.append(pm)
 	# model OSM izidan katta bo'lsa, uning ostidagi OSM binolarini ham yashiramiz
 	var ac := aabb.get_center() * s
 	var cw := c + Vector2(X.x, X.z) * ac.x + Vector2(Z.x, Z.z) * ac.z
