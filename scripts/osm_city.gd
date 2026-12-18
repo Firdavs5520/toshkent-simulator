@@ -629,16 +629,39 @@ void fragment() {
 		area_mats["park:wild"] = _ground_mat(0.35, 0.1, Color(0.72, 0.8, 0.62))
 		area_mats["site"] = _ground_mat(0.9, 0.95, Color(0.84, 0.78, 0.68), {"ruts": 1.0})
 		area_mats["sport"] = _ground_mat(0.0, 0.0, Color(0.95, 1.05, 0.95))
-		var asf := StandardMaterial3D.new()
-		asf.albedo_texture = load(TEX + "ground_cracked_asphalt/ground_cracked_asphalt_albedo.png")
-		asf.albedo_color = Color(0.66, 0.66, 0.66)   # parkovka asfalti ko'cha asfaltiga yaqin to'q, beton kabi oq emas
-		asf.normal_enabled = true
-		asf.normal_texture = load(TEX + "ground_cracked_asphalt/ground_cracked_asphalt_normal_gl.png")
-		asf.roughness_texture = load(TEX + "ground_cracked_asphalt/ground_cracked_asphalt_roughness.png")
-		asf.uv1_triplanar = true
-		asf.uv1_world_triplanar = true
-		asf.uv1_scale = Vector3.ONE * 0.25
-		asf.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		# parkovka / hovli asfalti: yoriqli tekstura hamma joyda bir xil "qurigan ko'l" bo'lib ko'rinardi (23):
+		# endi 20-40 m dog'larda yoriq, orasida silliqroq eski asfalt va qora yamoqlar
+		var asf := ShaderMaterial.new()
+		var ash := Shader.new()
+		ash.code = """shader_type spatial;
+uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D nrm : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D rgh : hint_roughness_r, filter_linear_mipmap, repeat_enable;
+varying vec3 wp;
+varying vec3 wn;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz; }
+void fragment() {
+	// ko'prik plitasi yon yuzalari ham cho'zilmasin
+	vec2 uv = (abs(wn.y) > 0.5 ? wp.xz : (abs(wn.x) > abs(wn.z) ? wp.zy : wp.xy)) * 0.25;
+	vec3 c = texture(tex, uv).rgb;
+	vec3 cs = textureLod(tex, uv, 6.0).rgb;
+	float gr = dot(texture(tex, uv * 3.7 + 0.31).rgb, vec3(0.333)) / max(dot(cs, vec3(0.333)), 0.01);
+	float k = smoothstep(0.42, 0.62, _sn(wp.xz / 27.0 + 4.0) * 0.8 + _sn(wp.xz / 6.0) * 0.2);
+	vec3 sm = cs * mix(0.9, 1.1, gr * 0.5) * (0.92 + 0.16 * _sn(wp.xz / 3.0 + 1.0));
+	c = mix(sm, c, k);
+	float pt = step(0.72, _sn(wp.xz / 5.5 + 9.0)) * step(0.5, _sn(wp.xz / 31.0 + 2.0));
+	c = mix(c, cs * 0.62, pt);
+	c *= vec3(0.39) * mix(1.0, 0.6, wetness);
+	ALBEDO = c;
+	NORMAL_MAP = mix(vec3(0.5, 0.5, 1.0), texture(nrm, uv).rgb, k * (1.0 - pt));
+	ROUGHNESS = mix(mix(0.88, texture(rgh, uv).r, k), 0.32, wetness);
+}
+"""
+		ash.code = SeasonGLSL.inject(ash.code)
+		asf.shader = ash
+		asf.set_shader_parameter("tex", load(TEX + "ground_cracked_asphalt/ground_cracked_asphalt_albedo.png"))
+		asf.set_shader_parameter("nrm", load(TEX + "ground_cracked_asphalt/ground_cracked_asphalt_normal_gl.png"))
+		asf.set_shader_parameter("rgh", load(TEX + "ground_cracked_asphalt/ground_cracked_asphalt_roughness.png"))
 		asf.next_pass = SeasonGLSL.snow_overlay()
 		area_mats["parking"] = asf
 		ground_mat = _ground_mat(0.5, 0.14, Color(0.86, 0.86, 0.78), {"paths": 0.6})
@@ -923,7 +946,7 @@ void fragment() {
 		base = mix(base, base * 1.1 + 0.015, trk * (0.35 + 0.4 * age) * endf);
 		// yamoqlar: notekis chetli ta'mirlangan joylar (yangi qora asfalt), chetida bitum
 		float pn = nz(wp.xz * 0.21 + 5.0) * 0.7 + nz(wp.xz * 0.9 + 2.0) * 0.3;
-		float pz = step(0.62, nz(wp.xz * 0.017 + 9.0));
+		float pz = step(cls > 1.5 && cls < 3.5 ? 0.5 : 0.62, nz(wp.xz * 0.017 + 9.0));   // eski ko'chada yamoq ko'proq
 		float inpatch = smoothstep(0.66, 0.68, pn) * pz;
 		base = mix(base, ag * 0.72, inpatch);
 		// to'rtburchak yamoqlar (125): kesib qayta asfaltlangan, chetida qora bitum chizig'i
@@ -1118,12 +1141,13 @@ void fragment() {
 	}
 	// yoriqlar (faqat eski joylarda; mahalla va tor ko'chalarda hamma joyda)
 	float old_a = smoothstep(0.5, 0.7, nz(wp.xz * 0.011 + 7.0));
-	if (cls > 1.5 && cls < 3.5) old_a = max(old_a, 0.8 * endf);
+	// eski ko'chada ham bir tekis emas: 30-60 m bo'laklarda kam/ko'p yoriq (butun ko'cha "qurigan ko'l" bo'lmasin)
+	if (cls > 1.5 && cls < 3.5) old_a = max(old_a, endf * mix(0.15, 0.9, smoothstep(0.3, 0.7, vn(wp.xz / 38.0 + 3.0))));
 	if (cls > 4.5 && cls < 5.5) old_a *= 0.3;
 	float cr = 1.0 - smoothstep(0.0, 0.018, abs(nz(wp.xz * 0.09) - 0.5));
 	base *= 1.0 - 0.3 * cr * old_a;
 	// timsoh terisi yoriqlari (127): eski ko'chada dog'-dog' bo'lib mayda katakli to'r (Voronoi)
-	float az = smoothstep(0.58, 0.68, vn(wp.xz / 7.0 + 13.0)) * old_a * (cls > 4.5 && cls < 5.5 ? 0.0 : 1.0);
+	float az = smoothstep(0.62, 0.72, vn(wp.xz / 7.0 + 13.0)) * old_a * (cls > 4.5 && cls < 5.5 ? 0.0 : 1.0);
 	if (az > 0.01 && n > 0.5) {
 		vec2 g = wp.xz / 0.32;
 		vec2 gi = floor(g);
@@ -1137,8 +1161,8 @@ void fragment() {
 				if (dd2 < f1) { f2 = f1; f1 = dd2; } else if (dd2 < f2) { f2 = dd2; }
 			}
 		}
-		float alg = 1.0 - smoothstep(0.0, 0.09, sqrt(f2) - sqrt(f1));
-		base *= 1.0 - 0.38 * alg * az;
+		float alg = 1.0 - smoothstep(0.0, 0.05, sqrt(f2) - sqrt(f1));
+		base *= 1.0 - 0.3 * alg * az;
 	}
 	float rough = 0.9;
 	vec3 dirt = vec3(0.45, 0.41, 0.34) * (0.8 + 0.3 * vn(wp.xz / 6.0)) * (0.9 + 0.2 * texture(agg, wp.xz * 0.7).r * 2.0);
@@ -1228,6 +1252,9 @@ void fragment() {
 	float grain = smoothstep(0.25, 0.55, texture(agg, wp.xz * 1.3).r * 2.2);
 	vec3 paint = mix(vec3(0.84, 0.84, 0.8), vec3(0.9, 0.72, 0.18), yellow);
 	float pa = marks * (0.45 + 0.4 * wear) * (0.55 + 0.45 * grain);
+	// g'ildirak izida bo'yoq yeyilgan (zebra, to'xtash chizig'i): izlar notekis, prospektda kamroq
+	float wtk = smoothstep(0.13, 0.04, abs(lane - 0.27)) + smoothstep(0.13, 0.04, abs(lane - 0.73));
+	pa *= 1.0 - clamp(wtk, 0.0, 1.0) * (cls > 4.5 && cls < 5.5 ? 0.3 : 0.6) * (0.5 + 0.5 * vn(vec2(lane * 9.0, v * 0.7)));
 	if (cls > 3.5 && cls < 4.5) pa *= 0.55 + 0.45 * smoothstep(0.3, 0.7, nz(wp.xz * 0.04 + 2.0));
 	ALBEDO = mix(base, paint, pa);
 	ALBEDO *= mix(1.0, 0.62, wet);
