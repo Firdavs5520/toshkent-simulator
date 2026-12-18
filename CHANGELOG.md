@@ -1,5 +1,8 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.128 (2026-12-18)
+- Chorraha burchaklari endi trotuar balandligida, bordyurlari bilan: piyoda yo'li uzilmaydi.
+
 ## v0.9.127 (2026-12-18)
 - Rivier savdo markaziga endi kirsa bo'ladi: ichki zal, do'konlar va qavatlar.
 
