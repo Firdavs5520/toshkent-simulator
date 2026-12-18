@@ -19,5 +19,5 @@ func _init() -> void:
 	check(not S.is_shot_run(PackedStringArray(["--autotest"])), "--autotest skrinshot emas")
 	check(not S.is_shot_run(PackedStringArray(["--maponly", "--openingskip=5"])), "oddiy o'yin skrinshot emas")
 	check(not S.is_shot_run(PackedStringArray(["--uishots", "--lowgfx"])), "--lowgfx o'chiradi")
-	print("RESULT ", "OK" if fails == 0 else "FAIL %d" % fails)
+	print("RESULT fails=%d" % fails)
 	quit(1 if fails else 0)

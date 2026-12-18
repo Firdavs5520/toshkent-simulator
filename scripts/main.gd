@@ -7298,7 +7298,7 @@ var _pg_step := 0
 ## FPS 30 dan past bo'lsa (5 soniya o'rtacha) avval soya, keyin ko'rish masofasi, SSAO, qimmat effektlar
 ## pasayadi. Anti-aliasing hech qachon pasaymaydi. Sozlamalar faylga yozilmaydi (keyingi ochilishda qayta tekshiriladi).
 func _perf_guard(delta: float) -> void:
-	if not running or _pg_step >= 6 or "--autotest" in OS.get_cmdline_user_args():
+	if not running or _pg_step >= 6 or "--autotest" in OS.get_cmdline_user_args() or Settings.is_shot_run(OS.get_cmdline_user_args()):   # kadrlarda grafika pasaymasin (Firdavs: doim eng yuqori)
 		return
 	_pg_t += delta
 	_pg_frames += 1
