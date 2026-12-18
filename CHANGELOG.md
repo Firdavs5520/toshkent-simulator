@@ -4,6 +4,7 @@
 - Yo'llarda yoriqlar, yamoqlar va o'chgan chiziqlar; bordyurlar har xil.
 - Mahalla darvozalari va devorlari xilma-xil; tomda osilib qolgan qutilar tuzatildi.
 - Do'konlarda o'ylab topilgan 24 xil yozuv va oyna ortida javonlar.
+- Kechasi derazalar soatga qarab yonadi, podyezdlarda chiroq, do'konlar kechqurun ochiq.
 
 ## v0.9.116 (2026-12-18)
 - Mahalla tomlari xilma-xil; panel uylarda egalar o'zgartirgan oynali balkonlar va konditsionerlar.
