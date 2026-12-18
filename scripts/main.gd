@@ -67,7 +67,7 @@ var pending_hero: Dictionary = {}   # Ko'zgu sozlamasidan, yangi o'yin boshlanis
 ## "Faqat xarita" rejimi (Firdavs, 2026-12-16): Start bosilsa faqat tayyor xarita qatlamlari ko'rinadi
 ## (osm_city.layers), o'yin tizimlari o'chiq (kod va ma'lumot joyida), erkin uchish/yurish kamerasi.
 ## Xarita threadi yangi qatlamni tugatganda MAP_LAYERS oshiriladi. Sinov rejimlarida (--autotest...) o'chiq.
-const MAP_LAYERS := 2
+const MAP_LAYERS := 9
 var map_only := false
 var mapcam
 var real_map := false      # true: shahar OpenStreetMap dan (osm_city.gd), nav = city.graph

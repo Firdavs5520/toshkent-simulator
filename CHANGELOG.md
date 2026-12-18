@@ -1,5 +1,8 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.123 (2026-12-18)
+- "Faqat xarita" rejimida endi tayyor qatlamlarning hammasi ko'rinadi (1-9): binolar, mashhur joylar, daraxtlar, ko'cha jihozlari, yorug'lik va fasllar. Oldin faqat yer va yo'llar ko'rinardi.
+
 ## v0.9.122 (2026-12-18)
 - Mahalla masjidlarining gumbaz va minoralari silliq.
 - Eski ko'chalarda elektr ustunlari yo'l chetida to'g'ri balandlikda; xarita xatosi tuzatildi.
