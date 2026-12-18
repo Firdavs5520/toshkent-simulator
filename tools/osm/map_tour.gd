@@ -680,6 +680,11 @@ func _floatcheck(city, p: Vector2, nm: String) -> Array:
 			if city._tree_on_road(Vector2(o.x, o.z), true):
 				top = maxf(gy, T + city.Y_WALK)
 				bot = minf(gy, T + city.Y_ROAD - 0.05)
+			if Terrain.on:     # qiyalikda quti eng past burchagiga o'tiradi: ko'milganlikni o'sha burchakdagi yerdan o'lchaymiz, markazdan emas
+				var wb: AABB = t * ab
+				for cx in [wb.position.x, wb.end.x]:
+					for cz in [wb.position.z, wb.end.z]:
+						bot = minf(bot, Terrain.h(cx, cz))
 			var dz := 0.0
 			var tag := ""
 			if base > top + 0.6:     # 0.6: past to'siqli gulzorlar (kollayderi yo'q) ~0.5 m
