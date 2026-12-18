@@ -910,7 +910,10 @@ void fragment() {
 	float marks = 0.0;
 	float yellow = 0.0;
 	float endf = 1.0;     // 0 chorraha chegarasida .. 1 ko'cha ichida (118)
-	if (n < 0.5) base *= 0.8;   // chorraha yamog'i: tepadan och kulrang kvadrat bo'lib ajralib turardi
+	// chorraha yamog'i ko'cha uchidagi asfaltdan och va iliqroq chiqardi (tepadan o'lchandi: chorraha 92, ko'cha uchi 66-72,
+	// ko'k ulushi ko'proq): o'lchov bo'yicha moslangan, chegarada to'q/och to'rtburchak ko'rinmasin
+	// (prospektda ko'cha yangiroq va ochroq: 0.72, qolganlarida 0.62)
+	if (n < 0.5) base *= (cls > 4.5 && cls < 5.5 ? 0.72 : 0.62) * vec3(0.96, 1.0, 1.04);
 	if (n > 0.5) {
 		bool lined = u2y >= 99.5;
 		float c = lined ? u2y - 100.0 : u2y;
@@ -3129,6 +3132,8 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 	var curb := _Mesh.new()
 	var curb_bw := _Mesh.new()     # katta ko'chalarda oq-qora bo'yalgan bordyur (4)
 	var med := _Mesh.new()
+	var jfill := _Mesh.new()     # ajratgich uchidagi oraliq asfalti (chorraha yamog'i shaderi)
+	jfill.custom = true
 	var poles: Array[Transform3D] = []
 	var heads: Array[Transform3D] = []
 	var lamps_out: Array[Vector3] = []
@@ -3225,7 +3230,7 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 				# yaqin parallel yo'llar): ilgari to'g'ri yo'l ustida baland trotuar paydo bo'lardi
 				# bir tomonlama prospekt (ikki OSM chizig'i): chap tomonda qarama-qarshi qatnov qismi yaqin bo'lsa
 				# trotuar o'rniga bordyurli ajratgich, har chiziq tirqishning yarmini yopadi (135)
-				inner_med = cls >= 4 and bk == 0 and f > 0 and _inner_median(line, cw, e, curb_bw, med, bank)
+				inner_med = cls >= 4 and bk == 0 and f > 0 and _inner_median(line, cw, e, curb_bw, med, bank, jfill, cls)
 				for side: float in ([1.0] if inner_med else [1.0, -1.0]):
 					for run in _walk_runs(line, side * (cw / 2.0 + sw * 0.5), side * (cw / 2.0 + 0.1), side * (cw / 2.0 + sw), e):
 						var sl := _sub(line, run.x, run.y)
@@ -3237,8 +3242,9 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 							# singan plita trotuar (130) tepadan qum dog'li yirtiq chiziq bo'lib ko'rinardi: endi tekis eski asfalt
 							if cls == 3 or (cls == 4 and (e % 3) != 2):
 								wk = walk_old
-						if cls == 5:
-							# prospektda trotuar chetida past yashil-oq panjara (1): chorraha va bekat oldida ochiq
+						if cls == 5 and run.y - run.x >= 24.0:
+							# prospektda trotuar chetida past yashil-oq panjara (1): chorraha va bekat oldida ochiq;
+							# qisqa trotuar bo'lagida (burchak qoldig'i) panjara yolg'iz bo'lak bo'lib qolardi
 							var fl := RoadGraph.offset_line(sl, side * (cw / 2.0 + 0.4))
 							var ja: Vector2 = graph.node_pos[graph.e_a[e]]
 							var jb: Vector2 = graph.node_pos[graph.e_b[e]]
@@ -3333,7 +3339,7 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 			_signals_for(j, poles, sig_x)
 	if apron_mat == null:
 		apron_mat = _apron_mat()
-	var parts := [[apron, apron_mat, true], [road, road_mat, true], [jm, road_mat, true], [walk, walk_var_mat, true], [walk_old, walk_old_mat, true], [walk_slab, walk_slab_mat, true], [pave, walk_var_mat, true], [curb, curb_mat, true], [curb_bw, _curb_bw_mat(), true], [med, median_mat, true], [bank, _snowbank_mat(), false]]
+	var parts := [[apron, apron_mat, true], [road, road_mat, true], [jm, road_mat, true], [jfill, road_mat, true], [walk, walk_var_mat, true], [walk_old, walk_old_mat, true], [walk_slab, walk_slab_mat, true], [pave, walk_var_mat, true], [curb, curb_mat, true], [curb_bw, _curb_bw_mat(), true], [med, median_mat, true], [bank, _snowbank_mat(), false]]
 	for p in parts:
 		var mi := _add_mesh(node, (p[0] as _Mesh).commit(), p[1], false)
 		if mi:
@@ -5026,12 +5032,12 @@ void vertex() {
 void fragment() {
 	if (fill < 0.02) { discard; }
 	float t = TIME * (0.5 + 0.9 * fill) * (1.0 - ice);
-	vec2 q = vec2(UV.x * 3.0, UV.y * 1.2 - t * 1.6);
+	vec2 q = vec2(UV.x * 3.0, UV.y * 2.2 - t * 1.6);     // 1.2 edi: oqim bo'ylab uzun och chiziqlar = surtilgan bo'yoq
 	float e = 0.06;
 	float h0 = an(q) + 0.5 * an(q * 2.3 + vec2(7.0, -t));
 	float hx = an(q + vec2(e, 0)) + 0.5 * an((q + vec2(e, 0)) * 2.3 + vec2(7.0, -t));
 	float hy = an(q + vec2(0, e)) + 0.5 * an((q + vec2(0, e)) * 2.3 + vec2(7.0, -t));
-	float amp = mix(0.35, 0.05, ice);
+	float amp = mix(0.22, 0.05, ice);
 	vec3 wn = normalize(vec3(-(hx - h0) / e * amp, 1.0, -(hy - h0) / e * amp));
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 	// loyqa: kanal suvi kabi sutli yashil, osmonni oyna kabi aks ettirmaydi
@@ -5041,9 +5047,9 @@ void fragment() {
 	float foam = smoothstep(0.78, 0.95, h0 * 0.7 + edge * 0.5) * (1.0 - ice) * fill;
 	vec3 icec = mix(vec3(0.5, 0.56, 0.58), vec3(0.72, 0.76, 0.78), an(wp.xz * 3.0));
 	ALBEDO = mix(mix(murk, vec3(0.75, 0.74, 0.68), foam), icec, ice);
-	ROUGHNESS = mix(0.22, 0.35, ice);
-	SPECULAR = 0.25;
-	ALPHA = mix(mix(0.5, 0.82, fill), 0.78, ice);
+	ROUGHNESS = mix(0.34, 0.4, ice);
+	SPECULAR = 0.14;     // past burchakda osmon aksi butun ariqni och yashil-kulrang qilardi
+	ALPHA = mix(mix(0.62, 0.88, fill), 0.78, ice);
 }
 """
 	ariq_water_mat = ShaderMaterial.new()
@@ -6550,7 +6556,7 @@ func _zebra_ok(line: PackedVector2Array, d: float, e: int) -> bool:
 ## Ikki chiziqli prospektning ichki (chap) tomoni: har ~3 m da qarama-qarshi qatnov qismigacha bo'lgan tirqish
 ## o'lchanadi (12 m gacha). Nuqtalarning yarmidan ko'pida topilsa: bordyur + tirqishning yarmigacha ajratgich
 ## (o't), qolgan nuqtalarga qo'shni qiymat. true = ajratgich chizildi (trotuar kerak emas).
-func _inner_median(line: PackedVector2Array, cw: float, e: int, curb_m: _Mesh, med_m: _Mesh, bank_m: _Mesh = null) -> bool:
+func _inner_median(line: PackedVector2Array, cw: float, e: int, curb_m: _Mesh, med_m: _Mesh, bank_m: _Mesh = null, fill_m: _Mesh = null, cls := 0) -> bool:
 	var L := 0.0
 	for i in line.size() - 1:
 		L += line[i].distance_to(line[i + 1])
@@ -6589,15 +6595,46 @@ func _inner_median(line: PackedVector2Array, cw: float, e: int, curb_m: _Mesh, m
 			last = gaps[i]
 		else:
 			gaps[i] = last
-	var kl := PackedFloat32Array(); var kr := PackedFloat32Array()
-	var ml := PackedFloat32Array(); var mr := PackedFloat32Array()
+	# ikki qatnov qismi yaqinlashgan uchlarda (oraliq < NOSE) ajratgich o'tkir pona bo'lib chorrahaga kirardi: u yerda
+	# oraliq asfalt bilan to'ldiriladi, ajratgich esa to'mtoq uch bilan (bordyur yopiq) tugaydi
+	const NOSE := 1.2
+	var N := RoadGraph.offset_line(pts, 1.0)
+	var runs: Array = []
+	var cur := PackedInt32Array()
 	for i in n:
-		var half := maxf(gaps[i] * 0.5, 0.2)
-		kl.append(-hw - minf(0.2, half)); kr.append(-hw)
-		ml.append(-hw - half - 0.15); mr.append(-hw - minf(0.2, half))   # 0.15 m ustma-ust: ikki yarim o'rtasida qora chiziq qolmasin
-	curb_m.vribbon(pts, kl, kr, Y_WALK + 0.01)
-	curb_m.wall(pts, -hw, Y_ROAD, Y_WALK + 0.01, false)
-	med_m.vribbon(pts, ml, mr, Y_WALK)
+		if gaps[i] >= NOSE:
+			cur.append(i)
+		else:
+			if cur.size() >= 2:
+				runs.append(cur)
+			cur = PackedInt32Array()
+	if cur.size() >= 2:
+		runs.append(cur)
+	if fill_m:
+		for i in n - 1:
+			if gaps[i] >= NOSE and gaps[i + 1] >= NOSE:
+				continue
+			var n0 := N[i] - pts[i]; var n1 := N[i + 1] - pts[i + 1]
+			var h0 := gaps[i] * 0.5 + 0.15; var h1 := gaps[i + 1] * 0.5 + 0.15
+			var q := PackedVector2Array([pts[i] + n0 * -hw, pts[i + 1] + n1 * -hw, pts[i + 1] + n1 * (-hw - h1), pts[i] + n0 * (-hw - h0)])
+			fill_m.tris(q, PackedInt32Array([0, 1, 2, 0, 2, 3]), Y_ROAD - 0.007, cls)
+	for run: PackedInt32Array in runs:
+		var rp := PackedVector2Array()
+		var kl := PackedFloat32Array(); var kr := PackedFloat32Array()
+		var ml := PackedFloat32Array(); var mr := PackedFloat32Array()
+		for i in run:
+			var half := gaps[i] * 0.5
+			rp.append(pts[i])
+			kl.append(-hw - 0.2); kr.append(-hw)
+			ml.append(-hw - half - 0.15); mr.append(-hw - 0.2)   # 0.15 m ustma-ust: ikki yarim o'rtasida qora chiziq qolmasin
+		curb_m.vribbon(rp, kl, kr, Y_WALK + 0.01)
+		curb_m.wall(rp, -hw, Y_ROAD, Y_WALK + 0.01, false)
+		med_m.vribbon(rp, ml, mr, Y_WALK)
+		for ei: int in [run[0], run[run.size() - 1]]:     # to'mtoq uchning ko'ndalang bordyur devori
+			var nn := N[ei] - pts[ei]
+			var cap := PackedVector2Array([pts[ei] + nn * -hw, pts[ei] + nn * (-hw - gaps[ei] * 0.5 - 0.15)])
+			curb_m.wall(cap, 0.0, Y_ROAD, Y_WALK + 0.01, false)
+			curb_m.wall(cap, 0.0, Y_ROAD, Y_WALK + 0.01, true)
 	if bank_m:   # qishda ajratgich bordyuri bo'yida qor uyumi (yo'l tomonida)
 		var dp := _bank_line(pts)
 		bank_m.ribbon(dp, -hw, -hw + 0.32, Y_ROAD - 0.03, Color(0, 1, 0))
