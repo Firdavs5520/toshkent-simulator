@@ -1939,6 +1939,14 @@ func _map_only_shots() -> void:
 	print("MAPONLY map_only=%s layers=%d flying=%s traffic_on=%s hud=%s" % [map_only, int(city.get("layers")), mapcam.flying if mapcam else false,
 		traffic.process_mode != Node.PROCESS_MODE_DISABLED, hud.visible])
 	await _shot("/tmp/maponly_0start.png")
+	if MobUI.touch_on():
+		# sensor joystik uchish kamerasini oldinga suradimi (barmoq ~1 s ushlangan)
+		var c0: Vector3 = cam.global_position
+		TouchPad.stick = Vector2(0, 1)
+		for q in 60:
+			await get_tree().process_frame
+		TouchPad.stick = Vector2.ZERO
+		print("MAPTOUCH moved=%.1fm" % cam.global_position.distance_to(c0))
 	var sp: Vector2 = city.spawn
 	var views := [[Vector3(0, 60, 70), -0.7, 0.0], [Vector3(30, 8, 10), -0.25, 1.2], [Vector3(-120, 25, -60), -0.35, -2.2], [Vector3(80, 3, -40), -0.08, 0.6]]
 	for i in views.size():
@@ -2654,9 +2662,17 @@ func _pad_look(delta: float) -> void:
 	if v == Vector2.ZERO:
 		return
 	var k: float = float(settings.data["mouse"]) * 12.0 * delta * (0.5 + 0.5 * v.length())
+	look_by(v.x * k, v.y * k * 0.7)
+
+## Kamerani burish (sensor surish, geympad): "faqat xarita" uchishida uchish kamerasi, aks holda oddiy kamera.
+func look_by(dx: float, dy: float) -> void:
 	var iy := -1.0 if settings.data.get("invert_y", false) else 1.0
-	cam_yaw -= v.x * k
-	cam_pitch = clampf(cam_pitch - v.y * k * 0.7 * iy, -1.2, 0.5)
+	if mapcam != null and mapcam.flying and map_only:
+		mapcam.yaw -= dx
+		mapcam.pitch = clampf(mapcam.pitch - dy * iy, -1.5, 1.4)
+		return
+	cam_yaw -= dx
+	cam_pitch = clampf(cam_pitch - dy * iy, -1.2, 0.5)
 
 ## Geympad tugmasi to'liq bosilmagan (0 va 1 orasida) bo'lsa analog kiritish.
 func _analog_in() -> bool:
