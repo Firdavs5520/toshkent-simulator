@@ -113,7 +113,7 @@ void fragment() {
 	EMISSION = mix(a * vec3(1.0, 0.86, 0.66) * bounce * (1.0 - 0.7 * clamp(wn.y, 0.0, 1.0)) * orm.r,
 		a * vec3(1.0, 0.82, 0.62) * bounce * down * 1.2 * hfall * orm.r * (1.0 - gi), s2);
 	float lit = mix(0.3, 1.0, side) * (0.45 + 0.55 * exp(-max(wy, 0.0) * 0.035)) * orm.r;
-	EMISSION += a * vec3(1.0, 0.9, 0.74) * flood * 0.42 * lit;
+	EMISSION += a * vec3(1.0, 0.86, 0.66) * flood * 0.85 * lit;   // vauv 8: Toshkent masjidlari tunda pastdan iliq projektor bilan yoritiladi
 #ifdef SEASON
 	// maydon toshi va gumbaz tepalari: yomg'irda ho'l, qishda qor (osm_landmarks SeasonGLSL.inject qiladi)
 	float sn = snow_amt(min(normalize(wn).y * 1.15, 1.0), wp.xz);
