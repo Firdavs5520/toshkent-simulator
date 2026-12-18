@@ -1,5 +1,11 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.120 (2026-12-18)
+- Ko'chalarda elektr ustunlari va osilgan simlar.
+- Qayrag'och va yong'oq daraxtlari, har xil yoshda; tanalari har xil oqlangan.
+- O't balandligi joyma-joy farq qiladi, yo'l chetlari qurigan.
+- FPS o'lchovi uchun sinov rejimi (--fpsbench).
+
 ## v0.9.119 (2026-12-18)
 - Tilla Shayx masjidi haqiqiy suratlarga yaqinroq; mashhur joylar maydonchalari yerga ko'milmaydi.
 - Svetoforlar haqiqiy joylarida; ariqlar bo'ylab daraxt qatorlari.

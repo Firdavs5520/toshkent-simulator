@@ -626,6 +626,10 @@ func _boot() -> void:
 		_osm_shots()
 	elif "--perfshots" in args:
 		_perf_shots()
+	elif "--fpsbench" in args:
+		var fb: Node = load("res://tools/qa/fps_bench.gd").new()
+		add_child(fb)
+		fb.run(self)
 	elif "--kitshots" in args:
 		var ks: Node = load("res://tools/bldkit/kit_shots.gd").new()
 		add_child(ks)
