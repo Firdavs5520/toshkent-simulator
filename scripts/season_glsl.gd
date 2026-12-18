@@ -18,6 +18,8 @@ vec3 season_tint(vec3 c, float leafy) {
 	c = mix(c, vec3(l * 1.22, l * 1.02, l * 0.55), g * 0.8 * _sw(2.0));
 	c = mix(c, vec3(l * 1.08, l * 0.96, l * 0.78) * 0.92, g * 0.85 * _sw(3.0));
 	c = mix(c, c * vec3(0.96, 1.06, 0.94), g * _sw(0.0));
+	// yoz (iyul jaziramasi): Toshkent o'ti changli, biroz sarg'aygan, golf maydonidek yorqin emas
+	c = mix(c, mix(vec3(l), c, 0.8) * vec3(1.02, 0.94, 0.82), g * 0.75 * _sw(1.0));
 	return c;
 }
 // tepaga qaragan yuzadagi qor ulushi (dog'-dog' bo'lib yog'adi va eriydi)
