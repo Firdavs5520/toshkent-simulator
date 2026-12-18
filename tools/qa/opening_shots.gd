@@ -2,10 +2,10 @@ extends Node
 ## "Vauv" kirish sahnasi (main._map_only_opening) kadrlari: osmondan Hazrati Imom maydoniga tushish.
 ## Run: godot --path . --rendering-driver opengl3 --rendering-method gl_compatibility -- --osm --maponly --openingshots
 ## -> /tmp/opening/NN_<kadr>_<ulush>.png, oxirida erkin uchish holati tekshiriladi ("OPENING ok/FAIL").
-## OPENING_SKIP=pre|mid: qora ekranda yoki 1-kadr o'rtasida Esc bosiladi (o'tkazib yuborish sinovi).
+## OPENING_SKIP=pre|mid: kirish boshida (0.3 s) yoki 1-kadr o'rtasida Esc bosiladi (o'tkazib yuborish sinovi).
 ## Bulutdagi sekin GPU da o'yin vaqti sekinlashadi, shuning uchun kadrlar soat bo'yicha emas, sahna ulushi bo'yicha olinadi.
 
-var MARKS := [[0, 0.04], [0, 0.5], [0, 0.97], [1, 0.3], [1, 0.65], [1, 0.98]]
+var MARKS := [[0, 0.02], [0, 0.6], [1, 0.3], [1, 0.7], [2, 0.3], [2, 0.65], [2, 0.98]]
 
 func _shot(n: String) -> void:
 	await RenderingServer.frame_post_draw
@@ -13,7 +13,21 @@ func _shot(n: String) -> void:
 
 func run(main) -> void:
 	DirAccess.make_dir_recursive_absolute("/tmp/opening")
+	# haqiqiy Start kabi: menyu parvozi biroz o'ynaydi, kirish o'sha kamera, soat va FOV dan boshlanadi
+	if not main.cinema.active:   # sinov rejimida bosh menyu parvozi o'zi boshlanmaydi
+		main.state.hour = main.golden_evening_hour() - 0.25
+		main.cinema.play_shots(main.cinema.menu_shots(), true)
+	var m0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - m0 < 6000:
+		await get_tree().process_frame
+	await _shot("menu")
+	var xf: Transform3D = main.cam.global_transform
+	var fov: float = main.cam.fov
+	var hr: float = main.state.hour
 	main.start_game(3, true)
+	main.state.hour = hr
+	main.cam.global_transform = xf
+	main.cam.fov = fov
 	main._map_only_opening()
 	var t0 := Time.get_ticks_msec()
 	var mi := 0
