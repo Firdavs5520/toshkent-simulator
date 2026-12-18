@@ -1,5 +1,8 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.118 (2026-12-18)
+- Hazrati Imom majmuasi haqiqiy suratlarga yaqinroq: g'isht rangi va peshtoq ravog'i.
+
 ## v0.9.117 (2026-12-18)
 - Yo'llarda yoriqlar, yamoqlar va o'chgan chiziqlar; bordyurlar har xil.
 - Mahalla darvozalari va devorlari xilma-xil; tomda osilib qolgan qutilar tuzatildi.
