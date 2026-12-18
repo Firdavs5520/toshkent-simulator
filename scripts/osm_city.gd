@@ -4542,7 +4542,7 @@ func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(k)
 	var pts: Array[Vector2] = []
-	var kinds: Array[int] = []     # TreeKit.SPECIES indeksi: 0 chinor, 1 tut, 2 terak, 3 akatsiya, 4 archa, 5 o'rik
+	var kinds: Array[int] = []     # TreeKit.SPECIES indeksi: 0 chinor, 1 tut, 2 terak, 3 akatsiya, 4 archa, 5 o'rik, 6 qayrag'och, 7 yong'oq
 	var washed: Array[bool] = []   # ko'cha daraxti: tanasi pastdan oqlangan
 	var ages: Dictionary = {}      # pts indeksi -> o'lcham ko'paytmasi (yosh daraxt / qari daraxt)
 	var bushes: Array[Vector2] = []
@@ -4551,7 +4551,8 @@ func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 	var c := tile_center(k)
 	for p in tr:
 		if absf(p.x - c.x) <= TILE / 2.0 and absf(p.y - c.y) <= TILE / 2.0:
-			pts.append(p); kinds.append([0, 1, 3][r.randi() % 3]); washed.append(false)
+			pts.append(p); kinds.append([0, 1, 3, 6, 6, 7][r.randi() % 6]); washed.append(false)
+			ages[pts.size() - 1] = r.randf_range(0.6, 1.35)
 	# ko'cha bo'yidagi chinorlar va teraklar (Toshkent ko'chalari soyali)
 	# devor bor kataklar (4 m): butalar devor ichidan chiqmasin
 	var wall_cells := {}
@@ -4580,7 +4581,9 @@ func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 				if tile_key(oq) == k and r.randf() < 0.75:
 					var odir: Vector2 = osp[1]
 					pts.append(oq + Vector2(-odir.y, odir.x) * osd * (graph.carriage_width(e) / 2.0 + 1.75))
-					kinds.append(1 if r.randf() < 0.65 else 5); washed.append(true)
+					var ok := r.randf()
+					kinds.append(1 if ok < 0.55 else (5 if ok < 0.8 else 6)); washed.append(true)
+					ages[pts.size() - 1] = r.randf_range(0.65, 1.3)
 				od += r.randf_range(7.0, 11.0)
 			continue
 		if rank < 1 or rank > 5:
@@ -4594,9 +4597,9 @@ func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 			var hr := absi(hash(e * 31 + 7)) % 100
 			var a_sp: int
 			if acls == 3:
-				a_sp = 1 if hr < 55 else (0 if hr < 80 else 5)
+				a_sp = 1 if hr < 45 else (6 if hr < 65 else (0 if hr < 85 else 5))
 			elif acls == 4:
-				a_sp = 0 if hr < 50 else (1 if hr < 80 else 3)
+				a_sp = 0 if hr < 40 else (6 if hr < 60 else (1 if hr < 85 else 3))
 			else:
 				a_sp = 0 if hr < 85 else 1
 			var a_step := 6.0 if a_sp == 1 else (5.0 if a_sp == 5 else 9.0)
@@ -4613,7 +4616,7 @@ func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 					if tile_key(aq) == k and gap > 0.08:
 						pts.append(aq + Vector2(-adir.y, adir.x) * sd * (a_off + r.randf_range(-0.15, 0.35)) + adir * r.randf_range(-0.6, 0.6))
 						var odd := r.randf() < 0.12
-						kinds.append(([0, 1, 3, 5][r.randi() % 4]) if odd else a_sp); washed.append(true)
+						kinds.append(([0, 1, 3, 5, 6][r.randi() % 5]) if odd else a_sp); washed.append(true)
 						if gap < 0.2:
 							ages[pts.size() - 1] = r.randf_range(0.45, 0.65)   # o'rniga ekilgan yosh ko'chat
 						elif gap > 0.93:
@@ -4629,7 +4632,7 @@ func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 		var d := cut.x + 6.0 + r.randf() * 4.0
 		var poplar := (e % 5) == 0 and rank >= 3
 		# bir ko'chada bir xil tur qatori (Toshkentda ko'cha bo'ylab bir tur ekilgan): katta ko'chada chinor
-		var row_sp: int = 2 if poplar else (0 if rank <= 2 else [0, 3, 0][e % 3])   # tut toji past: ko'chaga emas, hovliga
+		var row_sp: int = 2 if poplar else (0 if rank <= 2 else [0, 3, 0, 6, 6][e % 5])   # tut toji past: ko'chaga emas, hovliga
 		while d < L - cut.y - 6.0:
 			var sp: Array = RoadGraph.sample(line, d)
 			var q: Vector2 = sp[0]
@@ -4673,7 +4676,8 @@ func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 			var p := c + Vector2(r.randf_range(-TILE / 2.0, TILE / 2.0), r.randf_range(-TILE / 2.0, TILE / 2.0))
 			if Geometry2D.is_point_in_polygon(p, poly):
 				var pk := r.randf()
-				pts.append(p); kinds.append(0 if pk < 0.35 else (3 if pk < 0.55 else (4 if pk < 0.72 else (1 if pk < 0.88 else 2)))); washed.append(false)
+				pts.append(p); kinds.append(0 if pk < 0.3 else (3 if pk < 0.45 else (4 if pk < 0.6 else (6 if pk < 0.75 else (1 if pk < 0.88 else (7 if pk < 0.93 else 2)))))); washed.append(false)
+				ages[pts.size() - 1] = r.randf_range(0.55, 1.4)   # parkda yosh ko'chatdan qari daraxtgacha
 	# hovlilar: turar-joy dahalari ichida binolar va ko'chalar orasida daraxtlar (Chilonzor hovlilari)
 	var rects: Array = []
 	for bi in td.get("b", []):
@@ -4694,7 +4698,8 @@ func _tile_trees(node: Node3D, k: String, td: Dictionary) -> void:
 			if not nr.is_empty() and absf(float(nr["off"])) < graph.carriage_width(nr["edge"]) / 2.0 + graph.e_sw[nr["edge"]] + 2.5:
 				continue
 			var yk := r.randf()
-			pts.append(p); kinds.append(5 if yk < 0.35 else (1 if yk < 0.6 else (3 if yk < 0.8 else (0 if yk < 0.92 else 2)))); washed.append(yk < 0.5)
+			pts.append(p); kinds.append(5 if yk < 0.3 else (1 if yk < 0.5 else (7 if yk < 0.62 else (3 if yk < 0.76 else (6 if yk < 0.86 else (0 if yk < 0.94 else 2)))))); washed.append(yk < 0.5)
+			ages[pts.size() - 1] = r.randf_range(0.6, 1.3)
 	_tile_bushes(node, bushes, rects, r)
 	if pts.is_empty():
 		return

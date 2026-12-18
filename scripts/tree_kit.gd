@@ -1,6 +1,6 @@
 extends RefCounted
 ## O'zimiz koddan yasagan Toshkent daraxtlari (internetdan hech narsa olinmagan).
-## Turlar: chinor, tut, terak, akatsiya, archa, o'rik; har biri VARIANTS xil (urug' bilan).
+## Turlar: chinor, tut, terak, akatsiya, archa, o'rik, qayrag'och, yong'oq; har biri VARIANTS xil (urug' bilan).
 ## Har daraxt: shoxlanadigan tana va shoxlar (egri, ingichkalashadigan quvur), uchlarida barg
 ## to'plamlari (koddan chizilgan barg teksturasi, alpha-to-coverage yumshoq chet), barglarda
 ## sharsimon normal (toj hajmli ko'rinadi), ichkarida to'qroq (AO), quyosh orqadan yoritadi
@@ -8,7 +8,7 @@ extends RefCounted
 ## Mesh: 2 sirt (po'stloq, barg). lod 0 yaqin, 1 uzoq (kam karta, soddaroq tana).
 
 const SeasonGLSL = preload("res://scripts/season_glsl.gd")
-const SPECIES := ["chinor", "tut", "terak", "akatsiya", "archa", "orik"]
+const SPECIES := ["chinor", "tut", "terak", "akatsiya", "archa", "orik", "qayragoch", "yongoq"]
 const VARIANTS := 3
 
 static var _meshes := {}
@@ -25,6 +25,10 @@ const P := {
 	"akatsiya": {"trunk": 2.6, "h": 10.0, "limbs": 4, "spread": 0.7, "depth": 3, "card": 2.0, "dens": 6, "r0": 0.2, "leaf": Color(0.38, 0.52, 0.2)},
 	"archa": {"trunk": 0.6, "h": 9.0, "limbs": 0, "spread": 1.35, "depth": 1, "card": 1.7, "dens": 4, "r0": 0.18, "leaf": Color(0.13, 0.27, 0.16)},
 	"orik": {"trunk": 1.2, "h": 5.5, "limbs": 4, "spread": 0.9, "depth": 3, "card": 1.6, "dens": 6, "r0": 0.14, "leaf": Color(0.32, 0.48, 0.2)},
+	# qayrag'och (karagach): eski Toshkent ko'chalarining asosiy daraxti, zich dumaloq to'q toj, mayda barg
+	"qayragoch": {"trunk": 2.4, "h": 12.5, "limbs": 6, "spread": 0.85, "depth": 3, "card": 2.2, "dens": 8, "r0": 0.27, "leaf": Color(0.24, 0.4, 0.17)},
+	# yong'oq: hovlilarda, keng yoyiq toj, och yashil katta barg, och kulrang po'stloq
+	"yongoq": {"trunk": 2.0, "h": 11.0, "limbs": 4, "spread": 1.05, "depth": 3, "card": 2.4, "dens": 5, "r0": 0.26, "leaf": Color(0.36, 0.5, 0.22)},
 }
 
 
@@ -193,7 +197,7 @@ static func _build(sp: String, variant: int, lod: int) -> ArrayMesh:
 				var dir := Vector3(cos(a) * sin(sp_a), cos(sp_a), sin(a) * sin(sp_a))
 				stack.append([top - Vector3(0, rng.randf_range(0.0, 0.5), 0), dir, (H - T) * rng.randf_range(0.42, 0.55), r0 * 0.62, 0])
 			# markaziy yetakchi shox (chinor, akatsiya)
-			if sp == "chinor" or sp == "akatsiya":
+			if sp == "chinor" or sp == "akatsiya" or sp == "qayragoch":
 				stack.append([top, Vector3(0, 1, 0), (H - T) * 0.5, r0 * 0.55, 0])
 			var maxd: int = pr["depth"]
 			while not stack.is_empty():
@@ -276,8 +280,8 @@ static func _leaf_tex(sp: String) -> ImageTexture:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash(sp) + 11
 		var base: Color = P[sp]["leaf"]
-		var n: int = {"chinor": 26, "tut": 40, "terak": 45, "akatsiya": 120, "archa": 220, "orik": 46}[sp]
-		var lsz: float = {"chinor": 0.2, "tut": 0.14, "terak": 0.12, "akatsiya": 0.06, "archa": 0.11, "orik": 0.12}[sp]
+		var n: int = {"chinor": 26, "tut": 40, "terak": 45, "akatsiya": 120, "archa": 220, "orik": 46, "qayragoch": 70, "yongoq": 30}[sp]
+		var lsz: float = {"chinor": 0.2, "tut": 0.14, "terak": 0.12, "akatsiya": 0.06, "archa": 0.11, "orik": 0.12, "qayragoch": 0.09, "yongoq": 0.18}[sp]
 		# ichki qismdan tashqariga: to'plam shakli doira (chetlari siyrak)
 		for i in n:
 			var a := rng.randf() * TAU
@@ -352,8 +356,9 @@ static func _bark_tex(sp: String) -> ImageTexture:
 		nz.frequency = 0.05
 		nz.fractal_octaves = 3
 		img = Image.create(128, 256, false, Image.FORMAT_RGBA8)
-		var dark := Color(0.26, 0.2, 0.16) if sp != "terak" else Color(0.45, 0.43, 0.38)
-		var lite := Color(0.42, 0.34, 0.27) if sp != "terak" else Color(0.66, 0.64, 0.58)
+		var pale := sp == "terak" or sp == "yongoq"
+		var dark := Color(0.26, 0.2, 0.16) if not pale else Color(0.45, 0.43, 0.38)
+		var lite := Color(0.42, 0.34, 0.27) if not pale else Color(0.66, 0.64, 0.58)
 		for y in 256:
 			for x in 128:
 				var v := nz.get_noise_2d(x * 3.0, y * 0.35) * 0.5 + 0.5
