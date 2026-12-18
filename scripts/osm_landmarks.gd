@@ -182,6 +182,7 @@ func _place_kit(key: String, glb: String, o: Array) -> void:
 	var root := (load(glb) as PackedScene).instantiate() as Node3D
 	var aabb := AABB()
 	var plaza_bb: Array[AABB] = []
+	var plaza_mi: Array[MeshInstance3D] = []
 	var first := true
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
@@ -191,6 +192,7 @@ func _place_kit(key: String, glb: String, o: Array) -> void:
 			m.visibility_range_end = 900.0
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			plaza_bb.append(m.get_aabb())
+			plaza_mi.append(m)
 			continue
 		var bb := m.get_aabb()
 		aabb = bb if first else aabb.merge(bb)
@@ -208,6 +210,14 @@ func _place_kit(key: String, glb: String, o: Array) -> void:
 			gy = minf(gy, Terrain.h(c.x + X.x * lc.x + Z.x * lc.z, c.y + X.z * lc.x + Z.z * lc.z))
 		gy -= 0.25
 	root.transform = Transform3D(Basis(X * s, Vector3.UP * s, Z * s), Vector3(c.x, gy, c.y))
+	if Terrain.on:   # flat paving at the building's lowest corner sank under the relief: lift each plaza to its own mean ground
+		for pm in plaza_mi:
+			var pb := pm.get_aabb()
+			var hs := 0.0
+			for k in 5:
+				var lc := (pb.get_center() if k == 4 else Vector3(pb.position.x if k % 2 == 0 else pb.end.x, 0, pb.position.z if k < 2 else pb.end.z)) * s
+				hs += Terrain.h(c.x + X.x * lc.x + Z.x * lc.z, c.y + X.z * lc.x + Z.z * lc.z)
+			pm.position.y = maxf(0.0, hs / 5.0 - gy) / s
 	root.name = "LandmarkKit_" + key
 	# model OSM izidan katta bo'lsa, uning ostidagi OSM binolarini ham yashiramiz
 	var ac := aabb.get_center() * s
@@ -290,7 +300,7 @@ func _hide_inside(o: Array, margin: float) -> void:
 ## Modern landmarks get grey granite paths; DOOR_X = local x of the main door when it is not at the bbox centre.
 const _OsmGrass := preload("res://scripts/osm_grass.gd")
 const MODERN := ["nest", "sohil", "hilton", "islom_markazi", "dostlik", "bunyodkor", "hazrati_imom"]   # hazrati_imom: built 2007
-const BRICK_K := {"hazrati_imom": 1.22}   # pale honey brick in real photos (atlas brick reads orange-brown)
+const BRICK_K := {"hazrati_imom": 1.22, "tilla_shayx": 1.15}   # pale honey brick in real photos (atlas brick reads orange-brown)
 const DOOR_X := {"sohil": 0.0}
 
 
