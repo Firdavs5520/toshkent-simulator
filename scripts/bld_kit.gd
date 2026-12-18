@@ -377,6 +377,28 @@ func set_night(nt: float) -> void:
 			lod_mats[k].set_shader_parameter("night", nt)
 
 
+## Kechasi yonib turgan oynalar ulushi soatga qarab: 22 gacha ~55%, yarim tunda kamayadi, 2-4:30 da ~12%, saharda 30%.
+static func lit_share(hr: float) -> float:
+	var h := fposmod(hr - 12.0, 24.0)   # 0 = tush
+	if h < 10.0:
+		return 0.55
+	if h < 14.0:
+		return lerpf(0.55, 0.12, (h - 10.0) / 4.0)
+	if h < 16.5:
+		return 0.12
+	return lerpf(0.12, 0.3, clampf((h - 16.5) / 1.5, 0.0, 1.0))
+
+func set_hour(hr: float) -> void:
+	var ls := lit_share(hr)
+	if glass_mat:
+		glass_mat.set_shader_parameter("lit_share", ls)
+	for k in lod_mats:
+		lod_mats[k].set_shader_parameter("lit_share", ls)
+	if shutter_mat:   # do'konlar 21 gacha deyarli hammasi ochiq, 23 da chorak, tunda faqat 24/7 lar
+		var h := fposmod(hr - 12.0, 24.0)
+		shutter_mat.set_shader_parameter("open_share", 0.18 if h > 11.0 else lerpf(0.9, 0.18, clampf((h - 9.0) / 2.0, 0.0, 1.0)))
+
+
 ## Bir plitka uchun yig'uvchi.
 class Batch:
 	var xf := {}       # mesh kaliti -> Array[Transform3D]

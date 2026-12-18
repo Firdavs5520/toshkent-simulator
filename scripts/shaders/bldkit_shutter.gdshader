@@ -4,12 +4,13 @@ shader_type spatial;
 render_mode cull_back;
 
 uniform float night = 0.0;
+uniform float open_share = 0.18;   // kechasi hali ochiq do'konlar ulushi soatga qarab (bld_kit.set_hour); 0.18 = 24/7
 
 varying float ly;
 
 void vertex() {
 	ly = VERTEX.y;
-	if (night < 0.5 || INSTANCE_CUSTOM.a < 0.18) {
+	if (night < 0.5 || INSTANCE_CUSTOM.a < open_share) {
 		VERTEX = vec3(0.0);
 	}
 }
