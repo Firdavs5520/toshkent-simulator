@@ -144,5 +144,6 @@ func _process(delta: float) -> void:
 	main.cam.rotation = Vector3(pitch, yaw, 0)
 	# plitkalar va LOD kamera atrofida yuklanadi (o'yinchi o'rni ham kamera ostida)
 	main.foot.position = Vector3(p.x, 0.3 + Terrain.h(p.x, p.z), p.z)
+	main.foot.visible = false   # boshqa tizim yoqib qo'ysa ham qahramon kamera ostida ko'rinmasin (defekt ovchisi 12-18)
 	if main.city.has_method("set_focus"):
 		main.city.set_focus(Vector3(p.x, 0, p.z))
