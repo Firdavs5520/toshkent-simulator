@@ -3,6 +3,7 @@
 ## v0.9.136 (2026-12-18)
 - Yangi bosh menyu va piyoda ekrani (telefon uchun moslangan): katta tugmalar, dumaloq xarita, kerak bo'lgandagina chiqadigan harakat tugmasi. Eski ko'rinish sozlamalarda qoladi.
 - Sensorli boshqaruv (Sozlamalar > Sensorli boshqaruv) va geympad bilan yurish/qarash.
+- Xaritada uchish kamerasini ham barmoq bilan boshqarish mumkin: tayoqcha bilan uchish, surib qarash.
 
 ## v0.9.135 (2026-12-18)
 - Hazrati Imom maydonida hayot: sayr qilayotgan odamlar, skameykada otaxonlar, yomg'irda soyabonlar, ko'chada ozgina mashina.
