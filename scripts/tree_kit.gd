@@ -378,6 +378,9 @@ static func leaf_mat(sp: String) -> ShaderMaterial:
 	m.set_shader_parameter("tex", _leaf_tex(sp))
 	m.set_shader_parameter("sway", 0.5 if sp == "archa" else (1.3 if sp == "terak" else 1.0))
 	m.set_shader_parameter("deciduous", 0.0 if sp == "archa" else 1.0)
+	# bahorda gullaydi: o'rik oq-pushti (barg chiqmasdan), akatsiya oq shingil (barg orasida)
+	m.set_shader_parameter("blossom", {"orik": 1.0, "akatsiya": 0.45}.get(sp, 0.0))
+	m.set_shader_parameter("petal", Color(1.0, 0.8, 0.84) if sp == "orik" else Color(0.97, 0.95, 0.85))
 	_leaf_mats[sp] = m
 	return m
 
@@ -422,6 +425,8 @@ uniform sampler2D tex : source_color, filter_linear_mipmap;
 uniform float sway = 1.0;
 uniform float wind = 1.0;
 uniform float deciduous = 1.0;
+uniform float blossom = 0.0;
+uniform vec3 petal : source_color = vec3(1.0, 0.8, 0.84);
 varying float ao;
 varying vec3 tint;
 varying float fr;
@@ -446,13 +451,19 @@ void fragment() {
 	vec4 t = texture(tex, UV);
 	// kuzda bargning bir qismi to'kiladi, qishda deyarli hammasi (archa o'zgarmaydi)
 	float au = _sw(2.0) * deciduous, wi = _sw(3.0) * deciduous;
-	if (lr < 0.18 * au + 0.88 * wi) { discard; }
+	// gullagan daraxt: har daraxt o'z bosqichida (to'la gul .. to'kilayotgan)
+	float bt = _sw(0.0) * blossom * smoothstep(0.1, 0.45, fract(fr * 7.13 + 0.2));
+	if (lr < 0.18 * au + 0.88 * wi + 0.3 * bt) { discard; }
 	vec3 c = t.rgb * tint * (0.72 + 0.43 * ao);
 	float l = dot(c, vec3(0.3, 0.59, 0.11));
 	vec3 fall = mix(vec3(1.45, 1.12, 0.32), vec3(1.5, 0.78, 0.24), fr) * l * 1.3;
 	c = mix(c, fall, au * smoothstep(0.0, 0.6, fract(lr * 7.3) + fr * 0.4) * (0.5 + 0.5 * fract(fr * 13.7)));   // ba'zi daraxt hali yashilroq
 	c = mix(c, vec3(0.45, 0.36, 0.22) * l * 2.2, wi);
 	c = mix(c, c * vec3(1.05, 1.08, 0.9), _sw(0.0) * deciduous);
+	// gul: bargning bir qismi gul shingili (karta ichida mayda dog'lar), oqdan pushtiga daraxtga qarab
+	float pc = step(fract(lr * 11.3), 0.9 * bt) * step(0.35, fract(sin(dot(floor(UV * 18.0), vec2(12.9898, 78.233))) * 43758.55) + 0.25 * bt);
+	vec3 pcol = mix(vec3(0.97, 0.95, 0.93), petal, fract(fr * 3.7)) * (0.78 + 0.22 * ao) * (0.9 + 0.1 * lr);
+	c = mix(c, pcol, pc);
 	// yoz: Toshkent chinor/qayrag'och tojlari to'q, changli yashil (suratlarda och "laym" emas)
 	float sl = dot(c, vec3(0.3, 0.59, 0.11));
 	c = mix(c, mix(vec3(sl), c, 0.82) * vec3(0.8, 0.82, 0.8), _sw(1.0) * deciduous);
@@ -469,7 +480,7 @@ void fragment() {
 	SPECULAR = 0.12;
 	AO = ao;
 	AO_LIGHT_AFFECT = 0.45;
-	BACKLIGHT = mix(vec3(0.2, 0.26, 0.07), vec3(0.45, 0.32, 0.08), au) * (0.4 + 0.6 * ao);
+	BACKLIGHT = mix(mix(vec3(0.2, 0.26, 0.07), vec3(0.45, 0.32, 0.08), au), vec3(0.35, 0.3, 0.3), pc) * (0.4 + 0.6 * ao);
 }
 """
 	_lsh.code = SeasonGLSL.inject(_lsh.code)
