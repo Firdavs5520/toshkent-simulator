@@ -210,6 +210,7 @@ func boot_begin() -> void:
 		data["view_distance"] = minf(float(data["view_distance"]), 450.0)
 		data["traffic"] = minf(float(data["traffic"]), 0.6)
 		print("BOOT: oldingi yuklash tugamagan, xavfsiz grafika yoqildi")
+	_shot_max_apply()
 	var f := FileAccess.open(BOOT_LOCK, FileAccess.WRITE)
 	if f:
 		f.store_string("%d|%s" % [failed_boots, Time.get_datetime_string_from_system()])
@@ -244,13 +245,40 @@ func boot_end() -> void:
 	if FileAccess.file_exists(BOOT_LOCK):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(BOOT_LOCK))
 
+var shot_max := false
+
+## Skrinshot/tur ishga tushishida grafika doim eng yuqori (Firdavs, 2026-12-18): ultra, to'liq
+## o'lcham, eng uzoq ko'rish masofasi; xavfsiz rejimni ham bosib o'tadi. Faylga yozilmaydi.
+## "--lowgfx" bilan o'chiriladi.
+func _shot_max_apply() -> void:
+	if not is_shot_run(OS.get_cmdline_user_args()):
+		return
+	shot_max = true
+	for k in ["quality", "render_scale", "view_distance"]:
+		if not _user_vals.has(k):
+			_user_vals[k] = data[k]
+	data["quality"] = 3
+	data["render_scale"] = 1.0
+	data["view_distance"] = 1000.0
+	print("SHOTS: grafika eng yuqori (ultra)")
+
+## Argumentlarda skrinshot, tur yoki kadr olish bormi ("--maxgfx" majburlaydi).
+static func is_shot_run(args: PackedStringArray) -> bool:
+	if "--lowgfx" in args:
+		return false
+	for a in args:
+		var t := String(a).to_lower()
+		if t == "--maxgfx" or (t.begins_with("--") and ("shot" in t or "tour" in t or "frames" in t)):
+			return true
+	return false
+
 ## Xavfsiz rejimda faylga o'yinchining asl qiymatlari yoziladi: past grafika faqat shu safar uchun.
 var _user_vals := {}
 
 func save_cfg() -> void:
 	var cf := ConfigFile.new()
 	for k in data.keys():
-		cf.set_value("s", k, _user_vals[k] if safe_mode and _user_vals.has(k) else data[k])
+		cf.set_value("s", k, _user_vals[k] if (safe_mode or shot_max) and _user_vals.has(k) else data[k])
 	cf.save(PATH)
 
 func set_value(k: String, v) -> void:
