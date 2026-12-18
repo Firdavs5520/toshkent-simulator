@@ -366,8 +366,9 @@ def build_roads(h):
         if sig_tree is not None and len(lst) >= 3:
             near = sig_tree.query(Point(p).buffer(width + 18.0))
             signal = len(near) > 0
-        # OSM da belgilanmagan bo'lsa ham: ikki katta ko'cha kesishsa svetofor
-        if not signal and len(lst) >= 3 and len(maxrank) >= 2 and maxrank[1] >= 4 and not any(edges[i]["ring"] for i in lst):
+        # OSM da belgilanmagan bo'lsa ham: ikki katta ko'cha kesishsa svetofor. Shayxontohurda OSM svetoforlari
+        # to'liq (296 ta), u yerda faqat haqiqiylari: qoida 179 ta soxta chorraha qo'shardi (har 60 m da).
+        if not signal and not in_shx(p) and len(lst) >= 3 and len(maxrank) >= 2 and maxrank[1] >= 4 and not any(edges[i]["ring"] for i in lst):
             signal = True
         nodes[ref] = {"p": p, "edges": lst, "signal": signal, "ring": any(edges[i]["ring"] for i in lst)}
     # svetoforlar bir-biriga juda yaqin bo'lsa (ikki qatnov qismli ko'chalar) bitta guruhga
