@@ -8244,7 +8244,8 @@ uniform float night = 0.0;   // city.set_night: the unshaded pale curtain must n
 void fragment() {
 	float h = UV.y;   // 0 tepada, 1 pastda
 	ALBEDO = mix(col.rgb, vec3(0.025, 0.03, 0.05), night);
-	ALPHA = clamp(pow(h, 1.6) * 0.96, 0.0, 1.0);
+	// yaqinda shaffof: chegaraga 5 m kelgan kamera oq devorni emas, narigi yerni ko'radi (xato ovchisi d06)
+	ALPHA = clamp(pow(h, 1.6) * 0.96, 0.0, 1.0) * smoothstep(6.0, 45.0, length(VERTEX));
 }
 """
 	haze.shader = sh
