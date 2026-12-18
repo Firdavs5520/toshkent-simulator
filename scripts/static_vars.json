@@ -119,6 +119,10 @@
  "res://scripts/player_car.gd": [
   "_ao"
  ],
+ "res://scripts/rivier_mall.gd": [
+  "I",
+  "_rng"
+ ],
  "res://scripts/season_glsl.gd": [
   "_over"
  ],

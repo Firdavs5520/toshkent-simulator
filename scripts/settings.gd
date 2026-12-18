@@ -17,7 +17,8 @@ const ACTIONS := [
 
 var data := {
 	"quality": 2,          # 0 past, 1 o'rta, 2 yuqori, 3 ultra
-	"gl_fallback": false,  # Vulkan yuklanmay yopilgan kompyuter: o'yin OpenGL bilan qayta ishga tushadi
+	"gl_fallback": false,
+	"fov": 60.0,           # piyoda/uchish kamerasi vertikal FOV (68-70 da chekkadagi ustunlar qiyshiq ko'rinardi)  # Vulkan yuklanmay yopilgan kompyuter: o'yin OpenGL bilan qayta ishga tushadi
 	"fps_limit": 0,        # 0 = cheksiz
 	"vsync": true,
 	"fullscreen": true,

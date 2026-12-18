@@ -355,6 +355,25 @@ def _streak(m, x, w, y0, ln, z):
     m.poly([(x + w * 0.3, y0 - ln, z), (x + w * 0.7, y0 - ln, z), (x + w, y0, z), (x, y0, z)], "plaster", (0.84, 0.82, 0.78, 1))
 
 
+def _spall(m, cx, cy, rx, ry, z, seed):
+    """Patch of fallen plaster on a +z face: ragged outline (no two radii alike), muted grey-brown clay inside,
+    a thin dark rim where the broken plaster edge casts its shadow."""
+    import math, random
+    r = random.Random(seed)
+    n = 16
+    ks = [0.55 + 0.75 * r.random() for _ in range(n)]
+    ks = [(ks[i - 1] + 3 * ks[i] + ks[(i + 1) % n]) / 5 for i in range(n)]      # soften a little: chunks, not spikes
+    ring = [(math.cos(2 * math.pi * i / n), math.sin(2 * math.pi * i / n)) for i in range(n)]
+    out = [(cx + rx * ks[i] * c, cy + ry * ks[i] * s_) for i, (c, s_) in enumerate(ring)]
+    rw = [0.02 + 0.16 * max(0.0, s_) for c, s_ in ring]      # shadow of the broken edge only under its top lip
+    inn = [(cx + rx * (ks[i] - rw[i]) * c, cy + ry * (ks[i] - rw[i]) * s_) for i, (c, s_) in enumerate(ring)]
+    for i in range(n):          # rim: quads between outline and inner outline, CCW from +z
+        j = (i + 1) % n
+        m.poly([(inn[i][0], inn[i][1], z), (out[i][0], out[i][1], z), (out[j][0], out[j][1], z), (inn[j][0], inn[j][1], z)],
+               "plaster", (0.46, 0.42, 0.36, 0))
+    m.poly([(x, y, z + 0.001) for x, y in inn], "plaster", (0.6, 0.55, 0.47, 0))
+
+
 def m_wall(variant):
     """Street wall segment of an old-city hovli: cement plinth, plastered body in the instance colour, a coping
     (cement / brick course / tin), splash band and rain streaks on the street face (+z), the yellow street gas
@@ -390,10 +409,9 @@ def m_wall(variant):
         if sg > 0:
             _streak(m, -0.9 + 0.3 * variant, 0.22, yc, 0.7, z)
             _streak(m, 0.6 - 0.2 * variant, 0.16, yc, 0.45, z)
-    if variant == 1:      # plaster fallen off: the paxsa (rammed clay) under it
-        m.poly([(0.42, 0.98, WT + 0.003), (0.7, 0.86, WT + 0.003), (1.02, 0.95, WT + 0.003), (1.18, 1.22, WT + 0.003), (1.08, 1.5, WT + 0.003),
-                (0.8, 1.62, WT + 0.003), (0.5, 1.5, WT + 0.003), (0.32, 1.22, WT + 0.003)],
-               "plaster", (0.62, 0.5, 0.38, 0))
+    if variant == 1:      # plaster fallen off: the paxsa (rammed clay) under it, ragged edge, dark broken rim
+        _spall(m, 0.75, 1.22, 0.42, 0.33, WT + 0.003, 7)
+        _spall(m, -0.95, 0.9, 0.17, 0.12, WT + 0.003, 3)
     if variant == 2:      # small vent hole
         m.box(-0.12, 1.75, WT - 0.001, 0.12, 1.9, WT + 0.002, "rubber", (0.15, 0.14, 0.13, 0), skip=("back",))
     if variant != 3:
