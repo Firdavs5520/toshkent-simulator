@@ -696,16 +696,12 @@ void fragment() {
 	far_mat.vertex_color_use_as_albedo = true
 	far_mat.roughness = 0.95
 	far_mat.albedo_texture = _far_tex()
-	far_mat.emission_enabled = true
-	far_mat.emission_texture = far_mat.albedo_texture
-	far_mat.emission = Color(1.0, 0.85, 0.55)
-	far_mat.emission_energy_multiplier = 0.0
 	# yaqinda batafsil bino bor: kit uylari OSM balandligidan past bo'lsa siluet qutisining derazali tomi
 	# ustidan chiqib qolardi -> quti faqat yaqin bo'laklar tugaydigan masofadan boshlab ko'rinadi (piksel bo'yicha)
 	far_mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
 	far_mat.distance_fade_min_distance = FAR_NEAR - 60.0
 	far_mat.distance_fade_max_distance = FAR_NEAR
-	window_mats.append(far_mat)
+	# no night glow: emission from the whole pale texture lit far silhouette boxes as cream slabs on the night horizon
 	far_road_mat = StandardMaterial3D.new()
 	far_road_mat.vertex_color_use_as_albedo = true
 	far_road_mat.roughness = 0.9
@@ -8199,6 +8195,7 @@ func _tile_signs(node: Node3D, k: String, td: Dictionary) -> void:
 		root.free()
 
 
+var haze_mat: ShaderMaterial   # district edge curtain (set_night darkens it)
 ## Hudud chegarasi: 40 m tashqarida ko'rinmas devor (mashina/piyoda chiqib ketmaydi) va 80 m baland tuman pardasi
 ## (pastda quyuq, tepaga qarab shaffof): ufqda bo'shliq emas, uzoqdagi shahar tumanda ko'ringandek.
 func _district_edge(r: Rect2) -> void:
@@ -8210,13 +8207,15 @@ func _district_edge(r: Rect2) -> void:
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 uniform vec4 col : source_color = vec4(0.78, 0.82, 0.86, 1.0);
+uniform float night = 0.0;   // city.set_night: the unshaded pale curtain must not glow over the dark city
 void fragment() {
 	float h = UV.y;   // 0 tepada, 1 pastda
-	ALBEDO = col.rgb;
+	ALBEDO = mix(col.rgb, vec3(0.025, 0.03, 0.05), night);
 	ALPHA = clamp(pow(h, 1.6) * 0.96, 0.0, 1.0);
 }
 """
 	haze.shader = sh
+	haze_mat = haze
 	for i in 4:
 		var a: Vector2 = c[i]
 		var b: Vector2 = c[(i + 1) % 4]
