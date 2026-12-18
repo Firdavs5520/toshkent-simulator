@@ -1,5 +1,5 @@
 """Hand-painted shop signs for the building kit (our own art, drawn with PIL; fonts are the game's OFL fonts).
-Output assets/bldkit/signs.png: 8 rows of 1024x128, one sign each (board ratio 8:1). The kit's shop modules
+Output assets/bldkit/signs.png: 24 rows of 1024x128, one sign each (board ratio 8:1). The kit's shop modules
 pick a row per instance in scripts/shaders/bldkit_sign.gdshader. Text is drawn left-to-right in image space,
 which the shop board maps to the viewer's left-to-right (checked in-game: never mirrored).
 
@@ -10,19 +10,35 @@ import math
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-W, RH, ROWS = 1024, 128, 8
+W, RH, ROWS = 1024, 128, 24
 FONTS = "assets/fonts/"
 
 # (text, small line, background, paint, border, font)
-SIGNS = [
-    ("OZIQ-OVQAT", "har kuni 7:00 - 23:00", (196, 40, 32), (250, 240, 214), (250, 206, 70), "Oswald-600.ttf"),
+SIGNS = [   # invented shop names (no real brands): name, what they sell
+    ("BARAKA", "oziq-ovqat  ·  har kuni 7:00 - 23:00", (196, 40, 32), (250, 240, 214), (250, 206, 70), "Oswald-600.ttf"),
     ("NON", "issiq tandir non", (236, 188, 74), (110, 46, 20), (110, 46, 20), "Unbounded.ttf"),
-    ("SOMSA", "tandir somsa  ·  choy", (28, 92, 150), (250, 246, 232), (246, 196, 60), "Barlow-700.ttf"),
-    ("DORIXONA", "24 soat", (238, 242, 236), (22, 128, 70), (22, 128, 70), "Barlow-700.ttf"),
-    ("MEVA-SABZAVOT", "yangi hosil", (36, 120, 58), (255, 236, 120), (250, 250, 240), "BarlowCondensed-700.ttf"),
-    ("SARTAROSHXONA", "erkaklar  ·  bolalar", (30, 30, 36), (236, 236, 230), (190, 40, 40), "Oswald-600.ttf"),
-    ("GO'SHT", "mol  ·  qo'y  ·  tovuq", (150, 30, 34), (248, 236, 220), (248, 236, 220), "Unbounded.ttf"),
-    ("XO'JALIK MOLLARI", "hammasi bor", (64, 70, 140), (250, 220, 90), (250, 250, 246), "BarlowCondensed-700.ttf"),
+    ("SOMSAXONA", "tandir somsa  ·  choy", (28, 92, 150), (250, 246, 232), (246, 196, 60), "Barlow-700.ttf"),
+    ("SHIFO", "dorixona  ·  24 soat", (238, 242, 236), (22, 128, 70), (22, 128, 70), "Barlow-700.ttf"),
+    ("BOG'BON", "meva-sabzavot  ·  yangi hosil", (36, 120, 58), (255, 236, 120), (250, 250, 240), "BarlowCondensed-700.ttf"),
+    ("USTA RUSTAM", "sartaroshxona  ·  erkaklar, bolalar", (30, 30, 36), (236, 236, 230), (190, 40, 40), "Oswald-600.ttf"),
+    ("QASSOB", "go'sht  ·  mol  ·  qo'y  ·  tovuq", (150, 30, 34), (248, 236, 220), (248, 236, 220), "Unbounded.ttf"),
+    ("UY-RO'ZG'OR", "xo'jalik mollari  ·  hammasi bor", (64, 70, 140), (250, 220, 90), (250, 250, 246), "BarlowCondensed-700.ttf"),
+    ("MOBIL USTA", "telefon tuzatish  ·  aksessuarlar", (20, 40, 70), (90, 220, 230), (90, 220, 230), "BarlowCondensed-700.ttf"),
+    ("LAZZAT", "kafe  ·  milliy taomlar", (120, 40, 24), (250, 210, 120), (250, 210, 120), "Unbounded.ttf"),
+    ("GULCHEHRA", "go'zallik saloni", (236, 196, 210), (140, 30, 80), (140, 30, 80), "Oswald-600.ttf"),
+    ("KUMUSH", "zargarlik  ·  tuzatish", (40, 40, 46), (230, 200, 120), (230, 200, 120), "Unbounded.ttf"),
+    ("TEZ FOTO", "hujjatga rasm  ·  nusxa  ·  print", (250, 214, 40), (30, 30, 30), (30, 30, 30), "Barlow-700.ttf"),
+    ("BOLAJON", "o'yinchoqlar  ·  bolalar kiyimi", (60, 150, 210), (255, 240, 90), (240, 80, 80), "Unbounded.ttf"),
+    ("ATLAS", "mato  ·  ikat  ·  adras", (110, 30, 110), (250, 220, 90), (60, 180, 200), "Oswald-600.ttf"),
+    ("OYDIN MARKET", "24/7  ·  oziq-ovqat", (14, 110, 120), (250, 250, 240), (250, 200, 60), "BarlowCondensed-700.ttf"),
+    ("KABOBXONA", "shashlik  ·  lag'mon  ·  osh", (60, 34, 20), (250, 160, 60), (250, 160, 60), "Oswald-600.ttf"),
+    ("QANDOLAT", "tort  ·  pishiriq  ·  shirinliklar", (250, 236, 220), (170, 60, 90), (170, 60, 90), "Unbounded.ttf"),
+    ("KITOBLAR", "darsliklar  ·  kanselyariya", (30, 80, 50), (240, 236, 220), (220, 180, 80), "Barlow-700.ttf"),
+    ("ELEKTRO UY", "maishiy texnika  ·  kafolat bilan", (24, 60, 150), (250, 250, 250), (250, 120, 30), "BarlowCondensed-700.ttf"),
+    ("POYABZAL", "oyoq kiyim  ·  tuzatish", (90, 60, 40), (240, 226, 200), (240, 226, 200), "Oswald-600.ttf"),
+    ("GULLAR", "guldasta  ·  to'yga bezak", (250, 250, 246), (200, 40, 90), (60, 150, 60), "Unbounded.ttf"),
+    ("DILSHOD AKA", "mini market  ·  non, sut, tuxum", (200, 90, 30), (255, 246, 220), (255, 246, 220), "Oswald-600.ttf"),
+    ("KOMPYUTER", "internet  ·  print  ·  o'yinlar", (36, 36, 48), (120, 230, 120), (120, 230, 120), "Barlow-700.ttf"),
 ]
 
 

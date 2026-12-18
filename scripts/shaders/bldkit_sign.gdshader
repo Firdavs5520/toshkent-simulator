@@ -1,11 +1,11 @@
 shader_type spatial;
-// Do'kon peshtaxtasi yozuvi: assets/bldkit/signs.png dagi 8 qatordan biri, har nusxa uchun
+// Do'kon peshtaxtasi yozuvi: assets/bldkit/signs.png dagi 24 qatordan biri, har nusxa uchun
 // INSTANCE_CUSTOM.a (tasodif) bo'yicha tanlanadi. UV.x chapdan o'ngga (yozuv hech qachon teskari emas).
 render_mode cull_back;
 
 uniform sampler2D sign_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float night = 0.0;
-uniform float rows = 8.0;
+uniform float rows = 24.0;
 
 varying float row;
 
