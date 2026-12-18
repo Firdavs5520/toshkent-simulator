@@ -301,7 +301,7 @@ func _place_kit(key: String, glb: String, o: Array) -> void:
 		var x1 := float(p[3]) * s; var y1 := float(p[4]) * s; var z1 := float(p[5]) * s
 		var lc := Vector3((x0 + x1) * 0.5, 0, (z0 + z1) * 0.5)
 		var w := c + Vector2(X.x, X.z) * lc.x + Vector2(Z.x, Z.z) * lc.z
-		_col_box(w, ang, x1 - x0, z1 - z0, y0, y1)
+		_col_box(w, ang, x1 - x0, z1 - z0, gy + y0, gy + y1)   # relyef: model gy ga ko'tarilgan, kolliziya ham (avval yer ostida qolardi)
 	if not lamp_pts.is_empty() and "_lamp_pts" in city:
 		city._lamp_pts.append_array(lamp_pts)
 		if city.has_method("_lamp_glow"):
