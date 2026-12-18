@@ -7711,8 +7711,15 @@ func _build_plazas() -> void:
 	lens.albedo_color = Color(1.0, 0.95, 0.82)
 	lens.emission_enabled = true
 	lens.emission = Color(1.0, 0.9, 0.7)
-	lens.emission_energy_multiplier = 0.6
+	lens.emission_energy_multiplier = 0.0
+	window_mats.append(lens)   # kunduz o'chiq, tunda set_night yoqadi
 	_mm(root, lamp_xf, lamp[1], lens)
+	# tunda haqiqiy yorug'lik: ko'cha chiroqlari ro'yxatiga (eng yaqinlariga SpotLight) va uzoqdan yerdagi iliq dog'
+	var lpts: Array[Vector3] = []
+	for t: Transform3D in lamp_xf:
+		lpts.append(Vector3(t.origin.x, Terrain.at(Vector2(t.origin.x, t.origin.z)), t.origin.z))
+	_lamp_pts.append_array(lpts)
+	_lamp_glow(root, lpts)
 	for kind in flowers:
 		var tf: Array = StreetKit.tuft(kind)
 		_mm(root, flowers[kind], tf[0], tf[1])
@@ -7785,9 +7792,10 @@ func _plaza_tex() -> ImageTexture:
 	var cell := 32
 	for by in sz / cell:
 		for bx in sz / cell:
-			var base := Color(0.9, 0.85, 0.76).darkened(r.randf_range(0.0, 0.08))
+			# och kulrang granit (haqiqiy Hast Imom maydoni kabi), har 4-qatorda biroz to'qroq kulrang chiziq
+			var base := Color(0.84, 0.83, 0.8).darkened(r.randf_range(0.0, 0.07))
 			if by % 4 == 0 and bx % 2 == 0:
-				base = Color(0.78, 0.55, 0.42).darkened(r.randf_range(0.0, 0.06))
+				base = Color(0.66, 0.65, 0.63).darkened(r.randf_range(0.0, 0.05))
 			for yy in cell:
 				for xx in cell:
 					var c := base
