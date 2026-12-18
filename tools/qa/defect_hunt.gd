@@ -606,6 +606,8 @@ func _shoot_defects(per_cat: int) -> void:
 			await _wait_ms(300)
 			for f in 3:
 				await get_tree().process_frame
+			_hide_hero()
+			_near_cam(cam.global_position)
 			var fn := "d%02d_%s_%s.png" % [k, d["cat"], v[0]]
 			await main._shot(OUT + "/" + fn)
 			d["shots"].append(fn)
@@ -622,7 +624,10 @@ func _clear(from: Vector3, to: Vector3) -> Vector3:
 
 func _tour() -> void:
 	var cam: Camera3D = main.cam
+	var only := _arg("--dhtour", "")
 	for pl in PLACES:
+		if only != "" and not (String(pl[0]) in only.split(",")):
+			continue
 		var q := Vector2(float(pl[1]), float(pl[2]))
 		var r: Dictionary = g.nearest_road(q, 300.0, 1)
 		if r.is_empty():
@@ -653,8 +658,43 @@ func _tour() -> void:
 			await _wait_ms(300)
 			for f in 3:
 				await get_tree().process_frame
+			_hide_hero()
+			_near_cam(cp)
 			await main._shot("%s/tur_%s_%s.png" % [OUT, pl[0], v[0]])
 		print("[dh] tour ", pl[0])
+
+
+## O'yinchi modeli kameraga yopishib kadrga tushmasin (bu xarita nuqsoni emas: 12-18 dagi "ko'k lenta" shu edi).
+## Faqat visible=false yetmadi (nimadir uni qayta ko'rsatadi): meshlarini 20-qatlamga o'tkazib, kameradan olib tashlaymiz.
+func _hide_hero() -> void:
+	if main.get("foot") == null:
+		return
+	main.foot.visible = false
+	var st: Array = [main.foot]
+	while not st.is_empty():
+		var n: Node = st.pop_back()
+		st.append_array(n.get_children())
+		if n is VisualInstance3D:
+			(n as VisualInstance3D).layers = 1 << 19
+	main.cam.cull_mask &= ~(1 << 19)
+
+
+## Kameraga 3 m dan yaqin ko'rinadigan narsalarni logga yozadi: kadr chetidagi "begona" narsani aniqlash uchun.
+func _near_cam(cp: Vector3) -> void:
+	var st: Array = [get_tree().root]
+	while not st.is_empty():
+		var n: Node = st.pop_back()
+		st.append_array(n.get_children())
+		if (n is MultiMeshInstance3D or n is GPUParticles3D or n is CPUParticles3D) and (n as Node3D).is_visible_in_tree():
+			var dd: float = (n as Node3D).global_position.distance_to(cp)
+			if dd < 40.0:
+				print("[dh] near_cam_fx ", n.get_path(), " d=%.1f" % dd, " script=", n.get_script().resource_path if n.get_script() else (n.get_parent().get_script().resource_path if n.get_parent() and n.get_parent().get_script() else ""))
+			continue
+		if n is GeometryInstance3D and (n as GeometryInstance3D).is_visible_in_tree():
+			var gi := n as GeometryInstance3D
+			var bb: AABB = gi.global_transform * gi.get_aabb()
+			if bb.size.length() < 200.0 and bb.grow(3.0).has_point(cp):
+				print("[dh] near_cam ", gi.get_path(), " ", bb)
 
 
 func _save() -> void:
