@@ -7,6 +7,7 @@ extends RefCounted
 ## Fon oqimida ishlaydi: add_building() faqat ma'lumot yig'adi, emit() tugunlarni yaratadi (sahnaga qo'shmaydi).
 
 const SeasonGLSL = preload("res://scripts/season_glsl.gd")
+const Icicles = preload("res://scripts/icicles.gd")
 const NEAR := 230.0           # modullar shu masofagacha ko'rinadi, undan nari prizma
 const SMALL := 110.0          # konditsioner, antenna, quvur
 const LO_D := 90.0            # shu masofadan nari modullarning yengil (_lo) varianti
@@ -79,6 +80,10 @@ func load_kits() -> void:
 				lm.set_shader_parameter("H" + row[0], float(row[2]))
 		lod_mats[kit] = lm
 		_load_meshes(kit, ps)
+	# qishki sumalak muzlar (xarita oqimi, scripts/icicles.gd): uy tomi chetiga, qor bo'lmasa uzunligi 0
+	var im := Icicles.mesh().duplicate() as ArrayMesh
+	im.surface_set_material(0, Icicles.material())
+	meshes["ice"] = im
 	ok = not meshes.is_empty()
 
 
@@ -212,6 +217,8 @@ func put_gate(batch: Batch, a: Vector2, b: Vector2, ht: float, col: Color, gate_
 ## Eski shahar hovli uylari (tools/bldkit/houses.py): model qaysi o'lchamga qurilgan (uzun tomon, chuqurlik).
 ## +z = ko'cha tomoni, -z = hovli (ayvon). Uzoqda "_lo" varianti (HOUSE_NEAR dan nari).
 const HOUSE_DIMS := {"h0": Vector2(10.0, 8.0), "h1": Vector2(11.0, 8.0), "h2": Vector2(10.0, 8.0), "h3": Vector2(11.0, 8.0), "h4": Vector2(10.0, 8.0), "h5": Vector2(11.0, 8.0), "h6": Vector2(10.0, 8.0), "h7": Vector2(10.0, 8.0), "h8": Vector2(11.0, 8.0), "h9": Vector2(11.0, 8.0), "h10": Vector2(5.0, 3.6), "h11": Vector2(5.0, 3.6)}
+## Uy turi -> tom chetining balandligi (houses.py YE): qishki muzlar shu chetga osiladi. Tekis tom, qurilish, ombor: yo'q.
+const ICE_YE := {"h0": 3.45, "h1": 3.3, "h3": 6.3, "h4": 3.45, "h5": 3.3, "h6": 3.45, "h7": 3.45, "h9": 6.3}
 const HOUSE_NEAR := 140.0
 const HOUSE_LO := 260.0       # undan nari eng yengil "_far" quti (~40 uchburchak)
 ## Eski shahar devor bo'yoqlari: ohak oq, krem, och havorang, och yashil, och oxra.
@@ -307,6 +314,15 @@ func put_house(batch: Batch, obb: Array, street: Vector2, two: bool, seed_v: int
 			var off := x3 * (L * ((i + 0.5) / nl - 0.5)) + z3 * (W * ((j + 0.5) / nw - 0.5))
 			var t := Transform3D(Basis(x3 * sx, Vector3.UP * sy, z3 * sz), Vector3(o2.x, 0, o2.y) + off)
 			batch.put("mh/" + nm, t, ic)
+			if ICE_YE.has(nm):   # tom chetlari (ko'cha va hovli tomon) bo'ylab har metrga bir to'p muz
+				var ye: float = (float(ICE_YE[nm]) - 0.12) * sy
+				var lx := d.x * sx
+				var n := maxi(1, roundi(lx))
+				for side in [-1.0, 1.0]:
+					for k in n:
+						var u := -lx * 0.5 + (float(k) + 0.5) * lx / n
+						var po: Vector3 = t.origin + x3 * u + z3 * (side * d.y * sz * 0.5) + Vector3.UP * ye
+						batch.put("ice", Transform3D(Basis(x3 * (lx / n), Vector3.UP, z3), po), Color.WHITE)
 			var tf := t
 			if two:
 				tf.basis.y *= 1.83
@@ -727,6 +743,8 @@ func emit(batch: Batch, node: Node3D, far_end: float) -> void:
 		var is_lo := key.ends_with("_lo")
 		var full_lo := batch.lo.has(key)    # yengil varianti bor to'liq modul: faqat LO_D gacha
 		mmi.visibility_range_end = SMALL if small else (LO_D if full_lo else NEAR)
+		if key == "ice":
+			mmi.visibility_range_end = 120.0
 		if key.contains("/mos"):
 			mmi.visibility_range_end = far_end * 0.6
 		if key.begins_with("mh/"):

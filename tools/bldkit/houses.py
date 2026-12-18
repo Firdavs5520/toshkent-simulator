@@ -24,6 +24,8 @@ GAS = (0.93, 0.74, 0.1, 0)            # yellow gas pipe (every old-city street h
 GRIME = (0.74, 0.71, 0.66, 1)         # instance paint darkened: splash band, rain streaks
 LINTEL = (0.93, 0.92, 0.9, 1)         # plaster lintel / sill band, a shade off the wall paint
 GALV = (0.64, 0.65, 0.64, 0)          # galvanised gutters
+ROOF_AUTO = (1.0, 1.0, 1.0, 0.5)     # roof sheet: colour picked per house in bldkit_atlas (a 0.46..0.54 = roof palette +offset)
+RIDGE = (0.6, 0.61, 0.6, 0)
 GAS_Y = 2.92                          # pipe height: above the street windows, below the eaves
 ABANDON = False                       # building an empty, boarded-up house (h7)
 RICH = False                          # building the rich two-storey hovli (h9)
@@ -191,10 +193,42 @@ def hip_roof(m, x0, x1, z0, z1, ye, hr, col, ridge_x=True, gable=False):
     R0, R1 = (a, yr, cz), (b, yr, cz)
     m.poly([(x0, ye, z1), (x1, ye, z1), R1, R0], "corrugated", col)                 # street slope
     m.poly([(x1, ye, z0), (x0, ye, z0), R0, R1], "corrugated", col)                 # yard slope
-    if gable:
+    if not gable:
+        m.poly([(x1, ye, z1), (x1, ye, z0), R1], "corrugated", col)
+        m.poly([(x0, ye, z0), (x0, ye, z1), R0], "corrugated", col)
+    if kit.SIMPLE:
         return
-    m.poly([(x1, ye, z1), (x1, ye, z0), R1], "corrugated", col)
-    m.poly([(x0, ye, z0), (x0, ye, z1), R0], "corrugated", col)
+    # galvanised ridge cap along the ridge and down the hips
+    if b - a > 0.05:
+        ridge_strip(m, R0, R1)
+    if not gable:
+        for (P, Q) in [((x0, ye, z0), R0), ((x0, ye, z1), R0), ((x1, ye, z0), R1), ((x1, ye, z1), R1)]:
+            ridge_strip(m, P, Q)
+    if col[3] == 0.5:
+        # one or two replaced sheets in another colour (palette offset), eave to ridge, a hair above the slope
+        for (zs, xc, off) in [(z1, a + (b - a) * 0.3, 0.02), (z0, a + (b - a) * 0.72, -0.02)]:
+            w = 0.95
+            if b - a < w + 0.4:
+                continue
+            ny, nz = (zs - cz), hr            # slope normal ~ (0, ny, nz) up to scale
+            ln = math.hypot(ny, nz)
+            dy, dz = abs(ny) / ln * 0.012, (nz / ln * 0.012) * (1 if zs > cz else -1)
+            pts = [(xc - w / 2, ye + dy, zs + dz), (xc + w / 2, ye + dy, zs + dz), (xc + w / 2, yr + dy, cz + dz), (xc - w / 2, yr + dy, cz + dz)]
+            m.poly(pts if zs > cz else pts[::-1], "corrugated", (1.0, 1.0, 1.0, 0.5 + off))
+
+
+def ridge_strip(m, P, Q, w=0.16, h=0.05):
+    """Bent tin cap over a ridge / hip line P->Q: two narrow sloped faces meeting above the line."""
+    ux, uy, uz = Q[0] - P[0], Q[1] - P[1], Q[2] - P[2]
+    sx, sz = -uz, ux                       # horizontal side vector (u x up)
+    ln = math.hypot(sx, sz) or 1.0
+    sx, sz = sx / ln * w, sz / ln * w
+    lift = lambda p, k, dy: (p[0] + sx * k, p[1] + dy, p[2] + sz * k)
+    for k in (1, -1):
+        quad = [lift(P, k, -0.02), lift(Q, k, -0.02), lift(Q, 0, h), lift(P, 0, h)]
+        ax = [quad[1][i] - quad[0][i] for i in range(3)]; bx = [quad[2][i] - quad[0][i] for i in range(3)]
+        ny = ax[2] * bx[0] - ax[0] * bx[2]
+        m.poly(quad if ny > 0 else quad[::-1], "aluminium", RIDGE)
 
 
 def eaves(m, x0, x1, z0, z1, ye, col=(0.85, 0.83, 0.8, 0)):
@@ -436,7 +470,7 @@ def street_life(m, fn, Lb, PL, seed, riser):
 
 # ------------------------------------------------------------------ houses
 
-def house_hip(name, L=10.0, W=8.0, roof_col=(0.55, 0.6, 0.58, 0)):
+def house_hip(name, L=10.0, W=8.0, roof_col=ROOF_AUTO):
     """h0: the classic one: one storey, hip tin roof, full-length ayvon on four columns. With ABANDON set: an
     empty house (h7): boarded windows, no gas meter, nothing on the ayvon or the roof, bigger plaster damage."""
     m = Mod(name)
@@ -501,7 +535,7 @@ def house_rich(name):
     global RICH
     RICH = True
     try:
-        return house_two(name, roof_col=(0.2, 0.42, 0.32, 0))        # green painted tin
+        return house_two(name)
     finally:
         RICH = False
 
@@ -559,7 +593,7 @@ def house_site(name, L=11.0, W=8.0):
     return m
 
 
-def house_gable(name, L=11.0, W=8.0, roof_col=(0.66, 0.66, 0.64, 0)):
+def house_gable(name, L=11.0, W=8.0, roof_col=ROOF_AUTO):
     """h1: gable asbestos (shifer) roof along x, an L-shaped body: closed room on the west half reaching the yard,
     ayvon on three columns on the east half."""
     m = Mod(name)
@@ -688,7 +722,7 @@ def house_flat(name, L=10.0, W=8.0):
     return m
 
 
-def house_two(name, L=11.0, W=8.0, roof_col=(0.5, 0.36, 0.3, 0)):
+def house_two(name, L=11.0, W=8.0, roof_col=ROOF_AUTO):
     """h3: two-storey brick-and-plaster house: ground floor plastered, upper floor brick, a wooden balcony over
     the ayvon on the yard side, hip roof."""
     m = Mod(name)
@@ -874,9 +908,9 @@ HOUSES = [
     ("h1", flags(lambda n: house_gable(n), paxsa=True)),
     ("h2", lambda n: house_flat(n)),
     ("h3", lambda n: house_two(n)),
-    ("h4", flags(lambda n: house_hip(n, roof_col=(0.6, 0.6, 0.6, 0)), paxsa=True)),
-    ("h5", flags(lambda n: house_gable(n, roof_col=(0.36, 0.5, 0.4, 0)), ganch=True)),      # green-painted tin
-    ("h6", flags(lambda n: house_hip(n, roof_col=(0.56, 0.3, 0.24, 0)), paxsa=True)),       # red-brown tin
+    ("h4", flags(lambda n: house_hip(n), paxsa=True)),
+    ("h5", flags(lambda n: house_gable(n), ganch=True)),
+    ("h6", flags(lambda n: house_hip(n), paxsa=True)),
     ("h7", house_abandoned),                                               # empty, boarded up
     ("h8", house_site),                                                    # under construction
     ("h9", flags(house_rich, ganch=True)),                                                  # rich two-storey hovli
@@ -914,9 +948,9 @@ def house_far(name, kind, L, W, ye, hr, roof_col):
     return m
 
 
-FAR = {"h0": ("hip", 10.0, 8.0, 3.45, 1.55, (0.55, 0.6, 0.58, 0)), "h1": ("gable", 11.0, 8.0, 3.3, 1.7, (0.66, 0.66, 0.64, 0)),
-       "h2": ("flat", 10.0, 8.0, 3.5, 0.0, None), "h3": ("hip", 11.0, 8.0, 6.3, 1.6, (0.5, 0.36, 0.3, 0)),
-       "h4": ("hip", 10.0, 8.0, 3.45, 1.55, (0.6, 0.6, 0.6, 0))}
+FAR = {"h0": ("hip", 10.0, 8.0, 3.45, 1.55, ROOF_AUTO), "h1": ("gable", 11.0, 8.0, 3.3, 1.7, ROOF_AUTO),
+       "h2": ("flat", 10.0, 8.0, 3.5, 0.0, None), "h3": ("hip", 11.0, 8.0, 6.3, 1.6, ROOF_AUTO),
+       "h4": ("hip", 10.0, 8.0, 3.45, 1.55, ROOF_AUTO)}
 
 
 def _proj(pts):

@@ -15,8 +15,29 @@ global uniform sampler2D terrain_h : filter_linear, repeat_disable;
 global uniform vec4 terrain_rect;
 varying float ins_rand;
 
+// Mahalla tomlari (vertex COLOR.a 0.44..0.56): tunuka/shifer rangi har uyda boshqa; asosan kulrang-kumush (real Toshkent
+// osmon suratlari), ba'zan oqargan qizil, zang, yashil, ko'k. (a - 0.5) * 50 = almashtirilgan list uchun palitra siljishi.
+vec3 roof_pal(float k) {
+	if (k < 0.2) return vec3(0.64, 0.66, 0.66);    // rux tunuka
+	if (k < 0.36) return vec3(0.57, 0.57, 0.54);   // shifer
+	if (k < 0.5) return vec3(0.48, 0.49, 0.48);    // eskirgan kulrang
+	if (k < 0.6) return vec3(0.74, 0.75, 0.74);    // yangi rux
+	if (k < 0.71) return vec3(0.5, 0.33, 0.27);    // oqargan qizil-jigarrang
+	if (k < 0.8) return vec3(0.47, 0.36, 0.29);    // zang
+	if (k < 0.88) return vec3(0.38, 0.47, 0.4);    // oqargan yashil
+	if (k < 0.95) return vec3(0.4, 0.47, 0.55);    // oqargan ko'k
+	return vec3(0.35, 0.35, 0.35);                 // qoramtir
+}
+
 void vertex() {
 	tint = mix(vec3(1.0), INSTANCE_CUSTOM.rgb, COLOR.a);
+	if (COLOR.a > 0.43 && COLOR.a < 0.57) {
+		float off = round((COLOR.a - 0.5) * 50.0);
+		// almashtirilgan list: ko'p uyda yo'q (asosiy rang), bo'lsa ko'pincha yaqin tus (kulrangning boshqasi)
+		float pk = fract(INSTANCE_CUSTOM.a * 13.7 + off * 0.29);
+		off *= pk < 0.45 ? 0.0 : (pk < 0.8 ? 0.35 : 1.0);
+		tint = roof_pal(fract(INSTANCE_CUSTOM.a * 7.31 + 0.13 + off * 0.37));
+	}
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wy = wp.y;
 	if (terrain_rect.z > 0.0) {
