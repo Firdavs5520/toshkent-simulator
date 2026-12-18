@@ -1308,8 +1308,16 @@ func apply_quality(q: int, vd: float) -> void:
 	settings._apply_aa(get_viewport(), q)
 	env.glow_enabled = q >= 1
 	sun.shadow_enabled = q >= 1
-	sun.directional_shadow_max_distance = [90.0, 140.0, 200.0, 300.0][q]
+	# uzoq soyalar (12-18 ro'yxat 14): yuqori 240 m, ultra 320 m. Yaqin bo'lak torroq (0.07), shunda uzoqlik oshsa ham
+	# oyoq ostidagi soya xiralashmaydi; bo'laklar chegarasi aralashtiriladi (chiziq ko'rinmasin)
+	sun.directional_shadow_max_distance = [90.0, 140.0, 240.0, 320.0][q]
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if q <= 1 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.directional_shadow_split_1 = 0.07 if q >= 2 else 0.1
+	sun.directional_shadow_split_2 = 0.18 if q >= 2 else 0.2
+	sun.directional_shadow_split_3 = 0.42 if q >= 2 else 0.5
+	sun.directional_shadow_blend_splits = q >= 2
+	sun.directional_shadow_fade_start = 0.85
+	RenderingServer.directional_shadow_atlas_set_size(4096 if q >= 3 else 2048, true)
 	max_lights = [4, 12, 24, 32][q]
 	RenderingServer.environment_set_ssao_quality([RenderingServer.ENV_SSAO_QUALITY_VERY_LOW, RenderingServer.ENV_SSAO_QUALITY_LOW,
 		RenderingServer.ENV_SSAO_QUALITY_MEDIUM, RenderingServer.ENV_SSAO_QUALITY_HIGH][q], true, 0.5, 2, 50, 300)
@@ -1363,12 +1371,12 @@ func _set_daylight(n: float) -> void:
 			sun_c = Color(0.96, 0.95, 0.98)
 			sun_e = 1.85
 	sky_mat.ground_horizon_color = sky_mat.sky_horizon_color
-	sun.light_energy = lerpf(lerpf(sun_e, 0.8, bad), 0.22, n)
+	sun.light_energy = lerpf(lerpf(sun_e, 0.8, bad), 0.22, n) * lerpf(1.0, 0.78, g)
 	sun.light_color = sun_c.lerp(gc, g * 0.85).lerp(Color(0.55, 0.65, 1.0), n)
 	if weather and weather.flash > 0.0:     # chaqmoq: bir lahzaga oq-ko'k yorug'lik
 		sun.light_energy += weather.flash * 5.0
 		sun.light_color = sun.light_color.lerp(Color(0.85, 0.9, 1.0), weather.flash)
-	env.ambient_light_color = Color(0.55, 0.65, 0.8).lerp(Color(0.22, 0.27, 0.42), n)
+	env.ambient_light_color = Color(0.55, 0.65, 0.8).lerp(Color(0.42, 0.5, 0.74), g * 0.6).lerp(Color(0.22, 0.27, 0.42), n)   # oltin soatda soya ko'kimtir: to'q sariq quyosh bilan qarama-qarshi
 	# kunduzi kamroq tarqoq yorug'lik: soyalar va qiyaliklar o'qilsin (0.75 da hammasi tekis kulrang edi)
 	env.ambient_light_energy = lerpf(0.6, 1.3, n)
 	env.ambient_light_sky_contribution = lerpf(0.85, 0.3, n)
@@ -1418,8 +1426,10 @@ func _update_env(force := false) -> void:
 	var n: float = weather.night_factor(state.hour)
 	var hr: float = state.hour
 	dawn = hr < 12.0
-	var elev := sin((hr - 6.0) / 12.0 * PI)
-	golden = clampf(1.0 - absf(elev - 0.12) / 0.22, 0.0, 1.0) if hr > 4.0 and hr < 20.0 else 0.0
+	# oltin soat (12-18 ro'yxat 16): fasl bo'yicha haqiqiy quyosh balandligidan (avval 6-18 soat deb hisoblanardi:
+	# yozda 17:00 da, quyosh hali 28° da, sarg'ayib qolar, 19:30 dagi haqiqiy oltin soat esa yo'q edi)
+	var deg: float = weather.sun_elev(hr) * float(weather.SUN[weather.season_name()][2])
+	golden = (1.0 - smoothstep(5.0, 20.0, deg)) * smoothstep(-3.0, 1.5, deg)
 	if force or absf(n - nt) > 0.004 or true:
 		_set_daylight(n)
 		city.set_night(n)
