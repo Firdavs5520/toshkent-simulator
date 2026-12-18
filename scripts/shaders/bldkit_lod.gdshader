@@ -10,6 +10,7 @@ uniform sampler2D lod_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D lod_data : filter_linear_mipmap, repeat_disable;
 uniform sampler2D lod_nrm : hint_normal, filter_linear_mipmap, repeat_disable;
 uniform float night = 0.0;
+uniform float lit_share = 0.45;
 uniform float BW = 3.2;
 uniform float FH = 2.8;
 uniform float PL = 0.9;
@@ -124,7 +125,7 @@ void fragment() {
 	// oynalar: kechasi tasodifiy yorug' xonalar
 	float wid = hf(col_key, f, 77);
 	vec3 lamp = wid < 0.8 ? vec3(1.0, 0.78, 0.48) : vec3(0.85, 0.92, 1.0);
-	bool lit = !dark && hf(r, 13, 0) < 0.45;
+	bool lit = !dark && hf(r, 13, 0) < lit_share;
 	EMISSION = glass * (vec3(0.05, 0.055, 0.06) + (lit ? night * 0.85 : 0.0) * lamp * 0.6);
 	ALBEDO = mix(alb, vec3(0.03), glass * 0.6);
 	NORMAL_MAP = textureGrad(lod_nrm, tuv, dx, dy).rgb;
