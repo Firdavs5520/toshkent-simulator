@@ -136,6 +136,13 @@ func walk(delta: float, inp: Dictionary, cam_yaw: float) -> void:
 	if inp["left"]:
 		dir -= right
 	var target := 0.0
+	var stk: Vector2 = inp.get("stick", Vector2.ZERO)
+	if stk.length() > 0.01:
+		# sensorli joystik: yo'nalish aniq, tezlik surish kuchiga qarab (oxirigacha = yugurish)
+		dir = fwd * stk.y + right * stk.x
+		target = RUN * run_mult if inp["run"] else WALK * clampf(stk.length() * 1.3, 0.35, 1.0)
+		facing = lerp_angle(facing, atan2(dir.x, dir.z), minf(1.0, delta * 10.0))
+		dir = Vector3.ZERO
 	if dir.length() > 0.01:
 		dir = dir.normalized()
 		target = RUN * run_mult if inp["run"] else WALK

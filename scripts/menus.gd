@@ -13,6 +13,7 @@ const GameState = preload("res://scripts/game_state.gd")
 const Glass = preload("res://scripts/glass.gd")
 const Sound = preload("res://scripts/sound.gd")
 const Neo = preload("res://scripts/ui_neo.gd")
+const MobUI = preload("res://scripts/mob_ui.gd")
 const Creator = preload("res://scripts/creator.gd")
 const Hero = preload("res://scripts/hero.gd")
 
@@ -349,6 +350,9 @@ func show_main() -> void:
 ## Bosh menyu (shisha): orqada Toshkent ustidan sekin parvoz, chapda bitta ustun tugmalar (41-maslahat).
 var _menu_mus := true
 func _main_menu() -> void:
+	if MobUI.mob_on(main):
+		_main_menu_mob()
+		return
 	if Neo.active(main):
 		_main_menu_neo()
 		return
@@ -546,6 +550,117 @@ func _main_menu_neo() -> void:
 		var c: Control = vb.get_child(i)
 		c.modulate.a = 0.0
 		create_tween().tween_property(c, "modulate:a", 1.0, 0.26).set_delay(0.3 + i * 0.05)
+
+## Bosh menyu, mobil-birinchi (12-18): orqada Toshkent ustidan parvoz to'liq ekranda, chapda logotip va bitta katta
+## oltin "O'ynash" tugmasi (bosh barmoq yetadi), pastda katta shisha kartochkalar, o'ng tepada profil va kichik
+## doira tugmalar. Hamma narsa safe area ichida, telefon (19.5:9, 20:9) va planshet (4:3) da bir xil o'lchamda.
+func _main_menu_mob() -> void:
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(root)
+	panel_node = root
+	var sh := Glass.shade(Vector2(1, 0), 0.62, 0.0, 0.66)
+	UI.anchor(sh, 0, 0, 1, 1, 0, 0, 0, 0)
+	root.add_child(sh)
+	var sh2 := Glass.shade(Vector2(0, -1), 0.5, 0.0, 0.55)   # past qorong'iroq: kartochkalar o'qilsin
+	UI.anchor(sh2, 0, 0, 1, 1, 0, 0, 0, 0)
+	root.add_child(sh2)
+	var stg := MobUI.Stage.new()
+	root.add_child(stg)
+	var tall: bool = get_viewport().get_visible_rect().size.aspect() < 1.6   # planshet: ko'proq bo'sh joy
+	var logo := VBoxContainer.new()
+	logo.add_theme_constant_override("separation", -6)
+	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stg.pin(logo, 0, 0, Vector2(24, 40 if not tall else 120), Vector2(760, 260))
+	logo.add_child(MobUI.lbl("T O S H K E N T", 34, MobUI.WHITE, UI.title_font(400)))
+	logo.add_child(MobUI.lbl("SIMULATOR", 104, MobUI.WHITE, UI.title_font(900)))
+	var ik := MobUI.Ikat.new()
+	ik.custom_minimum_size = Vector2(420, 12)
+	ik.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	logo.add_child(Glass.gap(18))
+	logo.add_child(ik)
+	var last := _last_slot()
+	var play: Button
+	if last > 0:
+		var inf := GameState.slot_info(last)
+		play = MobUI.BigBtn.new("pill", "play", Lang.t("DAVOM ETISH"), Lang.t("Oxirgi saqlash") + ": " + inf.get_slice(" · ", 1), Vector2(640, 150))
+		play.pressed.connect(func(): main.start_game(last, false))
+	else:
+		play = MobUI.BigBtn.new("pill", "play", Lang.t("O'YNASH"), Lang.t("Toshkentda yangi hayot"), Vector2(640, 150))
+		play.pressed.connect(func(): _show("slots_new"))
+	stg.pin(play, 0, 1, Vector2(24, -236 if not tall else -300), Vector2(640, 150))
+	var tiles := HBoxContainer.new()
+	tiles.add_theme_constant_override("separation", 22)
+	stg.pin(tiles, 0, 1, Vector2(24, -8), Vector2(1200, 156))
+	var items := []
+	if last > 0:
+		items.append(["plus", Lang.t("Yangi o'yin"), Lang.t("Boshidan"), func(): _show("slots_new")])
+	items.append(["save", Lang.t("Yuklash"), Lang.t("10 ta joy"), func(): _show("slots_load")])
+	items.append(["sliders", Lang.t("Sozlamalar"), Lang.t("Grafika, ovoz"), func(): _show("settings")])
+	if main.updater.has_update():
+		items.append(["star", Lang.t("Yangilash"), "v" + String(main.updater.latest).trim_prefix("v"), func(): _show("update")])
+	else:
+		items.append(["info", Lang.t("Nima yangi"), "v" + main.updater.VERSION, func(): _show("changelog")])
+	for it in items:
+		var b := MobUI.BigBtn.new("tile", String(it[0]), String(it[1]), String(it[2]), Vector2(258, 156))
+		b.pressed.connect(it[3])
+		tiles.add_child(b)
+	# o'ng tepa: profil kartasi va kichik doira tugmalar (musiqa, mualliflar, chiqish)
+	var nm := Lang.t("Mehmon")
+	var l1 := Lang.t("YANGI O'YINCHI")
+	var l2 := ""
+	if last > 0:
+		var cf := ConfigFile.new()
+		if cf.load(GameState.path(last)) == OK:
+			var idc = cf.get_value("g", "id_card", {})
+			if idc is Dictionary and String(idc.get("ism", "")) != "":
+				nm = String(idc.get("ism", "")).capitalize()
+			l1 = "%s %d" % [Lang.t("KUN"), int(cf.get_value("g", "day", 1))]
+			l2 = UI.fmt(int(cf.get_value("g", "money", 0))) + " so'm"
+	var pc := PanelContainer.new()
+	pc.add_theme_stylebox_override("panel", MobUI.glass(30))
+	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pv := VBoxContainer.new()
+	pv.add_theme_constant_override("separation", -2)
+	pc.add_child(pv)
+	pv.add_child(MobUI.lbl(nm, 32, MobUI.WHITE, UI.title_font(700)))
+	pv.add_child(MobUI.lbl(l1, 20, MobUI.GOLD, UI.body_font(800)))
+	if l2 != "":
+		pv.add_child(MobUI.lbl(l2, 24, MobUI.SUB, UI.body_font(700)))
+	var pr := HBoxContainer.new()
+	pr.alignment = BoxContainer.ALIGNMENT_END
+	pr.add_theme_constant_override("separation", 18)
+	pr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stg.pin(pr, 1, 0, Vector2(0, 0), Vector2(900, 110))
+	pr.add_child(pc)
+	var mus = MobUI.RoundBtn.new("music", 100.0, "", MobUI.GOLD if _menu_mus else MobUI.WHITE)
+	mus.up.connect(func():
+		_menu_mus = not _menu_mus
+		mus.accent = MobUI.GOLD if _menu_mus else MobUI.WHITE
+		mus.queue_redraw()
+		main.radio.menu_music(_menu_mus))
+	pr.add_child(mus)
+	var cr = MobUI.RoundBtn.new("user", 100.0)
+	cr.up.connect(func(): _show("credits"))
+	pr.add_child(cr)
+	if not OS.has_feature("mobile"):   # telefonda "Chiqish" bo'lmaydi (iOS/Android qoidasi)
+		var ex = MobUI.RoundBtn.new("exit", 100.0)
+		ex.up.connect(func(): get_tree().quit())
+		pr.add_child(ex)
+	var foot := MobUI.lbl("v%s  ·  Xarita © OpenStreetMap hissadorlari" % main.updater.VERSION, 20, Color(1, 1, 1, 0.55), UI.body_font(600))
+	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var tiles_w := items.size() * 280.0
+	stg.pin(foot, 1, 1, Vector2(0, -4 if stg.safe.size.x > tiles_w + 520.0 else -172), Vector2(700, 30))
+	play.call_deferred("grab_focus")
+	# kirish animatsiyasi: logotip, keyin tugmalar pastdan ko'tariladi (0.2 s, ketma-ket)
+	logo.modulate.a = 0.0
+	create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).tween_property(logo, "modulate:a", 1.0, 0.8)
+	var seq := [play] + tiles.get_children() + [pr]
+	for i in seq.size():
+		var c: Control = seq[i]
+		c.modulate.a = 0.0
+		create_tween().tween_property(c, "modulate:a", 1.0, MobUI.T).set_delay(0.25 + i * 0.06)
 
 ## O'zgarishlar ro'yxati (211)
 func _changelog(title := "Nima yangi", path := "res://CHANGELOG.md") -> void:
@@ -1624,6 +1739,10 @@ func _settings() -> void:
 	_slider(u, Lang.t("Interfeys kattaligi"), 0.8, 1.4, 0.05, float(st.data["ui_scale"]), func(v): st.set_value("ui_scale", v), "x")
 	_check(u, Lang.t("Mini-xarita"), st.data["hud_map"], func(on): st.set_value("hud_map", on))
 	_check(u, Lang.t("Spidometr"), st.data["hud_speedo"], func(on): st.set_value("hud_speedo", on))
+	_option(u, Lang.t("Interfeys"), [Lang.t("Mobil (yangi)"), Lang.t("Eski (kompyuter)")], 0 if bool(st.data.get("ui_mob", true)) else 1,
+		func(i): st.set_value("ui_mob", i == 0); main.hud.toast(Lang.t("Interfeys o'yin qayta ochilganda almashadi"), Color.WHITE))
+	_option(u, Lang.t("Sensorli boshqaruv"), [Lang.t("Avto"), Lang.t("Doim (sichqoncha barmoq)"), Lang.t("O'chiq")], int(st.data.get("touch_ui", 0)),
+		func(i): st.set_value("touch_ui", i); main.hud.toast(Lang.t("Boshqaruv o'yin qayta ochilganda almashadi"), Color.WHITE))
 	_option(u, Lang.t("HUD ko'rinishi"), [Lang.t("Tungi shahar"), Lang.t("Ko'k lavha")], 0 if String(st.data.get("hud_look", "neo")) == "neo" else 1,
 		func(i): st.set_value("hud_look", "neo" if i == 0 else "lavha"); main.hud.toast(Lang.t("HUD ko'rinishi o'yin qayta ochilganda almashadi"), Color.WHITE))
 	_option(u, Lang.t("Asboblar paneli"), [Lang.t("To'liq"), Lang.t("Faqat tezlik")], int(st.data.get("hud_gauge", 0)), func(i): st.set_value("hud_gauge", i))

@@ -110,6 +110,9 @@
  "res://scripts/mesh_flatten.gd": [
   "_cache"
  ],
+ "res://scripts/mob_ui.gd": [
+  "forced"
+ ],
  "res://scripts/osm_city.gd": [
   "_tri_sh"
  ],
@@ -154,6 +157,10 @@
   "nx",
   "nz",
   "hs"
+ ],
+ "res://scripts/touch_pad.gd": [
+  "stick",
+  "running"
  ],
  "res://scripts/tree_kit.gd": [
   "_meshes",

@@ -29,6 +29,8 @@ const GameState = preload("res://scripts/game_state.gd")
 const Settings = preload("res://scripts/settings.gd")
 const Updater = preload("res://scripts/updater.gd")
 const Glass = preload("res://scripts/glass.gd")
+const MobUI = preload("res://scripts/mob_ui.gd")
+const TouchPad = preload("res://scripts/touch_pad.gd")
 const Hud = preload("res://scripts/hud.gd")
 const Menus = preload("res://scripts/menus.gd")
 const PlayerCar = preload("res://scripts/player_car.gd")
@@ -180,6 +182,8 @@ func _ready() -> void:
 	add_child(settings)
 	Glass.neo = String(settings.data.get("hud_look", "neo")) == "neo"   # Tungi shahar uslubi (UI prototipi)
 	Engine.set_meta("ui_neo", Glass.neo)
+	var tu := int(settings.data.get("touch_ui", 0))   # mobil-birinchi: 0 avto, 1 doim, 2 o'chiq
+	MobUI.forced = -1 if tu == 0 else (1 if tu == 1 else 0)
 	state = GameState.new()
 	_post_fx()
 	cinema = Cinema.new()
@@ -511,6 +515,9 @@ func _boot() -> void:
 		get_tree().quit()
 	elif "--animshots" in args:
 		await load("res://tools/anim/dxm_anim_shots.gd").run(self)
+		get_tree().quit()
+	elif "--mobshots" in args:
+		await load("res://tools/qa/mob_shots.gd").run(self)
 		get_tree().quit()
 	elif "--bazaarshots" in args:
 		await load("res://tools/qa/bazaar_shots.gd").run(self)
@@ -2084,6 +2091,9 @@ func to_main_menu() -> void:
 	menus.show_main()
 
 func _capture_mouse() -> void:
+	if MobUI.touch_on() and bool(settings.data.get("ui_mob", true)):
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE   # sensorli rejim: sichqoncha barmoq o'rnida
+		return
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -2633,6 +2643,7 @@ func _inp() -> Dictionary:
 		"brk": 0.0 if blocked else Input.get_action_strength("brake"),
 		"st": 0.0 if blocked else Input.get_action_strength("left") - Input.get_action_strength("right"),
 		"analog": not blocked and _analog_in(),
+		"stick": Vector2.ZERO if blocked else TouchPad.stick,   # sensorli joystik (analog, piyoda)
 	}
 
 ## Geympad tugmasi to'liq bosilmagan (0 va 1 orasida) bo'lsa analog kiritish.
