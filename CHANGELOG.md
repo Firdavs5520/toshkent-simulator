@@ -2,6 +2,7 @@
 
 ## v0.9.118 (2026-12-18)
 - Hazrati Imom majmuasi haqiqiy suratlarga yaqinroq: g'isht rangi va peshtoq ravog'i.
+- Ko'chalarda har xil axlat qutilari, skameykalar va o'z nomli reklama taxtalari.
 
 ## v0.9.117 (2026-12-18)
 - Yo'llarda yoriqlar, yamoqlar va o'chgan chiziqlar; bordyurlar har xil.
