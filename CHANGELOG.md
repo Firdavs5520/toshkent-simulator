@@ -3,6 +3,7 @@
 ## v0.9.130 (2026-12-18)
 - Tuzatildi: boshlanishda qora ekranda Esc bosilsa o'yin qotib qolardi.
 - Tunda ufqdagi uzoq binolar va tuman endi oqarib yonmaydi.
+- Hazrati Imom maydoni kulrang granit, tunda chiroqlar yerni yoritadi.
 - Hazrati Imom majmuasi suratlarga yaqinroq: peshtoq, ayvonlar, gumbazlar, bog' va atrofdagi daraxtlar.
 
 ## v0.9.129 (2026-12-18)
