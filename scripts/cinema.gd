@@ -907,7 +907,9 @@ func _sl_process(delta: float) -> void:
 	var cam: Camera3D = main.cam
 	cam.position = (sh[0] as Vector3).lerp(sh[1], e)
 	cam.look_at((sh[2] as Vector3).lerp(sh[3], e), Vector3.UP)
-	cam.fov = 55.0 if menu_mode else 48.0
+	var tf := 55.0 if menu_mode else 48.0
+	# menyu (55) -> kirish (48): sekin o'tadi (uzluksiz Start); o'yindan kesilgan sahnalarda darhol
+	cam.fov = tf if absf(cam.fov - tf) > 8.0 else move_toward(cam.fov, tf, delta * 4.0)
 	if menu_mode and _t > dur - 0.7 and fade.color.a < 0.01:
 		fade_to(1.0, 0.6)
 	if _t >= dur:

@@ -1420,8 +1420,7 @@ func _set_daylight(n: float) -> void:
 	if se == "Yoz" and bad == 0.0:
 		env.fog_density += 0.0005 * (1.0 - n)          # yozgi chang-tuman (ufq oqaradi)
 		env.fog_light_color = env.fog_light_color.lerp(Color(0.86, 0.82, 0.72), 0.4 * (1.0 - n))
-	if opening_active:
-		env.fog_density *= 0.5                       # kirish parvozi: havodan shahar tiniq ko'rinsin
+	env.fog_density *= _open_fog                     # kirish parvozi: havodan shahar tiniq ko'rinsin (0.5, sekin o'tadi)
 	if interiors != null and interiors.inside != "":
 		env.fog_density = 0.0
 	else:
@@ -1707,6 +1706,8 @@ func nav_text() -> String:
 ## slot: 1..3. fresh = yangi o'yin
 func start_game(slot: int, fresh: bool) -> void:
 	in_game = true
+	var menu_xf: Transform3D = cam.global_transform   # kirish parvozi menyu kamerasidan uzluksiz davom etadi
+	var menu_fov: float = cam.fov
 	state = GameState.new()
 	if fresh or not state.load_slot(slot):
 		state = GameState.new()
@@ -1783,14 +1784,18 @@ func start_game(slot: int, fresh: bool) -> void:
 			_snap_camera()
 			story.begin_first())
 	if map_only:
-		state.hour = 10.0
-		_update_env(true)
+		var opening: bool = fresh and not _has_test_arg(OS.get_cmdline_user_args())
+		if not opening:
+			state.hour = 10.0
+			_update_env(true)
 		mode = "foot"
 		car.driving = false
 		var sp: Vector2 = city.spawn if "spawn" in city else Vector2.ZERO
 		_map_only_apply()
 		mapcam.begin(Vector3(sp.x, 0.3, sp.y))
-		if fresh and not _has_test_arg(OS.get_cmdline_user_args()):
+		if opening:
+			cam.global_transform = menu_xf
+			cam.fov = menu_fov
 			_map_only_opening()
 
 ## Oqshom oltin soati: quyosh ufqdan ~8° balandda bo'lgan soat (fasl bo'yicha).
@@ -1805,36 +1810,40 @@ func golden_evening_hour() -> float:
 ## maydoniga sekin tushadi, kino chiziqlari, nom yozuvi; oxirida o'sha joydan erkin uchish boshlanadi.
 ## Enter/Esc bosilsa darhol o'tadi. Faqat yangi o'yinda (map-only), sinov rejimlarida emas.
 var opening_active := false
-var _open_skip := false
+var _open_fog := 1.0
+var _open_tw: Tween
 var _open_rolling := false
 func _map_only_opening() -> void:
 	var ob: Array = city.landmarks.obbs.get("hazrati_imom", []) if city.get("landmarks") != null else []
 	if ob.is_empty():
 		return
 	opening_active = true
-	_open_skip = false
 	_open_rolling = false
 	var C := Vector3(float(ob[0]), 0.0, float(ob[1]))
 	C.y = Terrain.h(C.x, C.z)
 	var R: float = maxf(float(ob[3]), float(ob[4])) * 0.5
-	state.hour = golden_evening_hour()
-	_update_env(true)
-	cinema.fade.color.a = 1.0
-	cinema.letterbox(true, 0.01)
+	# uzluksiz boshlanish (vauv 2): qora ekran yo'q. Kamera menyu parvozi turgan joyidan osmonga ko'tariladi,
+	# shahar ustidan maydonga uchib boradi (yo'lda maydon atrofi yuklanadi). Soat va tuman sekin o'zgaradi.
+	var p0: Vector3 = cam.global_position
+	var l0: Vector3 = p0 - cam.global_basis.z * 80.0
+	_open_tw = create_tween().set_parallel(true)
+	_open_tw.tween_property(state, "hour", golden_evening_hour(), 4.0)
+	_open_tw.tween_property(self, "_open_fog", 0.5, 4.0)
+	cinema.letterbox(true, 1.2)
 	mapcam.flying = false
 	mapcam._hint.visible = false
 	free_cam = true
-	city.set_focus(C)
-	var w0 := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - w0 < 2500:     # maydon atrofi yuklanib ulgursin (qora ekran ostida)
-		await get_tree().process_frame
-	var to_sun: Vector3 = sun.global_basis.z
+	_open_follow(C)
+	# quyosh yo'nalishi oxirgi (oltin) soatdan: quyosh orqada, oltin yuzalar ko'rinadi
+	var sun_rot := Vector3(weather.sun_angle(golden_evening_hour()), weather.sun_yaw(golden_evening_hour()), 0)
+	var to_sun: Vector3 = Basis.from_euler(sun_rot * PI / 180.0).z
 	var hs := Vector3(to_sun.x, 0.0, to_sun.z).normalized()
 	if hs.length() < 0.1:
 		hs = Vector3.RIGHT
-	var back := -hs                                   # quyosh orqada: oltin yuzalar ko'rinadi
-	var a0 := C + back.rotated(Vector3.UP, -0.55) * (R + 160.0) + Vector3(0, 70, 0)
+	var back := -hs
 	var a1 := C + back.rotated(Vector3.UP, -0.1) * (R + 130.0) + Vector3(0, 55, 0)
+	var sky := p0 + Vector3(0, maxf(150.0 - p0.y, 60.0), 0)
+	var dist := Vector2(sky.x - a1.x, sky.z - a1.z).length()
 	# oxirgi kadr: quyosh yonboshda, ~24 m balanddan (daraxt tojlaridan yuqori; daraxtlarda kolliziya yo'q). Bino to'smaydigan burchak tanlanadi
 	var look_end := C + Vector3(0, 8.0, 0)
 	var b1 := Vector3.ZERO
@@ -1851,24 +1860,31 @@ func _map_only_opening() -> void:
 			break
 	b1 = a1.lerp(b1, 0.62)                            # to'liq yaqinlashganda oldingi minora/bino to'sib qolardi
 	b1.y = maxf(b1.y, Terrain.h(b1.x, b1.z) + 24.0)
-	if _open_skip:                                    # qora ekranda Esc bosildi: to'g'ri oxirgi kadrga
-		cinema.fade_to(0.0, 0.5)
-		_opening_end(b1, look_end)
-		return
 	var shots := [
-		[a0, a1, C + Vector3(0, 18, 0), C + Vector3(0, 14, 0), 8.0, func(): city.set_focus(a1)],
+		[p0, sky, l0, C + Vector3(0, 18, 0), 4.0],
+		[sky, a1, C + Vector3(0, 18, 0), C + Vector3(0, 14, 0), clampf(dist / 140.0, 6.0, 12.0)],
 		[a1, b1, C + Vector3(0, 14, 0), look_end, 8.0, func():
 			city.set_focus(C)
 			cinema.title_card("Toshkent", "Hazrati Imom maydoni", 4.0)],
 	]
 	_open_rolling = true
-	cinema.fade_to(0.0, 1.4)
+	cinema.fade_to(0.0, 0.4)
 	cinema.play_shots(shots, false, func(): _opening_end(b1, look_end))
+
+## Parvoz paytida shahar kamera ostida va oldinda (maydon tomon 350 m) yuklanadi: aks holda yo'l bo'yi bo'sh yer ko'rinardi.
+func _open_follow(C: Vector3) -> void:
+	while opening_active and not (cinema.active and cinema._i >= 2):
+		var p: Vector3 = cam.global_position
+		city.set_focus(p + Vector3(C.x - p.x, 0.0, C.z - p.z).limit_length(350.0))
+		await get_tree().process_frame
 
 func _opening_end(at: Vector3, look: Vector3) -> void:
 	opening_active = false
 	cinema.letterbox(false, 0.9)
-	_update_env(true)                                 # kirishdagi siyrak tumanni qaytaradi
+	if _open_tw:
+		_open_tw.kill()
+	_open_tw = create_tween()
+	_open_tw.tween_property(self, "_open_fog", 1.0, 3.0)   # kirishdagi siyrak tumanni sekin qaytaradi
 	var d := (look - at).normalized()
 	mapcam.begin(Vector3(at.x, 0.3, at.z))
 	cam.global_position = at
@@ -1885,11 +1901,9 @@ func skip_opening() -> void:
 		return
 	cinema.stop()
 	# _shots da menyu parvozining eski kadrlari qolgan bo'lishi mumkin: faqat o'z kadrlarimiz boshlangan bo'lsa
-	var sh: Array = cinema._shots[cinema._shots.size() - 1] if _open_rolling and not cinema._shots.is_empty() else []
-	if sh.is_empty():
-		_open_skip = true                             # kadrlar hali boshlanmagan: _map_only_opening o'zi tugatadi
-		return
-	_opening_end(sh[1], sh[3])
+	if _open_rolling and not cinema._shots.is_empty():
+		var sh: Array = cinema._shots[cinema._shots.size() - 1]
+		_opening_end(sh[1], sh[3])
 
 ## "Faqat xarita" rejimi rasmlari: Start bosilgandagi holat, uchish kadrlari va piyoda.
 func _map_only_shots() -> void:
