@@ -342,7 +342,7 @@ func show_main() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_show("main", false)
 	if main.cinema and not main.cinema.active:
-		main.state.hour = 17.7
+		main.state.hour = main.golden_evening_hour() - 0.25 if main.has_method("golden_evening_hour") else 17.7   # oltin soat (vauv 1)
 		main.cinema.play_shots(main.cinema.menu_shots(), true)
 		main.radio.menu_music(true)
 
