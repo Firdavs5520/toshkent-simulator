@@ -85,7 +85,7 @@ func setup(doc: Dictionary, F: PackedFloat32Array) -> void:
 		var pa: Array = nodes[int(e["a"])]
 		if int(e["rk"]) == 0 and float(e["lw"]) <= 3.0 and float(e["med"]) == 0.0 \
 				and OLD_CITY.has_point(Vector2(float(pa[0]), float(pa[1]))):
-			e_lw[i] = 2.45
+			e_lw[i] = minf(2.45, float(e["lw"]))   # build_city.fit_corridors binolar orasida toraytirgan bo'lsa o'sha
 			e_sw[i] = 0.0
 		e_spd.append(float(e["spd"]) / 3.6)
 		e_rank.append(int(e["rk"]))
