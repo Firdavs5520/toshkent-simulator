@@ -1,5 +1,10 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.129 (2026-12-18)
+- Yangi osmon: bulutlar, shimoli-sharqda tog'lar, tunda yulduzlar; quyosh nurlari.
+- Boshlash endi Hazrati Imom maydonida oltin soatda: kino chiziqlari, nom va birinchi SMS (Enter/Esc/Space o'tkazib yuboradi).
+- Piyoda yurganda kamera yengil chayqaladi.
+
 ## v0.9.128 (2026-12-18)
 - Chorraha burchaklari endi trotuar balandligida, bordyurlari bilan: piyoda yo'li uzilmaydi.
 
