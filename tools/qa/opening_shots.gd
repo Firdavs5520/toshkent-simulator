@@ -50,6 +50,11 @@ func run(main) -> void:
 		await get_tree().process_frame
 	await _shot("%02d_erkin" % MARKS.size())
 	var ok: bool = not main.opening_active and main.mapcam.flying and not main.cinema.active
+	var ws := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - ws < 3000:                # ovoz tizimi 0.5 s da bir yangilanadi
+		await get_tree().process_frame
+	if main.snd != null:
+		print("[opening] sound district=%s want=%s" % [main.snd.district_kind, main.snd._amb_want])
 	ok = ok and main.cinema.fade.color.a < 0.05
 	print("OPENING %s skip=%s flying=%s cinema=%s fade=%.2f worst_frame=%.0f ms real=%.0f s cam=%s" % ["ok" if ok else "FAIL", OS.get_environment("OPENING_SKIP"),
 		main.mapcam.flying, main.cinema.active, main.cinema.fade.color.a, worst, (Time.get_ticks_msec() - t0) / 1000.0, main.cam.global_position])

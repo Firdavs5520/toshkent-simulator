@@ -244,13 +244,20 @@ func _sl_process(d: float) -> void:
 	_amb_want["amb_city_night"] = 0.5 * night * (0.15 if winter else 1.0)
 	var h: float = float(main.state.hour)
 	var foot: bool = main.mode == "foot"
+	# faqat xarita rejimi: o'yinchi yo'q, eshitish nuqtasi = kamera (yerga yaqin bo'lsa "piyoda", baland uchsa ovoz susayadi)
+	var alt_k := 1.0
+	if main.map_only and main.cam != null:
+		var cp: Vector3 = main.cam.global_position
+		var alt: float = cp.y - Terrain.h(cp.x, cp.z)
+		foot = alt < 6.0
+		alt_k = clampf(1.0 - (alt - 10.0) / 160.0, 0.25, 1.0)
 	# mahallada kunduzi bolalar ovozi (41), kechqurun derazalardan televizor va oshxona (42)
 	_amb_want["amb_kids"] = (0.3 if foot and h > 9.0 and h < 19.5 and not winter else 0.0) * (1.0 - rain)
 	_amb_want["amb_tv"] = 0.28 if foot and h > 19.0 and h < 23.5 else 0.0
 	_dogs(night)
 	_amb_want["amb_rain"] = 0.7 * rain
 	# bozor: Chorsu yaqinida olomon
-	var pp: Vector3 = main.player_pos()
+	var pp: Vector3 = main.cam.global_position if main.map_only and main.cam != null else main.player_pos()
 	var crowd := 0.0
 	if main.city.poi_nodes.has("bazaar"):
 		var bz: Vector3 = main.city.poi_nodes["bazaar"]
@@ -268,6 +275,10 @@ func _sl_process(d: float) -> void:
 		_amb_want["amb_city_day"] = 0.7 * (1.0 - night)
 	_amb_want["amb_park"] = (0.22 if foot and h > 5.5 and h < 19.0 and not winter and kind != "center" else 0.0) * (1.0 - rain)
 	_amb_want["amb_crowd"] = 0.6 * crowd * (1.0 - night * 0.7)
+	if alt_k < 1.0:
+		for k in _amb_want.keys():
+			if k != "amb_rain":
+				_amb_want[k] = float(_amb_want[k]) * alt_k
 	# mashina ichida shahar ovozi bo'g'iq va pastroq
 	var in_car: bool = main.mode == "car"
 	var a := AudioServer.get_bus_index("Ambience")
