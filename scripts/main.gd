@@ -669,6 +669,10 @@ func _boot() -> void:
 		var tp: Node = load("res://tools/transit/transit_test.gd").new()
 		add_child(tp)
 		tp.run(self)
+	elif "--defecthunt" in args:     # xarita kamchiliklari ovchisi (skill map-defect-hunter)
+		var dh: Node = load("res://tools/qa/defect_hunt.gd").new()
+		add_child(dh)
+		dh.run(self)
 	elif "--maptour" in args:
 		var mt: Node = load("res://tools/osm/map_tour.gd").new()
 		add_child(mt)

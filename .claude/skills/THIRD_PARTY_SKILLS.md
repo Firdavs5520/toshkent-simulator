@@ -17,6 +17,7 @@ Notes:
 
 | Skill | Source | Licence |
 |---|---|---|
+| `map-defect-hunter` (vision checklist A, E, F adapted; rest project-written) | [htdt/godogen](https://github.com/htdt/godogen) `visual-qa` static prompt, commit 144dba5 | MIT |
 | `ai-voice-lines` | [Maimuzamilhu/claude-code-gamedev-pipeline](https://github.com/Maimuzamilhu/claude-code-gamedev-pipeline) | MIT |
 | `app-store-screenshots` | [ParthJadhav/app-store-screenshots](https://github.com/ParthJadhav/app-store-screenshots) | MIT |
 | `attack-token-queue` | [gdfsdjj145/awesome-game-skill](https://github.com/gdfsdjj145/awesome-game-skill) | CC0 |
