@@ -601,11 +601,20 @@ func add_panel(batch: Batch, kit: String, poly_in: PackedVector2Array, lv: int, 
 							key = "win_%s_gf%s" % [style, "_bars" if bars else ""]
 				elif balc_col:
 					var bk := hf(h32(col_key, 0 if modern else f, 21), 1)
-					var kind := "open" if bk < 0.33 else ("alu" if bk < 0.7 else "diy")
+					# Toshkentda balkonlarning ko'pi egalari tomonidan oynalangan: alyumin, oq plastik (ba'zan tagi rangli list), yog'och
+					var kind := "open" if bk < 0.14 else ("alu" if bk < 0.42 else ("diy" if bk < 0.6 else ("pvc" if bk < 0.82 else "pvct")))
+					if not meshes.has(kit + "/balc_" + kind):
+						kind = "alu" if kind.begins_with("pvc") else kind
 					key = "balc_%s%s" % [kind, "_top" if f == lv - 1 and kind != "open" else ""]
 					# ochiq balkonlarning yarmida kir yoyilgan
 					if kind == "open" and hf(r, 8) < 0.55:
 						batch.put(kit + "/wash%d" % (h32(r, 22) % 3), t, cust)
+					# oynali balkon parapetiga osilgan konditsioner
+					elif kind != "open" and (kit == "p5" or kit == "p9") and hf(r, 7) < 0.4:
+						var bax := Vector3(d.x, 0, d.y)
+						var bsd := -1.0 if hf(r, 6) < 0.5 else 1.0
+						var bo := Vector3(out.x, 0, out.y) * (1.05 if kit == "p5" else 0.0)
+						batch.put(kit + "/ac", Transform3D(Basis(bax, Vector3.UP, Vector3(out.x, 0, out.y)), t.origin + bax * bsd * 0.55 + bo + Vector3.UP * 0.3), cust)
 				elif two:
 					key = "win_%s_two" % ("pvc" if style == "pvc" else "wood")
 				else:
@@ -614,15 +623,18 @@ func add_panel(batch: Batch, kit: String, poly_in: PackedVector2Array, lv: int, 
 				# konditsioner / antenna: deraza yonida, ba'zi xonadonlarda
 				if not blank_edge and not ents.has(c) and f >= 1 and not balc_col and not aband:
 					var q := hf(r, 5)
-					if q < (0.12 if modern else 0.34):
+					if q < (0.2 if modern else 0.5):
 						var side := -1.0 if hf(r, 6) < 0.5 else 1.0
 						var ax := Vector3(d.x, 0, d.y)
+						# yarmi deraza yonida, qolgani deraza tagida
 						var at := t.origin + ax * side * (BW * sx * 0.5 - 0.55) + Vector3.UP * 0.35
+						if hf(r, 7) < 0.4:
+							at = t.origin + ax * side * 0.25 + Vector3.UP * 0.12
 						batch.put(kit + "/ac", Transform3D(Basis(ax, Vector3.UP, Vector3(out.x, 0, out.y)), at), cust)
-					elif q < 0.41 and not two:
+					elif q < 0.58 and not two:
 						# deraza tagidagi kir ipi (temir qavslarda)
 						batch.put(kit + "/winwash%d" % (h32(r, 23) % 3), t, cust)
-					elif q > 0.9:
+					elif q > 0.87:
 						var ax2 := Vector3(d.x, 0, d.y)
 						batch.put(kit + "/dish", Transform3D(Basis(ax2, Vector3.UP, Vector3(out.x, 0, out.y)), t.origin + ax2 * 1.1 + Vector3.UP * 2.2), cust)
 			# parapet
