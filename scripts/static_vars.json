@@ -40,6 +40,9 @@
   "high_contrast",
   "_cursor_done"
  ],
+ "res://scripts/head_look.gd": [
+  "poi"
+ ],
  "res://scripts/headwear.gd": [
   "_doppi",
   "_doppi_mat",
