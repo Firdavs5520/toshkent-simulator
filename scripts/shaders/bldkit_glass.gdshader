@@ -4,13 +4,15 @@ shader_type spatial;
 render_mode cull_back, depth_draw_opaque;
 
 uniform float night = 0.0;
+uniform float lit_share = 0.45;   // kechasi yonib turgan oynalar ulushi: kechqurun ko'p, yarim tunda kam, saharda yana bir oz (bld_kit.set_hour)
 uniform float solo = 0.0;   // 1 = plain MeshInstance (landmarks), no per-instance data
 uniform float sample2 = 0.0;   // 1 = yangi yorug'lik namunasi (Juma), bldkit_lm bilan bir xil
 // oddiy uniform: instance uniform har bir uy oynasida 4096 lik buferni to'ldirib, uylar qora chiqardi (v0.9.100)
 
 varying vec3 lp;      // modul fazosida nuqta
 varying vec3 lcam;    // modul fazosida kamera
-varying float ins_rand;
+varying flat float ins_rand;
+varying flat float vseed;   // flat: an interpolated seed carries per-pixel noise (GL compat) that the hashes blow up into speckle
 
 float hash(float n) { return fract(sin(n) * 43758.5453); }
 
@@ -18,6 +20,7 @@ void vertex() {
 	lp = VERTEX;
 	lcam = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
 	ins_rand = INSTANCE_CUSTOM.a;
+	vseed = COLOR.b;
 }
 
 vec3 palette(float r) {
@@ -39,7 +42,7 @@ void fragment() {
 	vec2 sz = COLOR.rg * 4.0;
 	bool curt = kind > 0.8 && kind < 0.9;   // curtain wall (mall/office): open floor behind tinted glass
 	// landmark meshes are no MultiMesh instances: INSTANCE_CUSTOM is garbage there (flickered per pixel in game)
-	float sd = solo > 0.5 ? fract(floor(COLOR.b * 255.0 + 0.5) / 255.0 * 7.13) : fract(COLOR.b * 7.13 + ins_rand * 3.71);   // landmarks: snap the seed, in game it carries tiny per-pixel noise that the hashes blew up into speckle
+	float sd = solo > 0.5 ? fract(floor(vseed * 255.0 + 0.5) / 255.0 * 7.13) : fract(vseed * 7.13 + ins_rand * 3.71);   // landmarks: snap the seed, in game it carries tiny per-pixel noise that the hashes blew up into speckle
 	vec2 uv = vec2(UV.x, 1.0 - UV.y);   // glTF: UV.y 0 = tepa; bu yerda 0 = past
 	// xona: oyna orqasida, oyna tekisligidan ichkariga
 	vec3 rd = normalize(lp - lcam);
@@ -86,7 +89,7 @@ void fragment() {
 	}
 	float dist_fade = exp(-(-h.z) * 0.18);
 	float day_in = 0.11 * dist_fade;
-	bool lit = hash(sd * 13.7 + floor(ins_rand * 50.0)) < 0.45;
+	bool lit = hash(sd * 13.7 + floor(ins_rand * 50.0)) < lit_share;
 	// har xil chiroq: iliq lampochka, neytral, sovuq LED, televizor nuri (miltillaydi), xira tungi chiroq
 	float lk = hash(sd * 5.3 + 0.7);
 	vec3 lamp = vec3(1.0, 0.76, 0.46);
@@ -104,7 +107,9 @@ void fragment() {
 	// zinapoya: pastki yarmi yashil/ko'k moy bo'yoq, yuqorisi oq, kechasi lampochka
 	if (kind > 0.4 && kind < 0.6) {
 		vec3 sw = h.y < 1.2 ? vec3(0.3, 0.5, 0.45) : vec3(0.85, 0.85, 0.8);
-		inner = sw * (0.12 * dist_fade + night * 0.5);
+		// kechasi: ba'zi qavatda xira lampochka (iliq), ba'zisi qorong'i; avval hammasi bir xil yashil yonardi
+		bool slit = hash(sd * 31.0 + floor(ins_rand * 50.0)) < 0.55;
+		inner = sw * 0.12 * dist_fade * (1.0 - night) + night * (slit ? mix(sw, vec3(0.8, 0.78, 0.72), 0.55) * 0.55 * vec3(1.0, 0.84, 0.6) : sw * 0.012);   // lampochka ostida yashil bo'yoq xira zaytun
 	}
 	// balkon: ichida narsalar (qutilar, bankalar) qorong'i siluet
 	if (kind > 0.2 && kind < 0.3) {

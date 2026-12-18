@@ -1443,6 +1443,9 @@ func _update_env(force := false) -> void:
 	if force or absf(n - nt) > 0.004 or true:
 		_set_daylight(n)
 		city.set_night(n)
+		var bk = city.get("kit")
+		if bk != null:
+			bk.set_hour(hr)
 	sun.rotation_degrees = Vector3(weather.sun_angle(state.hour), weather.sun_yaw(state.hour), 0)
 	_bounce_update(n)
 
