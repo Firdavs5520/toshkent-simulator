@@ -2792,6 +2792,7 @@ func _collect_done() -> void:
 ## Plitkaning chiroq va daraxt nuqtalarini umumiy ro'yxatlarga qo'shish (faqat asosiy oqimda).
 func _merge_tile(node: Node3D, defer_col := false) -> void:
 	_lamp_pts.append_array(node.get_meta("lamps", []))
+	_lamp_glow(node, node.get_meta("lamps", []))
 	tree_points.append_array(node.get_meta("trees", []))
 	for tp: Vector2 in node.get_meta("trees", []):
 		var tk := Vector2i(floori(tp.x / 16.0), floori(tp.y / 16.0))
@@ -3143,7 +3144,10 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 							var hb2 := hb.rotated(Vector3.UP, PI)
 							poles.append(Transform3D(hb2, Vector3(at.x, 4.25, at.y)))
 							heads.append(Transform3D(hb2, Vector3(at.x, 4.25, at.y)))
-						lamps_out.append(Vector3(at.x, Terrain.at(at), at.y))
+							lamps_out.append(Vector3(at.x, Terrain.at(at), at.y))
+						else:
+							var hp := at + face * 1.45     # chiroq boshi qo'l uchida, yo'l ustida
+							lamps_out.append(Vector3(hp.x, Terrain.at(hp), hp.y))
 					d += 32.0
 	# chorrahalar
 	var jm := _Mesh.new()
@@ -6243,6 +6247,35 @@ func _in_obbs(p: Vector2, rects: Array, pad: float) -> bool:
 
 # ============================================================ chiroqlar
 
+var _glow_mesh: QuadMesh
+var _glow_mat: ShaderMaterial
+
+## Uzoqdagi chiroqlar (haqiqiy yorug'lik faqat eng yaqin 24 tasida): har chiroq ostida yerga yotgan iliq yorug'lik
+## dog'i (12-18 ro'yxat 18). Tunda yonadi, yaqinda (haqiqiy SpotLight bor joyda) so'nadi, ikki marta yorishmasin.
+func _lamp_glow(node: Node3D, pts: Array) -> void:
+	if pts.is_empty():
+		return
+	if _glow_mesh == null:
+		_glow_mesh = QuadMesh.new()
+		_glow_mesh.size = Vector2(15.0, 15.0)
+		_glow_mesh.orientation = PlaneMesh.FACE_Y
+		_glow_mat = ShaderMaterial.new()
+		_glow_mat.shader = preload("res://scripts/shaders/lamp_glow.gdshader")
+		_glow_mesh.material = _glow_mat
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = _glow_mesh
+	mm.instance_count = pts.size()
+	for i in pts.size():
+		var q: Vector3 = pts[i]
+		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY.rotated(Vector3.UP, float(i) * 1.7), q + Vector3(0, Y_WALK + 0.04, 0)))
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 900.0
+	node.add_child(mi)
+
+
 func _lamps_init() -> void:
 	lamp_mat = StandardMaterial3D.new()
 	lamp_mat.albedo_color = Color(1.0, 0.85, 0.6)
@@ -6250,13 +6283,20 @@ func _lamps_init() -> void:
 	lamp_mat.emission = Color(1.0, 0.8, 0.5)
 	lamp_mat.emission_energy_multiplier = 0.0
 	for i in 32:
-		var l := OmniLight3D.new()
-		l.omni_range = 24.0
-		l.light_color = Color(1.0, 0.8, 0.55)
+		# pastga qaragan konus (LED ko'cha chirog'i): yerda aniq yorug'lik dog'i, devorlarni ortiqcha yoritmaydi
+		var l := SpotLight3D.new()
+		l.rotation_degrees = Vector3(-90, 0, 0)
+		l.spot_range = 22.0
+		l.spot_angle = 66.0
+		l.spot_angle_attenuation = 0.7
+		l.spot_attenuation = 0.8
+		l.light_color = Color(1.0, 0.84, 0.62)
 		l.light_energy = 0.0
+		l.set_meta("e", 12.0)   # tools/qa/lamp_test.gd (Forward+) bilan tanlangan
 		l.visible = false
 		add_child(l)
 		lamps.append(l)
+	lamp_h = 8.35
 
 
 var _pud_w := 0.0
