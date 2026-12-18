@@ -1801,11 +1801,15 @@ func golden_evening_hour() -> float:
 ## maydoniga sekin tushadi, kino chiziqlari, nom yozuvi; oxirida o'sha joydan erkin uchish boshlanadi.
 ## Enter/Esc bosilsa darhol o'tadi. Faqat yangi o'yinda (map-only), sinov rejimlarida emas.
 var opening_active := false
+var _open_skip := false
+var _open_rolling := false
 func _map_only_opening() -> void:
 	var ob: Array = city.landmarks.obbs.get("hazrati_imom", []) if city.get("landmarks") != null else []
 	if ob.is_empty():
 		return
 	opening_active = true
+	_open_skip = false
+	_open_rolling = false
 	var C := Vector3(float(ob[0]), 0.0, float(ob[1]))
 	C.y = Terrain.h(C.x, C.z)
 	var R: float = maxf(float(ob[3]), float(ob[4])) * 0.5
@@ -1843,12 +1847,17 @@ func _map_only_opening() -> void:
 			break
 	b1 = a1.lerp(b1, 0.62)                            # to'liq yaqinlashganda oldingi minora/bino to'sib qolardi
 	b1.y = maxf(b1.y, Terrain.h(b1.x, b1.z) + 24.0)
+	if _open_skip:                                    # qora ekranda Esc bosildi: to'g'ri oxirgi kadrga
+		cinema.fade_to(0.0, 0.5)
+		_opening_end(b1, look_end)
+		return
 	var shots := [
 		[a0, a1, C + Vector3(0, 18, 0), C + Vector3(0, 14, 0), 8.0, func(): city.set_focus(a1)],
 		[a1, b1, C + Vector3(0, 14, 0), look_end, 8.0, func():
 			city.set_focus(C)
 			cinema.title_card("Toshkent", "Hazrati Imom maydoni", 4.0)],
 	]
+	_open_rolling = true
 	cinema.fade_to(0.0, 1.4)
 	cinema.play_shots(shots, false, func(): _opening_end(b1, look_end))
 
@@ -1871,10 +1880,10 @@ func skip_opening() -> void:
 	if not opening_active:
 		return
 	cinema.stop()
-	var sh: Array = cinema._shots[cinema._shots.size() - 1] if not cinema._shots.is_empty() else []
+	# _shots da menyu parvozining eski kadrlari qolgan bo'lishi mumkin: faqat o'z kadrlarimiz boshlangan bo'lsa
+	var sh: Array = cinema._shots[cinema._shots.size() - 1] if _open_rolling and not cinema._shots.is_empty() else []
 	if sh.is_empty():
-		opening_active = false
-		_update_env(true)
+		_open_skip = true                             # kadrlar hali boshlanmagan: _map_only_opening o'zi tugatadi
 		return
 	_opening_end(sh[1], sh[3])
 
