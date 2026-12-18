@@ -114,6 +114,7 @@ var seq
 var cam: Camera3D
 var sun: DirectionalLight3D
 var gfx_q := 1   # grafika sifati 0..3 (apply_quality)
+var bounce: DirectionalLight3D   # SDFGI yo'q PC larda yerdan qaytgan iliq yorug'lik (_bounce_update)
 var env: Environment
 var sky_mat: ProceduralSkyMaterial
 var marker: Node3D
@@ -1283,6 +1284,12 @@ func _env() -> void:
 	sun.light_angular_distance = 0.5
 	sun.rotation_degrees = Vector3(-48, 35, 0)
 	add_child(sun)
+	bounce = DirectionalLight3D.new()
+	bounce.shadow_enabled = false
+	bounce.light_specular = 0.0
+	bounce.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY   # osmonda ikkinchi quyosh chizilmasin
+	bounce.visible = false
+	add_child(bounce)
 	_set_daylight(0.0)
 
 ## Rang gradatsiyasi (har kanal uchun egri chiziq): soyalar biroz salqin firuza,
@@ -1437,6 +1444,29 @@ func _update_env(force := false) -> void:
 		_set_daylight(n)
 		city.set_night(n)
 	sun.rotation_degrees = Vector3(weather.sun_angle(state.hour), weather.sun_yaw(state.hour), 0)
+	_bounce_update(n)
+
+## Arzon "qaytgan yorug'lik" (12-18 ro'yxat 15): SDFGI faqat ultra'da (kuchli PC). Qolganida quyosh yoritgan
+## yerdan soyadagi devor, ayvon shifti, ark ichiga iliq yorug'lik keladi: pastdan, quyoshga teskari tomonga
+## yo'nalgan soyasiz yorug'lik. Yuqoriga qaragan yuzani (yer, tom) yoritmaydi, yaltiramaydi; narxi ~0.
+func _bounce_update(n: float) -> void:
+	var inside: bool = interiors != null and interiors.inside != ""
+	var bad := 0.0
+	if weather:
+		bad = {"Yomg'ir": 0.75, "Momaqaldiroq": 0.85, "Qor": 0.6, "Tuman": 0.6}.get(weather.weather, 0.0)
+	var k := (1.0 - n) * (1.0 - bad) * smoothstep(0.0, 8.0, -sun.rotation_degrees.x)   # quyosh ufqdan 8° tepada to'liq
+	bounce.visible = not env.sdfgi_enabled and not inside and k > 0.02
+	if not bounce.visible:
+		return
+	var d := -sun.global_basis.z          # quyosh nuri yo'nalishi (pastga)
+	var h := Vector3(-d.x, 0.0, -d.z)
+	if h.length() < 0.01:
+		h = Vector3.RIGHT
+	bounce.global_basis = Basis.looking_at((h.normalized() + Vector3(0.0, 0.55, 0.0)).normalized(), Vector3.UP)
+	var snowc: float = weather.snow_cover if weather else 0.0
+	# yer rangi (Toshkent changli loess) x quyosh rangi; qorda oqroq va kuchliroq
+	bounce.light_color = Color(0.9, 0.76, 0.58).lerp(Color(0.92, 0.95, 1.0), snowc) * sun.light_color
+	bounce.light_energy = sun.light_energy * 0.16 * k * (1.0 + 0.6 * snowc)
 
 # ---------- manzil belgisi ----------
 

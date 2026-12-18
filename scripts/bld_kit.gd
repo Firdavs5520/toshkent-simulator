@@ -7,6 +7,7 @@ extends RefCounted
 ## Fon oqimida ishlaydi: add_building() faqat ma'lumot yig'adi, emit() tugunlarni yaratadi (sahnaga qo'shmaydi).
 
 const SeasonGLSL = preload("res://scripts/season_glsl.gd")
+const Icicles = preload("res://scripts/icicles.gd")
 const NEAR := 230.0           # modullar shu masofagacha ko'rinadi, undan nari prizma
 const SMALL := 110.0          # konditsioner, antenna, quvur
 const LO_D := 90.0            # shu masofadan nari modullarning yengil (_lo) varianti
@@ -79,6 +80,10 @@ func load_kits() -> void:
 				lm.set_shader_parameter("H" + row[0], float(row[2]))
 		lod_mats[kit] = lm
 		_load_meshes(kit, ps)
+	# qishki sumalak muzlar (xarita oqimi, scripts/icicles.gd): uy tomi chetiga, qor bo'lmasa uzunligi 0
+	var im := Icicles.mesh().duplicate() as ArrayMesh
+	im.surface_set_material(0, Icicles.material())
+	meshes["ice"] = im
 	ok = not meshes.is_empty()
 
 
@@ -212,6 +217,8 @@ func put_gate(batch: Batch, a: Vector2, b: Vector2, ht: float, col: Color, gate_
 ## Eski shahar hovli uylari (tools/bldkit/houses.py): model qaysi o'lchamga qurilgan (uzun tomon, chuqurlik).
 ## +z = ko'cha tomoni, -z = hovli (ayvon). Uzoqda "_lo" varianti (HOUSE_NEAR dan nari).
 const HOUSE_DIMS := {"h0": Vector2(10.0, 8.0), "h1": Vector2(11.0, 8.0), "h2": Vector2(10.0, 8.0), "h3": Vector2(11.0, 8.0), "h4": Vector2(10.0, 8.0), "h5": Vector2(11.0, 8.0), "h6": Vector2(10.0, 8.0), "h7": Vector2(10.0, 8.0), "h8": Vector2(11.0, 8.0), "h9": Vector2(11.0, 8.0), "h10": Vector2(5.0, 3.6), "h11": Vector2(5.0, 3.6)}
+## Uy turi -> tom chetining balandligi (houses.py YE): qishki muzlar shu chetga osiladi. Tekis tom, qurilish, ombor: yo'q.
+const ICE_YE := {"h0": 3.45, "h1": 3.3, "h3": 6.3, "h4": 3.45, "h5": 3.3, "h6": 3.45, "h7": 3.45, "h9": 6.3}
 const HOUSE_NEAR := 140.0
 const HOUSE_LO := 260.0       # undan nari eng yengil "_far" quti (~40 uchburchak)
 ## Eski shahar devor bo'yoqlari: ohak oq, krem, och havorang, och yashil, och oxra.
@@ -307,6 +314,15 @@ func put_house(batch: Batch, obb: Array, street: Vector2, two: bool, seed_v: int
 			var off := x3 * (L * ((i + 0.5) / nl - 0.5)) + z3 * (W * ((j + 0.5) / nw - 0.5))
 			var t := Transform3D(Basis(x3 * sx, Vector3.UP * sy, z3 * sz), Vector3(o2.x, 0, o2.y) + off)
 			batch.put("mh/" + nm, t, ic)
+			if ICE_YE.has(nm):   # tom chetlari (ko'cha va hovli tomon) bo'ylab har metrga bir to'p muz
+				var ye: float = (float(ICE_YE[nm]) - 0.12) * sy
+				var lx := d.x * sx
+				var n := maxi(1, roundi(lx))
+				for side in [-1.0, 1.0]:
+					for k in n:
+						var u := -lx * 0.5 + (float(k) + 0.5) * lx / n
+						var po: Vector3 = t.origin + x3 * u + z3 * (side * d.y * sz * 0.5) + Vector3.UP * ye
+						batch.put("ice", Transform3D(Basis(x3 * (lx / n), Vector3.UP, z3), po), Color.WHITE)
 			var tf := t
 			if two:
 				tf.basis.y *= 1.83
@@ -521,6 +537,9 @@ func add_panel(batch: Batch, kit: String, poly_in: PackedVector2Array, lv: int, 
 	var orn := hf(seed_v, 5) < 0.4 and not (lv >= 4 and hf(seed_v, 14) < 0.7)
 	var gf_bars := hf(seed_v, 6)
 	var modern := kit == "m9"   # yangi majmua: deraza turi va balkon ustun bo'yicha bir xil (vertikal chiziqlar)
+	# yon devor kafel bilan qoplangan (firuza yoki oq + qizil chiziq), ustida qavatma-qavat mozaika tasma: real 70-80-yillar uylari
+	var tw := hf(seed_v, 16)
+	var tile := (0 if tw < 0.2 else (1 if tw < 0.34 else -1)) if (kit == "p5" or kit == "p9") and lv >= 4 and not aband else -1
 	for ei in edges.size():
 		var e: Dictionary = edges[ei]
 		var L: float = e["L"]
@@ -541,9 +560,10 @@ func add_panel(batch: Batch, kit: String, poly_in: PackedVector2Array, lv: int, 
 		# uzoq LOD: shu qirraning prizma devori, UV2 da shader uchun bino qoidalari
 		var flags := (1 if blank_edge else 0) | (2 if ei == ent_e and not blank_edge else 0) | (4 if is_road else 0) | (8 if nobalc else 0) | (24 if aband else 0)
 		var nent_l := maxi(1, roundi(L / float(D.get("ENT", 16.5))))
+		var lt: Color = tint if not (blank_edge and tile >= 0) else (TILE_LOD[tile] as Color)   # uzoqdan ham kafel rangi
 		batch.lod_quad(kit, a, a + d * L, out, top + PAR + 0.04, float(cnt),
 			Vector2(float(cnt + 1024 * lv + 65536 * nent_l), float(flags + 32 * int(e["i"]))),
-			Color(tint.r, tint.g, tint.b, float(seed_v) / 16777216.0))
+			Color(lt.r, lt.g, lt.b, float(seed_v) / 16777216.0))
 		for c in cnt:
 			var u := (float(c) + 0.5) * BW * sx
 			var p := a + d * u
@@ -560,7 +580,10 @@ func add_panel(batch: Batch, kit: String, poly_in: PackedVector2Array, lv: int, 
 				var key := ""
 				var style := _win_style(hf(col_key if modern else r, 3))
 				if blank_edge:
-					key = ("blank_gf" if f == 0 else ("blank_orn" if orn and f >= 1 and f < lv - 1 and (c % 2 == 0) else "blank"))
+					if tile >= 0:
+						key = "blank_tile%d%s" % [tile, "_gf" if f == 0 else ""]
+					else:
+						key = ("blank_gf" if f == 0 else ("blank_orn" if orn and f >= 1 and f < lv - 1 and (c % 2 == 0) else "blank"))
 				elif ents.has(c):
 					key = "entrance" if f == 0 else "stair"
 				elif aband:   # bo'sh uy: singan yoki taxta qoqilgan derazalar
@@ -605,7 +628,12 @@ func add_panel(batch: Batch, kit: String, poly_in: PackedVector2Array, lv: int, 
 			# parapet
 			batch.put(kit + "/parapet", Transform3D(basis, Vector3(p.x, top, p.y)), Color(tint.r, tint.g, tint.b, 0.5))
 		# yon devordagi katta mozaika panno (girih, ikat, paxta, quyosh): ko'p Toshkent uylarida bor
-		if blank_edge and lv >= 4 and L >= 3.0 * BW - 0.2 and hf(seed_v, 14) < 0.7:
+		if blank_edge and tile >= 0 and L >= 2.0 * BW:
+			var pm2 := a + d * (L * 0.5)
+			var bs := Basis(Vector3(d.x, 0, d.y), Vector3.UP, Vector3(out.x, 0, out.y))
+			for f in range(1, lv):
+				batch.put(kit + "/mstrip%d" % (1 - tile), Transform3D(bs, Vector3(pm2.x, PL + f * FH, pm2.y)), Color.WHITE)
+		elif blank_edge and lv >= 4 and L >= 3.0 * BW - 0.2 and hf(seed_v, 14) < 0.7:
 			var mi := h32(seed_v, 15) % 4
 			var f0 := (lv - 4) if lv > 6 else maxi(1, (lv - 3) / 2)
 			var pm := a + d * (L * 0.5)
@@ -618,6 +646,9 @@ func add_panel(batch: Batch, kit: String, poly_in: PackedVector2Array, lv: int, 
 			for f in range(1, lv):
 				batch.put(kit + "/pipe", Transform3D(bp, Vector3(pp.x, PL + f * FH, pp.y)), Color.WHITE)
 	return Vector2(top + PAR, top)
+
+
+const TILE_LOD := [Color(0.7, 0.86, 0.84), Color(1.0, 0.97, 0.93)]
 
 
 static func _win_style(x: float) -> String:
@@ -712,6 +743,8 @@ func emit(batch: Batch, node: Node3D, far_end: float) -> void:
 		var is_lo := key.ends_with("_lo")
 		var full_lo := batch.lo.has(key)    # yengil varianti bor to'liq modul: faqat LO_D gacha
 		mmi.visibility_range_end = SMALL if small else (LO_D if full_lo else NEAR)
+		if key == "ice":
+			mmi.visibility_range_end = 120.0
 		if key.contains("/mos"):
 			mmi.visibility_range_end = far_end * 0.6
 		if key.begins_with("mh/"):
