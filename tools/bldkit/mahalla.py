@@ -1277,12 +1277,13 @@ def m_mfy():
 
 
 def _lathe(m, cx, cz, y, prof, mat, col, seg=16):
-    """Surface of revolution from (radius, height) pairs, bottom to top; outward faces."""
+    """Surface of revolution from (radius, height) pairs, bottom to top; outward faces, smooth shaded."""
     rings = [[(cx + r * math.cos(math.tau * i / seg), y + hh, cz + r * math.sin(math.tau * i / seg)) for i in range(seg)] for (r, hh) in prof]
     for k in range(len(rings) - 1):
         A, B = rings[k], rings[k + 1]
         for i in range(seg):
             j = (i + 1) % seg
+            m.smooth.add(len(m.f))
             if prof[k + 1][0] < 1e-4:
                 m.poly([A[j], A[i], B[i]], mat, col)
             else:
@@ -1337,14 +1338,14 @@ def m_masjid():
             m.box(x0 + 0.08, y0, 1.56, x0 + 0.7, y1, 1.6, "paint_brown", WD)
     m.poly([(-1.1, 3.0, 1.57), (0.0, 3.7, 1.57), (1.1, 3.0, 1.57)], "glazed", TQ)
     # drum + dome + crescent
-    m.cyl(0.0, 6.45, 7.6, -2.0, 3.0, "brick", BR, seg=16, caps=False)
+    _lathe(m, 0.0, -2.0, 6.45, [(3.0, 0), (3.0, 1.15)], "brick", BR, seg=32)
     for i in range(8):       # drum windows
         a = math.tau * (i + 0.5) / 8
         cxw, czw = 3.02 * math.cos(a), -2.0 + 3.02 * math.sin(a)
         tx, tz = -math.sin(a) * 0.25, math.cos(a) * 0.25
         m.poly([(cxw - tx, 6.7, czw - tz), (cxw + tx, 6.7, czw + tz), (cxw + tx, 7.35, czw + tz), (cxw - tx, 7.35, czw - tz)][::-1], "glazed", (0.1, 0.18, 0.25, 0))
-    m.cyl(0.0, 7.6, 7.8, -2.0, 3.15, "steps", ST, seg=16)
-    _lathe(m, 0.0, -2.0, 7.8, [(3.05, 0), (3.1, 0.7), (2.9, 1.5), (2.45, 2.2), (1.75, 2.75), (0.9, 3.1), (0.0, 3.25)], "glazed", TQ)
+    m.cyl(0.0, 7.6, 7.8, -2.0, 3.15, "steps", ST, seg=32)
+    _lathe(m, 0.0, -2.0, 7.8, [(3.05, 0), (3.1, 0.7), (2.9, 1.5), (2.45, 2.2), (1.75, 2.75), (0.9, 3.1), (0.0, 3.25)], "glazed", TQ, seg=32)
     m.cyl(0.0, 11.0, 11.8, -2.0, 0.05, "gold", GD, seg=6)
     m.cyl(0.0, 11.2, 11.38, -2.0, 0.14, "gold", GD, seg=8)
     for sg in (1, -1):        # crescent, both faces
@@ -1511,7 +1512,7 @@ def m_hammom():
     m.box(-7.6, 0.3, 5.6, 7.6, 0.9, 5.65, "plaster", (0.7, 0.66, 0.6, 0), skip=("back",))   # damp grime band
     # central dome over the hot room (issiqxona)
     m.cyl(0.0, 4.25, 5.0, 0.0, 3.4, "brick", BR, seg=16, caps=False)
-    _lathe(m, 0.0, 0.0, 5.0, [(3.4, 0), (3.3, 0.8), (2.9, 1.6), (2.2, 2.3), (1.2, 2.8), (0.0, 3.0)], "plaster", CL, seg=16)
+    _lathe(m, 0.0, 0.0, 5.0, [(3.4, 0), (3.3, 0.8), (2.9, 1.6), (2.2, 2.3), (1.2, 2.8), (0.0, 3.0)], "plaster", CL, seg=32)
     for ring, n, rr in ((1.2, 6, 0.16), (2.1, 10, 0.14)):
         for i in range(n):        # glass light-bumps
             a = math.tau * (i + 0.5 * (n == 6)) / n
@@ -1521,7 +1522,7 @@ def m_hammom():
     # four small domes over the corner rooms
     for (cx, cz) in ((-5.2, -3.4), (5.2, -3.4), (-5.2, 3.0), (5.2, 3.0)):
         m.cyl(cx, 4.25, 4.6, cz, 1.6, "brick", BR, seg=12, caps=False)
-        _lathe(m, cx, cz, 4.6, [(1.6, 0), (1.45, 0.6), (0.9, 1.15), (0.0, 1.4)], "plaster", CL, seg=12)
+        _lathe(m, cx, cz, 4.6, [(1.6, 0), (1.45, 0.6), (0.9, 1.15), (0.0, 1.4)], "plaster", CL, seg=24)
         _lathe(m, cx, cz, 5.95, [(0.14, 0), (0.12, 0.1), (0.0, 0.16)], "glazed", (0.55, 0.75, 0.7, 0), seg=6)
     # peshtoq: raised arched portal on the front
     m.box(-2.6, 0.3, 5.6, 2.6, 6.2, 6.3, "brick", BR, skip=("bottom", "back"))
@@ -1671,14 +1672,14 @@ def m_jome():
             q = [(xw + sg * 0.01, 2.0, z - 0.6), (xw + sg * 0.01, 2.0, z + 0.6), (xw + sg * 0.01, 5.2, z + 0.6), (xw + sg * 0.01, 6.0, z), (xw + sg * 0.01, 5.2, z - 0.6)]
             m.poly(q if sg > 0 else q[::-1], "glazed", (0.12, 0.25, 0.32, 0))
     # drum + big dome at (0, -5)
-    m.cyl(0.0, 9.35, 12.2, -5.0, 6.6, "brick", BR, seg=24, caps=False)
+    _lathe(m, 0.0, -5.0, 9.35, [(6.6, 0), (6.6, 2.85)], "brick", BR, seg=40)
     for i in range(12):
         a = math.tau * (i + 0.5) / 12
         cx, cz = 6.62 * math.cos(a), -5.0 + 6.62 * math.sin(a)
         tx, tz = -math.sin(a) * 0.5, math.cos(a) * 0.5
         m.poly([(cx - tx, 10.0, cz - tz), (cx + tx, 10.0, cz + tz), (cx + tx, 11.5, cz + tz), (cx - tx, 11.5, cz - tz)][::-1], "glazed", (0.1, 0.18, 0.25, 0))
-    m.cyl(0.0, 12.2, 12.5, -5.0, 6.85, "steps", ST, seg=24)
-    _lathe(m, 0.0, -5.0, 12.5, [(6.7, 0), (6.8, 1.5), (6.3, 3.2), (5.2, 4.8), (3.6, 6.0), (1.8, 6.8), (0.0, 7.1)], "glazed", TQ, seg=24)
+    m.cyl(0.0, 12.2, 12.5, -5.0, 6.85, "steps", ST, seg=40)
+    _lathe(m, 0.0, -5.0, 12.5, [(6.7, 0), (6.8, 1.5), (6.3, 3.2), (5.2, 4.8), (3.6, 6.0), (1.8, 6.8), (0.0, 7.1)], "glazed", TQ, seg=40)
     m.cyl(0.0, 19.5, 21.0, -5.0, 0.07, "gold", GD, seg=6)
     m.cyl(0.0, 19.9, 20.2, -5.0, 0.22, "gold", GD, seg=8)
     for sg in (1, -1):
