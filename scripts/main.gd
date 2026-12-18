@@ -113,6 +113,7 @@ var cinema
 var seq
 var cam: Camera3D
 var sun: DirectionalLight3D
+var gfx_q := 1   # grafika sifati 0..3 (apply_quality)
 var bounce: DirectionalLight3D   # SDFGI yo'q PC larda yerdan qaytgan iliq yorug'lik (_bounce_update)
 var env: Environment
 var sky_mat: ProceduralSkyMaterial
@@ -276,6 +277,7 @@ func _boot() -> void:
 	cam.far = maxf(1500.0, SKYLINE_FAR)
 	add_child(cam)
 	cam.current = true
+	cam.add_child(preload("res://scripts/heat_haze.gd").new(self))   # yozgi issiq havo titrashi + uzoq chang
 	# kamera va _process da siljiydigan narsalar interpolyatsiyasiz
 	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_marker()
@@ -1304,6 +1306,7 @@ func _grade_lut() -> GradientTexture1D:
 ## Grafika sifati: 0 past ... 3 ultra (settings.gd chaqiradi)
 func apply_quality(q: int, vd: float) -> void:
 	view_distance = vd
+	gfx_q = q
 	if cam:
 		cam.far = maxf(vd + 300.0, SKYLINE_FAR)
 	env.ssao_enabled = q >= 1
