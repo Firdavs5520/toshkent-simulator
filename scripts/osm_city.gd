@@ -1372,6 +1372,52 @@ var ground_mat: Material
 ## Trotuar/bordyur tashqi chetidan yerga o'tish lentasi: chetda nam-qoramtir tuproq va chang, tashqariga
 ## notekis chegara bilan so'nadi (yer va trotuar orasidagi chizg'ich bilan chizilgandek qattiq chiziq yo'qoladi).
 ## COLOR.r = 1: UV.x trotuardan boshlanadi; 0: teskari.
+const BANK_W := 1.0
+## Qor uyumi chizig'i: uchlari 5 m kesiladi (chorraha/piyoda o'tish joyiga uyum chiqmasin), 2.5 m qadam.
+func _bank_line(line: PackedVector2Array) -> PackedVector2Array:
+	var L := 0.0
+	for i in line.size() - 1:
+		L += line[i].distance_to(line[i + 1])
+	if L < 14.0:
+		return PackedVector2Array()
+	return _Mesh._dens(_sub(line, 5.0, L - 5.0), 2.5)
+var _bank_m: ShaderMaterial
+## Qor uyumi: lenta UV.x = metr (chap chetdan), COLOR.r = 1 bo'lsa bordyur o'ng chetda, COLOR.g = 1 tepa (bordyurga yaqin) bo'lak.
+## Balandlik snow_cover bilan o'sadi, joyida notekis; yo'l tomoni kir-kulrang (g'ildirak loyi). Qorsiz yo'l ostida qoladi.
+func _snowbank_mat() -> ShaderMaterial:
+	if _bank_m:
+		return _bank_m
+	var sh := Shader.new()
+	sh.code = SeasonGLSL.inject("""
+shader_type spatial;
+varying vec3 wp;
+varying float kerb;
+void vertex() {
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	// yo'l tomonidagi chetdan masofa, m (0 .. BANK_W = 1)
+	float dist = COLOR.r > 0.5 ? (COLOR.g > 0.5 ? 0.68 + UV.x : UV.x) : (COLOR.g > 0.5 ? 1.0 - UV.x : 0.68 - UV.x);
+	kerb = clamp(dist, 0.0, 1.0);
+	// kurak bilan uyilgan: 3-10 m li do'ngliklar, orasida kurab o'tilgan bo'shliqlar
+	float lump = smoothstep(0.25, 0.55, _sn(wp.xz * 0.13 + 3.7)) * (0.45 + 0.55 * _sn(wp.xz * 0.27) + 0.4 * _sn(wp.xz * 1.1));
+	float prof = smoothstep(0.0, 0.68, dist) * mix(1.0, 0.85, smoothstep(0.68, 1.0, dist));
+	VERTEX.y += smoothstep(0.3, 0.95, snow_cover) * prof * lump * 0.55;
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;   // ko'tarilgandan keyin: fragmentdagi normal uyum qiyaligini ko'rsin
+}
+void fragment() {
+	vec3 n = normalize(cross(dFdx(wp), dFdy(wp)));
+	if (n.y < 0.0) { n = -n; }
+	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	float dirt = (1.0 - kerb) * 0.8 + 0.45 * _sn(wp.xz * 1.3) - 0.2;
+	vec3 c = mix(SNOW_COL, vec3(0.36, 0.34, 0.31), clamp(dirt, 0.0, 0.8));   // yo'l tomoni g'ildirak loyidan kir
+	ALBEDO = c * (0.92 + 0.08 * _sn(wp.xz * 9.0));
+	ROUGHNESS = mix(0.6, 0.35, wetness);
+}
+""")
+	_bank_m = ShaderMaterial.new()
+	_bank_m.shader = sh
+	return _bank_m
+
+
 func _apron_mat() -> ShaderMaterial:
 	var sh := Shader.new()
 	sh.code = """
@@ -2971,6 +3017,7 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 	var walk := _Mesh.new()
 	var walk_old := _Mesh.new()   # eski asfalt trotuar (Shayxontohur mahalla ko'chalari)
 	var apron := _Mesh.new()      # trotuar tashqi chetidan yerga o'tish: chang, tuproq, notekis chet
+	var bank := _Mesh.new()       # qishda bordyur bo'yida kurab qo'yilgan qor uyumi (yozda yo'l ostida yashirin)
 	var walk_slab := _Mesh.new()  # eski beton plita trotuar (130)
 	var curb := _Mesh.new()
 	var curb_bw := _Mesh.new()     # katta ko'chalarda oq-qora bo'yalgan bordyur (4)
@@ -3044,6 +3091,11 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 					med.ribbon(line, -md / 2.0 + 0.25, md / 2.0 - 0.25, 0.26)
 				curb.ribbon(line, -md / 2.0, -md / 2.0 + 0.25, 0.27)
 				curb.ribbon(line, md / 2.0 - 0.25, md / 2.0, 0.27)
+				var dl := _bank_line(line)
+				bank.ribbon(dl, -md / 2.0 - BANK_W, -md / 2.0 - 0.32, Y_ROAD - 0.03, Color(1, 0, 0))
+				bank.ribbon(dl, -md / 2.0 - 0.32, -md / 2.0, Y_ROAD - 0.03, Color(1, 1, 0))
+				bank.ribbon(dl, md / 2.0, md / 2.0 + 0.32, Y_ROAD - 0.03, Color(0, 1, 0))
+				bank.ribbon(dl, md / 2.0 + 0.32, md / 2.0 + BANK_W, Y_ROAD - 0.03, Color(0, 0, 0))
 				if md < 3.0:
 					curb.ribbon(line, -md / 2.0 + 0.25, md / 2.0 - 0.25, 0.27)
 			else:
@@ -3066,7 +3118,7 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 				# yaqin parallel yo'llar): ilgari to'g'ri yo'l ustida baland trotuar paydo bo'lardi
 				# bir tomonlama prospekt (ikki OSM chizig'i): chap tomonda qarama-qarshi qatnov qismi yaqin bo'lsa
 				# trotuar o'rniga bordyurli ajratgich, har chiziq tirqishning yarmini yopadi (135)
-				inner_med = cls >= 4 and bk == 0 and f > 0 and _inner_median(line, cw, e, curb_bw, med)
+				inner_med = cls >= 4 and bk == 0 and f > 0 and _inner_median(line, cw, e, curb_bw, med, bank)
 				for side: float in ([1.0] if inner_med else [1.0, -1.0]):
 					for run in _walk_runs(line, side * (cw / 2.0 + sw * 0.5), side * (cw / 2.0 + 0.1), side * (cw / 2.0 + sw), e):
 						var sl := _sub(line, run.x, run.y)
@@ -3098,11 +3150,15 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 							wk.ribbon(sl, cw / 2.0 + 0.2, cw / 2.0 + sw, Y_WALK)
 							cm.ribbon(sl, cw / 2.0, cw / 2.0 + 0.2, Y_WALK + 0.01)
 							cm.wall(sl, cw / 2.0, Y_ROAD, Y_WALK + 0.01, true)
+							bank.ribbon(_bank_line(sl), cw / 2.0 - BANK_W, cw / 2.0 - 0.32, Y_ROAD - 0.03, Color(1, 0, 0))
+							bank.ribbon(_bank_line(sl), cw / 2.0 - 0.32, cw / 2.0, Y_ROAD - 0.03, Color(1, 1, 0))
 						else:
 							apron.ribbon(sl, -cw / 2.0 - sw - APRON_W, -cw / 2.0 - sw, Y_AREA + 0.02, Color(0, 0, 0))
 							wk.ribbon(sl, -cw / 2.0 - sw, -cw / 2.0 - 0.2, Y_WALK)
 							cm.ribbon(sl, -cw / 2.0 - 0.2, -cw / 2.0, Y_WALK + 0.01)
 							cm.wall(sl, -cw / 2.0, Y_ROAD, Y_WALK + 0.01, false)
+							bank.ribbon(_bank_line(sl), -cw / 2.0, -cw / 2.0 + 0.32, Y_ROAD - 0.03, Color(0, 1, 0))
+							bank.ribbon(_bank_line(sl), -cw / 2.0 + 0.32, -cw / 2.0 + BANK_W, Y_ROAD - 0.03, Color(0, 0, 0))
 			# berk ko'cha (138): yo'l yarim doira bo'lib tugaydi, bordyur va trotuar aylanib o'tadi
 			for endi in 2:
 				var nd: int = graph.e_a[e] if endi == 0 else graph.e_b[e]
@@ -3167,11 +3223,13 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 			_signals_for(j, poles, sig_x)
 	if apron_mat == null:
 		apron_mat = _apron_mat()
-	var parts := [[apron, apron_mat, true], [road, road_mat, true], [jm, road_mat, true], [walk, walk_var_mat, true], [walk_old, walk_old_mat, true], [walk_slab, walk_slab_mat, true], [pave, walk_var_mat, true], [curb, curb_mat, true], [curb_bw, _curb_bw_mat(), true], [med, median_mat, true]]
+	var parts := [[apron, apron_mat, true], [road, road_mat, true], [jm, road_mat, true], [walk, walk_var_mat, true], [walk_old, walk_old_mat, true], [walk_slab, walk_slab_mat, true], [pave, walk_var_mat, true], [curb, curb_mat, true], [curb_bw, _curb_bw_mat(), true], [med, median_mat, true], [bank, _snowbank_mat(), false]]
 	for p in parts:
 		var mi := _add_mesh(node, (p[0] as _Mesh).commit(), p[1], false)
 		if mi:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if p[0] == bank:
+				mi.visibility_range_end = 180.0   # faqat yaqinda (qor uyumi uzoqdan ko'rinmaydi, uchburchaklar tejaladi)
 	node.set_meta("lamps", lamps_out)
 	if not mfence.v.is_empty():
 		var fmi := _add_mesh(node, mfence.commit(), _median_fence_mat(), false)
@@ -6144,7 +6202,7 @@ func _zebra_ok(line: PackedVector2Array, d: float, e: int) -> bool:
 ## Ikki chiziqli prospektning ichki (chap) tomoni: har ~3 m da qarama-qarshi qatnov qismigacha bo'lgan tirqish
 ## o'lchanadi (12 m gacha). Nuqtalarning yarmidan ko'pida topilsa: bordyur + tirqishning yarmigacha ajratgich
 ## (o't), qolgan nuqtalarga qo'shni qiymat. true = ajratgich chizildi (trotuar kerak emas).
-func _inner_median(line: PackedVector2Array, cw: float, e: int, curb_m: _Mesh, med_m: _Mesh) -> bool:
+func _inner_median(line: PackedVector2Array, cw: float, e: int, curb_m: _Mesh, med_m: _Mesh, bank_m: _Mesh = null) -> bool:
 	var L := 0.0
 	for i in line.size() - 1:
 		L += line[i].distance_to(line[i + 1])
@@ -6192,6 +6250,10 @@ func _inner_median(line: PackedVector2Array, cw: float, e: int, curb_m: _Mesh, m
 	curb_m.vribbon(pts, kl, kr, Y_WALK + 0.01)
 	curb_m.wall(pts, -hw, Y_ROAD, Y_WALK + 0.01, false)
 	med_m.vribbon(pts, ml, mr, Y_WALK)
+	if bank_m:   # qishda ajratgich bordyuri bo'yida qor uyumi (yo'l tomonida)
+		var dp := _bank_line(pts)
+		bank_m.ribbon(dp, -hw, -hw + 0.32, Y_ROAD - 0.03, Color(0, 1, 0))
+		bank_m.ribbon(dp, -hw + 0.32, -hw + BANK_W, Y_ROAD - 0.03, Color(0, 0, 0))
 	return true
 
 

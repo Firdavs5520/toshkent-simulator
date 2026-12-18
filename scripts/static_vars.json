@@ -88,6 +88,10 @@
   "low_mem",
   "_crowd_rng"
  ],
+ "res://scripts/icicles.gd": [
+  "_mesh",
+  "_mat"
+ ],
  "res://scripts/interiors.gd": [
   "_tex",
   "_osh_t",
