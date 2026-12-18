@@ -1576,6 +1576,12 @@ def bake_ao(m, dist=1.6, n=14, ground=None, strength=0.6):
         if abs(nrm.y) < 0.4 and edge > 0.7:
             v = max(vals)
             vals = [v] * len(vals)
+        elif edge > 6.0:
+            # landmark-size roofs and floors: every corner touches a hip cap or a wall, and the interpolated
+            # corner value would shade the whole 20 m face; use the occlusion seen from its middle instead
+            q = cen + nrm * 0.015
+            occ = sum(1.0 - h[3] / dist for h in (tree.ray_cast(q, t1 * hx + t2 * hy + nrm * hz, dist) for (hx, hy, hz) in hemi) if h[0] is not None)
+            vals = [max(0.25, 1.0 - strength * occ / n)] * len(vals)
         m.ao[fi] = vals
 
 
