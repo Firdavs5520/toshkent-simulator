@@ -5,6 +5,7 @@
 - Devorlarda yomg'ir izlari va o'chgan bo'yoq, tunuka tomlarda zang.
 - Yomg'irda yo'l chetida ko'lmaklar: osmon aksi va tomchi doiralari.
 - Yozgi issiqda uzoqda havo titrashi (kuchli sozlamalarda).
+- Bahorda o'rik va akatsiya gullaydi.
 
 ## v0.9.115 (2026-12-18)
 - Kuchsizroq sozlamalarda ham yerdan qaytgan yumshoq yorug'lik: soya tomonlar qop-qora emas.
