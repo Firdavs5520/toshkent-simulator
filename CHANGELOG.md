@@ -1,5 +1,11 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.137 (2026-12-18)
+- Qiya joydagi binolar endi tagida poydevor bilan turadi, havoda osilmaydi.
+- Ariqlardagi suv endi surtilgan bo'yoqdek emas.
+- Uzoqdagi daraxtlar yaqindan dumaloq dog' bo'lib ko'rinmaydi.
+- Tuman chetidagi tuman kamera yonida yo'qoladi.
+
 ## v0.9.136 (2026-12-18)
 - Yangi bosh menyu va piyoda ekrani (telefon uchun moslangan): katta tugmalar, dumaloq xarita, kerak bo'lgandagina chiqadigan harakat tugmasi. Eski ko'rinish sozlamalarda qoladi.
 - Sensorli boshqaruv (Sozlamalar > Sensorli boshqaruv) va geympad bilan yurish/qarash.
