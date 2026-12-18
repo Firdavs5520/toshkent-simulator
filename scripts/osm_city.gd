@@ -3333,8 +3333,26 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 			# burchak plitkasi = qobiq minus barcha qatnov qismlari (yo'l ustida plitka qolmasin, z-fighting bo'lmasin)
 			for cp in _corner_pave(corner, poly):
 				var ci := Geometry2D.triangulate_polygon(cp)
-				if not ci.is_empty():
-					pave.tris(cp, ci, Y_ROAD - 0.012)
+				if ci.is_empty():
+					continue
+				# burchak trotuar balandligida, yo'l tomonida bordyur: ilgari yo'l sathida edi va trotuar
+				# chorraha burchagida 13 sm pastga keskin tushib, bordyur to'satdan uzilardi
+				pave.tris(cp, ci, Y_WALK - 0.006)
+				for i in cp.size():
+					var a: Vector2 = cp[i]
+					var b: Vector2 = cp[(i + 1) % cp.size()]
+					if a.distance_to(b) < 0.05:
+						continue
+					var mid := (a + b) * 0.5
+					var nn := (b - a).normalized().orthogonal() * 0.3
+					var road_side := false
+					for q: Vector2 in [mid + nn, mid - nn]:
+						if Geometry2D.is_point_in_polygon(q, poly) or _tree_on_road(q, false):
+							road_side = true
+					if road_side:
+						var seg := PackedVector2Array([a, b])
+						curb.wall(seg, 0.0, Y_ROAD - 0.01, Y_WALK, false)
+						curb.wall(seg, 0.0, Y_ROAD - 0.01, Y_WALK, true)
 		if j["sig"]:
 			_signals_for(j, poles, sig_x)
 	if apron_mat == null:
