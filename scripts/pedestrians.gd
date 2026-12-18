@@ -324,7 +324,15 @@ func _sl_physics_process(delta: float) -> void:
 			# tez o'tib ketsa: qo'rqadi
 			if absf(car_v) > 11.0 and p["cool"] <= 0.0 and st != "scared":
 				_break_pair(p)
-				_go(p, "scared", "M_Scared", 1.4)
+				# chekinish: mashinadan uzoq tomonga yon qadam (oldingi M_Scared cho'kkalash mashinaga o'tirgandek ko'rinardi)
+				var d0 := float(p["dodge"])
+				p["dodge"] = d0 + 0.5
+				var outv := ped_pos(p) - cur
+				p["dodge"] = d0
+				var fwd := Vector3(sin(node.rotation.y), 0.0, cos(node.rotation.y))
+				var right := Vector3(-fwd.z, 0.0, fwd.x)
+				var an := "M_StrafeR" if outv.dot(right) > 0.0 else "M_StrafeL"
+				_go(p, "scared", an if Humanoid.has_anim(node, an) else "M_LookBehind", 1.1)
 				p["cool"] = 6.0
 		else:
 			p["dodge"] = maxf(p["dodge"] - delta * 1.5, 0.0)

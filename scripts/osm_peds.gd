@@ -9,6 +9,55 @@ const KEEP_R := 230.0
 
 var graph
 var _resp_frame := -1
+var _side_cache := {}     # e*2 + (side>0) -> bool: shu tomonda haqiqiy trotuar bormi
+
+
+## Qirraning shu tomonida yurish mumkinmi: trotuar bor, yo'lak boshqa qatnov qismiga yoki ikki qatnov qismi
+## orasidagi yashil ajratgichga tushmaydi (egizak bir tomonlama prospektlarning ichki tomoni = ajratgich).
+func side_ok(e: int, side: float) -> bool:
+	var key := e * 2 + (1 if side > 0.0 else 0)
+	if _side_cache.has(key):
+		return _side_cache[key]
+	var ok: bool = graph.e_sw[e] > 0.0
+	var cut: Vector2 = graph.e_cut[e]
+	var lo: float = cut.x + 1.0
+	var hi: float = float(graph.e_len[e]) - cut.y - 1.0
+	var off := _walk_off(e)
+	for k in 5:
+		if not ok or hi <= lo:
+			break
+		var smp: Array = RoadGraph.sample(graph.e_pts[e], lerpf(lo, hi, (float(k) + 0.5) / 5.0))
+		var rt := Vector2(-smp[1].y, smp[1].x) * side
+		var q: Vector2 = smp[0] + rt * off
+		# yo'lak o'zi yoki 3 m narisi boshqa qatnov qismida bo'lsa: bu tomon ajratgich/orolcha
+		if _on_carriage(q, e, 0.3) or _on_carriage(q + rt * 3.0, e, 0.0):
+			ok = false
+	_side_cache[key] = ok
+	return ok
+
+
+func _on_carriage(q: Vector2, skip: int, pad: float) -> bool:
+	for e2 in graph.edges_near(q, 25.0):
+		if e2 == skip:
+			continue
+		var lim: float = graph.carriage_width(e2) / 2.0 + pad
+		var ln: PackedVector2Array = graph.e_pts[e2]
+		for k in ln.size() - 1:
+			var ab: Vector2 = ln[k + 1] - ln[k]
+			if ab.length_squared() < 0.0001:
+				continue
+			var t := clampf((q - ln[k]).dot(ab) / ab.length_squared(), 0.0, 1.0)
+			if q.distance_to(ln[k] + ab * t) < lim:
+				return true
+	return false
+
+
+## Tasodifiy, lekin yurish mumkin bo'lgan tomon; ikkalasi ham yaroqsiz bo'lsa 0.
+func _pick_side(e: int) -> float:
+	var s1 := 1.0 if _rng.randf() < 0.5 else -1.0
+	if side_ok(e, s1):
+		return s1
+	return -s1 if side_ok(e, -s1) else 0.0
 
 
 func setup(c, m, count: int) -> void:
@@ -47,9 +96,12 @@ func _respawn(p: Dictionary, c: Vector2, rmin: float, rmax: float) -> void:
 		var hi: float = graph.e_len[e] - cut.y - 1.0
 		if hi - lo < 4.0:
 			continue
+		var sd := _pick_side(e)
+		if sd == 0.0 and attempt < 22:
+			continue
 		p["line"] = e
 		p["along"] = clampf(float(near["dist"]), lo, hi)
-		p["side"] = 1.0 if _rng.randf() < 0.5 else -1.0
+		p["side"] = sd if sd != 0.0 else 1.0
 		p["dir"] = 1.0 if _rng.randf() < 0.5 else -1.0
 		p["cross"] = PackedVector2Array()
 		p["cs"] = 0.0
@@ -84,7 +136,9 @@ func ped_pos(p: Dictionary) -> Vector3:
 	var cr: PackedVector2Array = p.get("cross", PackedVector2Array())
 	if not cr.is_empty():
 		var q: Vector2 = RoadGraph.sample(cr, p["cs"])[0]
-		return Vector3(q.x, 0.22, q.y)
+		var zl: float = p.get("zebra_l", 0.0)
+		var y := 0.09 if zl > 0.0 and float(p["cs"]) > 0.9 and float(p["cs"]) < zl - 0.9 else 0.22
+		return Vector3(q.x, y + Terrain.h(q.x, q.y), q.y)
 	var e: int = int(p["line"])
 	var smp: Array = RoadGraph.sample(graph.e_pts[e], p["along"])
 	var pt: Vector2 = smp[0]
@@ -92,7 +146,7 @@ func ped_pos(p: Dictionary) -> Vector3:
 	var rt := Vector2(-d.y, d.x)
 	var off: float = _walk_off(e) + float(p["dodge"]) + float(p.get("pass", 0.0)) * 0.8
 	var q2 := pt + rt * off * float(p["side"])
-	return Vector3(q2.x, 0.22 if graph.e_sw[e] > 0.0 else 0.0, q2.y)
+	return Vector3(q2.x, (0.22 if graph.e_sw[e] > 0.0 else 0.0) + Terrain.h(q2.x, q2.y), q2.y)   # relyef (faqat xarita rejimi)
 
 
 func _face(p: Dictionary, d: float) -> float:
@@ -134,11 +188,25 @@ func _advance(p: Dictionary, delta: float, pp: Vector3) -> void:
 	if nxt >= lo and nxt <= hi:
 		p["along"] = nxt
 		return
-	# chorrahaga yetdi: boshqa ko'chaga o'tadi (zebra orqali) yoki orqaga qaytadi
+	# chorrahaga yetdi: o'z ko'chasini zebradan to'g'ri kesib o'tadi, burchakdan boshqa ko'chaga buriladi yoki qaytadi.
+	# Qatnov qismini faqat zebrada, ko'chaga tik kesib o'tadi (chorraha o'rtasidan qiyshiq emas).
 	var node: int = graph.e_b[e] if p["dir"] > 0.0 else graph.e_a[e]
+	p.erase("zebra_l")
+	var crossed: bool = p.get("crossed", false)
+	p["crossed"] = false
+	if not crossed and graph.e_rank[e] >= 1 and side_ok(e, -float(p["side"])) and _rng.randf() < 0.4:
+		var from0 := Vector2(here.x, here.z)
+		var np0 := {"line": e, "along": p["along"], "side": -float(p["side"]), "dodge": 0.0, "pass": 0.0, "cross": PackedVector2Array()}
+		var tp0 := ped_pos(np0)
+		p["side"] = np0["side"]
+		p["cross"] = PackedVector2Array([from0, Vector2(tp0.x, tp0.z)])
+		p["cs"] = 0.0
+		p["zebra_l"] = from0.distance_to(Vector2(tp0.x, tp0.z))
+		p["crossed"] = true
+		return
 	var opts: Array = []
 	for e2 in graph.node_edges[node]:
-		if e2 != e and graph.e_rank[e2] >= 1:
+		if e2 != e and graph.e_rank[e2] >= 1 and (side_ok(e2, 1.0) or side_ok(e2, -1.0)):
 			opts.append(e2)
 	if opts.is_empty() or _rng.randf() < 0.08:
 		p["dir"] = -float(p["dir"])
@@ -151,19 +219,31 @@ func _advance(p: Dictionary, delta: float, pp: Vector3) -> void:
 		p["dir"] = -float(p["dir"])
 		return
 	var from := Vector2(here.x, here.z)
-	var np := {"line": e2, "along": a2, "dir": 1.0 if at_a else -1.0, "side": 1.0 if _rng.randf() < 0.5 else -1.0,
+	var np := {"line": e2, "along": a2, "dir": 1.0 if at_a else -1.0, "side": 1.0,
 		"dodge": 0.0, "pass": 0.0, "cross": PackedVector2Array()}
-	var tp := ped_pos(np)
-	var to := Vector2(tp.x, tp.z)
+	# yangi ko'chaning shu burchakka yaqin (yo'l kesmaydigan) trotuari
+	var to := Vector2.INF
+	for sd in [1.0, -1.0]:
+		if side_ok(e2, sd):
+			np["side"] = sd
+			var tq := ped_pos(np)
+			if to == Vector2.INF or from.distance_to(Vector2(tq.x, tq.z)) < from.distance_to(to):
+				to = Vector2(tq.x, tq.z)
+				p["side"] = sd
+	np["side"] = p["side"]
+	if from.distance_to(to) > 0.5 and _on_carriage((from + to) * 0.5, -1, -0.5):
+		# eng yaqin trotuar ham yo'l ortida (burchak emas): bu yerdan o'tmaydi, orqaga qaytadi
+		p["dir"] = -float(p["dir"])
+		return
 	p["line"] = e2
 	p["along"] = a2
 	p["dir"] = np["dir"]
-	p["side"] = np["side"]
 	if from.distance_to(to) > 0.5:
-		# yo'lni chorraha burchagi orqali kesib o'tish (zebra)
+		# burchakni trotuar bo'ylab aylanib o'tadi: oraliq nuqta chorraha markazidan tashqariga (yo'lga emas)
 		var mid := (from + to) * 0.5
 		var corner: Vector2 = graph.node_pos[node]
-		var via := mid.lerp(corner, 0.15)
+		var rad := maxf(from.distance_to(corner), to.distance_to(corner))
+		var via := corner + (mid - corner).normalized() * rad if mid.distance_to(corner) > 0.1 else mid
 		p["cross"] = PackedVector2Array([from, via, to])
 		p["cs"] = 0.0
 

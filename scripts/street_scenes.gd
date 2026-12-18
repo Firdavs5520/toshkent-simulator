@@ -505,6 +505,11 @@ func _spawn_kids(pp: Vector3, mode := "school") -> Dictionary:
 		return {}
 	var e: int = r["edge"]
 	var side := 1 if _rng.randf() < 0.5 else -1
+	# yashil ajratgich / boshqa qatnov qismi tomonidagi "trotuar"ga qo'ymaslik (osm_peds.side_ok)
+	if main.peds != null and main.peds.has_method("side_ok") and not main.peds.side_ok(e, side):
+		side = -side
+		if not main.peds.side_ok(e, side):
+			return {}
 	var line: PackedVector2Array = g.sidewalk_line(e, side)
 	if line.size() < 2 or g.e_len[e] < 30.0:
 		return {}

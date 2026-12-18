@@ -7639,6 +7639,8 @@ const PLAZAS := [
 ]
 ## To'g'ri burchakli maydonlar: Hast Imom maydoni (masjid oldi, Muyi Muborak, Tilla Shayx, Barakxon orasida).
 ## Ichidagi kichik OSM park bo'laklari maysa orolchalari bo'lib qoladi.
+var plaza_bench_xf: Array = []
+var plaza_lawns: Array = []   # plaza_life.gd: maydondagi o't orolchalari (odamlar ustidan yurmasin)
 const PLAZA_RECTS := [{"id": "hast_imom", "r": Rect2(3244.7, 2883.5, 230.3, 130.6)}]
 ## Shayxontohur majmuasi ichidagi piyoda yo'lak (maqbaralar orasida).
 const PLAZA_WALKS := [[Vector2(1738.1, 1327.2), Vector2(1868.1, 1332.0), 4.5]]
@@ -7721,6 +7723,7 @@ func _build_plazas() -> void:
 		for i in 16:
 			disc.append(pl["c"] + Vector2.from_angle(TAU * i / 16.0) * float(pl["r"]))
 		GR.clears.append(disc)
+	plaza_bench_xf = bench_xf   # plaza_life.gd: o'rindiqdagi keksalar
 	for s in StreetKit.bench():
 		_mm(root, bench_xf, s[0], s[1], true)
 	var lamp: Array = StreetKit.street_lamp()
@@ -8318,6 +8321,8 @@ func _plaza_rect(root: Node3D, R: Rect2, bench_xf: Array, lamp_xf: Array) -> voi
 		var bb := Rect2(poly[0], Vector2.ZERO)
 		for q in poly:
 			bb = bb.expand(q)
+		if R.grow(80.0).intersects(bb):
+			plaza_lawns.append(poly)
 		if not R.encloses(bb) or bb.get_area() > 4000.0:
 			continue
 		var isl := Geometry2D.offset_polygon(poly, -0.4)
