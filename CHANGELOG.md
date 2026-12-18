@@ -1,5 +1,9 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.111 (2026-12-18)
+- Kuzda yerda xazon: to'kilgan sariq barglar.
+- Soyalar uzoqroqqacha va aniqroq; ertalab va kechqurun iliq oltin yorug'lik.
+
 ## v0.9.110 (2026-12-18)
 - Katta ko'chalar o'rtasida Toshkentdagidek ikki qo'lli chiroq ustunlari, har 32 metrda.
 
