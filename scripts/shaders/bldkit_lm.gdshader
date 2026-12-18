@@ -32,6 +32,27 @@ void vertex() {
 	wnv = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 
+// Koshin: sirlangan sopol naqshi (8 qirrali yulduzlar, oq chiziq, oxra xochlar); m = metrda yuza koordinatasi.
+vec3 koshin(vec2 m, vec3 base) {
+	vec2 p = m / 0.56;
+	vec2 q = fract(p) - 0.5;
+	float d = min(max(abs(q.x), abs(q.y)), (abs(q.x) + abs(q.y)) * 0.7071);
+	float aa = fwidth(d) * 1.2 + 1e-4;
+	float star = 1.0 - smoothstep(0.27 - aa, 0.27 + aa, d);
+	float line = 1.0 - smoothstep(0.022 - aa, 0.022 + aa, abs(d - 0.27));
+	float dot_c = 1.0 - smoothstep(0.07 - aa, 0.07 + aa, d);
+	vec2 qc = q - sign(q) * 0.5;
+	float cr = 1.0 - smoothstep(0.15 - aa, 0.15 + aa, abs(qc.x) + abs(qc.y));
+	float lum = dot(base, vec3(0.3, 0.59, 0.11));
+	vec3 acc = lum < 0.25 ? vec3(0.24, 0.6, 0.64) : vec3(0.1, 0.2, 0.55);
+	vec3 c = mix(base, acc, star);
+	c = mix(c, vec3(0.78, 0.6, 0.27), cr * 0.9);
+	c = mix(c, vec3(0.92, 0.9, 0.85), max(line, dot_c));
+	// uzoqda naqsh o'rtacha rangga eriydi (moire bo'lmasin)
+	float fw = fwidth(p.x) + fwidth(p.y);
+	return mix(c, mix(base, acc, 0.4) * 1.05, smoothstep(0.12, 0.35, fw));
+}
+
 void fragment() {
 	float r = floor(UV2.x);
 	vec2 cell = vec2(mod(r, COLS), floor(r / COLS));
@@ -40,7 +61,9 @@ void fragment() {
 	vec2 auv = (cell + f) / vec2(COLS, ROWS);
 	vec2 dx = dFdx(UV) / vec2(COLS, ROWS);
 	vec2 dy = dFdy(UV) / vec2(COLS, ROWS);
-	vec3 a = textureGrad(albedo_tex, auv, dx, dy).rgb * COLOR.rgb;
+	vec3 tex = textureGrad(albedo_tex, auv, dx, dy).rgb;
+	vec3 a = tex * COLOR.rgb;
+	if (r == 17.0 && UV2.y < 0.5) a = tex * koshin(UV * 4.0, COLOR.rgb);
 	if (r == 10.0) a = min(a * brick_k, vec3(1.0));
 	vec3 orm = textureGrad(orm_tex, auv, dx, dy).rgb;
 	a *= mix(0.8, 1.0, smoothstep(0.0, 1.5, wy));
