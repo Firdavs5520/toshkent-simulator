@@ -181,6 +181,7 @@ func _make(f: Dictionary, deck, metal, orn, body: StaticBody3D) -> String:
 	var urda: bool = P.distance_to(URDA) < 30.0
 	if urda:
 		col = Color(0.3, 0.36, 0.4)       # Urda: kulrang-ko'k quyma panjara
+		bot = maxf(bot, top - 0.48)       # plita osti ravoq cho'qqisidan yuqorida (bo'shliqdan ko'rinmasin)
 	var cu := c.cross(u)
 	var cv := c.cross(v)
 	var ends: Array = []
@@ -262,18 +263,50 @@ func _make(f: Dictionary, deck, metal, orn, body: StaticBody3D) -> String:
 	return "urda" if urda else kind
 
 
-## Urda yon yuzi: suv ostidan yo'l sathigacha pushti tosh terish (0.8 x 0.4 m bloklar, har biri o'z tusida),
-## ustida to'q granit kamar. Ravoq yo'q: o'yindagi kanal suvi yo'ldan atigi 0.8 m pastda, shuncha balandlikda
-## ravoq 0.2 m lik yoriq bo'lib qolardi (haqiqiy Urdada suv ~2 m pastda).
+## Urda yon yuzi: past segmentli ravoq. O'yindagi suv yo'ldan atigi 0.8 m pastda (haqiqiy Urdada ~2 m),
+## shuning uchun ravoq tovonlari suv ostida qoladi: suvdan faqat ravoq halqasi (pushti-qizil tosh) va
+## uning ostidagi qorong'i bo'shliq chiqib turadi, xuddi suvi baland kanallardagi eski ko'priklar kabi.
 func _urda_face(P0: Vector2, u: Vector2, ta: float, tb: float, yw: float, top: float, nr: Vector2) -> void:
-	var n := maxi(1, ceili((tb - ta) / 0.8))
+	var n := maxi(2, ceili((tb - ta) / 0.8))
+	var y_spring := yw - 0.25                 # ravoq tovoni suv ostida
+	var y_crown := top - 0.5                 # ichki chiziq cho'qqisi (ustida halqa + terish)
+	var ring := 0.2
+	var mid := (ta + tb) * 0.5
+	var hs := (tb - ta) * 0.5 + 0.4
 	for i in n:
 		var t0 := ta + (tb - ta) * i / n
 		var t1 := ta + (tb - ta) * (i + 1) / n
 		var pa := P0 + u * t0
 		var pb := P0 + u * t1
-		_stone_cells(pa, pb, yw - 0.3, yw - 0.3, top - 0.3, nr, i)
-		_stone_quad(pa, pb, top - 0.3, top - 0.3, top, top, nr, GRANITE * (0.95 + 0.15 * _hash(pa)))
+		var ia := _arch_y(t0, mid, hs, y_spring, y_crown)
+		var ib := _arch_y(t1, mid, hs, y_spring, y_crown)
+		var ra := ia + ring
+		var rb := ib + ring
+		# bo'shliq: ichkariga 1.2 m chuqurlikdagi qorong'i devor + halqa osti (soffit)
+		if ia > yw or ib > yw:
+			var back := -nr * 1.2
+			_stone_quad(pa + back, pb + back, yw - 0.3, yw - 0.3, ia, ib, nr, STONE * 0.18)
+			_stone_soffit(pa, pb, back, ia, ib)
+		_stone_quad(pa, pb, ia, ib, ra, rb, nr, (STONE * 0.92).lerp(GRANITE, 0.12) * (0.92 + 0.16 * _hash(pa * 1.7)))
+		_stone_cells(pa, pb, ra, rb, top - 0.24, nr, i)
+		_stone_quad(pa, pb, top - 0.24, top - 0.24, top, top, nr, GRANITE * (0.95 + 0.15 * _hash(pa)))
+
+
+## Segmentli ravoq ichki chizig'i balandligi (t - ko'prik bo'ylab koordinata).
+func _arch_y(t: float, mid: float, hs: float, y0: float, y1: float) -> float:
+	var x := clampf((t - mid) / hs, -1.0, 1.0)
+	return y0 + (y1 - y0) * sqrt(1.0 - x * x)
+
+
+## Ravoq ostki yuzasi: old yuzdan bo'shliq devorigacha, pastga qaragan.
+func _stone_soffit(pa: Vector2, pb: Vector2, back: Vector2, ya: float, yb: float) -> void:
+	var A := Vector3(pa.x, ya, pa.y); var B := Vector3(pb.x, yb, pb.y)
+	var A2 := Vector3(pa.x + back.x, ya, pa.y + back.y); var B2 := Vector3(pb.x + back.x, yb, pb.y + back.y)
+	var tri := [A, B, B2, A, B2, A2]
+	if (B - A).cross(B2 - A).y > 0.0:
+		tri = [A, B2, B, A, A2, B2]
+	for q in tri:
+		_stone._push(q, Vector3.DOWN, Vector2.ZERO, STONE * 0.3)
 
 
 func _stone_cells(pa: Vector2, pb: Vector2, y0a: float, y0b: float, top: float, nr: Vector2, ci: int) -> void:
