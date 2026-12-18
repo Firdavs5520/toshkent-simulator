@@ -3060,12 +3060,13 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 							var A := Vector3(fl[i].x, 0.0, fl[i].y); var B := Vector3(fl[i + 1].x, 0.0, fl[i + 1].y)
 							var U := Vector3(0, 1.1, 0)
 							ffaces.append_array([A, B, B + U, A, B + U, A + U])
+			var inner_med := false
 			if sw > 0.0:
 				# trotuar faqat boshqa ko'chaning qatnov qismiga tushmagan bo'laklarda (ikki qismli ko'chalar,
 				# yaqin parallel yo'llar): ilgari to'g'ri yo'l ustida baland trotuar paydo bo'lardi
 				# bir tomonlama prospekt (ikki OSM chizig'i): chap tomonda qarama-qarshi qatnov qismi yaqin bo'lsa
 				# trotuar o'rniga bordyurli ajratgich, har chiziq tirqishning yarmini yopadi (135)
-				var inner_med := cls >= 4 and bk == 0 and f > 0 and _inner_median(line, cw, e, curb_bw, med)
+				inner_med = cls >= 4 and bk == 0 and f > 0 and _inner_median(line, cw, e, curb_bw, med)
 				for side: float in ([1.0] if inner_med else [1.0, -1.0]):
 					for run in _walk_runs(line, side * (cw / 2.0 + sw * 0.5), side * (cw / 2.0 + 0.1), side * (cw / 2.0 + sw), e):
 						var sl := _sub(line, run.x, run.y)
@@ -3126,7 +3127,9 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 						spots.append([q, rt])
 					else:
 						spots.append([q + rt * (cw / 2.0 + 0.6), -rt])
-						if rank >= 3:
+						# ajratgichli juft prospektda o'rtadagi chiroqni faqat bitta yo'nalish qo'yadi (ikki qo'lli)
+						var dbl_med := inner_med and (dir.x > 0.0 if absf(dir.x) > 0.2 else dir.y > 0.0)
+						if rank >= 3 and (not inner_med or dbl_med):
 							spots.append([q - rt * (cw / 2.0 + 0.6), rt])
 					for s in spots:
 						var at: Vector2 = s[0]
@@ -3136,6 +3139,10 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 						var hb := Basis(Vector3.UP, atan2(face.x, face.y))
 						poles.append(Transform3D(hb, Vector3(at.x, 4.25, at.y)))
 						heads.append(Transform3D(hb, Vector3(at.x, 4.25, at.y)))
+						if md >= 3.0 or (inner_med and face == rt):     # o'rta bo'lakdagi chiroq Toshkentdagidek ikki qo'lli: ikkala qatnov qismiga
+							var hb2 := hb.rotated(Vector3.UP, PI)
+							poles.append(Transform3D(hb2, Vector3(at.x, 4.25, at.y)))
+							heads.append(Transform3D(hb2, Vector3(at.x, 4.25, at.y)))
 						lamps_out.append(Vector3(at.x, Terrain.at(at), at.y))
 					d += 32.0
 	# chorrahalar
