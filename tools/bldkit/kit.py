@@ -976,6 +976,62 @@ def m_mosaic(st, idx):
     return m
 
 
+TILE = [srgb(138, 192, 186), srgb(236, 228, 216)]      # glazed tile wall: 0 teal-turquoise, 1 off-white
+GROUT_RED = srgb(168, 58, 46)
+
+
+def m_blank_tile(st, idx, gf=False):
+    """End-wall panel clad in small glazed tiles (many 1970s-80s Tashkent blocks): 0 teal, 1 off-white with red
+    tile bands along the panel joints. Stacked floor by floor it covers the whole end wall."""
+    m = Mod("blank_tile%d%s" % (idx, "_gf" if gf else ""))
+    y0 = st.PL if gf else 0.0
+    m.wall(st.BW, st.FH, [], mat="steps", col=TILE[idx], seam=0.03, y0=y0)
+    if idx == 1 and not SIMPLE:
+        z = 0.004
+        for (a, b, c, d) in [(-st.BW / 2, y0, st.BW / 2, y0 + 0.07), (-st.BW / 2, y0, -st.BW / 2 + 0.07, y0 + st.FH),
+                             (st.BW / 2 - 0.07, y0, st.BW / 2, y0 + st.FH)]:
+            m.poly([(a, b, z), (c, b, z), (c, d, z), (a, d, z)], "steps", GROUT_RED)
+    if gf:
+        plinth(m, st)
+    return m
+
+
+def m_mos_strip(st, idx):
+    """One storey of a tall mosaic band running up the middle of an end wall (stacked on every upper floor):
+    0 gold-orange medallion with red outline on white tile, 1 white-blue rosette on teal tile."""
+    m = Mod("mstrip%d" % idx)
+    W = 3.6
+    x0, x1, y0, y1 = -W / 2, W / 2, 0.0, st.FH
+    g = Mos(m, 0.01)
+    bg, line = (("white", "red") if idx == 0 else ("turq", "white"))
+    g.rect(x0, y0, x1, y1, bg)
+    g.layer()
+    g.rect(x0, y0, x0 + 0.09, y1, line); g.rect(x1 - 0.09, y0, x1, y1, line)
+    cx, cy = 0.0, st.FH / 2
+    R = st.FH * 0.46
+    if idx == 0:
+        # lobed medallion (8 petals) gold over orange, red outline, joined to the next storey by a stem
+        g.rect(-0.12, y0, 0.12, y1, "red")
+        g.layer(); g.poly(reg(cx, cy, R * 1.04, 16, 0.0, 0.92), "red")
+        g.layer(); g.poly(reg(cx, cy, R * 0.97, 16, 0.0, 0.92), "orange")
+        for k in range(8):
+            a = 2 * math.pi * k / 8
+            g.poly(reg(cx + R * 0.62 * math.cos(a), cy + R * 0.62 * 0.92 * math.sin(a), R * 0.3, 8), "gold")
+        g.layer(); g.poly(reg(cx, cy, R * 0.5, 8, math.pi / 8), "red")
+        g.layer(); g.star8(cx, cy, R * 0.44, "gold", "white")
+        for sx in (-1, 1):
+            g.poly([(sx * (W / 2 - 0.3), cy), (sx * (W / 2 - 0.55), cy + 0.3), (sx * (W / 2 - 0.8), cy), (sx * (W / 2 - 0.55), cy - 0.3)], "gold")
+    else:
+        g.rect(x0 + 0.3, y0, x0 + 0.36, y1, "white"); g.rect(x1 - 0.36, y0, x1 - 0.3, y1, "white")
+        g.layer(); g.poly(reg(cx, cy, R, 4, math.pi / 4, 1.0), "white")
+        g.layer(); g.poly(reg(cx, cy, R * 0.86, 4, math.pi / 4, 1.0), "navy")
+        g.layer(); g.star8(cx, cy, R * 0.62, "white", "blue")
+        g.layer(); g.poly(reg(cx, cy, R * 0.16, 8), "gold")
+        for sy in (-1, 1):
+            g.poly(reg(cx, cy + sy * st.FH / 2, R * 0.28, 4, math.pi / 4), "gold")
+    return m
+
+
 def shadow_proxies(st, names, p9):
     """Shadow-only stand-ins (a few boxes) for the parts that stick out of the wall. The real modules cast
     no shadows; the wall itself is shadowed by the LOD prism. Keeps the shadow pass ~50x cheaper."""
@@ -1032,6 +1088,8 @@ def build_p9():
     mods.extend(m_wash_balc(st, i) for i in range(3))
     mods.extend(m_wash_win(st, i) for i in range(3))
     mods.extend(m_mosaic(st, i) for i in range(4))
+    mods.extend(m_blank_tile(st, i, gf) for i in range(2) for gf in (False, True))
+    mods.extend(m_mos_strip(st, i) for i in range(2))
     return st, mods
 
 
@@ -1063,6 +1121,8 @@ def build_p5():
     mods.extend(m_wash_balc(st, i) for i in range(3))
     mods.extend(m_wash_win(st, i) for i in range(3))
     mods.extend(m_mosaic(st, i) for i in range(4))
+    mods.extend(m_blank_tile(st, i, gf) for i in range(2) for gf in (False, True))
+    mods.extend(m_mos_strip(st, i) for i in range(2))
     return st, mods
 
 

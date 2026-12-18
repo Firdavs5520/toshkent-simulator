@@ -521,6 +521,9 @@ func add_panel(batch: Batch, kit: String, poly_in: PackedVector2Array, lv: int, 
 	var orn := hf(seed_v, 5) < 0.4 and not (lv >= 4 and hf(seed_v, 14) < 0.7)
 	var gf_bars := hf(seed_v, 6)
 	var modern := kit == "m9"   # yangi majmua: deraza turi va balkon ustun bo'yicha bir xil (vertikal chiziqlar)
+	# yon devor kafel bilan qoplangan (firuza yoki oq + qizil chiziq), ustida qavatma-qavat mozaika tasma: real 70-80-yillar uylari
+	var tw := hf(seed_v, 16)
+	var tile := (0 if tw < 0.2 else (1 if tw < 0.34 else -1)) if (kit == "p5" or kit == "p9") and lv >= 4 and not aband else -1
 	for ei in edges.size():
 		var e: Dictionary = edges[ei]
 		var L: float = e["L"]
@@ -541,9 +544,10 @@ func add_panel(batch: Batch, kit: String, poly_in: PackedVector2Array, lv: int, 
 		# uzoq LOD: shu qirraning prizma devori, UV2 da shader uchun bino qoidalari
 		var flags := (1 if blank_edge else 0) | (2 if ei == ent_e and not blank_edge else 0) | (4 if is_road else 0) | (8 if nobalc else 0) | (24 if aband else 0)
 		var nent_l := maxi(1, roundi(L / float(D.get("ENT", 16.5))))
+		var lt: Color = tint if not (blank_edge and tile >= 0) else (TILE_LOD[tile] as Color)   # uzoqdan ham kafel rangi
 		batch.lod_quad(kit, a, a + d * L, out, top + PAR + 0.04, float(cnt),
 			Vector2(float(cnt + 1024 * lv + 65536 * nent_l), float(flags + 32 * int(e["i"]))),
-			Color(tint.r, tint.g, tint.b, float(seed_v) / 16777216.0))
+			Color(lt.r, lt.g, lt.b, float(seed_v) / 16777216.0))
 		for c in cnt:
 			var u := (float(c) + 0.5) * BW * sx
 			var p := a + d * u
@@ -560,7 +564,10 @@ func add_panel(batch: Batch, kit: String, poly_in: PackedVector2Array, lv: int, 
 				var key := ""
 				var style := _win_style(hf(col_key if modern else r, 3))
 				if blank_edge:
-					key = ("blank_gf" if f == 0 else ("blank_orn" if orn and f >= 1 and f < lv - 1 and (c % 2 == 0) else "blank"))
+					if tile >= 0:
+						key = "blank_tile%d%s" % [tile, "_gf" if f == 0 else ""]
+					else:
+						key = ("blank_gf" if f == 0 else ("blank_orn" if orn and f >= 1 and f < lv - 1 and (c % 2 == 0) else "blank"))
 				elif ents.has(c):
 					key = "entrance" if f == 0 else "stair"
 				elif aband:   # bo'sh uy: singan yoki taxta qoqilgan derazalar
@@ -605,7 +612,12 @@ func add_panel(batch: Batch, kit: String, poly_in: PackedVector2Array, lv: int, 
 			# parapet
 			batch.put(kit + "/parapet", Transform3D(basis, Vector3(p.x, top, p.y)), Color(tint.r, tint.g, tint.b, 0.5))
 		# yon devordagi katta mozaika panno (girih, ikat, paxta, quyosh): ko'p Toshkent uylarida bor
-		if blank_edge and lv >= 4 and L >= 3.0 * BW - 0.2 and hf(seed_v, 14) < 0.7:
+		if blank_edge and tile >= 0 and L >= 2.0 * BW:
+			var pm2 := a + d * (L * 0.5)
+			var bs := Basis(Vector3(d.x, 0, d.y), Vector3.UP, Vector3(out.x, 0, out.y))
+			for f in range(1, lv):
+				batch.put(kit + "/mstrip%d" % (1 - tile), Transform3D(bs, Vector3(pm2.x, PL + f * FH, pm2.y)), Color.WHITE)
+		elif blank_edge and lv >= 4 and L >= 3.0 * BW - 0.2 and hf(seed_v, 14) < 0.7:
 			var mi := h32(seed_v, 15) % 4
 			var f0 := (lv - 4) if lv > 6 else maxi(1, (lv - 3) / 2)
 			var pm := a + d * (L * 0.5)
@@ -618,6 +630,9 @@ func add_panel(batch: Batch, kit: String, poly_in: PackedVector2Array, lv: int, 
 			for f in range(1, lv):
 				batch.put(kit + "/pipe", Transform3D(bp, Vector3(pp.x, PL + f * FH, pp.y)), Color.WHITE)
 	return Vector2(top + PAR, top)
+
+
+const TILE_LOD := [Color(0.7, 0.86, 0.84), Color(1.0, 0.97, 0.93)]
 
 
 static func _win_style(x: float) -> String:
