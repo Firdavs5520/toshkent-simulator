@@ -1,5 +1,10 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.131 (2026-12-18)
+- O'yinning o'z bosh kuyi "Toshkent oqshomi" (dutor, nay, doira): menyuda va boshlanishdagi parvozda chaladi.
+- Joyga qarab ovoz: masjid maydonlarida tinch va kaptarlar, savdo markazi oldida olomon, kanal bo'yida suv, baland uchganda shamol.
+- Mashhur joylar maydonlarida kaptarlar; xaritada ovoz kamera bilan birga yuradi.
+
 ## v0.9.130 (2026-12-18)
 - Tuzatildi: boshlanishda qora ekranda Esc bosilsa o'yin qotib qolardi.
 - Tunda ufqdagi uzoq binolar va tuman endi oqarib yonmaydi.
