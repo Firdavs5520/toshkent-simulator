@@ -1,5 +1,8 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.109 (2026-12-18)
+- Chorsu maydoni endi kulrang-bej granit tosh rangida (loy kabi jigarrang emas).
+
 ## v0.9.108 (2026-12-18)
 - Tuzatildi: yozda Chorsu maydoni oppoq ko'rinardi, endi avvalgidek iliq kulrang-bej.
 - Yo'l o'rtasidagi maysalar haqiqiy o't, quruq changli joylari bilan.
