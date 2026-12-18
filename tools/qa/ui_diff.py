@@ -28,7 +28,7 @@ for f in sorted(os.listdir(new_dir)):
         side.save(os.path.join(new_dir, "diff", f.replace(".png", ".jpg")), quality=85)
     rows.append((f, "%.1f%%" % pct, "diff/" + f.replace(".png", ".jpg") if pct > 1.0 else ""))
 with open(os.path.join(new_dir, "HISOBOT.md"), "w") as fh:
-    fh.write("# UI ekranlari v%s\n\nSolishtirildi: %s\n\n| Ekran | O'zgarish | Diff |\n|---|---|---|\n" % (ver, old_dir or "(oldingi versiya yo'q)"))
+    fh.write("# Ekranlar %s\n\nSolishtirildi: %s\n\n| Ekran | O'zgarish | Diff |\n|---|---|---|\n" % (ver, old_dir or "(oldingi versiya yo'q)"))
     for r in rows:
         fh.write("| %s | %s | %s |\n" % r)
 print("ekranlar:", len(rows), "o'zgargan:", sum(1 for r in rows if r[2]))
