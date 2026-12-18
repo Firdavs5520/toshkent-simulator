@@ -58,6 +58,10 @@ func setup() -> bool:
 			[_paper(), 0.06, Color(0.7, 0.7, 0.66), Color(0.82, 0.8, 0.74)],
 			[_paper(0.06, 0.04), 0.03, Color(0.4, 0.3, 0.26), Color(0.3, 0.32, 0.35)]]:   # quyoshda rangi o'chgan o'ramlar
 		_field(base, L[0], LIT_S, L[1], LIT_FADE, 1, L[2], L[3], 17 + _mats.size())
+	# kuzgi xazon (faqat kuzda): to'p-to'p yotadi, bir qismi shamolda dumalab uchadi. Tut/chinor bargi ~12 sm
+	for L in [[14.0, Color(0.5, 0.38, 0.11), Color(0.64, 0.49, 0.17)],     # sariq
+			[11.0, Color(0.38, 0.22, 0.09), Color(0.3, 0.23, 0.13)]]:    # zarg'aldoq-qo'ng'ir
+		_field(base, _autumn_leaf(), LIT_S, L[0], LIT_FADE, 2, L[1], L[2], 61 + _mats.size())
 	return true
 
 
@@ -121,8 +125,8 @@ static func _stone() -> ArrayMesh:
 
 
 ## Quruq barg: ozgina egilgan romb, 4-6 sm.
-static func _leaf() -> ArrayMesh:
-	return _quad([Vector3(-0.025, 0.004, 0), Vector3(0, 0.001, -0.012), Vector3(0.025, 0.006, 0), Vector3(0, 0.001, 0.012)])
+static func _leaf(k := 1.0) -> ArrayMesh:
+	return _quad([Vector3(-0.025 * k, 0.004, 0), Vector3(0, 0.001, -0.012 * k), Vector3(0.025 * k, 0.006 * k, 0), Vector3(0, 0.001, 0.012 * k)])
 
 
 ## G'isht siniqi: 5x3x2.5 sm quti (pastki yuzisiz).
@@ -144,6 +148,22 @@ static func _brick() -> ArrayMesh:
 ## Qog'oz / o'ram: yerdan biroz ko'tarilgan g'ijim to'rtburchak.
 static func _paper(w := 0.1, d := 0.07) -> ArrayMesh:
 	return _quad([Vector3(-w / 2, 0.003, -d / 2), Vector3(w / 2, 0.01, -d / 2), Vector3(w / 2, 0.002, d / 2), Vector3(-w / 2, 0.008, d / 2)])
+
+
+## Kuzgi barg: o'rta tomir bo'ylab biroz bukilgan 6 burchakli yaproq, ~9 sm.
+static func _autumn_leaf() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tip := Vector3(0.05, 0.003, 0); var stem := Vector3(-0.045, 0.002, 0)
+	var rim := [Vector3(0.015, 0.009, -0.03), Vector3(-0.02, 0.008, -0.022), Vector3(-0.02, 0.008, 0.022), Vector3(0.015, 0.009, 0.03)]
+	var mid := [Vector3(0.025, 0.002, 0), Vector3(-0.01, 0.001, 0)]
+	for t in [[tip, rim[0], mid[0]], [mid[0], rim[0], rim[1]], [mid[0], rim[1], mid[1]], [mid[1], rim[1], stem],
+			[tip, mid[0], rim[3]], [mid[0], rim[2], rim[3]], [mid[0], mid[1], rim[2]], [mid[1], stem, rim[2]]]:
+		for v in t:
+			st.set_uv(Vector2(0.5, 1.0))
+			st.set_normal(Vector3.UP)
+			st.add_vertex(v)
+	return st.commit()
 
 
 static func _quad(p: Array) -> ArrayMesh:
@@ -219,7 +239,11 @@ void vertex() {
 	float fade = 1.0 - smoothstep(fade_r * 0.35, fade_r, d);
 	// o't: zichlik xaritasi bo'yicha; mayda narsa: o't o'sadigan har joyda, quruq/ochiq yerda ko'proq
 	float keep = kind == 0 ? step(r1, m.r) : step(0.02, m.r) * step(r1, mix(0.25, 1.0, m.g) * (1.0 - m.r * 0.5));
-	float sc = keep * fade * (kind == 0 ? mix(0.55, 1.35, r2) * mix(1.0, 0.75, m.g) : mix(0.9, 2.2, r2));
+	if (kind == 2) {   // xazon: kuz og'irligi, 6-15 m li to'plar (shamol yig'gan uyumlar), ochiq joyda siyrak
+		float cl = smoothstep(0.35, 0.75, _sn(w * 0.11) * 0.7 + _sn(w * 0.43) * 0.3);
+		keep = step(0.02, m.r + 0.03) * step(hs(o.xz * 1.37 + 5.1), _sw(2.0) * mix(0.25, 1.0, cl));   // nusxa o'z tasodifi: 27 sm katakda hammasi bir xil chiqmasin
+	}
+	float sc = keep * fade * (kind == 0 ? mix(0.55, 1.35, r2) * mix(1.0, 0.75, m.g) : (kind == 2 ? mix(1.0, 1.7, hs(o.xz * 2.9)) : mix(0.9, 2.2, r2)));
 	// qor ostida o't pasayadi, mayda narsa ko'milib yo'qoladi
 	sc *= 1.0 - smoothstep(0.15, 0.9, snow_cover) * (kind == 0 ? 0.7 : 1.0);
 	float a = r3 * 6.2832;
@@ -229,7 +253,20 @@ void vertex() {
 	float lev = m.b * 0.2 - 0.2;
 	// relyefsiz: ochiq yer y=0, maydonlar Y_AREA (relyefda ular -TERR_SAG ga tushirilgan)
 	float y = hon > 0.5 ? texture(hmap, (w - hrect.xy) / hrect.zw).r + lev : (lev + 0.15) * 0.44;
-	if (kind == 1) {
+	if (kind == 2) {
+		// 12% barg shamolda: 5 m yo'l bosib dumalaydi va sakraydi, sikl chetida kichrayib yo'qoladi (sakrash ko'rinmasin)
+		float mv = step(0.88, r2);
+		float cyc = fract(TIME * 0.09 + r1 * 7.0);
+		w += vec2(0.8, 0.6) * cyc * 5.0 * mv;
+		y = hon > 0.5 ? texture(hmap, (w - hrect.xy) / hrect.zw).r + lev : y;
+		float tb = TIME * 6.0 * mv + r3 * 6.2832;
+		lv.yz = mat2(vec2(cos(tb), sin(tb)), vec2(-sin(tb), cos(tb))) * lv.yz * mv + lv.yz * (1.0 - mv);
+		lv *= 1.0 - mv * (1.0 - smoothstep(0.0, 0.08, cyc) * (1.0 - smoothstep(0.88, 1.0, cyc)));
+		VERTEX = vec3(w.x, y + 0.025 + mv * abs(sin(cyc * 25.0)) * 0.3 * (1.0 - cyc), w.y) + lv;
+		NORMAL.xz = rot * NORMAL.xz;
+		col = mix(ca, cb, r2) * mix(0.8, 1.1, r1);
+		hf = 1.0;
+	} else if (kind == 1) {
 		// maydonlar 24 m li tekis uchburchak: relyefdan bir necha sm farq qiladi, ko'milib ketmasin deb +2 sm
 		VERTEX = vec3(w.x, y + 0.02, w.y) + lv;
 		NORMAL.xz = rot * NORMAL.xz;
@@ -252,6 +289,7 @@ void fragment() {
 	// cull_disabled: orqa yuzda Godot normalni teskari qiladi -> barg qora ko'rinardi
 	if (!FRONT_FACING) { NORMAL = -NORMAL; }
 	vec3 c = kind == 0 ? season_tint(col * mix(0.65, 1.15, hf), 1.0) : col;
+	if (kind == 2) { c *= 1.0 - 0.45 * wetness; }   // ho'l xazon to'q qo'ng'ir
 	ALBEDO = mix(c * (1.0 - 0.3 * wetness), SNOW_COL, kind == 0 ? snow_cover * 0.55 * hf : 0.0);
 	BACKLIGHT = c * 0.4 * (1.0 - snow_cover * 0.6);
 	ROUGHNESS = 0.8;
