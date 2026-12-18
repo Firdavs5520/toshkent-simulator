@@ -35,6 +35,11 @@ func _init() -> void:
 	p._update_stick()
 	check(TouchPad.stick == Vector2.ZERO and not Input.is_action_pressed("right"), "o'lik zona: harakat yo'q, tugmalar qo'yib yuborilgan")
 	p.free()
+	# geympad tayoqchasi: o'lik zona va silliq cho'zish
+	check(TouchPad.pad_vec(Vector2(0.15, 0.1)) == Vector2.ZERO, "geympad: o'lik zonada nol")
+	var pv := TouchPad.pad_vec(Vector2(0.6, 0.0))
+	check(pv.x > 0.45 and pv.x < 0.55, "geympad: 0.6 -> ~0.5 (%s)" % pv)
+	check(TouchPad.pad_vec(Vector2(1.0, 1.0)).length() <= 1.0001, "geympad: diagonal 1 dan oshmaydi")
 	# barmoq o'lchamlari (1080 sahnada ~7.5 mm = 120 px dan katta)
 	check(HudMob.ACT_D >= 150.0 and HudMob.BTN_D >= 110.0 and HudMob.TOP_D >= 96.0, "tugmalar barmoqqa yetarli")
 	check(TouchPad.STICK_R >= 100.0, "joystik katta")

@@ -154,6 +154,18 @@ func _release_all() -> void:
 	_update_stick()
 
 ## Tugma: o'yinga klaviatura bosilgandek InputEventAction yuboriladi.
+## Geympad tayoqchasi: doiraviy o'lik zona, keyin 0..1 ga qayta cho'ziladi (kichik surish ham silliq).
+static func pad_vec(raw: Vector2, dead := 0.2) -> Vector2:
+	var l := raw.length()
+	if l <= dead:
+		return Vector2.ZERO
+	return raw / l * minf((l - dead) / (1.0 - dead), 1.0)
+
+## Chap tayoqcha: o'ng = +x, oldinga = +y (joystik bilan bir xil).
+static func pad_move(dev := 0) -> Vector2:
+	var v := pad_vec(Vector2(Input.get_joy_axis(dev, JOY_AXIS_LEFT_X), Input.get_joy_axis(dev, JOY_AXIS_LEFT_Y)))
+	return Vector2(v.x, -v.y)
+
 static func send(act: String, down: bool) -> void:
 	var ev := InputEventAction.new()
 	ev.action = act
