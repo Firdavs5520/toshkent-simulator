@@ -90,14 +90,14 @@ func _splashes() -> GPUParticles3D:
 	sct.curve = sc
 	pm.scale_curve = sct
 	var g := Gradient.new()
-	g.set_color(0, Color(1, 1, 1, 0.4))
+	g.set_color(0, Color(0.85, 0.88, 0.92, 0.2))
 	g.set_color(1, Color(1, 1, 1, 0))
 	var gt := GradientTexture1D.new()
 	gt.gradient = g
 	pm.color_ramp = gt
 	p.process_material = pm
 	var q := QuadMesh.new()
-	q.size = Vector2(0.22, 0.22)
+	q.size = Vector2(0.16, 0.16)
 	q.orientation = PlaneMesh.FACE_Y
 	var m := ShaderMaterial.new()
 	m.shader = Shader.new()
