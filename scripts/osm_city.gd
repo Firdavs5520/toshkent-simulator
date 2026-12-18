@@ -2974,6 +2974,7 @@ func _fill_tile(node: Node3D, k: String) -> void:
 		_tile_gas_pipes(node, k, td.get("l", []))
 		_tile_street_items(node, k)
 		_tile_furniture(node, k, td)
+		_tile_power_lines(node, k, td)
 	_tile_street_ariqs(node, k, td)
 
 
@@ -5372,6 +5373,8 @@ func _tile_street_items(node: Node3D, k: String) -> void:
 		StreetKit.bin(v)
 	StreetKit.billboard()
 	StreetKit.bench()
+	StreetKit.util_pole(0)
+	StreetKit.util_pole(1)
 	print("road signs prewarm %d ms" % (Time.get_ticks_msec() - t0))
 	var map := {"bank": "atm", "atm": "atm", "post_office": "pochta", "pharmacy": "dorixona", "convenience": "terminal", "supermarket": "terminal"}
 	var used := {}
@@ -5506,6 +5509,92 @@ func _tile_furniture(node: Node3D, k: String, td: Dictionary) -> void:
 				node.add_child(lb)
 	for s in StreetKit.billboard():
 		_mm(node, bxf, s[0], s[1], true)
+
+
+var wire_mat: StandardMaterial3D
+## Elektr ustunlari va osilgan simlar (28): mahalla va eski ko'chalarda ariqning qarama-qarshi tomonida, 28-40 m
+## oralig'ida. Ustun o'rinlari butun qirra bo'yicha hashdan (katak chegarasida sim uzilmasin), sim birinchi ustun
+## turgan katakda quriladi. Ko'chada bir tur (beton yoki eski yog'och), simlar ostga osilgan (salqilik 0.35-0.8 m).
+func _tile_power_lines(node: Node3D, k: String, td: Dictionary) -> void:
+	var tk := k.split(",")
+	if not SHX.intersects(Rect2(float(tk[0]) * TILE, float(tk[1]) * TILE, TILE, TILE)):
+		return
+	if wire_mat == null:
+		wire_mat = StandardMaterial3D.new()
+		wire_mat.albedo_color = Color(0.07, 0.07, 0.075)
+		wire_mat.roughness = 0.5
+		wire_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var poles: Array = [[], []]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var nw := 0
+	var gh := func(p: Vector2) -> float: return Terrain.h(p.x, p.y) if Terrain.on else 0.0
+	for ei in td.get("e", []):
+		var e: int = ei
+		var old := _is_old_lane(e)
+		var cls := road_cls(e)
+		if not old and (cls < 2 or cls > 4):
+			continue
+		var L: float = graph.e_len[e]
+		var cut: Vector2 = graph.e_cut[e]
+		if L - cut.x - cut.y < 30.0:
+			continue
+		var hv := absi(hash(e * 104729 + 3))
+		var v := 1 if (old and hv % 3 != 0) or (not old and hv % 4 == 0) else 0
+		var sd := -(1.0 if (e % 2) == 0 else -1.0)   # ariqqa qarama-qarshi tomon
+		var hw: float = graph.carriage_width(e) / 2.0
+		var off: float = hw + 0.9 if old or graph.e_sw[e] <= 0.0 else hw + graph.e_sw[e] - 0.35
+		var ps: Array = []   # [Vector2, Basis, ok]
+		var s := cut.x + 3.0 + float(hv % 9)
+		var j := 0
+		while s < L - cut.y - 3.0:
+			var sp: Array = RoadGraph.sample(graph.e_pts[e], s)
+			var d: Vector2 = sp[1]
+			var rt := Vector2(-d.y, d.x) * sd
+			var c: Vector2 = (sp[0] as Vector2) + rt * off
+			var lean := (float(absi(hash(Vector2i(e, j))) % 100) - 50.0) * 0.0006 * (2.0 if v == 1 else 1.0)
+			var bx := Vector3(rt.x, 0, rt.y)
+			var bs := Basis(bx, Vector3.UP, bx.cross(Vector3.UP)).rotated(Vector3(d.x, 0, d.y), lean)
+			ps.append([c, bs, SHX.has_point(c) and not _tree_on_road(c, false, e)])
+			s += 28.0 + float(absi(hash(Vector2i(j, e))) % 13)
+			j += 1
+		var wp: Array = StreetKit.wire_pts(v)
+		for i in ps.size():
+			var c: Vector2 = ps[i][0]
+			if tile_key(c) != k or not ps[i][2]:
+				continue
+			(poles[v] as Array).append(Transform3D(ps[i][1], Vector3(c.x, Y_WALK, c.y)))
+			if i + 1 >= ps.size() or not ps[i + 1][2]:
+				continue
+			var c2: Vector2 = ps[i + 1][0]
+			var o1 := Vector3(c.x, Y_WALK + gh.call(c), c.y)
+			var o2 := Vector3(c2.x, Y_WALK + gh.call(c2), c2.y)
+			var sag := 0.35 + float(absi(hash(Vector2i(e, i * 7))) % 45) * 0.01
+			for w in wp.size():
+				var a: Vector3 = o1 + (ps[i][1] as Basis) * (wp[w] as Vector3)
+				var b: Vector3 = o2 + (ps[i + 1][1] as Basis) * (wp[w] as Vector3)
+				var sw := sag * (0.85 + 0.15 * w)
+				var prev := a
+				for t in range(1, 11):
+					var f := float(t) / 10.0
+					var q := a.lerp(b, f) - Vector3(0, sw * 4.0 * f * (1.0 - f), 0)
+					# ikki kesishgan tasma (har tomondan ko'rinadi), 4 sm: ingichkasi uzoqdan piksel ostida yo'qoladi
+					for side: Vector3 in [Vector3(0, 0.02, 0), ((q - prev).cross(Vector3.UP)).normalized() * 0.02]:
+						st.add_vertex(prev - side); st.add_vertex(prev + side); st.add_vertex(q + side)
+						st.add_vertex(prev - side); st.add_vertex(q + side); st.add_vertex(q - side)
+					prev = q
+				nw += 1
+	for v in 2:
+		for m in StreetKit.util_pole(v):
+			_mm(node, poles[v], m[0], m[1], true)
+	if nw > 0:
+		st.generate_normals()
+		var mi := MeshInstance3D.new()
+		mi.mesh = st.commit()
+		mi.material_override = wire_mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visibility_range_end = 260.0
+		node.add_child(mi)
 
 
 var pipe_mesh: CylinderMesh

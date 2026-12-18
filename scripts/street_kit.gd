@@ -588,6 +588,29 @@ static func bin(v: int) -> Array:
 		_cache[key] = k.commit(mats())
 	return _cache[key]
 
+## Elektr ustuni (28): 0 beton (9 m, och kulrang, konus), 1 eski yog'och (8 m). Ko'ndalang traversa X bo'ylab,
+## uchida uchta oq izolyator; simlar wire_pts() dagi nuqtalarga ulanadi.
+static func util_pole(v: int) -> Array:
+	var key := "ustun_%d" % v
+	if not _cache.has(key):
+		var k := Kit.new()
+		var h := 9.0 if v == 0 else 8.0
+		if v == 0:
+			k.cyl("cream", Vector3.ZERO, 0.17, h, 10, 0.1)
+		else:
+			k.cyl("wood", Vector3.ZERO, 0.15, h, 8, 0.12)
+		k.cbox("dark" if v == 0 else "wood", Vector3(0, h - 0.45, 0), Vector3(1.45, 0.09, 0.09), 0.01)
+		for x in [-0.6, 0.0, 0.6]:
+			k.cyl("white", Vector3(x, h - 0.4, 0), 0.035, 0.14, 6)
+		_cache[key] = k.commit(mats())
+	return _cache[key]
+
+
+## Simlar ulanadigan nuqtalar (ustunning mahalliy koordinatasida).
+static func wire_pts(v: int) -> Array:
+	var y := (9.0 if v == 0 else 8.0) - 0.26
+	return [Vector3(-0.6, y, 0), Vector3(0.0, y, 0), Vector3(0.6, y, 0)]
+
 ## Reklama shiti (25): 6 x 3 m ikki tomonlama, bitta ustunda 5.5 m, ostida yoritgich kronshteynlari.
 ## Reklama yuzi alohida (osm_city o'z nomli reklamani Label3D bilan yozadi). Old tomoni +Z.
 static func billboard() -> Array:
