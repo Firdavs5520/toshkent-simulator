@@ -481,7 +481,7 @@ func _boot() -> void:
 		await _npc_gap_test()
 		get_tree().quit()
 	elif _arg_val(args, "--openingskip") != "":
-		var sk: Node = load("res://tools/qa/opening_skip_test.gd").new()
+		var sk: Node = load("res://scripts/opening_skip_test.gd").new()
 		add_child(sk)
 		await sk.run(self, float(_arg_val(args, "--openingskip")))
 	elif "--openingshots" in args:
