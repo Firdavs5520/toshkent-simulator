@@ -11,7 +11,12 @@ const Icicles = preload("res://scripts/icicles.gd")
 const NEAR := 230.0           # modullar shu masofagacha ko'rinadi, undan nari prizma
 const SMALL := 110.0          # konditsioner, antenna, quvur
 const LO_D := 90.0            # shu masofadan nari modullarning yengil (_lo) varianti
-const CELL := 64.0            # MultiMesh bo'laklari: ko'rinish masofasi va kesish bino guruhi bo'yicha ishlashi uchun
+const CELL := 64.0
+const PAR_W := 0.35           # tom parapeti qalinligi, m
+const PAR_H := 0.45           # tom parapeti balandligi, m
+## tom rangi (bldkit_roof.gdshader da tekstura x gain x shu rang) va ulushi
+const ROOF_PAL := [[Color(0.52, 0.52, 0.54), 0.24], [Color(0.7, 0.69, 0.67), 0.32], [Color(0.86, 0.85, 0.82), 0.18],
+	[Color(1.0, 1.0, 1.0), 0.12], [Color(0.74, 0.65, 0.55), 0.14]]            # MultiMesh bo'laklari: ko'rinish masofasi va kesish bino guruhi bo'yicha ishlashi uchun
 const KITS := ["p5", "p9", "b4", "m9", "mh"]   # mh = mahalla: darvoza, ustun, so'ri (tools/bldkit/mahalla.py)
 
 var meshes := {}              # "p5/win_wood" -> Mesh
@@ -20,7 +25,7 @@ var atlas_mat: ShaderMaterial
 var glass_mat: ShaderMaterial
 var sign_mat: ShaderMaterial
 var lod_mats := {}            # kit -> ShaderMaterial
-var roof_mat: StandardMaterial3D
+var roof_mat: ShaderMaterial
 var shutter_mat: ShaderMaterial   # do'kon jalyuzisi: faqat kechasi (set_night)
 var ok := false
 
@@ -36,12 +41,12 @@ func load_kits() -> void:
 	atlas_mat.set_shader_parameter("albedo_tex", alb)
 	atlas_mat.set_shader_parameter("normal_tex", load("res://assets/bldkit/atlas_normal.png"))
 	atlas_mat.set_shader_parameter("orm_tex", load("res://assets/bldkit/atlas_orm.png"))
-	roof_mat = StandardMaterial3D.new()
-	roof_mat.albedo_texture = load("res://assets/bldkit/roof_albedo.png")
-	roof_mat.normal_enabled = true
-	roof_mat.normal_texture = load("res://assets/bldkit/roof_normal.png")
-	roof_mat.roughness = 0.93
-	roof_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	roof_mat = ShaderMaterial.new()
+	var rsh := Shader.new()
+	rsh.code = SeasonGLSL.inject((load("res://scripts/shaders/bldkit_roof.gdshader") as Shader).code)
+	roof_mat.shader = rsh
+	roof_mat.set_shader_parameter("albedo_tex", load("res://assets/bldkit/roof_albedo.png"))
+	roof_mat.set_shader_parameter("normal_tex", load("res://assets/bldkit/roof_normal.png"))
 	roof_mat.next_pass = SeasonGLSL.snow_overlay()
 	sign_mat = ShaderMaterial.new()
 	sign_mat.shader = load("res://scripts/shaders/bldkit_sign.gdshader")
@@ -84,7 +89,61 @@ func load_kits() -> void:
 	var im := Icicles.mesh().duplicate() as ArrayMesh
 	im.surface_set_material(0, Icicles.material())
 	meshes["ice"] = im
+	_roof_props()
 	ok = not meshes.is_empty()
+
+
+## Tom jihozlari (rx/*): oddiy shakllardan yasalgan, vertex rangli bitta material.
+func _roof_props() -> void:
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 0.85
+	mat.next_pass = SeasonGLSL.snow_overlay()
+	var conc := Color(0.6, 0.58, 0.55); var brick := Color(0.55, 0.36, 0.27); var metal := Color(0.32, 0.32, 0.33)
+	var zinc := Color(0.7, 0.71, 0.72)
+	var bx := func(st: SurfaceTool, sz: Vector3, at: Vector3, c: Color, basis := Basis()) -> void:
+		var bm := BoxMesh.new(); bm.size = sz
+		st.set_color(c)
+		var arr := bm.get_mesh_arrays()
+		var cols := PackedColorArray(); cols.resize((arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()); cols.fill(c)
+		arr[Mesh.ARRAY_COLOR] = cols
+		var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		st.append_from(am, 0, Transform3D(basis, at))
+	var mk := func(parts: Callable) -> ArrayMesh:
+		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		parts.call(st)
+		var m := st.commit()
+		m.surface_set_material(0, mat)
+		return m
+	# ventilyatsiya trubasi: g'isht ustun + beton qalpoq
+	meshes["rx/vent"] = mk.call(func(st: SurfaceTool) -> void:
+		bx.call(st, Vector3(1.0, 1.3, 0.6), Vector3(0, 0.65, 0), brick)
+		bx.call(st, Vector3(1.2, 0.08, 0.8), Vector3(0, 1.52, 0), conc)
+		bx.call(st, Vector3(0.12, 0.14, 0.12), Vector3(-0.35, 1.41, 0), conc)
+		bx.call(st, Vector3(0.12, 0.14, 0.12), Vector3(0.35, 1.41, 0), conc))
+	# eski TV antenna: ustun, 3 ko'ndalang va elementlar, tortqi
+	meshes["rx/ant"] = mk.call(func(st: SurfaceTool) -> void:
+		bx.call(st, Vector3(0.05, 3.2, 0.05), Vector3(0, 1.6, 0), metal)
+		bx.call(st, Vector3(0.04, 0.04, 1.6), Vector3(0, 3.1, 0), metal)
+		for k in 5:
+			var z := -0.7 + k * 0.35
+			bx.call(st, Vector3(1.1 - k * 0.12, 0.025, 0.025), Vector3(0, 3.1, z), metal)
+		bx.call(st, Vector3(0.7, 0.025, 0.025), Vector3(0, 2.5, 0), metal)
+		bx.call(st, Vector3(0.3, 0.06, 0.3), Vector3(0, 0.03, 0), conc))
+	# sun'iy yo'ldosh likopchasi: qisqa ustun + qiya disk
+	meshes["rx/dish"] = mk.call(func(st: SurfaceTool) -> void:
+		bx.call(st, Vector3(0.06, 0.9, 0.06), Vector3(0, 0.45, 0), metal)
+		var cm := CylinderMesh.new(); cm.top_radius = 0.42; cm.bottom_radius = 0.1; cm.height = 0.14; cm.radial_segments = 14
+		var arr := cm.get_mesh_arrays()
+		var cols := PackedColorArray(); cols.resize((arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()); cols.fill(Color(0.88, 0.88, 0.86))
+		arr[Mesh.ARRAY_COLOR] = cols
+		var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		st.append_from(am, 0, Transform3D(Basis(Vector3.RIGHT, -1.0), Vector3(0, 0.95, 0.05)))
+		bx.call(st, Vector3(0.3, 0.05, 0.3), Vector3(0, 0.025, 0), conc))
+	# chiqish lyuki / shamollatish qutisi: rux tunuka qopqoqli
+	meshes["rx/hatch"] = mk.call(func(st: SurfaceTool) -> void:
+		bx.call(st, Vector3(1.0, 0.55, 1.0), Vector3(0, 0.275, 0), conc)
+		bx.call(st, Vector3(1.15, 0.06, 1.15), Vector3(0, 0.58, 0), zinc))
 
 
 func _load_meshes(kit: String, ps: PackedScene) -> void:
@@ -408,20 +467,99 @@ class Batch:
 	var cell := "0,0"  # joriy bino qaysi bo'lakda (set_cell)
 	var roof := {}     # bo'lak -> [tepalar, UV]: tekis tom (o'z bitum teksturasi bilan)
 
-	func roof_cap(poly: PackedVector2Array, y: float) -> void:
+	func roof_cap(poly: PackedVector2Array, y: float, seed_v := 0) -> void:
 		var idx := Geometry2D.triangulate_polygon(poly)
 		if idx.is_empty():
 			return
 		if not roof.has(cell):
-			roof[cell] = [PackedVector3Array(), PackedVector2Array()]
+			roof[cell] = [PackedVector3Array(), PackedVector2Array(), PackedColorArray(), PackedVector3Array()]
 		var R: Array = roof[cell]
 		var vs: PackedVector3Array = R[0]; var us: PackedVector2Array = R[1]
+		var cs: PackedColorArray = R[2]; var ns: PackedVector3Array = R[3]
+		var rng := RandomNumberGenerator.new()
+		rng.seed = seed_v * 7919 + 13
+		var r := rng.randf()
+		var rc: Color = ROOF_PAL[0][0]
+		var acc := 0.0
+		for e in ROOF_PAL:   # [rang, ulush]: har uyning tomi o'z rangida (bir xil to'q ko'k-kulrang dasturxon emas)
+			acc += float(e[1])
+			if r < acc:
+				rc = e[0] as Color; break
+		rc.a = 1.0
+		var ly := _ly(poly[0].x, poly[0].y)
 		for i in range(0, idx.size(), 3):
 			var p0 := poly[idx[i]]; var p1 := poly[idx[i + 1]]; var p2 := poly[idx[i + 2]]
 			var tri := [p0, p2, p1] if (p1 - p0).cross(p2 - p0) < 0.0 else [p0, p1, p2]   # yuqoriga qarasin
 			for p in tri:
-				vs.append(Vector3(p.x, y + _ly(p.x, p.y), p.y)); us.append(p / 4.0)
-		roof[cell] = [vs, us]
+				vs.append(Vector3(p.x, y + _ly(p.x, p.y), p.y)); us.append(p / 4.0); cs.append(rc); ns.append(Vector3.UP)
+		# parapet: tom chetida 0.45 m li och kulrang qirg'oq (tepadan qaraganda tom chegarasi ko'rinadi)
+		var n := poly.size()
+		var area := 0.0
+		for i in n:
+			area += poly[i].cross(poly[(i + 1) % n])
+		var sg := 1.0 if area > 0.0 else -1.0
+		var pc := Color(0.92, 0.9, 0.86, 0.0) * (0.85 + 0.15 * rng.randf())
+		pc.a = 0.0
+		var inn := PackedVector2Array()
+		for i in n:
+			var a0 := poly[(i - 1 + n) % n]; var a1 := poly[i]; var a2 := poly[(i + 1) % n]
+			var n1 := (a1 - a0).normalized().orthogonal() * sg
+			var n2 := (a2 - a1).normalized().orthogonal() * sg
+			var m := (n1 + n2).normalized()
+			var d := clampf(m.dot(n1), 0.35, 1.0)
+			inn.append(a1 - m * PAR_W / d)   # orthogonal() o'ngga: sg bilan tashqariga, minus bilan ichkariga
+		var h0 := y + ly; var h1 := h0 + PAR_H
+		for i in n:
+			var j := (i + 1) % n
+			var o0 := poly[i]; var o1 := poly[j]; var i0 := inn[i]; var i1 := inn[j]
+			var on := (o1 - o0).normalized().orthogonal() * sg
+			var e3 := Vector3(on.x, 0, on.y)
+			var L := o0.distance_to(o1) / 4.0
+			# tashqi yuz, tepa qopqoq, ichki yuz
+			_quad(vs, us, cs, ns, Vector3(o0.x, h0, o0.y), Vector3(o1.x, h0, o1.y), Vector3(o1.x, h1, o1.y), Vector3(o0.x, h1, o0.y), e3, L, pc)
+			_quad(vs, us, cs, ns, Vector3(o0.x, h1, o0.y), Vector3(o1.x, h1, o1.y), Vector3(i1.x, h1, i1.y), Vector3(i0.x, h1, i0.y), Vector3.UP, L, pc * 1.08)
+			_quad(vs, us, cs, ns, Vector3(i1.x, h0, i1.y), Vector3(i0.x, h0, i0.y), Vector3(i0.x, h1, i0.y), Vector3(i1.x, h1, i1.y), -e3, L, pc * 0.9)
+		roof[cell] = [vs, us, cs, ns]
+		# tom jihozlari: ventilyatsiya trubalari, eski TV antennalari, sun'iy yo'ldosh likopchalari, lyuklar
+		var A := absf(area) / 2.0
+		if A < 120.0:
+			return
+		var lo_p := poly[0]; var hi_p := poly[0]
+		for q in poly:
+			lo_p = Vector2(minf(lo_p.x, q.x), minf(lo_p.y, q.y)); hi_p = Vector2(maxf(hi_p.x, q.x), maxf(hi_p.y, q.y))
+		var want := {"rx/vent": clampi(int(A / 70.0 * (0.6 + rng.randf())), 1, 16),
+			"rx/ant": rng.randi_range(0, clampi(int(A / 160.0), 0, 6)),
+			"rx/dish": rng.randi_range(0, clampi(int(A / 220.0), 0, 4)),
+			"rx/hatch": rng.randi_range(0, 2)}
+		for key in want:
+			var got := 0
+			for t in 40:
+				if got >= int(want[key]):
+					break
+				var p := Vector2(rng.randf_range(lo_p.x, hi_p.x), rng.randf_range(lo_p.y, hi_p.y))
+				if not _inside(poly, p, 1.3):
+					continue
+				var b := Basis(Vector3.UP, rng.randf() * TAU)
+				if key == "rx/ant":
+					b = b.scaled(Vector3.ONE * rng.randf_range(0.8, 1.25))
+				put(key, Transform3D(b, Vector3(p.x, y + 0.02, p.y)), Color.WHITE)
+				got += 1
+
+	static func _inside(poly: PackedVector2Array, p: Vector2, r: float) -> bool:
+		for o in [Vector2.ZERO, Vector2(r, 0), Vector2(-r, 0), Vector2(0, r), Vector2(0, -r)]:
+			if not Geometry2D.is_point_in_polygon(p + o, poly):
+				return false
+		return true
+
+	static func _quad(vs: PackedVector3Array, us: PackedVector2Array, cs: PackedColorArray, ns: PackedVector3Array,
+			a: Vector3, b: Vector3, c: Vector3, d: Vector3, nrm: Vector3, L: float, col: Color) -> void:
+		# a-b-c-d tashqariga (nrm) qarab soat strelkasiga teskari: Godot old yuzi CW, shuning uchun a, c, b
+		var uv := [Vector2(0, 0), Vector2(L, 0), Vector2(L, 0.12), Vector2(0, 0.12)]
+		var pts := [a, b, c, d]
+		var flip := (b - a).cross(c - a).dot(nrm) > 0.0
+		for k in ([0, 2, 1, 0, 3, 2] if flip else [0, 1, 2, 0, 2, 3]):
+			vs.append(pts[k]); us.append(uv[k]); cs.append(col); ns.append(nrm)
+
 	var lo := {}       # yengil varianti bor kalitlar (bld_kit.meshes dan)
 	var sh := {}       # soya qutisi (_sh) bor kalitlar
 
@@ -761,8 +899,10 @@ func emit(batch: Batch, node: Node3D, far_end: float) -> void:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var vs: PackedVector3Array = R[0]; var us: PackedVector2Array = R[1]
+		var cs: PackedColorArray = R[2]; var ns: PackedVector3Array = R[3]
 		for i in vs.size():
-			st.set_normal(Vector3.UP)
+			st.set_normal(ns[i])
+			st.set_color(cs[i])
 			st.set_uv(us[i])
 			st.add_vertex(vs[i])
 		st.generate_tangents()
@@ -797,6 +937,8 @@ func emit(batch: Batch, node: Node3D, far_end: float) -> void:
 		mmi.visibility_range_end = SMALL if small else (LO_D if full_lo else NEAR)
 		if key == "ice":
 			mmi.visibility_range_end = 120.0
+		if key.begins_with("rx/"):   # tom jihozlari: samolyot/dron balandligidan ham ko'rinsin
+			mmi.visibility_range_end = NEAR
 		if key.contains("/mos"):
 			mmi.visibility_range_end = far_end * 0.6
 		if key.begins_with("mh/"):
@@ -812,6 +954,8 @@ func emit(batch: Batch, node: Node3D, far_end: float) -> void:
 		elif key.ends_with("_sh"):
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 			mmi.visibility_range_end = NEAR
+		elif key.begins_with("rx/vent") or key.begins_with("rx/hatch"):
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		else:
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if key.begins_with("mh/h"):   # hovli uylari: to'liq -> HOUSE_NEAR -> yengil -> HOUSE_LO -> quti

@@ -3885,7 +3885,7 @@ func _kit_building(kb, roofs: _Mesh, faces: PackedVector3Array, kind: int, lv: i
 		var oc := Vector2(float(obb[0]), float(obb[1]))
 		var hl := float(obb[3]) / 2.0; var hw := float(obb[4]) / 2.0
 		rp = PackedVector2Array([oc - ax * hl - ay * hw, oc + ax * hl - ay * hw, oc + ax * hl + ay * hw, oc - ax * hl + ay * hw])
-	kb.roof_cap(rp, hh.y)
+	kb.roof_cap(rp, hh.y, seed_v)
 	kb.end()
 	var n := poly.size()
 	for i in n:
