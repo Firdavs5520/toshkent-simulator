@@ -1014,6 +1014,11 @@ void fragment() {
 			float lowz = smoothstep(0.62, 0.7, vn(vec2(xm * 0.5, v / 6.0) + 31.0)) * (1.0 - smoothstep(0.4, 1.5, edge));
 			pud_out = max(pud_out, lowz);
 		}
+		// ko'lmaklar yo'l bo'ylab (21): eski/hovli yo'lda ko'p, katta prospektda kam; yo'l bo'ylab cho'zinchoq
+		// (g'ildirak izi), chetlari notekis; quriganda kichrayadi
+		float pag = cls < 2.5 ? 1.0 : (cls < 3.5 ? 0.75 : (cls < 4.5 ? 0.5 : 0.3));
+		float pb = vn(vec2(xm * 0.55, v * 0.16) + 17.0) * 0.6 + vn(wp.xz * 0.21 + 5.0) * 0.25 + vn(wp.xz * 1.3) * 0.15;
+		pud_out = max(pud_out, smoothstep(0.7 - 0.12 * pag, 0.76 - 0.12 * pag, pb) * (0.85 + 0.15 * vn(wp.xz * 0.6 + 9.0)));
 		// yomg'ir suvi panjaralari (49): chorrahaga 7 m qolganda, ikki bordyur yonida, 0.4 x 0.8 m
 		if (cls > 3.5 && cls < 5.5) {
 			float gz = min(abs(v - 7.0), abs(L - 7.0 - v));
@@ -1229,16 +1234,37 @@ void fragment() {
 	// tunda bo'yoqdagi shisha sharchalar fara nurini qaytaradi: yaqin (15-70 m) chiziqlar yaltiraydi
 	float cam_d = length(wp - CAMERA_POSITION_WORLD);
 	EMISSION = paint * pa * night * 0.55 * (1.0 - smoothstep(15.0, 70.0, cam_d)) * (1.0 - 0.5 * wet);
-	ROUGHNESS = mix(mix(rough, 0.62, pa), 0.12, wet * (cls > 0.5 && cls < 1.5 ? 0.3 : 1.0));
+	ROUGHNESS = mix(mix(rough, 0.62, pa), 0.3, wet * (cls > 0.5 && cls < 1.5 ? 0.3 : 1.0));   // nam asfalt xira yaltiraydi, ko'lmak - oyna
 	// lyuk temiri va moy dog'i silliqroq yaltiraydi
 	if (n > 0.5) { ROUGHNESS = mix(ROUGHNESS, 0.45, max(mh_out, oil_out * 0.6)); }
 	// chuqur ichi xira (shag'al), yomg'irda suv to'ladi
 	ROUGHNESS = mix(ROUGHNESS, 0.95, pot_out * (1.0 - wet));
 	float pw = max(wet, pud_wet);
-	float water = smoothstep(0.75 - 0.45 * pw, 0.95 - 0.35 * pw, pud_out) * min(1.0, pw * 2.0);   // quriganda sayozi avval yo'qoladi
-	ALBEDO = mix(ALBEDO, ALBEDO * 0.45, water);
+	float water = smoothstep(0.8 - 0.35 * pw, 0.86 - 0.3 * pw, pud_out) * min(1.0, pw * 2.0);   // quriganda sayozi avval yo'qoladi
+	// tuproq yo'lda ko'lmak loyqa, asfaltda qora oyna
+	ALBEDO = mix(ALBEDO, ALBEDO * (cls > 0.5 && cls < 1.5 ? vec3(0.5, 0.42, 0.32) : vec3(0.25)), water);
 	ROUGHNESS = mix(ROUGHNESS, 0.02, water);
-	SPECULAR = mix(0.3, 0.55, wet);
+	SPECULAR = mix(mix(0.3, 0.55, wet), 0.65, water);
+	// yomg'ir tomchilari ko'lmakda halqa to'lqin chizadi (2 qatlam katak, har katakda o'z fazasi)
+	vec2 rn = vec2(0.0);
+	float rfade = smoothstep(0.5, 0.8, water) * wet * (1.0 - smoothstep(6.0, 22.0, cam_d));   // uzoqda halqa = shovqin
+	if (rfade > 0.01) {
+		for (int k = 0; k < 2; k++) {
+			vec2 rg = wp.xz * (2.6 + float(k) * 1.7) + float(k) * 3.3;
+			vec2 ci = floor(rg);
+			vec2 d = fract(rg) - 0.5 - (vec2(hk(ci + 1.7), hk(ci + 3.1)) - 0.5) * 0.5;
+			float ph = fract(TIME * (0.9 + 0.5 * hk(ci)) + hk(ci + 7.0));
+			float r = length(d);
+			float ring = exp(-pow((r - ph * 0.42) * 22.0, 2.0)) * (1.0 - ph);
+			rn += d / max(r, 0.001) * ring * cos((r - ph * 0.42) * 70.0);
+		}
+		rn *= rfade;
+	}
+	// ko'lmak osmonni aks ettiradi (Fresnel, EMISSION da: GL rejimida radiance aksi kuchsiz) - pastdan
+	// qaraganda yo'ldan och, tepadan qoramtir oyna
+	float pf = water * (0.08 + 0.75 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0));
+	ALBEDO *= 1.0 - pf;
+	EMISSION += vec3(0.42, 0.45, 0.49) * pf * (1.0 - 0.85 * night);
 	// normal dunyo koordinatasida: ustma-ust tushgan lentalar (chorraha, kesishgan ko'chalar) bir xil
 	// yoritiladi, shuning uchun z-fighting oq chiziqli bant bo'lib ko'rinmaydi (tangent mesh ga bog'liq emas)
 	vec2 nt = texture(nrm, wp.xz * 0.25).rg * 2.0 - 1.0;
@@ -1254,7 +1280,7 @@ void fragment() {
 	ROUGHNESS = mix(mix(ROUGHNESS, 0.25, snow_cover * trk), 0.6, snr);
 	EMISSION *= 1.0 - snr;
 	ns *= 1.0 - snr;
-	vec3 wn = normalize(vec3(nt.x * ns, 1.0, nt.y * ns));
+	vec3 wn = normalize(vec3(nt.x * ns + rn.x * 0.12, 1.0, nt.y * ns + rn.y * 0.12));
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 }
 """
