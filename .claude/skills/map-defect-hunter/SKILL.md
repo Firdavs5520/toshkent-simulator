@@ -79,6 +79,12 @@ bash tools/qa/defect_hunt.sh hi --dharea=2900,2600,3500,3200 --dhstep=200 --dhsh
   the shot. `ustun_dalada` uses road distance only; plazas, parks, parkings, sports areas are excluded.
 - Merged meshes (road ribbons, kerbs, signal poles built into one tile mesh) are not per-object; their
   defects show up only in the graph checks and in the shots. Say so if a type is only covered by vision.
+- Something odd right at the frame edge in a low shot (ribbons, a blue or dark blob): check the
+  `[dh] near_cam` lines in the log before calling it a map defect. On 12-18 it was the player model
+  stuck to the camera; `_hide_hero()` now hides it before every shot.
+- To re-shoot a few places fast: `--dhpass=shots --dhshots=0 --dhtour=chorsu,taxtapul` (about 2 min).
+- `havoda` on roofs is usually a false positive (roofs have no collider); `ot_qoplamada` only sees the
+  baked grass mask, so tufts on asphalt are vision-only for now.
 
 ## Files
 
