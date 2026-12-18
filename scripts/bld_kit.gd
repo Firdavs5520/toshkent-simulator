@@ -596,13 +596,17 @@ class Batch:
 		if not Terrain.on or poly.is_empty():
 			return 0.0
 		var m := INF
+		var hi := -INF
 		for q in poly:
 			m = minf(m, Terrain.h(q.x, q.y))
+			hi = maxf(hi, Terrain.h(q.x, q.y))
 		var c := Vector2.ZERO
 		for q in poly:
 			c += q
 		c /= float(poly.size())
 		m = minf(m, Terrain.h(c.x, c.y))
+		hi = maxf(hi, Terrain.h(c.x, c.y))
+		m = maxf(m, hi - 1.0)   # osm_city.SLOPE_BURY: tepa tomon ko'pi 1 m ko'miladi, pastini sokol yopadi
 		return m - 0.25   # yer 16 m kataklarda chiziqli egiladi va TERR_SAG bilan pastroq: poydevor ichkarida
 	func _ly(x: float, z: float) -> float:
 		if not is_nan(lift):
