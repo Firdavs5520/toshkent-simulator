@@ -65,10 +65,16 @@ static func run(m) -> void:
 		for look in [[false, "oldin"], [true, "keyin"]]:
 			m.settings.data["ui_mob"] = look[0]
 			m.menus._show("main", false)
-			await _wait(m, 25000)   # kirish animatsiyasi tugasin (bulutda o'yin vaqti juda sekin)
+			await _wait(m, 4000)
 			for s in SIZES:
 				await _size(m, s)
-				await _wait(m, 7000)   # kirish animatsiyalari (bulutda o'yin vaqti sekin)
+				await _wait(m, 3000)
+				# bulutda o'yin vaqti juda sekin: kirish animatsiyasining oxirgi holatini darhol qo'yamiz
+				if m.menus.panel_node != null:
+					for c in m.menus.panel_node.find_children("*", "Control", true, false):
+						if c.modulate.a < 1.0:
+							c.modulate.a = 1.0
+				await _wait(m, 800)
 				await m._shot("%s/menyu_%s_%s.png" % [out, look[1], s[0]])
 				print("MOBSHOT menyu ", look[1], " ", s[0])
 		m.settings.data["ui_mob"] = true

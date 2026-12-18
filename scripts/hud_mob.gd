@@ -154,6 +154,7 @@ func _build() -> void:
 	topc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	topc.add_theme_constant_override("separation", 12)
 	stage.pin(topc, 0.5, 0, Vector2(0, 6), Vector2(900, 460))
+	stage.safe.resized.connect(_relayout)
 	mission.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	topc.add_child(mission)
 	# --- pul, soat, joy (o'ng tepa), ostida pauza va telefon
@@ -245,6 +246,12 @@ func _build() -> void:
 	toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toasts.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	topc.add_child(toasts)
+
+## Planshet (4:3) da o'rtada joy kam: vazifa pul bloki ostiga tushadi, ustma-ust chiqmaydi.
+func _relayout() -> void:
+	var narrow: bool = stage.safe.size.x < 1750.0
+	stage.pin(topc, 0.5, 0, Vector2(0, 150 if narrow else 6), Vector2(760 if narrow else 900, 460))
+	mission_l.custom_minimum_size.x = 480 if narrow else 560
 
 static func _circle_shader() -> Shader:
 	var s := Shader.new()
@@ -355,6 +362,8 @@ func update(dt: float) -> void:
 	var sd = hud.get("_save_dot")
 	if sd != null and sd.anchor_top != 1.0:
 		UI.anchor(sd, 0.5, 1, 0.5, 1, -60, -44, 60, -20)
+	if sd != null and hint.visible:
+		sd.visible = false   # maslahat tasmasi bilan ustma-ust chiqmasin
 	# mashinada tezlik
 	speed_box.visible = in_car and not big_open
 	if in_car:
