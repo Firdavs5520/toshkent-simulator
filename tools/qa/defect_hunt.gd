@@ -429,10 +429,15 @@ func _float_single(mi: MeshInstance3D, kind: String, ab: AABB) -> void:
 	if city._tree_on_road(Vector2(c.x, c.z), true):
 		top = maxf(gy, T + city.Y_WALK)
 	_c("havoda/komilgan")
+	var Tlo := T     # eng past burchakdagi yer: qiyalikda markaz bo'yicha o'lchash yolg'on "ko'milgan" beradi
+	if Terrain.on:
+		for cx in [w.position.x, w.end.x]:
+			for cz in [w.position.z, w.end.z]:
+				Tlo = minf(Tlo, Terrain.h(cx, cz))
 	if base > top + 0.6:
 		add("havoda", Vector3(c.x, base, c.z), "%.2f m havoda (alohida mesh)" % (base - top), base - top, kind)
-	elif w.end.y < T - 0.3 and gy > T - 0.4:     # butunlay yer ostida (ostida kanal/ariq o'zani emas)
-		add("komilgan", Vector3(c.x, T, c.z), "butunlay yer ostida: tepasi yerdan %.1f m pastda (balandlik relyefga qo'shilmagan?)" % (T - w.end.y), T - w.end.y, kind)
+	elif w.end.y < Tlo - 0.3 and gy > T - 0.4:     # butunlay yer ostida (ostida kanal/ariq o'zani emas)
+		add("komilgan", Vector3(c.x, T, c.z), "butunlay yer ostida: tepasi eng past yerdan %.1f m pastda (balandlik relyefga qo'shilmagan?)" % (Tlo - w.end.y), Tlo - w.end.y, kind)
 
 func _kind(mesh: Mesh, gi: Node) -> String:
 	if mesh.resource_name != "":
