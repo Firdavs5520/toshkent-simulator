@@ -562,14 +562,18 @@ def fit_corridors(edges, blds):
     bt = STRtree(real)
     changed = 0
     for e in edges:
-        if e["lt"] or e["rank"] < 1 or not in_shx(e["pts"][0]):
+        if e["lt"] or not in_shx(e["pts"][0]):
             continue
+        # hovli/xizmat yo'li (rank 0): OSM chizig'i panel uy devoridan 2 m da o'tadi, 6 m asfalt fasadga kirardi
+        # (defekt bino_yolda): qisqa bo'laklar ham, zichroq qadam bilan
+        yard = e["rank"] < 1
         ln = LineString(e["pts"])
-        if ln.length < 30.0:
+        if ln.length < (6.0 if yard else 30.0):
             continue
+        stp = 3.0 if yard else 10.0
         sides = ([], [])
-        for k in range(1, int(ln.length // 10.0)):
-            d = k * 10.0
+        for k in range(1, max(2, int(ln.length // stp))):
+            d = min(k * stp, ln.length - 1.0)
             p0, p1 = ln.interpolate(d - 1.0), ln.interpolate(d + 1.0)
             tx, tz = p1.x - p0.x, p1.y - p0.y
             q = ln.interpolate(d)
@@ -585,6 +589,8 @@ def fit_corridors(edges, blds):
         # yarim koridor: ikki tomon medianasining kichigi (bitta tomonda bino yo'q bo'lsa 40 m)
         q25 = lambda v: sorted(v)[len(v) // 4]
         avail = min(q25(sides[0]), q25(sides[1])) - 0.3
+        if yard:
+            avail = min(min(sides[0]), min(sides[1])) - 0.5    # devordan kamida 0.5 m
         if avail >= 39.0:
             continue
         f, bk, lw, sw, med = e["f"], e["bk"], e["lw"], e["sw"], e["med"]
@@ -592,8 +598,8 @@ def fit_corridors(edges, blds):
         orig = (f, bk, lw, sw)
         # katta ko'chalar (secondary+) qatnovi saqlanadi: kamida 3.0 m qator va bir tomonga 2 qator
         big = e["rank"] >= 3
-        lw_min = 3.0 if big else 2.75
-        n_min = min(2, max(f, bk)) if big else 1
+        lw_min = 3.0 if big else (1.75 if yard else 2.75)
+        n_min = min(2, max(f, bk)) if big else (max(f, bk) if yard else 1)   # hovli yo'li ikki tomonlama qoladi
         while need() > avail:
             if sw > 1.0:
                 sw = max(1.0, sw - 0.5)
