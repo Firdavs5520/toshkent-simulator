@@ -55,6 +55,7 @@ class L(Mod):
         self.smooth = set()
         self.col = []        # collision boxes in local space: (x0, y0, z0, x1, y1, z1)
         self.trees = []      # game trees on the grounds (x, z, TreeKit species): written as 'T x z k' lines in the .col file
+        self.lamps = []      # lamp heads as (v0, v1) vertex ranges: their centre is written as 'P x y z' (game lights them at night)
 
     def poly(self, pts, mat, col=(1, 1, 1, 1), uvs=None):
         """Glass colour carries the pane size in 4 m units (rg) and vertex colours are clamped to 1 on import,
@@ -742,7 +743,9 @@ def plaza(name, x0, z0, x1, z1, mat, base, cut=None, y=0.05):
                 continue
             p.column(xx, zz, y, y + 5.5, 0.09, "door_steel", srgb(40, 44, 48), seg=6, base=False)
             p.box(xx - 0.35, y + 5.5, zz - 0.35, xx + 0.35, y + 5.8, zz + 0.35, "door_steel", srgb(40, 44, 48))
+            v0 = len(p.v)
             p.box(xx - 0.28, y + 5.38, zz - 0.28, xx + 0.28, y + 5.5, zz + 0.28, "plastic_white", srgb(255, 240, 210))
+            p.lamps.append((v0, len(p.v)))
             bx = xx + 6.0
             if bx < X1 - 2.0:
                 p.box(bx - 1.0, y + 0.42, zz - 0.25, bx + 1.0, y + 0.5, zz + 0.25, "wood_boards", srgb(150, 96, 56))
@@ -802,7 +805,9 @@ def garden(name, x0, z0, x1, z1, y=0.05, seed=1):
                 p.box(bx - 0.22, y, ez - 0.05, bx + 0.22, y + 0.42, ez + 0.05, "door_steel", srgb(40, 44, 48))
     for (lx, lz) in [(sx * 2.6, z0 + 10.5 + i * 18.0) for sx in (-1, 1) for i in range(int((z1 - z0 - 10.0) // 18.0) + 1)]:
         p.column(lx, lz, y, y + 4.2, 0.07, "door_steel", srgb(40, 44, 48), seg=6, base=False)
+        v0 = len(p.v)
         p.box(lx - 0.22, y + 4.2, lz - 0.22, lx + 0.22, y + 4.6, lz + 0.22, "plastic_white", srgb(255, 240, 210))
+        p.lamps.append((v0, len(p.v)))
     return p
 
 
@@ -3365,6 +3370,9 @@ def main():
                 f.write(" ".join("%.2f" % v for v in b) + "\n")
             for (x, z, k) in m.trees:
                 f.write("T %.2f %.2f %d\n" % (x, z, k))
+            for (a, b) in m.lamps:     # vertex ranges: any later shift of m.v is already in them
+                vs = m.v[a:b]
+                f.write("P %.2f %.2f %.2f\n" % tuple(sum(q[i] for q in vs) / len(vs) for i in range(3)))
 
 
 if __name__ == "__main__":
