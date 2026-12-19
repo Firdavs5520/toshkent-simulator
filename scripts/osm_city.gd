@@ -1066,10 +1066,14 @@ void fragment() {
 				}
 			}
 		}
-		float sa = mod(c0.y, 4.0);
-		float sb = mod(c0.z, 4.0);
-		float tfa = floor(c0.y / 4.0 + 0.001);   // 1 chapga chiqish bor, 2 o'ngga (haqiqiy chorraha)
-		float tfb = floor(c0.z / 4.0 + 0.001);
+		// butun songa yaxlitlanadi: interpolyatsiyada 2.0 -> 1.99999 bo'lib, mod(sb, 2) zebra shartini
+		// piksel sayin yoqib-o'chirardi (svetoforli, zebrasiz uchlarda nuqtali zebra)
+		float za = floor(c0.y + 0.5);
+		float zb = floor(c0.z + 0.5);
+		float sa = mod(za, 4.0);
+		float sb = mod(zb, 4.0);
+		float tfa = floor(za / 4.0 + 0.001);   // 1 chapga chiqish bor, 2 o'ngga (haqiqiy chorraha)
+		float tfb = floor(zb / 4.0 + 0.001);
 		// zebra (piyoda o'tish joyi) va stop-chiziq
 		if (mod(sa, 2.0) > 0.5 && v > 0.8 && v < 4.4) marks += step(fract(xm / 1.1), 0.5) * step(0.4, xm) * step(xm, W - 0.4);
 		if (mod(sb, 2.0) > 0.5 && v < L - 0.8 && v > L - 4.4) marks += step(fract(xm / 1.1), 0.5) * step(0.4, xm) * step(xm, W - 0.4);
