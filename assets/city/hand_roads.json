@@ -1,0 +1,11 @@
+{
+  "_howto": "Qo'lda yig'ilgan chorrahalar (Shayxontohur). nodes = OSM tugunlari koordinatasi (1.5 m ichida topiladi). Ular bitta chorraha bo'ladi: ichki ulagichlar yo'l bo'lib chizilmaydi (o'rtada orolcha/plita qoldig'i yo'q), asfalt bitta ko'pburchak, burchak trotuarlari butun chorraha atrofidan. R = bordyur burchak radiusi, m. zebra = har yondashuvda piyoda o'tish chizig'i.",
+  "junctions": [
+    {
+      "name": "Qorasaroy x Nurafshon",
+      "nodes": [[3153.84, 3389.72], [3162.81, 3390.63], [3164.05, 3406.93], [3154.4, 3406.0]],
+      "R": 8.0,
+      "zebra": true
+    }
+  ]
+}

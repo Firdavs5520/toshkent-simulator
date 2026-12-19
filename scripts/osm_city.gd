@@ -57,6 +57,8 @@ var far_tiles := {}            # "x,z" -> MeshInstance3D (silueti)
 var _queue: Array[String] = []
 var _hidden_b := {}            # bino indeksi -> true (qo'lda qurilgan joy o'rnida)
 var _junction_of_node := {}    # tugun -> chorraha yozuvi
+var _hand := {}       # qo'lda yig'ilgan chorraha (assets/city/hand_roads.json): tugun -> klaster lug'ati
+var _hand_int := {}   # shu klasterlar ichidagi ulagich qirralar (yo'l bo'lib chizilmaydi)
 var road_mat: ShaderMaterial
 var walk_old_mat: ShaderMaterial
 var walk_mat: StandardMaterial3D
@@ -142,6 +144,7 @@ func build() -> void:
 	for j in doc["junctions"]:
 		if int(j["n"]) >= 0:
 			_junction_of_node[int(j["n"])] = j
+	_load_hand_roads()
 	_separate_twins()
 	stats["load_ms"] = Time.get_ticks_msec() - t0
 	await _yield()
@@ -279,6 +282,9 @@ static func _rect_poly(r: Rect2) -> PackedVector2Array:
 func _junction_poly(n: int, fallback: PackedVector2Array) -> PackedVector2Array:
 	if n < 0 or n >= graph.node_edges.size():
 		return fallback
+	if _hand.has(n):
+		var hc: Dictionary = _hand[n]
+		return _hand_poly(hc, fallback) if n == int(hc["lead"]) else PackedVector2Array()
 	var c: Vector2 = graph.node_pos[n]
 	var acc: Array = []
 	var rk := 0
@@ -317,6 +323,97 @@ func _junction_poly(n: int, fallback: PackedVector2Array) -> PackedVector2Array:
 	return out
 
 
+## Qo'lda yig'ilgan chorrahalarni o'qiydi: a'zo tugunlar koordinatadan topiladi, ichki ulagichlar belgilanadi.
+func _load_hand_roads() -> void:
+	var f := FileAccess.open("res://assets/city/hand_roads.json", FileAccess.READ)
+	if f == null:
+		return
+	var d: Variant = JSON.parse_string(f.get_as_text())
+	if not (d is Dictionary):
+		return
+	for hj: Dictionary in d.get("junctions", []):
+		var mem: Array = []
+		for q: Array in hj["nodes"]:
+			var p := Vector2(q[0], q[1])
+			for e in graph.edges_near(p, 3.0):
+				for nd: int in [graph.e_a[e], graph.e_b[e]]:
+					if not nd in mem and graph.node_pos[nd].distance_to(p) < 1.5:
+						mem.append(nd)
+		if mem.size() < 2:
+			push_warning("hand_roads: %s tugunlari topilmadi" % hj.get("name", "?"))
+			continue
+		var lead := -1
+		for nd: int in mem:
+			if _junction_of_node.has(nd):
+				lead = nd
+				break
+		if lead < 0:
+			continue
+		var c := {"lead": lead, "nodes": mem, "set": {}, "int": {}, "R": float(hj.get("R", 7.0)), "zebra": bool(hj.get("zebra", false)), "name": hj.get("name", "")}
+		for nd: int in mem:
+			c["set"][nd] = true
+		for nd: int in mem:
+			for e in graph.node_edges[nd]:
+				if c["set"].has(graph.e_a[e]) and c["set"].has(graph.e_b[e]):
+					c["int"][e] = true
+					_hand_int[e] = true
+		for nd: int in mem:
+			_hand[nd] = c
+
+
+## Qo'lda yig'ilgan chorrahada har yondashuvda zebra (fayldagi "zebra": true).
+func _hand_zebra(n: int) -> bool:
+	return _hand.has(n) and bool(_hand[n]["zebra"])
+
+
+## Klasterning tashqi (yondashuv) qirralari.
+func _hand_edges(c: Dictionary) -> Array:
+	var out: Array = []
+	for nd: int in c["nodes"]:
+		for e in graph.node_edges[nd]:
+			if not c["int"].has(e) and not e in out:
+				out.append(e)
+	return out
+
+
+## Klasterning bitta asfalt ko'pburchagi: yondashuv bo'laklari kesimgacha + ichki ulagichlar butunicha,
+## birlashtirilib R radiusli bordyur burchaklari bilan yopiladi (orada tirqish/orolcha qolmaydi).
+func _hand_poly(c: Dictionary, fallback: PackedVector2Array) -> PackedVector2Array:
+	if c.has("poly"):
+		return c["poly"]
+	var acc: Array = []
+	for e: int in c["int"]:
+		for pg in Geometry2D.offset_polyline(graph.e_pts[e], graph.carriage_width(e) / 2.0 + 0.05, Geometry2D.JOIN_MITER, Geometry2D.END_SQUARE):
+			acc.append(pg)
+	for e: int in _hand_edges(c):
+		var line: PackedVector2Array = graph.e_pts[e]
+		var L: float = graph.e_len[e]
+		var at_a: bool = c["set"].has(graph.e_a[e])
+		var cut: float = clampf(graph.e_cut[e].x if at_a else graph.e_cut[e].y, 0.5, L)
+		var stub := _sub(line, 0.0, cut) if at_a else _sub(line, L - cut, L)
+		if stub.size() < 2:
+			continue
+		for pg in Geometry2D.offset_polyline(stub, graph.carriage_width(e) / 2.0 + 0.05, Geometry2D.JOIN_MITER, Geometry2D.END_BUTT):
+			acc.append(pg)
+	var out := fallback
+	if not acc.is_empty():
+		var u: PackedVector2Array = acc[0]
+		for i in range(1, acc.size()):
+			var m := Geometry2D.merge_polygons(u, acc[i])
+			if not m.is_empty():
+				u = _largest(m)
+		var R: float = c["R"]
+		var grown := Geometry2D.offset_polygon(u, R, Geometry2D.JOIN_ROUND)
+		if not grown.is_empty():
+			var shr := Geometry2D.offset_polygon(_largest(grown), -R, Geometry2D.JOIN_ROUND)
+			if not shr.is_empty() and _largest(shr).size() >= 3:
+				out = _largest(shr)
+	if fallback.size() >= 3 and Geometry2D.is_polygon_clockwise(out) != Geometry2D.is_polygon_clockwise(fallback):
+		out.reverse()
+	c["poly"] = out
+	return out
+
+
 static func _largest(polys: Array) -> PackedVector2Array:
 	var best := PackedVector2Array()
 	var ba := -1.0
@@ -343,11 +440,18 @@ static func _circle(c: Vector2, r: float, n: int) -> PackedVector2Array:
 func _junction_corners(n: int) -> PackedVector2Array:
 	var pts := PackedVector2Array()
 	var any_walk := false
-	for e in graph.node_edges[n]:
+	var es: Array = graph.node_edges[n]
+	if _hand.has(n):
+		if n != int(_hand[n]["lead"]):
+			return pts
+		es = _hand_edges(_hand[n])
+	for e in es:
+		var at_a: bool = graph.e_a[e] == n
+		if _hand.has(n):
+			at_a = _hand[n]["set"].has(graph.e_a[e])
 		var line: PackedVector2Array = graph.e_pts[e]
 		var L: float = graph.e_len[e]
 		var cut: Vector2 = graph.e_cut[e]
-		var at_a: bool = graph.e_a[e] == n
 		var d := cut.x if at_a else L - cut.y
 		d = clampf(d, 0.0, L)
 		var sp: Array = RoadGraph.sample(line, d)
@@ -357,15 +461,63 @@ func _junction_corners(n: int) -> PackedVector2Array:
 		var sw: float = graph.e_sw[e]
 		if sw > 0.0:
 			any_walk = true
-		var half: float = graph.carriage_width(e) / 2.0 + sw
+		var cw2: float = graph.carriage_width(e) / 2.0
+		var half: float = cw2 + sw
 		pts.append(q + rt * half)
-		pts.append(q - rt * half)
+		# ikki chiziqli prospektning ichki tomoni: trotuar yo'q, u yer ajratgich. Burchak qobig'i tirqishga
+		# kirmasin (aks holda ikki qo'shni chorraha qobig'i ajratgich o'rnida och plita bo'lib qolardi)
+		var inner := false
+		if graph.e_bk[e] == 0 and graph.e_f[e] > 0 and graph.e_rank[e] >= 3:
+			for o: float in [3.0, 6.0, 9.0]:
+				if _tree_on_road(q - rt * (cw2 + o), false, e):
+					inner = true
+		pts.append(q - rt * (cw2 + 0.1 if inner else half))
 	if not any_walk or pts.size() < 6:
 		return PackedVector2Array()
 	var hull := Geometry2D.convex_hull(pts)
 	if hull.size() > 1 and hull[0] == hull[hull.size() - 1]:
 		hull.remove_at(hull.size() - 1)
 	return hull
+
+
+## Ikki chiziqli prospektning chorraha kesimidagi ajratgich tirqishi (qatnov qismlari orasi): har ichki tomoni
+## qo'shni qatnov qismiga tegib turgan yondashuvdan tasma. Burchak trotuari bu yerga kirmaydi, tirqish ochiq
+## yer bo'lib qolmasin: ajratgich o'ti bilan yopiladi.
+func _junction_gaps(n: int) -> Array:
+	var out: Array = []
+	var es: Array = graph.node_edges[n]
+	if _hand.has(n):
+		if n != int(_hand[n]["lead"]):
+			return out
+		es = _hand_edges(_hand[n])
+	for e in es:
+		if not (graph.e_bk[e] == 0 and graph.e_f[e] > 0 and graph.e_rank[e] >= 3 and graph.e_sw[e] > 0.0):
+			continue
+		var at_a: bool = (_hand[n]["set"].has(graph.e_a[e])) if _hand.has(n) else graph.e_a[e] == n
+		var line: PackedVector2Array = graph.e_pts[e]
+		var L: float = graph.e_len[e]
+		var cut: Vector2 = graph.e_cut[e]
+		var d := clampf(cut.x if at_a else L - cut.y, 0.0, L)
+		var sp: Array = RoadGraph.sample(line, d)
+		var q: Vector2 = sp[0]
+		var dir: Vector2 = sp[1]
+		var rt := Vector2(-dir.y, dir.x)
+		var cw2: float = graph.carriage_width(e) / 2.0
+		var hit := 0.0
+		for i in range(1, 9):
+			if _tree_on_road(q - rt * (cw2 + 1.5 * i), false, e):
+				hit = 1.5 * i
+				break
+		if hit == 0.0:
+			continue
+		var stub := _sub(line, 0.0, minf(L, d + 0.5)) if at_a else _sub(line, maxf(0.0, d - 0.5), L)
+		if stub.size() < 2:
+			continue
+		var near := RoadGraph.offset_line(stub, -(cw2 + 0.05))
+		var far := RoadGraph.offset_line(stub, -(cw2 + hit + 0.5))
+		far.reverse()
+		out.append(near + far)
+	return out
 
 
 ## Faqat Shayxontohur rejimida tuman tashqarisidagi OSM yozuvlarini bitta umumiy "bo'sh" yozuv bilan
@@ -3156,7 +3308,7 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 		var cut: Vector2 = graph.e_cut[e]
 		var s0 := cut.x
 		var s1 := L - cut.y
-		if s1 - s0 < 1.0:
+		if s1 - s0 < 1.0 or _hand_int.has(e):
 			continue
 		var f: int = graph.e_f[e]
 		var bk: int = graph.e_bk[e]
@@ -3185,9 +3337,9 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 			var fa := 0.0
 			var fb := 0.0
 			if pi == 0 and a_j:
-				fa = (1.0 if zebra and _zebra_ok(full, s0 + 1.5, e) and _zebra_real(full, s0 + 2.5, cls) else 0.0) + (2.0 if a_sig else 0.0)
+				fa = (1.0 if zebra and (_hand_zebra(graph.e_a[e]) or _zebra_ok(full, s0 + 1.5, e) and _zebra_real(full, s0 + 2.5, cls)) else 0.0) + (2.0 if a_sig else 0.0)
 			if pi == npieces - 1 and b_j:
-				fb = (1.0 if zebra and _zebra_ok(full, s1 - 1.5, e) and _zebra_real(full, s1 - 2.5, cls) else 0.0) + (2.0 if b_sig else 0.0)
+				fb = (1.0 if zebra and (_hand_zebra(graph.e_b[e]) or _zebra_ok(full, s1 - 1.5, e) and _zebra_real(full, s1 - 2.5, cls)) else 0.0) + (2.0 if b_sig else 0.0)
 			# strelkalar chorrahadagi haqiqiy chiqishlarga qarab: +4 chapga yo'l bor, +8 o'ngga yo'l bor
 			if fa >= 2.0:
 				fa += 4.0 * _turn_flags(e, false)
@@ -3337,6 +3489,10 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 	for ji in juncs:
 		var j: Dictionary = doc["junctions"][ji]
 		var poly := _junction_poly(int(j["n"]), P(j["poly"]))
+		if poly.is_empty() and _hand.has(int(j["n"])):
+			if j["sig"]:
+				_signals_for(j, poles, sig_x)   # qo'lda yig'ilgan chorrahaning boshqa a'zosi: asfalt yetakchida
+			continue
 		var idx := Geometry2D.triangulate_polygon(poly)
 		if idx.is_empty():
 			continue
@@ -3346,7 +3502,7 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 		var jn := int(j["n"])
 		for e in graph.node_edges[jn]:
 			var on: int = graph.e_b[e] if graph.e_a[e] == jn else graph.e_a[e]
-			if on <= jn or not _junction_of_node.has(on):
+			if on <= jn or not _junction_of_node.has(on) or _hand.has(jn):
 				continue
 			if float(graph.e_len[e]) - graph.e_cut[e].x - graph.e_cut[e].y > 8.0:
 				continue
@@ -3356,9 +3512,18 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 			if not hi.is_empty():
 				jm.tris(hull, hi, Y_ROAD - 0.009, _junction_cls(jn))
 		var corner := _junction_corners(int(j["n"]))
+		var pieces: Array = []   # [ko'pburchak, ajratgichmi]
 		if corner.size() >= 3:
 			# burchak plitkasi = qobiq minus barcha qatnov qismlari (yo'l ustida plitka qolmasin, z-fighting bo'lmasin)
 			for cp in _corner_pave(corner, poly):
+				pieces.append([cp, false])
+		for g: PackedVector2Array in _junction_gaps(int(j["n"])):
+			for cp in _corner_pave(g, poly):
+				pieces.append([cp, true])
+		if true:
+			for pc: Array in pieces:
+				var cp: PackedVector2Array = pc[0]
+				var is_med: bool = pc[1]
 				var ci := Geometry2D.triangulate_polygon(cp)
 				if ci.is_empty():
 					continue
@@ -3382,12 +3547,15 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 						road_len += a.distance_to(b)
 				# atrofi deyarli butunlay yo'l: bu burchak emas, ko'p tugunli chorraha o'rtasidagi tirqish (Samarqand
 				# darvoza): u yer trotuar orolcha emas, asfalt
-				if road_len > 0.8 * per:
+				if road_len > 0.8 * per and not is_med:
 					jm.tris(cp, ci, Y_ROAD - 0.008, _junction_cls(int(j["n"])))
 					continue
 				# burchak trotuar balandligida, yo'l tomonida bordyur: ilgari yo'l sathida edi va trotuar
 				# chorraha burchagida 13 sm pastga keskin tushib, bordyur to'satdan uzilardi
-				pave.tris(cp, ci, Y_WALK - 0.006)
+				if is_med:
+					med.tris(cp, ci, Y_WALK)
+				else:
+					pave.tris(cp, ci, Y_WALK - 0.006)
 				for seg: PackedVector2Array in segs:
 					curb.wall(seg, 0.0, Y_ROAD - 0.01, Y_WALK, false)
 					curb.wall(seg, 0.0, Y_ROAD - 0.01, Y_WALK, true)
@@ -3429,7 +3597,7 @@ func _signals_for(j: Dictionary, _poles: Array[Transform3D], sig_x: Dictionary) 
 	var node: int = int(j["n"])
 	for e in graph.node_edges[node]:
 		var incoming_lanes: int = graph.e_f[e] if graph.e_b[e] == node else graph.e_bk[e]
-		if incoming_lanes == 0:
+		if incoming_lanes == 0 or _hand_int.has(e):
 			continue
 		var line: PackedVector2Array = graph.e_pts[e]
 		var at_b: bool = graph.e_b[e] == node
@@ -3489,6 +3657,8 @@ func _in_junction(p: Vector2) -> bool:
 			var poly := _junction_poly(nd, P((_junction_of_node[nd] as Dictionary)["poly"]))
 			if poly.size() >= 3 and Geometry2D.is_point_in_polygon(p, poly):
 				return true
+			if _hand.has(nd):
+				continue
 			# qisqa ulagich bilan qo'shni chorraha: orasi ikki qobiqning qavariq qobig'i bilan asfaltlangan (yuqoriga qarang)
 			for e2 in graph.node_edges[nd]:
 				var on: int = graph.e_b[e2] if graph.e_a[e2] == nd else graph.e_a[e2]
@@ -6575,7 +6745,9 @@ func _corner_pave(hull: PackedVector2Array, jpoly: PackedVector2Array) -> Array:
 			if _junction_of_node.has(nd) and not seen.has(nd):
 				seen[nd] = true
 				var oj: Dictionary = _junction_of_node[nd]
-				cutters.append(_junction_poly(nd, P(oj["poly"])))
+				var jp := _junction_poly(nd, P(oj["poly"]))
+				if jp.size() >= 3:
+					cutters.append(jp)
 		var line: PackedVector2Array = graph.e_pts[e]
 		var L: float = graph.e_len[e]
 		var s := _proj_on(line, c)
