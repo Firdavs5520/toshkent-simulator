@@ -974,6 +974,8 @@ func emit(batch: Batch, node: Node3D, far_end: float) -> void:
 			mmi.visibility_range_end = far_end * 0.6
 		if key.begins_with("mh/"):
 			mmi.visibility_range_end = 150.0 if (key.contains("suri") or key.contains("firewood") or key.contains("tap")) else 260.0
+			if key == "mh/gulzor":   # 1.9k uchburchakli mayda gullar: 90 m dan nari ko'rinmaydi
+				mmi.visibility_range_end = 90.0
 		mmi.visibility_range_end_margin = 10.0
 		if is_lo:
 			mmi.visibility_range_begin = LO_D
