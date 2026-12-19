@@ -9,9 +9,9 @@ const MobUI = preload("res://scripts/mob_ui.gd")
 const TouchPad = preload("res://scripts/touch_pad.gd")
 const LineIcons = preload("res://scripts/line_icons.gd")
 
-const MAP_D := 248.0
-const ACT_D := 176.0
-const BTN_D := 124.0
+const MAP_D := 224.0
+const ACT_D := 160.0
+const BTN_D := 112.0
 const TOP_D := 100.0
 
 var main
@@ -33,6 +33,7 @@ var stars: Label
 var act_btn
 var act_l: Label
 var act_tag: PanelContainer
+var act_box: HBoxContainer
 var jump_btn
 var phone_btn
 var pause_btn
@@ -207,10 +208,11 @@ func _build() -> void:
 	act_l.max_lines_visible = 2
 	act_tag.add_child(act_l)
 	var atb := HBoxContainer.new()
+	act_box = atb
 	atb.alignment = BoxContainer.ALIGNMENT_END
 	atb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stage.pin(atb, 1, 1, Vector2(-BTN_D - 40 - ACT_D - 18, -64 - ACT_D / 2.0 + 60), Vector2(440, 120))
-	act_tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	stage.pin(atb, 1, 1, Vector2(-BTN_D - 40, -64 - ACT_D - 14), Vector2(520, 110))   # harakat tugmasi ustida, o'ngga tekis
+	act_tag.size_flags_vertical = Control.SIZE_SHRINK_END
 	atb.add_child(act_tag)
 	act_tag.visible = false
 	jump_btn = _btn("jump", BTN_D)
@@ -233,11 +235,11 @@ func _build() -> void:
 	hint_l = MobUI.lbl("", 26, MobUI.WHITE, UI.body_font(700))
 	hint_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint_l.custom_minimum_size.x = 640
+	hint_l.custom_minimum_size.x = 560
 	hint.add_child(hint_l)
 	var hbox := CenterContainer.new()
 	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stage.pin(hbox, 0.5, 1, Vector2(0, -20), Vector2(760, 150))
+	stage.pin(hbox, 0.5, 1, Vector2(0, -16), Vector2(640, 150))
 	hbox.add_child(hint)
 	hint.visible = false
 	# --- xabarlar (vazifa ostida, markazda)
@@ -246,12 +248,26 @@ func _build() -> void:
 	toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toasts.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	topc.add_child(toasts)
+	_relayout()
 
 ## Planshet (4:3) da o'rtada joy kam: vazifa pul bloki ostiga tushadi, ustma-ust chiqmaydi.
 func _relayout() -> void:
-	var narrow: bool = stage.safe.size.x < 1750.0
-	stage.pin(topc, 0.5, 0, Vector2(0, 150 if narrow else 6), Vector2(760 if narrow else 900, 460))
-	mission_l.custom_minimum_size.x = 480 if narrow else 560
+	var w: float = stage.safe.size.x
+	var narrow := w < 1750.0
+	var tablet := w < 1250.0   # 4:3: xarita ostiga, chap tomondan
+	if tablet:
+		stage.pin(topc, 0, 0, Vector2(MAP_D + 70, 170), Vector2(w - MAP_D - 70, 400))
+	else:
+		stage.pin(topc, 0.5, 0, Vector2(0, 150 if narrow else 6), Vector2(720 if narrow else 900, 400))
+	mission_l.custom_minimum_size.x = clampf((w - MAP_D - 260) if tablet else (520.0 if narrow else 600.0), 360.0, 600.0)
+	topc.alignment = BoxContainer.ALIGNMENT_BEGIN
+	# planshetda xabarlar pastroq tushadi: harakat nomi tugmaning chap yonida turadi
+	if act_box == null:
+		return
+	if tablet:
+		stage.pin(act_box, 1, 1, Vector2(-BTN_D - 40 - ACT_D - 16, -64 - ACT_D / 2.0 + 55), Vector2(400, 110))
+	else:
+		stage.pin(act_box, 1, 1, Vector2(-BTN_D - 40, -64 - ACT_D - 14), Vector2(520, 110))
 
 static func _circle_shader() -> Shader:
 	var s := Shader.new()
@@ -427,7 +443,7 @@ func _route_km() -> float:
 # ---------------------------------------------------------------- xabarlar
 
 func toast(title: String, body: String, accent := MobUI.TURQ, secs := 4.0) -> void:
-	while toasts.get_child_count() >= 2:
+	while toasts.get_child_count() >= 1:   # bitta xabar: katta HUD da ikkinchisi tugmalarga yetib borardi
 		var old := toasts.get_child(0)
 		toasts.remove_child(old)
 		old.queue_free()
@@ -443,7 +459,7 @@ func toast(title: String, body: String, accent := MobUI.TURQ, secs := 4.0) -> vo
 		v.add_child(MobUI.lbl(title.to_upper(), 20, accent, UI.body_font(800)))
 	var b := MobUI.lbl(body, 27, Color(1, 1, 1, 0.95), UI.body_font(600))
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	b.custom_minimum_size.x = 560
+	b.custom_minimum_size.x = 520
 	v.add_child(b)
 	toasts.add_child(p)
 	p.modulate.a = 0.0

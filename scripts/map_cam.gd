@@ -16,31 +16,32 @@ var _hint: Label
 
 func setup(m) -> void:
 	main = m
-	_hint = UI.lbl("", 15, Color(1, 1, 1, 0.75))
-	_hint.add_theme_font_override("font", UI.body_font(600))
-	UI.anchor(_hint, 0, 1, 1, 1, 0, -44, 0, -16)
+	var st = MobUI.Stage.new()
+	st.name = "MapUI"
+	main.ui_root.add_child(st)
+	# yo'riqnoma: katta, o'qiladigan (12-19: 15 px juda mayda edi)
+	_hint = MobUI.lbl("", 24, Color(1, 1, 1, 0.92), UI.body_font(700))
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	main.ui_root.add_child(_hint)
+	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	st.pin(_hint, 0.5, 1, Vector2(0, -12), Vector2(900, 70))
 	if MobUI.touch_on():
-		_touch_ui()
+		_touch_ui(st)
 	_upd_hint()
 
 ## Telefon: HUD o'chiq bo'lsa ham joystik, kamera surish, uchish/yurish va pauza tugmalari.
-func _touch_ui() -> void:
-	var st = MobUI.Stage.new()
-	st.name = "MapTouch"
-	main.ui_root.add_child(st)
+func _touch_ui(st) -> void:
 	var pad = TouchPad.new()
 	st.add_child(pad)
+	st.move_child(pad, 0)
 	pad.setup(main, st)
-	for b in [["menu", "menu", Vector2(1, 0), Vector2(-40, 40)], ["user", "enter_car", Vector2(1, 1), Vector2(-70, -260)]]:
-		var rb = MobUI.RoundBtn.new(b[0], 124.0)
+	for b in [["menu", "menu", Vector2(1, 0), Vector2(0, 0), 96.0], ["user", "enter_car", Vector2(1, 1), Vector2(-20, -24), 132.0]]:
+		var d: float = b[4]
+		var rb = MobUI.RoundBtn.new(b[0], d)
 		rb.add_to_group("mob_btn")
 		var act: String = b[1]
 		rb.down.connect(func(): TouchPad.send(act, true))
 		rb.up.connect(func(): TouchPad.send(act, false))
-		st.pin(rb, b[2].x, b[2].y, b[3], Vector2(124, 124))
+		st.pin(rb, b[2].x, b[2].y, b[3], Vector2(d, d))
 
 ## Rejimni boshlaydi: kamera o'yinchi turgan joy ustida, uchish holatida.
 func begin(at: Vector3) -> void:
@@ -82,11 +83,11 @@ func _upd_hint() -> void:
 	if _hint == null:
 		return
 	if MobUI.touch_on():
-		_hint.text = ("Chap barmoq: uchish (qarab turgan tomonga), o'ng barmoq: qarash, pastki tugma: yurish" if flying
-			else "Chap barmoq: yurish, o'ng barmoq: qarash, pastki tugma: uchish")
+		_hint.text = ("Chapda suring: uchish  ·  o'ngda suring: qarash" if flying
+			else "Chapda suring: yurish  ·  o'ngda suring: qarash")
 		return
-	_hint.text = ("Faqat xarita · qatlam 1-%d   ·   WASD uchish, Space/C yuqori-past, Shift tez, F yurish" if flying
-		else "Faqat xarita · qatlam 1-%d   ·   piyoda, F uchish") % int(main.MAP_LAYERS)
+	_hint.text = ("WASD uchish  ·  Space/C yuqori-past  ·  Shift tez  ·  F yurish" if flying
+		else "WASD yurish  ·  F uchish")
 
 func _unhandled_input(e: InputEvent) -> void:
 	if not flying or not main.running:

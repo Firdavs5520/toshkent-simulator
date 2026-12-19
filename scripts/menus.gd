@@ -569,30 +569,32 @@ func _main_menu_mob() -> void:
 	var stg := MobUI.Stage.new()
 	root.add_child(stg)
 	var tall: bool = get_viewport().get_visible_rect().size.aspect() < 1.6   # planshet: ko'proq bo'sh joy
+	var narrow: bool = stg.safe.size.x < 1300.0   # planshet: plitkalar kichikroq, profil kartasi yo'q
+	var tile_sz := Vector2(206, 140) if narrow else Vector2(250, 150)
 	var logo := VBoxContainer.new()
 	logo.add_theme_constant_override("separation", -6)
 	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stg.pin(logo, 0, 0, Vector2(24, 40 if not tall else 120), Vector2(760, 260))
+	stg.pin(logo, 0, 0, Vector2(16, 8 if not tall else 40), Vector2(760, 230))
 	logo.add_child(MobUI.lbl("T O S H K E N T", 34, MobUI.WHITE, UI.title_font(400)))
-	logo.add_child(MobUI.lbl("SIMULATOR", 104, MobUI.WHITE, UI.title_font(900)))
+	logo.add_child(MobUI.lbl("SIMULATOR", 96, MobUI.WHITE, UI.title_font(900)))
 	var ik := MobUI.Ikat.new()
 	ik.custom_minimum_size = Vector2(420, 12)
 	ik.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	logo.add_child(Glass.gap(18))
+	logo.add_child(Glass.gap(12))
 	logo.add_child(ik)
 	var last := _last_slot()
 	var play: Button
 	if last > 0:
 		var inf := GameState.slot_info(last)
-		play = MobUI.BigBtn.new("pill", "play", Lang.t("DAVOM ETISH"), Lang.t("Oxirgi saqlash") + ": " + inf.get_slice(" · ", 1), Vector2(640, 150))
+		play = MobUI.BigBtn.new("pill", "play", Lang.t("DAVOM ETISH"), Lang.t("Oxirgi saqlash") + ": " + inf.get_slice(" · ", 1), Vector2(600, 140))
 		play.pressed.connect(func(): main.start_game(last, false))
 	else:
-		play = MobUI.BigBtn.new("pill", "play", Lang.t("O'YNASH"), Lang.t("Toshkentda yangi hayot"), Vector2(640, 150))
+		play = MobUI.BigBtn.new("pill", "play", Lang.t("O'YNASH"), Lang.t("Toshkentda yangi hayot"), Vector2(600, 140))
 		play.pressed.connect(func(): _show("slots_new"))
-	stg.pin(play, 0, 1, Vector2(24, -236 if not tall else -300), Vector2(640, 150))
+	stg.pin(play, 0, 1, Vector2(16, -tile_sz.y - 26 if not tall else -tile_sz.y - 60), Vector2(600, 140))
 	var tiles := HBoxContainer.new()
-	tiles.add_theme_constant_override("separation", 22)
-	stg.pin(tiles, 0, 1, Vector2(24, -8), Vector2(1200, 156))
+	tiles.add_theme_constant_override("separation", 16 if narrow else 20)
+	stg.pin(tiles, 0, 1, Vector2(16, -4), Vector2(1200, tile_sz.y))
 	var items := []
 	if last > 0:
 		items.append(["plus", Lang.t("Yangi o'yin"), Lang.t("Boshidan"), func(): _show("slots_new")])
@@ -603,7 +605,7 @@ func _main_menu_mob() -> void:
 	else:
 		items.append(["info", Lang.t("Nima yangi"), "v" + main.updater.VERSION, func(): _show("changelog")])
 	for it in items:
-		var b := MobUI.BigBtn.new("tile", String(it[0]), String(it[1]), String(it[2]), Vector2(258, 156))
+		var b := MobUI.BigBtn.new("tile", String(it[0]), String(it[1]), String(it[2]), tile_sz)
 		b.pressed.connect(it[3])
 		tiles.add_child(b)
 	# o'ng tepa: profil kartasi va kichik doira tugmalar (musiqa, mualliflar, chiqish)
@@ -628,12 +630,17 @@ func _main_menu_mob() -> void:
 	pv.add_child(MobUI.lbl(l1, 20, MobUI.GOLD, UI.body_font(800)))
 	if l2 != "":
 		pv.add_child(MobUI.lbl(l2, 24, MobUI.SUB, UI.body_font(700)))
-	var pr := HBoxContainer.new()
-	pr.alignment = BoxContainer.ALIGNMENT_END
+	# planshetda logotip keng joy oladi: doira tugmalar o'ngda ustun bo'lib turadi
+	var pr: BoxContainer = VBoxContainer.new() if narrow else HBoxContainer.new()
+	pr.alignment = BoxContainer.ALIGNMENT_BEGIN if narrow else BoxContainer.ALIGNMENT_END
 	pr.add_theme_constant_override("separation", 18)
 	pr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stg.pin(pr, 1, 0, Vector2(0, 0), Vector2(900, 110))
-	pr.add_child(pc)
+	if narrow:
+		stg.pin(pr, 1, 0, Vector2(0, 0), Vector2(100, 400))
+	else:
+		stg.pin(pr, 1, 0, Vector2(0, 0), Vector2(900, 110))
+	if not narrow:
+		pr.add_child(pc)
 	var mus = MobUI.RoundBtn.new("music", 100.0, "", MobUI.GOLD if _menu_mus else MobUI.WHITE)
 	mus.up.connect(func():
 		_menu_mus = not _menu_mus
@@ -650,8 +657,12 @@ func _main_menu_mob() -> void:
 		pr.add_child(ex)
 	var foot := MobUI.lbl("v%s  ·  Xarita © OpenStreetMap hissadorlari" % main.updater.VERSION, 20, Color(1, 1, 1, 0.55), UI.body_font(600))
 	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	var tiles_w := items.size() * 280.0
-	stg.pin(foot, 1, 1, Vector2(0, -4 if stg.safe.size.x > tiles_w + 520.0 else -172), Vector2(700, 30))
+	var tiles_w := items.size() * (tile_sz.x + 20.0)
+	if narrow:   # planshet: logotip ostida (o'yna tugmasi bilan to'qnashmaydi)
+		foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		stg.pin(foot, 0, 0, Vector2(20, 236 if tall else 220), Vector2(700, 30))
+	else:
+		stg.pin(foot, 1, 1, Vector2(0, -4 if stg.safe.size.x > tiles_w + 520.0 else -tile_sz.y - 16), Vector2(700, 30))
 	play.call_deferred("grab_focus")
 	# kirish animatsiyasi: logotip, keyin tugmalar pastdan ko'tariladi (0.2 s, ketma-ket)
 	logo.modulate.a = 0.0
