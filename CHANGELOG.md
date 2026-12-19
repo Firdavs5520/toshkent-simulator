@@ -1,5 +1,8 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.142 (2026-12-19)
+- Ekrandagi yozuvlar, xarita va menyu 1,5 barobar kattaroq, o'qish oson.
+
 ## v0.9.141 (2026-12-19)
 - Tuzatildi: qo'shaloq muz so'rg'ichlar, yerga botib ketgan qator uylar, tor ko'chaga chiqib turgan elektr hisoblagichlar.
 
