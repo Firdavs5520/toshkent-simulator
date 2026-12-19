@@ -1,5 +1,8 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.144 (2026-12-19)
+- Tuzatildi: hovli va ko'chalar ustidan havoda osilib o'tgan gaz quvurlari olib tashlandi.
+
 ## v0.9.143 (2026-12-19)
 - Piyoda ekrani (3-namuna): pul, vaqt va joy bitta oynada, harakat tugmasi va yozuvi bitta katta tugma, "SAKRASH" tugmasi, bir vaqtda bitta xabar.
 - Svetofor ustunlari endi chorraha asfaltida turmaydi.
