@@ -638,6 +638,8 @@ func _floatcheck(city, p: Vector2, nm: String) -> Array:
 		if mm.mesh.resource_name == "" and is_equal_approx(ab.size.y, 1.0) and ab.size.x <= 1.0 and ab.size.z <= 1.0:
 			continue     # birlik kub/silindr: belgi va ustun bo'laklari, joyi o'z skripti bilan
 		var kind := mm.mesh.resource_name if mm.mesh.resource_name != "" else String(mm.mesh.resource_path).get_file()
+		if kind.begins_with("svetofor"):
+			continue     # svetofor boshi ustun/konsolga osilgan (ustun kollayderi yo'q)
 		if fc_facade.search(kind) != null:
 			continue     # bino fasad bo'laklari (deraza, balkon): devorga osilgan, yerga tegmaydi
 		if kind == "":
