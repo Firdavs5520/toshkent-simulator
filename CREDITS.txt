@@ -66,3 +66,5 @@ Terrain3D (c) 2023-2026 Cory Petkovsek, Roope Palmroos and contributors, MIT Lic
 CC0 textures (assets/textures/cc0): ambientCG, https://ambientcg.com, CC0 1.0. Bricks105, Plaster002, Plaster007, Concrete046, CorrugatedSteel005, Tiles142, Ground109, Planks037A.
 
 Own synthesized audio (no third-party samples): assets/audio/theme_main.ogg main theme "Toshkent oqshomi" (tools/audio/theme.py), assets/audio/amb_wind/wind.ogg (tools/audio/wind.py).
+
+O'yinchi qahramoni (assets/people/hero_mh): MakeHuman system assets (tana, ko'z, qosh, kiprik, tish, soch, kiyim, poyabzal) — MakeHuman Community, https://static.makehumancommunity.org, CC0 1.0. Tana Blender MPFB2 (tools/mh, faqat yig'ish vositasi, o'yinga kirmaydi) bilan yig'ilgan. Ko'z teksturalari qora/jigar/yongoq va teri g'ovaklari: o'zimiz yasadik (CC0).

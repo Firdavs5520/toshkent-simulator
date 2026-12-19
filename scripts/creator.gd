@@ -255,12 +255,13 @@ func _build_model() -> void:
 	var ap: AnimationPlayer = model.get_meta("ap", null)
 	if ap and ap.has_animation("Idle"):
 		ap.play("Idle")
-	HeroMesh.warm_hair(Hero.hairs(h).map(func(a): return a[0]), int(h["sex"]) == 1)   # jins almashsa: shu jins turmaklari
+	if not Hero.is_mh(h):
+		HeroMesh.warm_hair(Hero.hairs(h).map(func(a): return a[0]), int(h["sex"]) == 1)   # jins almashsa: shu jins turmaklari
 
 func _process(dt: float) -> void:
 	if _rebuild_at >= 0.0 and Time.get_ticks_msec() / 1000.0 >= _rebuild_at:
 		# turmak fon ipida qurilayotgan bo'lsa, kutamiz (asosiy ipda qayta qurib qotmaslik uchun)
-		if HeroMesh.hair_ready(String(h["hair"]), int(h["sex"]) == 1):
+		if Hero.is_mh(h) or HeroMesh.hair_ready(String(h["hair"]), int(h["sex"]) == 1):
 			_rebuild_at = -1.0
 			_build_model()
 		else:
@@ -500,6 +501,14 @@ func _p_presets() -> void:
 	_slider("Yosh", float(h["age"]), func(v): h["age"] = v; _changed(false), 0.0, 1.0)
 
 func _p_face() -> void:
+	if Hero.is_mh(h):
+		for g in [["Iyak va jag'", ["jaw", "chin_l", "chin_f", "chin_w"]], ["Yonoq", ["cheekbone", "cheek"]], ["Burun", ["nose_len", "nose_w", "nose_bridge", "nose_h"]],
+				["Og'iz va quloq", ["mouth_w", "lips", "smile", "ears"]]]:
+			_head(g[0])
+			for key in g[1]:
+				var lab: String = HeroMesh.FACE.filter(func(f): return f[0] == key)[0][1]
+				_slider(lab, float(h["face"].get(key, 0.0)), func(v): h["face"][key] = v; _changed(false))
+		return
 	var groups := [["Bosh va iyak", 0, 7], ["Yonoq", 7, 9], ["Burun", 9, 13], ["Ko'z va qosh", 13, 18], ["Lab va quloq", 18, 21], ["Qosh va tabassum", 21, 23]]
 	for g in groups:
 		_head(g[0])
@@ -508,6 +517,10 @@ func _p_face() -> void:
 			_slider(HeroMesh.FACE[fi][1], float(h["face"].get(key, 0.0)), func(v): h["face"][key] = v; _changed(false))
 
 func _p_hair() -> void:
+	if Hero.is_mh(h):
+		_choice("Soch turmagi", _names(Hero.MH_HAIRS), _idx(Hero.MH_HAIRS, h["mh_hair"]), func(i): h["mh_hair"] = Hero.MH_HAIRS[i][0]; _changed(true))
+		_swatches("Soch rangi", Hero.HAIR_COLS.map(func(a): return a[1]), int(h["hair_col"]), func(i): h["hair_col"] = i; _changed(false))
+		return
 	var hs := Hero.hairs(h)
 	_choice("Soch turmagi", _names(hs), _idx(hs, h["hair"]), func(i): h["hair"] = hs[i][0]; _changed(true))
 	_swatches("Soch rangi", Hero.HAIR_COLS.map(func(a): return a[1]), int(h["hair_col"]), func(i): h["hair_col"] = i; _changed(false))
@@ -524,11 +537,15 @@ func _p_skin() -> void:
 
 func _p_body() -> void:
 	_head("Gavda")
-	for b in Hero.BODY:
+	for b in (Hero.BODY.slice(0, 3) if Hero.is_mh(h) else Hero.BODY):
 		var key: String = b[0]
 		_slider(b[1], float(h["body"].get(key, 0.0)), func(v): h["body"][key] = v; _changed(true))
 
 func _p_clothes() -> void:
+	if Hero.is_mh(h):
+		_choice("Kiyim", _names(Hero.MH_TOPS), _idx(Hero.MH_TOPS, h["mh_top"]), func(i): h["mh_top"] = Hero.MH_TOPS[i][0]; _changed(true))
+		_choice("Poyabzal", _names(Hero.MH_SHOES), _idx(Hero.MH_SHOES, h["mh_shoe"]), func(i): h["mh_shoe"] = Hero.MH_SHOES[i][0]; _changed(true))
+		return
 	var cols: Array = Hero.CLOTH_COLS.map(func(a): return a[1])
 	_choice("Ustki kiyim", _names(Hero.TOPS), _idx(Hero.TOPS, h["top"]), func(i): h["top"] = Hero.TOPS[i][0]; _changed(true))
 	_swatches("Rangi", cols, int(h["top_col"]), func(i): h["top_col"] = i; _changed(false))

@@ -26,6 +26,16 @@ const TOPS := [["futbolka", "Futbolka"], ["polo", "Polo"], ["koylak", "Ko'ylak"]
 const BOTTOMS := [["jinsi", "Jinsi shim"], ["klassik", "Klassik shim"], ["sport", "Sport shim"], ["shorti", "Shorti"]]
 const SHOES := [["krossovka", "Krossovka"], ["kedi", "Kedi"], ["tufli", "Tufli"]]
 ## Mato turi (cloth shader kind) har kiyimga.
+## MakeHuman (CC0) qahramon qismlari: assets/people/hero_mh/m/<id>.glb (tools/mh/fit.py)
+const MH_HAIRS := [["short02", "Klassik"], ["short04", "Orqaga taralgan"], ["short01", "Tartibsiz"]]
+const MH_TOPS := [["male_casualsuit01", "Ko'ylak va jinsi"], ["male_casualsuit03", "Chiziqli ko'ylak"], ["male_casualsuit05", "Kurtka"],
+	["male_elegantsuit01", "Kostyum"], ["male_worksuit01", "Kombinezon"]]
+const MH_SHOES := [["shoes01", "Jigarrang tufli"], ["shoes04", "Qora tufli"], ["shoes02", "Krossovka"], ["shoes03", "Etik"]]
+const MH_EYES := ["jigar", "qora", "yongoq", "jigar", "jigar"]
+## Yigit qahramon MakeHuman tanasida (realistik); qiz hozircha eski tanada.
+static func is_mh(h: Dictionary) -> bool:
+	return int(h.get("sex", 0)) == 0
+
 const CLOTH_KIND := {"futbolka": 0, "polo": 9, "koylak": 6, "sviter": 2, "xudi": 3, "kurtka": 8,
 	"jinsi": 1, "klassik": 10, "sport": 7, "shorti": 1, "krossovka": 4, "kedi": 11, "tufli": 5}
 const CLOTH_COLS := [["Oq", Color(0.9, 0.9, 0.88)], ["Qora", Color(0.07, 0.07, 0.08)], ["To'q ko'k", Color(0.1, 0.15, 0.3)],
@@ -53,19 +63,20 @@ static func default_hero() -> Dictionary:
 		body[b[0]] = 0.0
 	return {"v": 1, "fam": "Karimov", "ism": "Sardor", "ota": "Akmal o'g'li", "day": 14, "mon": 3, "year": 2005, "place": 4,
 		"face": face, "body": body, "skin": 3, "skin_k": 0.0, "eye": 0, "hair": "klassik", "hair_col": 0, "beard": "yoq", "stubble": 0.25, "mark": 0, "sex": 0, "voice": 1,
-		"age": 0.1, "top": "futbolka", "top_col": 0, "bot": "jinsi", "bot_col": 3, "shoe": "krossovka", "shoe_col": 0}
+		"age": 0.1, "top": "futbolka", "top_col": 0, "bot": "jinsi", "bot_col": 3, "shoe": "krossovka", "shoe_col": 0,
+		"mh_hair": "short02", "mh_top": "male_casualsuit01", "mh_shoe": "shoes01"}
 
 ## Tayyor obrazlar: [nom, o'zgarishlar]. Qolgani default_hero dan.
 const PRESETS := [
-	["Viloyatlik yigit", {"skin": 4, "hair": "kalta", "beard": "yoq", "stubble": 0.35, "top": "polo", "top_col": 6, "bot": "klassik", "bot_col": 1, "shoe": "tufli", "shoe_col": 1,
+	["Viloyatlik yigit", {"mh_hair": "short04", "mh_top": "male_casualsuit03", "mh_shoe": "shoes04", "skin": 4, "hair": "kalta", "beard": "yoq", "stubble": 0.35, "top": "polo", "top_col": 6, "bot": "klassik", "bot_col": 1, "shoe": "tufli", "shoe_col": 1,
 		"face": {"jaw": 0.4, "cheekbone": 0.4, "nose_len": 0.2, "brow_d": 0.3}, "body": {"muscle": 0.3, "shoulder": 0.2}}],
-	["Talaba", {"skin": 2, "hair": "tepasi_uzun", "beard": "yoq", "stubble": 0.1, "top": "xudi", "top_col": 4, "bot": "jinsi", "bot_col": 3, "shoe": "krossovka", "shoe_col": 0,
+	["Talaba", {"mh_hair": "short01", "mh_top": "male_casualsuit01", "mh_shoe": "shoes02", "skin": 2, "hair": "tepasi_uzun", "beard": "yoq", "stubble": 0.1, "top": "xudi", "top_col": 4, "bot": "jinsi", "bot_col": 3, "shoe": "krossovka", "shoe_col": 0,
 		"face": {"face_len": 0.3, "jaw": -0.3, "eye_size": 0.3, "chin_l": 0.2}, "body": {"weight": -0.4, "height": 0.2}}],
-	["Mahalla bolasi", {"skin": 5, "hair": "fade", "beard": "moylov", "stubble": 0.5, "top": "sviter", "top_col": 1, "bot": "sport", "bot_col": 1, "shoe": "krossovka", "shoe_col": 1,
+	["Mahalla bolasi", {"mh_hair": "short04", "mh_top": "male_casualsuit05", "mh_shoe": "shoes02", "skin": 5, "hair": "fade", "beard": "moylov", "stubble": 0.5, "top": "sviter", "top_col": 1, "bot": "sport", "bot_col": 1, "shoe": "krossovka", "shoe_col": 1,
 		"face": {"jaw": 0.6, "chin_w": 0.4, "nose_w": 0.3, "brow_h": -0.4}, "body": {"muscle": 0.6, "weight": 0.2}}],
-	["Ofis xodimi", {"skin": 3, "hair": "klassik", "beard": "kalta", "stubble": 0.3, "top": "koylak", "top_col": 8, "bot": "klassik", "bot_col": 2, "shoe": "tufli", "shoe_col": 10,
+	["Ofis xodimi", {"mh_hair": "short02", "mh_top": "male_elegantsuit01", "mh_shoe": "shoes04", "skin": 3, "hair": "klassik", "beard": "kalta", "stubble": 0.3, "top": "koylak", "top_col": 8, "bot": "klassik", "bot_col": 2, "shoe": "tufli", "shoe_col": 10,
 		"face": {"cheek": 0.2, "lips": 0.2, "nose_bridge": 0.3}, "body": {"weight": 0.1}}],
-	["Usta", {"skin": 6, "hair": "jingalak", "beard": "qalin", "stubble": 0.6, "top": "kurtka", "top_col": 6, "bot": "jinsi", "bot_col": 1, "shoe": "kedi", "shoe_col": 1,
+	["Usta", {"mh_hair": "short01", "mh_top": "male_worksuit01", "mh_shoe": "shoes03", "skin": 6, "hair": "jingalak", "beard": "qalin", "stubble": 0.6, "top": "kurtka", "top_col": 6, "bot": "jinsi", "bot_col": 1, "shoe": "kedi", "shoe_col": 1,
 		"face": {"head_w": 0.3, "jaw": 0.5, "nose_len": 0.4, "ears": 0.3}, "body": {"muscle": 0.4, "weight": 0.5, "height": -0.2}, "age": 0.45}],
 	["Talaba qiz", {"sex": 1, "skin": 2, "hair": "ot_dumi", "hair_col": 1, "top": "xudi", "top_col": 9, "bot": "jinsi", "bot_col": 3, "shoe": "krossovka", "shoe_col": 0,
 		"face": {"eye_size": 0.3, "lips": 0.2, "jaw": -0.3, "chin_l": -0.1}, "body": {"weight": -0.3, "height": -0.1}}],
@@ -168,7 +179,7 @@ static func sanitize(h) -> Dictionary:
 			d[k] = String(v).substr(0, 32)
 		elif (typeof(d[k]) == TYPE_INT or typeof(d[k]) == TYPE_FLOAT) and (typeof(v) == TYPE_INT or typeof(v) == TYPE_FLOAT):
 			d[k] = v if typeof(d[k]) == TYPE_FLOAT else int(v)
-	for pair in [["hair", HAIRS + HAIRS_F], ["beard", BEARDS], ["top", TOPS], ["bot", BOTTOMS], ["shoe", SHOES]]:
+	for pair in [["hair", HAIRS + HAIRS_F], ["beard", BEARDS], ["top", TOPS], ["bot", BOTTOMS], ["shoe", SHOES], ["mh_hair", MH_HAIRS], ["mh_top", MH_TOPS], ["mh_shoe", MH_SHOES]]:
 		var ok := false
 		for it in pair[1]:
 			if it[0] == d[pair[0]]:
@@ -623,6 +634,9 @@ static func dress(root: Node3D, sk: Skeleton3D, h: Dictionary) -> void:
 
 ## Ranglar va materiallar (qayta qurmasdan).
 static func colors(root: Node3D, h: Dictionary) -> void:
+	if root.has_meta("mh"):
+		preload("res://scripts/hero_mh.gd").apply(root, h)
+		return
 	var parts: Dictionary = root.get_meta("hero_parts", {})
 	for kind in ["top", "bot", "shoe"]:
 		if not parts.has(kind):
@@ -687,6 +701,9 @@ static func colors(root: Node3D, h: Dictionary) -> void:
 
 ## Yuz shakli: blend shape qiymatlari (darhol, GPU'da).
 static func face(root: Node3D, h: Dictionary) -> void:
+	if root.has_meta("mh"):
+		preload("res://scripts/hero_mh.gd").apply(root, h)
+		return
 	var fd: Dictionary = h["face"]
 	for mi in root.get_meta("hero_heads", []):
 		if not is_instance_valid(mi) or (mi as MeshInstance3D).mesh == null:

@@ -264,6 +264,8 @@ static func build(shirt: Color, pants: Color, skin := Color(0.82, 0.62, 0.48), h
 	var female: bool = opts.get("female", false)
 	if opts.has("char"):
 		return _build_char(opts)
+	if opts.has("hero") and preload("res://scripts/hero.gd").is_mh(opts["hero"]):
+		return preload("res://scripts/hero_mh.gd").from_hero(opts["hero"])   # realistik MakeHuman qahramon
 	var path := FEMALE if female else MALE
 	if not _scenes.has(path):
 		_scenes[path] = load(path)
