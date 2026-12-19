@@ -411,7 +411,7 @@ func _node_checks(kind: String, t: Transform3D, ab: AABB, nomat: bool, grass: bo
 			var hy: float = wb.position.y - (Terrain.h(o.x, o.z) if Terrain.on else 0.0)
 			if wb.size.y < 0.2 and maxf(wb.size.x, wb.size.z) > 2.0 and hy > 1.0:
 				# gorizontal ingichka (gaz quvuri, sim) ko'cha ustidan o'tadi: past bo'lsa mashina tegadi
-				if hy < 4.5:
+				if hy < 4.5 and _inside_lane(o2, 0.25):     # devordagi quvur asfalt chetidan 0.25 m gacha: atayin (tor ko'cha devordan devorgacha)
 					add("yolda_narsa", o, "%s qatnov qismi ustida yoki chetida, %.1f m balandda (ustidan o'tsa ~5 m kerak)" % [kind, hy], 4.5 - hy, kind + " osma")
 			else:
 				add("yolda_narsa", o, "%s qatnov qismida" % kind, ab.size.y, kind)
@@ -505,6 +505,18 @@ func _median_post(o2: Vector2, wab: AABB) -> bool:
 					print("[dh] post_dbg ", o2, " e=%d d=%.2f half=%.2f med=%.2f rk=%d hw=%s sz=%s" % [e, d, half, med, g.e_rank[e], String((city.doc["edges"][e] as Dictionary).get("hw", "")), wab.size])
 				return false     # bo'lak ichida: haqiqiy xato
 	return true
+
+## Nuqta qatnov qismining ichida, chetidan kamida `margin` m (median chizig'i hisobga olinmaydi).
+func _inside_lane(o2: Vector2, margin: float) -> bool:
+	for e in g.edges_near(o2, 25.0):
+		var half: float = g.carriage_width(e) * 0.5
+		var med: float = g.e_med[e]
+		var line: PackedVector2Array = g.e_pts[e]
+		for k in line.size() - 1:
+			var d := o2.distance_to(Geometry2D.get_closest_point_to_segment(o2, line[k], line[k + 1]))
+			if d > med * 0.5 + margin and d < half - margin:
+				return true
+	return false
 
 func _road_furniture(kind: String) -> bool:
 	var s := kind.to_lower()
