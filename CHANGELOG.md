@@ -1,5 +1,8 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.146 (2026-12-19)
+- Tuzatildi: chorrahalarda va uzun ko'chalarda har 120 metrda asfaltdagi ko'rinib turgan chok yo'qoldi.
+
 ## v0.9.145 (2026-12-19)
 - Hovlilardagi gulzorlarda endi haqiqiy atirgul va baxmal gullar, quti emas.
 
