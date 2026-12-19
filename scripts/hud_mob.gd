@@ -50,6 +50,14 @@ var _act_action := ""
 var _last_prompt := "~"
 var _last_mission := "~"
 var _cash_shown := -1.0
+var _mission_max := 600.0
+
+## Vazifa tasmasi matn uzunligicha (eng ko'pi _mission_max): qisqa vazifa ekranni to'smaydi.
+func _fit_mission() -> void:
+	if mission_l == null:
+		return
+	var tw := UI.body_font(700).get_string_size(mission_l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x + 6.0
+	mission_l.custom_minimum_size.x = clampf(tw, 120.0, _mission_max)
 
 func setup(m, h) -> void:
 	main = m
@@ -138,12 +146,11 @@ func _build() -> void:
 	mv.add_theme_constant_override("separation", -2)
 	mh.add_child(mv)
 	mv.add_child(MobUI.lbl("VAZIFA", 18, MobUI.GOLD, UI.title_font(600)))
-	mission_l = MobUI.lbl("", 30, MobUI.WHITE, UI.body_font(700))
-	mission_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	mission_l.max_lines_visible = 2
-	mission_l.custom_minimum_size.x = 560
+	mission_l = MobUI.lbl("", 28, MobUI.WHITE, UI.body_font(700))
+	mission_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS   # bitta qator: ko'rinishni to'smaydi
+	mission_l.clip_text = true
 	mv.add_child(mission_l)
-	mission_km = MobUI.lbl("", 26, MobUI.SUB, MobUI.tnum(UI.body_font(800)))
+	mission_km = MobUI.lbl("", 26, MobUI.GOLD, MobUI.tnum(UI.body_font(800)))
 	mission_km.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	mh.add_child(mission_km)
 	var pad_r := Control.new()
@@ -159,17 +166,32 @@ func _build() -> void:
 	mission.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	topc.add_child(mission)
 	# --- pul, soat, joy (o'ng tepa), ostida pauza va telefon
+	# shisha karta: osmon yorug' bo'lsa ham o'qiladi; pul kichikroq (asosiy narsa emas)
+	var trc := PanelContainer.new()
+	var trs := MobUI.glass(26)
+	trs.content_margin_left = 22
+	trs.content_margin_right = 22
+	trs.content_margin_top = 8
+	trs.content_margin_bottom = 10
+	trc.add_theme_stylebox_override("panel", trs)
+	trc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var trb := HBoxContainer.new()
+	trb.alignment = BoxContainer.ALIGNMENT_END
+	trb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage.pin(trb, 1, 0, Vector2(-TOP_D - 18, 2), Vector2(560, 140))
+	trc.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	trb.add_child(trc)
 	var tr := VBoxContainer.new()
-	tr.add_theme_constant_override("separation", -4)
+	tr.add_theme_constant_override("separation", -2)
 	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stage.pin(tr, 1, 0, Vector2(-TOP_D - 24, 4), Vector2(520, 140))
-	cash_l = MobUI.lbl("0", 46, MobUI.WHITE, MobUI.tnum(title))
+	trc.add_child(tr)
+	cash_l = MobUI.lbl("0", 34, MobUI.WHITE, MobUI.tnum(title))
 	cash_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	tr.add_child(cash_l)
-	time_l = MobUI.lbl("", 28, MobUI.WHITE, MobUI.tnum(UI.body_font(800)))
+	time_l = MobUI.lbl("", 24, MobUI.GOLD, MobUI.tnum(UI.body_font(800)))
 	time_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	tr.add_child(time_l)
-	place_l = MobUI.lbl("", 22, MobUI.SUB, UI.body_font(700))
+	place_l = MobUI.lbl("", 20, MobUI.SUB, UI.body_font(700))
 	place_l.uppercase = true
 	place_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	tr.add_child(place_l)
@@ -185,7 +207,7 @@ func _build() -> void:
 	# --- harakat tugmalari (o'ng past): vaziyatga qarab katta tugma + sakrash
 	act_btn = _btn("hand", ACT_D, "", MobUI.GOLD)
 	act_btn.ring = Color(MobUI.GOLD, 0.85)
-	act_btn.fill = Color(0.07, 0.06, 0.03, 0.62)
+	act_btn.fill = Color(0.07, 0.06, 0.03, 0.94)
 	stage.pin(act_btn, 1, 1, Vector2(-BTN_D - 40, -64), Vector2(ACT_D, ACT_D))
 	act_btn.down.connect(func():
 		if _act_action != "":
@@ -197,12 +219,24 @@ func _build() -> void:
 	# harakat nomi: tugmaning chap tomonida shisha yorliq (uzun nom 2 qatorga o'raladi, ekrandan chiqmaydi)
 	act_tag = PanelContainer.new()
 	var ats := MobUI.glass(22, MobUI.GLASS_HI)
-	ats.content_margin_top = 10
-	ats.content_margin_bottom = 10
+	ats.content_margin_top = 14
+	ats.content_margin_bottom = 14
+	ats.content_margin_right = 58   # tugma ustiga kirib turadigan qism ostida matn qolmasin
+	ats.bg_color = Color(0.07, 0.06, 0.03, 0.78)
 	ats.border_color = Color(MobUI.GOLD, 0.55)
 	act_tag.add_theme_stylebox_override("panel", ats)
-	act_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	act_l = MobUI.lbl("", 27, MobUI.WHITE, UI.body_font(800))
+	act_tag.mouse_filter = Control.MOUSE_FILTER_STOP
+	act_tag.add_to_group("mob_btn")
+	act_tag.gui_input.connect(func(e: InputEvent):
+		var dn := -1
+		if e is InputEventScreenTouch:
+			dn = 1 if (e as InputEventScreenTouch).pressed else 0
+		elif e is InputEventMouseButton and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			dn = 1 if (e as InputEventMouseButton).pressed else 0
+		if dn >= 0 and _act_action != "":
+			TouchPad.send(_act_action, dn == 1)
+			act_tag.accept_event())
+	act_l = MobUI.lbl("", 28, MobUI.WHITE, UI.body_font(800))
 	act_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	act_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	act_l.max_lines_visible = 2
@@ -214,8 +248,9 @@ func _build() -> void:
 	stage.pin(atb, 1, 1, Vector2(-BTN_D - 40, -64 - ACT_D - 14), Vector2(520, 110))   # harakat tugmasi ustida, o'ngga tekis
 	act_tag.size_flags_vertical = Control.SIZE_SHRINK_END
 	atb.add_child(act_tag)
+	act_btn.get_parent().move_child(act_btn, -1)   # tugma yorliq ustida turadi
 	act_tag.visible = false
-	jump_btn = _btn("jump", BTN_D)
+	jump_btn = _btn("jump", BTN_D, "SAKRASH")
 	stage.pin(jump_btn, 1, 1, Vector2(0, -24), Vector2(BTN_D, BTN_D))
 	_bind(jump_btn, "handbrake")
 	jump_btn.visible = MobUI.touch_on()
@@ -232,7 +267,7 @@ func _build() -> void:
 	hint = PanelContainer.new()
 	hint.add_theme_stylebox_override("panel", MobUI.glass(26, MobUI.GLASS_HI))
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hint_l = MobUI.lbl("", 26, MobUI.WHITE, UI.body_font(700))
+	hint_l = MobUI.lbl("", 24, MobUI.WHITE, UI.body_font(700))
 	hint_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint_l.custom_minimum_size.x = 560
@@ -256,18 +291,18 @@ func _relayout() -> void:
 	var narrow := w < 1750.0
 	var tablet := w < 1250.0   # 4:3: xarita ostiga, chap tomondan
 	if tablet:
-		stage.pin(topc, 0, 0, Vector2(MAP_D + 70, 170), Vector2(w - MAP_D - 70, 400))
+		# telefon tugmasi ostidan boshlanadi: vazifa ekran o'ng chetigacha cho'ziladi, qisqarmaydi
+		stage.pin(topc, 0, 0, Vector2(MAP_D + 70, 2 * TOP_D + 40), Vector2(w - MAP_D - 70, 400))
 	else:
 		stage.pin(topc, 0.5, 0, Vector2(0, 150 if narrow else 6), Vector2(720 if narrow else 900, 400))
-	mission_l.custom_minimum_size.x = clampf((w - MAP_D - 260) if tablet else (520.0 if narrow else 600.0), 360.0, 600.0)
+	_mission_max = clampf((w - MAP_D - 130) if tablet else (520.0 if narrow else 640.0), 340.0, 640.0)
+	_fit_mission()
 	topc.alignment = BoxContainer.ALIGNMENT_BEGIN
 	# planshetda xabarlar pastroq tushadi: harakat nomi tugmaning chap yonida turadi
 	if act_box == null:
 		return
-	if tablet:
-		stage.pin(act_box, 1, 1, Vector2(-BTN_D - 40 - ACT_D - 16, -64 - ACT_D / 2.0 + 55), Vector2(400, 110))
-	else:
-		stage.pin(act_box, 1, 1, Vector2(-BTN_D - 40, -64 - ACT_D - 14), Vector2(520, 110))
+	# yorliq tugmaning chap yonida, unga yopishgan: ikkalasi bitta katta tugma (yorliqni bosish ham ishlaydi)
+	stage.pin(act_box, 1, 1, Vector2(-BTN_D - 40 - ACT_D + 30, -64 - ACT_D / 2.0 + 50), Vector2(440 if tablet else 520, 100))
 
 static func _circle_shader() -> Shader:
 	var s := Shader.new()
@@ -335,6 +370,7 @@ func update(dt: float) -> void:
 	if plain != _last_mission:
 		_last_mission = plain
 		mission_l.text = plain
+		_fit_mission()
 	var km := _route_km()
 	mission_km.text = "" if km < 0.0 else ("%d m" % int(km * 1000.0) if km < 1.0 else "%.1f km" % km)
 	mission.visible = plain != "" and not big_open and not (hud.talk_box != null and hud.talk_box.visible)
@@ -355,7 +391,7 @@ func update(dt: float) -> void:
 		var show: bool = pt != "" and _act_action != ""
 		var short := pt.get_slice(" (", 0)   # qavs ichidagi izoh tugmada emas
 		act_l.text = short
-		act_l.custom_minimum_size.x = minf(380.0, UI.body_font(800).get_string_size(short, HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x + 4.0)
+		act_l.custom_minimum_size.x = minf(360.0, UI.body_font(800).get_string_size(short, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x + 4.0)
 		var kind: String = String(hud.prompt_icon.kind) if hud.prompt_icon != null else "hand"
 		if demo_prompt != "":
 			kind = "door" if "kir" in pt.to_lower() else "hand"
@@ -374,7 +410,8 @@ func update(dt: float) -> void:
 		ht = _touch_hint(ht, in_car)
 	if hint_l.text != ht:
 		hint_l.text = ht
-	hint.visible = ht != "" and not big_open and not in_car
+	# amal belgisi chiqqanda maslahat yashirinadi: ikkalasi past o'ngda ustma-ust tushardi, amal muhimroq
+	hint.visible = ht != "" and not big_open and not in_car and not act_tag.visible
 	var sd = hud.get("_save_dot")
 	if sd != null and sd.anchor_top != 1.0:
 		UI.anchor(sd, 0.5, 1, 0.5, 1, -60, -44, 60, -20)
@@ -452,14 +489,23 @@ func toast(title: String, body: String, accent := MobUI.TURQ, secs := 4.0) -> vo
 	p.add_theme_stylebox_override("panel", sb)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	p.add_child(row)
+	if title != "":
+		# kimdan kelgani: telefon xabari kabi rangli doira belgi
+		var ic = MobUI.RoundBtn.new("phone", 58.0, "", accent)
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(ic)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 0)
-	p.add_child(v)
+	row.add_child(v)
 	if title != "":
 		v.add_child(MobUI.lbl(title.to_upper(), 20, accent, UI.body_font(800)))
 	var b := MobUI.lbl(body, 27, Color(1, 1, 1, 0.95), UI.body_font(600))
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	b.custom_minimum_size.x = 520
+	b.custom_minimum_size.x = 470
 	v.add_child(b)
 	toasts.add_child(p)
 	p.modulate.a = 0.0
