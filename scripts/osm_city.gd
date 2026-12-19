@@ -5379,6 +5379,11 @@ func _tile_ground_life(node: Node3D, k: String, td: Dictionary) -> void:
 	r.seed = hash(k) + 4242
 	var xs := {"ot": [], "gul_q": [], "gul_s": [], "tosh": []}
 	var put := func(kind: String, q: Vector2, y: float, sc: float) -> void:
+		if kind == "ot" or kind == "tosh":
+			# boshqa (qo'shni, parallel) ko'chaning qatnov qismiga tushgan o't/tosh qo'yilmaydi
+			var nr: Dictionary = graph.nearest_road(q, 14.0)
+			if not nr.is_empty() and sqrt(float(nr["d2"])) < graph.carriage_width(int(nr["edge"])) * 0.5 + 0.3:
+				return
 		(xs[kind] as Array).append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3(sc, sc * r.randf_range(0.8, 1.2), sc)), Vector3(q.x, y, q.y)))
 	for ei in td.get("e", []):
 		var e: int = ei
@@ -5428,7 +5433,8 @@ func _tile_ground_life(node: Node3D, k: String, td: Dictionary) -> void:
 			var a := raw[i]
 			var b := raw[i + 1]
 			var Lw := a.distance_to(b)
-			if Lw < 1.0 or tile_key((a + b) * 0.5) != k:
+			# _tile_walls kabi: 80 m dan uzun mahalla devori bo'lagi = generatsiya sakrashi (devor chizilmaydi, o't ham yo'lga tushardi)
+			if Lw < 1.0 or (l["k"] == "mwall" and Lw > 80.0) or tile_key((a + b) * 0.5) != k:
 				continue
 			var nrm := Vector2(-(b - a).y, (b - a).x) / Lw
 			var t := r.randf_range(0.0, 1.5)
