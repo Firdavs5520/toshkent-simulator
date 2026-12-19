@@ -1,5 +1,9 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.143 (2026-12-19)
+- Piyoda ekrani (3-namuna): pul, vaqt va joy bitta oynada, harakat tugmasi va yozuvi bitta katta tugma, "SAKRASH" tugmasi, bir vaqtda bitta xabar.
+- Svetofor ustunlari endi chorraha asfaltida turmaydi.
+
 ## v0.9.142 (2026-12-19)
 - Ekrandagi yozuvlar, xarita va menyu 1,5 barobar kattaroq, o'qish oson.
 
