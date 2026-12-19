@@ -5766,15 +5766,34 @@ func _tile_gas_pipes(node: Node3D, k: String, lines: Array) -> void:
 		var hs := absi(int(li) * 2654435761)
 		if hs % 10 >= 6:
 			continue
-		var raw := P(l["pts"])
-		if raw.size() < 2:
+		var src := P(l["pts"])
+		if src.size() < 2:
 			continue
+		# <= 6 m bo'laklar: har bo'lak alohida tekshiriladi (uzun devor qismi tor ko'cha ustiga chiqib qolsa, faqat o'sha bo'lak tushadi)
+		var raw := PackedVector2Array([src[0]])
+		for ri in src.size() - 1:
+			var sl := src[ri].distance_to(src[ri + 1])
+			if sl > 80.0:     # mwall dagi sakrash (devor ham chizilmaydi, _tile_walls)
+				raw.append(Vector2.INF)
+				raw.append(src[ri + 1])
+				continue
+			var ns := maxi(1, ceili(sl / 6.0))
+			for si in ns:
+				raw.append(src[ri].lerp(src[ri + 1], float(si + 1) / ns))
 		var started := false
 		for i in raw.size() - 1:
 			var a := raw[i]
 			var b := raw[i + 1]
+			if a == Vector2.INF or b == Vector2.INF:
+				started = false
+				continue
 			var L := a.distance_to(b)
 			if L < 1.0 or tile_key((a + b) * 0.5) != k:
+				continue
+			# qatnov qismi ustida 1.9 m da quvur osilmasin: devor tor ko'chaning chetida bo'lsa joiz (koridor devorgacha
+			# moslangan), lekin bo'lak asfaltning ichkarisiga chiqsa - tashlanadi
+			if _over_asphalt(a) or _over_asphalt(b) or _over_asphalt((a + b) * 0.5):
+				started = false
 				continue
 			var d := (b - a) / L
 			var nrm := Vector2(-d.y, d.x)
@@ -5803,6 +5822,11 @@ func _tile_gas_pipes(node: Node3D, k: String, lines: Array) -> void:
 				started = true
 				xs.append(Transform3D(Basis().scaled(Vector3(1, Y, 1)), Vector3(A.x, Y * 0.5, A.y)))
 	_mm(node, xs, pipe_mesh, pipe_mat, false)
+
+
+func _over_asphalt(p: Vector2) -> bool:
+	var nr: Dictionary = graph.nearest_road(p, 20.0)
+	return not nr.is_empty() and sqrt(float(nr["d2"])) < graph.carriage_width(int(nr["edge"])) * 0.5 - 0.25
 
 
 func _tile_walls(node: Node3D, k: String, lines: Array) -> void:
