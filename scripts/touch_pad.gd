@@ -7,7 +7,7 @@ extends Control
 const MobUI = preload("res://scripts/mob_ui.gd")
 const UI = preload("res://scripts/ui_kit.gd")
 
-const STICK_R := 118.0          # joystik radiusi (sahna px)
+const STICK_R := 100.0          # joystik radiusi (sahna px)
 const DEAD := 0.14
 const RUN_AT := 0.93            # oxirigacha surilsa: yugurish
 const CAM_K := 0.0052           # kamera sezgirligi (rad / sahna px)
@@ -177,7 +177,7 @@ func _process(dt: float) -> void:
 		_alpha = move_toward(_alpha, want, dt / MobUI.T)
 		modulate.a = _alpha
 		queue_redraw()
-	var r := Vector2(stage.safe.position.x + 250.0, stage.size.y - 250.0)
+	var r := Vector2(stage.safe.position.x + 200.0, stage.size.y - 200.0)
 	if r != _rest:
 		_rest = r
 		if _stick_id == -99:

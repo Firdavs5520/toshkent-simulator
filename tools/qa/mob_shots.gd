@@ -4,7 +4,7 @@ extends RefCounted
 ## xvfb-run -s "-screen 0 2400x1536x24" godot --path . --rendering-driver opengl3 --rendering-method gl_compatibility -- --mobshots --osm --touch
 ## Natija: MOBSHOT_DIR yoki /tmp/mobshots
 
-const SIZES := [["telefon_19.5x9", Vector2i(2340, 1080), "1"], ["telefon_20x9", Vector2i(2400, 1080), "1"], ["ipad_4x3", Vector2i(2048, 1536), ""]]
+const SIZES := [["telefon_19.5x9", Vector2i(2340, 1080), "1"], ["telefon_20x9", Vector2i(2400, 1080), "1"], ["ipad_4x3", Vector2i(2048, 1536), ""], ["tv_16x9", Vector2i(1920, 1080), ""]]
 
 static func _wait(m, ms: int) -> void:
 	var t0 := Time.get_ticks_msec()
@@ -62,12 +62,13 @@ static func run(m) -> void:
 	if only != "hud":
 		m.to_main_menu()
 		await _wait(m, 20000)   # menyu parvozi atrofidagi shahar yuklansin
-		for look in [[false, "oldin"], [true, "keyin"]]:
+		for look in ([[false, "oldin"], [true, "keyin"]] if OS.get_environment("MOB_OLD") == "1" else [[true, "keyin"]]):
 			m.settings.data["ui_mob"] = look[0]
 			m.menus._show("main", false)
 			await _wait(m, 4000)
 			for s in SIZES:
 				await _size(m, s)
+				m.menus._show("main", false)   # menyu o'lchamga qarab quriladi (telefon/planshet)
 				await _wait(m, 3000)
 				# bulutda o'yin vaqti juda sekin: kirish animatsiyasining oxirgi holatini darhol qo'yamiz
 				if m.menus.panel_node != null:

@@ -7,8 +7,8 @@ extends RefCounted
 const UI = preload("res://scripts/ui_kit.gd")
 const LineIcons = preload("res://scripts/line_icons.gd")
 
-const H := 1080.0                       # sahna balandligi (dizayn birligi)
-const EDGE := 40.0                      # safe area ichidagi qo'shimcha chekka
+const H := 720.0                        # sahna balandligi (dizayn birligi). 1080 da hammasi mayda edi (Firdavs 12-19: "televizorda ham kichik")
+const EDGE := 28.0                      # safe area ichidagi qo'shimcha chekka
 const BLUE := Color("2f7de1")           # Toshkent koshini ko'ki
 const TURQ := Color("38c6d9")           # gumbaz feruzasi
 const GOLD := Color("f2b632")
@@ -67,12 +67,16 @@ static func glass(r := 28, col := GLASS) -> StyleBoxFlat:
 	s.anti_aliasing = true
 	return s
 
+## Sahna balandligi: "Interfeys kattaligi" (ui_scale) kattalashtirsa sahna pastroq = hammasi kattaroq.
+static func stage_h(vp: Viewport) -> float:
+	return H / maxf(0.5, vp.get_window().content_scale_factor if vp.get_window() else 1.0)
+
 ## Ekran chekkasidan safe area (notch, yumaloq burchak, tizim paneli) chekinishi, sahna birligida.
 static func safe_insets(vp: Viewport) -> Rect2:
 	var vs := vp.get_visible_rect().size
 	var ins := Rect2(EDGE, EDGE * 0.7, EDGE, EDGE * 0.6)   # chap, tepa, o'ng, past
 	var fake := OS.get_environment("SAFE_NOTCH")             # sinov: "1" = 19.5:9 telefon chiroqi chapda
-	var k := H / maxf(1.0, vs.y)
+	var k := stage_h(vp) / maxf(1.0, vs.y)
 	if fake == "1":
 		ins.position.x += 96.0
 		ins.size.x += 64.0
@@ -102,11 +106,13 @@ class Stage extends Control:
 		get_viewport().size_changed.connect(fit)
 	func fit() -> void:
 		var vs := get_viewport_rect().size
-		var k := vs.y / H
+		var M = load("res://scripts/mob_ui.gd")
+		var hs: float = M.stage_h(get_viewport())
+		var k := vs.y / hs
 		scale = Vector2(k, k)
 		position = Vector2.ZERO
-		size = Vector2(vs.x / k, H)
-		var ins: Rect2 = load("res://scripts/mob_ui.gd").safe_insets(get_viewport())
+		size = Vector2(vs.x / k, hs)
+		var ins: Rect2 = M.safe_insets(get_viewport())
 		safe.position = ins.position
 		safe.size = size - ins.position - ins.size
 	## Burchakka mahkamlash: ax/ay 0 chap/tepa, 0.5 o'rta, 1 o'ng/past; off ichkariga siljish.
@@ -261,8 +267,11 @@ class BigBtn extends Button:
 		draw_style_box(sb, r)
 		if kind == "pill":
 			var ink := Color(0.06, 0.05, 0.02)
-			var fs := 44
 			var x := 64.0
+			# sarlavha tugmaga sig'sin (o'ngdagi ikat tishlarigacha)
+			var fs := 44
+			while fs > 26 and _ft.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > size.x - x - 62.0 - 96.0:
+				fs -= 2
 			# o'yna belgisi (uchburchak) chapda
 			var c := Vector2(x + 18, size.y / 2.0 - (12 if sub != "" else 0))
 			draw_colored_polygon(PackedVector2Array([c + Vector2(-14, -20), c + Vector2(22, 0), c + Vector2(-14, 20)]), ink)
@@ -275,8 +284,12 @@ class BigBtn extends Button:
 				var px := size.x - 70 + i * 9.0
 				draw_line(Vector2(px, size.y * 0.32), Vector2(px - 5, size.y * 0.68), Color(ink, 0.25 + 0.1 * (i % 2)), 4.0, true)
 		else:
-			var ic := Vector2(40 + 26, size.y / 2.0 - 22)
-			LineIcons.draw(self, icon_k, ic, 52.0, GOLD if lit else WHITE, 1.8)
-			draw_string(_ft, Vector2(36, size.y - 52), title, HORIZONTAL_ALIGNMENT_LEFT, size.x - 50, 28, WHITE)
+			var ic := Vector2(30 + 20, 38)
+			LineIcons.draw(self, icon_k, ic, 40.0, GOLD if lit else WHITE, 1.8)
+			# sarlavha kartochkaga sig'guncha kichrayadi (kesilmaydi)
+			var tf := 28
+			while tf > 18 and _ft.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, tf).x > size.x - 48.0:
+				tf -= 1
+			draw_string(_ft, Vector2(26, size.y - 46), title, HORIZONTAL_ALIGNMENT_LEFT, -1, tf, WHITE)
 			if sub != "":
-				draw_string(_fs, Vector2(36, size.y - 20), sub, HORIZONTAL_ALIGNMENT_LEFT, size.x - 50, 21, SUB)
+				draw_string(_fs, Vector2(26, size.y - 16), sub, HORIZONTAL_ALIGNMENT_LEFT, size.x - 40, 21, SUB)

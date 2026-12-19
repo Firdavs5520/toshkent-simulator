@@ -40,8 +40,9 @@ func _init() -> void:
 	var pv := TouchPad.pad_vec(Vector2(0.6, 0.0))
 	check(pv.x > 0.45 and pv.x < 0.55, "geympad: 0.6 -> ~0.5 (%s)" % pv)
 	check(TouchPad.pad_vec(Vector2(1.0, 1.0)).length() <= 1.0001, "geympad: diagonal 1 dan oshmaydi")
-	# barmoq o'lchamlari (1080 sahnada ~7.5 mm = 120 px dan katta)
-	check(HudMob.ACT_D >= 150.0 and HudMob.BTN_D >= 110.0 and HudMob.TOP_D >= 96.0, "tugmalar barmoqqa yetarli")
-	check(TouchPad.STICK_R >= 100.0, "joystik katta")
+	# barmoq o'lchamlari, 1080 balandlikka keltirib (~7.5 mm = 120 px dan katta). 12-19: hammasi kattaroq
+	var k := 1080.0 / MobUI.H
+	check(HudMob.ACT_D * k >= 200.0 and HudMob.BTN_D * k >= 150.0 and HudMob.TOP_D * k >= 130.0, "tugmalar barmoqqa yetarli")
+	check(TouchPad.STICK_R * k >= 140.0, "joystik katta")
 	print("RESULT fails=%d" % fails)
 	quit(1 if fails > 0 else 0)
