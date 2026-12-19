@@ -1,5 +1,8 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.141 (2026-12-19)
+- Tuzatildi: qo'shaloq muz so'rg'ichlar, yerga botib ketgan qator uylar, tor ko'chaga chiqib turgan elektr hisoblagichlar.
+
 ## v0.9.140 (2026-12-19)
 - Asfalt ustida endi o't chiqmaydi.
 - Eski tor ko'chalarda elektr ustunlari yo'lak o'rtasida emas, chetida turadi.
