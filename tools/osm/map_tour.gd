@@ -625,6 +625,8 @@ func _floatcheck(city, p: Vector2, nm: String) -> Array:
 		if not (nd is MultiMeshInstance3D):
 			continue
 		var mmi := nd as MultiMeshInstance3D
+		if mmi.has_meta("qa_waterline"):
+			continue     # qamish suv bo'yida, suv sathida turadi: qirg'oq yeri ostida ko'rinadi, atayin
 		var mm := mmi.multimesh
 		if mm == null or mm.mesh == null or mm.instance_count == 0:
 			continue
