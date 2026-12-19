@@ -895,7 +895,7 @@ void fragment() {
 	vec3 base = ag * (0.86 + macro * 0.55);
 	float xcode = floor((u2.x + 0.5) / 16.0);
 	float n = floor(u2.x - 16.0 * xcode + 0.5);
-	float vxc = xcode > 0.5 ? (xcode - 1.0) * 0.1 : -99.0;   // o'rtadagi zebra joyi (m, bo'lak boshidan)
+	float vxc = xcode > 0.5 ? xcode - 1.0 : -99.0;   // o'rtadagi zebra joyi (m, qirra boshidan, 1 m aniqlik: katta son interpolyatsiyada aniqligini yo'qotmasin)
 	float cls = floor(u2.y / 1000.0 + 0.001);
 	float u2y = u2.y - cls * 1000.0;
 	float xm = wp.x;
@@ -913,7 +913,9 @@ void fragment() {
 	// chorraha yamog'i ko'cha uchidagi asfaltdan och va iliqroq chiqardi (tepadan o'lchandi: chorraha 92, ko'cha uchi 66-72,
 	// ko'k ulushi ko'proq): o'lchov bo'yicha moslangan, chegarada to'q/och to'rtburchak ko'rinmasin
 	// (prospektda ko'cha yangiroq va ochroq: 0.72, qolganlarida 0.62)
-	if (n < 0.5) base *= (cls > 3.5 && cls < 5.5 ? 0.72 : 0.62) * vec3(0.96, 1.0, 1.04);   // o'rta ko'cha (4) ham: Taxtapul darvozada 0.62 uchlaridan 15% to'q
+	// chorraha va ko'cha uchi bir xil formula (pastda): ko'chaning o'ziga xos qatlamlari (yosh, yamoq, moy, izlar)
+	// uchlarida 3-18 m davomida shu asosga silliq o'tadi, chorraha chegarasida va ko'cha-ko'cha ulanishida chok yo'q
+	vec3 base0 = base;
 	if (n > 0.5) {
 		bool lined = u2y >= 99.5;
 		float c = lined ? u2y - 100.0 : u2y;
@@ -1039,6 +1041,11 @@ void fragment() {
 		float pag = cls < 2.5 ? 1.0 : (cls < 3.5 ? 0.75 : (cls < 4.5 ? 0.5 : 0.3));
 		float pb = vn(vec2(xm * 0.55, v * 0.16) + 17.0) * 0.6 + vn(wp.xz * 0.21 + 5.0) * 0.25 + vn(wp.xz * 1.3) * 0.15;
 		pud_out = max(pud_out, smoothstep(0.7 - 0.12 * pag, 0.76 - 0.12 * pag, pb) * (0.85 + 0.15 * vn(wp.xz * 0.6 + 9.0)));
+		vec3 bj = base0 * 0.84;
+		bj = mix(bj, bj * vec3(1.0, 0.98, 0.94), 0.22);
+		base = mix(bj, base, endf);
+		pud_out *= endf;
+		pot_out *= endf;
 		// yomg'ir suvi panjaralari (49): chorrahaga 7 m qolganda, ikki bordyur yonida, 0.4 x 0.8 m
 		if (cls > 3.5 && cls < 5.5) {
 			float gz = min(abs(v - 7.0), abs(L - 7.0 - v));
@@ -1139,7 +1146,7 @@ void fragment() {
 	}
 	if (n < 0.5 && (cls < 0.5 || (cls > 1.5 && cls < 5.5))) {
 		// chorraha: yo'l uchlari bilan bir xil yosh (0.55) va tus, aks holda chegarasida rang choki chiqadi (118)
-		base *= mix(0.78, 1.12, 0.55);
+		base *= 0.84;     // ko'cha uchidagi bj bilan aynan bir xil (yuqorida)
 		base = mix(base, base * vec3(1.0, 0.98, 0.94), 0.22);
 	}
 	// yoriqlar (faqat eski joylarda; mahalla va tor ko'chalarda hamma joyda)
@@ -1150,7 +1157,7 @@ void fragment() {
 	float cr = 1.0 - smoothstep(0.0, 0.018, abs(nz(wp.xz * 0.09) - 0.5));
 	base *= 1.0 - 0.3 * cr * old_a;
 	// timsoh terisi yoriqlari (127): eski ko'chada dog'-dog' bo'lib mayda katakli to'r (Voronoi)
-	float az = smoothstep(0.62, 0.72, vn(wp.xz / 7.0 + 13.0)) * old_a * (cls > 4.5 && cls < 5.5 ? 0.0 : 1.0);
+	float az = smoothstep(0.62, 0.72, vn(wp.xz / 7.0 + 13.0)) * old_a * (cls > 4.5 && cls < 5.5 ? 0.0 : 1.0) * endf;
 	if (az > 0.01 && n > 0.5) {
 		vec2 g = wp.xz / 0.32;
 		vec2 gi = floor(g);
@@ -1237,10 +1244,6 @@ void fragment() {
 		base = g;
 		rough = mix(1.0, 0.5, pud * wet);
 		marks = 0.0;
-	}
-	if (n < 0.5 && cls > 3.5 && cls < 5.5) {
-		// katta chorraha o'rtasi: tormoz va moydan qoraygan, silliqlangan
-		base *= 1.0 - 0.12 * smoothstep(0.45, 0.8, vn(wp.xz / 2.5 + 4.0)) * (0.6 + 0.4 * nz(wp.xz * 0.4));
 	}
 	// ko'lmak: quruqda loyqa och dog' (chekkasi qoraroq halqa), yomg'irda qorong'i oyna
 	float silt = pud_out * (1.0 - wet);
@@ -3199,7 +3202,7 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 			var xc := -1.0   # shortcut: bo'lakda faqat bitta o'rtadagi zebra uchun chiziq to'xtaydi
 			for dc in _cross_on_edge.get(e, PackedFloat32Array()):
 				if dc >= p0 and dc <= p1:
-					xc = dc - p0
+					xc = dc - s0
 			if _under_road(mid, e, cw):
 				yr = Y_ROAD - 0.01
 				lined_p = false
@@ -3207,8 +3210,8 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 				fb = 0.0
 			if md > 0.0 and f > 0 and bk > 0:
 				# chap qatnov qismi (b -> a), o'ng (a -> b)
-				road.road_ribbon(line, -cw / 2.0, -md / 2.0, yr, bk, bk, lw, lined_p, plen_real, fa if fa < 2.0 else fa, fb, cls, xc)
-				road.road_ribbon(line, md / 2.0, cw / 2.0, yr, f, 0, lw, lined_p, plen_real, fa, fb, cls, xc)
+				road.road_ribbon(line, -cw / 2.0, -md / 2.0, yr, bk, bk, lw, lined_p, s1 - s0, fa if fa < 2.0 else fa, fb, cls, xc, p0 - s0)
+				road.road_ribbon(line, md / 2.0, cw / 2.0, yr, f, 0, lw, lined_p, s1 - s0, fa, fb, cls, xc, p0 - s0)
 				if md >= 3.0:
 					med.ribbon(line, -md / 2.0 + 0.25, md / 2.0 - 0.25, 0.26)
 				curb.ribbon(line, -md / 2.0, -md / 2.0 + 0.25, 0.27)
@@ -3221,7 +3224,7 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 				if md < 3.0:
 					curb.ribbon(line, -md / 2.0 + 0.25, md / 2.0 - 0.25, 0.27)
 			else:
-				road.road_ribbon(line, -cw / 2.0, cw / 2.0, yr, f + bk, bk, lw, lined_p, plen_real, fa, fb, cls, xc)
+				road.road_ribbon(line, -cw / 2.0, cw / 2.0, yr, f + bk, bk, lw, lined_p, s1 - s0, fa, fb, cls, xc, p0 - s0)
 				if cls == 5 and f >= 2 and bk >= 2 and md == 0.0:
 					# o'rtadagi qo'sh chiziq ustida past panjara; chorraha oldidan 6 m ochiq qoladi
 					var off := (float(bk) - float(f)) * lw * 0.5
@@ -7007,9 +7010,9 @@ func road_bump_at(p: Vector2) -> int:
 	var d: float = nr["dist"]
 	if s1 - s0 < 1.0 or d < s0 or d > s1:
 		return 0                      # chorraha ichi: lyuk/chuqur chizilmaydi
-	var npieces := maxi(1, ceili((s1 - s0) / PIECE))
-	var plen := (s1 - s0) / npieces
-	var v := d - (s0 + floorf((d - s0) / plen) * plen)
+	var v := d - s0     # shader bilan bir xil: UV.y butun qirra bo'ylab uzluksiz
+	if minf(v, s1 - s0 - v) < 9.0:
+		return 0                      # uchlarida chuqur/lyuk chorraha asfaltiga silliq o'tib yo'qoladi (shader endf)
 	var f: int = graph.e_f[e]
 	var bk: int = graph.e_bk[e]
 	var md: float = graph.e_med[e]
@@ -7481,14 +7484,16 @@ class _Mesh:
 				_push(q[0], nr, q[1])
 			acc += seg
 
-	func road_ribbon(line: PackedVector2Array, l: float, r: float, y: float, lanes: int, back: int, lw: float, lined: bool, total: float, za: float, zb: float, cls := 0, xc := -1.0) -> void:
+	## v0: bo'lak boshining qirra boshidan masofasi, total: butun qirraning chizilgan uzunligi (UV.y bo'laklar orasida
+	## uzluksiz: ilgari har 120 m bo'lakda qayta 0 dan boshlanib, yo'l o'rtasida rang/yamoq choki chiqardi)
+	func road_ribbon(line: PackedVector2Array, l: float, r: float, y: float, lanes: int, back: int, lw: float, lined: bool, total: float, za: float, zb: float, cls := 0, xc := -1.0, v0 := 0.0) -> void:
 		line = _dens(line)
 		var L := RoadGraph.offset_line(line, l)
 		var R := RoadGraph.offset_line(line, r)
-		var acc := 0.0
+		var acc := v0
 		var u1 := float(lanes)
 		# UV2.x: qatorlar + 16 * (o'rtadagi zebra joyi dm + 1); shader ostidan qator chiziqlarini to'xtatadi
-		var t2 := Vector2(float(lanes) + (16.0 * (roundf(xc * 10.0) + 1.0) if xc >= 0.0 else 0.0), float(back) + (100.0 if lined else 0.0) + 1000.0 * cls)
+		var t2 := Vector2(float(lanes) + (16.0 * (roundf(xc) + 1.0) if xc >= 0.0 else 0.0), float(back) + (100.0 if lined else 0.0) + 1000.0 * cls)
 		var c0 := Vector4(total, za, zb, (r - l) / maxf(1.0, float(lanes)))
 		for i in line.size() - 1:
 			var seg := line[i].distance_to(line[i + 1])
