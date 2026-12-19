@@ -1,5 +1,8 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.145 (2026-12-19)
+- Hovlilardagi gulzorlarda endi haqiqiy atirgul va baxmal gullar, quti emas.
+
 ## v0.9.144 (2026-12-19)
 - Tuzatildi: hovli va ko'chalar ustidan havoda osilib o'tgan gaz quvurlari olib tashlandi.
 
