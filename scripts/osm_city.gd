@@ -5648,7 +5648,8 @@ func _tile_power_lines(node: Node3D, k: String, td: Dictionary) -> void:
 		var v := 1 if (old and hv % 3 != 0) or (not old and hv % 4 == 0) else 0
 		var sd := -(1.0 if (e % 2) == 0 else -1.0)   # ariqqa qarama-qarshi tomon
 		var hw: float = graph.carriage_width(e) / 2.0
-		var off: float = hw + 0.9 if old or graph.e_sw[e] <= 0.0 else hw + graph.e_sw[e] - 0.35
+		# eski ko'cha: 1.3 m yo'lka (verge) tashqarisida, odamlar yuradigan joyning o'rtasida emas
+		var off: float = hw + 1.55 if old or graph.e_sw[e] <= 0.0 else hw + graph.e_sw[e] - 0.35
 		var ps: Array = []   # [Vector2, Basis, ok]
 		var s := cut.x + 3.0 + float(hv % 9)
 		var j := 0
