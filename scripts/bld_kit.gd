@@ -178,7 +178,7 @@ func _load_meshes(kit: String, ps: PackedScene) -> void:
 ## Mahalla darvozasi (osm_city._tile_walls dan): a..b ochiq joy, ht devor balandligi, inn hovli ichiga qaragan
 ## normal. Darvoza tavaqalari (4 xil naqsh), ikki ustun va ba'zi hovlilarda darvoza ortida tok ostidagi so'ri.
 ## mh.glb bo'lmasa false qaytaradi (xarita o'z oddiy darvozasini quradi). obbs bo'sh = so'ri qo'yilmaydi.
-func put_gate(batch: Batch, a: Vector2, b: Vector2, ht: float, col: Color, gate_col: Color, seed_v: int, inn: Vector2, obbs: Array, road_free := Callable()) -> bool:
+func put_gate(batch: Batch, a: Vector2, b: Vector2, ht: float, col: Color, gate_col: Color, seed_v: int, inn: Vector2, obbs: Array, road_free := Callable(), on_carriage := Callable()) -> bool:
 	if not meshes.has("mh/gate0"):
 		return false
 	var L := a.distance_to(b)
@@ -228,7 +228,8 @@ func put_gate(batch: Batch, a: Vector2, b: Vector2, ht: float, col: Color, gate_
 	if meshes.has("mh/emeter") and hf(seed_v, 41) < 0.7:
 		var ep: Vector2 = posts[h32(seed_v, 42) % 2]
 		var eo := ep + Vector2(z3.x, z3.z) * 0.235
-		batch.put("mh/emeter", Transform3D(Basis(x3, Vector3.UP, z3), Vector3(eo.x, 1.45, eo.y)), Color(1, 1, 1, 0))
+		if not on_carriage.is_valid() or not on_carriage.call(eo + Vector2(z3.x, z3.z) * 0.15):   # tor ko'chada quti qatnov qismiga chiqmasin
+			batch.put("mh/emeter", Transform3D(Basis(x3, Vector3.UP, z3), Vector3(eo.x, 1.45, eo.y)), Color(1, 1, 1, 0))
 	# to'y shamiyonasi (332): ~3% hovlida darvoza ortida 8x5 m chodir, tomi devordan oshib ko'rinadi
 	var toy := false
 	if not obbs.is_empty() and meshes.has("mh/shamiyona") and hf(seed_v, 48) < 0.03:
@@ -391,9 +392,15 @@ func put_house(batch: Batch, obb: Array, street: Vector2, two: bool, seed_v: int
 		var hx := Vector2(x3.x, x3.z) * L * 0.5; var hz := Vector2(z3.x, z3.z) * W * 0.5
 		batch.begin(PackedVector2Array([o2 - hx - hz, o2 + hx - hz, o2 + hx + hz, o2 - hx + hz]))
 	var ic := Color(pc.r, pc.g, pc.b, hf(seed_v, 44))
+	var lift0 := batch.lift
 	for i in nl:
 		for j in nw:
 			var off := x3 * (L * ((i + 0.5) / nl - 0.5)) + z3 * (W * ((j + 0.5) / nw - 0.5))
+			if nl * nw > 1 and Terrain.on:   # qatordagi har uy o'z yeriga: butun iz eng past burchagida tepadagilari 0.7 m gacha botardi
+				var c2 := o2 + Vector2(off.x, off.z)
+				var hx2 := Vector2(x3.x, x3.z) * (L / nl * 0.5); var hz2 := Vector2(z3.x, z3.z) * (W / nw * 0.5)
+				var bs := Batch.base_h(PackedVector2Array([c2 - hx2 - hz2, c2 + hx2 - hz2, c2 + hx2 + hz2, c2 - hx2 + hz2]))
+				batch.lift = bs if is_nan(lift0) else maxf(lift0, bs)
 			var t := Transform3D(Basis(x3 * sx, Vector3.UP * sy, z3 * sz), Vector3(o2.x, 0, o2.y) + off)
 			batch.put("mh/" + nm, t, ic)
 			if ICE_YE.has(nm):   # tom chetlari (ko'cha va hovli tomon) bo'ylab har metrga bir to'p muz
@@ -401,6 +408,8 @@ func put_house(batch: Batch, obb: Array, street: Vector2, two: bool, seed_v: int
 				var lx := d.x * sx
 				var n := maxi(1, roundi(lx))
 				for side in [-1.0, 1.0]:
+					if (side < 0.0 and j > 0) or (side > 0.0 and j < nw - 1):
+						continue   # qator ichidagi umumiy chet: qo'shni uy ham shu yerga qo'yadi (ikki marta chizilib miltillardi)
 					for k in n:
 						var u := -lx * 0.5 + (float(k) + 0.5) * lx / n
 						var po: Vector3 = t.origin + x3 * u + z3 * (side * d.y * sz * 0.5) + Vector3.UP * ye
@@ -412,6 +421,7 @@ func put_house(batch: Batch, obb: Array, street: Vector2, two: bool, seed_v: int
 				tf.basis = Basis(x3 * (L / nl / 10.0), Vector3.UP * sy * 0.78, z3 * (W / nw / 8.0))
 			# uzoq quti katta (256 m) bo'laklarda: shahar chetigacha kam chizish chaqiruvi
 			batch._put("mh/hfar@F%d,%d" % [floori(o2.x / 256.0), floori(o2.y / 256.0)], tf, ic)
+	batch.lift = lift0
 	if own:
 		batch.end()
 	return true
