@@ -892,7 +892,9 @@ void fragment() {
 	ag = mix(vec3(0.225), ag, 0.5) * vec3(1.05, 1.0, 0.93);
 	float macro = texture(noise, wp.xz * 0.012).r;
 	vec3 base = ag * (0.86 + macro * 0.55);
-	float n = u2.x;
+	float xcode = floor((u2.x + 0.5) / 16.0);
+	float n = floor(u2.x - 16.0 * xcode + 0.5);
+	float vxc = xcode > 0.5 ? (xcode - 1.0) * 0.1 : -99.0;   // o'rtadagi zebra joyi (m, bo'lak boshidan)
 	float cls = floor(u2.y / 1000.0 + 0.001);
 	float u2y = u2.y - cls * 1000.0;
 	float xm = wp.x;
@@ -1049,23 +1051,6 @@ void fragment() {
 				mh_out = 1.0;
 			}
 		}
-		if (lined) {
-			marks += band(xm, 0.3, 0.14) + band(xm, W - 0.3, 0.14);
-			float near_end = step(v, 22.0) + step(L - 22.0, v);
-			for (int k = 1; k < 8; k++) {
-				if (float(k) >= n) break;
-				if (abs(float(k) - c) < 0.1) continue;
-				float dash = max(step(fract(v / 12.0), 0.28), near_end);
-				marks += band(xm, float(k) * lw, 0.13) * dash;
-			}
-			if (c > 0.1 && c < n - 0.1) {
-				if (n >= 4.0) {
-					marks += band(xm, c * lw - 0.13, 0.12) + band(xm, c * lw + 0.13, 0.12);
-				} else {
-					marks += band(xm, c * lw, 0.13);
-				}
-			}
-		}
 		// butun songa yaxlitlanadi: interpolyatsiyada 2.0 -> 1.99999 bo'lib, mod(sb, 2) zebra shartini
 		// piksel sayin yoqib-o'chirardi (svetoforli, zebrasiz uchlarda nuqtali zebra)
 		float za = floor(c0.y + 0.5);
@@ -1074,6 +1059,25 @@ void fragment() {
 		float sb = mod(zb, 4.0);
 		float tfa = floor(za / 4.0 + 0.001);   // 1 chapga chiqish bor, 2 o'ngga (haqiqiy chorraha)
 		float tfb = floor(zb / 4.0 + 0.001);
+		// zebra ustida qator va o'rta chiziqlar to'xtaydi (zebra oldidan 0.5 m)
+		float zgap = 1.0 - max(max(step(0.5, mod(sa, 2.0)) * step(v, 4.9), step(0.5, mod(sb, 2.0)) * step(L - 4.9, v)), step(abs(v - vxc), 2.2));
+		if (lined) {
+			marks += band(xm, 0.3, 0.14) + band(xm, W - 0.3, 0.14);
+			float near_end = step(v, 22.0) + step(L - 22.0, v);
+			for (int k = 1; k < 8; k++) {
+				if (float(k) >= n) break;
+				if (abs(float(k) - c) < 0.1) continue;
+				float dash = max(step(fract(v / 12.0), 0.28), near_end);
+				marks += band(xm, float(k) * lw, 0.13) * dash * zgap;
+			}
+			if (c > 0.1 && c < n - 0.1) {
+				if (n >= 4.0) {
+					marks += (band(xm, c * lw - 0.13, 0.12) + band(xm, c * lw + 0.13, 0.12)) * zgap;
+				} else {
+					marks += band(xm, c * lw, 0.13) * zgap;
+				}
+			}
+		}
 		// zebra (piyoda o'tish joyi) va stop-chiziq
 		if (mod(sa, 2.0) > 0.5 && v > 0.8 && v < 4.4) marks += step(fract(xm / 1.1), 0.5) * step(0.4, xm) * step(xm, W - 0.4);
 		if (mod(sb, 2.0) > 0.5 && v < L - 0.8 && v > L - 4.4) marks += step(fract(xm / 1.1), 0.5) * step(0.4, xm) * step(xm, W - 0.4);
@@ -3191,6 +3195,10 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 			# ustma-ust tushgan lentalarda kengrog'i ustida turadi (z-fighting chiziqlarni to'zitardi): 0..6 mm past
 			var yr := Y_ROAD - 0.006 * (1.0 - clampf(cw / 18.0, 0.0, 1.0)) - 0.0004 * float(e % 3)
 			var lined_p := lined
+			var xc := -1.0   # shortcut: bo'lakda faqat bitta o'rtadagi zebra uchun chiziq to'xtaydi
+			for dc in _cross_on_edge.get(e, PackedFloat32Array()):
+				if dc >= p0 and dc <= p1:
+					xc = dc - p0
 			if _under_road(mid, e, cw):
 				yr = Y_ROAD - 0.01
 				lined_p = false
@@ -3198,8 +3206,8 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 				fb = 0.0
 			if md > 0.0 and f > 0 and bk > 0:
 				# chap qatnov qismi (b -> a), o'ng (a -> b)
-				road.road_ribbon(line, -cw / 2.0, -md / 2.0, yr, bk, bk, lw, lined_p, plen_real, fa if fa < 2.0 else fa, fb, cls)
-				road.road_ribbon(line, md / 2.0, cw / 2.0, yr, f, 0, lw, lined_p, plen_real, fa, fb, cls)
+				road.road_ribbon(line, -cw / 2.0, -md / 2.0, yr, bk, bk, lw, lined_p, plen_real, fa if fa < 2.0 else fa, fb, cls, xc)
+				road.road_ribbon(line, md / 2.0, cw / 2.0, yr, f, 0, lw, lined_p, plen_real, fa, fb, cls, xc)
 				if md >= 3.0:
 					med.ribbon(line, -md / 2.0 + 0.25, md / 2.0 - 0.25, 0.26)
 				curb.ribbon(line, -md / 2.0, -md / 2.0 + 0.25, 0.27)
@@ -3212,7 +3220,7 @@ func _tile_roads(node: Node3D, k: String, edges: Array, juncs: Array) -> void:
 				if md < 3.0:
 					curb.ribbon(line, -md / 2.0 + 0.25, md / 2.0 - 0.25, 0.27)
 			else:
-				road.road_ribbon(line, -cw / 2.0, cw / 2.0, yr, f + bk, bk, lw, lined_p, plen_real, fa, fb, cls)
+				road.road_ribbon(line, -cw / 2.0, cw / 2.0, yr, f + bk, bk, lw, lined_p, plen_real, fa, fb, cls, xc)
 				if cls == 5 and f >= 2 and bk >= 2 and md == 0.0:
 					# o'rtadagi qo'sh chiziq ustida past panjara; chorraha oldidan 6 m ochiq qoladi
 					var off := (float(bk) - float(f)) * lw * 0.5
@@ -6554,6 +6562,7 @@ func _zebra_real(line: PackedVector2Array, d: float, cls: int) -> bool:
 
 
 var _cross_grid := {}
+var _cross_on_edge := {}   # edge -> PackedFloat32Array: o'rtadagi zebralarning chiziq bo'yicha masofasi
 
 ## OSM crossings (build_city.py "crossings": [x, z, tur]) 64 m katakli to'rda; asosiy oqimda quriladi.
 func _crossings_near(p: Vector2, r: float) -> Array:
@@ -6573,6 +6582,32 @@ func _build_cross_grid() -> void:
 		if not _cross_grid.has(kk):
 			_cross_grid[kk] = []
 		(_cross_grid[kk] as Array).append(q)
+	for cell in _cross_grid.values():
+		for q in cell:
+			var r := _mid_cross(q)
+			if not r.is_empty():
+				var e: int = r["edge"]
+				if not _cross_on_edge.has(e):
+					_cross_on_edge[e] = PackedFloat32Array()
+				_cross_on_edge[e].append(r["dist"])
+
+
+## yo'l o'rtasidagi (chorrahadan uzoq) haqiqiy zebra: nearest_road natijasi yoki {} (chizilmaydi / shader o'zi chizadi)
+func _mid_cross(q: Array) -> Dictionary:
+	var p := Vector2(q[0], q[1])
+	if int(q[2]) < 1 or not SHX.has_point(p):
+		return {}
+	var r: Dictionary = graph.nearest_road(p, 8.0, 1)
+	if r.is_empty():
+		return {}
+	var e: int = r["edge"]
+	if road_cls(e) < 3 or graph.e_sw[e] <= 0.0:
+		return {}
+	var pt: Vector2 = r["point"]
+	var cut: Vector2 = graph.e_cut[e]
+	if pt.distance_to(graph.node_pos[graph.e_a[e]]) < cut.x + 6.0 or pt.distance_to(graph.node_pos[graph.e_b[e]]) < cut.y + 6.0:
+		return {}
+	return r
 
 
 var _zebra_mat: StandardMaterial3D
@@ -6589,22 +6624,14 @@ func _tile_crossings(node: Node3D, k: String) -> void:
 		for cy in range(floori(c0.y / 64.0), floori((c0.y + TILE) / 64.0) + 1):
 			for q in _cross_grid.get(Vector2i(cx, cy), []):
 				var p := Vector2(q[0], q[1])
-				if int(q[2]) < 1 or tile_key(p) != k or not SHX.has_point(p) or seen.has(p):
+				if tile_key(p) != k or seen.has(p):
 					continue
 				seen[p] = true
-				var r: Dictionary = graph.nearest_road(p, 8.0, 1)
+				var r := _mid_cross(q)
 				if r.is_empty():
 					continue
 				var e: int = r["edge"]
-				if road_cls(e) < 3 or graph.e_sw[e] <= 0.0:
-					continue
 				var pt: Vector2 = r["point"]
-				# chorraha yonidagilarini shader o'zi chizadi
-				var na: Vector2 = graph.node_pos[graph.e_a[e]]
-				var nb: Vector2 = graph.node_pos[graph.e_b[e]]
-				var cut: Vector2 = graph.e_cut[e]
-				if pt.distance_to(na) < cut.x + 6.0 or pt.distance_to(nb) < cut.y + 6.0:
-					continue
 				var d: Vector2 = r["dir"]
 				var rt := Vector2(-d.y, d.x)
 				var hw: float = graph.carriage_width(e) * 0.5 - 0.4
@@ -7385,13 +7412,14 @@ class _Mesh:
 				_push(q[0], nr, q[1])
 			acc += seg
 
-	func road_ribbon(line: PackedVector2Array, l: float, r: float, y: float, lanes: int, back: int, lw: float, lined: bool, total: float, za: float, zb: float, cls := 0) -> void:
+	func road_ribbon(line: PackedVector2Array, l: float, r: float, y: float, lanes: int, back: int, lw: float, lined: bool, total: float, za: float, zb: float, cls := 0, xc := -1.0) -> void:
 		line = _dens(line)
 		var L := RoadGraph.offset_line(line, l)
 		var R := RoadGraph.offset_line(line, r)
 		var acc := 0.0
 		var u1 := float(lanes)
-		var t2 := Vector2(float(lanes), float(back) + (100.0 if lined else 0.0) + 1000.0 * cls)
+		# UV2.x: qatorlar + 16 * (o'rtadagi zebra joyi dm + 1); shader ostidan qator chiziqlarini to'xtatadi
+		var t2 := Vector2(float(lanes) + (16.0 * (roundf(xc * 10.0) + 1.0) if xc >= 0.0 else 0.0), float(back) + (100.0 if lined else 0.0) + 1000.0 * cls)
 		var c0 := Vector4(total, za, zb, (r - l) / maxf(1.0, float(lanes)))
 		for i in line.size() - 1:
 			var seg := line[i].distance_to(line[i + 1])
