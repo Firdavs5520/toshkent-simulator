@@ -1,5 +1,9 @@
 # Toshkent Simulator: o'zgarishlar
 
+## v0.9.140 (2026-12-19)
+- Asfalt ustida endi o't chiqmaydi.
+- Eski tor ko'chalarda elektr ustunlari yo'lak o'rtasida emas, chetida turadi.
+
 ## v0.9.139 (2026-12-19)
 - Svetoforli o'tish joylarida zebra oldida nuqtali chiziq; yo'l chiziqlari zebraga yetib to'xtaydi.
 

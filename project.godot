@@ -3,7 +3,7 @@ config_version=5
 
 [application]
 
-config/version="0.9.139"
+config/version="0.9.140"
 config/name="Toshkent Simulator"
 config/description="Toshkentda ochiq dunyo shahar o'yini"
 run/main_scene="res://main.tscn"
