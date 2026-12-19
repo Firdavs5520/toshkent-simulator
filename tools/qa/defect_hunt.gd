@@ -249,7 +249,7 @@ func _graph_checks(area: Rect2) -> void:
 			if with_sw > 0 and with_sw < live.size():
 				var minor_ok := true     # hovli/xizmat yo'li qo'shilsa trotuar yo'qligi tabiiy
 				for e in live:
-					if g.e_sw[e] <= 0.0 and g.e_rank[e] >= 2:
+					if g.e_sw[e] <= 0.0 and g.e_rank[e] >= 2 and not _is_link(e):     # OSM *_link burilish yo'li: trotuarsiz, atayin
 						minor_ok = false
 				if not minor_ok:
 					add("bordyur_chorraha", P3, "%d/%d tarmoqda trotuar bor" % [with_sw, live.size()], float(live.size() - with_sw))
@@ -335,6 +335,7 @@ static func _area(p: PackedVector2Array) -> float:
 
 # ------------------------------------------------------------------ sahna tugunlari (qurilgan plitkalar)
 
+var _cur: Node = null
 func _scan_nodes(p: Vector2, rad: float) -> void:
 	var dup := {}
 	var stack: Array = [city]
@@ -362,6 +363,7 @@ func _scan_nodes(p: Vector2, rad: float) -> void:
 				var o2 := Vector2(o.x, o.z)
 				if o2.distance_to(p) > rad or t.basis.get_scale().y < 0.05:
 					continue
+				_cur = mmi
 				_node_checks(kind, t, ab, nomat, grass, pole, solid, dup)
 		elif nd is MeshInstance3D:
 			var mi := nd as MeshInstance3D
@@ -401,11 +403,20 @@ func _node_checks(kind: String, t: Transform3D, ab: AABB, nomat: bool, grass: bo
 			add("qiyshiq_ustun", o, "%s %.1f° qiyshaygan" % [kind, tilt], tilt, kind)
 	if grass and city._tree_on_road(o2, true):
 		add("ot_qoplamada", o, "%s yo'l/trotuar ustida" % kind, 1.0, kind)
-	if solid and not grass and not _road_furniture(kind) and city._tree_on_road(o2, false):
+	if solid and not grass and not _road_furniture(kind) and city._tree_on_road(o2, false) and not _median_post(o2, t * ab):
 		if _kit_part(kind):     # bino devori bo'lagi qatnov qismida: bino yo'lga chiqib turibdi
 			add("bino_yolda", o, "fasad bo'lagi %s qatnov qismida" % kind, 2.0, "bld " + kind)
 		else:
-			add("yolda_narsa", o, "%s qatnov qismida" % kind, ab.size.y, kind)
+			var wb := t * ab
+			var hy: float = wb.position.y - (Terrain.h(o.x, o.z) if Terrain.on else 0.0)
+			if wb.size.y < 0.2 and maxf(wb.size.x, wb.size.z) > 2.0 and hy > 1.0:
+				# gorizontal ingichka (gaz quvuri, sim) ko'cha ustidan o'tadi: past bo'lsa mashina tegadi
+				if hy < 4.5:
+					add("yolda_narsa", o, "%s qatnov qismi ustida yoki chetida, %.1f m balandda (ustidan o'tsa ~5 m kerak)" % [kind, hy], 4.5 - hy, kind + " osma")
+			else:
+				add("yolda_narsa", o, "%s qatnov qismida" % kind, ab.size.y, kind)
+			if OS.has_environment("DH_DEBUG"):
+				print("[dh] yn_dbg ", o2, " ", _cur.get_path() if _cur else "", " scale=", t.basis.get_scale(), " wab=", (t * ab).size, " bot=%.2f T=%.2f" % [(t * ab).position.y, Terrain.h(o.x, o.z) if Terrain.on else 0.0])
 	# bir xil mesh, bir xil joy va burilish: ikki marta chizilgan (titraydi)
 	var dk := "%s|%d|%d|%d|%d" % [kind, roundi(o.x * 20.0), roundi(o.y * 20.0), roundi(o.z * 20.0), roundi(t.basis.get_euler().y * 50.0)]
 	if dup.has(dk):
@@ -473,6 +484,28 @@ func _is_grass(kind: String) -> bool:
 	return "grass" in s or "maysa" in s or "chim" in s or "o't" in s or "weed" in s
 
 ## Yo'lda bo'lishi kerak bo'lgan narsalar (konus, lyuk, belgi ustuni yo'l chetida, svetofor).
+## OSM highway=*_link (burilish yo'li). Qirralar lug'ati _prune_outside dan keyin ham "hw" ni saqlaydi.
+func _is_link(e: int) -> bool:
+	var edges: Array = city.doc.get("edges", [])
+	return e < edges.size() and String((edges[e] as Dictionary).get("hw", "")).ends_with("_link")
+
+## Ingichka ustun (panjara, belgi ustuni) faqat qatnov qismining ichida tursa xato: ko'cha o'rtasidagi
+## yashil-oq panjara ustuni (median chizig'ida) va bordyur yonidagi ustun (chetdan 0.3 m gacha) atayin.
+func _median_post(o2: Vector2, wab: AABB) -> bool:
+	if maxf(wab.size.x, wab.size.z) > 0.35:
+		return false
+	for e in g.edges_near(o2, 25.0):
+		var half: float = g.carriage_width(e) * 0.5
+		var med: float = g.e_med[e]
+		var line: PackedVector2Array = g.e_pts[e]
+		for k in line.size() - 1:
+			var d := o2.distance_to(Geometry2D.get_closest_point_to_segment(o2, line[k], line[k + 1]))
+			if d > med * 0.5 + 0.35 and d < half - 0.1:
+				if OS.has_environment("DH_DEBUG"):
+					print("[dh] post_dbg ", o2, " e=%d d=%.2f half=%.2f med=%.2f rk=%d hw=%s sz=%s" % [e, d, half, med, g.e_rank[e], String((city.doc["edges"][e] as Dictionary).get("hw", "")), wab.size])
+				return false     # bo'lak ichida: haqiqiy xato
+	return true
+
 func _road_furniture(kind: String) -> bool:
 	var s := kind.to_lower()
 	for w in ["cone", "konus", "manhole", "lyuk", "marking", "zebra", "signal", "svetofor", "sign", "belgi", "bump", "car", "bus", "mashina", "decal", "stripe", "line"]:

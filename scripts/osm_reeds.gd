@@ -113,6 +113,7 @@ static func build(parent: Node3D, tfs: Array) -> void:
 			mm.set_instance_color(i, Color(r, _h(Vector2(r, 3.3)), 0.0))
 		var mi := MultiMeshInstance3D.new()
 		mi.name = "Reeds"
+		mi.set_meta("qa_waterline", true)   # defect hunter: suv chizig'ida turadi, "ko'milgan" emas
 		mi.multimesh = mm
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.visibility_range_end = 260.0
