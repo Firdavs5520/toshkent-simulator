@@ -721,6 +721,7 @@ void fragment() {
 			sig_mats["g%d_%s" % [g, c]] = sm
 	sig_body_mat = m(Color(0.035, 0.04, 0.045), 0.55, 0.0)
 	sig_head_mesh = _sig_head_mesh()
+	sig_head_mesh.resource_name = "svetofor_bosh"     # defect_hunt / floatcheck: ustunga osilgan, yerga tegmaydi
 	sig_lens_mesh = CylinderMesh.new()
 	(sig_lens_mesh as CylinderMesh).top_radius = 0.125
 	(sig_lens_mesh as CylinderMesh).bottom_radius = 0.135
@@ -3440,6 +3441,18 @@ func _signals_for(j: Dictionary, _poles: Array[Transform3D], sig_x: Dictionary) 
 		var face := -dir
 		var b := Basis(Vector3.UP, atan2(face.x, face.y))
 		var at := q + rt * (cw / 2.0 + 0.8)
+		# chorraha og'zida ustun qo'shni ko'chaning qatnov qismiga tushsa, orqaga (tugundan uzoqqa) suramiz
+		var back := 0
+		while back < 6 and (_tree_on_road(at, false, e) or _in_junction(at)):
+			back += 1
+			d = (d - 2.0) if at_b else (d + 2.0)
+			if d < 0.5 or d > graph.e_len[e] - 0.5:
+				break
+			sp = RoadGraph.sample(line, d)
+			q = sp[0]
+			at = q + rt * (cw / 2.0 + 0.8)
+		if _tree_on_road(at, false, e) or _in_junction(at):
+			continue     # 12 m orqada ham asfalt (qisqa ulagichlar orasi): ustunni asfalt o'rtasiga qo'ymaymiz
 		# ustun (bordyur yonida) va pastki bosh
 		var ph := 3.4
 		_sig_pole(sig_x, at, 0.0, ph + 0.7)
@@ -3460,6 +3473,28 @@ func _signals_for(j: Dictionary, _poles: Array[Transform3D], sig_x: Dictionary) 
 			(sig_x["pole"] as Array).append(Transform3D(lay * Basis.from_scale(Vector3(0.7, reach + 0.6, 0.7)), Vector3(arm_c.x, top, arm_c.y)))
 			var hang := at - rt * reach
 			_sig_head(sig_x, b, Vector3(hang.x, top - 0.75, hang.y), face, group)
+
+
+## Nuqta yaqin atrofdagi biror chorraha asfaltida turibdimi (ko'p tugunli chorrahada qo'shni tugunniki ham).
+func _in_junction(p: Vector2) -> bool:
+	var seen := {}
+	for e in graph.edges_near(p, 30.0):
+		for nd: int in [graph.e_a[e], graph.e_b[e]]:
+			if seen.has(nd) or not _junction_of_node.has(nd):
+				continue
+			seen[nd] = true
+			var poly := _junction_poly(nd, P((_junction_of_node[nd] as Dictionary)["poly"]))
+			if poly.size() >= 3 and Geometry2D.is_point_in_polygon(p, poly):
+				return true
+			# qisqa ulagich bilan qo'shni chorraha: orasi ikki qobiqning qavariq qobig'i bilan asfaltlangan (yuqoriga qarang)
+			for e2 in graph.node_edges[nd]:
+				var on: int = graph.e_b[e2] if graph.e_a[e2] == nd else graph.e_a[e2]
+				if not _junction_of_node.has(on) or float(graph.e_len[e2]) - graph.e_cut[e2].x - graph.e_cut[e2].y > 8.0:
+					continue
+				var hull := Geometry2D.convex_hull(poly + _junction_poly(on, P((_junction_of_node[on] as Dictionary)["poly"])))
+				if Geometry2D.is_point_in_polygon(p, hull):
+					return true
+	return false
 
 
 func _sig_pole(sig_x: Dictionary, at: Vector2, y0: float, y1: float) -> void:
